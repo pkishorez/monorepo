@@ -174,6 +174,18 @@ describe('an Attachment', () => {
 });
 
 describe('reopen', () => {
+  it('with drawn false, leaves what is drawn as it was until draw', async () => {
+    const { app, bump, count } = await open();
+    bump();
+    expect(count()).toBe(1);
+    await app.reopen({ drawn: false });
+    expect(count()).toBe(1);
+    app.draw();
+    expect(count()).toBe(0);
+    bump();
+    expect(count()).toBe(1);
+  });
+
   it('builds the Layer again, runs before on it, and keeps its Attachments', async () => {
     const Asked = Context.Reference<string>('test/Asked', {
       defaultValue: () => 'none',

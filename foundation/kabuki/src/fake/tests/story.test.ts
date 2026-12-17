@@ -583,8 +583,11 @@ describe('Story.play', () => {
 const browser = (world: ReturnType<typeof worldOf>) => {
   let runtime: Runtime<typeof DeviceLive> | undefined;
   let scope: Scope.Closeable | undefined;
+  const did: Array<string> = [];
   const app: Reopens = {
-    reopen: async ({ before, provide, running }) => {
+    draw: () => void did.push('drawn'),
+    reopen: async ({ before, provide, running, drawn }) => {
+      did.push(drawn === false ? 'opened undrawn' : 'opened');
       await runtime?.dispose();
       if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
       scope = Effect.runSync(Scope.make());
@@ -606,6 +609,7 @@ const browser = (world: ReturnType<typeof worldOf>) => {
   };
   return {
     app,
+    did,
     now: () => runtime!,
     close: async () => {
       await runtime?.dispose();
@@ -639,5 +643,15 @@ describe('Story.stage', () => {
     expect(other.now().running).toBe(true);
     expect(remembered.builds).toEqual([{ playing: true }, { playing: true }]);
     await other.close();
+  });
+
+  it('draws the app once, when a play ends, whether it worked or not', async () => {
+    const world = worldOf();
+    const { app, did, close } = browser(world);
+    const stage = Story.stage(app, world);
+    await Effect.runPromise(Story.play(stage, `${ADA}/adds-a-mac`));
+    await Effect.runPromise(Story.play(stage, 'nope'));
+    expect(did).toEqual(['opened undrawn', 'drawn', 'drawn']);
+    await close();
   });
 });

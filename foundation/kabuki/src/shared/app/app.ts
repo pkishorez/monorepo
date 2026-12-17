@@ -84,6 +84,8 @@ export interface AppRuntime<A = AnyActor> {
    * mounted or its Layer cannot be built.
    */
   reopen(options?: ReopenOptions): Promise<Runtime<A>>;
+  /** Draws the Runtime as it is now, and on, after a `reopen` that left it undrawn. */
+  draw(): void;
   /** Run the Runtime again from what it holds. */
   start(): void;
   /** Stop all the Runtime's work; nothing can be Sent until it starts again. */
@@ -107,6 +109,11 @@ export interface ReopenOptions {
   readonly provide?: Layer.Layer<never, never, never>;
   /** Whether the new Runtime runs at once, as by default; with `false`, it runs once started. */
   readonly running?: boolean;
+  /**
+   * With `false`, the Views stay as they are, whatever the new Runtime does,
+   * until `draw`: what it passes through on its way is never drawn.
+   */
+  readonly drawn?: boolean;
 }
 
 export interface Failure {
@@ -173,6 +180,7 @@ export const createApp = <A extends AnyActor>(
   let mine: Runtime<A> | undefined;
   let runtime: Runtime<A> | null = null;
   let seeking: Snapshot<A> | null = null;
+  let stillDrawn: Runtime<A> | undefined;
   let past: Runtime<A> | undefined;
   let failure: Failure | null = null;
 
@@ -211,8 +219,9 @@ export const createApp = <A extends AnyActor>(
   };
 
   let unfollow = () => {};
-  const take = (next: Runtime<A> | null) => {
+  const take = (next: Runtime<A> | null, drawn = true) => {
     unfollow();
+    stillDrawn = drawn ? undefined : (stillDrawn ?? mine);
     runtime = next;
     if (next) mine = next;
     unfollow = next ? next.subscribe(changed) : () => {};
@@ -306,6 +315,12 @@ export const createApp = <A extends AnyActor>(
     control('stop', () =>
       (last ? last.dispose() : Promise.resolve()).then(release),
     );
+  };
+
+  const draw = () => {
+    if (!stillDrawn) return;
+    stillDrawn = undefined;
+    changed();
   };
 
   const seek = (snapshot: Snapshot<A>) => {
@@ -408,7 +423,7 @@ export const createApp = <A extends AnyActor>(
       } as never);
       reopened = scope;
       scope = undefined;
-      take(made);
+      take(made, reopening.drawn);
       if (reopening.running !== false) await made.start();
       unmounted();
       if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
@@ -469,6 +484,7 @@ export const createApp = <A extends AnyActor>(
     fork,
     startOver,
     reopen,
+    draw,
     start,
     stop,
     subscribe,
@@ -486,7 +502,7 @@ export const createApp = <A extends AnyActor>(
           ? past
           : takesGiven(saved)
             ? givenOf(saved)
-            : mineOf(),
+            : (stillDrawn ?? mineOf()),
       ),
     version: () => (seen ??= {}),
   };

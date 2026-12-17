@@ -37,6 +37,13 @@ export interface Stage {
   readonly open: (
     before: Effect.Effect<void, string>,
   ) => Effect.Effect<Runtime<any>, string>;
+  /**
+   * Draws the app `open` opened.
+   *
+   * It is undrawn until a play ends, so nothing the play passes through is
+   * drawn. Absent where nothing is drawn.
+   */
+  readonly draw?: () => void;
 }
 
 /** One step as it was played. */
@@ -433,7 +440,10 @@ const play = (
     }
 
     return report(null);
-  }).pipe(Effect.provideService(Scheduler.Scheduler, stage.queue.scheduler));
+  }).pipe(
+    Effect.ensuring(Effect.sync(() => stage.draw?.())),
+    Effect.provideService(Scheduler.Scheduler, stage.queue.scheduler),
+  );
 
 /** What a Stage needs of the app in a browser: its `AppRuntime`, as `@kestack/kabuki/app` gives it. */
 export interface Reopens {
@@ -441,7 +451,9 @@ export interface Reopens {
     readonly before?: Effect.Effect<void, unknown>;
     readonly provide?: Layer.Layer<never, never, never>;
     readonly running?: boolean;
+    readonly drawn?: boolean;
   }): Promise<Runtime<any>>;
+  draw(): void;
 }
 
 const playing = (queue: Queue) =>
@@ -463,6 +475,7 @@ const stage = (app: Reopens, world: FakeWorld): Stage => {
   return {
     world,
     queue,
+    draw: () => app.draw(),
     open: (before) =>
       Effect.gen(function* () {
         let refused: string | undefined;
@@ -476,6 +489,7 @@ const stage = (app: Reopens, world: FakeWorld): Stage => {
               ),
               provide: playing(queue),
               running: false,
+              drawn: false,
             }),
           catch: messageOf,
         });
