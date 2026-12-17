@@ -1,6 +1,6 @@
 # The phone app installs the Hub and every Plugin page
 
-> **Status:** its addresses are replaced by the repo's [ADR 0023](../../../../docs/adr/0023-an-app-and-the-pages-it-serves-are-one-site.md).
+> **Status:** when the Hub switches is added to by [ADR 0070](./0070-the-phone-app-offers-to-restart-into-a-new-hub.md). Its addresses are replaced by the repo's [ADR 0023](../../../../docs/adr/0023-an-app-and-the-pages-it-serves-are-one-site.md).
 
 > Replaces [ADR 0053](./0053-the-ios-app-keeps-app-pages-in-its-http-cache.md)
 > and [ADR 0055](./0055-an-app-keeps-its-own-code-and-the-hub-has-it-kept-before-it-is-opened.md)

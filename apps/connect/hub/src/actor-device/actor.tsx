@@ -2,7 +2,7 @@ import { Actor } from '@kestack/kabuki';
 import { Router } from '@kestack/kabuki/react/routing';
 import { View } from '@kestack/kabuki/react';
 import { Account, AccountView } from './children/actor-account/index.ts';
-import { HubUpdate } from './children/actor-hub-update/index.ts';
+import { HubUpdate, HubUpdateView } from './children/actor-hub-update/index.ts';
 import {
   checkingWorkers,
   data,
@@ -55,6 +55,7 @@ export const DeviceView = View.make(Device, (self) => (
           <AccountView instance={self.children.account} />
         ) : null
       }
+      update={<HubUpdateView instance={self.children.update} />}
     />
     <Router.Outlet />
   </div>

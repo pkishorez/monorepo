@@ -34,7 +34,7 @@ export const installingUpdates: UpdatesOf<typeof HubUpdateShape, 'Installing'> =
           : { _tag: 'Ready', running, live },
     }),
     InstallFailed: ({ why }, { state: { running, live } }) => ({
-      state: { _tag: 'Failed', running, live, why },
+      state: { _tag: 'Failed', running, live, step: 'download', why },
     }),
   };
 
@@ -42,11 +42,14 @@ export const readyUpdates: UpdatesOf<typeof HubUpdateShape, 'Ready'> = {
   WentAway: (_, { state: { running, live } }) => ({
     state: { _tag: 'Updating', running, live },
   }),
+  RestartChosen: (_, { state: { running, live } }) => ({
+    state: { _tag: 'Updating', running, live },
+  }),
 };
 
 export const updatingUpdates: UpdatesOf<typeof HubUpdateShape, 'Updating'> = {
   UpdateFailed: ({ why }, { state: { running, live } }) => ({
-    state: { _tag: 'Failed', running, live, why },
+    state: { _tag: 'Failed', running, live, step: 'restart', why },
   }),
 };
 

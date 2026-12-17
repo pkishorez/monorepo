@@ -66,6 +66,7 @@ describe('what the Hub does once a download ends', () => {
       _tag: 'Failed',
       running: RUNNING,
       live: NEWER,
+      step: 'download',
       why: 'offline',
     });
   });

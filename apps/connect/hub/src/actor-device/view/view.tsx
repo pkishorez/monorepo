@@ -29,7 +29,10 @@ function Screen(
 }
 
 export function Body(
-  self: ViewPropsOf<typeof DeviceShape> & { readonly account: ReactNode },
+  self: ViewPropsOf<typeof DeviceShape> & {
+    readonly account: ReactNode;
+    readonly update: ReactNode;
+  },
 ) {
   return (
     <>
@@ -41,6 +44,7 @@ export function Body(
         <ShellUpdate shell={shell} />
       </div>
       <Screen {...self} />
+      {self.update}
     </>
   );
 }

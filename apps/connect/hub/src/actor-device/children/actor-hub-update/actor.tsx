@@ -1,3 +1,4 @@
+import { View } from '@kestack/kabuki/react';
 import {
   checkingUpdates,
   checkingWorkers,
@@ -17,6 +18,7 @@ import {
   updatingWorkers,
   workers,
 } from './logic/index.ts';
+import { Body } from './view/index.ts';
 
 export const HubUpdate = HubUpdateShape.build({
   init,
@@ -31,3 +33,5 @@ export const HubUpdate = HubUpdateShape.build({
     Failed: { on: failedUpdates, workers: failedWorkers },
   },
 });
+
+export const HubUpdateView = View.make(HubUpdate, (self) => <Body {...self} />);

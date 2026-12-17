@@ -1,1 +1,1 @@
-export { HubUpdate } from './actor.tsx';
+export { HubUpdate, HubUpdateView } from './actor.tsx';

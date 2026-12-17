@@ -202,7 +202,8 @@ _Avoid_: host, Target (that is the Computer a Chat is about)
 A page taking a new build or Version by itself, with no prompt: the Hub
 when its service worker has the new build, a Plugin UI when the Host tells
 it its Computers serve another Version (`PageUpdate`). Once per build or
-Version in a tab session, never offline (ADR 0048).
+Version in a tab session, never offline (ADR 0048). The Hub in the phone app waits
+for the background, or for **Restart** in its toast (ADR 0070).
 _Avoid_: update prompt, Reload (that is what the User sees for a Restart)
 
 **Offline copy**:

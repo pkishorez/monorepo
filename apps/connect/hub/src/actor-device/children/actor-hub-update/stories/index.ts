@@ -11,6 +11,8 @@ const is = (tag: Seen['_tag']) => (hub: Seen) => hub._tag === tag;
 const install = (how: 'works' | 'slow' | 'fails') =>
   Story.control('versions', 'SetHubInstall', { install: how });
 
+const restart = story.send({ _tag: 'RestartChosen' });
+
 const failedBecause = (words: string) => (hub: Seen) =>
   hub._tag === 'Failed' && hub.state.why.includes(words);
 
@@ -30,6 +32,16 @@ export const newerStories = [
         steps: [install('works')],
         expect: is('Ready'),
         next: [
+          story('restarts into it', {
+            steps: [restart],
+            expect: is('Updating'),
+            next: [
+              story('the newer Hub does not start', {
+                expect: (hub) =>
+                  hub._tag === 'Failed' && hub.state.step === 'restart',
+              }),
+            ],
+          }),
           story('the app goes to the background, and moves into it', {
             steps: [Story.control('versions', 'PutAppAway', {})],
             expect: is('Updating'),
