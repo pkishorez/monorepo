@@ -1,4 +1,5 @@
 import { html, nothing, render } from 'lit-html';
+import { guard } from 'lit-html/directives/guard.js';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { Schema } from 'effect';
@@ -95,6 +96,33 @@ describe('a burst of changes', () => {
     await Promise.resolve();
     expect(text()).toBe('');
     expect(drawn()).toEqual({ Lamp: 1 });
+  });
+});
+
+describe('a list in a `guard`', () => {
+  it('is passed over while it is the same, and its Children still draw', async () => {
+    const runtime = Runtime.make(List);
+    let listed = 0;
+    const RowView = View.make(Row, ({ model }) => html`${model.bumps}`);
+    const ListView = View.make(
+      List,
+      ({ model, children: { rows } }) =>
+        html`${model.title}
+        ${guard([rows], () => {
+          listed += 1;
+          return repeat(rows, (row) => row.path, RowView);
+        })}`,
+    );
+    show(Kabuki({ of: runtime, view: ListView }));
+    runtime.root.send({ _tag: 'Retitled', title: 'New' });
+    runtime.root.children.rows[1]!.send(BUMPED);
+    await flush();
+    expect(text()).toBe('New 010');
+    expect(listed).toBe(1);
+    runtime.root.send({ _tag: 'Arranged', ids: ['b', 'a'] });
+    await flush();
+    expect(text()).toBe('New 10');
+    expect(listed).toBe(2);
   });
 });
 

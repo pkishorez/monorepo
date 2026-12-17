@@ -58,6 +58,8 @@ Routing and Start
 **Patch**
 
 - A Message goes straight to its Instance, and only that Instance's View draws again. Changing one item in a list of 500 drops from 247µs to about 9µs.
+- An Instance holds about a fifth of the memory it did, and making, changing and stopping long lists of Children takes half the time or less.
+- A View is drawn again only for the fields of its Instance it read.
 - An app that uses no Stream no longer ships Effect's `Stream`, `SubscriptionRef` and `PubSub`, about 8 KB gzipped.
 - What an Update Emits plays right after it, before any Message already waiting.
 - `Router.Link` and `useRouter` draw again only when what they show changes.
