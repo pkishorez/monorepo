@@ -81,7 +81,7 @@ const compare = (
   if (before.children === after.children) return;
   for (const [slot, held] of Object.entries(before.children)) {
     const now = after.children[slot];
-    if (now === held) continue;
+    if (now === held || samePaths(listOf(held), listOf(now))) continue;
     const kept = paths(now);
     for (const child of listOf(held))
       if (!kept.has(child.path))
@@ -91,9 +91,12 @@ const compare = (
     const was = before.children[slot];
     if (was === held) continue;
     const child = childOf(definition, after, slot);
-    const earlier = new Map(
-      listOf(was).map((instance) => [instance.path, instance]),
-    );
+    const list = listOf(was);
+    if (samePaths(list, listOf(held))) {
+      listOf(held).forEach((one, at) => compare(child, list[at]!, one, out));
+      continue;
+    }
+    const earlier = new Map(list.map((instance) => [instance.path, instance]));
     for (const instance of listOf(held)) {
       const match = earlier.get(instance.path);
       if (match) compare(child, match, instance, out);
@@ -207,11 +210,22 @@ const fieldsOf = (
 const missing = (
   these: ReadonlyArray<WantedWorker>,
   those: ReadonlyArray<WantedWorker>,
-): ReadonlyArray<WantedWorker> =>
-  these.filter(
-    ({ name, key }) =>
-      !those.some((other) => other.name === name && other.key === key),
-  );
+): ReadonlyArray<WantedWorker> => {
+  const keys = new Map<string, Set<string | undefined>>();
+  for (const { name, key } of those) {
+    const known = keys.get(name);
+    if (known) known.add(key);
+    else keys.set(name, new Set([key]));
+  }
+  return these.filter(({ name, key }) => !keys.get(name)?.has(key));
+};
+
+const samePaths = (
+  was: ReadonlyArray<Instance>,
+  now: ReadonlyArray<Instance>,
+): boolean =>
+  was.length === now.length &&
+  was.every(({ path }, at) => path === now[at]!.path);
 
 const listOf = (
   held: Instance | ReadonlyArray<Instance> | undefined,

@@ -4,6 +4,7 @@ export {
   argsFor,
   canonical,
   changesOf,
+  childPath,
   create,
   createChild,
   encodedOf,
