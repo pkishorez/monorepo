@@ -48,6 +48,7 @@ Every View has Snabbdom's `class`, `props`, `attrs`, `dataset`, `style` and `on`
 
 - **A View returns one element, text or nothing**, never several elements.
 - **There is no `root`**: a View animates itself with Snabbdom's `style` hooks, such as `remove`, and a parent cannot hand it a ref.
+- **A handler on a View's root** gets the event, and a vnode to read only `elm` of.
 - **A View cannot stand inside Snabbdom's `thunk`**, and does not need one: it already draws only when its own Instance changes.
 - **A View has one blocker.**
 - **A lazy View shows `pending` in its own place**, not over the whole Route.

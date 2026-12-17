@@ -36,11 +36,7 @@ export const nodeOf = (
   hook: Hooks,
   key: PropertyKey | undefined,
 ): PartNode =>
-  bare(spec.name, {
-    ...(key === undefined ? {} : { key }),
-    hook,
-    part: spec,
-  }) as PartNode;
+  bare(spec.name, { key, hook, part: spec } as VNodeData) as PartNode;
 
 export const isPart = (node: unknown): node is PartNode =>
   (node as Partial<PartNode> | null)?.data?.part !== undefined;
@@ -77,10 +73,13 @@ export const ownedBy = (node: VNode, part: Part): VNode => {
     node.elm === undefined
       ? node
       : vnode(node.sel, node.data, node.children, node.text, undefined);
-  const children = own.children?.map((child) =>
-    child && typeof child === 'object' ? ownedBy(child, part) : child,
-  );
-  if (children?.some((child, at) => child !== own.children![at]))
-    own.children = children;
+  const drawn = own.children;
+  drawn?.forEach((child, at) => {
+    if (!child || typeof child !== 'object') return;
+    const mine = ownedBy(child, part);
+    if (mine === child) return;
+    if (own.children === drawn) own.children = [...drawn];
+    own.children![at] = mine;
+  });
   return own;
 };
