@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { shard } from './test-plan.mjs';
 
 const names = [
-  'apps/connect/cli',
+  'devtools/devtools',
   'apps/docs',
   'apps/hybrid',
   'devtools/monoverse',
@@ -23,13 +23,13 @@ test('every workspace lands in exactly one shard', () => {
 test('the slowest workspaces are spread across shards', () => {
   const shards = shard(names, 3);
   for (const slow of [
-    'apps/connect/cli',
+    'devtools/devtools',
     'foundation/toolkits/std-toolkit',
     'foundation/toolkits/auth-toolkit',
   ])
     assert.equal(shards.filter((names) => names.includes(slow)).length, 1);
   assert.notDeepEqual(
-    shards.findIndex((names) => names.includes('apps/connect/cli')),
+    shards.findIndex((names) => names.includes('devtools/devtools')),
     shards.findIndex((names) =>
       names.includes('foundation/toolkits/std-toolkit'),
     ),

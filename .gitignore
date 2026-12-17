@@ -12,7 +12,6 @@ dist
 .claude/prds
 /apps/finances/.claude/prds
 /apps/finances/.finances
-/apps/connect/hub/public/releases
 /.claude/issues
 .pnpm-store
 x.md

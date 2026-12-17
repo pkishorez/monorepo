@@ -15,7 +15,7 @@ const noUseEffect = {
 const noTestSignIn = {
   name: '@kestack/auth-toolkit/worker/testing',
   message:
-    'Test sign-in runs only on a developer machine: apps/connect/dev may import it, and nothing deployed ever does.',
+    'Test sign-in runs only on a developer machine: nothing deployed ever imports it.',
 };
 
 export default defineConfig({
@@ -36,7 +36,12 @@ export default defineConfig({
       ],
       'no-restricted-imports': ['error', { paths: [noTestSignIn] }],
     },
-    ignorePatterns: ['.claude/worktrees/**', 'dist/**', ...workspace.ignore],
+    ignorePatterns: [
+      '.claude/worktrees/**',
+      'dist/**',
+      'apps/connect/**',
+      ...workspace.ignore,
+    ],
     overrides: [
       {
         files: [
@@ -63,10 +68,6 @@ export default defineConfig({
           ],
         },
       },
-      {
-        files: ['apps/connect/dev/**'],
-        rules: { 'no-restricted-imports': 'off' },
-      },
     ],
   },
   fmt: {
@@ -77,6 +78,7 @@ export default defineConfig({
     ignorePatterns: [
       '.claude/worktrees/**',
       'dist/**',
+      'apps/connect/**',
       '*.gen.ts',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',

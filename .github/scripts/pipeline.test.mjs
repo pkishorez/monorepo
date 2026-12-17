@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { plan } from './pipeline.mjs';
+import { plan as planned } from './pipeline.mjs';
+
+const plan = (input) => planned({ paused: false, ...input });
 
 const repo = { full_name: 'org/repo' };
 const pr = {
@@ -25,21 +27,8 @@ test('preview plans only affected apps and two test groups', () => {
     shards: [1, 2],
     docs: true,
     hybrid: false,
-    connect: false,
     auth: false,
   });
-});
-test('Connect deploys when its deploy, its dev runner or a Plugin is reached', () => {
-  for (const path of [
-    '/repo/apps/connect/deploy',
-    '/repo/apps/connect/dev',
-    '/repo/apps/connect/plugins/library',
-  ])
-    assert.equal(plan({ ...pr, reached: [path] }).connect, true);
-  assert.equal(
-    plan({ ...pr, reached: ['/repo/apps/connect/shell'] }).connect,
-    false,
-  );
 });
 test('forks and release PRs run checks without previews or credentials', () => {
   for (const head of [
@@ -52,13 +41,7 @@ test('forks and release PRs run checks without previews or credentials', () => {
       files: ['pnpm-lock.yaml'],
     });
     assert.ok(jobs.needed);
-    assert.ok(
-      !jobs.packages &&
-        !jobs.docs &&
-        !jobs.auth &&
-        !jobs.connect &&
-        !jobs.hybrid,
-    );
+    assert.ok(!jobs.packages && !jobs.docs && !jobs.auth && !jobs.hybrid);
   }
 });
 test('metadata-only PRs skip CI work', () => {
@@ -82,12 +65,11 @@ test('a push to main runs every check and deploys staging, never production', ()
     shards: [1, 2, 3, 4],
     docs: true,
     hybrid: true,
-    connect: true,
     auth: true,
   });
 });
 test('merging the release pull request ships every app', () => {
-  const every = ['docs', 'hybrid', 'connect', 'auth'];
+  const every = ['docs', 'hybrid', 'auth'];
   const release = plan({ ...main, changesets: [] });
   assert.equal(release.stage, 'staging');
   assert.equal(release.needed, true);
@@ -107,9 +89,27 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.equal(manual('hybrid', 'pr168').docs, false);
   assert.throws(() => manual('auth', 'pr168'));
   assert.throws(() => manual('docs', 'prod'));
-  assert.throws(() => manual('connect', 'demo'));
+  assert.throws(() => manual('connect', 'staging'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
   assert.equal(manual('auth', 'staging').auth, true);
+});
+
+test('while paused, checks run but nothing deploys or publishes by itself', () => {
+  for (const input of [pr, main, { ...main, changesets: [] }]) {
+    const jobs = plan({ ...input, paused: true });
+    assert.ok(jobs.needed);
+    assert.equal(jobs.packages, false);
+    assert.deepEqual(jobs.ship, []);
+    for (const app of ['docs', 'hybrid', 'auth'])
+      assert.equal(jobs[app], false);
+  }
+  const manual = plan({
+    ...pr,
+    event: 'workflow_dispatch',
+    payload: { inputs: { target: 'docs', stage: 'staging' } },
+    paused: true,
+  });
+  assert.equal(manual.docs, true);
 });
 
 test('only a current open preview can deploy, with no production from a PR', () => {

@@ -100,6 +100,10 @@ package and every app has the same high bar.
 
 ## Shipping
 
+**Paused while Connect V2 is built**: merging deploys and publishes nothing.
+Never unpause it unless the user asks. See
+[docs/ci.md](docs/ci.md#paused-while-connect-v2-is-built). When not paused:
+
 Merging to `main` updates staging. Merging the pull request
 **Deploy to production** publishes the packages and ships every app to production. How is in
 [docs/ci.md](docs/ci.md#staging-and-production).

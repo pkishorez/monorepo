@@ -7,8 +7,8 @@ this file so the publishing workflow keeps its identity.
 ```text
 Plan ─┬─ Previews on a PR, staging and package test builds on main
       ├─ Lint ─────┐
-      └─ Test ─────┴─ Checks ─── Production Connect ─── Packages to npm, or the release PR ─── Other production apps
-                                 (on a release)         (on main)                              (on a release)
+      └─ Test ─────┴─ Checks ─── Packages to npm, or the release PR ─── Production apps
+                                 (on main)                              (on a release)
 ```
 
 Each selected preview can start as soon as planning finishes. Lint and
@@ -16,18 +16,26 @@ tests run alongside previews. A failure blocks merging through the required
 check and leaves the preview available for debugging. A failed preview or
 staging deploy fails `Checks` too. Package releases require passing checks.
 
+## Paused while Connect V2 is built
+
+Only lint and tests run by themselves. No preview, staging or production
+deploy starts, no package goes to pkg.pr.new or npm, and **Deploy to
+production** is not kept up to date: never merge it while paused. A manual run
+still deploys the app it names. To resume, set `DEPLOYS_PAUSED` to `false` in
+[`pipeline.mjs`](../.github/scripts/pipeline.mjs); that change deploys every
+app to staging once. The rest of this page is how it works when not paused.
+
 ## Staging and production
 
-| You merge                             | What gets it                                                    |
-| ------------------------------------- | --------------------------------------------------------------- |
-| Your pull request                     | Staging: the changed apps, and package test builds              |
-| The PR named **Deploy to production** | Production: Connect, then packages to npm, then every other app |
+| You merge                             | What gets it                                       |
+| ------------------------------------- | -------------------------------------------------- |
+| Your pull request                     | Staging: the changed apps, and package test builds |
+| The PR named **Deploy to production** | Production: packages to npm, then every app        |
 
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
 accounts and cookies are apart from production's. Every package is on
-pkg.pr.new at the commit deployed. Connect on staging, and on a preview, shows
-the command that runs its own `ke-connect` from there.
+pkg.pr.new at the commit deployed.
 
 **Production** ships when **Deploy to production**, the release PR, merges.
 Changesets keeps that PR open and lists in it everything merged since the
@@ -36,8 +44,8 @@ changesets removed since the last run that passed, and none left. If a deploy
 fails, choose **Re-run failed jobs** on that run, or fix it and release again.
 Never re-run an older run: it would deploy older code over newer data.
 
-A plan that would replace or delete Auth's or Connect's production database
-or secret fails before it changes anything. Why it works this way is in
+A plan that would replace or delete Auth's production database or
+secret fails before it changes anything. Why it works this way is in
 [ADR 0024](adr/0024-main-deploys-staging-and-a-release-ships-production.md).
 
 ## Tests, previews and manual runs
@@ -54,12 +62,6 @@ and cleanup share a lock per app and stage. A newer PR update replaces
 the older run. Main keeps the running push and the newest pending push.
 The plan compares against the last successful run on main to include
 missed changes. The first unified push deploys every app to staging.
-Production Connect deploys before the packages reach npm, because its Cloud
-serves the ke-connect Runtime the launcher on npm fetches. After publishing,
-the release checks that the launcher is npm's latest version and installs. A
-failed Connect deploy publishes no package. Each bundled plug-in's
-build hash must match the newest entry in its own `releases.json`. Previews
-and staging serve the current builds directly without requiring release entries.
 
 A pull request that changes a package must bring a changeset, an empty one
 (`pnpm changeset add --empty`) when there is nothing to tell. GitHub starts
@@ -68,7 +70,7 @@ starts one by hand.
 
 For a manual run choose **Verify and ship** and leave **target** at
 `checks` or choose one app. Docs and Hybrid accept `staging`, `demo` or
-`pr<N>`, Connect `staging` or `pr<N>`, and Auth `staging`. Any branch may go
+`pr<N>`, and Auth `staging`. Any branch may go
 to staging, until main's next push replaces it. A manual run never publishes
 packages and never reaches production.
 
