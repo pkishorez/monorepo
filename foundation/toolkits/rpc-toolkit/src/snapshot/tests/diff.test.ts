@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
+import { checkAnnotation } from '@kestack/std-toolkit/eschema';
 import { captureContract, diffContract } from '../index.ts';
 
 const Added = Schema.TaggedStruct('Added', { id: Schema.String });
@@ -259,6 +260,24 @@ describe('a choice', () => {
     ]);
     expect(impacts(both, one).map(({ impact }) => impact)).toEqual(['quiet']);
     expect(impacts(one, none).map(({ impact }) => impact)).toEqual(['quiet']);
+  });
+
+  it('breaks when a check on the whole list changes, in an answer or an error', () => {
+    const either = Schema.Union([Missing, Locked]);
+    const checked = either.check(
+      Schema.makeFilter(() => true, checkAnnotation({ name: 'known' })),
+    );
+    for (const side of ['success', 'error'] as const) {
+      const plain = call({ [side]: either });
+      const strict = call({ [side]: checked });
+      for (const [before, after] of [
+        [plain, strict],
+        [strict, plain],
+      ] as const)
+        expect(impacts(before, after)).toEqual([
+          { impact: 'breaking', path: side, reason: 'a check changed' },
+        ]);
+    }
   });
 
   it('breaks when the fields inside it change', () => {

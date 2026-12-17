@@ -93,8 +93,10 @@ function structChanges(
   });
 }
 
-const membersOf = (shape: SnapshotType | null): readonly SnapshotType[] =>
-  shape === null ? [] : shape.type === 'union' ? shape.members : [shape];
+const NO_ERRORS: SnapshotType = { type: 'union', members: [] };
+
+const membersOf = (shape: SnapshotType): readonly SnapshotType[] =>
+  shape.type === 'union' ? shape.members : [shape];
 
 const repeatedTags = (members: readonly SnapshotType[]): readonly string[] =>
   members.map(tagOf).filter((tag, at, tags) => tags.indexOf(tag) !== at);
@@ -210,9 +212,9 @@ function rpcChanges(before: RpcShape, after: RpcShape): readonly Found[] {
   return [
     ...sideChanges(before.payload, after.payload, ['payload'], 'server'),
     ...sideChanges(before.success, after.success, ['success'], 'client'),
-    ...choiceChanges(
-      membersOf(before.error),
-      membersOf(after.error),
+    ...shapeChanges(
+      before.error ?? NO_ERRORS,
+      after.error ?? NO_ERRORS,
       ['error'],
       'client',
     ),
