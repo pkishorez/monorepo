@@ -6,7 +6,12 @@ import {
 } from '../../../../../../services/frames/contract/index.ts';
 import { Pages } from '../../../../../../services/pages/contract/index.ts';
 import { Phone } from '../../../../../../services/phone/contract/index.ts';
-import { hasSettled, isOpen, type PluginTabShape } from './shared/index.ts';
+import {
+  hasFailed,
+  hasSettled,
+  isOpen,
+  type PluginTabShape,
+} from './shared/index.ts';
 
 const ANSWER_WITHIN = '20 seconds';
 
@@ -53,20 +58,6 @@ export const loadingWorkers: WorkersOf<typeof PluginTabShape, 'Loading'> = {
   },
 };
 
-export const failedWorkers: WorkersOf<typeof PluginTabShape, 'Failed'> = {
-  comeBack: {
-    run: (self) =>
-      Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
-        Stream.map(({ props }) => props.standing),
-        Stream.changes,
-        Stream.drop(1),
-        Stream.filter((standing) => standing === 'running'),
-        Stream.take(1),
-        Stream.runForEach(() => self.send({ _tag: 'Retried' })),
-      ),
-  },
-};
-
 const hear =
   (self: SelfOf<typeof PluginTabShape>) =>
   (event: FrameEvent): Effect.Effect<unknown> => {
@@ -90,6 +81,18 @@ const hear =
   };
 
 export const workers: WorkersOf<typeof PluginTabShape> = {
+  comeBack: {
+    while: hasFailed,
+    run: (self) =>
+      self.changes.pipe(
+        Stream.map(({ props }) => props.standing),
+        Stream.changes,
+        Stream.drop(1),
+        Stream.filter((standing) => standing === 'running'),
+        Stream.take(1),
+        Stream.runForEach(() => self.send({ _tag: 'Retried' })),
+      ),
+  },
   launched: {
     while: hasSettled,
     run: () => Effect.flatMap(Phone, (phone) => phone.shown),

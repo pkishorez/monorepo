@@ -5,7 +5,6 @@ import {
   buildingUpdates,
   buildingWorkers,
   failedUpdates,
-  failedWorkers,
   findingUpdates,
   findingWorkers,
   init,
@@ -44,7 +43,7 @@ export const PluginTab = PluginTabShape.build({
     NotInstalled: { on: notInstalledUpdates },
     Loading: { on: loadingUpdates, workers: loadingWorkers },
     Shown: { on: shownUpdates },
-    Failed: { on: failedUpdates, workers: failedWorkers },
+    Failed: { on: failedUpdates },
   },
 });
 

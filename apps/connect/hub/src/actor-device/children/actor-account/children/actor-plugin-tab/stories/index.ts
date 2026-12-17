@@ -131,6 +131,15 @@ const download = (state: 'works' | 'slow' | 'fails') =>
 
 const NEWER = '1.1.0';
 
+const reports = (status: 'Preparing' | 'Ready') =>
+  Story.control('cloud', 'ReportStatus', {
+    email: 'ada@kestack.test',
+    computer: 'Ada-MacBook',
+    plugin: APP,
+    status,
+    line: null,
+  });
+
 const keeps = (version: string) => (tab: Seen) =>
   tab._tag === 'Loading' &&
   decodeURIComponent(tab.state.url).includes(`Version ${version}`);
@@ -169,6 +178,17 @@ export const phoneStories = [
         expect: is('NotInstalled'),
         next: [
           story.child('page', missingPage),
+          story(
+            'its Computer was still preparing it, and it tries again by itself once it runs',
+            {
+              steps: [
+                download('works'),
+                reports('Preparing'),
+                reports('Ready'),
+              ],
+              expect: keeps('1.0.0'),
+            },
+          ),
           story('the network comes back, and tries again', {
             steps: [download('works'), story.send({ _tag: 'Retried' })],
             expect: keeps('1.0.0'),

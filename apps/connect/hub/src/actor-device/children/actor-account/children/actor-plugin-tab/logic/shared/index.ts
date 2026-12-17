@@ -1,6 +1,7 @@
 export {
   brokenOf,
   framedUrlOf,
+  hasFailed,
   hasSettled,
   isOpen,
   keepsPage,
