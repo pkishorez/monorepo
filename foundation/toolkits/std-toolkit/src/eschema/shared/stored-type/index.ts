@@ -5,7 +5,6 @@ export {
   describeSnapshotType,
   describeWireType,
   findUndescribableField,
-  openUnion,
 } from './snapshot-type.js';
 export type { CheckDescription, SnapshotCheck } from './check-catalogue.js';
 export type { SnapshotStructField, SnapshotType } from './snapshot-type.js';

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { ESchema } from '@kestack/std-toolkit/eschema';
-import { captureContract, openUnion, parseContract } from '../index.ts';
+import { captureContract, ContractSnapshot } from '../index.ts';
 
 class Missing extends Schema.TaggedError<Missing>()('Missing', {
   id: Schema.String,
@@ -20,7 +20,7 @@ const Api = RpcGroup.make(
     success: Schema.Union([
       Schema.TaggedStruct('Added', { id: Schema.String }),
       Schema.TaggedStruct('Gone', { id: Schema.String }),
-    ]).annotate(openUnion),
+    ]),
     error: Missing,
     stream: true,
   }),
@@ -31,13 +31,13 @@ describe('captureContract', () => {
   const captured = captureContract(Api);
 
   it('sorts the calls, and names each kind', () => {
-    expect(Object.keys(captured.rpcs)).toEqual(['ping', 'read', 'watch']);
-    expect(captured.rpcs['read']!.kind).toBe('unary');
-    expect(captured.rpcs['watch']!.kind).toBe('stream');
+    expect(Object.keys(captured)).toEqual(['ping', 'read', 'watch']);
+    expect(captured['read']!.kind).toBe('unary');
+    expect(captured['watch']!.kind).toBe('stream');
   });
 
   it('writes null where nothing crosses', () => {
-    expect(captured.rpcs['ping']).toEqual({
+    expect(captured['ping']).toEqual({
       kind: 'unary',
       payload: null,
       success: null,
@@ -46,7 +46,7 @@ describe('captureContract', () => {
   });
 
   it('keeps checks, and an error as it is sent', () => {
-    expect(captured.rpcs['read']!.payload).toEqual({
+    expect(captured['read']!.payload).toEqual({
       type: 'struct',
       fields: [
         {
@@ -58,7 +58,7 @@ describe('captureContract', () => {
         },
       ],
     });
-    expect(captured.rpcs['read']!.error).toEqual({
+    expect(captured['read']!.error).toEqual({
       type: 'struct',
       fields: [
         { name: '_tag', type: { type: 'literal', value: 'Missing' } },
@@ -68,7 +68,7 @@ describe('captureContract', () => {
   });
 
   it('writes an ESchema as its latest version, with _v', () => {
-    expect(captured.rpcs['read']!.success).toEqual({
+    expect(captured['read']!.success).toEqual({
       type: 'struct',
       fields: [
         { name: '_v', type: { type: 'literal', value: 'v1' } },
@@ -77,15 +77,17 @@ describe('captureContract', () => {
     });
   });
 
-  it('marks a union open, and takes a stream its items and errors', () => {
-    const watch = captured.rpcs['watch']!;
-    expect(watch.success).toMatchObject({ type: 'union', open: true });
-    expect(watch.error).toEqual(captured.rpcs['read']!.error);
+  it('takes a stream its items and errors', () => {
+    const watch = captured['watch']!;
+    expect(watch.success).toMatchObject({ type: 'union' });
+    expect(watch.error).toEqual(captured['read']!.error);
   });
 
   it('reads back what it wrote', () => {
-    expect(parseContract(JSON.parse(JSON.stringify(captured)))).toEqual(
-      captured,
-    );
+    expect(
+      Schema.decodeUnknownSync(ContractSnapshot)(
+        JSON.parse(JSON.stringify(captured)),
+      ),
+    ).toEqual(captured);
   });
 });

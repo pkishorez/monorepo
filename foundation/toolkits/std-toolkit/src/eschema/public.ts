@@ -11,7 +11,6 @@ export { eschemaOf } from './shared/model/index.js';
 export {
   checkAnnotation,
   describeWireType,
-  openUnion,
   SnapshotTypeSchema,
 } from './shared/stored-type/index.js';
 export type {

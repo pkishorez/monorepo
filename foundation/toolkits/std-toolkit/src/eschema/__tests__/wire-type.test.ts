@@ -4,7 +4,6 @@ import { ESchema } from '../eschema/index.js';
 import {
   describeSnapshotType,
   describeWireType,
-  openUnion,
 } from '../shared/stored-type/index.js';
 
 describe('describeWireType', () => {
@@ -46,14 +45,5 @@ describe('describeWireType', () => {
       type: 'ref',
       identity: 'Note',
     });
-  });
-
-  it('records a union marked open, which a table snapshot ignores', () => {
-    const Kind = Schema.Literals(['a', 'b']).annotate(openUnion);
-    expect(describeWireType(Kind.ast)).toMatchObject({
-      type: 'union',
-      open: true,
-    });
-    expect(describeSnapshotType(Kind.ast)).not.toHaveProperty('open');
   });
 });

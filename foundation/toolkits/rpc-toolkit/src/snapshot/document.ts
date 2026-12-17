@@ -9,19 +9,8 @@ const RpcShape = Schema.Struct({
   success: ShapeOrNothing,
   error: ShapeOrNothing,
 });
-
-/** A contract snapshot: every call of an `RpcGroup` as it is on the wire. */
-export const ContractSnapshot = Schema.Struct({
-  format: Schema.Literal(1),
-  generation: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-  rpcs: Schema.Record(Schema.String, RpcShape),
-});
-export type ContractSnapshot = typeof ContractSnapshot.Type;
 export type RpcShape = typeof RpcShape.Type;
 
-/** Reads a contract snapshot from its parsed JSON, or throws. */
-export const parseContract = Schema.decodeUnknownSync(ContractSnapshot);
-
-/** A contract snapshot as the text of its committed file. */
-export const serializeContract = (snapshot: ContractSnapshot): string =>
-  `${JSON.stringify(snapshot, null, 2)}\n`;
+/** A contract snapshot: every call of an `RpcGroup`, by name, as it is on the wire. */
+export const ContractSnapshot = Schema.Record(Schema.String, RpcShape);
+export type ContractSnapshot = typeof ContractSnapshot.Type;
