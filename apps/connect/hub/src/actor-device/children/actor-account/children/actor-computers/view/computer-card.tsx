@@ -26,10 +26,10 @@ const PRESS =
   'outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
 const TILE =
-  'relative grid size-12 place-items-center rounded-surface [&_svg]:size-5.5';
+  'relative grid size-14 place-items-center rounded-card [&_svg]:size-6';
 
 const APP =
-  'group flex w-16 flex-col items-center gap-1.5 rounded-surface py-1 transition-[opacity,scale] duration-150 ease-out active:scale-97 motion-reduce:active:scale-100';
+  'group flex w-18 flex-col items-center gap-2 rounded-card py-1 transition-[opacity,scale] duration-150 ease-out active:scale-97 motion-reduce:active:scale-100';
 
 const LABEL = 'w-full truncate text-center text-caption text-muted-foreground';
 
@@ -50,7 +50,12 @@ function App({
         onClick={onOpen}
         className={cn(APP, PRESS, (faded || app.removing) && 'opacity-50')}
       >
-        <span className={cn(TILE, 'bg-muted group-hover:bg-accent')}>
+        <span
+          className={cn(
+            TILE,
+            'bg-foreground/[0.07] group-hover:bg-foreground/10',
+          )}
+        >
           <Glyph plugin={app.plugin} title={app.title} />
           {app.tone !== 'ready' && !faded && (
             <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-background">
@@ -64,10 +69,8 @@ function App({
   );
 }
 
-const ACT = { OpenApp: 'See why', OpenComputer: 'See how', Update: 'Update' };
-
 function NeedLine({
-  need,
+  need: { tone, line, act },
   computer,
   onPick,
   onOpen,
@@ -76,28 +79,49 @@ function NeedLine({
   CardActing,
   'onPick' | 'onOpen' | 'onChange'
 >) {
-  const { act } = need;
-  const updating = act._tag === 'Update' && computer.update?.updating === true;
+  const said = (
+    <>
+      <StatusDot tone={tone} />
+      <span className="min-w-0 flex-1 text-label text-pretty">{line}</span>
+    </>
+  );
+  const LINE = 'flex min-h-11 items-center gap-2.5 px-5 pb-3';
+  if (act === null || act._tag === 'Update')
+    return (
+      <div className={LINE}>
+        {said}
+        {act !== null && (
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!computer.online}
+            aria-label={`Update ${computer.name}`}
+            onClick={() => onChange({ _tag: 'Update', computer: computer.id })}
+          >
+            Update
+          </Button>
+        )}
+      </div>
+    );
   return (
-    <div className="mx-4 flex min-h-13 items-center gap-2.5 border-t-(length:--hairline) border-border/70 py-1">
-      <StatusDot tone={updating ? 'busy' : need.tone} />
-      <p className="min-w-0 flex-1 text-label text-pretty">{need.line}</p>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={act._tag === 'Update' && (updating || !computer.online)}
-        aria-label={`${ACT[act._tag]}, ${need.line}, on ${computer.name}`}
-        onClick={() =>
-          act._tag === 'Update'
-            ? onChange({ _tag: 'Update', computer: computer.id })
-            : act._tag === 'OpenApp'
-              ? onOpen(computer.id, act.plugin)
-              : onPick(computer.id)
-        }
-      >
-        {updating ? 'Updating…' : ACT[act._tag]}
-      </Button>
-    </div>
+    <button
+      type="button"
+      onClick={() =>
+        act._tag === 'OpenApp'
+          ? onOpen(computer.id, act.plugin)
+          : onPick(computer.id)
+      }
+      className={cn(
+        LINE,
+        PRESS,
+        'w-full text-left transition-opacity duration-150 ease-out active:opacity-60',
+      )}
+    >
+      {said}
+      <span className="text-label text-muted-foreground">
+        {act._tag === 'OpenApp' ? 'See why' : 'See how'}
+      </span>
+    </button>
   );
 }
 
@@ -113,7 +137,7 @@ export function ComputerCard({
       aria-labelledby={heading}
       aria-busy={computer.removing || undefined}
       className={cn(
-        'flex flex-col overflow-hidden rounded-card bg-foreground/[0.04] ring-1 ring-border/70 transition-opacity duration-200 ease-out ring-inset motion-reduce:transition-none',
+        'flex flex-col overflow-hidden rounded-card bg-foreground/[0.05] transition-opacity duration-200 ease-out motion-reduce:transition-none',
         computer.removing && 'pointer-events-none opacity-50',
       )}
     >
@@ -122,15 +146,15 @@ export function ComputerCard({
         onClick={() => acting.onPick(computer.id)}
         className={cn(
           PRESS,
-          'flex min-h-16 w-full items-center gap-3 rounded-card px-4 pt-3 pb-2 text-left transition-colors duration-150 ease-out hover:bg-foreground/[0.03] active:bg-foreground/[0.05]',
+          'flex w-full items-center gap-3 rounded-card px-5 pt-5 pb-3 text-left transition-colors duration-150 ease-out hover:bg-foreground/[0.03] active:bg-foreground/[0.05]',
         )}
       >
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 id={heading} className="truncate text-bar">
             {computer.name}
           </h2>
           <span className="flex min-w-0 text-caption text-muted-foreground">
-            <StandingLine computer={computer} counted={false} />
+            <StandingLine computer={computer} />
           </span>
         </span>
         <ChevronRightIcon
@@ -139,11 +163,11 @@ export function ComputerCard({
         />
       </button>
       {apps.length === 0 && !addable ? (
-        <p className="px-4 pb-4 text-body text-muted-foreground">No apps yet</p>
+        <p className="px-5 pb-5 text-body text-muted-foreground">No apps yet</p>
       ) : (
         <ul
           aria-label={`Apps on ${computer.name}`}
-          className="flex gap-1.5 overflow-x-auto overscroll-x-contain px-2 pt-1 pb-3 [scrollbar-width:none] pointer-fine:[scrollbar-width:thin]"
+          className="flex gap-2 overflow-x-auto overscroll-x-contain px-3 pt-1 pb-4 [scrollbar-width:none] pointer-fine:[scrollbar-width:thin]"
         >
           {apps.map((app) => (
             <App
@@ -177,7 +201,7 @@ export function ComputerCard({
       )}
       {failure !== null && (
         <Failure
-          className="mx-3 mb-3"
+          className="mx-4 mb-4"
           attempt={failure.attempt}
           reason={failure.reason}
           onRetry={() => acting.onChange(failure.change)}

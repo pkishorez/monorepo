@@ -9,10 +9,10 @@ import {
   pageOf,
 } from '../logic/shared/index.ts';
 import {
+  COLUMN_CLASS,
   ConnectCommand,
   Failure,
 } from '../../../../../../../view/shared/index.ts';
-import { COLUMN_CLASS } from '../../../../../view/shared/index.ts';
 import { Agents } from './agents.tsx';
 import { Apps } from './apps.tsx';
 import { Keys } from './keys.tsx';

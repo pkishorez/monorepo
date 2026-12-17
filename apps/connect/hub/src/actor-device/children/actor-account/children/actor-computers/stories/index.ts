@@ -8,7 +8,7 @@ import {
   computerRowsOf,
   openedOf,
   pickedOf,
-  screenOf,
+  sectionsOf,
   summaryOf,
 } from '../logic/shared/index.ts';
 
@@ -28,16 +28,18 @@ const rowsOf = ({ model, props, data }: Seen) =>
   props === undefined ? [] : computerRowsOf({ model, props, data });
 
 const pageOf = ({ model, props, data }: Seen) =>
-  props === undefined ? null : pickedOf({ model, props, data });
+  props === undefined
+    ? null
+    : (pickedOf({ model, props, data })?.computer ?? null);
 
 const shown = ({ model, props, data }: Seen) =>
-  props === undefined ? null : screenOf({ model, props, data });
+  props === undefined ? [] : sectionsOf({ model, props, data });
 
 const addsOf = ({ model, props, data }: Seen) => {
   if (props === undefined) return null;
   const self = { model, props, data };
   const picked = pickedOf(self);
-  return picked === null ? null : addRowsOf(self, picked.id);
+  return picked === null ? null : addRowsOf(self, picked.computer.id);
 };
 
 const openApp = (computer: string, plugin: string) =>
@@ -72,8 +74,6 @@ const all =
 
 const pick = (computer: string | null) =>
   story.send({ _tag: 'ComputerPicked', computer });
-
-const list = (open: boolean) => story.send({ _tag: 'PickerOpened', open });
 
 const remove = (computer: string) =>
   story.send({
@@ -136,18 +136,13 @@ const buildBox = on(BUILD_BOX);
 
 const together =
   (...expected: ReadonlyArray<string>): Check =>
-  (computers) => {
-    const seen = shown(computers);
-    return (
-      seen?._tag === 'All' &&
-      seen.sections
-        .map(
-          ({ computer }) =>
-            `${computer.name} ${computer.online ? 'online' : 'offline'}`,
-        )
-        .join() === expected.join()
-    );
-  };
+  (computers) =>
+    shown(computers)
+      .map(
+        ({ computer }) =>
+          `${computer.name} ${computer.online ? 'online' : 'offline'}`,
+      )
+      .join() === expected.join();
 
 const summary =
   (expected: string | null): Check =>
@@ -156,16 +151,11 @@ const summary =
 
 const addable =
   (...expected: ReadonlyArray<string>): Check =>
-  (computers) => {
-    const seen = shown(computers);
-    return (
-      seen?._tag === 'All' &&
-      seen.sections
-        .filter((section) => section.addable)
-        .map(({ computer }) => computer.name)
-        .join() === expected.join()
-    );
-  };
+  (computers) =>
+    shown(computers)
+      .filter((section) => section.addable)
+      .map(({ computer }) => computer.name)
+      .join() === expected.join();
 
 const showing =
   (computer: string): Check =>
@@ -447,32 +437,21 @@ const changesTheComputer = story('changes the Computer itself', {
         }),
       ],
     }),
-    story('picks All Computers again', {
+    story('goes back to every Computer', {
       steps: [pick(null)],
-      expect: together(
-        'Ada-MacBook online',
-        'Ada-Mac-mini online',
-        'Build-box offline',
-      ),
+      expect: (computers) => pageOf(computers) === null,
     }),
   ],
 });
 
-const picksOne = story('opens the list of Computers', {
-  steps: [list(true)],
-  expect: (computers) => computers.model.picking,
+const opensOne = story('opens one, or connects another', {
   next: [
-    story('picks the MacBook', {
+    story('opens the MacBook', {
       steps: [pick(MACBOOK)],
-      expect: all(
-        showing(MACBOOK),
-        (computers) => !computers.model.picking,
-        apps('Todos', 'Notes', 'Library'),
-        toAdd(),
-      ),
+      expect: all(showing(MACBOOK), apps('Todos', 'Notes', 'Library'), toAdd()),
       next: [runsItsApps, changesItsApps, changesTheComputer],
     }),
-    story('picks the Build box, which is offline', {
+    story('opens the Build box, which is offline', {
       steps: [pick(BUILD_BOX)],
       expect: all(
         showing(BUILD_BOX),
@@ -516,8 +495,7 @@ const picksOne = story('opens the list of Computers', {
     }),
     story('asks to connect another Computer', {
       steps: [story.send({ _tag: 'ConnectOpened', open: true })],
-      expect: (computers) =>
-        computers.model.connecting && !computers.model.picking,
+      expect: (computers) => computers.model.connecting,
       next: [
         story('connects a fourth, which joins the others', {
           steps: [connect('Ada-Studio')],
@@ -638,7 +616,7 @@ const checksAgain = story('checks the Computers again', {
         computers.props?.stale === OFFLINE &&
         rowsOf(computers).every(({ online: up }) => !up),
       next: [
-        story('picks the MacBook while offline', {
+        story('opens the MacBook while offline', {
           steps: [pick(MACBOOK)],
           expect: all(
             showing(MACBOOK),
@@ -662,7 +640,7 @@ export const stories = [
       summary('2 of 3 online'),
       addable(),
     ),
-    next: [picksOne, changesThemTogether, checksAgain],
+    next: [opensOne, changesThemTogether, checksAgain],
   }),
 ];
 
@@ -738,7 +716,7 @@ const theOnlyComputer = story('the only Computer changes', {
           expect: all(
             updateIs({
               required: false,
-              line: 'Connect 0.9.0 and Notes ready to switch to.',
+              line: 'Connect 0.9.0 and Notes ready to install.',
               updating: false,
             }),
             (computers) => pageOf(computers)?.usable === true,
@@ -807,14 +785,14 @@ const theOnlyComputer = story('the only Computer changes', {
       ],
     }),
     story('connects a second Computer, and both show', {
-      steps: [connect('Ada-Mac-mini')],
+      steps: [pick(null), connect('Ada-Mac-mini')],
       expect: all(
         together('Ada-MacBook online', 'Ada-Mac-mini online'),
         summary('2 of 2 online'),
         addable('Ada-MacBook', 'Ada-Mac-mini'),
       ),
       next: [
-        story('picks the Mac mini, which has no apps', {
+        story('opens the Mac mini, which has no apps', {
           steps: [pick('ada-mac-mini')],
           expect: all(
             showing('ada-mac-mini'),
@@ -828,10 +806,10 @@ const theOnlyComputer = story('the only Computer changes', {
 
 export const emptyStories = [
   story('waits for its first Computer', {
-    expect: (computers) => shown(computers)?._tag === 'None',
+    expect: (computers) => shown(computers).length === 0,
     next: [
-      story('connects a Computer, and it shows alone', {
-        steps: [connect('Ada-MacBook')],
+      story('connects a Computer, then opens it', {
+        steps: [connect('Ada-MacBook'), pick(MACBOOK)],
         expect: all(
           showing(MACBOOK),
           summary(null),

@@ -89,13 +89,9 @@ export interface Need {
   readonly act:
     | { readonly _tag: 'Update' }
     | { readonly _tag: 'OpenComputer' }
-    | { readonly _tag: 'OpenApp'; readonly plugin: string };
+    | { readonly _tag: 'OpenApp'; readonly plugin: string }
+    | null;
 }
-
-type Screen =
-  | { readonly _tag: 'None' }
-  | { readonly _tag: 'All'; readonly sections: ReadonlyArray<Section> }
-  | ({ readonly _tag: 'One' } & Section);
 
 const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
 
@@ -206,7 +202,7 @@ const behindLine = (
     ...(behind.cli === null ? [] : [`Connect ${behind.cli}`]),
     ...titled(behind.plugins),
   ];
-  return parts.length === 0 ? null : `${listOf(parts)} ready to switch to.`;
+  return parts.length === 0 ? null : `${listOf(parts)} ready to install.`;
 };
 
 const updateOf = (
@@ -302,29 +298,15 @@ export const summaryOf = (
     ? null
     : `${computers.filter(({ online }) => online).length} of ${computers.length} online`;
 
-export const pickedOf = (self: Self): ComputerRow | null => {
-  const computers = computerRowsOf(self);
-  const [only] = computers;
-  return computers.length === 1 && only !== undefined
-    ? only
-    : (computers.find(({ id }) => id === self.model.picked) ?? null);
-};
-
-export const screenOf = (self: Self): Screen => {
-  const sectionOf = (computer: ComputerRow): Section => ({
+export const sectionsOf = (self: Self): ReadonlyArray<Section> =>
+  computerRowsOf(self).map((computer) => ({
     computer,
     addable: (addRowsOf(self, computer.id)?.length ?? 0) > 0,
-  });
-  const picked = pickedOf(self);
-  if (picked !== null) return { _tag: 'One', ...sectionOf(picked) };
-  const computers = computerRowsOf(self);
-  return computers.length === 0
-    ? { _tag: 'None' }
-    : {
-        _tag: 'All',
-        sections: computers.map(sectionOf),
-      };
-};
+  }));
+
+export const pickedOf = (self: Self): Section | null =>
+  sectionsOf(self).find(({ computer }) => computer.id === self.model.picked) ??
+  null;
 
 const ASKS_FIRST: ReadonlyArray<(app: AppRow) => string | null> = [
   ({ title, failure }) =>
@@ -334,13 +316,16 @@ const ASKS_FIRST: ReadonlyArray<(app: AppRow) => string | null> = [
 
 const appNeedOf = (
   { apps }: ComputerRow,
-  tone: StatusTone,
   says: (app: AppRow) => string | null,
 ): Need | null => {
   for (const app of apps) {
     const line = says(app);
     if (line !== null)
-      return { tone, line, act: { _tag: 'OpenApp', plugin: app.plugin } };
+      return {
+        tone: 'failed',
+        line,
+        act: { _tag: 'OpenApp', plugin: app.plugin },
+      };
   }
   return null;
 };
@@ -353,6 +338,8 @@ export const needOf = (computer: ComputerRow): Need | null => {
       line: 'Its Connect is too old to use',
       act: { _tag: 'OpenComputer' },
     };
+  if (update?.updating === true)
+    return { tone: 'busy', line: 'Updating…', act: null };
   if (update?.required === true)
     return {
       tone: 'failed',
@@ -360,18 +347,12 @@ export const needOf = (computer: ComputerRow): Need | null => {
       act: { _tag: 'Update' },
     };
   for (const says of ASKS_FIRST) {
-    const need = appNeedOf(computer, 'failed', says);
+    const need = appNeedOf(computer, says);
     if (need !== null) return need;
   }
-  if (update !== null && (online || update.updating))
-    return {
-      tone: update.updating ? 'busy' : 'idle',
-      line: 'An update is ready',
-      act: { _tag: 'Update' },
-    };
-  return appNeedOf(computer, 'idle', ({ title, update: held }) =>
-    held === null ? null : `${title} has an update on hold`,
-  );
+  return update !== null && online
+    ? { tone: 'idle', line: 'An update is ready', act: { _tag: 'Update' } }
+    : null;
 };
 
 export interface Opened {

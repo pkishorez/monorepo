@@ -29,16 +29,14 @@ import {
   shownPlaceOf,
 } from '../logic/shared/index.ts';
 import {
+  COLUMN_CLASS,
   INSET_ITEM_CLASS,
   INSET_LIST_CLASS,
-} from '../../../view/shared/index.ts';
-import { AccountPanel } from './account-panel.tsx';
-import {
-  COLUMN_CLASS,
   PlaceHeader,
   StackHost,
   StackPage,
-} from './shared/index.ts';
+} from '../../../view/shared/index.ts';
+import { AccountPanel } from './account-panel.tsx';
 
 type Self = ViewPropsOf<typeof SettingsShape> & {
   readonly computerList: ReactNode;

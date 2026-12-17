@@ -12,12 +12,13 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 import type { AppRow as Row } from '../logic/shared/index.ts';
 import { GlyphTile, INSET_ITEM_CLASS } from '../../../view/shared/index.ts';
 
-const saysOf = ({ line, failure, update }: Row) =>
-  failure !== null
-    ? `${line} · ${failure.attempt}`
-    : update !== null
-      ? `${line} · Update on hold`
-      : line;
+const saysOf = ({ line, failure, update }: Row) => {
+  const said = [
+    line === 'Ready' ? null : line,
+    failure?.attempt ?? (update === null ? null : 'Update on hold'),
+  ].filter((part) => part !== null);
+  return said.length === 0 ? null : said.join(' · ');
+};
 
 export function AppRow({
   row,
@@ -26,6 +27,7 @@ export function AppRow({
   readonly row: Row;
   readonly onOpen: () => void;
 }) {
+  const says = saysOf(row);
   return (
     <ListItem
       divider="glyph"
@@ -45,15 +47,17 @@ export function AppRow({
         <GlyphTile plugin={row.plugin} title={row.title} />
         <ListText>
           <ListTitle>{row.title}</ListTitle>
-          <ListCaption>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <StatusDot
-                tone={row.failure === null ? row.tone : 'failed'}
-                stale={row.stale}
-              />
-              <span className="truncate">{saysOf(row)}</span>
-            </span>
-          </ListCaption>
+          {says !== null && (
+            <ListCaption>
+              <span className="flex min-w-0 items-center gap-2">
+                <StatusDot
+                  tone={row.failure === null ? row.tone : 'failed'}
+                  stale={row.stale}
+                />
+                <span className="truncate">{says}</span>
+              </span>
+            </ListCaption>
+          )}
         </ListText>
         <ChevronRightIcon
           aria-hidden

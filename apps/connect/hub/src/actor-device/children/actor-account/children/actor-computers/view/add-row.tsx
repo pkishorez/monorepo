@@ -43,7 +43,9 @@ export function AddRow({
                 Adding…
               </span>
             ) : (
-              row.about
+              <span className="line-clamp-2 whitespace-normal">
+                {row.about}
+              </span>
             )}
           </ListCaption>
         </ListText>

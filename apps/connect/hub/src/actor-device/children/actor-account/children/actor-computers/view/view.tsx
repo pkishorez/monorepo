@@ -13,8 +13,9 @@ import {
   type ComputersShape,
   computerRowsOf,
   openedOf,
+  pickedOf,
   refreshOf,
-  screenOf,
+  sectionsOf,
   summaryOf,
 } from '../logic/shared/index.ts';
 import type { Change } from '../../../logic/shared/index.ts';
@@ -26,12 +27,9 @@ import {
 import { AddSheet } from './add-sheet.tsx';
 import { AllComputers } from './all-computers.tsx';
 import { AppSheet } from './app-sheet.tsx';
-import { ComputerMenu } from './computer-menu.tsx';
+import { ComputerPage } from './computer-page.tsx';
 import { Empty } from './empty.tsx';
-import { OneComputer } from './one-computer.tsx';
-import { Picker } from './picker.tsx';
-import { StandingLine } from './standing.tsx';
-import { Heading, Title } from './title.tsx';
+import { Title } from './title.tsx';
 
 const WORDS = {
   busy: 'Checking your Computers…',
@@ -44,7 +42,7 @@ function ConnectSheet(opened: Opening) {
     <Sheet
       opened={opened}
       title="Connect another Computer"
-      description="Run this in a terminal on it, and sign in with this Account when it asks. It needs Node. The Computer shows up here on its own."
+      description="Run this in a terminal on it, then sign in. It shows up here by itself."
     >
       <ConnectCommand />
       <DialogActions>
@@ -55,10 +53,8 @@ function ConnectSheet(opened: Opening) {
 }
 
 export function Body(self: ViewPropsOf<typeof ComputersShape>) {
-  const computers = computerRowsOf(self);
-  const summary = summaryOf(computers);
-  const screen = screenOf(self);
-  const one = screen._tag === 'One' ? screen.computer : null;
+  const sections = sectionsOf(self);
+  const picked = pickedOf(self);
   const { send } = self;
   const onChange = (change: Change) => send({ _tag: 'ChangeChosen', change });
   const onDismiss = (id: string) => send({ _tag: 'FailureDismissed', id });
@@ -70,82 +66,66 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
   const onRefresh = () => send({ _tag: 'RefreshAsked' });
   const connecting = (open: boolean) => send({ _tag: 'ConnectOpened', open });
   return (
-    <Page
-      refresh={{ ...refreshOf(self.state), words: WORDS, onRefresh }}
-      header={
-        <Header className="pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2">
-          <div className="mx-auto flex w-full max-w-3xl min-w-0 items-center gap-3 pr-3 @3xl/page:pr-8 @3xl/page:pl-5">
-            <Heading>
-              {screen._tag === 'None' ? (
-                <Title title="Computers" />
-              ) : (
-                <Picker
-                  title={one === null ? 'Computers' : one.name}
-                  line={
-                    one === null ? summary : <StandingLine computer={one} />
-                  }
-                  open={self.model.picking}
-                  onOpenChange={(open) => send({ _tag: 'PickerOpened', open })}
-                  computers={computers}
-                  picked={one?.id ?? null}
-                  summary={summary}
-                  onPick={onPick}
-                  onRefresh={onRefresh}
+    <div className="@container/page relative h-full overflow-hidden">
+      <div className="h-full" inert={picked !== null}>
+        <Page
+          refresh={{ ...refreshOf(self.state), words: WORDS, onRefresh }}
+          header={
+            <Header className="pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2">
+              <div className="mx-auto flex w-full max-w-3xl min-w-0 items-center gap-3 pr-3 @3xl/page:pr-8 @3xl/page:pl-5">
+                <Title
+                  title="Computers"
+                  line={summaryOf(computerRowsOf(self))}
                 />
-              )}
-            </Heading>
-            {screen._tag !== 'None' && (
-              <HeaderActions>
-                {one !== null && (
-                  <ComputerMenu
-                    key={one.id}
-                    computer={one}
-                    onChange={onChange}
-                  />
+                {sections.length > 0 && (
+                  <HeaderActions>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      aria-label="Connect another Computer"
+                      onClick={() => connecting(true)}
+                    >
+                      <PlusIcon aria-hidden />
+                    </Button>
+                  </HeaderActions>
                 )}
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  aria-label="Connect another Computer"
-                  onClick={() => connecting(true)}
-                >
-                  <PlusIcon aria-hidden />
-                </Button>
-              </HeaderActions>
+              </div>
+            </Header>
+          }
+        >
+          <div className="flex flex-col gap-4 pt-3">
+            {self.props.stale !== null && (
+              <StaleBanner>
+                Cloud isn’t answering, so this may be out of date.{' '}
+                {self.props.stale}
+              </StaleBanner>
+            )}
+            {sections.length === 0 ? (
+              <Empty email={self.props.email} />
+            ) : (
+              <AllComputers
+                sections={sections}
+                onPick={onPick}
+                onOpen={onOpen}
+                onAdd={onAdd}
+                onChange={onChange}
+                onDismiss={onDismiss}
+              />
             )}
           </div>
-        </Header>
-      }
-    >
-      <div className="flex flex-col gap-3 pt-2">
-        {self.props.stale !== null && (
-          <StaleBanner>
-            Cloud isn’t answering, so this may be out of date.{' '}
-            {self.props.stale}
-          </StaleBanner>
-        )}
-        {screen._tag === 'None' && <Empty email={self.props.email} />}
-        {screen._tag === 'All' && (
-          <AllComputers
-            sections={screen.sections}
-            onPick={onPick}
-            onOpen={onOpen}
-            onAdd={onAdd}
-            onChange={onChange}
-            onDismiss={onDismiss}
-          />
-        )}
-        {screen._tag === 'One' && (
-          <OneComputer
-            key={screen.computer.id}
-            section={screen}
-            onOpen={(plugin) => onOpen(screen.computer.id, plugin)}
-            onAdd={() => onAdd(screen.computer.id)}
-            onChange={onChange}
-            onDismiss={onDismiss}
-          />
-        )}
+        </Page>
       </div>
+      {picked !== null && (
+        <ComputerPage
+          key={picked.computer.id}
+          section={picked}
+          onBack={() => onPick(null)}
+          onOpen={(plugin) => onOpen(picked.computer.id, plugin)}
+          onAdd={() => onAdd(picked.computer.id)}
+          onChange={onChange}
+          onDismiss={onDismiss}
+        />
+      )}
       <ConnectSheet open={self.model.connecting} onOpenChange={connecting} />
       <AppSheet
         opened={openedOf(self)}
@@ -164,6 +144,6 @@ export function Body(self: ViewPropsOf<typeof ComputersShape>) {
         onDismiss={onDismiss}
         onLeave={() => send({ _tag: 'AddClosed' })}
       />
-    </Page>
+    </div>
   );
 }

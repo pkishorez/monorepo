@@ -17,24 +17,25 @@ export function Update({
       aria-label={`Update ${computer.name}`}
       aria-busy={update.updating || undefined}
       className={cn(
-        'flex items-center gap-3 rounded-lg py-1.5 pr-1.5 pl-3 ring-1',
-        update.required
-          ? 'bg-failed-surface ring-failed-border'
-          : 'bg-muted ring-border',
+        'flex items-center gap-4 rounded-card p-4',
+        update.required ? 'bg-failed-surface' : 'bg-foreground/[0.05]',
       )}
     >
-      <p className="min-w-0 flex-1 py-1 text-label text-pretty">
-        <span
-          className={update.required ? 'text-failed-foreground' : undefined}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p
+          className={cn(
+            'text-label',
+            update.required && 'text-failed-foreground',
+          )}
         >
-          {update.required ? 'Update required.' : 'Update available.'}
-        </span>{' '}
-        <span className="text-muted-foreground tabular-nums">
+          {update.required ? 'Update required' : 'Update available'}
+        </p>
+        <p className="text-caption text-pretty text-muted-foreground tabular-nums">
           {update.line}
-        </span>
-      </p>
+        </p>
+      </div>
       <Button
-        variant={update.required ? 'primary' : 'secondary'}
+        variant="primary"
         size="sm"
         disabled={update.updating || !computer.online}
         onClick={() => onChange({ _tag: 'Update', computer: computer.id })}

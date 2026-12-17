@@ -86,91 +86,69 @@ isn’t answering", why, and that Connect keeps trying.
 
 ### Computers
 
-Every Computer on one screen, or one picked from the list under the title.
+Every Computer as a card, and one opened over them as a page in a Stack.
 
-**The title** is the Plugin kit's, built from web-platform: top left, one
-button with a chevron and one fixed 20px line under it, in caption. On a
-screen wide enough for the rail it starts where the content does.
+**The header** starts where a Plugin page's does: "Computers", one fixed 20px
+line under it with "2 of 3 online" once there are two or more, and "+" at the
+top right, which opens "Connect another Computer": the connect command, in a
+sheet. With no Computer yet there is no "+".
 
-| Showing                      | Title               | Line                      | Top right    |
-| ---------------------------- | ------------------- | ------------------------- | ------------ |
-| Every Computer, of 2 or more | "Computers"         | "2 of 3 online"           | "+"          |
-| One Computer                 | its name, cut short | its dot and its caption   | its `⋯`, "+" |
-| No Computer yet              | "Computers", plain  | empty, at the same height | nothing      |
-
-An Account with one Computer always shows that one. With two or more it
-shows them all until one is picked, and again when the picked one is
-removed, here or from another browser.
-
-**The list** opens from the title: under it on a wider screen, a drawer
-from the bottom on a phone (640px and a coarse pointer, as the kit's). It
-scrolls past 28rem, with its last row held in sight.
-
-- "All Computers", with "2 of 3 online" under it, only with two or more.
-- A row per Computer: its dot, its name, its caption. One being removed
-  dims.
-- A check on the row that shows. A tap picks it and closes the list.
-- Under a hairline, "Check again", which closes the list and refreshes.
-
-**"+"** opens "Connect another Computer": the connect command, in a sheet.
-
-| The Computer       | Dot    | Caption                            |
-| ------------------ | ------ | ---------------------------------- |
-| Online             | green  | "Online · Mac · 2 apps"            |
-| Online, nothing on | green  | "Online · Mac · No apps yet"       |
-| Offline            | hollow | "Offline · seen 3 min ago · Linux" |
-| Its CLI is too old | red    | "Needs an update · Mac"            |
-| Being removed      | amber  | "Removing…"                        |
-
-**A Computer's `⋯` menu**: **Rename…** (a dialog; empty brings back the
-name the Computer gives itself) and **Remove from Connect…** (confirm:
-Cloud forgets it, its apps and data stay on it). A refusal says why under
-the Computer's name, with Retry and Dismiss.
+| The Computer                  | Dot    | Line                  |
+| ----------------------------- | ------ | --------------------- |
+| Online                        | green  | "Online"              |
+| Offline                       | hollow | "Last seen 3 min ago" |
+| Its Connect is too old to use | red    | "Needs an update"     |
+| Being removed                 | amber  | "Removing…"           |
 
 **No Computer yet**: "Connect your first Computer", one line that says to
 run the command in a terminal, that it needs Node, and the email to sign in
 as, then `npx @kestack/connect@latest` to copy and "Waiting for your
 Computer…". The first Computer to arrive shows by itself.
 
-**Refreshing**: pull the screen down. Only what is under the header moves;
-the title, the line and "+" stay still. A ring draws with the finger, turns
-while Cloud is asked, then reads "Up to date" or "Couldn’t reach Cloud" for
-a second and goes. "Check again" in the list does the same for a mouse.
+**Refreshing**: pull the cards down. Only they move; the header stays still.
+A ring draws with the finger, turns while Cloud is asked, then reads "Up to
+date" for a glance as the cards go back up, or "Couldn’t reach Cloud" a
+little longer. Nothing else asks again: the cards follow their Computers on
+the Live line.
 
-**Every Computer**: the stale banner if Cloud stopped answering, then a card
-per Computer, 16px apart. A card being removed dims. In each, in this order:
+**A card**: no line around it, 16px from the next. One being removed dims. In
+it, in this order:
 
-- Its head: its name in `text-bar`, its dot and caption under it without
-  the count of apps, and a chevron. A tap shows that Computer alone.
-- Its apps in one row: the glyph on a tile and the title under it. The row
-  scrolls sideways when they outgrow the card. A tile has a dot only when
-  its app is not simply Ready. On an offline Computer the tiles dim. A tap
-  opens the app's drawer.
+- Its name, its dot and line, and a chevron. A tap opens its page.
+- Its apps in one row: the glyph on a 56px tile and the title under it. The
+  row scrolls sideways when they outgrow the card. A tile has a dot only
+  when its app is not simply Ready. On an offline Computer the tiles dim. A
+  tap opens the app's drawer.
 - **Add**, a last dashed tile, opens the Add drawer. It shows only while
   Cloud offers an app that is not on this Computer. With nothing on it and
   nothing to add: "No apps yet".
 - A refusal, when Cloud did not take a change, with Retry and Dismiss.
-- One line at the foot for the worst thing that needs the User, and its
-  button: a Connect too old to use, apps that wait for an update, an app
-  that isn’t working, an update that is ready, an update on hold. With
-  nothing wrong there is no line.
+- One line for the worst thing that needs the User: a Connect too old to
+  use, apps that wait for an update, a change that was refused, an app that
+  isn’t working, an update that is ready. The whole line opens what it is
+  about, "See why" at its end; an update has its button. With nothing wrong
+  there is no line. An update on hold is said on the page, never here.
 
-**One Computer**: the stale banner, then, in this order:
+**A Computer's page** slides in from the right, with "Computers" to go back,
+as a swipe right and Esc do. It holds no "+". In this order:
 
-- **When it needs an update**, one failure block: "This Computer’s Connect
-  is too old to use. Run this on it:" and the connect command to copy. Its
-  apps show what was last known.
-- **Apps on this Computer**: a row per app that is on here, with its glyph,
-  title, a dot and one status line. A tap opens the app's drawer. The line
-  says "Ready", the app's own line, "Stopped", "Downloading…" while the
-  Computer prepares it, "Updating…" while it is Ready on an older Version
-  than Cloud offers and no update is held, "Last known: …" on an offline
-  Computer, and "Starts when this Computer is back" for an app added while
-  it was offline. "· Docker" follows under Docker, "· Local" for an app of
-  the User's own, "· Update on hold" for a held update.
-- **Add an app**, one quiet last row while there is one to add, opens the
-  Add drawer. With nothing on the Computer it is a button, "Add your first
-  app". With nothing on it and nothing to add: "No apps to add yet."
+- **Rename** at the top right, in words: a dialog; empty brings back the name
+  the Computer gives itself. Then its name, and its dot and line.
+- A refusal, with Retry and Dismiss.
+- **When it needs an update**, one block: "This Computer’s Connect is too old
+  to use. Run this on it:" and the connect command to copy; or what an
+  update brings, and **Update**.
+- A row per app: its glyph and title, and a tap opens its drawer. A line with
+  a dot only when there is something to say: "Stopped", the app's own line,
+  "Downloading…", "Updating…", "Last known: …" on an offline Computer,
+  "Starts when this Computer is back" for an app added while it was offline,
+  "Update on hold", "· Docker" under Docker, "· Local" for an app of the
+  User's own. One that is simply Ready says nothing.
+- **Add an app**, one quiet last row while there is one to add, opens the Add
+  drawer. With nothing on it: "No apps yet. Add one, and it opens on every
+  device of yours." and **Add your first app**.
+- **Remove from Connect…**, last and in red (confirm: its apps and data stay
+  on it).
 
 **An app's drawer**: its title, its status line and the Computer's name. Its
 whole reason when it isn’t working, and why an update is on hold. Then
@@ -228,6 +206,15 @@ Header "Settings" and pill tabs **Apps**, **Account**, **Device**.
   size: who is signed in, and each account's Computers and apps. Whether the browser keeps it for good, with **Keep
   it** (or **Ask again**) to ask. **Clear Connect's data on this
   device…** (confirm, then it reloads), which says each app clears its own.
+
+### A new version, in the phone app
+
+Once the phone has downloaded a newer Hub, a toast over the tab bar says "A
+new version is ready" with **Restart**, which reloads into it at once. It
+stays until it is tapped or closed. Closed or left alone, the Hub moves into
+the new version the next time the app is in the background. When the restart
+fails it says so, and that it tries again in a minute. A browser shows no
+toast: it reloads by itself.
 
 ### A Plugin's page
 

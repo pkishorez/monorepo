@@ -49,7 +49,6 @@ export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
   model: {
     account,
     picked: null,
-    picking: false,
     writes: [],
     connecting: false,
     opened: null,
@@ -61,11 +60,10 @@ export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
 export const updates: UpdatesOf<typeof ComputersShape> = {
   ComputerPicked: ({ computer }, { props }) =>
     computer === null || props.computers.some(({ id }) => id === computer)
-      ? { model: { picked: computer, picking: false } }
+      ? { model: { picked: computer } }
       : {},
-  PickerOpened: ({ open }) => ({ model: { picking: open } }),
   ConnectOpened: ({ open }) => ({
-    model: { connecting: open, picking: false },
+    model: { connecting: open },
   }),
   AppOpened: ({ computer, plugin }) => ({
     model: { opened: { computer, plugin } },
@@ -136,7 +134,6 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
 export const settledUpdates: UpdatesOf<typeof ComputersShape, 'Settled'> = {
   RefreshAsked: () => ({
     state: { _tag: 'Refreshing' },
-    model: { picking: false },
   }),
 };
 

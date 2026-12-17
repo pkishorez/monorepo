@@ -34,7 +34,7 @@ export function RenameDialog({
       <DialogContent initialFocus="input">
         <DialogTitle>Rename this Computer</DialogTitle>
         <DialogDescription>
-          {`Only the Hub shows the new name. Leave it empty to use ${reported}, the name the Computer gives itself.`}
+          {`Leave it empty to use its own name, ${reported}.`}
         </DialogDescription>
         <form
           className="flex flex-col gap-6"

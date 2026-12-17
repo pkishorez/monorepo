@@ -28,8 +28,10 @@ const isStill = () =>
   window.matchMedia === undefined ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export interface StackPageProps {
+interface StackPageProps {
   readonly title: string;
+  readonly line?: ReactNode;
+  readonly action?: ReactNode;
   readonly back: string;
   readonly onBack: () => void;
   readonly scroll?: boolean;
@@ -38,6 +40,8 @@ export interface StackPageProps {
 
 function Sliding({
   title,
+  line,
+  action,
   back,
   onBack,
   scroll = true,
@@ -97,6 +101,8 @@ function Sliding({
     >
       <PlaceHeader
         title={title}
+        line={line}
+        action={action}
         back={{ label: back, onBack: () => leave.current() }}
       />
       <div

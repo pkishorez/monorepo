@@ -6,7 +6,7 @@ export {
   openedOf,
   pickedOf,
   refreshOf,
-  screenOf,
+  sectionsOf,
   summaryOf,
 } from './selectors.ts';
 export { ComputersShape, Release } from './shape.ts';

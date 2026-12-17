@@ -155,7 +155,7 @@ function Open({
       <Sheet
         opened={leaving}
         title={`Remove ${app.title} from ${computer.name}?`}
-        description="It stops here. Its data stays on this Computer, so adding it again picks up where it left off."
+        description="Its data stays on this Computer, so you can add it back any time."
       >
         <DialogActions>
           <Button variant="secondary" onClick={() => setRemoving(false)}>

@@ -23,7 +23,7 @@ export type Release = typeof Release.Type;
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'The Account’s Computers, all together or one picked from the list under the title: online or not, its kind, the apps on it with how each runs, its Status line and a held update, and for the picked one the official apps it can add; add an app to it or remove one from it, stop or start an app, reload one that isn’t working, rename or remove the Computer',
+    'The Account’s Computers, as cards, and one opened over them as a page: online or not, its kind, the apps on it with how each runs, its Status line and a held update, and the official apps it can add; add an app to it or remove one from it, stop or start an app, reload one that isn’t working, rename or remove the Computer',
   requires: [Cloud, Phone, ...Replica.requires(Accepted)],
   input: Schema.Struct({ account: Schema.String }),
   props: {
@@ -39,7 +39,6 @@ export const ComputersShape = Actor.define('Computers', {
   model: {
     account: Schema.String,
     picked: Schema.NullOr(Schema.String),
-    picking: Schema.Boolean,
     writes: Schema.Array(Write),
     connecting: Schema.Boolean,
     opened: Schema.NullOr(
@@ -58,15 +57,11 @@ export const ComputersShape = Actor.define('Computers', {
       computer: Schema.NullOr(Schema.String),
     }).annotate({
       description:
-        'Show one Computer alone, by its id from props.computers, with its apps and what is wrong with each in full; null shows every Computer together. Puts the list of Computers away. An Account with one Computer always shows that one',
-    }),
-    PickerOpened: Schema.Struct({ open: Schema.Boolean }).annotate({
-      description:
-        'Show or put away the list of Computers under the title, where one is picked and the list is refreshed',
+        'Open one Computer’s page over the cards, by its id from props.computers, with its apps and what is wrong with each, to rename or remove it; null goes back to the cards',
     }),
     ConnectOpened: Schema.Struct({ open: Schema.Boolean }).annotate({
       description:
-        'Show or put away the command that connects another Computer, which puts the list of Computers away; while it shows, a new Computer is looked for every few seconds',
+        'Show or put away the command that connects another Computer; while it shows, a new Computer is looked for every few seconds',
     }),
     AppOpened: Schema.Struct({
       computer: Schema.String,

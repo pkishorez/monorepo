@@ -20,8 +20,12 @@ import {
   computerRowsOf,
   openedOf,
 } from '../logic/shared/index.ts';
-import { Failure, INSET_LIST_CLASS } from '../../../../../view/shared/index.ts';
-import { COLUMN_CLASS, StackPage } from '../../../view/shared/index.ts';
+import {
+  COLUMN_CLASS,
+  Failure,
+  INSET_LIST_CLASS,
+  StackPage,
+} from '../../../../../view/shared/index.ts';
 import { Sortable } from './shared/index.ts';
 
 const ITEM_CLASS =

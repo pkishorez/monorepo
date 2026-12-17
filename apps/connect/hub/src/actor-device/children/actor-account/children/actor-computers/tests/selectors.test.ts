@@ -13,7 +13,7 @@ import {
   openedOf,
   pickedOf,
   type Release,
-  screenOf,
+  sectionsOf,
   summaryOf,
 } from '../logic/shared/index.ts';
 
@@ -77,7 +77,6 @@ const self = (
   model: {
     account: 'ada',
     picked: given.picked ?? null,
-    picking: false,
     connecting: false,
     opened: given.opened ?? null,
     adding: given.adding ?? null,
@@ -237,16 +236,13 @@ describe('computerRowsOf', () => {
 });
 
 describe('pickedOf', () => {
-  it('is the picked Computer, none once it is gone, and always the only one', () => {
+  it('is the Computer that is open, and none once it is gone', () => {
     const computers = [computer('mac', []), computer('box', [])];
-    expect(pickedOf(self(computers, { picked: 'box' }))?.id).toBe('box');
-    expect(pickedOf(self(computers))).toBeNull();
-    expect(pickedOf(self(computers, { picked: 'gone' }))).toBeNull();
-    expect(pickedOf(self([computer('mac', [])]))?.id).toBe('mac');
-    expect(pickedOf(self([computer('mac', [])], { picked: 'gone' }))?.id).toBe(
-      'mac',
-    );
-    expect(pickedOf(self([]))).toBeNull();
+    const idOf = (picked?: string) =>
+      pickedOf(self(computers, { picked: picked ?? null }))?.computer.id;
+    expect(idOf('box')).toBe('box');
+    expect(idOf()).toBeUndefined();
+    expect(idOf('gone')).toBeUndefined();
   });
 });
 
@@ -263,29 +259,26 @@ describe('summaryOf', () => {
   });
 });
 
-describe('screenOf', () => {
-  it('shows nothing, every Computer, or the one picked, each with whether an app can be added', () => {
+describe('sectionsOf', () => {
+  it('is every Computer, each with whether an app can be added', () => {
     const computers = [
       computer('mac', [plugin('todos'), plugin('notes')]),
       computer('box', [plugin('todos')]),
     ];
-    expect(screenOf(self([]))).toEqual({ _tag: 'None' });
-    const all = screenOf(self(computers));
+    expect(sectionsOf(self([]))).toEqual([]);
     expect(
-      all._tag === 'All' &&
-        all.sections.map(({ computer: each, addable }) => [each.id, addable]),
+      sectionsOf(self(computers)).map(({ computer: each, addable }) => [
+        each.id,
+        addable,
+      ]),
     ).toEqual([
       ['mac', false],
       ['box', true],
     ]);
-    const one = screenOf(self(computers, { picked: 'box' }));
-    expect(one._tag === 'One' && [one.computer.id, one.addable]).toEqual([
-      'box',
-      true,
+    expect(sectionsOf(self(computers, { releases: null }))).toMatchObject([
+      { addable: false },
+      { addable: false },
     ]);
-    expect(screenOf(self(computers, { releases: null }))).toMatchObject({
-      sections: [{ addable: false }, { addable: false }],
-    });
   });
 });
 
@@ -370,15 +363,16 @@ describe('needOf', () => {
     },
   });
 
-  it('says nothing while everything runs', () => {
+  it('says nothing while everything runs, an update on hold included', () => {
     expect(need([plugin('todos')])).toBeNull();
+    expect(need([held])).toBeNull();
     expect(
       need([plugin('todos', { running: false, status: null })]),
     ).toBeNull();
   });
 
   it('says the worst thing first, and only that', () => {
-    expect(need([held, broken], { outdated: true })?.act._tag).toBe(
+    expect(need([held, broken], { outdated: true })?.act?._tag).toBe(
       'OpenComputer',
     );
     expect(need([held, broken], behind(true))).toMatchObject({
@@ -393,11 +387,6 @@ describe('needOf', () => {
     expect(need([held], behind(false))).toMatchObject({
       line: 'An update is ready',
       act: { _tag: 'Update' },
-    });
-    expect(need([held])).toEqual({
-      tone: 'idle',
-      line: 'Todos has an update on hold',
-      act: { _tag: 'OpenApp', plugin: 'todos' },
     });
   });
 
