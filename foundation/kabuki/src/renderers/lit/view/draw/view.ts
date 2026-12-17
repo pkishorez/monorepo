@@ -2,7 +2,7 @@ import { html, noChange } from 'lit-html';
 import type { ChildPart, TemplateResult } from 'lit-html';
 import { directive } from 'lit-html/directive.js';
 import type { AnyActor } from '../../../../core/index.ts';
-import { drawnOf } from '../../../../shared/app/index.ts';
+import { Reading } from '../../../../shared/app/index.ts';
 import type {
   AnyView,
   Handle,
@@ -41,10 +41,10 @@ class ViewDirective extends Placed {
   render(draw: Draw, instance: Held): unknown {
     this.at = instance;
     this.#draws = draw;
-    const drawn = this.read([instance.subscribe], () => drawnOf(instance));
-    const { read } = this;
-    const place = { instance, read: read.bind(this) };
-    return draw({ ...drawn, place } as never);
+    const reading = new Reading(instance);
+    this.read([instance.subscribe], () => reading.stale);
+    const place = { instance, read: this.read.bind(this) };
+    return draw(reading.self({ place }) as never);
   }
 
   override update(part: ChildPart, given: [Draw, Held]): unknown {
@@ -62,8 +62,8 @@ export const ownTemplate = (drawn: unknown): TemplateResult => html`${drawn}`;
 /**
  * How one Actor is drawn: one function of its Instance, giving a template.
  *
- * It draws again only when its own Instance's Model, State, Props, data or set
- * of Children changes, or something it read through `self`. Once the Instance
+ * It draws again only when what it read of its own Instance changes: its Model,
+ * State, Props, data or set of Children, or something it read through `self`. Once the Instance
  * stops it keeps drawing its last data; another Instance is drawn afresh.
  *
  * @example

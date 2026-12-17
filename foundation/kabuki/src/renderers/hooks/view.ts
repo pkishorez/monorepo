@@ -1,8 +1,7 @@
-import { childReader, drawnOf } from '../../shared/app/index.ts';
+import { Reading, childReader } from '../../shared/app/index.ts';
 import type {
   ChildData,
   ChildReader,
-  Drawable,
   Drawing,
   Handle,
   Held,
@@ -64,8 +63,12 @@ export const viewHooks = ({
       const live = useDrawing()?.live ?? true;
       return useSyncExternalStore(none, () => live, never);
     },
-    useDrawn: (instance: Held): Drawable => {
-      const read = () => drawnOf(instance);
+    useReading: (instance: Held): Reading => {
+      const last = useRef<Reading | undefined>(undefined);
+      const read = () =>
+        last.current && !last.current.stale
+          ? last.current
+          : (last.current = new Reading(instance));
       return useSyncExternalStore(instance.subscribe, read, read);
     },
   };

@@ -1,6 +1,6 @@
 import type { VNode } from 'snabbdom';
 import type { AnyActor } from '../../../../core/index.ts';
-import { drawnOf, keyOf } from '../../../../shared/app/index.ts';
+import { Reading, keyOf } from '../../../../shared/app/index.ts';
 import type {
   AnyView,
   Handle,
@@ -35,8 +35,8 @@ let made = 0;
 /**
  * How one Actor is drawn: one function of its Instance.
  *
- * It draws again only when its own Instance's Model, State, Props, data or set
- * of Children changes, never because its parent or a descendant did. Once the
+ * It draws again only when what it read of its own Instance changes: its Model,
+ * State, Props, data or set of Children, never because its parent or a descendant did. Once the
  * Instance stops it keeps drawing its last data.
  */
 export const make = <A extends AnyActor>(
@@ -45,9 +45,9 @@ export const make = <A extends AnyActor>(
 ): ViewOf<A> => {
   const name = `view-${made++}`;
   const drawInstance = (part: Part, instance: Held): Drawn => {
-    const drawn = drawnOf(instance);
-    part.watch(instance.subscribe, () => drawnOf(instance) !== drawn);
-    return draw(handTo(part, { ...drawn }) as unknown as ViewProps<A>);
+    const reading = new Reading(instance);
+    part.watch(instance.subscribe, () => reading.stale);
+    return draw(handTo(part, reading.self({})) as unknown as ViewProps<A>);
   };
   const View = (instance: Handle<A>): VNode =>
     part(

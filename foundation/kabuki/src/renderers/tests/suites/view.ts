@@ -38,6 +38,15 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
       expect(stage.text()).toBe('Renamed0a:0b:1c:0');
     });
 
+    it('is drawn again only for what it read of its Instance', async () => {
+      await stage.show(app(views.holding)());
+      forgetDraws();
+      await stage.send(LIST, { _tag: 'Retitled', title: 'Renamed' });
+      expect(drawn()).toEqual({});
+      await stage.send(LIST, { _tag: 'Arranged', ids: ['a', 'b', 'c', 'n'] });
+      expect(drawn()).toEqual({ [LIST]: 1, [row('n')]: 1 });
+    });
+
     it('is drawn again when its Props change', async () => {
       await stage.show(app(views.list)());
       forgetDraws();

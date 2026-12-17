@@ -10,7 +10,7 @@ const hooks = viewHooks({
   useSyncExternalStore,
 });
 
-export const useDrawn = hooks.useDrawn;
+export const useReading = hooks.useReading;
 
 /**
  * Reads one fixed Child from its parent's View: its Model, State, Props and

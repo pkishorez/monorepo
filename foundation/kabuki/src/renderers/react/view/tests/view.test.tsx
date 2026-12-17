@@ -90,7 +90,7 @@ describe('targeted rendering', () => {
     const Watch = View.make(List, (self) => {
       drew(self);
       seen.push(self.children.rows);
-      return null;
+      return self.model.title;
     });
     const App = View.app(Watch);
     await act(async () => root.render(<App />));
@@ -273,11 +273,11 @@ describe('root', () => {
     let seen: Element | null = null;
     const Parent = View.make(List, (self) => {
       drew(self);
-      const { children } = self;
+      const { children, model } = self;
       const ref = useRef<HTMLLIElement>(null);
       seen = ref.current;
       return (
-        <ul>
+        <ul title={model.title}>
           <RowView instance={children.rows[0]!} ref={ref} />
         </ul>
       );
@@ -306,7 +306,7 @@ const MotionRow = motion.create(RowView);
 const ExitView = View.make(List, (self) => {
   drew(self);
   return (
-    <ul>
+    <ul title={self.model.title}>
       <AnimatePresence>
         {self.children.rows.map((kid) => (
           <MotionRow
@@ -370,7 +370,7 @@ describe('motion.create and memo', () => {
     await mount(<App />);
     renders = {};
     await send(LIST, { _tag: 'Selected', id: 'b' });
-    expect(renders).toEqual({ [LIST]: 1, [row('a')]: 1, [row('b')]: 1 });
+    expect(renders).toEqual({ [row('a')]: 1, [row('b')]: 1 });
   });
 
   it('draws it again when a value in `style` changes', async () => {
