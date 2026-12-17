@@ -11,5 +11,5 @@
     "customConditions": []
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/tests/**"]
+  "exclude": ["src/**/tests/**", "src/renderers/direct/**"]
 }

@@ -153,28 +153,33 @@
       "restrictions": [
         {
           "from": "src/renderers/hooks/**",
-          "to": "{src/renderers/{react,preact,lit,snabbdom}/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
+          "to": "{src/renderers/{react,preact,lit,snabbdom,direct}/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
           "reason": "Each library binds these hooks to its own, so they name none."
         },
         {
           "from": "src/renderers/react/**",
-          "to": "src/renderers/{preact,lit,snabbdom}/**",
+          "to": "src/renderers/{preact,lit,snabbdom,direct}/**",
           "reason": "A renderer is a folder no other renderer needs."
         },
         {
           "from": "src/renderers/preact/**",
-          "to": "src/renderers/{react,lit,snabbdom}/**",
+          "to": "src/renderers/{react,lit,snabbdom,direct}/**",
           "reason": "A renderer is a folder no other renderer needs."
         },
         {
           "from": "src/renderers/lit/**",
-          "to": "src/renderers/{react,preact,snabbdom}/**",
+          "to": "src/renderers/{react,preact,snabbdom,direct}/**",
           "reason": "A renderer is a folder no other renderer needs."
         },
         {
           "from": "src/renderers/snabbdom/**",
-          "to": "src/renderers/{react,preact,lit}/**",
+          "to": "src/renderers/{react,preact,lit,direct}/**",
           "reason": "A renderer is a folder no other renderer needs."
+        },
+        {
+          "from": "src/renderers/direct/**",
+          "to": "{src/renderers/{react,preact,lit,snabbdom}/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
+          "reason": "It is there to draw with no view library at all."
         }
       ]
     }
