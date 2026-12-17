@@ -91,7 +91,8 @@ const plainVerdict = (comment: Comment, source: string): CommentVerdict => {
       (text.startsWith('@ts-') ||
         text === '@internal' ||
         /^\/\s*<reference\s/.test(comment.value))) ||
-    (comment.type === 'Block' && bundlerHints.includes(text));
+    (comment.type === 'Block' &&
+      (bundlerHints.includes(text) || /^@jsxImportSource \S+$/.test(text)));
   return { kind: allowed ? 'allowed' : 'comment' };
 };
 

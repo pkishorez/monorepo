@@ -56,6 +56,7 @@ new RuleTester().run('no-comments', rule, {
     { ...ts, code: 'await import(/* @vite-ignore */ path);' },
     { ...ts, code: 'export const a = /* #__PURE__ */ make();' },
     { ...ts, code: 'export const a = /* @__PURE__ */ make();' },
+    { ...ts, code: '/* @jsxImportSource preact */\nexport {};' },
     { ...ts, code: 'export const shader = /* glsl */ `void main() {}`;' },
     { ...ts, code: 'export const shader = /* glsl */`void main() {}`;' },
     {
@@ -72,6 +73,11 @@ new RuleTester().run('no-comments', rule, {
     {
       ...ts,
       code: "export const shader = /* glsl */ 'void main() {}';",
+      errors: [{ messageId: 'comment' }],
+    },
+    {
+      ...ts,
+      code: '/* @jsxImportSource preact draws this */\nexport {};',
       errors: [{ messageId: 'comment' }],
     },
     {
