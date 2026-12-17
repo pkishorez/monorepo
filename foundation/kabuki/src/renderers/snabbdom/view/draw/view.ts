@@ -43,7 +43,7 @@ export const make = <A extends AnyActor>(
   actor: A,
   draw: (self: ViewProps<A>) => Drawn,
 ): ViewOf<A> => {
-  const name = `view-${made++}`;
+  const name = `kabuki-view-${made++}`;
   const drawInstance = (part: Part, instance: Held): Drawn => {
     const reading = new Reading(instance);
     part.watch(instance.subscribe, () => reading.stale);
@@ -72,4 +72,4 @@ const drawPart = (part: Part, draw: (self: Self) => Drawn): Drawn =>
  * it is how a devtool or a banner reads what it shows.
  */
 export const partWith = (draw: (self: Self) => Drawn): VNode =>
-  part('part', drawPart, [draw]);
+  part('kabuki-part', drawPart, [draw]);

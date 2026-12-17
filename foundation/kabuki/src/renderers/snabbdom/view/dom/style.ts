@@ -2,7 +2,9 @@ import type { Module, VNode, VNodeStyle } from 'snabbdom';
 
 type Styles = Readonly<Record<string, string | undefined>>;
 
-const stylesOf = (node: VNode): VNodeStyle => node.data?.style ?? {};
+const NONE: VNodeStyle = {};
+
+const stylesOf = (node: VNode): VNodeStyle => node.data?.style ?? NONE;
 
 const write = (element: HTMLElement, name: string, value: string) => {
   if (name.startsWith('--')) element.style.setProperty(name, value);
@@ -35,8 +37,10 @@ const update = (was: VNode, now: VNode): void => {
     );
 };
 
-const destroy = (node: VNode): void =>
-  writeAll(node.elm as HTMLElement, (stylesOf(node).destroy ?? {}) as Styles);
+const destroy = (node: VNode): void => {
+  const leaving = stylesOf(node).destroy;
+  if (leaving) writeAll(node.elm as HTMLElement, leaving as Styles);
+};
 
 const remove = (node: VNode, removed: () => void): void => {
   const leaving = stylesOf(node).remove;

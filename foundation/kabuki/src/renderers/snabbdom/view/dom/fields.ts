@@ -29,7 +29,8 @@ export const fieldsOf = (): Fields => {
   const shown = new Map<Field, VNodeData>();
   const picked = new Set<Field>();
   const wanted = new Set<Field>();
-  const keep = (_was: VNode, { elm, data }: VNode) => {
+  const keep = (was: VNode, { elm, data }: VNode) => {
+    if (!data?.props && !was.data?.props) return;
     if (!isField(elm)) return;
     if (data?.props && ('value' in data.props || 'checked' in data.props))
       shown.set(elm, data);
@@ -47,7 +48,9 @@ export const fieldsOf = (): Fields => {
     module: {
       create: keep,
       update: keep,
-      destroy: ({ elm }) => void shown.delete(elm as Field),
+      destroy: ({ elm, data }) => {
+        if (data?.props) shown.delete(elm as Field);
+      },
       post: () => settleAll(picked),
     },
     typed: ({ type, target }) => {

@@ -142,7 +142,7 @@ An alias of `react` to `preact/compat` in an app's build was not taken: each app
 
 ## Lit and Snabbdom
 
-Neither has components, hooks or context, so each renderer has a small piece that stands for a View where it is drawn: `Placed`, a lit directive, and `Part`, a Snabbdom node that always mirrors what its View last drew. Both keep what the View read, follow it while it is on the page, and draw that View alone.
+Neither has components, hooks or context, so each renderer has a small piece that stands for a View where it is drawn: `Placed`, a lit directive, and `Part`, which a plain Snabbdom node stands for among its parent's children. That node has the fields of the View's root only while Snabbdom makes or removes the element; between, it has none to compare, so a parent passes over it. Both keep what the View read, follow it while it is on the page, and draw that View alone.
 
 - **The app is found from where a View stands**, never from a global: Lit walks up the Instances from `self`, Snabbdom up the Parts.
 - **They draw in a microtask**, parents first. Drawing inside `send` would draw a View once for each Message of a burst, and a Child its parent is about to drop.

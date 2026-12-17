@@ -39,4 +39,4 @@ export const boundary = (
   child: VNode,
   { error, pending }: BoundaryOptions,
   key?: PropertyKey,
-): VNode => part('boundary', drawBoundary, [error, pending, child], key);
+): VNode => part('kabuki-boundary', drawBoundary, [error, pending, child], key);

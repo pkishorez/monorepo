@@ -38,8 +38,11 @@ export const keyFor = <T>(name: string): Key<T> => ({ name });
 
 interface Kept {
   readonly value: unknown;
-  readonly end: (() => void) | undefined;
+  readonly end: ((value: never) => void) | undefined;
+  asked: number;
 }
+
+const endKept = ({ value, end }: Kept) => end?.(value as never);
 
 const sameItems = (a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>) =>
   a.length === b.length && a.every((value, at) => Object.is(value, b[at]));
@@ -56,6 +59,7 @@ export class Part {
   readonly #id = made++;
   readonly #name: string;
   readonly #key: PropertyKey | undefined;
+  readonly #ns: string | undefined;
   readonly #outer: Part | undefined;
   #inner: Part | undefined;
   #spec: Spec;
@@ -64,8 +68,9 @@ export class Part {
   #forced = true;
   #changed: Array<() => boolean> = [];
   readonly #kept = new Map<unknown, Kept>();
-  #asked = new Set<unknown>();
-  readonly #given = new Map<Key<any>, unknown>();
+  #draws = 0;
+  #unnamed = 0;
+  #given: Map<Key<any>, unknown> | undefined;
 
   constructor(
     stage: Stage,
@@ -78,6 +83,7 @@ export class Part {
     this.depth = parent ? parent.depth + 1 : 0;
     this.#name = node.data.part.name;
     this.#key = node.key;
+    this.#ns = node.data.ns;
     this.#spec = node.data.part;
     this.#spec.live = this;
     this.#node = node;
@@ -94,26 +100,28 @@ export class Part {
   }
 
   provide<T>(key: Key<T>, value: T): void {
-    this.#given.set(key, value);
+    (this.#given ??= new Map()).set(key, value);
   }
 
   find<T>(key: Key<T>): T | undefined {
-    return this.#given.has(key)
+    return this.#given?.has(key)
       ? (this.#given.get(key) as T)
       : this.parent?.find(key);
   }
 
   keep<T>(key: unknown, make: () => T, end?: (value: T) => void): T {
-    this.#asked.add(key);
     const kept = this.#kept.get(key);
-    if (kept) return kept.value as T;
+    if (kept) {
+      kept.asked = this.#draws;
+      return kept.value as T;
+    }
     const value = make();
-    this.#kept.set(key, { value, end: end && (() => end(value)) });
+    this.#kept.set(key, { value, end, asked: this.#draws });
     return value;
   }
 
   keepNext<T>(kind: string, make: () => T): T {
-    return this.keep(`${kind}:${this.#asked.size}`, make);
+    return this.keep(`${kind}:${this.#unnamed++}`, make);
   }
 
   watch(follow: Follow, changed: () => boolean): void {
@@ -174,22 +182,43 @@ export class Part {
     const node = this.#node;
     this.#root.data?.hook?.init?.(this.#root);
     const { data, sel, children, text } = this.#root;
-    Object.assign(node.data, data, this.#data());
-    Object.assign(node, { sel, children, text });
+    const { hook, part } = node.data;
+    Object.assign(node.data, data, { hook, part });
+    node.sel = sel;
+    node.children = children;
+    node.text = text;
     this.stage.entered(this);
   }
 
   placed(): void {
-    const { elm, listener } = this.#node as Heard;
-    Object.assign(this.#root, { elm, listener });
-    this.#mirror();
+    const node: Heard & PartNode = this.#node;
+    const root = this.#root;
+    const { hook, part, on } = node.data;
+    root.elm = node.elm;
+    root.listener = node.listener;
+    node.sel = this.#name;
+    node.data = { hook, part };
+    if (this.#ns !== undefined) node.data.ns = this.#ns;
+    if (on) node.data.on = on;
+    node.children = undefined;
+    node.text = undefined;
   }
 
-  carry(node: PartNode): void {
-    const spec = node.data.part;
-    this.#node = node;
-    this.#take(spec);
-    this.#mirror();
+  carry(was: PartNode, now: PartNode): void {
+    const { on } = was.data;
+    if (on) now.data.on = on;
+    this.#node = now;
+    this.#take(now.data.part);
+  }
+
+  leave(): void {
+    const node: Heard = this.#node;
+    const { data, children, listener } = this.#root;
+    node.data = data;
+    node.children = children;
+    node.listener = listener;
+    data?.hook?.destroy?.(node);
+    this.end();
   }
 
   redraw(): void {
@@ -217,7 +246,7 @@ export class Part {
     try {
       this.stage.patch(old, top.#root);
     } finally {
-      top.#mirror();
+      top.#node.elm = top.#root.elm;
       was?.end();
     }
   }
@@ -225,7 +254,7 @@ export class Part {
   end(): void {
     if (this.ended) return;
     this.ended = true;
-    for (const { end } of this.#kept.values()) end?.();
+    this.#kept.forEach(endKept);
     this.#kept.clear();
     this.#inner?.end();
   }
@@ -236,7 +265,8 @@ export class Part {
 
   #draw(): VNode {
     const { draw, args } = this.#spec;
-    this.#asked = new Set();
+    this.#draws += 1;
+    this.#unnamed = 0;
     this.#changed = [];
     this.#forced = false;
     let drawn: VNode;
@@ -246,10 +276,10 @@ export class Part {
       this.#forced = true;
       throw error;
     }
-    for (const [key, { end }] of this.#kept)
-      if (!this.#asked.has(key)) {
+    for (const [key, kept] of this.#kept)
+      if (kept.asked !== this.#draws) {
         this.#kept.delete(key);
-        end?.();
+        endKept(kept);
       }
     return drawn;
   }
@@ -261,7 +291,7 @@ export class Part {
       return;
     }
     const top = this.#top;
-    const { ns } = top.#node.data;
+    const ns = top.#ns;
     node.data ??= {};
     node.key = `${this.#id}:${String(node.data.key)}`;
     if (ns !== undefined) addNS(node.data, node.children, node.sel);
@@ -274,29 +304,6 @@ export class Part {
     spec.live = this;
     if (spec.draw === was.draw && sameItems(spec.args, was.args)) return;
     this.drawAgain();
-  }
-
-  #data() {
-    const { key, hook, ns } = this.#node.data;
-    return {
-      key,
-      hook,
-      part: this.#spec,
-      ...(ns === undefined ? {} : { ns }),
-    };
-  }
-
-  #mirror(): void {
-    const { data, children, text, elm, listener } = this.#root;
-    const { is: _is, ...shown } = data!;
-    Object.assign(this.#node, {
-      sel: this.#name,
-      data: { ...shown, ...this.#data() },
-      children,
-      text,
-      elm,
-      listener,
-    });
   }
 }
 
@@ -320,17 +327,9 @@ const hooks: Hooks = {
   create: (none, node) => hooksOf(node).create?.(none, node),
   insert: (node) => hooksOf(node).insert?.(node),
   prepatch: (was, now) => {
-    if (was !== now) liveOf(was).carry(now as PartNode);
+    if (was !== now) liveOf(was).carry(was as PartNode, now as PartNode);
   },
-  destroy: (node) => {
-    hooksOf(node).destroy?.(node);
-    liveOf(node).end();
-  },
-  remove: (node, removed) => {
-    const { remove } = hooksOf(node);
-    if (remove) remove(node, removed);
-    else removed();
-  },
+  destroy: (node) => liveOf(node).leave(),
 };
 
 export const part = <Args extends ReadonlyArray<unknown>>(
@@ -338,13 +337,12 @@ export const part = <Args extends ReadonlyArray<unknown>>(
   draw: (part: Part, ...args: Args) => Drawn,
   args: Args,
   key?: PropertyKey,
-): PartNode =>
-  nodeOf({ name: `kabuki-${name}`, draw, args } as Spec, hooks, key);
+): PartNode => nodeOf({ name, draw, args } as Spec, hooks, key);
 
 const drawNode = (_part: Part, node: VNode): Drawn => node;
 
 export const rootPart = (node: VNode): PartNode =>
-  part('root', drawNode, [node]);
+  part('kabuki-root', drawNode, [node]);
 
 const parts = new WeakMap<object, Part>();
 

@@ -42,6 +42,32 @@ describe('a listener', () => {
     expect(heard).toEqual(['kept', 'kept', 'new']);
   });
 
+  it('stays on the root of a View its parent draws again, and is the latest drawn', async () => {
+    const heard: Array<string> = [];
+    const Loud = View.make(Cell, ({ model }) =>
+      h('p', { on: { click: () => heard.push(model.look) } }, 'x'),
+    );
+    board(({ model, children }) =>
+      h('div', [model.look, ...children.cells.map(Loud)]),
+    );
+    const first = find('p');
+    for (const step of ['1', '2']) {
+      look(step);
+      await flush();
+      first.click();
+    }
+    cell('a', 'changed');
+    await flush();
+    look('3');
+    await flush();
+    first.click();
+    expect(heard).toEqual(['p', 'p', 'changed']);
+    arrange('b');
+    await flush();
+    first.click();
+    expect(heard).toHaveLength(3);
+  });
+
   it('goes with the root a View changes, and the new root has its own', async () => {
     const heard: Array<string> = [];
     const Loud = View.make(Cell, ({ model }) =>
