@@ -2,15 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
+const DEPLOYS_PAUSED = true;
+
 const apps = {
   docs: ['apps/docs'],
   hybrid: ['apps/hybrid'],
-  connect: ['apps/connect/deploy', 'apps/connect/dev', 'apps/connect/plugins/'],
   auth: ['apps/auth'],
 };
 
-const reaches = (path, dir) =>
-  dir.endsWith('/') ? path.includes('/' + dir) : path.endsWith('/' + dir);
+const reaches = (path, dir) => path.endsWith('/' + dir);
 
 const run = (command, ...args) =>
   execFileSync(command, args, { encoding: 'utf8' }).trimEnd();
@@ -50,7 +50,14 @@ function lastGreen() {
 const isChangeset = (file) =>
   /^\.changeset\/[^/]+\.md$/.test(file) && !file.endsWith('/README.md');
 
-export function plan({ event, payload, files, reached, changesets }) {
+export function plan({
+  event,
+  payload,
+  files,
+  reached,
+  changesets,
+  paused = DEPLOYS_PAUSED,
+}) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
   const target = payload.inputs?.target ?? 'checks';
@@ -72,15 +79,14 @@ export function plan({ event, payload, files, reached, changesets }) {
     needed,
     stage: manual && target === 'checks' ? '' : stage,
     shards: pr ? [1, 2] : [1, 2, 3, 4],
-    packages: !manual && eligible,
-    ship: released ? Object.keys(apps) : [],
+    packages: !paused && !manual && eligible,
+    ship: released && !paused ? Object.keys(apps) : [],
   };
   if (manual && target !== 'checks') {
     if (
       !Object.hasOwn(apps, target) ||
       !/^(staging|demo|pr[1-9]\d*)$/.test(stage) ||
-      (target === 'auth' && stage !== 'staging') ||
-      (target === 'connect' && stage === 'demo')
+      (target === 'auth' && stage !== 'staging')
     )
       throw new Error('Choose a valid app and stage.');
   }
@@ -100,7 +106,7 @@ export function plan({ event, payload, files, reached, changesets }) {
       all ||
       files.includes('.github/workflows/deploy-' + name + '.yml') ||
       reached.some((path) => dirs.some((dir) => reaches(path, dir)));
-    result[name] = eligible && (manual ? target === name : changed);
+    result[name] = eligible && (manual ? target === name : !paused && changed);
   }
   return result;
 }

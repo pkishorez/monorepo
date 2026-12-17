@@ -1,5 +1,10 @@
 # Agent rules for Connect
 
+**This Connect is dead code, kept only to read for ideas** while
+[Connect V2](../connect-v2/AGENTS.md) is built, then deleted. Its
+`package.json` files are gone, so nothing installs, checks or deploys it.
+Never change it. The rest of this file is how it used to work.
+
 Connect runs code on the User's own Computers and keeps their data there.
 Two things must never happen: a Plugin's data is corrupted by Connect, or a
 Computer that worked yesterday stops working after a deploy. Every rule

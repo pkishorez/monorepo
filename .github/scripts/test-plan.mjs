@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SECONDS = {
-  'apps/connect/cli': 45,
   'foundation/toolkits/std-toolkit': 26,
   'foundation/toolkits/auth-toolkit': 20,
   'devtools/devtools': 14,

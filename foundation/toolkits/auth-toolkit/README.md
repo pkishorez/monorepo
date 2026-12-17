@@ -130,7 +130,7 @@ door from source under `alchemy dev`, as `apps/auth` does.
 ### `@kestack/auth-toolkit/worker/testing`
 
 For tests on a developer's machine only. Nothing deployed may import it; in
-this monorepo, lint refuses it everywhere but `apps/connect/dev`.
+this monorepo, lint refuses it.
 
 | Export           | What it does                                                                                                                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

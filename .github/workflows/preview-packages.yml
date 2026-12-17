@@ -22,16 +22,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # So `npx` of it needs no flags: the ke-connect of a preview runs as a
-      # Computer of its own, for that preview.
-      - name: Point ke-connect at this Stage
-        env:
-          STAGE: ${{ github.event.number && format('pr{0}', github.event.number) || 'staging' }}
-        run: |
-          cloud=$(.github/scripts/app-url.sh connect)
-          cd apps/connect/cli
-          npm pkg set defaults.name="$STAGE" defaults.cloud="$cloud"
-
       - name: Build
         env:
           FILTERS: ${{ steps.plan.outputs.filters }}

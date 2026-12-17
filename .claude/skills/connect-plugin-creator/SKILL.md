@@ -1,7 +1,9 @@
 ---
 name: connect-plugin-creator
-description: Build or review a self-contained Connect plug-in, including its server, actions, mobile UI, sync, downloads and setup.
+description: Old Connect only, kept for reference. How a self-contained plug-in was built, including its server, actions, mobile UI, sync, downloads and setup.
 ---
+
+**This is for the old Connect, which is dead code kept only to read.** Build nothing with it: [Connect V2](../../../apps/connect-v2/AGENTS.md) has its own rules.
 
 Read [Connect rules](../../../apps/connect/AGENTS.md), [Kabuki guidelines](../kabuki-guidelines/SKILL.md) and [Web Platform guidelines](../web-platform-guidelines/SKILL.md). Check the [kit](../../../apps/connect/kit/plugin/README.md) before implementing shared behaviour; its words are in [Connect's CONTEXT](../../../apps/connect/CONTEXT.md).
 
