@@ -75,12 +75,14 @@ export class Drawn {
   #make(template: Template): void {
     const { element, fills, listens } = template;
     const root = element.cloneNode(true) as Root;
-    const nodes = fills.map(({ steps }) => walk(root, steps));
-    this.#nodes = fills.map((fill, at) =>
-      fill.kind === 'children'
-        ? new List(nodes[at] as Comment, fill.view)
-        : nodes[at]!,
-    );
+    const nodes: Array<Node | List> = [];
+    for (const { steps } of fills) nodes.push(walk(root, steps));
+    for (let at = 0; at < fills.length; at++) {
+      const fill = fills[at]!;
+      if (fill.kind === 'children')
+        nodes[at] = new List(nodes[at] as Comment, fill.view);
+    }
+    this.#nodes = nodes;
     this.#template = template;
     this.#last = [];
     this.element = root;
@@ -219,12 +221,11 @@ class List {
     before: Node,
   ): void {
     if (from === to) return;
-    const all = document.createDocumentFragment();
+    const parent = this.#end.parentNode!;
     for (let at = from; at < to; at++) {
       drawn[at] = new Drawn(next[at]!, this.#view);
-      all.append(drawn[at]!.element);
+      parent.insertBefore(drawn[at]!.element, before);
     }
-    this.#end.parentNode!.insertBefore(all, before);
   }
 
   #arrange(
