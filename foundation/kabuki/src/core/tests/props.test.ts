@@ -447,6 +447,56 @@ describe('a Child for each row', () => {
   });
 });
 
+it('reads the keys of the same rows again for another State', () => {
+  const Kid = Actor.define('Kid', {}).build({});
+  const App = Actor.define('App', {
+    model: {
+      rows: Schema.Array(
+        Schema.Struct({ one: Schema.String, two: Schema.String }),
+      ),
+      count: Schema.Number,
+    },
+    state: { One: {}, Two: {} },
+    message: { Counted: {}, Turned: {} },
+  }).build({
+    init: () => ({
+      model: { rows: [{ one: 'a', two: 'b' }], count: 0 },
+      state: { _tag: 'One' },
+    }),
+    on: {
+      Counted: (_, { model }) => ({ model: { count: model.count + 1 } }),
+    },
+    states: {
+      One: {
+        on: { Turned: () => ({ state: { _tag: 'Two' } }) },
+        children: {
+          kids: Actor.child(Kid, {
+            each: ({ model }) => model.rows,
+            key: (row) => row.one,
+          }),
+        },
+      },
+      Two: {
+        children: {
+          kids: Actor.child(Kid, {
+            each: ({ model }) => model.rows,
+            key: (row) => row.two,
+          }),
+        },
+      },
+    },
+  });
+  const { root } = RuntimeOf.make(App);
+  const keys = () =>
+    (root.children as { kids: ReadonlyArray<{ key: string }> }).kids.map(
+      ({ key }) => key,
+    );
+  root.send({ _tag: 'Counted' });
+  expect(keys()).toEqual(['a']);
+  root.send({ _tag: 'Turned' });
+  expect(keys()).toEqual(['b']);
+});
+
 it('reads the keys of its rows again only when `each` gives another list', () => {
   const keys: Array<string> = [];
   const Kid = Actor.define('Kid', {
