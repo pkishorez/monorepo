@@ -2,6 +2,10 @@ export declare const READY: string;
 
 export declare const RESTART_EXIT: number;
 
+export declare const LATEST_PATH: string;
+
+export declare const isLatest: (answer: unknown) => boolean;
+
 export declare const brokenContracts: (
   reported: Readonly<Record<string, number>> | null,
   own: Readonly<Record<string, number>>,
