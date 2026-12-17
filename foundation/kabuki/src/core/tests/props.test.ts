@@ -1,9 +1,10 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Actor, Snapshot } from '../public.ts';
+import { Actor, Runtime as RuntimeOf, Snapshot } from '../public.ts';
 import type { Path, Runtime } from '../public.ts';
+import { sameProps } from '../snapshot/index.ts';
 import type { Entry, Instance } from '../types.ts';
 import {
   applied,
@@ -303,3 +304,53 @@ export const types = () => [
     },
   }),
 ];
+
+describe('Props worked out again', () => {
+  const given = [
+    ['the same fields in another order', { b: 2, a: 1 }, true],
+    ['another value', { a: 1, b: 3 }, false],
+    ['a field more', { a: 1, b: 2, c: 3 }, false],
+    ['a field less', { a: 1 }, false],
+    ['a field undefined in place of one absent', { a: 1, c: undefined }, false],
+  ] as const;
+  it.each(given)('are compared by their fields: %s', (_, now, same) => {
+    expect(sameProps({ a: 1, b: 2 }, now)).toBe(same);
+  });
+
+  it('are compared by value below their fields, and by their own equality', () => {
+    expect(sameProps({ at: [1, { x: NaN }] }, { at: [1, { x: NaN }] })).toBe(
+      true,
+    );
+    expect(sameProps({ at: [1] }, { at: [2] })).toBe(false);
+    expect(sameProps({ of: Option.some(1) }, { of: Option.some(1) })).toBe(
+      true,
+    );
+    expect(sameProps(Option.some(1), Option.some(2))).toBe(false);
+    const field = Symbol('field');
+    expect(sameProps({ [field]: 1 }, { [field]: 2 })).toBe(false);
+  });
+});
+
+it('refuses a key Invoked twice by an Update, as it does at init', () => {
+  const Kid = Actor.define('Kid', {}).build({});
+  const Keys = Actor.define('Keys', {
+    input: { keys: Schema.Array(Schema.String) },
+    model: { keys: Schema.Array(Schema.String) },
+    message: { Kept: { keys: Schema.Array(Schema.String) } },
+  }).build({
+    init: ({ keys }) => ({ model: { keys } }),
+    on: { Kept: ({ keys }) => ({ model: { keys } }) },
+    children: { kids: Actor.child(Kid, { each: ({ model }) => model.keys }) },
+  });
+  const twice = 'kids: key "a" is Invoked twice';
+  expect(() =>
+    RuntimeOf.make(Keys, { input: { keys: ['a', 'a'] }, running: false }),
+  ).toThrow(twice);
+  const runtime = RuntimeOf.make(Keys, { input: { keys: ['a', 'b'] } });
+  for (const keys of [
+    ['a', 'b', 'a'],
+    ['c', 'a', 'a'],
+  ])
+    expect(() => runtime.root.send({ _tag: 'Kept', keys })).toThrow(twice);
+  expect(runtime.root.children.kids.map(({ key }) => key)).toEqual(['a', 'b']);
+});
