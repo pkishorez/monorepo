@@ -46,8 +46,14 @@ const onlineVersions = (account: string, plugin: string) =>
                 ...new Set(
                   listing.computers.flatMap(({ online, plugins }) =>
                     online
-                      ? plugins.flatMap(({ plugin: name, on, version }) =>
-                          name === plugin && on && version ? [version] : [],
+                      ? plugins.flatMap(
+                          ({ plugin: name, on, version, status }) =>
+                            name === plugin &&
+                            on &&
+                            version &&
+                            (status === null || status._tag === 'Ready')
+                              ? [version]
+                              : [],
                         )
                       : [],
                   ),

@@ -28,6 +28,7 @@ interface World {
   readonly served: Effect.Effect<string, PageRefused>;
   readonly install: Effect.Effect<Kept, PageRefused>;
   readonly versions: ReadonlyArray<string>;
+  readonly status?: { readonly _tag: string } | null;
 }
 
 const opened = (world: World) =>
@@ -87,6 +88,7 @@ const opened = (world: World) =>
                       plugin: 'todos',
                       on: true,
                       version,
+                      status: world.status ?? null,
                     },
                   ],
                 })),
@@ -179,6 +181,24 @@ describe('the copy of a page the phone keeps', () => {
           yield* Effect.sleep('60 millis');
           expect(world.page()._tag).toBe('Installed');
           expect(world.counted.installs).toBe(1);
+        }),
+      ),
+    ));
+
+  it('waits for its Computer to run a new Version before it downloads the page', () =>
+    run(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const world = yield* opened({
+            kept: keptAt('1'),
+            served: Effect.succeed('1'),
+            install: Effect.succeed(keptAt('2')),
+            versions: ['2'],
+            status: { _tag: 'Preparing' },
+          });
+          yield* world.settles('Installed');
+          yield* Effect.sleep('60 millis');
+          expect(world.counted.installs).toBe(0);
         }),
       ),
     ));
