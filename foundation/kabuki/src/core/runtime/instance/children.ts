@@ -1,7 +1,10 @@
-import { Equal } from 'effect';
-import type { AnyHeld } from '../../actor/index.ts';
-import { heldFrom } from '../../snapshot/index.ts';
-import { createChild, keysOf } from '../../snapshot/index.ts';
+import type { AnyHeld, SlotDefinition } from '../../actor/index.ts';
+import {
+  createChild,
+  heldFrom,
+  invokedTwice,
+  sameProps,
+} from '../../snapshot/index.ts';
 import type { Instance } from '../../snapshot/index.ts';
 import { Effects } from './effects/index.ts';
 import type { Place } from './effects/index.ts';
@@ -18,83 +21,72 @@ export interface Plan {
   readonly removed: ReadonlyArray<Live>;
 }
 
-interface SlotPlan {
+type SlotPlan = {
   readonly slot: string;
+  readonly keys: ReadonlyArray<string>;
+} & (Stays | Moves);
+
+interface Stays {
+  readonly stays: true;
+  readonly handed: ReadonlyArray<Plan>;
+}
+
+interface Moves {
+  readonly stays: false;
   readonly many: boolean;
   readonly lasting: boolean;
-  readonly keys: ReadonlyArray<string>;
-  readonly items: ReadonlyArray<Item> | 'same';
+  readonly items: ReadonlyArray<Item>;
 }
 
 type Item =
-  | { readonly kept: Live }
-  | { readonly plan: Plan }
+  | { readonly kept: Live; readonly handed?: Plan | undefined }
   | { readonly made: Instance };
 
 export const plan = (live: Live, next: Own, entered: boolean): Plan => {
   const { definition } = live;
   const held = heldFrom(definition, next, next.kept);
-  const used = new Set<Live>();
   const removed: Array<Live> = [];
   const slots: Array<SlotPlan> = [];
-  for (const [slot, child] of Object.entries(
-    definition.children[next.state._tag] ?? {},
-  )) {
+  const wanted = definition.children[next.state._tag] ?? {};
+  for (const [slot, child] of Object.entries(wanted)) {
     const lasting = definition.lasting.includes(slot);
-    const many = child.kind === 'each';
-    const carried = !entered || lasting;
     const current = Object.hasOwn(live.children, slot)
-      ? live.children[slot]
-      : undefined;
+      ? listOf(live.children[slot])
+      : [];
     const keys = child.keys(held);
-    if (carried && !child.handsProps && live.keys?.[slot] === keys) {
-      slots.push({ slot, many, lasting, keys, items: 'same' });
+    const carried = !entered || lasting;
+    if (carried && (live.keys?.[slot] === keys || sameKeys(current, keys))) {
+      const handed = child.handsProps
+        ? current.flatMap((kid) => hand(kid, child, held) ?? [])
+        : [];
+      slots.push({ slot, keys, stays: true, handed });
       continue;
     }
-    const byKey = new Map<string, Live>(
-      carried ? listOf(current).map((kid) => [kid.key ?? '', kid]) : [],
-    );
-    const items = keysOf(slot, keys).map((key): Item => {
-      const kept = byKey.get(key);
-      if (!kept)
-        return {
-          made: createChild(
-            definition,
-            live.path,
-            next.state._tag,
-            slot,
-            child,
-            held,
-            key,
-          ),
-        };
-      used.add(kept);
-      const props = child.props(held, key);
-      if (Equal.equals(kept.props, props)) return { kept };
-      child.definition.check.props(
-        props,
-        `the Props of ${kept.path}`,
-        kept.props,
+    const left = new Map<string, Live | 'taken'>();
+    if (carried) for (const kid of current) left.set(keyIn(kid), kid);
+    else removed.push(...current);
+    const items = keys.map((key): Item => {
+      const kept = left.get(key);
+      if (kept === 'taken') throw invokedTwice(slot, key);
+      left.set(key, 'taken');
+      if (kept) return { kept, handed: hand(kept, child, held) };
+      const made = createChild(
+        definition,
+        live.path,
+        next.state._tag,
+        slot,
+        child,
+        held,
+        key,
       );
-      return {
-        plan: plan(
-          kept,
-          {
-            model: kept.model,
-            state: kept.state,
-            props,
-            kept: kept.kept,
-          },
-          false,
-        ),
-      };
+      return { made };
     });
-    slots.push({ slot, many, lasting, keys, items });
-    for (const kid of listOf(current)) if (!used.has(kid)) removed.push(kid);
+    const many = child.kind === 'each';
+    slots.push({ slot, keys, stays: false, many, lasting, items });
+    for (const kid of left.values()) if (kid !== 'taken') removed.push(kid);
   }
   for (const [slot, gone] of Object.entries(live.children))
-    if (!slots.some((planned) => planned.slot === slot))
-      removed.push(...listOf(gone));
+    if (!Object.hasOwn(wanted, slot)) removed.push(...listOf(gone));
   return {
     live,
     next,
@@ -107,6 +99,27 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     slots,
     removed,
   };
+};
+
+const keyIn = (kid: Live): string => kid.key ?? '';
+
+const sameKeys = (
+  kids: ReadonlyArray<Live>,
+  keys: ReadonlyArray<string>,
+): boolean =>
+  kids.length === keys.length &&
+  kids.every((kid, index) => keyIn(kid) === keys[index]);
+
+const hand = (
+  kid: Live,
+  child: SlotDefinition,
+  held: AnyHeld,
+): Plan | undefined => {
+  const props = child.props(held, keyIn(kid));
+  if (sameProps(kid.props, props)) return undefined;
+  child.definition.check.props(props, `the Props of ${kid.path}`, kid.props);
+  const { model, state, kept } = kid;
+  return plan(kid, { model, state, props, kept }, false);
 };
 
 export const commit = (plan: Plan): void => {
@@ -129,20 +142,23 @@ export const commit = (plan: Plan): void => {
   }
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
   const keys: Record<string, ReadonlyArray<string>> = {};
-  for (const { slot, many, lasting, keys: used, items } of plan.slots) {
-    keys[slot] = used;
-    if (items === 'same') {
+  for (const planned of plan.slots) {
+    const { slot } = planned;
+    keys[slot] = planned.keys;
+    if (planned.stays) {
+      for (const handed of planned.handed) guard(() => commit(handed));
       const same = Object.hasOwn(live.children, slot)
         ? live.children[slot]
         : undefined;
       if (same) children[slot] = same;
       continue;
     }
+    const { many, lasting, items } = planned;
     const lives = items.map((item) => {
-      if ('kept' in item) return item.kept;
-      if ('plan' in item) {
-        guard(() => commit(item.plan));
-        return item.plan.live;
+      if ('kept' in item) {
+        const { kept, handed } = item;
+        if (handed) guard(() => commit(handed));
+        return kept;
       }
       const made = build(
         live.tree,

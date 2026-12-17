@@ -9,7 +9,8 @@ export {
   heldOf,
   keyFor,
 } from './data.ts';
-export { create, createChild, keysOf } from './create.ts';
+export { create, createChild, invokedTwice } from './create.ts';
+export { sameProps } from './same.ts';
 export { Path, within } from './path/index.ts';
 
 export type { Instance, Kept, Snapshot } from './instance.ts';

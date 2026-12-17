@@ -71,16 +71,16 @@ export const createChild = (
   );
 };
 
-export const keysOf = (
+export const invokedTwice = (slot: string, key: string): Error =>
+  new Error(`[@kestack/kabuki] ${slot}: key "${key}" is Invoked twice`);
+
+const keysOf = (
   slot: string,
   keys: ReadonlyArray<string>,
 ): ReadonlyArray<string> => {
   const seen = new Set<string>();
   for (const key of keys) {
-    if (seen.has(key))
-      throw new Error(
-        `[@kestack/kabuki] ${slot}: key "${key}" is Invoked twice`,
-      );
+    if (seen.has(key)) throw invokedTwice(slot, key);
     seen.add(key);
   }
   return keys;

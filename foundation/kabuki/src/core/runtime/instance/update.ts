@@ -1,6 +1,6 @@
 import { Array as Arr } from 'effect';
 import type { Tagged } from '../../actor/index.ts';
-import { changesOf, encodedOf } from '../../snapshot/index.ts';
+import { changesOf, encodedOf, isMany } from '../../snapshot/index.ts';
 import type { Change, Instance, Path, Snapshot } from '../../snapshot/index.ts';
 import type { DataSetEntry, From, MessageEntry } from '../../snapshot/index.ts';
 import { commit, plan } from './children.ts';
@@ -234,20 +234,22 @@ export const attempt = (live: Live, message: Tagged): Tried => {
 const afterOf = ({ live, next, slots }: Plan): Instance => {
   const { model, state, props, kept } = next;
   const children: Record<string, Instance | ReadonlyArray<Instance>> = {};
-  for (const { slot, many, items } of slots) {
-    if (items === 'same') {
+  for (const planned of slots) {
+    const { slot } = planned;
+    if (planned.stays) {
       const shown = live.snapshot().children;
-      if (Object.hasOwn(shown, slot)) children[slot] = shown[slot]!;
+      if (Object.hasOwn(shown, slot))
+        children[slot] = withHanded(shown[slot]!, planned.handed);
       continue;
     }
-    const shown = items.map((item) =>
-      'kept' in item
-        ? item.kept.snapshot()
-        : 'plan' in item
-          ? afterOf(item.plan)
-          : item.made,
+    const shown = planned.items.map((item) =>
+      'made' in item
+        ? item.made
+        : item.handed
+          ? afterOf(item.handed)
+          : item.kept.snapshot(),
     );
-    if (many) children[slot] = shown;
+    if (planned.many) children[slot] = shown;
     else if (shown[0]) children[slot] = shown[0];
   }
   return {
@@ -261,6 +263,18 @@ const afterOf = ({ live, next, slots }: Plan): Instance => {
     ...(kept === undefined ? {} : { data: kept }),
     children,
   };
+};
+
+const withHanded = (
+  shown: Instance | ReadonlyArray<Instance>,
+  handed: ReadonlyArray<Plan>,
+): Instance | ReadonlyArray<Instance> => {
+  if (handed.length === 0) return shown;
+  const after = new Map(
+    handed.map((each) => [each.live.path, afterOf(each)] as const),
+  );
+  const one = (instance: Instance) => after.get(instance.path) ?? instance;
+  return isMany(shown) ? shown.map(one) : one(shown);
 };
 
 const splice = (live: Live, instance: Instance): Instance => {
