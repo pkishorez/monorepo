@@ -128,5 +128,10 @@
     "hash": "bf26a5bf5c51341a24287d86e5713f9a9ca7bd3c1b81c00a740940aca7fee06a",
     "note": "Runs on Kabuki with a renderer of its own choosing, and redraws less.",
     "date": "2026-12-17"
+  },
+  {
+    "hash": "2c89c3faa811830e17e1215342d6fcf7e206e10c3e02e189881d3a0e50618af9",
+    "note": "Opens the chat from a button in its header, over the whole screen on a phone and swiped right to close, and keeps the list of Chats on the device. A Computer that needs an update says so, and what it showed stays, read-only. On a phone the chat's field moves up over the keyboard in one step while the header stays still.",
+    "date": "2026-12-17"
   }
 ]
