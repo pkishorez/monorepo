@@ -11,15 +11,27 @@ const isPlain = (value: unknown): value is Plain => {
   );
 };
 
+const sameFields = (
+  fieldsOf: (value: Plain) => ReadonlyArray<PropertyKey>,
+  was: Plain,
+  now: Plain,
+): boolean => {
+  const fields = fieldsOf(was);
+  return (
+    fields.length === fieldsOf(now).length &&
+    fields.every(
+      (field) =>
+        Object.hasOwn(now, field) &&
+        (was[field] === now[field] || Equal.equals(was[field], now[field])),
+    )
+  );
+};
+
 export const sameProps = (was: unknown, now: unknown): boolean => {
   if (was === now) return true;
   if (!isPlain(was) || !isPlain(now)) return Equal.equals(was, now);
-  const fields = Reflect.ownKeys(was);
   return (
-    fields.length === Reflect.ownKeys(now).length &&
-    fields.every(
-      (field) =>
-        Object.hasOwn(now, field) && Equal.equals(was[field], now[field]),
-    )
+    sameFields(Object.keys, was, now) &&
+    sameFields(Object.getOwnPropertySymbols, was, now)
   );
 };
