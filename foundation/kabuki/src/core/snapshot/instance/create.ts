@@ -1,6 +1,7 @@
 import type {
   ActorDefinition,
   AnyHeld,
+  Own,
   SlotDefinition,
 } from '../../actor/index.ts';
 import { heldFrom } from './data.ts';
@@ -9,6 +10,10 @@ import { childPath } from './path/index.ts';
 import type { Path } from './path/index.ts';
 
 type Given = { readonly input?: unknown; readonly props?: unknown };
+
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+
+const NO_CHILDREN = Object.freeze({});
 
 const SINGLE = { _tag: 'Single' } as const;
 
@@ -26,26 +31,39 @@ export const create = (
   definition.check.model(model, `the Model init gave ${path}`);
   definition.check.state(state, `the State init gave ${path}`);
   const held = heldFrom(definition, { model, state, props }, undefined);
-  const children: Record<string, Instance | ReadonlyArray<Instance>> = {};
-  for (const [slot, child] of Object.entries(
-    definition.children[state._tag] ?? {},
-  )) {
+  const slots = Object.entries(definition.children[state._tag] ?? {});
+  const children: Record<string, Instance | ReadonlyArray<Instance>> =
+    slots.length === 0 ? NO_CHILDREN : {};
+  for (const [slot, child] of slots) {
     const made = keysOf(slot, child.keys(held)).map((key) =>
       createChild(definition, path, state._tag, slot, child, held, key),
     );
     if (child.kind === 'each') children[slot] = made;
     else if (made[0]) children[slot] = made[0];
   }
-  return {
+  return instanceFrom(definition, path, key, { model, state, props }, children);
+};
+
+export const instanceFrom = (
+  definition: ActorDefinition,
+  path: Path,
+  key: string | undefined,
+  { model, state, props }: Own,
+  children: Instance['children'],
+  data?: Instance['data'],
+): Instance => {
+  const instance: Writable<Instance> = {
     _tag: state._tag,
     path,
-    ...(key === undefined ? {} : { key }),
     actor: definition.name,
     model,
     state,
-    ...(props === undefined ? {} : { props }),
     children,
   };
+  if (key !== undefined) instance.key = key;
+  if (props !== undefined) instance.props = props;
+  if (data !== undefined) instance.data = data;
+  return instance;
 };
 
 export const createChild = (

@@ -1,6 +1,11 @@
 import { Array as Arr } from 'effect';
 import type { Tagged } from '../../actor/index.ts';
-import { changesOf, encodedOf, isMany } from '../../snapshot/index.ts';
+import {
+  changesOf,
+  encodedOf,
+  instanceFrom,
+  isMany,
+} from '../../snapshot/index.ts';
 import type { Change, Instance, Path, Snapshot } from '../../snapshot/index.ts';
 import type { DataSetEntry, From, MessageEntry } from '../../snapshot/index.ts';
 import { commit, plan } from './children.ts';
@@ -232,7 +237,6 @@ export const attempt = (live: Live, message: Tagged): Tried => {
 };
 
 const afterOf = ({ live, next, slots }: Plan): Instance => {
-  const { model, state, props, kept } = next;
   const children: Record<string, Instance | ReadonlyArray<Instance>> = {};
   for (const planned of slots) {
     const { slot } = planned;
@@ -252,17 +256,14 @@ const afterOf = ({ live, next, slots }: Plan): Instance => {
     if (planned.many) children[slot] = shown;
     else if (shown[0]) children[slot] = shown[0];
   }
-  return {
-    _tag: state._tag,
-    path: live.path,
-    ...(live.key === undefined ? {} : { key: live.key }),
-    actor: live.definition.name,
-    model,
-    state,
-    ...(props === undefined ? {} : { props }),
-    ...(kept === undefined ? {} : { data: kept }),
+  return instanceFrom(
+    live.definition,
+    live.path,
+    live.key,
+    next,
     children,
-  };
+    next.kept,
+  );
 };
 
 const withHanded = (

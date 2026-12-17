@@ -10,6 +10,7 @@ export {
   heldFrom,
   heldOf,
   instanceAt,
+  instanceFrom,
   invokedTwice,
   isMany,
   keyFor,
