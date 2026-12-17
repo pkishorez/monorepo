@@ -55,6 +55,10 @@ export const checkCapacitorDeps = (
   };
 
   need('@capacitor/app', '@kestack/mobile-shell (for ShellUpdate)');
+  need(
+    '@capacitor/keyboard',
+    '@kestack/mobile-shell (to keep the page above the keyboard)',
+  );
   for (const plugin of plugins) {
     if (plugin.hasCapacitorNative && !plugin.direct) {
       need(
@@ -105,6 +109,10 @@ export const checkAndroidManifest = (
     <data android:scheme="${shell.id}" android:host="signed-in" />
   </intent-filter>`,
     );
+  if (!manifest.includes(KEEPS_SIZE))
+    throw new NativeProjectError(
+      `android/app/src/main/AndroidManifest.xml: the main activity has no ${KEEPS_SIZE}, so Android would shrink the page under the keyboard as well as the page making room for it. Run \`kestack-mobile patch\` or add it to the <activity> element.`,
+    );
   const missing = permissions.filter(
     ({ permission }) => !manifest.includes(`android:name="${permission}"`),
   );
@@ -118,12 +126,25 @@ export const checkAndroidManifest = (
   }
 };
 
+const KEEPS_SIZE = 'android:windowSoftInputMode="adjustNothing"';
+
 export const patchAndroidManifest = (
   manifest: string,
   shell: ShellConfig,
   permissions: ReadonlyArray<string> = [],
 ): string => {
   let result = manifest;
+  if (!result.includes(KEEPS_SIZE)) {
+    if (!result.includes('<activity'))
+      throw new NativeProjectError(
+        'android/app/src/main/AndroidManifest.xml: no <activity> element found to keep the page above the keyboard.',
+      );
+    result = result.replace(/\s+android:windowSoftInputMode="[^"]*"/, '');
+    result = result.replace(
+      '<activity',
+      `<activity\n            ${KEEPS_SIZE}`,
+    );
+  }
   if (!result.includes(`android:scheme="${shell.id}"`)) {
     const closeActivity = result.indexOf('</activity>');
     if (closeActivity === -1)

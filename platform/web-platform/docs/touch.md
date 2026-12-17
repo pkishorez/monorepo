@@ -39,20 +39,42 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 - **Nothing to type: a drawer**, `<Dialog phone="drawer">`.
 - **A field anywhere in it: a dialog at the top**, `<Dialog phone="top">`,
   even when the field shows only after a tap. It is as tall as what it holds,
-  with nothing to scroll unless the screen is too short for it. While a field
-  has focus it keeps to the part over the keyboard, a little over half the screen, scrolling there, with that
-  field at its top. It does so on the press, before the focus, so iOS finds the
-  field clear of the keyboard and never moves the page. Put its title and main
+  with nothing to scroll unless the screen is too short for it. While the
+  keyboard is up it keeps to the room over it, scrolling there, with the
+  field at its top. Before the keyboard's height is known it keeps to a little
+  over half the screen, on the press, before the focus, so iOS finds the field
+  clear of the keyboard and never moves the page. Put its title and main
   button in a `DialogBar`, which holds at the top. On touch no field has focus
   as it opens, so the whole box is seen first.
-- Never put a field in a drawer. It sits where the keyboard rises, and can only
-  get out of the way by knowing the keyboard's height. In a frame, as every
-  Connect app is, iOS never tells it; only what Connect's Hub counts in
-  `--safe-bottom` keeps a field above it.
+- Never put a field in a drawer. It sits where the keyboard rises, and would
+  have to climb over it.
 - The Launcher holds a field, its dock, and keeps to the same reason: on a
-  phone it is the whole screen, so the field sits at its foot over
-  `--safe-bottom`, as in a whole page. Sending lets go of the field, so the
-  keyboard goes down and the reply can be read.
+  phone it is the whole screen, so the field sits at its foot and rides the
+  keyboard up. Sending lets go of the field, so the keyboard goes down and
+  the reply can be read.
+
+## The keyboard
+
+The page is never resized for the keyboard, in an app's shell or out of it:
+the page makes the room itself, so its header never moves.
+
+- `watchKeyboard`, which the Document starts, puts how much of the page the
+  keyboard covers on `<html>`: `--keyboard-height`, and `data-keyboard-open`
+  while it is up. In an app's shell the shell says so as the keyboard starts
+  to move; in a browser the visual viewport shows it once it has moved. A
+  page in a frame sees neither; the page around it says, with
+  `setKeyboard`, as Connect's Hub does.
+- `keyboard-room` goes on the one column that fills the screen, such as a
+  Page, a Connect app's PageShell or the Launcher's whole screen. Its foot
+  moves up over the keyboard in one step, what scrolls above it gives up
+  the room, and the header stays. The room is never animated: that would
+  lay the whole page out on every frame. Never on two columns, one in the
+  other.
+- `keyboard-open:` styles anything else while the keyboard is up, and
+  `useKeyboard()` gives `{ open, height }` to code that needs it.
+- iOS Safari, with no shell, scrolls the page to show the field before the
+  keyboard's height is known, so there a header can slide out of sight while
+  typing. The field always stays above the keyboard.
 
 ## Choosing from a list
 

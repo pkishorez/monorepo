@@ -1,7 +1,15 @@
 import { Effect, Queue, Stream } from 'effect';
 import { type Insets, zeroInsets } from '@kestack/connect-host-contract';
+import {
+  keyboardHeight,
+  onKeyboard,
+} from '@kestack/web-platform/ui/foundations';
 
-export type Space = { readonly insets: Insets; readonly screen: Insets };
+export type Space = {
+  readonly insets: Insets;
+  readonly screen: Insets;
+  readonly keyboard: number;
+};
 
 type Box = {
   readonly top: number;
@@ -61,24 +69,14 @@ export const roomOf = (
   ),
 });
 
-type View = {
-  readonly offsetTop: number;
-  readonly height: number;
-  readonly scale: number;
-};
-
-const SEEN = 1;
-
-export const keyboardOf = (
-  view: View | null,
-  page: { readonly width: number; readonly height: number },
-): Box | null => {
-  if (view === null || Math.abs(view.scale - 1) > 0.01) return null;
-  const top = view.offsetTop + view.height;
-  return page.height - top > SEEN
-    ? { top, right: page.width, bottom: page.height, left: 0 }
-    : null;
-};
+export const keyboardOver = (
+  frame: Box,
+  page: { readonly height: number },
+  covered: number,
+): number =>
+  covered === 0
+    ? 0
+    : Math.max(0, Math.round(frame.bottom - (page.height - covered)));
 
 const restingBox = (element: Element): Box => {
   const box = element.getBoundingClientRect();
@@ -99,15 +97,20 @@ const sameInsets = (one: Insets, other: Insets) =>
   one.left === other.left;
 
 const sameSpace = (one: Space, other: Space) =>
-  sameInsets(one.insets, other.insets) && sameInsets(one.screen, other.screen);
+  one.keyboard === other.keyboard &&
+  sameInsets(one.insets, other.insets) &&
+  sameInsets(one.screen, other.screen);
 
-const zeroSpace: Space = { insets: zeroInsets, screen: zeroInsets };
+const zeroSpace: Space = {
+  insets: zeroInsets,
+  screen: zeroInsets,
+  keyboard: 0,
+};
 
 export const spaceStream = (frame: HTMLIFrameElement): Stream.Stream<Space> =>
   Stream.callback<Space>((queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const view = globalThis.visualViewport ?? null;
         const sizes = new ResizeObserver(() => measure(false));
         const watched = new Set<Element>();
         const coversNow = () => {
@@ -124,15 +127,11 @@ export const spaceStream = (frame: HTMLIFrameElement): Stream.Stream<Space> =>
           const box = frame.getBoundingClientRect();
           const page = { width: innerWidth, height: innerHeight };
           const screen = insetsOf(screenInsets(), box, page);
-          const keyboard = keyboardOf(view, page);
-          const typing = keyboard === null ? [] : [keyboard];
           if (screen !== null)
             Queue.offerUnsafe(queue, {
-              insets: roomOf(screen, box, [
-                ...coversNow().map(restingBox),
-                ...typing,
-              ]),
-              screen: roomOf(screen, box, typing),
+              insets: roomOf(screen, box, coversNow().map(restingBox)),
+              screen,
+              keyboard: keyboardOver(box, page, keyboardHeight()),
             });
           else if (fallback) Queue.offerUnsafe(queue, zeroSpace);
         }
@@ -144,14 +143,12 @@ export const spaceStream = (frame: HTMLIFrameElement): Stream.Stream<Space> =>
         sizes.observe(frame);
         addEventListener('resize', resized);
         addEventListener('scroll', scrolled);
-        view?.addEventListener('resize', resized);
-        view?.addEventListener('scroll', resized);
+        const stopKeyboard = onKeyboard(resized);
         measure(true);
         return () => {
           removeEventListener('resize', resized);
           removeEventListener('scroll', scrolled);
-          view?.removeEventListener('resize', resized);
-          view?.removeEventListener('scroll', resized);
+          stopKeyboard();
           sizes.disconnect();
         };
       }),

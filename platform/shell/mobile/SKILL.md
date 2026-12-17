@@ -42,10 +42,13 @@ export default defineShell({
 ### 2. Install the mobile shell and required Capacitor packages
 
 ```sh
-pnpm add @capacitor/app
+pnpm add @capacitor/app @capacitor/keyboard
 pnpm add -D @kestack/mobile-shell @capacitor/cli @capacitor/ios @capacitor/android
 ```
 
+- `@capacitor/keyboard` is required in `dependencies`: the shell tells the
+  page how much the keyboard covers with it, and never resizes the page, on
+  iOS and Android alike.
 - `@capacitor/app` is required in `dependencies` so `<ShellUpdate />` can read
   the installed native build number.
 - **Direct Capacitor plugin rule**: `cap sync` only links native plugins listed
@@ -109,12 +112,13 @@ pnpm kestack-mobile init ios            # or one platform at a time
 
 What `kestack-mobile init` does automatically:
 
-1. Verifies `@capacitor/app` and every required Capacitor native dependency.
+1. Verifies `@capacitor/app`, `@capacitor/keyboard` and every required Capacitor native dependency.
 2. Generates `capacitor.config.json` (with `server.url` and
    `ios.limitsNavigationsToAppBoundDomains: true`) and `.shell/mobile/{index.html,offline.html}`.
 3. Runs `cap add ios` and/or `cap add android` (skipping folders that already exist).
 4. Patches `android/app/src/main/AndroidManifest.xml` with the `shell.id`
-   sign-in `<intent-filter>` and any plugin-declared Android permissions.
+   sign-in `<intent-filter>`, `adjustNothing` on the main activity, and any
+   plugin-declared Android permissions.
 5. Patches `ios/App/App/Info.plist` with `WKAppBoundDomains` (required for
    service workers in `WKWebView`) and default entries for any plugin-declared
    `plistKeys` (such as `NSLocationWhenInUseUsageDescription`).

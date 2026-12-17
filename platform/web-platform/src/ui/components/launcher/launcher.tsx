@@ -20,7 +20,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Button } from '../button/index.ts';
 import { SwipeAway } from './drag.tsx';
-import { trapTab, useKeyboard } from './keyboard.ts';
+import { trapTab } from './trap.ts';
 import {
   awayOf,
   clipOf,
@@ -284,7 +284,6 @@ function Screen({
   open,
   setOpen,
 }: SurfaceProps) {
-  const keyboard = useKeyboard(open);
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const width = useMotionValue(0);
@@ -389,16 +388,6 @@ function Screen({
       ref={frame}
       data-slot="launcher"
       data-open={open ? '' : undefined}
-      style={
-        keyboard === null
-          ? undefined
-          : {
-              top: keyboard.top,
-              height: keyboard.height,
-              bottom: 'auto',
-              ['--safe-bottom' as string]: '0px',
-            }
-      }
       className={`${FRAME_CLASS} ${className ?? ''}`}
     >
       <motion.div

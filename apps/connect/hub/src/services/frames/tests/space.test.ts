@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { insetsOf, keyboardOf, roomOf } from '../real/space.ts';
+import { insetsOf, keyboardOver, roomOf } from '../real/space.ts';
 
 const PHONE = { top: 62, right: 0, bottom: 34, left: 0 };
 
@@ -53,36 +53,27 @@ describe('the room an app frame leaves for what the Hub draws over it', () => {
   });
 });
 
-describe('the software keyboard, seen in the Hub’s visual viewport', () => {
-  const PAGE = { width: 393, height: 852 };
+describe('the software keyboard over a frame', () => {
+  const PAGE = { height: 852 };
 
-  it('is a box over the foot of the page while it is up', () => {
-    expect(keyboardOf({ offsetTop: 0, height: 516, scale: 1 }, PAGE)).toEqual({
-      top: 516,
-      right: 393,
-      bottom: 852,
-      left: 0,
-    });
+  it('is how far it reaches into a frame that ends at the foot of the screen', () => {
+    expect(
+      keyboardOver({ top: 62, right: 393, bottom: 852, left: 0 }, PAGE, 336),
+    ).toBe(336);
   });
 
-  it('is nothing while it is down, or while the page is zoomed', () => {
+  it('is less over a frame that ends above the foot, and nothing over one it does not reach', () => {
     expect(
-      keyboardOf({ offsetTop: 0, height: 852, scale: 1 }, PAGE),
-    ).toBeNull();
+      keyboardOver({ top: 62, right: 393, bottom: 740, left: 0 }, PAGE, 336),
+    ).toBe(224);
     expect(
-      keyboardOf({ offsetTop: 0, height: 426, scale: 2 }, PAGE),
-    ).toBeNull();
-    expect(keyboardOf(null, PAGE)).toBeNull();
+      keyboardOver({ top: 62, right: 393, bottom: 400, left: 0 }, PAGE, 336),
+    ).toBe(0);
   });
 
-  it('covers the foot of a frame further than the tab bar, so it is the room kept there', () => {
-    const frame = { top: 62, right: 393, bottom: 852, left: 0 };
-    const keyboard = keyboardOf({ offsetTop: 0, height: 516, scale: 1 }, PAGE)!;
+  it('is nothing while it is down', () => {
     expect(
-      roomOf({ top: 0, right: 0, bottom: 34, left: 0 }, frame, [
-        { top: 746, right: 393, bottom: 852, left: 0 },
-        keyboard,
-      ]),
-    ).toEqual({ top: 0, right: 0, bottom: 336, left: 0 });
+      keyboardOver({ top: 62, right: 393, bottom: 852, left: 0 }, PAGE, 0),
+    ).toBe(0);
   });
 });

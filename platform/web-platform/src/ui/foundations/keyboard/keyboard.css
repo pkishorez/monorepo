@@ -1,0 +1,24 @@
+/*
+ * The keyboard, from `<html>`, which `watchKeyboard` marks: the
+ * `keyboard-open:` variant, and `keyboard-room`, the room above it. Put
+ * `keyboard-room` on the one column that fills the screen: its foot moves
+ * up over the keyboard and back down, its header stays where it is, and
+ * what scrolls between them gives up the room. The column's foot already
+ * keeps the safe area, so the room is what the keyboard covers above that.
+ * Never on two columns, one in the other.
+ *
+ * The room changes in one step, never animated: animating a padding lays
+ * the whole page out again on every frame, and nothing from the keyboard
+ * moves (see the motion table in the web-platform guidelines).
+ */
+@custom-variant keyboard-open (&:where([data-keyboard-open] *));
+
+@utility keyboard-room {
+  padding-bottom: max(
+    0px,
+    calc(
+      var(--keyboard-height, 0px) -
+        var(--safe-bottom, env(safe-area-inset-bottom))
+    )
+  );
+}

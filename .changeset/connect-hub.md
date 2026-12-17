@@ -11,6 +11,6 @@ The Hub, Connect's own app, is rewritten: your Computers, a tab for each app, an
 - The Hub moves to a new build by itself.
 - On staging and a preview it shows the command that runs the CLI built with it.
 - On an iPhone an app's saved data no longer goes an hour after the last tap. Connect's phone apps have a new address for this, so sign in once more.
-- In the phone apps it signs in through the system's sheet, buzzes, notifies, downloads with Connect closed, and opens links shared from other apps. The tab bar slides away while an app takes the whole screen, and a field stays above the keyboard.
+- In the phone apps it signs in through the system's sheet, buzzes, notifies, downloads with Connect closed, and opens links shared from other apps. The tab bar slides away while an app takes the whole screen, and it tells each app how far the keyboard reaches into its page, so the page makes the room and its header stays still.
 - Its data now lives in `@kestack/replica-toolkit`. The last tab and the permissions accepted for each app start again once.
 - A Chat from a Computer with a newer CLI still opens: a kind of Chat event the Hub does not know is skipped, never an error.

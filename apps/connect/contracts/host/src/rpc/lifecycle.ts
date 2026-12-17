@@ -51,6 +51,7 @@ export const ThemeName = Schema.String.check(Schema.isMaxLength(64));
 export const PageState = Schema.Struct({
   insets: Insets,
   screen: Insets,
+  keyboard: Schema.optionalKey(Schema.Finite),
   theme: Theme,
   themeName: Schema.optionalKey(ThemeName),
   version: Schema.NullOr(PageVersion),

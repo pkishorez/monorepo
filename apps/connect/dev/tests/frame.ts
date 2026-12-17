@@ -115,6 +115,7 @@ export const noAgentsHere = {
 export interface Space {
   readonly insets: Insets;
   readonly screen: Insets;
+  readonly keyboard: number;
 }
 
 export interface FrameOptions {
@@ -153,7 +154,11 @@ export const openFrame = (options: FrameOptions) =>
         around: {
           space: Stream.concat(
             options.space ??
-              Stream.make({ insets: zeroInsets, screen: zeroInsets }),
+              Stream.make({
+                insets: zeroInsets,
+                screen: zeroInsets,
+                keyboard: 0,
+              }),
             Stream.never,
           ),
           theme: Stream.concat(

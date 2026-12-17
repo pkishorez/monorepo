@@ -151,6 +151,7 @@ const framed = (
       space: Stream.make({
         insets: { top: 44, right: 0, bottom: 34, left: 0 },
         screen: { top: 44, right: 0, bottom: 34, left: 0 },
+        keyboard: 0,
       }),
     });
     return { frame, listing, seen };

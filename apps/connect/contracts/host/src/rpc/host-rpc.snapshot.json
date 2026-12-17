@@ -3516,6 +3516,18 @@
             }
           },
           {
+            "name": "keyboard",
+            "optional": true,
+            "type": {
+              "type": "number",
+              "checks": [
+                {
+                  "check": "finite"
+                }
+              ]
+            }
+          },
+          {
             "name": "screen",
             "type": {
               "type": "struct",

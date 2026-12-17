@@ -21,6 +21,7 @@
     "@capacitor/app": "catalog:",
     "@capacitor/core": "catalog:",
     "@capacitor/haptics": "catalog:",
+    "@capacitor/keyboard": "catalog:",
     "@capacitor/local-notifications": "catalog:",
     "@kestack/connect-hub": "workspace:*",
     "@kestack/plugin-auth-session": "workspace:*",

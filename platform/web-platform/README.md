@@ -56,37 +56,41 @@ The theme for any page, with no React, such as an HTML page a Worker writes.
 
 The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and every decision behind it is in [src/ui/foundations/decisions.md](./src/ui/foundations/decisions.md). This TypeScript is the source of the foundations' CSS, which `pnpm generate` writes and `pnpm build` regenerates.
 
-| Export              | What it does                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TOKEN_GROUPS`      | Every color and the one corner radius under shadcn's names, grouped, each with its name, what it is and where it is used.                              |
-| `TOKENS`            | Every token's name in one list, fills and the text on them, in the order the groups give them.                                                         |
-| `THEME_DEFINITIONS` | Every theme: its name, light or dark, what it looks like, and a value for every token.                                                                 |
-| `THEMES`            | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                                                 |
-| `THEME_ATTRIBUTE`   | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                                         |
-| `schemeOf`          | Whether a theme is light or dark.                                                                                                                      |
-| `cn`                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                                                  |
-| `DEVICE_SCRIPT`     | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it.                    |
-| `TEXT_ROLES`        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                                       |
-| `FONT_FAMILIES`     | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                                         |
-| `INTER_FALLBACK`    | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                                                 |
-| `SIZES`             | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.                         |
-| `CONTROL_TEXT`      | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                                               |
-| `EASINGS`           | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                                         |
-| `DURATIONS`         | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                                            |
-| `SPRING`            | The one spring, for Motion, for anything that follows a finger.                                                                                        |
-| `exitOf`            | How long an exit takes after a given entrance: the step below it.                                                                                      |
-| `LAYERS`            | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                                   |
-| `STACK`             | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                                    |
-| `CORNERS`           | The five corner roles, `control`, `surface`, `inset`, `card` and `sheet`, for `rounded-*`: each one's value from `--radius`, what it rounds and where. |
-| `SURFACE_GAP_PX`    | 4: the gap a surface leaves around its rows, which a surface's corner adds to a control's.                                                             |
-| `INSET_GAP_PX`      | 8: the gap a control leaves around what it holds, which an inset's corner takes from a control's.                                                      |
-| `INSET_FLOOR_PX`    | 3: the least an inset corner is, so a small thing is never sharp.                                                                                      |
-| `renderTokensCss`   | The whole of `tokens.css`, rendered from the token list and the themes.                                                                                |
-| `renderTypeCss`     | The whole of `type.css`, rendered from the text roles and the families.                                                                                |
-| `renderDensityCss`  | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                                             |
-| `renderMotionCss`   | The whole of `motion.css`, rendered from the curves.                                                                                                   |
-| `renderLayersCss`   | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                                           |
-| `renderCornersCss`  | The whole of `corners.css`, rendered from the corner roles: one `rounded-*` utility each.                                                              |
+| Export                         | What it does                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TOKEN_GROUPS`                 | Every color and the one corner radius under shadcn's names, grouped, each with its name, what it is and where it is used.                              |
+| `TOKENS`                       | Every token's name in one list, fills and the text on them, in the order the groups give them.                                                         |
+| `THEME_DEFINITIONS`            | Every theme: its name, light or dark, what it looks like, and a value for every token.                                                                 |
+| `THEMES`                       | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                                                 |
+| `THEME_ATTRIBUTE`              | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                                         |
+| `schemeOf`                     | Whether a theme is light or dark.                                                                                                                      |
+| `cn`                           | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                                                  |
+| `DEVICE_SCRIPT`                | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it.                    |
+| `watchKeyboard`                | Follows the software keyboard and puts how much it covers on `<html>`: `--keyboard-height` and `data-keyboard-open`. The Document starts it.           |
+| `setKeyboard`                  | Says how much the keyboard covers, for a page in a frame that the page around it tells.                                                                |
+| `useKeyboard`                  | Whether the keyboard is up, and how much it covers: `{ open, height }`.                                                                                |
+| `keyboardHeight`, `onKeyboard` | How much the keyboard covers now, and a listener for each change, for code outside React.                                                              |
+| `TEXT_ROLES`                   | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                                       |
+| `FONT_FAMILIES`                | The two families, Inter and JetBrains Mono: the stack that names each, and where each is used.                                                         |
+| `INTER_FALLBACK`               | The local Arial sized to Inter's metrics, so text set before Inter arrives moves nothing when it does.                                                 |
+| `SIZES`                        | The sizes that follow the pointer, `control` to `row-2`: each one's touch and mouse height, for `h-*`, `size-*` and `min-h-*`.                         |
+| `CONTROL_TEXT`                 | `text-control`: 16px on touch, so iOS doesn't zoom into a field, and 14px under a mouse.                                                               |
+| `EASINGS`                      | The three curves, `out`, `in-out` and `in`, for Tailwind's `ease-*` classes: each curve, and where it is used.                                         |
+| `DURATIONS`                    | The four durations, 150, 200, 250 and 350ms, each with what it is for and where it is used.                                                            |
+| `SPRING`                       | The one spring, for Motion, for anything that follows a finger.                                                                                        |
+| `exitOf`                       | How long an exit takes after a given entrance: the step below it.                                                                                      |
+| `LAYERS`                       | The four depths, `page`, `sticky`, `overlay` and `lifted`: each one's z-index, its `z-*` class, and what goes there.                                   |
+| `STACK`                        | The one order inside a component, `z-stack`: a pile whose front is on top, each part placed by its `--stack-index`.                                    |
+| `CORNERS`                      | The five corner roles, `control`, `surface`, `inset`, `card` and `sheet`, for `rounded-*`: each one's value from `--radius`, what it rounds and where. |
+| `SURFACE_GAP_PX`               | 4: the gap a surface leaves around its rows, which a surface's corner adds to a control's.                                                             |
+| `INSET_GAP_PX`                 | 8: the gap a control leaves around what it holds, which an inset's corner takes from a control's.                                                      |
+| `INSET_FLOOR_PX`               | 3: the least an inset corner is, so a small thing is never sharp.                                                                                      |
+| `renderTokensCss`              | The whole of `tokens.css`, rendered from the token list and the themes.                                                                                |
+| `renderTypeCss`                | The whole of `type.css`, rendered from the text roles and the families.                                                                                |
+| `renderDensityCss`             | The whole of `density.css`, rendered from the sizes and the control text: touch values, then mouse values.                                             |
+| `renderMotionCss`              | The whole of `motion.css`, rendered from the curves.                                                                                                   |
+| `renderLayersCss`              | The whole of `layers.css`, rendered from the layers: one `z-*` utility each.                                                                           |
+| `renderCornersCss`             | The whole of `corners.css`, rendered from the corner roles: one `rounded-*` utility each.                                                              |
 
 ### `@kestack/web-platform/ui/foundations.css`
 

@@ -243,7 +243,11 @@ const world = Effect.gen(function* () {
     agents,
     board,
     around: {
-      space: Stream.make({ insets: zeroInsets, screen: zeroInsets }),
+      space: Stream.make({
+        insets: zeroInsets,
+        screen: zeroInsets,
+        keyboard: 0,
+      }),
       theme: Stream.make({ theme: 'dark' as const, themeName: 'midnight' }),
     },
   });

@@ -40,9 +40,9 @@ describe('Capacitor dependencies', () => {
     },
   ];
 
-  it('refuses missing @capacitor/app, wrapped official plugins, and transitive Capacitor plugins', () => {
+  it('refuses missing @capacitor/app, @capacitor/keyboard, wrapped official plugins, and transitive Capacitor plugins', () => {
     expect(() => checkCapacitorDeps(new Set(), plugins)).toThrow(
-      /@capacitor\/app[\s\S]*@capacitor\/haptics[\s\S]*@kestack\/plugin-background-sync[\s\S]*pnpm add/,
+      /@capacitor\/app[\s\S]*@capacitor\/keyboard[\s\S]*@capacitor\/haptics[\s\S]*@kestack\/plugin-background-sync[\s\S]*pnpm add/,
     );
   });
 
@@ -51,6 +51,7 @@ describe('Capacitor dependencies', () => {
       checkCapacitorDeps(
         new Set([
           '@capacitor/app',
+          '@capacitor/keyboard',
           '@capacitor/haptics',
           '@kestack/plugin-background-sync',
         ]),
@@ -113,7 +114,7 @@ describe('Android', () => {
   it("wants the sign-in sheet's scheme and required permissions in the manifest", () => {
     expect(() =>
       checkAndroidManifest(
-        '<data android:scheme="app.example.notes" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+        '<activity android:windowSoftInputMode="adjustNothing"><data android:scheme="app.example.notes" /><uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
         shell,
         [
           {
@@ -128,7 +129,7 @@ describe('Android', () => {
     );
     expect(() =>
       checkAndroidManifest(
-        '<data android:scheme="app.example.notes" />',
+        '<activity android:windowSoftInputMode="adjustNothing"><data android:scheme="app.example.notes" />',
         shell,
         [
           {
@@ -155,6 +156,19 @@ describe('Android', () => {
       ),
     ).not.toThrow();
     expect(patchAndroidManifest(once, shell, perms)).toBe(once);
+  });
+
+  it('resizes the page above the keyboard, in place of any other mode', () => {
+    const raw = `<manifest>\n    <application>\n        <activity android:name=".MainActivity" android:windowSoftInputMode="adjustPan">\n        </activity>\n    </application>\n</manifest>\n`;
+    const patched = patchAndroidManifest(raw, shell);
+    expect(patched).toContain('android:windowSoftInputMode="adjustNothing"');
+    expect(patched).not.toContain('adjustPan');
+    expect(() =>
+      checkAndroidManifest(
+        '<data android:scheme="app.example.notes" />',
+        shell,
+      ),
+    ).toThrow(/adjustNothing/);
   });
 });
 

@@ -1,6 +1,13 @@
 export { THEME_ATTRIBUTE } from './shared/index.ts';
 export { cn } from './cn/index.ts';
 export { DEVICE_SCRIPT } from './device/index.ts';
+export {
+  keyboardHeight,
+  onKeyboard,
+  setKeyboard,
+  useKeyboard,
+  watchKeyboard,
+} from './keyboard/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
@@ -40,6 +47,7 @@ export type {
   TokenGroup,
   TokenName,
 } from './tokens/index.ts';
+export type { KeyboardShown } from './keyboard/index.ts';
 export type { Layer, LayerName } from './layers/index.ts';
 export type { Elevation } from './depth/index.ts';
 export type { Corner } from './corners/index.ts';

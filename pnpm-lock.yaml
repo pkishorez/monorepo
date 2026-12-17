@@ -57,6 +57,9 @@ catalogs:
     '@capacitor/ios':
       specifier: 9.1.0
       version: 9.1.0
+    '@capacitor/keyboard':
+      specifier: 9.0.0
+      version: 9.0.0
     '@capacitor/local-notifications':
       specifier: 9.0.0
       version: 9.0.0
@@ -1386,6 +1389,9 @@ importers:
       '@capacitor/haptics':
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/keyboard':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
       '@capacitor/local-notifications':
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
@@ -1551,6 +1557,9 @@ importers:
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
       '@capacitor/haptics':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/keyboard':
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
       '@capacitor/local-notifications':
@@ -3790,6 +3799,11 @@ packages:
     resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
+
+  '@capacitor/keyboard@9.0.0':
+    resolution: {integrity: sha512-A/JPuJgqAlBVvcN6e/xVcblVMmzq7GWyPE3/bd4SrnpOs9w+M22MHPV0qMuv61+xQRLcm17bQDWh0rXShvnpTw==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/local-notifications@9.0.0':
     resolution: {integrity: sha512-yWewzHPjC/RK6Uw/plFL94p5mUCS9is3SdEhBXnqBnq7VPyzzTq+IhUR28iFeEWNpQFMuvuN0rQF4WKBuMTeNw==}
@@ -12970,6 +12984,10 @@ snapshots:
       '@capacitor/core': 9.1.0
 
   '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
+  '@capacitor/keyboard@9.0.0(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
 

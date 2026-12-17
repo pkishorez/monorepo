@@ -1,37 +1,3 @@
-import { useEffect, useState } from 'react';
-
-export type Keyboard = { readonly top: number; readonly height: number };
-
-const SEEN = 1;
-
-export const useKeyboard = (watching: boolean): Keyboard | null => {
-  const [keyboard, setKeyboard] = useState<Keyboard | null>(null);
-  useEffect(() => {
-    const view =
-      typeof window === 'undefined' ? undefined : window.visualViewport;
-    if (!watching || view === undefined || view === null) {
-      setKeyboard(null);
-      return;
-    }
-    const measure = () => {
-      const covered = window.innerHeight - view.height - view.offsetTop;
-      setKeyboard(
-        covered > SEEN || view.offsetTop > SEEN
-          ? { top: view.offsetTop, height: view.height }
-          : null,
-      );
-    };
-    measure();
-    view.addEventListener('resize', measure);
-    view.addEventListener('scroll', measure);
-    return () => {
-      view.removeEventListener('resize', measure);
-      view.removeEventListener('scroll', measure);
-    };
-  }, [watching]);
-  return keyboard;
-};
-
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 

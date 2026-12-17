@@ -1,12 +1,7 @@
 import { Effect, Stream } from 'effect';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setKeyboard } from '@kestack/web-platform/ui/foundations';
 import { type Space, spaceStream } from '../real/space.ts';
-
-const view = Object.assign(new EventTarget(), {
-  offsetTop: 0,
-  height: 852,
-  scale: 1,
-});
 
 let scrolled = 0;
 
@@ -18,13 +13,12 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal('visualViewport', view);
   vi.stubGlobal('innerWidth', 393);
   vi.stubGlobal('innerHeight', 852);
   vi.stubGlobal('scrollTo', (_x: number, y: number) => {
     scrolled = y;
   });
-  view.height = 852;
+  setKeyboard(0);
   scrolled = 0;
 });
 
@@ -54,20 +48,22 @@ const watch = (frame: HTMLIFrameElement, act: () => void) =>
     }),
   ).pipe(Effect.runPromise);
 
-it('keeps the keyboard’s room at the foot of the frame while it is up, and none once it is down', async () => {
+it('tells the frame how far the keyboard reaches into it while it is up, and nothing once it is down, leaving its edges alone', async () => {
   const frame = frameAt(() => 62);
   const seen = await watch(frame, () => {
-    view.height = 516;
-    view.dispatchEvent(new Event('resize'));
-    view.height = 852;
-    view.dispatchEvent(new Event('resize'));
+    setKeyboard(336);
+    setKeyboard(0);
   });
   expect(
-    seen.map(({ insets, screen }) => [insets.bottom, screen.bottom]),
+    seen.map(({ insets, screen, keyboard }) => [
+      insets.bottom,
+      screen.bottom,
+      keyboard,
+    ]),
   ).toEqual([
-    [0, 0],
-    [336, 336],
-    [0, 0],
+    [0, 0, 0],
+    [0, 0, 336],
+    [0, 0, 0],
   ]);
   frame.remove();
 });

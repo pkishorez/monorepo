@@ -7,6 +7,7 @@ import {
   THEME_ATTRIBUTE,
   THEMES,
   schemeOf,
+  setKeyboard,
   type Theme as Look,
 } from '@kestack/web-platform/ui/foundations';
 import { applyInsets } from './host.js';
@@ -53,6 +54,7 @@ const showTheme = (look: Look): void => {
 
 export const applyPage = (page: PageState): void => {
   applyInsets(page.insets, page.screen);
+  setKeyboard(page.keyboard ?? 0);
   const look = lookOf(page);
   showTheme(look);
   keep(look);
