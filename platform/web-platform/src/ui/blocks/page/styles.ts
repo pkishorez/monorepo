@@ -24,3 +24,13 @@ export const DOCK_REASON_CLASS =
   'text-center text-caption text-pretty text-muted-foreground';
 
 export const WIDE = '(min-width: 48rem)';
+
+export const REFRESH_ZONE_CLASS =
+  'relative flex min-h-0 flex-1 flex-col overflow-hidden';
+export const REFRESH_MOVING_CLASS = 'flex min-h-0 flex-1 flex-col';
+export const REFRESH_BAND_CLASS =
+  'pointer-events-none absolute inset-x-0 top-0 grid h-14 place-items-center text-label text-muted-foreground';
+export const REFRESH_PART_CLASS =
+  'col-start-1 row-start-1 flex items-center gap-2 transition-[opacity,scale] duration-200 ease-out';
+export const REFRESH_ARC_CLASS =
+  'size-6 fill-none stroke-current stroke-2 [stroke-linecap:round]';

@@ -94,6 +94,10 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   foot. `examples/shells` shows the usual ones. A page never says where
   it is drawn, and changes its own layout with `@…/page:` container
   queries, never `md:` or `lg:`.
+- **A pull refreshes the page, not its header.** Give `Page` a `refresh`,
+  with what it says while it asks and how it ended. Only the content moves
+  under the finger. Something to tap must start the same `onRefresh`, since
+  a mouse can't pull; the page shows it the same way.
 - **Edges meet the gutter.** The bar's end icons, the
   dock's button and every row's text start and stop on the content's
   16px (or 32px) gutter, because the bar, the dock and a `List` share

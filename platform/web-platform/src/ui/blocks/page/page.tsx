@@ -15,6 +15,7 @@ import {
   DockSlotContext,
   UnderContext,
 } from '../../components/shared/index.ts';
+import { type PageRefresh, Refreshable } from './refresh.tsx';
 import {
   BAR_ACTION_CLASS,
   BAR_ACTION_REASON_CLASS,
@@ -38,6 +39,8 @@ export type PageProps = {
   readonly dock?: ReactNode;
   /** `false`: the content fills the page and scrolls itself, as a chat does; its `Header` then shows its hairline as its own `under` says. */
   readonly scroll?: boolean;
+  /** Pull to refresh: the header stays and the content comes down, for a band that says how it went. */
+  readonly refresh?: PageRefresh;
   /** The scroller, for the app to read or move. */
   readonly scrollRef?: RefObject<HTMLDivElement | null>;
   /** Added to the column the content sits in. */
@@ -50,6 +53,7 @@ export function Page({
   header,
   dock,
   scroll = true,
+  refresh,
   scrollRef,
   contentClassName,
   children,
@@ -69,25 +73,31 @@ export function Page({
   }, []);
   useLayoutEffect(read, [read]);
 
+  const scrolling = (
+    <div ref={attach} onScroll={read} className={SCROLL_CLASS}>
+      <div
+        className={cn(
+          CONTENT_CLASS,
+          !dock && CONTENT_BOTTOM_CLASS,
+          contentClassName,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+
   return (
     <section data-place="page" className={PAGE_CLASS}>
       <UnderContext value={scroll ? under : null}>
         <DockSlotContext value={setSlot}>{header}</DockSlotContext>
       </UnderContext>
-      {scroll ? (
-        <div ref={attach} onScroll={read} className={SCROLL_CLASS}>
-          <div
-            className={cn(
-              CONTENT_CLASS,
-              !dock && CONTENT_BOTTOM_CLASS,
-              contentClassName,
-            )}
-          >
-            {children}
-          </div>
-        </div>
-      ) : (
+      {!scroll ? (
         <div className={cn(FILL_CLASS, contentClassName)}>{children}</div>
+      ) : refresh === undefined ? (
+        scrolling
+      ) : (
+        <Refreshable refresh={refresh}>{scrolling}</Refreshable>
       )}
       <SlotContext value={slot}>{dock}</SlotContext>
     </section>
