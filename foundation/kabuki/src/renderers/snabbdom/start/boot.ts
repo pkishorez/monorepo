@@ -53,7 +53,7 @@ const drawnBy = (
  */
 export const boot = bootWith<StartParts, Booting>({
   app: (parts, setup, running) => ({
-    node: part('running', drawRunning, [
+    node: part('kabuki-running', drawRunning, [
       running,
       aroundOf(parts)(appOf(parts.routed as never, setup)()),
     ]),

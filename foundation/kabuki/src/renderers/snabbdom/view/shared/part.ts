@@ -333,7 +333,7 @@ const hooks: Hooks = {
 };
 
 export const part = <Args extends ReadonlyArray<unknown>>(
-  name: string,
+  name: Spec['name'],
   draw: (part: Part, ...args: Args) => Drawn,
   args: Args,
   key?: PropertyKey,

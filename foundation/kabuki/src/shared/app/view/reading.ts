@@ -5,29 +5,31 @@ type Field = keyof Drawable;
 
 export class Reading implements ProxyHandler<Drawable> {
   readonly #instance: Held;
-  readonly #read: { [F in Field]?: unknown } = {};
+  readonly #read: Array<Field> = [];
+  #at: Drawable;
 
   constructor(instance: Held) {
     this.#instance = instance;
+    this.#at = drawnOf(instance);
   }
 
   get stale(): boolean {
     const now = drawnOf(this.#instance);
-    const was = this.#read;
-    for (const field in was)
-      if (now[field as Field] !== was[field as Field]) return true;
-    return false;
+    if (now === this.#at) return false;
+    return this.#read.some((field) => now[field] !== this.#at[field]);
   }
 
   self<Own extends object>(own: Own): Drawable & Own {
-    const drawn = { ...drawnOf(this.#instance), ...own };
+    const drawn = { ...this.#at, ...own };
     return new Proxy(drawn, this as ProxyHandler<Drawable & Own>);
   }
 
   get(drawn: Drawable, field: Field): unknown {
-    if (Object.hasOwn(this.#read, field)) return this.#read[field];
-    const now = drawnOf(this.#instance);
-    if (!(field in now)) return drawn[field];
-    return (this.#read[field] = now[field]);
+    if (!(field in this.#at)) return drawn[field];
+    if (!this.#read.includes(field)) {
+      if (!this.stale) this.#at = drawnOf(this.#instance);
+      this.#read.push(field);
+    }
+    return this.#at[field];
   }
 }

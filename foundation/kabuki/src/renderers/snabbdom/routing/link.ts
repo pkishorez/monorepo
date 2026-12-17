@@ -72,4 +72,4 @@ const drawLink = (
  * has `data-active` when the current Route is it or under it.
  */
 export const link = (props: LinkProps, children: VNodeChildren = []): VNode =>
-  part('link', drawLink, [props, children], props.key);
+  part('kabuki-link', drawLink, [props, children], props.key);

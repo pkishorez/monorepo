@@ -51,7 +51,7 @@ const drawProvider = (part: Part, node: VNode): Drawn => {
  * Put it around the app once: `pwaProvider(App())`.
  */
 export const pwaProvider = (node: VNode): VNode =>
-  part('pwa', drawProvider, [node]);
+  part('kabuki-pwa', drawProvider, [node]);
 
 /**
  * The PWA's status with `checkForUpdate` and `applyUpdate`, and the `version`

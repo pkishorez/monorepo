@@ -149,7 +149,7 @@ export class Live {
     );
   }
 
-  send(message: Tagged, from: From = OUTSIDE): Sent {
+  readonly send = (message: Tagged, from: From = OUTSIDE): Sent => {
     if (this.stopped) return 'refused';
     try {
       this.check(message);
@@ -158,7 +158,7 @@ export class Live {
     }
     if (!this.tree.running()) return 'refused';
     return this.tree.post(this, message, from);
-  }
+  };
 
   try(message: Tagged): Tried {
     return this.tree.attempt(this, message);

@@ -25,7 +25,7 @@ const drawRuntime = (
 };
 
 export const drawnAs = (drawing: Drawing, view: ViewOf<any>): VNode =>
-  part('runtime', drawRuntime, [drawing, view]);
+  part('kabuki-runtime', drawRuntime, [drawing, view]);
 
 /**
  * A Runtime or a Snapshot, drawn: `mount(host, Kabuki({ of: runtime, view }))`.

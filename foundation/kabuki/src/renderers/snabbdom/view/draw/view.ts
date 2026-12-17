@@ -43,7 +43,7 @@ export const make = <A extends AnyActor>(
   actor: A,
   draw: (self: ViewProps<A>) => Drawn,
 ): ViewOf<A> => {
-  const name = `kabuki-view-${made++}`;
+  const name = `kabuki-view-${made++}` as const;
   const drawInstance = (part: Part, instance: Held): Drawn => {
     const reading = new Reading(instance);
     part.watch(instance.subscribe, () => reading.stale);

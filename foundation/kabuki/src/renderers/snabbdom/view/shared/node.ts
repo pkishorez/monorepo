@@ -10,7 +10,7 @@ import type { Part } from './part.ts';
 export type Drawn = VNode | string | null | undefined;
 
 export interface Spec {
-  readonly name: string;
+  readonly name: `kabuki-${string}`;
   readonly draw: (part: Part, ...args: ReadonlyArray<any>) => Drawn;
   readonly args: ReadonlyArray<unknown>;
   parent?: Part;

@@ -75,7 +75,7 @@ const drawRoute = (
 const viewOf = (route: JoinedRoute): RouteView => {
   const draw = drawerOf(route);
   return (instance) =>
-    part('route', drawRoute, [instance, route, draw], keyed(instance));
+    part('kabuki-route', drawRoute, [instance, route, draw], keyed(instance));
 };
 
 const followPage = (
@@ -147,7 +147,7 @@ export const mount = <
   const RouterView: RouteView & Pick<AnyView<AnyActor>, 'actor'> =
     Object.assign(
       (router: LiveInstance<any>) =>
-        part('router', drawRouter, [router], keyed(router)),
+        part('kabuki-router', drawRouter, [router], keyed(router)),
       { actor: mounted.router as unknown as AnyActor },
     );
   return Object.assign(RouterView, mounted.own) as never;

@@ -60,3 +60,13 @@ it('spread, has every field, the renderer’s own with them', () => {
   root.send({ _tag: 'Typed', text: 'a' });
   expect(reading.stale).toBe(true);
 });
+
+it('gives one moment: a field first read late goes with the ones read before', () => {
+  const { root, reading } = opened();
+  const self = reading.self({});
+  expect(self._tag).toBe('Open');
+  root.send({ _tag: 'Typed', text: 'a' });
+  root.send({ _tag: 'Shut' });
+  expect(self.state).toEqual({ _tag: 'Open' });
+  expect(reading.stale).toBe(true);
+});

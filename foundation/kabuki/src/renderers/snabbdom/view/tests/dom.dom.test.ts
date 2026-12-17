@@ -87,6 +87,31 @@ describe('a listener', () => {
   });
 });
 
+describe('a module of the app’s own', () => {
+  it('is told of the elements a View draws, not of the View in its parent', async () => {
+    const titled: Module = {
+      update: (_, { elm, data }) => {
+        if (elm instanceof HTMLElement)
+          elm.title = String(data?.attrs?.['title'] ?? '');
+      },
+    };
+    const Titled = View.make(Cell, ({ model }) =>
+      h('p', { attrs: { title: model.look } }, 'x'),
+    );
+    board(
+      ({ model, children }) =>
+        h('div', [model.look, ...children.cells.map(Titled)]),
+      { modules: [titled] },
+    );
+    look('x');
+    await flush();
+    expect(find('p').title).toBe('p');
+    cell('a', 'new');
+    await flush();
+    expect(find('p').title).toBe('new');
+  });
+});
+
 describe('a field', () => {
   it('shows what the Model holds, keeps its caret, and puts back what was refused', async () => {
     board(({ model, send }) =>

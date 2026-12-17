@@ -36,6 +36,13 @@ const Strict = Actor.define('Strict', {
 });
 
 describe('a live Instance', () => {
+  it('can have its `send` handed on alone', () => {
+    const { root } = Runtime.make(List);
+    const { send } = root;
+    expect(send({ _tag: 'Added', id: 'c' })).toBe('handled');
+    expect(root.model.ids).toEqual(['a', 'b', 'c']);
+  });
+
   it('tells only its own subscribers of a Message it plays', () =>
     run(
       Effect.gen(function* () {
