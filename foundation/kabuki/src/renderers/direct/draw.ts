@@ -41,29 +41,34 @@ export class Drawn {
   }
 
   draw(): void {
+    if (!this.#waits) return;
     this.#waits = false;
     if (this.#instance.stopped) return;
     const template = this.#view.templateFor(this.#instance.state._tag);
     if (template === this.#template) {
-      this.#fill();
+      fill(template, this.#nodes, this.#last, this.#instance);
       return;
     }
     const was = this.element;
-    this.#leaveChildren();
+    const nodes = this.#nodes;
     this.#make(template);
+    leaveLists(nodes);
     was.replaceWith(this.element);
   }
 
   hear(path: ReadonlyArray<EventTarget>, event: Event): void {
     for (const { type, steps, handler } of this.#template.listens)
-      if (type === event.type && path.includes(walk(this.element, steps)))
+      if (type === event.type && path.includes(walk(this.element, steps))) {
+        this.#mark();
         handler(this.#self(), event);
+      }
   }
 
   leave(): void {
     if (this.#instance.stopped) return;
+    this.#waits = false;
     this.#leave();
-    this.#leaveChildren();
+    leaveLists(this.#nodes);
   }
 
   #mark(): void {
@@ -82,34 +87,18 @@ export class Drawn {
       if (fill.kind === 'children')
         nodes[at] = new List(nodes[at] as Comment, fill.view);
     }
+    const last: Array<unknown> = [];
+    try {
+      fill(template, nodes, last, this.#instance);
+    } catch (error) {
+      leaveLists(nodes);
+      throw error;
+    }
     this.#nodes = nodes;
     this.#template = template;
-    this.#last = [];
+    this.#last = last;
     this.element = root;
     if (listens.length > 0) root[DRAWN] = this;
-    this.#fill();
-  }
-
-  #fill(): void {
-    const { fills } = this.#template;
-    for (let at = 0; at < fills.length; at++) {
-      const fill = fills[at]!;
-      const value = fill.read(this.#instance);
-      if (value === this.#last[at] && at in this.#last) continue;
-      const node = this.#nodes[at]!;
-      if (node instanceof List) node.show(value as Shown);
-      else if (fill.kind === 'text')
-        (node as Text).data = isNothing(value) ? '' : String(value);
-      else if (fill.kind === 'property') Reflect.set(node, fill.name, value);
-      else if (fill.kind === 'attribute')
-        if (isNothing(value)) (node as Element).removeAttribute(fill.name);
-        else
-          (node as Element).setAttribute(
-            fill.name,
-            value === true ? '' : String(value),
-          );
-      this.#last[at] = value;
-    }
   }
 
   #self(): object {
@@ -127,11 +116,42 @@ export class Drawn {
         void instance.send(message, { kind: 'view', instance: path }),
     };
   }
-
-  #leaveChildren(): void {
-    for (const node of this.#nodes) if (node instanceof List) node.leave();
-  }
 }
+
+const fill = (
+  { fills }: Template,
+  nodes: ReadonlyArray<Node | List>,
+  last: Array<unknown>,
+  instance: Held,
+): void => {
+  for (let at = 0; at < fills.length; at++) {
+    const each = fills[at]!;
+    const value = each.read(instance);
+    const node = nodes[at]!;
+    if (each.kind === 'field') {
+      if (Reflect.get(node, each.name) !== value)
+        Reflect.set(node, each.name, value);
+      continue;
+    }
+    if (value === last[at] && at in last) continue;
+    if (node instanceof List) node.show(value as Shown);
+    else if (each.kind === 'text')
+      (node as Text).data = isNothing(value) ? '' : String(value);
+    else if (each.kind === 'property') Reflect.set(node, each.name, value);
+    else if (each.kind === 'attribute')
+      if (isNothing(value)) (node as Element).removeAttribute(each.name);
+      else
+        (node as Element).setAttribute(
+          each.name,
+          value === true ? '' : String(value),
+        );
+    last[at] = value;
+  }
+};
+
+const leaveLists = (nodes: ReadonlyArray<Node | List>): void => {
+  for (const node of nodes) if (node instanceof List) node.leave();
+};
 
 const isNothing = (value: unknown): boolean =>
   value === undefined || value === null || value === false;
@@ -194,15 +214,32 @@ class List {
         stays.push(place);
       }
     }
+    this.#make(next, drawn, from, to);
     this.#remove(gone);
-    if (stays.length === 0) this.#add(next, drawn, from, to, before);
-    else this.#arrange(next, drawn, from, to, before, stays);
+    this.#arrange(drawn, from, to, before, stays);
     this.#instances = next;
     this.#drawn = drawn;
   }
 
   leave(): void {
     for (const drawn of this.#drawn) drawn.leave();
+  }
+
+  #make(
+    next: ReadonlyArray<Held>,
+    drawn: Array<Drawn>,
+    from: number,
+    to: number,
+  ): void {
+    const made: Array<Drawn> = [];
+    try {
+      for (let at = from; at < to; at++)
+        if (!drawn[at])
+          made.push((drawn[at] = new Drawn(next[at]!, this.#view)));
+    } catch (error) {
+      for (const one of made) one.leave();
+      throw error;
+    }
   }
 
   #remove(gone: ReadonlyArray<Drawn>): void {
@@ -213,24 +250,8 @@ class List {
     else for (const { element } of gone) element.remove();
   }
 
-  #add(
-    next: ReadonlyArray<Held>,
-    drawn: Array<Drawn>,
-    from: number,
-    to: number,
-    before: Node,
-  ): void {
-    if (from === to) return;
-    const parent = this.#end.parentNode!;
-    for (let at = from; at < to; at++) {
-      drawn[at] = new Drawn(next[at]!, this.#view);
-      parent.insertBefore(drawn[at]!.element, before);
-    }
-  }
-
   #arrange(
-    next: ReadonlyArray<Held>,
-    drawn: Array<Drawn>,
+    drawn: ReadonlyArray<Drawn>,
     from: number,
     to: number,
     end: Node,
@@ -239,12 +260,10 @@ class List {
     const still = longestRun(stays);
     let before = end;
     for (let at = to - 1; at >= from; at--) {
+      const { element } = drawn[at]!;
       if (still.at(-1) === at) still.pop();
-      else {
-        drawn[at] ??= new Drawn(next[at]!, this.#view);
-        this.#end.parentNode!.insertBefore(drawn[at]!.element, before);
-      }
-      before = drawn[at]!.element;
+      else this.#end.parentNode!.insertBefore(element, before);
+      before = element;
     }
   }
 }

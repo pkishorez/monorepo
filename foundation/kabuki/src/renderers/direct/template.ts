@@ -24,7 +24,7 @@ export type Fill = {
 } & (
   | { readonly kind: 'text'; readonly read: Draws }
   | {
-      readonly kind: 'attribute' | 'property';
+      readonly kind: 'attribute' | 'property' | 'field';
       readonly name: string;
       readonly read: Draws;
     }
@@ -74,6 +74,8 @@ const stepsTo = (root: Node, node: Node): Steps => {
   }
   return steps;
 };
+
+const FIELDS: ReadonlyArray<string> = ['value', 'checked'];
 
 const ATTRIBUTE = /\s([@.]?[\w-]+)=$/;
 const MARK = 'kabuki-hole-';
@@ -134,6 +136,7 @@ export const html = (
   if (found.length !== holes.length)
     refuse('has its holes as text, or as the whole value of an attribute');
   const fills: Array<Fill> = [];
+  const fields: Array<Fill> = [];
   const listens: Array<Listens> = [];
   const heard: Array<Node> = [];
   const lists: Array<Node> = [];
@@ -157,14 +160,14 @@ export const html = (
       if (!EVENTS.includes(type)) refuse(`cannot listen for "${type}"`);
       heard.push(node);
       listens.push({ steps, type, handler: hole });
+    } else if (name.startsWith('.')) {
+      const property = name.slice(1);
+      const read = hole as Draws;
+      if (FIELDS.includes(property))
+        fields.push({ kind: 'field', steps, name: property, read });
+      else fills.push({ kind: 'property', steps, name: property, read });
     } else {
-      const own = name.startsWith('.');
-      fills.push({
-        kind: own ? 'property' : 'attribute',
-        steps,
-        name: own ? name.slice(1) : name,
-        read: hole as Draws,
-      });
+      fills.push({ kind: 'attribute', steps, name, read: hole as Draws });
     }
   }
   for (const list of lists)
@@ -174,5 +177,5 @@ export const html = (
         list.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
       )
         refuse('cannot listen after Children in the same element');
-  return { element, fills, listens };
+  return { element, fills: [...fills, ...fields], listens };
 };
