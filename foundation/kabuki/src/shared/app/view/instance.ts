@@ -97,7 +97,7 @@ export interface Held {
 }
 
 interface Kept {
-  readonly key: string;
+  readonly key: number;
   readonly send: (message: Tagged) => void;
   drawn?: Drawable;
 }
@@ -108,10 +108,10 @@ let made = 0;
 const keptOf = (instance: Held): Kept => {
   let found = kept.get(instance);
   if (!found) {
-    const from = { kind: 'view', instance: instance.path };
     found = {
-      key: `${made++}`,
-      send: (message) => void instance.send(message, from),
+      key: made++,
+      send: (message) =>
+        void instance.send(message, { kind: 'view', instance: instance.path }),
     };
     kept.set(instance, found);
   }
@@ -144,4 +144,4 @@ export const drawnOf = (instance: Held): Drawable => {
   } as Drawable);
 };
 
-export const keyOf = (instance: Held): string => keptOf(instance).key;
+export const keyOf = (instance: Held): number => keptOf(instance).key;

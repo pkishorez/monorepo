@@ -10,7 +10,7 @@ import type {
   ViewProps as SharedViewProps,
 } from '../../../../shared/app/index.ts';
 import { Placed, empty } from './place.ts';
-import type { Self } from './place.ts';
+import type { Place, Self } from './place.ts';
 
 /**
  * What a View draws one Instance from, narrowed by its current State: `_tag`
@@ -37,14 +37,16 @@ type Draw = (self: never) => unknown;
 class ViewDirective extends Placed {
   protected at: Held | undefined;
   #draws: Draw | undefined;
+  #place: Place | undefined;
 
   render(draw: Draw, instance: Held): unknown {
+    if (instance !== this.at)
+      this.#place = { instance, read: this.read.bind(this) };
     this.at = instance;
     this.#draws = draw;
     const reading = new Reading(instance);
     this.read([instance.subscribe], () => reading.stale);
-    const place = { instance, read: this.read.bind(this) };
-    return draw(reading.self({ place }) as never);
+    return draw(reading.self({ place: this.#place }) as never);
   }
 
   override update(part: ChildPart, given: [Draw, Held]): unknown {

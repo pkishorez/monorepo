@@ -44,6 +44,11 @@ interface Read {
   readonly was: unknown;
 }
 
+interface Followed {
+  readonly leave: () => void;
+  asked: number;
+}
+
 const takingOver = (part: Part): boolean =>
   part.type === PartType.CHILD &&
   part.endNode === null &&
@@ -76,8 +81,8 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   protected where: 'server' | 'takenOver' | 'page' = 'server';
   #given: ReadonlyArray<unknown> = [];
   #reads: Array<Read> = [];
-  #before = new Map<Follow, () => void>();
-  #followed = new Map<Follow, () => void>();
+  readonly #followed = new Map<Follow, Followed>();
+  #draws = 0;
   #wasAway = false;
 
   constructor(info: PartInfo) {
@@ -116,7 +121,7 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   }
 
   override disconnected(): void {
-    for (const leave of this.#followed.values()) leave();
+    for (const { leave } of this.#followed.values()) leave();
     this.#followed.clear();
   }
 
@@ -134,12 +139,13 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
 
   protected follow(follow: Follow): void {
     if (this.where === 'server' || !this.isConnected) return;
-    if (this.#followed.has(follow)) return;
-    this.#followed.set(
-      follow,
-      this.#before.get(follow) ?? follow(() => schedule(this)),
-    );
-    this.#before.delete(follow);
+    const asked = this.#draws;
+    const found = this.#followed.get(follow);
+    if (found) found.asked = asked;
+    else {
+      const leave = follow(() => schedule(this));
+      this.#followed.set(follow, { leave, asked });
+    }
   }
 
   protected after(work: () => void): void {
@@ -150,15 +156,17 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   }
 
   #draw(): unknown {
-    this.#before = this.#followed;
-    this.#followed = new Map();
+    this.#draws += 1;
     this.#reads = [];
     this.#wasAway = false;
     try {
       return this.render(...this.#given);
     } finally {
-      for (const leave of this.#before.values()) leave();
-      this.#before.clear();
+      for (const [follow, { leave, asked }] of this.#followed)
+        if (asked !== this.#draws) {
+          this.#followed.delete(follow);
+          leave();
+        }
     }
   }
 }
