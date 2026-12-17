@@ -123,5 +123,10 @@
     "hash": "6ad97a630b747a0d65c009ef74cdb16c4f7e40bea134d1ac9f7016a9c9a52951",
     "note": "The chat catches up by itself after a dropped connection, and opens offline",
     "date": "2026-12-16"
+  },
+  {
+    "hash": "339c971c52272e4f051908ae9cca6593a32b9e0c302bf9eee15162493e08db2f",
+    "note": "Runs on Kabuki with a renderer of its own choosing, and redraws less.",
+    "date": "2026-12-17"
   }
 ]

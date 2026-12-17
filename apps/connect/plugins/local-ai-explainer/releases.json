@@ -78,5 +78,10 @@
     "hash": "b4842b7ed4e676d819399cb25eb8f626bbc3f63ab342d99798f613a996a04c5c",
     "note": "Says what it is making and how far it is, and uses far less data while it works",
     "date": "2026-12-16"
+  },
+  {
+    "hash": "a2566ffff57c5efcad03ba38ed4cb409c836f95048515b6e285fd96ae092d004",
+    "note": "Runs on Kabuki with a renderer of its own choosing, and redraws less.",
+    "date": "2026-12-17"
   }
 ]
