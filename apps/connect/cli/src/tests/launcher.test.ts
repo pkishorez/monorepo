@@ -226,7 +226,19 @@ it('starts the same Runtime again when it leaves with 75 and nothing is newer, b
   const lines = said();
   expect(await pc.run(await cloudOf([restarting]))).toBe(75);
   expect(pc.ran()).toEqual(Array(4).fill('R list pc'));
-  expect(lines.join('')).toContain('no newer Connect');
+  expect(lines.join('')).toContain('no newer Connect this one can start');
+});
+
+it('stops restarting when the newer Runtime Cloud names never downloads', async () => {
+  const pc = machine();
+  const restarting = runtimeOf({ name: 'R', code: 75, ready: true });
+  await pc.run(await cloudOf([restarting]));
+  const lines = said();
+  const broken = await cloudOf([B], { serves: () => A.bytes });
+  expect(await pc.run(broken)).toBe(75);
+  expect(pc.ran().slice(4)).toEqual(Array(4).fill('R list pc'));
+  expect(lines.join('')).toContain('refused');
+  expect(lines.join('')).toContain('no newer Connect this one can start');
 });
 
 it('never deletes a Runtime a running Computer still uses', async () => {

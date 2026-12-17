@@ -24,8 +24,8 @@ const ASK_FOR = 3000;
 const DOWNLOAD_FOR = 5 * 60 * 1000;
 const SHA256 = /^[a-f0-9]{64}$/;
 const RUNNING = '.running-';
-const RESTARTS_IN_PLACE = 3;
-const IN_PLACE_WINDOW = 60 * 1000;
+const RESTARTS = 3;
+const RESTART_WINDOW = 60 * 1000;
 
 export const basesOf = ({
   env = process.env,
@@ -234,11 +234,17 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
         return [each?.runtime, each?.previous];
       }),
     );
-    const inUse = (runtime) =>
-      readdirSync(folderOf(runtime)).some(
-        (file) =>
-          file.startsWith(RUNNING) && alive(Number(file.slice(RUNNING.length))),
-      );
+    const inUse = (runtime) => {
+      try {
+        return readdirSync(folderOf(runtime)).some(
+          (file) =>
+            file.startsWith(RUNNING) &&
+            alive(Number(file.slice(RUNNING.length))),
+        );
+      } catch {
+        return false;
+      }
+    };
     for (const runtime of readdirSync(runtimes))
       if (!runtime.startsWith('.') && !kept.has(runtime) && !inUse(runtime))
         rmSync(folderOf(runtime), { recursive: true, force: true });
@@ -246,7 +252,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
 
   let latest = await ask();
   let current = null;
-  let inPlace = [];
+  let restarts = [];
   for (;;) {
     current = readJson(currentFile);
     let runtime =
@@ -267,16 +273,14 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
       current = write({ runtime, previous: current?.runtime ?? null });
     const { code, ready } = await run(runtime);
     if (code === RESTART_EXIT) {
-      latest = await ask();
-      if (latest === null || latest.sha256.slice(0, 12) === runtime) {
-        const now = Date.now();
-        inPlace = [...inPlace.filter((at) => now - at < IN_PLACE_WINDOW), now];
-        if (inPlace.length > RESTARTS_IN_PLACE) {
-          say(`${cloud} has no newer Connect to start.`);
-          return code;
-        }
-        latest = null;
+      const now = Date.now();
+      restarts = [...restarts.filter((at) => now - at < RESTART_WINDOW), now];
+      if (restarts.length > RESTARTS) {
+        say(`${cloud} has no newer Connect this one can start.`);
+        return code;
       }
+      latest = await ask();
+      if (latest?.sha256.slice(0, 12) === runtime) latest = null;
       continue;
     }
     const stopped = code === 0 || code >= SIGNALLED;
@@ -294,6 +298,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
       );
       return code;
     }
+    if (readJson(currentFile)?.runtime !== runtime) return code;
     say(
       `Connect ${runtime} stopped before it was ready; going back to ${current.previous}.`,
     );
