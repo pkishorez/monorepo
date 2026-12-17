@@ -6,7 +6,8 @@ import { Config, Effect, Option, References, Stream } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { defaultDbPath, makeDevtoolsServer } from './serve/index.js';
-import { Shots, shotsLayer, sizes } from '../app/monoverse/server/index.js';
+import { sizes } from '../app/monoverse/server/index.js';
+import { saveShots } from './shots.js';
 import { tools } from './tools.js';
 
 const HOST = '127.0.0.1';
@@ -72,12 +73,14 @@ const scale = Flag.ChoiceWithValue('scale', [
 );
 
 const atOnce = Flag.Int('tabs').pipe(
-  Flag.withDescription('How many tabs take pictures at once'),
+  Flag.withDescription(
+    'How many tabs take pictures at once; as many as this machine is good for when absent',
+  ),
   Flag.filter(
     (tabs) => tabs >= 1,
     () => 'a number from 1 up',
   ),
-  Flag.withDefault(3),
+  Flag.optional,
 );
 
 const app = Argument.String('url').pipe(
@@ -95,36 +98,32 @@ const kabuki = Command.make(
       const folder = path.resolve(shots);
       let pictures = 0;
       let missed = 0;
-      yield* Effect.flatMap(Shots, ({ take }) =>
-        take({
-          url: app,
-          folder,
-          atOnce,
-          sizes: Option.match(size, {
-            onNone: () => sizes,
-            onSome: (one) => [one],
+      yield* saveShots(`http://${HOST}:${port}`, {
+        url: app,
+        folder,
+        atOnce: Option.getOrNull(atOnce),
+        sizes: Option.match(size, {
+          onNone: () => sizes,
+          onSome: (one) => [one],
+        }),
+        story: Option.getOrNull(story),
+        scale: Option.getOrNull(scale),
+      }).pipe(
+        Stream.runForEach((happened) =>
+          Effect.sync(() => {
+            if (happened._tag === 'Taken') pictures++;
+            if (happened._tag !== 'Missed') return;
+            missed++;
+            const { size, story, run } = happened;
+            console.error(`✗ ${size} ${story}\n  ${run.failure ?? ''}`);
           }),
-          story: Option.getOrUndefined(story),
-          scale: Option.getOrUndefined(scale),
-        }).pipe(
-          Stream.runForEach((happened) =>
-            Effect.sync(() => {
-              if (happened._tag === 'Taken') pictures++;
-              if (happened._tag !== 'Missed') return;
-              missed++;
-              const { size, story, run } = happened;
-              console.error(`✗ ${size} ${story}\n  ${run.failure ?? ''}`);
-            }),
-          ),
         ),
-      ).pipe(
-        Effect.provide(shotsLayer({ devtools: `http://${HOST}:${port}` })),
       );
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
       console.log(`${pictures} pictures in ${folder}, ${seconds}s`);
       if (missed > 0) process.exitCode = 1;
     },
-    Effect.catchTag('ShotsRefused', ({ message }) =>
+    Effect.catchTag('ShotsError', ({ message }) =>
       Effect.sync(() => {
         console.error(message);
         process.exitCode = 1;

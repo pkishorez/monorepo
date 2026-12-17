@@ -12,9 +12,8 @@ import { sqliteProjectStoreLayer } from './services/project-store/real/index.js'
 import { shotsLayer } from './services/shots/real/index.js';
 import { snapshotsLayer } from './services/snapshots/real/index.js';
 
-export { Shots } from './services/shots/contract/index.js';
-export { sizes } from './rpc/shots/contract/index.js';
-export { shotsLayer };
+export { MONOVERSE_RPC_PATH } from './rpc/contract/index.js';
+export { ShotsError, ShotsRpc, sizes } from './rpc/shots/contract/index.js';
 
 export const monoverseServer = (options: {
   readonly db: string;
