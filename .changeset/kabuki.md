@@ -27,6 +27,7 @@ Runtime
 
 - Replace `Runtime.start` with `Runtime.make(actor, { input, snapshot, layer, running })`, or `Runtime.scoped` in Effect code.
 - Send through `runtime.root` or `runtime.at(path)`.
+- Call `child`, `try`, `until` and `snapshot` on their Instance: taken off it, as in `const { until } = instance`, they no longer work.
 - `History` is gone: a Runtime keeps none. Play entries with `Snapshot.replay`, and go to a Snapshot with `runtime.restore`.
 - Rename `Snapshot.instanceAt` to `Snapshot.at`. `Snapshot.handle` is gone; use `runtime.apply` on a Runtime in `mode: 'snapshot'`.
 - `self.changes` and `runtime.changes` are Effects of a `Queue`, not Streams: the value now, then each change, until the Scope closes. Take from it, or make a Stream with `Stream.unwrap(Effect.map(self.changes, Stream.fromQueue))`.

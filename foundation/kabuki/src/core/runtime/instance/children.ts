@@ -54,10 +54,10 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     const current = Object.hasOwn(live.children, slot)
       ? listOf(live.children[slot])
       : [];
-    const before = live.listed?.[slot];
+    const carried = !entered || lasting;
+    const before = carried ? live.listed?.[slot] : undefined;
     const listed = child.lists(held, before);
     const { keys } = listed;
-    const carried = !entered || lasting;
     if (carried && (before?.keys === keys || sameKeys(current, keys))) {
       const handed = child.handsProps
         ? current.flatMap(
