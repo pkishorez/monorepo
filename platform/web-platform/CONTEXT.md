@@ -30,8 +30,9 @@ _Avoid_: app shell in prose (the PWA's App Shell is what boots offline), layout,
 
 **Launcher**:
 A companion to the whole page, such as a chat with its agent, opened by a
-button the page places in its header: a sheet half the page high on a
-phone, pulled up to fill it, and a panel on the right on a desktop.
+button the page places in its header: the whole screen on a phone,
+in from the right and swiped right to close, and a panel on the right on
+a desktop.
 `components/launcher`.
 _Avoid_: FAB, floating button
 

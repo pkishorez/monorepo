@@ -112,7 +112,15 @@ export function Composer({
       onSubmit={(event) => {
         event.preventDefault();
         if (running || sendDisabled || closed) return;
-        onSend(event.currentTarget);
+        const form = event.currentTarget;
+        onSend(form);
+        const focused = document.activeElement;
+        if (
+          matchMedia(COARSE).matches &&
+          focused instanceof HTMLElement &&
+          form.contains(focused)
+        )
+          focused.blur();
       }}
       className={cn(COMPOSER_CLASS, className)}
     >

@@ -19,13 +19,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../button/index.ts';
-import { Pull } from './drag.tsx';
+import { SwipeAway } from './drag.tsx';
 import { trapTab, useKeyboard } from './keyboard.ts';
 import {
   awayOf,
   clipOf,
   CLOSES,
-  type Detent,
+  dimOf,
   FADES,
   type Geometry,
   GROWS,
@@ -34,10 +34,8 @@ import {
   NO_GEOMETRY,
   OPENS,
   PULL,
-  settleOf,
-  SHEET_RADIUS,
-  sheetOf,
-  topOf,
+  SLIDE_PAST,
+  swipedAway,
   WIDTH,
   widthIn,
 } from './motion.ts';
@@ -47,18 +45,13 @@ import {
   DIM_CLASS,
   DOCK_CLASS,
   FRAME_CLASS,
-  GRIP_CLASS,
   HANDLE_CLASS,
-  HEAD_CLASS,
   HEAD_SLOT_CLASS,
-  HEAD_ZONE_CLASS,
   LARGE,
-  ROOM_CLASS,
   ROW_CLASS,
-  SHEET_CONTENT_CLASS,
+  SCREEN_CONTENT_CLASS,
   SIDE_CONTENT_CLASS,
   SIDE_FRAME_CLASS,
-  SURFACE_CLASS,
 } from './styles.ts';
 
 export type LauncherProps = {
@@ -70,10 +63,12 @@ export type LauncherProps = {
   readonly defaultOpen?: boolean | undefined;
   /** Escape, the close button, a tap on the dimmed page or a swipe closed it. */
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
-  /** Whether it fills the page (a phone) or the window (a desktop): the caller keeps it, or leave it out for the Launcher to. */
+  /** Whether the desktop panel fills the window: the caller keeps it, or leave it out for the Launcher to. */
   readonly full?: boolean | undefined;
-  /** A drag, a press on the dock or the expand button made it fill, or not. */
+  /** The expand button made it fill the window, or not. */
   readonly onFullChange?: ((full: boolean) => void) | undefined;
+  /** On a phone it covers the whole screen: true as it opens, false as it starts to close, so whoever frames it can give it the screen. */
+  readonly onCovers?: ((covers: boolean) => void) | undefined;
   /** What sits in the header, left of the close button, such as a title or a picker. */
   readonly header?: ReactNode;
   /** What is held at the foot, above the software keyboard, such as a Composer. */
@@ -92,11 +87,10 @@ export type LauncherProps = {
  * A companion to the whole page, such as a chat with its agent, opened by
  * a button the page places.
  *
- * On a phone it is a sheet from the bottom, half the page high: pulled up
- * it fills the page, pulled down it goes back to half and then away. A
- * press on its dock fills the page first, so the software keyboard never
- * squeezes it. On a desktop it is a panel on the right, resized from its
- * left edge and grown to the whole window with its expand button.
+ * On a phone it slides in from the right over the whole screen, and a swipe
+ * right from anywhere on it closes it. On a desktop it is a panel on the
+ * right, resized from its left edge and grown to the whole window with its
+ * expand button.
  */
 export function Launcher({
   open: kept,
@@ -174,7 +168,7 @@ const useLarge = () =>
   );
 
 function Surface(props: SurfaceProps) {
-  return useLarge() ? <Side {...props} /> : <Sheet {...props} />;
+  return useLarge() ? <Side {...props} /> : <Screen {...props} />;
 }
 
 type Moving = Array<AnimationPlaybackControls>;
@@ -279,81 +273,49 @@ function Close({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-function Sheet({
+function Screen({
   label,
   header,
   dock,
   focusOnOpen,
+  onCovers,
   className,
   children,
   open,
   setOpen,
-  full,
-  setFull,
 }: SurfaceProps) {
   const keyboard = useKeyboard(open);
-  const room = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const height = useMotionValue(0);
-  const top = useMotionValue(open ? 0 : Number.MAX_SAFE_INTEGER);
-  const layout = useMotionValue(0);
+  const width = useMotionValue(0);
+  const x = useMotionValue(open ? 0 : Number.MAX_SAFE_INTEGER);
   const shown = useMotionValue(1);
-  const wanted: Detent = full ? 'full' : 'half';
-  const detent = useRef<Detent>(wanted);
   const base = useRef(0);
   const thrown = useRef<number | null>(null);
-  const latest = useRef({ open, setOpen, setFull, wanted });
-  latest.current = { open, setOpen, setFull, wanted };
+  const latest = useRef({ open, setOpen, onCovers });
+  latest.current = { open, setOpen, onCovers };
   const { stop, run, wait } = useMoving();
   const dialog = useDialog({ open, setOpen, box, focusOnOpen });
 
-  const restAt = (at: Detent) => topOf(at, height.get());
-
-  const rest = (at: Detent) => {
-    layout.set(restAt(at));
-    latest.current.setFull(at === 'full');
-  };
-
-  const jump = (at: Detent) => {
-    stop();
-    detent.current = at;
-    rest(at);
-    top.jump(restAt(at));
-  };
+  const away = () => width.get() + SLIDE_PAST;
 
   const measure = () => {
-    const at = room.current?.getBoundingClientRect().height ?? 0;
-    if (at === height.get()) return;
-    height.set(at);
-    if (!latest.current.open) return top.jump(at);
-    jump(detent.current);
-  };
-
-  const settle = (at: Detent, velocity: number) => {
-    stop();
-    detent.current = at;
-    const to = restAt(at);
-    if (still()) {
-      rest(at);
-      return top.jump(to);
-    }
-    run(animate(top, to, { ...LETS_GO, velocity }));
-    wait(nearly(top, to, () => rest(at)));
+    const at = frame.current?.getBoundingClientRect().width ?? 0;
+    if (at === width.get()) return;
+    width.set(at);
+    if (!latest.current.open) x.jump(away());
   };
 
   const opening = () => {
     stop();
     measure();
-    const at = latest.current.wanted;
-    detent.current = at;
-    rest(at);
     dialog.opening();
     if (still()) {
-      top.jump(restAt(at));
+      x.jump(0);
       shown.jump(0);
       return run(animate(shown, 1, FADES));
     }
-    run(animate(top, restAt(at), OPENS));
+    run(animate(x, 0, OPENS));
   };
 
   const closing = () => {
@@ -361,25 +323,30 @@ function Sheet({
     dialog.closing();
     const velocity = thrown.current;
     thrown.current = null;
-    const away = height.get();
     if (still()) {
       run(animate(shown, 0, FADES));
       return wait(
         nearly(shown, 0, () => {
-          top.jump(away);
+          x.jump(away());
           shown.jump(1);
         }),
       );
     }
     run(
-      animate(top, away, velocity === null ? CLOSES : { ...LETS_GO, velocity }),
+      animate(x, away(), velocity === null ? CLOSES : { ...LETS_GO, velocity }),
     );
   };
 
   useChanged(open, opening, closing);
 
+  useEffect(() => {
+    if (!open) return;
+    latest.current.onCovers?.(true);
+    return () => latest.current.onCovers?.(false);
+  }, [open]);
+
   useLayoutEffect(() => {
-    const at = room.current;
+    const at = frame.current;
     if (at === null) return;
     measure();
     const sizes =
@@ -394,54 +361,32 @@ function Sheet({
     };
   }, []);
 
-  useEffect(() => {
-    if (keyboard !== null && detent.current === 'half') jump('full');
-  }, [keyboard]);
-
-  useLayoutEffect(() => {
-    if (open && detent.current !== wanted) settle(wanted, 0);
-  }, [wanted]);
-
   const drag = {
     start: () => {
       stop();
-      base.current = top.get();
+      base.current = x.get();
     },
-    follow: (down: number) => {
-      const at = base.current + down;
-      top.set(at >= 0 ? at : tension(at, PULL));
+    follow: (right: number) => {
+      const at = base.current + right;
+      x.set(at >= 0 ? at : tension(at, PULL));
     },
     release: (velocity: number, reversed: boolean) => {
-      const at = settleOf(
-        top.get(),
-        reversed ? 0 : velocity,
-        detent.current,
-        height.get(),
-      );
-      if (at !== 'closed') return settle(at, velocity);
+      const thrownAt = reversed ? 0 : velocity;
+      if (!swipedAway(x.get(), thrownAt, width.get())) {
+        stop();
+        if (still()) return x.jump(0);
+        return run(animate(x, 0, { ...LETS_GO, velocity: thrownAt }));
+      }
       thrown.current = velocity;
       latest.current.setOpen(false);
-      requestAnimationFrame(() => {
-        if (!latest.current.open) return;
-        thrown.current = null;
-        settle(detent.current, velocity);
-      });
     },
   };
 
-  const parts = useTransform(() =>
-    sheetOf(top.get(), height.get(), layout.get()),
-  );
-  const drop = useTransform(() => parts.get().drop);
-  const lift = useTransform(() => parts.get().lift);
-  const dim = useTransform(() => parts.get().dim * shown.get());
-  const clip = useTransform(
-    () =>
-      `inset(${parts.get().edge}px 0 0 0 round ${SHEET_RADIUS}px ${SHEET_RADIUS}px 0 0)`,
-  );
+  const dim = useTransform(() => dimOf(x.get(), width.get()) * shown.get());
 
   return (
     <div
+      ref={frame}
       data-slot="launcher"
       data-open={open ? '' : undefined}
       style={
@@ -463,53 +408,28 @@ function Sheet({
         onClick={() => latest.current.setOpen(false)}
         className={DIM_CLASS}
       />
-      <div ref={room} data-slot="launcher-room" className={ROOM_CLASS}>
-        <motion.div
-          ref={box}
-          role={open ? 'dialog' : undefined}
-          aria-modal={open ? true : undefined}
-          aria-label={open ? label : undefined}
-          aria-hidden={open ? undefined : true}
-          tabIndex={-1}
-          inert={!open}
-          data-slot="launcher-panel"
-          data-detent={wanted}
-          style={{
-            y: drop,
-            clipPath: clip,
-            WebkitClipPath: clip,
-            opacity: shown,
-          }}
-          className={BOX_CLASS}
-        >
-          <div className={SURFACE_CLASS} />
-          <motion.div style={{ top: layout }} className={SHEET_CONTENT_CLASS}>
-            <motion.div style={{ y: lift }} className={HEAD_CLASS}>
-              <GestureZone trapped className={HEAD_ZONE_CLASS}>
-                <Pull direction="down" enabled={open} drag={drag} />
-                <Pull direction="up" enabled={open} drag={drag} />
-                <div aria-hidden className={GRIP_CLASS} />
-                <div className={ROW_CLASS}>
-                  <div className={HEAD_SLOT_CLASS}>{header}</div>
-                  <Close onClose={() => latest.current.setOpen(false)} />
-                </div>
-              </GestureZone>
-            </motion.div>
-            <GestureZone className={BODY_CLASS}>
-              <Pull direction="down" enabled={open} drag={drag} />
-              {children}
-            </GestureZone>
-            <div
-              onPointerDownCapture={() => {
-                if (detent.current === 'half') jump('full');
-              }}
-              className={DOCK_CLASS}
-            >
-              {dock}
-            </div>
-          </motion.div>
-        </motion.div>
-      </div>
+      <motion.div
+        ref={box}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
+        aria-label={open ? label : undefined}
+        aria-hidden={open ? undefined : true}
+        tabIndex={-1}
+        inert={!open}
+        data-slot="launcher-panel"
+        style={{ x, opacity: shown }}
+        className={BOX_CLASS}
+      >
+        <GestureZone className={SCREEN_CONTENT_CLASS}>
+          <SwipeAway enabled={open} drag={drag} />
+          <div className={ROW_CLASS}>
+            <div className={HEAD_SLOT_CLASS}>{header}</div>
+            <Close onClose={() => latest.current.setOpen(false)} />
+          </div>
+          <div className={BODY_CLASS}>{children}</div>
+          <div className={DOCK_CLASS}>{dock}</div>
+        </GestureZone>
+      </motion.div>
     </div>
   );
 }

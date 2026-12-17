@@ -20,47 +20,21 @@ export const REVERSAL = 10;
 
 export const PULL = 24;
 
-export const HALF = 0.5;
-
-export const SHEET_RADIUS = 32;
-
 const SHARE = 0.35;
 const PROJECTION = 0.15;
 
 export const LOOKS_DONE = 0.98;
 
-export type Detent = 'half' | 'full';
-
 export const clamp = (value: number, low = 0, high = 1) =>
   Math.min(Math.max(value, low), high);
 
-export const topOf = (detent: Detent, height: number) =>
-  detent === 'full' ? 0 : Math.round(height * HALF);
+export const dimOf = (x: number, width: number) =>
+  clamp(1 - x / Math.max(width, 1));
 
-export const sheetOf = (top: number, height: number, layout: number) => {
-  const half = topOf('half', height);
-  const edge = Math.min(top, half);
-  return {
-    drop: Math.max(0, top - half),
-    edge,
-    lift: edge - layout,
-    dim: clamp(1 - (top - half) / Math.max(height - half, 1)),
-  };
-};
-
-export const settleOf = (
-  top: number,
-  velocity: number,
-  from: Detent,
-  height: number,
-): Detent | 'closed' => {
-  const half = topOf('half', height);
-  if (velocity >= FLICK)
-    return from === 'full' && top < half ? 'half' : 'closed';
-  if (velocity <= -FLICK) return 'full';
-  const projected = top + velocity * PROJECTION;
-  if (projected >= half + (height - half) * SHARE) return 'closed';
-  return projected < half / 2 ? 'full' : 'half';
+export const swipedAway = (x: number, velocity: number, width: number) => {
+  if (velocity >= FLICK) return true;
+  if (velocity <= -FLICK) return false;
+  return x + velocity * PROJECTION >= width * SHARE;
 };
 
 export type Rect = {
