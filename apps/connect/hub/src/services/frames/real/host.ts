@@ -18,6 +18,7 @@ export interface Around {
   readonly space: Stream.Stream<{
     readonly insets: Insets;
     readonly screen: Insets;
+    readonly keyboard: number;
   }>;
   readonly theme: Stream.Stream<ThemeShown>;
 }

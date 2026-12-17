@@ -20,6 +20,9 @@ describe('capacitorConfig', () => {
         errorPath: 'offline.html',
       },
       ios: { limitsNavigationsToAppBoundDomains: true },
+      plugins: {
+        Keyboard: { resize: 'none', resizeOnFullScreen: true },
+      },
     });
   });
 
@@ -35,6 +38,9 @@ describe('capacitorConfig', () => {
       server: {
         hostname: 'kestack-page.invalid',
         allowNavigation: ['pr1-notes.example.app', 'auth.example.app'],
+      },
+      plugins: {
+        Keyboard: { resize: 'none', resizeOnFullScreen: true },
       },
     });
   });

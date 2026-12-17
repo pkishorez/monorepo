@@ -107,7 +107,7 @@ describe('Dialog', () => {
     expect(classes(content)).toContain('bg-popover');
   });
 
-  it('hangs from the top of a phone when asked to, as tall as what it holds', () => {
+  it('hangs from the top of a phone when asked to, as tall as what it holds, and keeps to the room over the keyboard', () => {
     draw({ defaultOpen: true, phone: 'top' });
     const content = slot('dialog-content');
     expect(content?.getAttribute('data-presentation')).toBe('dialog');
@@ -115,7 +115,8 @@ describe('Dialog', () => {
       expect.arrayContaining([
         'max-sm:pointer-coarse:bottom-auto',
         'max-sm:pointer-coarse:my-0',
-        'max-sm:pointer-coarse:data-typing:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
+        'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
+        'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-var(--keyboard-height)-1rem)]',
         'overflow-y-auto',
       ]),
     );

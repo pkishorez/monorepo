@@ -17,6 +17,7 @@
 @import './corners/corners.css';
 @import './focus/focus.css';
 @import './device/device.css';
+@import './keyboard/keyboard.css';
 @import './page/page.css';
 @source '../components';
 @source '../components/shared';

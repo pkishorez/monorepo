@@ -50,10 +50,8 @@ so tuning it is one file.
 - Escape closes it, unless a menu or a list is open over it.
 - On a touch screen, sending from a Composer lets go of the field, so the
   keyboard goes down and the reply can be read.
-- On a phone it keeps to the visual viewport while the software keyboard
-  is up, and the bottom safe area counts as nothing then. In a frame on
-  iOS the page never sees the keyboard; whoever frames it must count the
-  keyboard in `--safe-bottom`, as Connect's Hub does, and the dock keeps
-  above that.
+- On a phone its whole screen keeps the room over the software keyboard
+  (`keyboard-room`, in [touch.md](./touch.md#the-keyboard)): the dock moves
+  up over the keyboard and back down, and the header stays where it is.
 - Under reduced motion nothing travels: it crossfades in 200ms, and a
   release jumps to where it settles.

@@ -49,7 +49,11 @@ it('a page’s link and file reach the Hub’s phone for that app only, and noth
             agents: noAgentsHere,
             board: yield* makeBoard,
             around: {
-              space: Stream.make({ insets: zeroInsets, screen: zeroInsets }),
+              space: Stream.make({
+                insets: zeroInsets,
+                screen: zeroInsets,
+                keyboard: 0,
+              }),
               theme: Stream.make({ theme: 'light' as const }),
             },
             signedIn: Stream.never,

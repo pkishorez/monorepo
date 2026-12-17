@@ -1,5 +1,5 @@
 export const PAGE_CLASS =
-  '@container/page flex h-full min-h-0 flex-col bg-background text-foreground';
+  '@container/page keyboard-room flex h-full min-h-0 flex-col bg-background text-foreground';
 
 export const BAR_ACTION_CLASS = 'flex items-center gap-3 pr-1';
 export const BAR_ACTION_REASON_CLASS =

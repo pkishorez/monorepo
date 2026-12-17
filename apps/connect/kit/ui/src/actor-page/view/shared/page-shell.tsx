@@ -137,7 +137,7 @@ export function PageShell({
   }, [alone, covered]);
   const shell = (
     <div
-      className={`flex h-full min-h-0 flex-col bg-background ${immersive ? SCREEN_EDGES : ''}`}
+      className={`keyboard-room flex h-full min-h-0 flex-col bg-background ${immersive ? SCREEN_EDGES : ''}`}
     >
       {inner !== undefined && (
         <Bar

@@ -4,6 +4,6 @@ export default defineShell({
   id: 'app.kishore.hybrid',
   name: 'Hybrid',
   url: 'https://hybrid.kishore.app',
-  build: 2,
+  build: 3,
   minBuild: 2,
 });

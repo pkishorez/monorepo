@@ -1,8 +1,9 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Start } from '@kestack/kabuki/react/start';
 import type { DocumentProps } from '@kestack/kabuki/react/start/types';
 import { Pwa, PwaHead, type PwaPrompts } from '../pwa/page/index.ts';
 import { DEVICE_SCRIPT } from '../../ui/foundations/device/index.ts';
+import { watchKeyboard } from '../../ui/foundations/keyboard/index.ts';
 import { FontPreload } from '../../ui/foundations/theme/index.ts';
 
 const VIEWPORT =
@@ -29,6 +30,11 @@ export interface DocumentParts {
   readonly document: ComponentType<DocumentProps>;
   /** The PWA and its prompts around the app, inside `#root`. */
   readonly around: (app: ReactNode) => ReactNode;
+}
+
+function Keyboard() {
+  useEffect(watchKeyboard, []);
+  return null;
 }
 
 /**
@@ -62,5 +68,10 @@ export const document = ({
       </html>
     );
   },
-  around: (app) => <Pwa {...(prompts ? { prompts } : {})}>{around(app)}</Pwa>,
+  around: (app) => (
+    <Pwa {...(prompts ? { prompts } : {})}>
+      <Keyboard />
+      {around(app)}
+    </Pwa>
+  ),
 });

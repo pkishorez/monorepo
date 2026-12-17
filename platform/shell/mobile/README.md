@@ -16,8 +16,8 @@ number), and the app writes those once in its `shell.config.ts` with
 app's iOS and Android projects in step with it: `init` scaffolds the projects
 and patches `Info.plist` and `AndroidManifest.xml`, `patch` idempotently adds
 any missing sign-in scheme, App-Bound Domains or plugin permissions, and `sync`
-verifies every direct Capacitor plugin dependency (including `@capacitor/app`
-and packages required by installed `@kestack/plugin-*` packages), writes
+verifies every direct Capacitor plugin dependency (including `@capacitor/app`,
+`@capacitor/keyboard` and packages required by installed `@kestack/plugin-*` packages), writes
 `capacitor.config.json` and the offline page, stamps `build` on both projects,
 validates each one against the config and plugin requirements, and runs
 `cap sync`. The desktop shell, [`@kestack/desktop-shell`](../desktop), is made
@@ -31,12 +31,16 @@ change goes, is in [docs/story.md](./docs/story.md).
 
 ```sh
 pnpm add -D @kestack/mobile-shell @capacitor/cli
-pnpm add @kestack/web-platform @capacitor/app
+pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 ```
 
 - `@capacitor/cli`: `cap sync` adds each plugin's native half to the projects.
 - `@kestack/web-platform`: `defineShell`, which `shell.config.ts` is written with.
 - `@capacitor/app`: its native half tells the page the installed build, for `ShellUpdate`.
+- `@capacitor/keyboard`: tells the page, as the keyboard starts to move, how
+  much of it the keyboard will cover. The web view itself never resizes, on
+  iOS and Android alike, so the page makes the room itself and its header
+  stays still. Android's main activity is set to `adjustNothing` to match.
 
 ## Exports
 

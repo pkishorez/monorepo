@@ -56,3 +56,4 @@ The app and its PWA
 - Drawers, pages and headers keep clear of the notch, the home indicator and the keyboard, inside another app's frame too.
 - A phone no longer flashes focus rings under a finger.
 - On the web, a chat's Send works inside an app's frame, which may not submit forms.
+- The page is never resized for the software keyboard: `keyboard-room` keeps the room over it on a Page, a Launcher and any whole-screen column, the foot moving up over the keyboard in one step while the header stays still. New: `watchKeyboard`, `setKeyboard`, `useKeyboard`, `keyboardHeight`, `onKeyboard`, the `keyboard-open:` variant and `--keyboard-height`. A Dialog at the top keeps to the room over the keyboard once its height is known.

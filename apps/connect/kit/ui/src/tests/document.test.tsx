@@ -89,3 +89,13 @@ it('starts again on the theme the Host told last, where the page keeps anything'
   prepareDocument('Todos');
   expect(root.getAttribute('data-ui-theme')).toBe('paper');
 });
+
+it('takes how far the keyboard reaches into the frame from the Host, and none once the Host stops saying', () => {
+  const root = document.documentElement;
+  applyPage({ ...page('light'), keyboard: 336 });
+  expect(root.style.getPropertyValue('--keyboard-height')).toBe('336px');
+  expect(root.hasAttribute('data-keyboard-open')).toBe(true);
+  applyPage(page('light'));
+  expect(root.style.getPropertyValue('--keyboard-height')).toBe('0px');
+  expect(root.hasAttribute('data-keyboard-open')).toBe(false);
+});

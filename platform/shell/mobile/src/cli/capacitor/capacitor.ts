@@ -14,6 +14,8 @@ const allowNavigation = (shell: ShellConfig, url: string) => {
   return { allowNavigation: [new URL(url).hostname, ...hosts] };
 };
 
+const KEYBOARD = { Keyboard: { resize: 'none', resizeOnFullScreen: true } };
+
 export const capacitorConfig = (shell: ShellConfig, url: string) =>
   ownPages(shell)
     ? {
@@ -21,6 +23,7 @@ export const capacitorConfig = (shell: ShellConfig, url: string) =>
         appName: shell.name,
         webDir: WEB_DIR,
         server: { hostname: OWN_HOSTNAME, ...allowNavigation(shell, url) },
+        plugins: KEYBOARD,
       }
     : {
         appId: shell.id,
@@ -32,6 +35,7 @@ export const capacitorConfig = (shell: ShellConfig, url: string) =>
           ...allowNavigation(shell, url),
         },
         ios: { limitsNavigationsToAppBoundDomains: true },
+        plugins: KEYBOARD,
       };
 
 export const shellJson = (shell: ShellConfig, url: string) =>

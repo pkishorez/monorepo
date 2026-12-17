@@ -98,6 +98,7 @@ export const lifecycleHandlers = (hosting: Hosting) => {
           return {
             insets: space.insets,
             screen: space.screen,
+            ...(space.keyboard > 0 ? { keyboard: space.keyboard } : {}),
             ...theme,
             version: versionOf(shown),
             installed: local ? shown.installed : null,
