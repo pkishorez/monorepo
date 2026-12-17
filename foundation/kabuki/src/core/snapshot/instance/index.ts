@@ -11,7 +11,7 @@ export {
 } from './data.ts';
 export { create, createChild, instanceFrom, invokedTwice } from './create.ts';
 export { sameProps } from './same.ts';
-export { Path, within } from './path/index.ts';
+export { Path, childPath, within } from './path/index.ts';
 
 export type { Instance, Kept, Snapshot } from './instance.ts';
 export type { Step } from './walk.ts';

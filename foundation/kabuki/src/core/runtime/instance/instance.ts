@@ -5,7 +5,12 @@ import type {
   Sent,
   Tagged,
 } from '../../actor/index.ts';
-import { heldFrom, instanceFrom, isMany } from '../../snapshot/index.ts';
+import {
+  childPath,
+  heldFrom,
+  instanceFrom,
+  isMany,
+} from '../../snapshot/index.ts';
 import type { Instance, Kept, Path } from '../../snapshot/index.ts';
 import type { From } from '../../snapshot/index.ts';
 import type { Tried } from './update.ts';
@@ -120,12 +125,12 @@ export class Live {
   }
 
   child(slot: string, key: string): Live | undefined {
-    const held = Object.hasOwn(this.children, slot)
-      ? this.children[slot]
-      : undefined;
-    return Array.isArray(held)
-      ? (held as ReadonlyArray<Live>).find((each) => each.key === key)
-      : undefined;
+    if (!Object.hasOwn(this.children, slot)) return undefined;
+    if (!Array.isArray(this.children[slot])) return undefined;
+    const state = this.definition.lasting.includes(slot)
+      ? undefined
+      : this.state._tag;
+    return this.childAt(childPath(this.path, state, slot, key));
   }
 
   childAt(path: string): Live | undefined {

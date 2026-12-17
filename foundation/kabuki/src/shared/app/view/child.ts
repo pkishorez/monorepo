@@ -86,10 +86,11 @@ export const childReader = (): ChildReader => {
       return Object.is(next, last) ? last : (last = next);
     },
     all: (handles, select) => {
-      const next = handles.flatMap((handle) => {
+      const next: Array<unknown> = [];
+      for (const handle of handles) {
         const child = childOf(handle);
-        return child ? [pick(child, select)] : [];
-      });
+        if (child) next.push(pick(child, select));
+      }
       return sameItems(next, lastAll) ? lastAll : (lastAll = next);
     },
     follow: (handles) => {
