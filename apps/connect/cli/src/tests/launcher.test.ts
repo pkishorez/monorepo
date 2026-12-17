@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -212,6 +218,34 @@ it('starts the newest Runtime when the one running leaves with 75', async () => 
     runtime: B.version,
     previous: restarting.version,
   });
+});
+
+it('starts the same Runtime again when it leaves with 75 and nothing is newer, but not over and over', async () => {
+  const pc = machine();
+  const restarting = runtimeOf({ name: 'R', code: 75, ready: true });
+  const lines = said();
+  expect(await pc.run(await cloudOf([restarting]))).toBe(75);
+  expect(pc.ran()).toEqual(Array(4).fill('R list pc'));
+  expect(lines.join('')).toContain('no newer Connect');
+});
+
+it('never deletes a Runtime a running Computer still uses', async () => {
+  const pc = machine();
+  const C = runtimeOf({ name: 'C', code: 0, ready: true });
+  await pc.run(await cloudOf([A]));
+  writeFileSync(join(pc.folderOf(A.version), `.running-${process.pid}`), '');
+  await pc.run(await cloudOf([B]));
+  await pc.run(await cloudOf([C]));
+  expect(pc.kept()).toEqual([A.version, B.version, C.version].sort());
+});
+
+it('says it has no Connect when the one it kept lost its program', async () => {
+  const pc = machine();
+  await pc.run(await cloudOf([A]));
+  rmSync(join(pc.folderOf(A.version), 'run.mjs'));
+  const lines = said();
+  expect(await pc.run(OFFLINE)).toBe(1);
+  expect(lines.join('')).toContain('no Connect is kept here yet');
 });
 
 it('goes back to the Runtime before when a new one stops before it is ready', async () => {
