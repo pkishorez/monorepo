@@ -59,6 +59,7 @@ Routing and Start
 
 **Patch**
 
+- Playing a Story from its opening draws the app once, when it ends. `AppRuntime.reopen` takes `drawn: false`, and the new `draw` draws it then; `Reopens` needs `draw` too.
 - A Message goes straight to its Instance, and only that Instance's View draws again. Changing one item in a list of 500 drops from 247µs to about 9µs.
 - An Instance holds about a fifth of the memory it did, and making, changing and stopping long lists of Children takes half the time or less.
 - A View is drawn again only for the fields of its Instance it read.

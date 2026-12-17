@@ -146,6 +146,9 @@ what `Router.mount` gives for a routed one, with the URL it starts at:
    refused, a Child not there), or the `expect` that never held, with the
    Instance as it was.
 
+In a browser an app opened for a play is drawn once, when the play ends. Until
+then the page keeps what it showed.
+
 After a Story is played, the app is the person's or the agent's to drive. An
 opening whose control is refused still opens the app in a browser.
 

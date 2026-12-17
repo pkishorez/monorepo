@@ -88,6 +88,7 @@ export const running = <A extends AnyActor>(
         app.toHead();
         void runtime.restore(Snapshot.init(actor as AnyActor) as Snapshot<A>);
       },
+      draw: () => {},
       reopen: async ({ before, provide, running: runs } = {}) => {
         seeking = null;
         await letGo();

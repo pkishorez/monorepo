@@ -83,6 +83,7 @@ export const headless = <A extends AnyActor>(
           Promise.reject(
             new Error(`${options.name} runs headless, so it cannot reopen`),
           ),
+        draw: () => {},
         start: () => control('start', () => runtime.start()),
         stop: () => control('stop', () => runtime.stop()),
         subscribe: (listener) => {

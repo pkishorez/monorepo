@@ -90,6 +90,7 @@ describe('a routed app', () => {
     let runtime: Runtime<any> | undefined;
     let scope: Scope.Closeable | undefined;
     const app: Reopens = {
+      draw: () => {},
       reopen: async ({ before, provide, running }) => {
         await runtime?.dispose();
         if (scope) await Effect.runPromise(Scope.close(scope, Exit.void));
