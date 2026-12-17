@@ -10,8 +10,18 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { brokenContracts as fromContract } from '@kestack/connect-cloud-contract/update';
-import { brokenContracts, launch } from '../launcher/index.mjs';
+import { Schema } from 'effect';
+import {
+  CLI_LATEST_PATH,
+  CliLatest,
+  brokenContracts as fromContract,
+} from '@kestack/connect-cloud-contract/update';
+import {
+  brokenContracts,
+  isLatest,
+  LATEST_PATH,
+  launch,
+} from '../launcher/index.mjs';
 import { pack } from '../services/releases/real/tar.js';
 import { cleanUp, folder } from './fixtures/folders.js';
 
@@ -337,4 +347,22 @@ it('finds the contracts Cloud broke as the Cloud contract does', () => {
     { other: 5, chats: 1 },
   ])
     expect(brokenContracts(reported, own)).toEqual(fromContract(reported, own));
+});
+
+it('asks Cloud where the Cloud contract says', () => {
+  expect(LATEST_PATH).toBe(CLI_LATEST_PATH);
+});
+
+it('takes the answer the Cloud contract sends, and refuses it without any of its fields', () => {
+  const answer = Schema.encodeSync(CliLatest)({
+    version: '0.0.7',
+    generations: GENERATIONS,
+    url: 'https://connect.example/cli/runtime.tgz',
+    sha256: A.sha256,
+  });
+  expect(isLatest(answer)).toBe(true);
+  for (const field of Object.keys(CliLatest.fields)) {
+    const { [field]: _, ...without } = answer as Record<string, unknown>;
+    expect(isLatest(without)).toBe(false);
+  }
 });

@@ -19,7 +19,7 @@ export const RESTART_EXIT = 75;
 const SIGNALLED = 128;
 
 const APP = 'connect';
-const LATEST_PATH = '/rpc/cli/latest';
+export const LATEST_PATH = '/rpc/cli/latest';
 const ASK_FOR = 3000;
 const DOWNLOAD_FOR = 5 * 60 * 1000;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -77,7 +77,7 @@ const readJson = (file) => {
   }
 };
 
-const isLatest = (answer) =>
+export const isLatest = (answer) =>
   typeof answer?.version === 'string' &&
   typeof answer.url === 'string' &&
   SHA256.test(answer.sha256) &&
