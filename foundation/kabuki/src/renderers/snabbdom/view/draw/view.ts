@@ -28,7 +28,7 @@ export type ViewProps<A> = SharedViewProps<A, Self>;
  */
 export type ViewOf<A> = ((instance: Handle<A>) => VNode) & AnyView<A>;
 
-export const keyed = (instance: object): string => `kabuki:${keyOf(instance)}`;
+export const keyed = (instance: Held): string => `kabuki:${keyOf(instance)}`;
 
 let made = 0;
 
@@ -54,7 +54,7 @@ export const make = <A extends AnyActor>(
       name,
       drawInstance,
       [instance as unknown as Held],
-      keyed(instance as object),
+      keyed(instance as unknown as Held),
     );
   return Object.defineProperties(View, {
     actor: { value: actor, enumerable: true },

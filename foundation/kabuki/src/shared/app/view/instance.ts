@@ -96,22 +96,31 @@ export interface Held {
   subscribe(listener: () => void): () => void;
 }
 
-const drawn = new WeakMap<object, Drawable>();
-const sends = new WeakMap<object, (message: Tagged) => void>();
+interface Kept {
+  readonly key: string;
+  readonly send: (message: Tagged) => void;
+  drawn?: Drawable;
+}
 
-const sendOf = (instance: Held) => {
-  let send = sends.get(instance);
-  if (!send)
-    sends.set(
-      instance,
-      (send = (message) =>
-        void instance.send(message, { kind: 'view', instance: instance.path })),
-    );
-  return send;
+const kept = new WeakMap<object, Kept>();
+let made = 0;
+
+const keptOf = (instance: Held): Kept => {
+  let found = kept.get(instance);
+  if (!found) {
+    const from = { kind: 'view', instance: instance.path };
+    found = {
+      key: `${made++}`,
+      send: (message) => void instance.send(message, from),
+    };
+    kept.set(instance, found);
+  }
+  return found;
 };
 
 export const drawnOf = (instance: Held): Drawable => {
-  const was = drawn.get(instance);
+  const mine = keptOf(instance);
+  const was = mine.drawn;
   if (was && instance.stopped) return was;
   const { model, state, props, data, children } = instance;
   if (
@@ -123,7 +132,7 @@ export const drawnOf = (instance: Held): Drawable => {
     was.children === children
   )
     return was;
-  const next = {
+  return (mine.drawn = {
     _tag: state._tag,
     path: instance.path,
     model,
@@ -131,17 +140,8 @@ export const drawnOf = (instance: Held): Drawable => {
     props,
     data,
     children,
-    send: sendOf(instance),
-  } as Drawable;
-  drawn.set(instance, next);
-  return next;
+    send: mine.send,
+  } as Drawable);
 };
 
-const ids = new WeakMap<object, string>();
-let made = 0;
-
-export const keyOf = (instance: object): string => {
-  let id = ids.get(instance);
-  if (id === undefined) ids.set(instance, (id = `${made++}`));
-  return id;
-};
+export const keyOf = (instance: Held): string => keptOf(instance).key;
