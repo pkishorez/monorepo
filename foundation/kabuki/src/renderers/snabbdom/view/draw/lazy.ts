@@ -3,6 +3,7 @@ import type { AnyActor } from '../../../../core/index.ts';
 import { asLazy, codeOf } from '../../../../shared/app/index.ts';
 import type {
   Handle,
+  Held,
   LazyCode,
   LazyOptions,
   OnLazyView,
@@ -47,7 +48,7 @@ export const lazy = <A extends AnyActor>(
     return part.find(PENDING);
   };
   const Lazy = (instance: Handle<A>): VNode =>
-    part(name, draw, [instance], keyed(instance as object));
+    part(name, draw, [instance], keyed(instance as unknown as Held));
   const self: LazyView<A> = asLazy(Lazy, actor, code, options);
   return self;
 };
