@@ -92,8 +92,8 @@ export interface SlotDefinition {
   readonly kind: 'always' | 'while' | 'each';
   /** Whether its one Instance is held under a key, and Invoked again when it changes. */
   readonly keyed: boolean;
-  /** The Instances its Condition asks for with this data. */
-  readonly asks: (held: AnyHeld) => Asked;
+  /** The Instances its Condition asks for with this data: `before` itself when its rows are the same list. */
+  readonly asks: (held: AnyHeld, before?: Asked) => Asked;
   /** The Input of a new Instance with this key; read once, as it is Invoked. */
   readonly input: (held: AnyHeld, key: string) => unknown;
   /** The Props of the Instance with this key, worked out again after each of the parent's Updates. */
