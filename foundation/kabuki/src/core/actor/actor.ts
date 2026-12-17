@@ -739,8 +739,9 @@ const asksOf = ({
   key,
 }: AnyChild): SlotDefinition['asks'] => {
   if (each && key)
-    return (held) => {
+    return (held, before) => {
       const rows: ReadonlyArray<unknown> = each(held);
+      if (before?.rows === rows) return before;
       return { rows, keys: rows.map((row): string => key(row)) };
     };
   if (each) return (held) => ({ keys: each(held) });

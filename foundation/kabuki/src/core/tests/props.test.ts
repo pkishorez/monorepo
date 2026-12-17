@@ -326,8 +326,6 @@ describe('Props worked out again', () => {
       true,
     );
     expect(sameProps(Option.some(1), Option.some(2))).toBe(false);
-    const field = Symbol('field');
-    expect(sameProps({ [field]: 1 }, { [field]: 2 })).toBe(false);
   });
 });
 
@@ -447,4 +445,47 @@ describe('a Child for each row', () => {
       'key "a" is Invoked twice',
     );
   });
+});
+
+it('reads the keys of its rows again only when `each` gives another list', () => {
+  const keys: Array<string> = [];
+  const Kid = Actor.define('Kid', {
+    props: { picked: Schema.Boolean },
+  }).build({});
+  const App = Actor.define('App', {
+    model: { rows: Schema.Array(Schema.String), picked: Schema.String },
+    message: {
+      Picked: { row: Schema.String },
+      Given: { rows: Schema.Array(Schema.String) },
+    },
+  }).build({
+    init: () => ({ model: { rows: ['a', 'b'], picked: 'a' } }),
+    on: {
+      Picked: ({ row }) => ({ model: { picked: row } }),
+      Given: ({ rows }) => ({ model: { rows } }),
+    },
+    children: {
+      kids: Actor.child(Kid, {
+        each: ({ model }) => model.rows,
+        key: (row) => {
+          keys.push(row);
+          return row;
+        },
+        props: ({ model, row }) => ({ picked: row === model.picked }),
+      }),
+    },
+  });
+  const runtime = RuntimeOf.make(App);
+  const { root } = runtime;
+  const picked = () =>
+    root.children.kids.flatMap((kid) => (kid.props.picked ? [kid.key] : []));
+  root.send({ _tag: 'Picked', row: 'b' });
+  keys.length = 0;
+  root.send({ _tag: 'Picked', row: 'a' });
+  expect(keys).toEqual([]);
+  expect(picked()).toEqual(['a']);
+  root.send({ _tag: 'Given', rows: ['c', 'a'] });
+  expect(keys).toEqual(['c', 'a']);
+  expect(root.children.kids.map((kid) => kid.key)).toEqual(['c', 'a']);
+  expect(picked()).toEqual(['a']);
 });

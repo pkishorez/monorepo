@@ -2,6 +2,7 @@ import { Effect } from 'effect';
 import type {
   ActorDefinition,
   AnyHeld,
+  Asked,
   Sent,
   Tagged,
 } from '../../actor/index.ts';
@@ -64,7 +65,7 @@ export class Live {
   #held: AnyHeld | undefined;
   #snapshot: Instance | undefined;
   #shown: Instance['children'] | undefined;
-  keys: Readonly<Record<string, ReadonlyArray<string>>> | undefined;
+  asked: Readonly<Record<string, Asked>> | undefined;
   #byPath: Map<string, Live> | undefined;
   #operations:
     | Readonly<Record<string, (args?: unknown) => Answering>>
@@ -263,7 +264,7 @@ export class Live {
     this.#byPath = undefined;
     this.#shown = instance.children;
     this.#snapshot = instance;
-    this.keys = undefined;
+    this.asked = undefined;
   }
 
   forget(): void {

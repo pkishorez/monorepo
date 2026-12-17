@@ -1,5 +1,5 @@
 import { heldFor } from '../../actor/index.ts';
-import type { AnyHeld, SlotDefinition } from '../../actor/index.ts';
+import type { AnyHeld, Asked, SlotDefinition } from '../../actor/index.ts';
 import {
   createChild,
   heldFrom,
@@ -24,7 +24,7 @@ export interface Plan {
 
 type SlotPlan = {
   readonly slot: string;
-  readonly keys: ReadonlyArray<string>;
+  readonly asked: Asked;
 } & (Stays | Moves);
 
 interface Stays {
@@ -54,16 +54,17 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     const current = Object.hasOwn(live.children, slot)
       ? listOf(live.children[slot])
       : [];
-    const asked = child.asks(held);
+    const before = live.asked?.[slot];
+    const asked = child.asks(held, before);
     const { keys } = asked;
     const carried = !entered || lasting;
-    if (carried && (live.keys?.[slot] === keys || sameKeys(current, keys))) {
+    if (carried && (before?.keys === keys || sameKeys(current, keys))) {
       const handed = child.handsProps
         ? current.flatMap(
             (kid, at) => hand(kid, child, heldFor(held, asked, at)) ?? [],
           )
         : [];
-      slots.push({ slot, keys, stays: true, handed });
+      slots.push({ slot, asked, stays: true, handed });
       continue;
     }
     const left = new Map<string, Live | 'taken'>();
@@ -87,7 +88,7 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       return { made };
     });
     const many = child.kind === 'each';
-    slots.push({ slot, keys, stays: false, many, lasting, items });
+    slots.push({ slot, asked, stays: false, many, lasting, items });
     for (const kid of left.values()) if (kid !== 'taken') removed.push(kid);
   }
   for (const [slot, gone] of Object.entries(live.children))
@@ -146,10 +147,10 @@ export const commit = (plan: Plan): void => {
     if (plan.entered) guard(() => effects.enter(live.state._tag));
   }
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
-  const keys: Record<string, ReadonlyArray<string>> = {};
+  const asked: Record<string, Asked> = {};
   for (const planned of plan.slots) {
     const { slot } = planned;
-    keys[slot] = planned.keys;
+    asked[slot] = planned.asked;
     if (planned.stays) {
       for (const handed of planned.handed) guard(() => commit(handed));
       const same = Object.hasOwn(live.children, slot)
@@ -179,7 +180,7 @@ export const commit = (plan: Plan): void => {
     if (many) children[slot] = lives;
     else if (lives[0]) children[slot] = lives[0];
   }
-  live.keys = keys;
+  live.asked = asked;
   live.hold(children);
   live.notify();
   if (failure) throw failure.error;
