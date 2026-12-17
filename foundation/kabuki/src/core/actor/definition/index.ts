@@ -16,7 +16,7 @@ export type {
   OperationSchemas,
   Requires,
   Single,
-  Asked,
+  Listed,
   SlotDefinition,
   Tagged,
   WorkerDefinition,

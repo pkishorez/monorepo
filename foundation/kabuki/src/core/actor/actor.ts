@@ -15,7 +15,7 @@ import type {
 import type {
   ActorDefinition,
   AnyHeld,
-  Asked,
+  Listed,
   DataDefinition,
   DataEntry,
   DataSchemas,
@@ -729,15 +729,15 @@ const slots = (
 
 const ONE: ReadonlyArray<string> = [''];
 const NONE: ReadonlyArray<string> = [];
-const ASKS_ONE: Asked = { keys: ONE };
-const ASKS_NONE: Asked = { keys: NONE };
+const LISTS_ONE: Listed = { keys: ONE };
+const LISTS_NONE: Listed = { keys: NONE };
 const NOTHING = () => undefined;
 
-const asksOf = ({
+const listsOf = ({
   each,
   while: exists,
   key,
-}: AnyChild): SlotDefinition['asks'] => {
+}: AnyChild): SlotDefinition['lists'] => {
   if (each && key)
     return (held, before) => {
       const rows: ReadonlyArray<unknown> = each(held);
@@ -745,9 +745,9 @@ const asksOf = ({
       return { rows, keys: rows.map((row): string => key(row)) };
     };
   if (each) return (held) => ({ keys: each(held) });
-  const one = (held: AnyHeld): Asked =>
-    key ? { keys: [key(held)] } : ASKS_ONE;
-  return exists ? (held) => (exists(held) ? one(held) : ASKS_NONE) : one;
+  const one = (held: AnyHeld): Listed =>
+    key ? { keys: [key(held)] } : LISTS_ONE;
+  return exists ? (held) => (exists(held) ? one(held) : LISTS_NONE) : one;
 };
 
 const slotOf = (child: AnyChild): SlotDefinition => {
@@ -756,7 +756,7 @@ const slotOf = (child: AnyChild): SlotDefinition => {
     definition: child.actor.definition,
     kind: each ? 'each' : exists ? 'while' : 'always',
     keyed: !each && child.key !== undefined,
-    asks: asksOf(child),
+    lists: listsOf(child),
     input: (child.input ?? NOTHING) as SlotDefinition['input'],
     props: (child.props ?? NOTHING) as SlotDefinition['props'],
     handsProps: child.props !== undefined,

@@ -181,7 +181,7 @@ const build = <Parts extends TreeParts, V>(
           definition: kid.actor.definition,
           kind: 'while' as const,
           keyed: true,
-          asks: (held: { readonly props: unknown }) => {
+          lists: (held: { readonly props: unknown }) => {
             const child = (held.props as Routed$).route.child;
             const ready =
               child?.name === kid.name &&

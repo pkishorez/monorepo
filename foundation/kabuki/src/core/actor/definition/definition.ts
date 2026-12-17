@@ -62,7 +62,7 @@ export interface OperationSchemas {
 
 export const heldFor = (
   held: AnyHeld,
-  { rows }: Asked,
+  { rows }: Listed,
   index: number,
 ): AnyHeld & { readonly row?: unknown } =>
   rows ? { ...held, row: rows[index] } : held;
@@ -76,7 +76,7 @@ export interface Encoding {
   readonly decode: (value: unknown) => unknown;
 }
 
-export interface Asked {
+export interface Listed {
   /** `''` for the one unkeyed Instance of a slot that is not `each`. */
   readonly keys: ReadonlyArray<string>;
   /** The rows `each` gave, in the order of their keys; none when it gave the keys alone. */
@@ -92,8 +92,8 @@ export interface SlotDefinition {
   readonly kind: 'always' | 'while' | 'each';
   /** Whether its one Instance is held under a key, and Invoked again when it changes. */
   readonly keyed: boolean;
-  /** The Instances its Condition asks for with this data: `before` itself when its rows are the same list. */
-  readonly asks: (held: AnyHeld, before?: Asked) => Asked;
+  /** The Instances its Condition names for this data: `before` itself when its rows are the same list. */
+  readonly lists: (held: AnyHeld, before?: Listed) => Listed;
   /** The Input of a new Instance with this key; read once, as it is Invoked. */
   readonly input: (held: AnyHeld, key: string) => unknown;
   /** The Props of the Instance with this key, worked out again after each of the parent's Updates. */

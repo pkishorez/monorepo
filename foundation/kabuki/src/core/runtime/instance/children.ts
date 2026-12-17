@@ -1,5 +1,5 @@
 import { heldFor } from '../../actor/index.ts';
-import type { AnyHeld, Asked, SlotDefinition } from '../../actor/index.ts';
+import type { AnyHeld, Listed, SlotDefinition } from '../../actor/index.ts';
 import {
   createChild,
   heldFrom,
@@ -24,7 +24,7 @@ export interface Plan {
 
 type SlotPlan = {
   readonly slot: string;
-  readonly asked: Asked;
+  readonly listed: Listed;
 } & (Stays | Moves);
 
 interface Stays {
@@ -54,24 +54,24 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     const current = Object.hasOwn(live.children, slot)
       ? listOf(live.children[slot])
       : [];
-    const before = live.asked?.[slot];
-    const asked = child.asks(held, before);
-    const { keys } = asked;
+    const before = live.listed?.[slot];
+    const listed = child.lists(held, before);
+    const { keys } = listed;
     const carried = !entered || lasting;
     if (carried && (before?.keys === keys || sameKeys(current, keys))) {
       const handed = child.handsProps
         ? current.flatMap(
-            (kid, at) => hand(kid, child, heldFor(held, asked, at)) ?? [],
+            (kid, at) => hand(kid, child, heldFor(held, listed, at)) ?? [],
           )
         : [];
-      slots.push({ slot, asked, stays: true, handed });
+      slots.push({ slot, listed, stays: true, handed });
       continue;
     }
     const left = new Map<string, Live | 'taken'>();
     if (carried) for (const kid of current) left.set(keyIn(kid), kid);
     else removed.push(...current);
     const items = keys.map((key, at): Item => {
-      const given = heldFor(held, asked, at);
+      const given = heldFor(held, listed, at);
       const kept = left.get(key);
       if (kept === 'taken') throw invokedTwice(slot, key);
       left.set(key, 'taken');
@@ -88,7 +88,7 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       return { made };
     });
     const many = child.kind === 'each';
-    slots.push({ slot, asked, stays: false, many, lasting, items });
+    slots.push({ slot, listed, stays: false, many, lasting, items });
     for (const kid of left.values()) if (kid !== 'taken') removed.push(kid);
   }
   for (const [slot, gone] of Object.entries(live.children))
@@ -147,10 +147,10 @@ export const commit = (plan: Plan): void => {
     if (plan.entered) guard(() => effects.enter(live.state._tag));
   }
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
-  const asked: Record<string, Asked> = {};
+  const listed: Record<string, Listed> = {};
   for (const planned of plan.slots) {
     const { slot } = planned;
-    asked[slot] = planned.asked;
+    listed[slot] = planned.listed;
     if (planned.stays) {
       for (const handed of planned.handed) guard(() => commit(handed));
       const same = Object.hasOwn(live.children, slot)
@@ -180,7 +180,7 @@ export const commit = (plan: Plan): void => {
     if (many) children[slot] = lives;
     else if (lives[0]) children[slot] = lives[0];
   }
-  live.asked = asked;
+  live.listed = listed;
   live.hold(children);
   live.notify();
   if (failure) throw failure.error;
