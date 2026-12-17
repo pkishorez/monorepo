@@ -1,17 +1,22 @@
 export {
+  addingOf,
   addRowsOf,
-  askingOf,
   computerRowsOf,
+  needOf,
+  openedOf,
   pickedOf,
+  refreshOf,
   screenOf,
   summaryOf,
 } from './selectors.ts';
 export { ComputersShape, Release } from './shape.ts';
 export type {
+  Adding,
   AddRow,
-  Asking,
   AppRow,
   ComputerRow,
   Failed,
+  Need,
+  Opened,
   Section,
 } from './selectors.ts';

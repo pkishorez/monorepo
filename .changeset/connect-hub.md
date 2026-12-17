@@ -4,7 +4,8 @@
 
 The Hub, Connect's own app, is rewritten: your Computers, a tab for each app, and Settings.
 
-- Computers are listed by app or one by one, each with its Status and what is wrong. Rename or remove one, and stop, start or reload an app on it.
+- Each Computer is a card with its apps as icons, whether it is online, and the one thing that needs you. Tap an app to stop, start, reload or remove it, and add another from a drawer. Pick one Computer to see it alone, and rename or remove it. "+" connects another.
+- Pull the Computers down to check them again at once.
 - Each app opens in its tab and keeps its place while it restarts or updates. One that can't open says why, with one button.
 - Settings turns apps on or off per Computer, switches accounts, picks the theme, and shows and clears what this device keeps.
 - The Hub and every app open offline from what this device keeps. Each account's data is kept apart and deleted once it signs out.

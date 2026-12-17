@@ -94,8 +94,8 @@ screen wide enough for the rail it starts where the content does.
 
 | Showing                      | Title               | Line                      | Top right    |
 | ---------------------------- | ------------------- | ------------------------- | ------------ |
-| Every Computer, of 2 or more | "Computers"         | "2 of 3 online"           | nothing      |
-| One Computer                 | its name, cut short | its dot and its caption   | its `⋯` menu |
+| Every Computer, of 2 or more | "Computers"         | "2 of 3 online"           | "+"          |
+| One Computer                 | its name, cut short | its dot and its caption   | its `⋯`, "+" |
 | No Computer yet              | "Computers", plain  | empty, at the same height | nothing      |
 
 An Account with one Computer always shows that one. With two or more it
@@ -110,8 +110,9 @@ scrolls past 28rem, with its last row held in sight.
 - A row per Computer: its dot, its name, its caption. One being removed
   dims.
 - A check on the row that shows. A tap picks it and closes the list.
-- Under a hairline, "Connect another Computer", which closes the list and
-  opens the connect command in a sheet. Nothing else connects one.
+- Under a hairline, "Check again", which closes the list and refreshes.
+
+**"+"** opens "Connect another Computer": the connect command, in a sheet.
 
 | The Computer       | Dot    | Caption                            |
 | ------------------ | ------ | ---------------------------------- |
@@ -131,47 +132,59 @@ run the command in a terminal, that it needs Node, and the email to sign in
 as, then `npx @kestack/connect@latest` to copy and "Waiting for your
 Computer…". The first Computer to arrive shows by itself.
 
-**Every Computer**: the stale banner if Cloud stopped answering, then a
-section per Computer in one scroll, 28px apart. A section being removed
-dims. In each, in this order:
+**Refreshing**: pull the screen down. Only what is under the header moves;
+the title, the line and "+" stay still. A ring draws with the finger, turns
+while Cloud is asked, then reads "Up to date" or "Couldn’t reach Cloud" for
+a second and goes. "Check again" in the list does the same for a mouse.
+
+**Every Computer**: the stale banner if Cloud stopped answering, then a card
+per Computer, 16px apart. A card being removed dims. In each, in this order:
 
 - Its head: its name in `text-bar`, its dot and caption under it without
-  the count of apps, which are right below, and its `⋯` menu at the end, in
-  line with its apps' own.
-- The failure block when it needs an update, as below.
-- A row per app, as capable as on the Computer alone.
-- One quiet last row, "Add an app", which picks this Computer, where the
-  apps to add are. It shows only while Cloud offers an app that is not on
-  this Computer. The apps to add are never listed here: they would repeat
-  under every Computer.
-- With nothing on it: "No apps yet", with **Add an app** at the end of the
-  line.
+  the count of apps, and a chevron. A tap shows that Computer alone.
+- Its apps in one row: the glyph on a tile and the title under it. The row
+  scrolls sideways when they outgrow the card. A tile has a dot only when
+  its app is not simply Ready. On an offline Computer the tiles dim. A tap
+  opens the app's drawer.
+- **Add**, a last dashed tile, opens the Add drawer. It shows only while
+  Cloud offers an app that is not on this Computer. With nothing on it and
+  nothing to add: "No apps yet".
+- A refusal, when Cloud did not take a change, with Retry and Dismiss.
+- One line at the foot for the worst thing that needs the User, and its
+  button: a Connect too old to use, apps that wait for an update, an app
+  that isn’t working, an update that is ready, an update on hold. With
+  nothing wrong there is no line.
 
 **One Computer**: the stale banner, then, in this order:
 
 - **When it needs an update**, one failure block: "This Computer’s Connect
   is too old to use. Run this on it:" and the connect command to copy. Its
-  apps show what was last known, with no Stop or Start.
+  apps show what was last known.
 - **Apps on this Computer**: a row per app that is on here, with its glyph,
-  title, a dot and one status line, **Stop** or **Start** while the
-  Computer is online, and a `⋯` with **Remove from this Computer…** (confirm:
-  it stops here, its data stays on this Computer). The line says "Ready",
-  the app's own line, "Stopped", "Downloading…" while the Computer prepares
-  it, "Updating…" while it is Ready on an older Version than Cloud offers
-  and no update is held, "Last known: …" on an offline Computer, and "Starts
-  when this Computer is back" for an app added while it was offline.
-  "· Docker" follows under Docker, "· Local" for an app of the User's own.
-  An app that failed reads "Not working", with its whole reason under the
-  row and **Reload** beside Stop. A held update reads "Update held: <why>"
-  under the row.
-- **Add an app**: the official apps Cloud offers that are not on this
-  Computer, each with its title, its one line about it and **Add**. Its row
-  says "Adding…" until Cloud has taken it, then the app is among the
-  Computer's apps above. A refusal says why under the row, with Retry and
-  Dismiss. With nothing on the Computer yet this list comes first, titled
-  "Add your first app". With nothing on it and nothing to add: "No apps to
-  add yet."
-- One caption at the end: "Your own app: `ke-connect add ./local-<name>`".
+  title, a dot and one status line. A tap opens the app's drawer. The line
+  says "Ready", the app's own line, "Stopped", "Downloading…" while the
+  Computer prepares it, "Updating…" while it is Ready on an older Version
+  than Cloud offers and no update is held, "Last known: …" on an offline
+  Computer, and "Starts when this Computer is back" for an app added while
+  it was offline. "· Docker" follows under Docker, "· Local" for an app of
+  the User's own, "· Update on hold" for a held update.
+- **Add an app**, one quiet last row while there is one to add, opens the
+  Add drawer. With nothing on the Computer it is a button, "Add your first
+  app". With nothing on it and nothing to add: "No apps to add yet."
+
+**An app's drawer**: its title, its status line and the Computer's name. Its
+whole reason when it isn’t working, and why an update is on hold. Then
+**Reload** when it isn’t working and **Stop** or **Start**, both only while
+the Computer can be used, and **Remove from this Computer…**, which asks in
+the same drawer: it stops here, its data stays on this Computer.
+
+**The Add drawer**: the official apps Cloud offers that are not on this
+Computer, each with its title, its one line about it and **Add**. An app
+that asks for something says what it may do, in the same drawer, before it
+is added. A row says "Adding…" until Cloud has taken it, then the drawer
+closes and the app is on the Computer. A refusal says why under the row,
+with Retry and Dismiss. One caption at the end: "Your own app:
+`ke-connect add ./local-<name>`".
 
 ### An app's tab
 

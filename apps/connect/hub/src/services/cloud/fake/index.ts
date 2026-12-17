@@ -916,6 +916,7 @@ export const cloud = Fake.make({
             Stream.map((now) => listingOf(now, account)),
             Stream.changesWith(sameListing),
           ),
+        refresh: () => reachable(state, () => Effect.void),
         awaitComputer: () => Effect.never,
         call: () => Effect.fail(noComputer),
         stream: () => Stream.fail(noComputer),

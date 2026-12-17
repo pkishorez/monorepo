@@ -24,6 +24,8 @@ interface Held {
 
 type Self = Pick<InstanceOf<typeof ComputersShape>, 'model' | 'props'> & Held;
 
+type State = InstanceOf<typeof ComputersShape>['state'];
+
 export interface Failed {
   readonly id: string;
   readonly change: Change;
@@ -81,14 +83,19 @@ export interface Section {
   readonly addable: boolean;
 }
 
+export interface Need {
+  readonly tone: StatusTone;
+  readonly line: string;
+  readonly act:
+    | { readonly _tag: 'Update' }
+    | { readonly _tag: 'OpenComputer' }
+    | { readonly _tag: 'OpenApp'; readonly plugin: string };
+}
+
 type Screen =
   | { readonly _tag: 'None' }
   | { readonly _tag: 'All'; readonly sections: ReadonlyArray<Section> }
-  | {
-      readonly _tag: 'One';
-      readonly computer: ComputerRow;
-      readonly adds: ReadonlyArray<AddRow> | null;
-    };
+  | ({ readonly _tag: 'One' } & Section);
 
 const KIND = { mac: 'Mac', linux: 'Linux', windows: 'Windows' } as const;
 
@@ -304,41 +311,114 @@ export const pickedOf = (self: Self): ComputerRow | null => {
 };
 
 export const screenOf = (self: Self): Screen => {
+  const sectionOf = (computer: ComputerRow): Section => ({
+    computer,
+    addable: (addRowsOf(self, computer.id)?.length ?? 0) > 0,
+  });
   const picked = pickedOf(self);
-  if (picked !== null)
-    return {
-      _tag: 'One',
-      computer: picked,
-      adds: addRowsOf(self, picked.id),
-    };
+  if (picked !== null) return { _tag: 'One', ...sectionOf(picked) };
   const computers = computerRowsOf(self);
   return computers.length === 0
     ? { _tag: 'None' }
     : {
         _tag: 'All',
-        sections: computers.map((computer) => ({
-          computer,
-          addable: (addRowsOf(self, computer.id)?.length ?? 0) > 0,
-        })),
+        sections: computers.map(sectionOf),
       };
+};
+
+const ASKS_FIRST: ReadonlyArray<(app: AppRow) => string | null> = [
+  ({ title, failure }) =>
+    failure === null ? null : `${title}: ${failure.attempt}`,
+  ({ title, why }) => (why === null ? null : `${title} isn’t working`),
+];
+
+const appNeedOf = (
+  { apps }: ComputerRow,
+  tone: StatusTone,
+  says: (app: AppRow) => string | null,
+): Need | null => {
+  for (const app of apps) {
+    const line = says(app);
+    if (line !== null)
+      return { tone, line, act: { _tag: 'OpenApp', plugin: app.plugin } };
+  }
+  return null;
+};
+
+export const needOf = (computer: ComputerRow): Need | null => {
+  const { outdated, update, online } = computer;
+  if (outdated)
+    return {
+      tone: 'failed',
+      line: 'Its Connect is too old to use',
+      act: { _tag: 'OpenComputer' },
+    };
+  if (update?.required === true)
+    return {
+      tone: 'failed',
+      line: 'Its apps wait for an update',
+      act: { _tag: 'Update' },
+    };
+  for (const says of ASKS_FIRST) {
+    const need = appNeedOf(computer, 'failed', says);
+    if (need !== null) return need;
+  }
+  if (update !== null && (online || update.updating))
+    return {
+      tone: update.updating ? 'busy' : 'idle',
+      line: 'An update is ready',
+      act: { _tag: 'Update' },
+    };
+  return appNeedOf(computer, 'idle', ({ title, update: held }) =>
+    held === null ? null : `${title} has an update on hold`,
+  );
+};
+
+export interface Opened {
+  readonly computer: ComputerRow;
+  readonly app: AppRow;
+}
+
+export const openedOf = (self: Self): Opened | null => {
+  const { opened } = self.model;
+  if (opened === null) return null;
+  const computer = computerRowsOf(self).find(
+    ({ id }) => id === opened.computer,
+  );
+  const app = computer?.apps.find(({ plugin }) => plugin === opened.plugin);
+  return computer === undefined || app === undefined ? null : { computer, app };
 };
 
 export interface Asking {
   readonly title: string;
-  readonly computer: string;
   readonly permissions: Release['permissions'];
 }
 
-export const askingOf = ({ model, props, data }: Self): Asking | null => {
-  if (model.asking === null) return null;
-  const { computer, plugin } = model.asking;
-  const release = data?.releases?.value?.find(({ name }) => name === plugin);
-  const found = props.computers.find(({ id }) => id === computer);
-  return release === undefined || found === undefined
-    ? null
-    : {
-        title: release.title,
-        computer: found.name,
-        permissions: release.permissions,
-      };
+export interface Adding {
+  readonly computer: ComputerRow;
+  readonly rows: ReadonlyArray<AddRow>;
+  readonly asking: Asking | null;
+}
+
+export const addingOf = (self: Self): Adding | null => {
+  const { adding, asking } = self.model;
+  const id = asking?.computer ?? adding;
+  const computer = computerRowsOf(self).find((each) => each.id === id);
+  if (computer === undefined) return null;
+  const release = self.data?.releases?.value?.find(
+    ({ name }) => name === asking?.plugin,
+  );
+  return {
+    computer,
+    rows: addRowsOf(self, computer.id) ?? [],
+    asking:
+      release === undefined
+        ? null
+        : { title: release.title, permissions: release.permissions },
+  };
 };
+
+export const refreshOf = (state: State) => ({
+  busy: state._tag === 'Refreshing',
+  failed: state._tag === 'Settled' && state.missed !== null,
+});

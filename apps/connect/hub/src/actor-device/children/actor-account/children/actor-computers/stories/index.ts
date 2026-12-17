@@ -3,8 +3,10 @@ import type { Instance } from '@kestack/kabuki/types';
 import { Computers } from '../index.ts';
 import { permissionLinesOf } from '../../../logic/shared/index.ts';
 import {
-  askingOf,
+  addingOf,
+  addRowsOf,
   computerRowsOf,
+  openedOf,
   pickedOf,
   screenOf,
   summaryOf,
@@ -31,10 +33,37 @@ const pageOf = ({ model, props, data }: Seen) =>
 const shown = ({ model, props, data }: Seen) =>
   props === undefined ? null : screenOf({ model, props, data });
 
-const addsOf = (computers: Seen) => {
-  const seen = shown(computers);
-  return seen?._tag === 'One' ? seen.adds : null;
+const addsOf = ({ model, props, data }: Seen) => {
+  if (props === undefined) return null;
+  const self = { model, props, data };
+  const picked = pickedOf(self);
+  return picked === null ? null : addRowsOf(self, picked.id);
 };
+
+const openApp = (computer: string, plugin: string) =>
+  story.send({ _tag: 'AppOpened', computer, plugin });
+
+const openAdds = (computer: string) =>
+  story.send({ _tag: 'AddOpened', computer });
+
+const opening =
+  (title: string, line: string): Check =>
+  ({ model, props, data }) => {
+    const opened =
+      props === undefined ? null : openedOf({ model, props, data });
+    return opened?.app.title === title && opened.app.line === line;
+  };
+
+const offering =
+  (computer: string, ...expected: ReadonlyArray<string>): Check =>
+  ({ model, props, data }) => {
+    const adding =
+      props === undefined ? null : addingOf({ model, props, data });
+    return (
+      adding?.computer.name === computer &&
+      adding.rows.map(({ title }) => title).join() === expected.join()
+    );
+  };
 
 const all =
   (...checks: ReadonlyArray<Check>): Check =>
@@ -186,7 +215,9 @@ const asked =
   (title: string, line: string): Check =>
   ({ model, props, data }) => {
     const asking =
-      props === undefined ? null : askingOf({ model, props, data });
+      props === undefined
+        ? null
+        : (addingOf({ model, props, data })?.asking ?? null);
     return (
       asking?.title === title &&
       permissionLinesOf(asking.permissions).includes(line)
@@ -510,27 +541,112 @@ const changesThemTogether = story('changes a Computer among the others', {
     story('removes Notes from the Mac mini', {
       steps: [on('ada-mac-mini').run('TurnOff', 'notes')],
       expect: addable('Ada-Mac-mini'),
-    }),
-    story('removes the Mac mini while Cloud is slow', {
-      steps: [cloud('slow'), remove('ada-mac-mini')],
-      expect: (computers) =>
-        rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')?.removing ===
-        true,
       next: [
-        story('Cloud takes it', {
-          steps: [cloud('answering')],
-          expect: all(
-            together('Ada-MacBook online', 'Build-box offline'),
-            summary('1 of 2 online'),
-          ),
+        story('opens the apps it can add', {
+          steps: [openAdds('ada-mac-mini')],
+          expect: offering('Ada-Mac-mini', 'Notes'),
+          next: [
+            story('adds Notes, and the drawer closes', {
+              steps: [
+                story.send({
+                  _tag: 'AddChosen',
+                  computer: 'ada-mac-mini',
+                  plugin: 'notes',
+                }),
+                story.send({ _tag: 'AddConfirmed' }),
+              ],
+              expect: all(
+                addable(),
+                (computers) => computers.model.adding === null,
+              ),
+            }),
+            story('Cloud refuses Notes, and the drawer says why', {
+              steps: [installing('refused'), on('ada-mac-mini').add('notes')],
+              expect: all(offering('Ada-Mac-mini', 'Notes'), ({ model }) =>
+                model.writes.some(({ failed }) => failed === NOT_OFFERED),
+              ),
+            }),
+          ],
         }),
       ],
     }),
-    story('removes the Mac mini while Cloud is down', {
-      steps: [cloud('unreachable'), remove('ada-mac-mini')],
+    story('opens Library on the Mac mini, which isn’t working', {
+      steps: [openApp('ada-mac-mini', 'library')],
+      expect: opening('Library', 'Not working'),
+      next: [
+        story('stops it', {
+          steps: [on('ada-mac-mini').run('Stop', 'library')],
+          expect: opening('Library', 'Stopped'),
+        }),
+        story('puts its actions away', {
+          steps: [story.send({ _tag: 'AppLeft' })],
+          expect: (computers) => computers.model.opened === null,
+        }),
+      ],
+    }),
+    story('removes the Mac mini, which Cloud does not take at once', {
+      next: [
+        story('removes the Mac mini while Cloud is slow', {
+          steps: [cloud('slow'), remove('ada-mac-mini')],
+          expect: (computers) =>
+            rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')
+              ?.removing === true,
+          next: [
+            story('Cloud takes it', {
+              steps: [cloud('answering')],
+              expect: all(
+                together('Ada-MacBook online', 'Build-box offline'),
+                summary('1 of 2 online'),
+              ),
+            }),
+          ],
+        }),
+        story('removes the Mac mini while Cloud is down', {
+          steps: [cloud('unreachable'), remove('ada-mac-mini')],
+          expect: (computers) =>
+            rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')?.failure
+              ?.reason === UNREACHABLE,
+        }),
+      ],
+    }),
+  ],
+});
+
+const refreshAsked = story.send({ _tag: 'RefreshAsked' });
+
+const checksAgain = story('checks the Computers again', {
+  next: [
+    story('Cloud is slow to answer', {
+      steps: [cloud('slow'), refreshAsked],
+      expect: ({ state }) => state._tag === 'Refreshing',
+      next: [
+        story('Cloud answers', {
+          steps: [cloud('answering')],
+          expect: ({ state }) =>
+            state._tag === 'Settled' && state.missed === null,
+        }),
+      ],
+    }),
+    story('Cloud is down', {
+      steps: [cloud('unreachable'), refreshAsked],
+      expect: ({ state }) =>
+        state._tag === 'Settled' && state.missed === UNREACHABLE,
+    }),
+    story('goes offline', {
+      steps: [online(false)],
       expect: (computers) =>
-        rowsOf(computers).find(({ id }) => id === 'ada-mac-mini')?.failure
-          ?.reason === UNREACHABLE,
+        computers.props?.stale === OFFLINE &&
+        rowsOf(computers).every(({ online: up }) => !up),
+      next: [
+        story('picks the MacBook while offline', {
+          steps: [pick(MACBOOK)],
+          expect: all(
+            showing(MACBOOK),
+            line('todos', 'Last known: Ready'),
+            (computers) => pageOf(computers)?.usable === false,
+          ),
+        }),
+      ],
     }),
   ],
 });
@@ -546,26 +662,7 @@ export const stories = [
       summary('2 of 3 online'),
       addable(),
     ),
-    next: [
-      picksOne,
-      changesThemTogether,
-      story('goes offline', {
-        steps: [online(false)],
-        expect: (computers) =>
-          computers.props?.stale === OFFLINE &&
-          rowsOf(computers).every(({ online: up }) => !up),
-        next: [
-          story('picks the MacBook while offline', {
-            steps: [pick(MACBOOK)],
-            expect: all(
-              showing(MACBOOK),
-              line('todos', 'Last known: Ready'),
-              (computers) => pageOf(computers)?.usable === false,
-            ),
-          }),
-        ],
-      }),
-    ],
+    next: [picksOne, changesThemTogether, checksAgain],
   }),
 ];
 
@@ -717,7 +814,7 @@ const theOnlyComputer = story('the only Computer changes', {
         addable('Ada-MacBook', 'Ada-Mac-mini'),
       ),
       next: [
-        story('picks the Mac mini to add an app', {
+        story('picks the Mac mini, which has no apps', {
           steps: [pick('ada-mac-mini')],
           expect: all(
             showing('ada-mac-mini'),

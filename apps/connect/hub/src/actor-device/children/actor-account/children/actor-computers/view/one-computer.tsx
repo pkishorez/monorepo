@@ -1,28 +1,37 @@
-import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
+import { PlusIcon } from 'lucide-react';
+import {
+  List,
+  ListItem,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Change } from '../../../logic/shared/index.ts';
-import type { AddRow as Add, ComputerRow } from '../logic/shared/index.ts';
-import { Failure, INSET_LIST_CLASS } from '../../../view/shared/index.ts';
-import { AddRow } from './add-row.tsx';
+import type { Section } from '../logic/shared/index.ts';
+import {
+  Failure,
+  INSET_ITEM_CLASS,
+  INSET_LIST_CLASS,
+} from '../../../view/shared/index.ts';
 import { AppRow } from './app-row.tsx';
 import { Outdated } from './outdated.tsx';
 import { Update } from './update.tsx';
 
 export function OneComputer({
-  computer,
-  adds,
-  onChange,
+  section: { computer, addable },
+  onOpen,
   onAdd,
+  onChange,
   onDismiss,
 }: {
-  readonly computer: ComputerRow;
-  readonly adds: ReadonlyArray<Add> | null;
+  readonly section: Section;
+  readonly onOpen: (plugin: string) => void;
+  readonly onAdd: () => void;
   readonly onChange: (change: Change) => void;
-  readonly onAdd: (plugin: string) => void;
   readonly onDismiss: (id: string) => void;
 }) {
   const { apps, failure } = computer;
-  const first = apps.length === 0;
   return (
     <div
       aria-busy={computer.removing || undefined}
@@ -41,60 +50,48 @@ export function OneComputer({
       )}
       {computer.outdated && <Outdated />}
       <Update computer={computer} onChange={onChange} />
-      {!first && (
-        <ListSection title="Apps on this Computer" className="mt-2">
-          <List
-            className={INSET_LIST_CLASS}
-            aria-label={`Apps on ${computer.name}`}
-          >
-            {apps.map((row) => (
-              <AppRow
-                key={row.plugin}
-                row={row}
-                computer={computer.name}
-                usable={computer.usable}
-                onChange={(change) =>
-                  onChange({ ...change, computer: computer.id })
-                }
-                onRetry={onChange}
-                onDismiss={onDismiss}
-              />
-            ))}
-          </List>
-        </ListSection>
-      )}
-      {adds !== null && adds.length > 0 && (
-        <ListSection
-          title={first ? 'Add your first app' : 'Add an app'}
-          className={first ? 'mt-2' : 'mt-4'}
+      {apps.length === 0 ? (
+        <div className="flex flex-col items-start gap-4 pt-3">
+          <p className="text-body text-pretty text-muted-foreground">
+            {addable
+              ? 'Nothing runs on this Computer yet. Add an app, and it opens from here and every device of yours.'
+              : 'No apps to add yet.'}
+          </p>
+          {addable && <Button onClick={onAdd}>Add your first app</Button>}
+        </div>
+      ) : (
+        <List
+          className={INSET_LIST_CLASS}
+          aria-label={`Apps on ${computer.name}`}
         >
-          <List
-            className={INSET_LIST_CLASS}
-            aria-label={`Apps to add to ${computer.name}`}
-          >
-            {adds.map((row) => (
-              <AddRow
-                key={row.plugin}
-                row={row}
-                onAdd={onAdd}
-                onRetry={onChange}
-                onDismiss={onDismiss}
-              />
-            ))}
-          </List>
-        </ListSection>
+          {apps.map((row) => (
+            <AppRow
+              key={row.plugin}
+              row={row}
+              onOpen={() => onOpen(row.plugin)}
+            />
+          ))}
+          {addable && (
+            <ListItem divider="glyph" className={INSET_ITEM_CLASS}>
+              <button
+                type="button"
+                {...ROW_DATA}
+                aria-label={`Add an app to ${computer.name}`}
+                className={cn(rowClass(), 'text-muted-foreground')}
+                onClick={onAdd}
+              >
+                <span
+                  data-list-lead
+                  className="grid size-9 shrink-0 place-items-center"
+                >
+                  <PlusIcon aria-hidden className="size-5" />
+                </span>
+                <span className="text-control">Add an app</span>
+              </button>
+            </ListItem>
+          )}
+        </List>
       )}
-      {adds !== null && adds.length === 0 && first && (
-        <p className="pt-2 text-body text-muted-foreground">
-          No apps to add yet.
-        </p>
-      )}
-      <p className="pt-4 text-caption text-pretty text-muted-foreground">
-        Your own app:{' '}
-        <code className="font-mono text-foreground [font-variant-ligatures:none]">
-          ke-connect add ./local-&lt;name&gt;
-        </code>
-      </p>
     </div>
   );
 }

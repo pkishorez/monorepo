@@ -33,13 +33,27 @@ const install = (model: Model, computer: string, plugin: string) => {
       };
 };
 
+const endsAdding = (
+  { writes, adding }: Model,
+  id: string,
+  reason: string | null,
+) => {
+  const ended = writes.find((write) => write.id === id)?.change;
+  return (
+    reason === null && ended?._tag === 'Install' && ended.computer === adding
+  );
+};
+
 export const init: InitOf<typeof ComputersShape> = ({ account }) => ({
+  state: { _tag: 'Settled', missed: null },
   model: {
     account,
     picked: null,
     picking: false,
     writes: [],
     connecting: false,
+    opened: null,
+    adding: null,
     asking: null,
   },
 });
@@ -53,6 +67,12 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
   ConnectOpened: ({ open }) => ({
     model: { connecting: open, picking: false },
   }),
+  AppOpened: ({ computer, plugin }) => ({
+    model: { opened: { computer, plugin } },
+  }),
+  AppLeft: () => ({ model: { opened: null } }),
+  AddOpened: ({ computer }) => ({ model: { adding: computer } }),
+  AddClosed: () => ({ model: { adding: null, asking: null } }),
   ChangeChosen: ({ change: chosen }, { model }) => {
     const writes = writesChosen(model.writes, chosen);
     return writes === null
@@ -100,6 +120,7 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
   AddLeft: () => ({ model: { asking: null } }),
   ChangeEnded: ({ id, reason }, { model }) => ({
     model: {
+      adding: endsAdding(model, id, reason) ? null : model.adding,
       writes: writesEnded(model.writes, id, reason),
       picked:
         reason === null && id === `${model.picked}#remove`
@@ -111,3 +132,15 @@ export const updates: UpdatesOf<typeof ComputersShape> = {
     model: { writes: writesDismissed(model.writes, id) },
   }),
 };
+
+export const settledUpdates: UpdatesOf<typeof ComputersShape, 'Settled'> = {
+  RefreshAsked: () => ({
+    state: { _tag: 'Refreshing' },
+    model: { picking: false },
+  }),
+};
+
+export const refreshingUpdates: UpdatesOf<typeof ComputersShape, 'Refreshing'> =
+  {
+    RefreshEnded: ({ missed }) => ({ state: { _tag: 'Settled', missed } }),
+  };

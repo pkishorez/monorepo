@@ -1,3 +1,3 @@
 export { ComputersShape } from './shared/index.ts';
-export { data, workers } from './workers.ts';
-export { init, updates } from './updates.ts';
+export { data, refreshingWorkers, workers } from './workers.ts';
+export { init, refreshingUpdates, settledUpdates, updates } from './updates.ts';

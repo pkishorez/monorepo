@@ -6,8 +6,11 @@ import type {
   Write,
 } from '../../../logic/shared/index.ts';
 import {
+  addingOf,
   addRowsOf,
   computerRowsOf,
+  needOf,
+  openedOf,
   pickedOf,
   type Release,
   screenOf,
@@ -66,6 +69,8 @@ const self = (
   given: {
     readonly writes?: ReadonlyArray<Write>;
     readonly picked?: string | null;
+    readonly opened?: { readonly computer: string; readonly plugin: string };
+    readonly adding?: string;
     readonly releases?: ReadonlyArray<Release> | null;
   } = {},
 ) => ({
@@ -74,6 +79,8 @@ const self = (
     picked: given.picked ?? null,
     picking: false,
     connecting: false,
+    opened: given.opened ?? null,
+    adding: given.adding ?? null,
     asking: null,
     writes: given.writes ?? [],
   },
@@ -257,7 +264,7 @@ describe('summaryOf', () => {
 });
 
 describe('screenOf', () => {
-  it('shows nothing, every Computer, or the one picked with what it can add', () => {
+  it('shows nothing, every Computer, or the one picked, each with whether an app can be added', () => {
     const computers = [
       computer('mac', [plugin('todos'), plugin('notes')]),
       computer('box', [plugin('todos')]),
@@ -272,12 +279,10 @@ describe('screenOf', () => {
       ['box', true],
     ]);
     const one = screenOf(self(computers, { picked: 'box' }));
-    expect(
-      one._tag === 'One' && [
-        one.computer.id,
-        one.adds?.map(({ plugin: name }) => name),
-      ],
-    ).toEqual(['box', ['notes']]);
+    expect(one._tag === 'One' && [one.computer.id, one.addable]).toEqual([
+      'box',
+      true,
+    ]);
     expect(screenOf(self(computers, { releases: null }))).toMatchObject({
       sections: [{ addable: false }, { addable: false }],
     });
@@ -338,5 +343,91 @@ describe('addRowsOf', () => {
         },
       },
     ]);
+  });
+});
+
+describe('needOf', () => {
+  const need = (
+    plugins: ReadonlyArray<ComputerPlugin>,
+    overrides: Partial<Computer> = {},
+    writes: ReadonlyArray<Write> = [],
+  ) => {
+    const [row] = computerRowsOf(
+      self([computer('mac', plugins, overrides)], { writes }),
+    );
+    return row === undefined ? null : needOf(row);
+  };
+  const broken = plugin('notes', {
+    status: { _tag: 'Failed', why: 'No key.' },
+  });
+  const held = plugin('todos', { update: 'It would break.' });
+  const behind = (required: boolean) => ({
+    behind: {
+      cli: '0.9.0',
+      plugins: [],
+      required,
+      requiredPlugins: [],
+    },
+  });
+
+  it('says nothing while everything runs', () => {
+    expect(need([plugin('todos')])).toBeNull();
+    expect(
+      need([plugin('todos', { running: false, status: null })]),
+    ).toBeNull();
+  });
+
+  it('says the worst thing first, and only that', () => {
+    expect(need([held, broken], { outdated: true })?.act._tag).toBe(
+      'OpenComputer',
+    );
+    expect(need([held, broken], behind(true))).toMatchObject({
+      tone: 'failed',
+      act: { _tag: 'Update' },
+    });
+    expect(need([held, broken], behind(false))).toEqual({
+      tone: 'failed',
+      line: 'Notes isn’t working',
+      act: { _tag: 'OpenApp', plugin: 'notes' },
+    });
+    expect(need([held], behind(false))).toMatchObject({
+      line: 'An update is ready',
+      act: { _tag: 'Update' },
+    });
+    expect(need([held])).toEqual({
+      tone: 'idle',
+      line: 'Todos has an update on hold',
+      act: { _tag: 'OpenApp', plugin: 'todos' },
+    });
+  });
+
+  it('says a change Cloud refused, and no update to a Computer that is away', () => {
+    const stop = { _tag: 'Stop' as const, computer: 'mac', plugin: 'todos' };
+    expect(need([plugin('todos')], {}, [write(stop, 'No.')])).toMatchObject({
+      line: 'Todos: Couldn’t stop it.',
+      act: { _tag: 'OpenApp', plugin: 'todos' },
+    });
+    expect(
+      need([plugin('todos')], { online: false, ...behind(false) }),
+    ).toBeNull();
+  });
+});
+
+describe('openedOf and addingOf', () => {
+  const computers = [computer('mac', [plugin('todos')])];
+
+  it('is the app whose actions show, and none once it is gone', () => {
+    const opened = { computer: 'mac', plugin: 'todos' };
+    expect(openedOf(self(computers, { opened }))?.app.plugin).toBe('todos');
+    expect(openedOf(self([computer('mac', [])], { opened }))).toBeNull();
+    expect(openedOf(self(computers))).toBeNull();
+  });
+
+  it('is the Computer an app is added to, with what it can add', () => {
+    const adding = addingOf(self(computers, { adding: 'mac' }));
+    expect(adding?.computer.id).toBe('mac');
+    expect(adding?.rows.map(({ plugin: name }) => name)).toEqual(['notes']);
+    expect(addingOf(self(computers, { adding: 'gone' }))).toBeNull();
+    expect(addingOf(self(computers))).toBeNull();
   });
 });

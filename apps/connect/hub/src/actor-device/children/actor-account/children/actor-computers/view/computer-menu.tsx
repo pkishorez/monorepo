@@ -13,11 +13,9 @@ import { RenameDialog } from './rename-dialog.tsx';
 
 export function ComputerMenu({
   computer,
-  flush = false,
   onChange,
 }: {
   readonly computer: ComputerRow;
-  readonly flush?: boolean;
   readonly onChange: (change: Change) => void;
 }) {
   const renaming = useOpened();
@@ -26,13 +24,7 @@ export function ComputerMenu({
     <>
       <Menu>
         <MenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              {...(flush ? { flush: 'end' as const } : {})}
-            />
-          }
+          render={<Button variant="ghost" size="icon" />}
           aria-label={`More for ${computer.name}`}
         >
           <EllipsisIcon aria-hidden />

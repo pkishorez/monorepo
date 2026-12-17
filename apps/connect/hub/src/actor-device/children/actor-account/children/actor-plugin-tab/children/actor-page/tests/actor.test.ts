@@ -95,6 +95,7 @@ const opened = (world: World) =>
               }),
               Stream.never,
             ),
+          refresh: () => Effect.void,
           awaitComputer: () => Effect.never,
           change: () => Effect.void,
           releases: () => Stream.empty,

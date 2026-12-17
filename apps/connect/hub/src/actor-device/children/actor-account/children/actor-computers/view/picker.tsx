@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { CheckIcon, PlusIcon } from 'lucide-react';
+import { CheckIcon, RotateCwIcon } from 'lucide-react';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
   Dialog,
@@ -40,7 +40,7 @@ interface Choices {
   readonly picked: string | null;
   readonly summary: string | null;
   readonly onPick: (computer: string | null) => void;
-  readonly onConnect: () => void;
+  readonly onRefresh: () => void;
 }
 
 function Choice({
@@ -92,7 +92,7 @@ function ChoiceList({
   picked,
   summary,
   onPick,
-  onConnect,
+  onRefresh,
 }: Choices) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5">
@@ -124,13 +124,13 @@ function ChoiceList({
       <div className="shrink-0 border-t-(length:--hairline) border-border pt-1.5">
         <button
           type="button"
-          onClick={onConnect}
+          onClick={onRefresh}
           className={cn(ROW, 'min-h-11 py-2 text-control')}
         >
           <span className={cn(LEAD, 'text-muted-foreground')}>
-            <PlusIcon aria-hidden className="size-4" />
+            <RotateCwIcon aria-hidden className="size-4" />
           </span>
-          Connect another Computer
+          Check again
         </button>
       </div>
     </div>

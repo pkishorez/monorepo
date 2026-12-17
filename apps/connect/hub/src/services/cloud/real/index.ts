@@ -363,6 +363,14 @@ export const cloudLayer = Layer.effect(
             ),
           ),
         ),
+      refresh: (account) =>
+        Effect.gen(function* () {
+          const { ask, changes } = yield* RcMap.get(keepers, account);
+          yield* ask;
+          const now = yield* Stream.runHead(changes);
+          if (Option.isSome(now) && now.value.failed !== null)
+            return yield* new Refused({ reason: now.value.failed });
+        }).pipe(Effect.scoped),
       awaitComputer: (account) =>
         Effect.gen(function* () {
           const { ask } = yield* RcMap.get(keepers, account);
