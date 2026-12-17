@@ -177,5 +177,9 @@ export const html = (
         list.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
       )
         refuse('cannot listen after Children in the same element');
-  return { element, fills: [...fills, ...fields], listens };
+  return {
+    element,
+    fills: [...fills, ...fields],
+    listens: listens.reverse(),
+  };
 };
