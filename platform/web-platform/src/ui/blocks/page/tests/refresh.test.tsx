@@ -91,7 +91,7 @@ describe('a Page that refreshes', () => {
     draw(false);
     wait(0);
     expect([phase(), said()]).toEqual(['ended', 'Up to date']);
-    wait(1000);
+    wait(400);
     expect([phase(), said()]).toEqual(['left', '']);
   });
 
@@ -99,10 +99,14 @@ describe('a Page that refreshes', () => {
     draw(false);
     draw(true);
     draw(false, true);
-    wait(500);
+    wait(400);
     expect(phase()).toBe('asking');
     wait(100);
     expect([phase(), said()]).toEqual(['ended', 'No answer']);
+    wait(1400);
+    expect(phase()).toBe('ended');
+    wait(100);
+    expect(phase()).toBe('left');
   });
 
   it('asks nothing when let go early', async () => {

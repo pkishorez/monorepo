@@ -39,9 +39,11 @@ export type PageRefresh = {
 
 const BAND = 56;
 
-const ASKS_AT_LEAST = 600;
+const ASKS_AT_LEAST = 500;
 
-const SAYS_FOR = 1000;
+const SAYS_DONE_FOR = 400;
+
+const SAYS_FAILED_FOR = 1500;
 
 const TURNING = 0.75;
 
@@ -96,9 +98,12 @@ function Moving({
 
   useEffect(() => {
     if (phase !== 'ended') return;
-    const leaving = setTimeout(() => setPhase('left'), SAYS_FOR);
+    const leaving = setTimeout(
+      () => setPhase('left'),
+      failed ? SAYS_FAILED_FOR : SAYS_DONE_FOR,
+    );
     return () => clearTimeout(leaving);
-  }, [phase]);
+  }, [phase, failed]);
 
   useEffect(() => {
     const to = open ? BAND : 0;
