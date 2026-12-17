@@ -28,7 +28,7 @@ export type { Self } from './self.ts';
 export type {
   ActorDefinition,
   AnyHeld,
-  Asked,
+  Listed,
   DataDefinition,
   DataEntry,
   Encoding,

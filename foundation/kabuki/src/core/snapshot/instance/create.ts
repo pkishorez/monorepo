@@ -36,15 +36,15 @@ export const create = (
   const children: Record<string, Instance | ReadonlyArray<Instance>> =
     slots.length === 0 ? NO_CHILDREN : {};
   for (const [slot, child] of slots) {
-    const asked = child.asks(held);
-    const made = keysOf(slot, asked.keys).map((key, at) =>
+    const listed = child.lists(held);
+    const made = keysOf(slot, listed.keys).map((key, at) =>
       createChild(
         definition,
         path,
         state._tag,
         slot,
         child,
-        heldFor(held, asked, at),
+        heldFor(held, listed, at),
         key,
       ),
     );

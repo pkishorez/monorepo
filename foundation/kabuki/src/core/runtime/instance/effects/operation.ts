@@ -22,7 +22,7 @@ export class Stopped extends Data.TaggedError('Stopped')<{
   }
 }
 
-export class Asked {
+export class Cancels {
   readonly #cancels = new Set<() => void>();
   cancel() {
     for (const each of this.#cancels) each();
@@ -69,7 +69,7 @@ export const ask = (
   definition: OperationDefinition,
   name: string,
   args: unknown,
-  asked: Asked,
+  cancels: Cancels,
 ): Answering => {
   const input = args === undefined && definition.objectArgs ? {} : args;
   const answered = (what: string) => (value: unknown) =>
@@ -106,7 +106,7 @@ export const ask = (
       );
       return yield* Effect.acquireUseRelease(
         Effect.sync(() =>
-          asked.hold(() => void Deferred.doneUnsafe(cancelled, stop)),
+          cancels.hold(() => void Deferred.doneUnsafe(cancelled, stop)),
         ),
         () => Effect.raceFirst(run, Deferred.await(cancelled)),
         (release) => Effect.sync(release),

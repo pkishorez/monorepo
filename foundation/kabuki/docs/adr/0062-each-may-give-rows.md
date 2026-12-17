@@ -23,5 +23,5 @@ rows: Actor.child(RowLive, {
 ## Consequences
 
 - `props` is worked out again for every row after every Update of the parent, so a Model change always reaches it. Equal Props still leave the Child alone.
-- The row is never kept: it is read from the Model each time, and is in no Snapshot.
+- The rows are in no Snapshot. A parent remembers only the last list `each` gave: while it gives that same list, their keys are not read again.
 - `emits` is given the key and not the row, which may have changed since.

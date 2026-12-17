@@ -7,7 +7,7 @@ import type {
 import { runCommands } from './errand.ts';
 import { forkIn, makeOwn } from './host.ts';
 import type { Host, Own, Services, Target } from './host.ts';
-import { Asked, ask } from './operation.ts';
+import { Cancels, ask } from './operation.ts';
 import type { Answering } from './operation.ts';
 import { makeReads } from './reads.ts';
 import type {
@@ -58,7 +58,7 @@ export class Effects {
   #state: Lifetime | undefined;
   #own: Own | undefined;
   #commands: Set<CommandStatus> | undefined;
-  #asked: Asked | undefined;
+  #cancels: Cancels | undefined;
 
   constructor(
     host: Host,
@@ -123,8 +123,8 @@ export class Effects {
           `[@kestack/kabuki] ${this.#definition.name} has no Operation "${name}"`,
         ),
       );
-    this.#asked ??= new Asked();
-    return ask(this.own, operation, name, args, this.#asked);
+    this.#cancels ??= new Cancels();
+    return ask(this.own, operation, name, args, this.#cancels);
   }
 
   workers(): ReadonlyArray<WorkerStatus> {
@@ -141,7 +141,7 @@ export class Effects {
   }
 
   cancel(): void {
-    this.#asked?.cancel();
+    this.#cancels?.cancel();
   }
 
   end(): void {
