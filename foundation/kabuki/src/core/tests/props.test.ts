@@ -354,3 +354,97 @@ it('refuses a key Invoked twice by an Update, as it does at init', () => {
     expect(() => runtime.root.send({ _tag: 'Kept', keys })).toThrow(twice);
   expect(runtime.root.children.kids.map(({ key }) => key)).toEqual(['a', 'b']);
 });
+
+describe('a Child for each row', () => {
+  const Line = Actor.define('Line', {
+    input: { text: Schema.String },
+    props: { text: Schema.String, picked: Schema.Boolean },
+    model: { first: Schema.String },
+    emits: { Dropped: {} },
+    message: { Drop: {} },
+  }).build({
+    init: ({ text }) => ({ model: { first: text } }),
+    on: { Drop: () => ({ emit: { _tag: 'Dropped' } }) },
+  });
+  const RowOf = Schema.Struct({ id: Schema.String, text: Schema.String });
+  const Sheet = Actor.define('Sheet', {
+    model: { rows: Schema.Array(RowOf), picked: Schema.String },
+    message: {
+      Set: { rows: Schema.Array(RowOf) },
+      Picked: { id: Schema.String },
+      Removed: { id: Schema.String },
+    },
+  }).build({
+    init: () => ({
+      model: {
+        rows: [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+        ],
+        picked: 'a',
+      },
+    }),
+    children: {
+      lines: Actor.child(Line, {
+        each: ({ model }) => model.rows,
+        key: (row) => row.id,
+        input: ({ row }) => ({ text: row.text }),
+        props: ({ model, row }) => ({
+          text: row.text,
+          picked: row.id === model.picked,
+        }),
+        emits: { Dropped: (_, id) => ({ _tag: 'Removed', id }) },
+      }),
+    },
+    on: {
+      Set: ({ rows }, { model }) => ({ model: { ...model, rows } }),
+      Picked: ({ id }, { model }) => ({ model: { ...model, picked: id } }),
+      Removed: ({ id }, { model }) => ({
+        model: { ...model, rows: model.rows.filter((row) => row.id !== id) },
+      }),
+    },
+  });
+  const opened = () => {
+    const { root } = RuntimeOf.make(Sheet);
+    const shown = () =>
+      root.children.lines.map(
+        ({ key, model, props }) =>
+          `${key}:${model.first}:${props.text}${props.picked ? '*' : ''}`,
+      );
+    return { root, shown };
+  };
+
+  it('is handed its own row, and what it takes from the rest of the Model', () => {
+    const { root, shown } = opened();
+    expect(shown()).toEqual(['a:A:A*', 'b:B:B']);
+    root.send({ _tag: 'Picked', id: 'b' });
+    expect(shown()).toEqual(['a:A:A', 'b:B:B*']);
+  });
+
+  it('is handed its row as it is now, whatever else moved, came or went', () => {
+    const { root, shown } = opened();
+    const [a, b] = root.children.lines;
+    const set = (...rows: ReadonlyArray<typeof RowOf.Type>) =>
+      root.send({ _tag: 'Set', rows });
+    set({ id: 'a', text: 'A2' }, { id: 'b', text: 'B' });
+    expect(shown()).toEqual(['a:A:A2*', 'b:B:B']);
+    set(
+      { id: 'b', text: 'B2' },
+      { id: 'c', text: 'C' },
+      { id: 'a', text: 'A3' },
+    );
+    expect(shown()).toEqual(['b:B:B2', 'c:C:C', 'a:A:A3*']);
+    expect(root.children.lines[0]).toBe(b);
+    expect(root.children.lines[2]).toBe(a);
+    b!.send({ _tag: 'Drop' });
+    expect(shown()).toEqual(['c:C:C', 'a:A:A3*']);
+  });
+
+  it('is Invoked once for a key, and says which is there twice', () => {
+    const { root } = opened();
+    const row = { id: 'a', text: 'A' };
+    expect(() => root.send({ _tag: 'Set', rows: [row, row] })).toThrow(
+      'key "a" is Invoked twice',
+    );
+  });
+});

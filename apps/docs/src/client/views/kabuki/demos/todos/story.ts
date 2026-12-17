@@ -38,10 +38,9 @@ export const TodosLive = Todos.build({
   init: () => ({ state: { _tag: 'All' }, model: { items: [], next: 0 } }),
   children: {
     todos: Actor.child(TodoLive, {
-      each: ({ model }) => model.items.map((item) => item.id),
-      input: ({ model }, id) => ({
-        text: model.items.find((item) => item.id === id)?.text ?? '',
-      }),
+      each: ({ model }) => model.items,
+      key: (row) => row.id,
+      input: ({ row }) => ({ text: row.text }),
       props: ({ state }) => ({ filter: state._tag }),
     }),
   },

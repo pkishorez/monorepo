@@ -60,6 +60,13 @@ export interface OperationSchemas {
   readonly error?: Schema.Top;
 }
 
+export const heldFor = (
+  held: AnyHeld,
+  { rows }: Asked,
+  index: number,
+): AnyHeld & { readonly row?: unknown } =>
+  rows ? { ...held, row: rows[index] } : held;
+
 export const RUN: unique symbol = Symbol.for('@kestack/kabuki/Command/run');
 
 export type Check = (value: unknown, what: string, before?: unknown) => void;
@@ -67,6 +74,13 @@ export type Check = (value: unknown, what: string, before?: unknown) => void;
 export interface Encoding {
   readonly encode: (value: unknown) => unknown;
   readonly decode: (value: unknown) => unknown;
+}
+
+export interface Asked {
+  /** `''` for the one unkeyed Instance of a slot that is not `each`. */
+  readonly keys: ReadonlyArray<string>;
+  /** The rows `each` gave, in the order of their keys; none when it gave the keys alone. */
+  readonly rows?: ReadonlyArray<unknown>;
 }
 
 export interface SlotDefinition {
@@ -78,8 +92,8 @@ export interface SlotDefinition {
   readonly kind: 'always' | 'while' | 'each';
   /** Whether its one Instance is held under a key, and Invoked again when it changes. */
   readonly keyed: boolean;
-  /** The keys its Condition names for this data; `''` for the one unkeyed Instance of the other kinds. */
-  readonly keys: (held: AnyHeld) => ReadonlyArray<string>;
+  /** The Instances its Condition asks for with this data. */
+  readonly asks: (held: AnyHeld) => Asked;
   /** The Input of a new Instance with this key; read once, as it is Invoked. */
   readonly input: (held: AnyHeld, key: string) => unknown;
   /** The Props of the Instance with this key, worked out again after each of the parent's Updates. */

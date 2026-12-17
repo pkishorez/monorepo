@@ -56,13 +56,10 @@ export const TodosLive = Todos.build({
   // One Todo per item. Each one hears whether it is done, as a Prop.
   children: {
     todos: Actor.child(TodoLive, {
-      each: ({ model }) => model.items.map((item) => item.id),
-      input: ({ model }, id) => ({
-        text: model.items.find((item) => item.id === id)?.text ?? '',
-      }),
-      props: ({ model }, id) => ({
-        done: model.items.some((item) => item.id === id && item.done),
-      }),
+      each: ({ model }) => model.items,
+      key: (row) => row.id,
+      input: ({ row }) => ({ text: row.text }),
+      props: ({ row }) => ({ done: row.done }),
     }),
   },
   on: {

@@ -1,3 +1,4 @@
+import { heldFor } from '../../actor/index.ts';
 import type { AnyHeld, SlotDefinition } from '../../actor/index.ts';
 import {
   createChild,
@@ -53,11 +54,14 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     const current = Object.hasOwn(live.children, slot)
       ? listOf(live.children[slot])
       : [];
-    const keys = child.keys(held);
+    const asked = child.asks(held);
+    const { keys } = asked;
     const carried = !entered || lasting;
     if (carried && (live.keys?.[slot] === keys || sameKeys(current, keys))) {
       const handed = child.handsProps
-        ? current.flatMap((kid) => hand(kid, child, held) ?? [])
+        ? current.flatMap(
+            (kid, at) => hand(kid, child, heldFor(held, asked, at)) ?? [],
+          )
         : [];
       slots.push({ slot, keys, stays: true, handed });
       continue;
@@ -65,18 +69,19 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
     const left = new Map<string, Live | 'taken'>();
     if (carried) for (const kid of current) left.set(keyIn(kid), kid);
     else removed.push(...current);
-    const items = keys.map((key): Item => {
+    const items = keys.map((key, at): Item => {
+      const given = heldFor(held, asked, at);
       const kept = left.get(key);
       if (kept === 'taken') throw invokedTwice(slot, key);
       left.set(key, 'taken');
-      if (kept) return { kept, handed: hand(kept, child, held) };
+      if (kept) return { kept, handed: hand(kept, child, given) };
       const made = createChild(
         definition,
         live.path,
         next.state._tag,
         slot,
         child,
-        held,
+        given,
         key,
       );
       return { made };

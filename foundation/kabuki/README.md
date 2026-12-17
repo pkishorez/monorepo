@@ -518,6 +518,17 @@ const ListLive = List.build({
 ```
 
 - A Child is made as a Worker is written: `Actor.child` takes its Actor, then always, `while` a test is true, or `each` key a function names, one Instance per key. Its `input`, `props` and `emits` are worked out from the parent's data and the Child's key, `''` unless it is one of `each`, so the List knows which Row Emitted `Remove`. After every Update, a new key Invokes a Row, a key gone stops it, and a key kept keeps its Instance. From then on the Row owns its data. A Child written with `while` stops when its test turns false and comes back as a fresh Instance.
+- `each` may give the records themselves, with a `key` for each; `input` and `props` then find theirs as `row`, beside the parent's data, with nothing to look up. `props` is still worked out for every row after every Update, so it may read the rest of the Model too:
+
+  ```ts
+  rows: Actor.child(RowLive, {
+    each: ({ model }) => model.rows,
+    key: (row) => row.id,
+    input: ({ row }) => ({ text: row.text }),
+    props: ({ model, row }) => ({ selected: row.id === model.picked }),
+  }),
+  ```
+
 - Props are what the parent says now, worked out again after each of its Updates: the Row declares them with `props` beside `input`, and its Update, its Workers' Conditions and its View read them. It never writes them, and a change runs none of its rules. Props equal to the last ones keep the Instance; new ones are not in the log, since Replay works them out again from the parent.
 - Paths are deterministic: `List/rows[0]` is the `rows` Child keyed `0`, and a Child written in a State says so, as `Auth/Anonymous:login`. A key Invoked again has the same Path, but the old Instance object is stopped, so a Message Sent to it is dropped. A Path taken from a Snapshot knows its Actor, so only that Actor's Messages can be Sent to it.
 - A Command is an errand, made once with `Command.make`: a name, the Schema of its args and the Effect it runs from them, ending with at most one Message. The Update asks for it with its args, `save({ id })`, which is plain data a test can compare; the args are checked when it runs. Nothing stops it but its Instance stopping, and there is no cancel. An Update may return a list of Commands; they run concurrently.

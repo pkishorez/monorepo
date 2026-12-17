@@ -181,12 +181,12 @@ const build = <Parts extends TreeParts, V>(
           definition: kid.actor.definition,
           kind: 'while' as const,
           keyed: true,
-          keys: (held: { readonly props: unknown }) => {
+          asks: (held: { readonly props: unknown }) => {
             const child = (held.props as Routed$).route.child;
-            return child?.name === kid.name &&
-              (child.data === null || child.data._tag === 'Ready')
-              ? [JSON.stringify(child.params)]
-              : [];
+            const ready =
+              child?.name === kid.name &&
+              (child.data === null || child.data._tag === 'Ready');
+            return { keys: ready ? [JSON.stringify(child.params)] : [] };
           },
           input: (held: { readonly props: unknown }) =>
             kid.written.input?.(
