@@ -99,6 +99,23 @@ describe('a burst of changes', () => {
   });
 });
 
+describe('a View that throws', () => {
+  it('before it read anything, is drawn again by the next change', async () => {
+    const runtime = Runtime.make(Counter);
+    let broken = true;
+    const Frail = View.make(Counter, (self) => {
+      if (broken) throw new Error('broke');
+      return html`${self.model.count}`;
+    });
+    show(View.make(Counter, () => 'old')(runtime.root));
+    expect(() => show(Frail(runtime.root))).toThrow('broke');
+    broken = false;
+    runtime.root.send(BUMPED);
+    await flush();
+    expect(text()).toBe('1');
+  });
+});
+
 describe('a list in a `guard`', () => {
   it('is passed over while it is the same, and its Children still draw', async () => {
     const runtime = Runtime.make(List);
@@ -107,21 +124,21 @@ describe('a list in a `guard`', () => {
     const ListView = View.make(
       List,
       ({ model, children: { rows } }) =>
-        html`${model.title}
-        ${guard([rows], () => {
-          listed += 1;
-          return repeat(rows, (row) => row.path, RowView);
-        })}`,
+        html`<h2>${model.title}</h2>
+          ${guard([rows], () => {
+            listed += 1;
+            return repeat(rows, (row) => row.path, RowView);
+          })}`,
     );
     show(Kabuki({ of: runtime, view: ListView }));
     runtime.root.send({ _tag: 'Retitled', title: 'New' });
     runtime.root.children.rows[1]!.send(BUMPED);
     await flush();
-    expect(text()).toBe('New 010');
+    expect(text()).toBe('New010');
     expect(listed).toBe(1);
     runtime.root.send({ _tag: 'Arranged', ids: ['b', 'a'] });
     await flush();
-    expect(text()).toBe('New 10');
+    expect(text()).toBe('New10');
     expect(listed).toBe(2);
   });
 });

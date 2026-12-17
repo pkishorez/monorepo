@@ -45,7 +45,7 @@ export const appOf = <A extends AnyActor>(
     return drawnAs(drawing, view as ViewOf<any>);
   };
 
-  const name = `app-${count++}`;
+  const name = `kabuki-app-${count++}` as const;
   const App = ({ fallback, saved, onLazyView }: AppProps = {}): VNode =>
     part(name, drawApp, [fallback, saved, onLazyView]);
 

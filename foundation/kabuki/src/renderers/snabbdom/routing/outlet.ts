@@ -59,4 +59,4 @@ const drawOutlet = (part: Part, fallback: Drawn): Drawn => {
  * It is drawn again by itself as the app moves, not with the View around it.
  */
 export const outlet = (fallback?: Drawn): VNode =>
-  part('outlet', drawOutlet, [fallback]);
+  part('kabuki-outlet', drawOutlet, [fallback]);

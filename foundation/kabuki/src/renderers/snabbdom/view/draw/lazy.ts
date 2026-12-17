@@ -34,7 +34,7 @@ export const lazy = <A extends AnyActor>(
   options: LazyOptions = {},
 ): LazyView<A> => {
   const code = codeOf(load);
-  const name = `kabuki-lazy-${made++}`;
+  const name = `kabuki-lazy-${made++}` as const;
   const draw = (part: Part, instance: Handle<A>): Drawn => {
     part.find(ON_LAZY)?.(self);
     const Loaded = code.view();

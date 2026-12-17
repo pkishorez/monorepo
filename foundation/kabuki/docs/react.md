@@ -13,7 +13,10 @@ its Instance, and only that Instance tells its subscribers, so only its View
 draws again. Of its Instance, a View follows only the fields it read from
 `self`: a list's View that reads `children` alone is not drawn, and its list not
 walked, because the Model changed. A field first read in an event handler is
-read as it is then. What a View reads stays the same object while its Instance's
+read as it is then, unless what was drawn is already out of date: then it is as
+it was with that, so `_tag` and `state` never disagree. A Child's own Model or
+Props are read with `useChild`, never through `children`, which does not say
+when they change. What a View reads stays the same object while its Instance's
 Model, State, Props, data and set of Children stay the same. The
 Children handed to a View stay the same object too, so a memoized component or
 a `useMemo` given them sees no change. `useChild` and `useChildren` keep what

@@ -83,7 +83,7 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   #reads: Array<Read> = [];
   readonly #followed = new Map<Follow, Followed>();
   #draws = 0;
-  #wasAway = false;
+  #forced = false;
 
   constructor(info: PartInfo) {
     super(info);
@@ -126,14 +126,13 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   }
 
   override reconnected(): void {
-    this.#wasAway = true;
+    this.#forced = true;
     schedule(this);
   }
 
   protected get stale(): boolean {
     return (
-      this.#wasAway ||
-      this.#reads.some(({ now, was }) => !Object.is(now(), was))
+      this.#forced || this.#reads.some(({ now, was }) => !Object.is(now(), was))
     );
   }
 
@@ -158,9 +157,12 @@ export abstract class Placed extends AsyncDirective implements Redrawn {
   #draw(): unknown {
     this.#draws += 1;
     this.#reads = [];
-    this.#wasAway = false;
+    this.#forced = false;
     try {
       return this.render(...this.#given);
+    } catch (error) {
+      this.#forced = true;
+      throw error;
     } finally {
       for (const [follow, { leave, asked }] of this.#followed)
         if (asked !== this.#draws) {

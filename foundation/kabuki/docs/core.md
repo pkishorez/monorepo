@@ -71,7 +71,8 @@ and comparing them walks only the path it changed.
 exist, by key, the same way it says which Workers run. A new State starts with
 none of the Children it writes; those written at the top last as long as their
 Condition does. Every Child kept is handed its Props again after each change,
-and its own Children follow in turn.
+and its own Children follow in turn. Plain Props are compared field by field, so
+a Child whose fields are all the same is passed over, whatever made the object.
 
 **A saved Snapshot says its version.** One saved before Instances kept `data`
 is refused, rather than read wrongly.
