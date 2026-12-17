@@ -45,6 +45,18 @@ Lit has no context, so a View hands its `self` to whatever reads the app: `readC
 
 Draw a list with `repeat`, keyed by the Child's `path`. A plain `map` keeps its elements by position, so a moved row would be made again.
 
+A View that draws a long list, and is often drawn again for something else, can have lit pass over the list while it is the same:
+
+```ts
+import { guard } from 'lit-html/directives/guard.js';
+
+guard([children.items], () =>
+  repeat(children.items, (item) => item.path, ItemView),
+);
+```
+
+Name everything the list is drawn from in the first argument. Each Child is still drawn again by its own changes.
+
 ## When it draws
 
 A View draws in the microtask after a change, before the browser paints. However many Messages a burst has, each View draws once, parents before their Children.
