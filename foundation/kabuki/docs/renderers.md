@@ -37,7 +37,8 @@ Each library is an optional peer dependency, and its folder is the only one that
 
 `src/shared/app/index.ts` has what a View needs.
 
-- `drawnOf(instance)` is what to draw of an Instance now: the same object until something in it changes, and the last one once it stopped. Draw on each `instance.subscribe`, and skip the draw when it gives the same object. That is the whole of "only what changed is drawn".
+- `Reading` is how a View draws one Instance, and only when it must. Make one for each draw, `new Reading(instance)`, and hand the View `reading.self(own)`: the Instance as it is now, with what the library adds. It remembers which fields the View reads, and `reading.stale` says whether one of those has changed. Look on each `instance.subscribe`, and draw again only then. It keeps the last data once the Instance stopped.
+- `drawnOf(instance)` is the whole Instance as it is now, the same object until anything in it changes. It is what `Reading` is made from; use it alone only for what is drawn on any change, such as a Router.
 - `keyOf(instance)` keys an Instance's drawing. A Child made again under the same Path is another Instance, so it is drawn fresh.
 - `ViewProps<A, Own>` types what a View is handed. `Own` is what the library adds: React's is `root`, the `ref` and `style` a parent animates by.
 - `childReader()` reads Children for one place in a View. `one(handle, select)` and `all(handles, select)` give the same answer until what is picked changes, so compare with the last and draw again only when it is another. `follow(handles)` is the `subscribe` for it. Keep one reader for each place, for as long as it is drawn.
