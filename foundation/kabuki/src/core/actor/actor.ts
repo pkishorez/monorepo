@@ -546,7 +546,7 @@ const definitionOf = (
       );
     if (typeof run !== 'function')
       throw new Error(
-        `[@kestack/kabuki] ${name}: Operation "${operation}" is answered by a function \`(self, args) => Effect\`, or a Stream`,
+        `[@kestack/kabuki] ${name}: Operation "${operation}" is answered by a function \`(self, args) => Effect\``,
       );
     operations[operation] = {
       run,

@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit, Layer, Schema, Scope } from 'effect';
 import { Actor, Runtime, Snapshot } from '@kestack/kabuki';
 import type { AnyActor, RuntimeOptions } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { recorderOf } from '../real/index.ts';
 
 const Note = Schema.Struct({ at: Schema.DateFromString, text: Schema.String });

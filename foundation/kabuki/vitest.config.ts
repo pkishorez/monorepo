@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { source } from '../../vitest.shared.ts';
 
 const fixture = (path: string) =>
-  fileURLToPath(new URL(`./src/pwa/${path}.ts`, import.meta.url));
+  fileURLToPath(new URL(`./src/shared/pwa/${path}.ts`, import.meta.url));
 
 export default defineConfig({
   ...source,
@@ -18,14 +18,16 @@ export default defineConfig({
         test: {
           name: 'node',
           include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.dom.test.ts'],
         },
       },
       {
         extends: true,
         test: {
           name: 'dom',
-          include: ['src/**/*.test.tsx'],
+          include: ['src/**/*.test.tsx', 'src/**/*.dom.test.ts'],
           environment: 'jsdom',
+          server: { deps: { inline: [/[\\/]@?lit(-|[\\/])/] } },
         },
       },
     ],

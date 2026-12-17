@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { Snapshot } from '@kestack/kabuki';
 import type { Path } from '@kestack/kabuki';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { InstanceNotFound } from '../../../server/rpc/session/contract/index.ts';
 import type {
   LookAsked,

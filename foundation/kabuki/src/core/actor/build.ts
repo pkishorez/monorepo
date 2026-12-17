@@ -1,4 +1,4 @@
-import type { Effect, Layer, Scope, Stream } from 'effect';
+import type { Cause, Effect, Layer, Queue, Scope } from 'effect';
 import type { Command } from './command.ts';
 import type { ActorType as Actor, AnyActor, Types } from './actor.ts';
 import type {
@@ -158,7 +158,11 @@ export type Answer<
   self: OperationSelf<Model, State, Msg, Props, D>,
   args: Q['args'],
 ) => Q['stream'] extends true
-  ? Stream.Stream<Q['result'], FailureOf<Q>, IdsOf<R>>
+  ? Effect.Effect<
+      Queue.Dequeue<Q['result'], FailureOf<Q> | Cause.Done>,
+      FailureOf<Q>,
+      IdsOf<R> | Scope.Scope
+    >
   : Effect.Effect<Q['result'], FailureOf<Q>, IdsOf<R>>;
 
 export type Operations<
@@ -534,12 +538,15 @@ export type OperationsOf<L> = L extends { readonly operations: infer Q }
   ? Q
   : {};
 
-type FailsWith<F> = F extends (...params: any) => infer O
-  ? O extends Effect.Effect<any, infer E, any>
-    ? E
-    : O extends Stream.Stream<any, infer E, any>
-      ? E
-      : never
+type FailsWith<F, T> = F extends (
+  ...params: any
+) => Effect.Effect<infer A, infer E, any>
+  ? | E
+    | (T extends true
+        ? A extends Queue.Dequeue<any, infer W>
+          ? Exclude<W, Cause.Done>
+          : never
+        : never)
   : never;
 
 export type AskOf<F, Q> = Q extends Declared
@@ -547,7 +554,9 @@ export type AskOf<F, Q> = Q extends Declared
       readonly args: Q['args'];
       readonly result: Q['result'];
       readonly stream: Q['stream'];
-      readonly error: Q extends { readonly error: infer E } ? E : FailsWith<F>;
+      readonly error: Q extends { readonly error: infer E }
+        ? E
+        : FailsWith<F, Q['stream']>;
     }
   : never;
 
@@ -575,5 +584,5 @@ export type OperationAs<Q, S> = Q extends {
   : never;
 
 type AnswerAs<T, Y, E> = T extends true
-  ? Stream.Stream<Y, E>
+  ? Effect.Effect<Queue.Dequeue<Y, E | Cause.Done>, never, Scope.Scope>
   : Effect.Effect<Y, E>;

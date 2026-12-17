@@ -1,6 +1,6 @@
-import { PwaHead } from '@kestack/kabuki/pwa';
-import { Start } from '@kestack/kabuki/start';
-import type { DocumentProps } from '@kestack/kabuki/start/types';
+import { PwaHead } from '@kestack/kabuki/react/pwa';
+import { Start } from '@kestack/kabuki/react/start';
+import type { DocumentProps } from '@kestack/kabuki/react/start/types';
 
 const RELOAD_WHEN_BACK_RESTORES_IT = `addEventListener('pageshow',function(e){if(e.persisted)location.reload()})`;
 

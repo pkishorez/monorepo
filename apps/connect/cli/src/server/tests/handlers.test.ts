@@ -31,7 +31,7 @@ const recording = () => {
         }),
       answer: () => Effect.sync(() => void called.push('chat.answer')),
       cancel: () => Effect.sync(() => void called.push('chat.cancel')),
-      follow: () => Stream.empty,
+      follow: () => Stream.toQueue(Stream.empty, { capacity: 1 }),
     },
   };
   const live = Layer.effect(

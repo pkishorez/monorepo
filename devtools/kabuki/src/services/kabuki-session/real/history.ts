@@ -1,7 +1,7 @@
 import { Effect, Queue, Stream } from 'effect';
 import type { Runtime } from '@kestack/kabuki';
 import type { AnyActor } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import type {
   Cursor,
   Entry,

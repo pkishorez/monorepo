@@ -9,6 +9,10 @@ vi.mock('@kestack/kabuki/pwa', async (actual) => ({
   ...(await actual<object>()),
   pwaIncluded: () => true,
   pwaName: () => 'Test',
+}));
+
+vi.mock('@kestack/kabuki/react/pwa', async (actual) => ({
+  ...(await actual<object>()),
   useInstall: () => undefined,
   PwaProvider: (props: { readonly children?: unknown }) => props.children,
   usePwa: () => ({

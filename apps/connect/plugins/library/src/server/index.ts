@@ -81,7 +81,9 @@ const opened = Layer.effect(
     return {
       items: runtime.root,
       shelf: given,
-      changes: runtime.changes.pipe(
+      changes: Stream.unwrap(
+        Effect.map(runtime.changes, Stream.fromQueue),
+      ).pipe(
         Stream.filter(({ root }) => root._tag !== 'Recovering'),
         Stream.map(({ root }) => listOf(shown, root.children.items)),
         Stream.changesWith(

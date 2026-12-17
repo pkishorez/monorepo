@@ -144,5 +144,5 @@ export const operations = {
             Stream.mapError(({ message }) => new ChatRefused({ why: message })),
           );
       }),
-    ),
+    ).pipe(Stream.toQueue({ capacity: 1 })),
 } satisfies OperationsOf<typeof ChatShape>;

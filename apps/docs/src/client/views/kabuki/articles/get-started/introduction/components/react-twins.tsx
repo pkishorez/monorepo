@@ -1,4 +1,4 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { ArrowRightIcon } from 'lucide-react';
 import { KABUKI_CONTENTS } from '../../../../../../../content/index.ts';
 import type { KabukiSlug as Slug } from '../../../../../../../content/index.ts';

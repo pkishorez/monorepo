@@ -1,7 +1,7 @@
 // oxlint-disable-next-line no-restricted-imports -- the window listens for keys while the Stage is open
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { KabukiInspector } from '@kestack/devtools-kabuki/app';
 import {
   carryOn,

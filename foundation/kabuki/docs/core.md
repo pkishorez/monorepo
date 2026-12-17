@@ -127,7 +127,9 @@ subscribes, to learn that the Runtime was let go, which no Message says.
 
 **One `self` for all of an Instance's own work.** A Worker, a Provide and an
 Operation hold the same `self`: its `send` says what became of the Message,
-and its `until` reads `changes`, so it never misses a State. A Worker that
+and its `until` is checked at every change, so it never misses a State. It
+goes on inside the change that passed, before its Instance can stop. A reader
+of `changes` is woken by its Queue just after. A Worker that
 Sends as it starts usually hears `queued`, since it starts while the Message
 that started it is played. Only an Operation's Sends are marked as its own in
 the log. `until` has no timeout of its own: `Effect.timeout` runs on the
@@ -174,7 +176,9 @@ stopping an Instance ends everything under it, Children first.
 - **A Command** is listed as running from the moment it is asked for, before
   it starts, so `settled` never says yes too early. Nothing stops one but its
   Instance stopping.
-- **An Operation** runs in the asker's own fiber. When its Instance stops it
+- **An Operation** runs in the asker's own fiber, and one that streams in a
+  fiber of the asker's Scope, which gives the next value once the last one is
+  taken. When its Instance stops it
   is cancelled before any Scope closes, so its asker learns `Stopped` before
   any finalizer runs. One asked while the Capabilities above are still being
   built is cancelled the same way.

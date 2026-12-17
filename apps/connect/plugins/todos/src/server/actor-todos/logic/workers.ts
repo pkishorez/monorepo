@@ -1,4 +1,4 @@
-import { Cause, Duration, Effect, Stream } from 'effect';
+import { Cause, Duration, Effect, Queue } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import type { Todo } from '../../../actions.ts';
 import { Shelf } from '../../services/shelf/contract/index.ts';
@@ -47,19 +47,18 @@ export const open: WorkersOf<typeof TodosShape, 'Open'> = {
         Effect.gen(function* () {
           const shelf = yield* Shelf;
           let before: ReadonlyArray<Todo> = (yield* self.get).model.saved;
-          yield* Stream.runForEach(self.changes, ({ model }) =>
-            model.todos === before
-              ? Effect.void
-              : Effect.gen(function* () {
-                  yield* shelf.write(before, model.todos);
-                  before = model.todos;
-                  yield* self.send({
-                    _tag: 'Kept',
-                    version: model.version,
-                    todos: model.todos,
-                  });
-                }),
-          );
+          const changes = yield* self.changes;
+          while (true) {
+            const { model } = yield* Queue.take(changes);
+            if (model.todos === before) continue;
+            yield* shelf.write(before, model.todos);
+            before = model.todos;
+            yield* self.send({
+              _tag: 'Kept',
+              version: model.version,
+              todos: model.todos,
+            });
+          }
         }),
       ),
   },

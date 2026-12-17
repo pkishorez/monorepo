@@ -1,4 +1,5 @@
 import {
+  Cause,
   Context,
   Data,
   Deferred,
@@ -6,6 +7,7 @@ import {
   Exit,
   Fiber,
   Layer,
+  Queue,
   Schema,
   Stream,
 } from 'effect';
@@ -499,10 +501,15 @@ describe('an Operation that acts', () => {
         }),
       nudge: (self) => self.send({ _tag: 'Rename', title: 'again' }),
       titles: (self) =>
-        Stream.map(self.changes, ({ model }) => model.title).pipe(
+        Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
+          Stream.map(({ model }) => model.title),
           Stream.changes,
+          Stream.toQueue({ capacity: 'unbounded' }),
         ),
-      lying: () => Stream.make('a', 42 as unknown as string),
+      lying: () =>
+        Stream.toQueue(Stream.make('a', 42 as unknown as string), {
+          capacity: 1,
+        }),
     },
     states: {
       Idle: {
@@ -584,13 +591,20 @@ describe('an Operation that acts', () => {
         });
         const doc = running.root;
         expectTypeOf(doc.operations.titles).returns.toEqualTypeOf<
-          Stream.Stream<string, Stopped>
+          Effect.Effect<
+            Queue.Dequeue<string, Stopped | Cause.Done>,
+            never,
+            Scope.Scope
+          >
         >();
         const seen: Array<string> = [];
         const following = yield* Effect.forkChild(
           Effect.flip(
-            Stream.runForEach(doc.operations.titles(), (title) =>
-              Effect.sync(() => void seen.push(title)),
+            Stream.runForEach(
+              Stream.unwrap(
+                Effect.map(doc.operations.titles(), Stream.fromQueue),
+              ),
+              (title) => Effect.sync(() => void seen.push(title)),
             ),
           ),
         );
@@ -601,13 +615,11 @@ describe('an Operation that acts', () => {
         yield* stop(running);
         expect(yield* Fiber.join(following)).toBeInstanceOf(Stopped);
 
-        const lying = yield* Effect.exit(
-          Stream.runCollect(
-            (yield* scoped(DocLive, {
-              layer: storing(Effect.succeed(true)),
-            })).root.operations.lying(),
-          ),
-        );
+        const lies = yield* (yield* scoped(DocLive, {
+          layer: storing(Effect.succeed(true)),
+        })).root.operations.lying();
+        expect(yield* Queue.take(lies)).toBe('a');
+        const lying = yield* Effect.exit(Queue.take(lies));
         expect(Exit.isFailure(lying) && String(lying.cause)).toContain(
           'a value of Operation "lying" does not match its Schema',
         );
@@ -641,4 +653,330 @@ describe('an Operation that acts', () => {
       },
     });
   });
+});
+
+describe('an Operation that streams', () => {
+  class Wire extends Context.Service<
+    Wire,
+    {
+      readonly lines: Effect.Effect<
+        Queue.Dequeue<string, Broken | Cause.Done>,
+        Broken,
+        Scope.Scope
+      >;
+    }
+  >()('test/Wire') {}
+
+  class Broken extends Data.TaggedError('Broken')<{ readonly at: number }> {}
+
+  const Tail = Actor.define('Tail', {
+    requires: [Wire],
+    model: { lines: Schema.Number },
+    message: { Read: {} },
+    operations: {
+      lines: {
+        stream: Schema.String,
+        error: Schema.TaggedStruct('Broken', { at: Schema.Number }),
+      },
+      from: { args: { start: Schema.Number }, stream: Schema.Number },
+      counts: { stream: Schema.Struct({ model: Schema.Unknown }) },
+    },
+  }).build({
+    init: () => ({ model: { lines: 0 } }),
+    on: { Read: (_, { model }) => ({ model: { lines: model.lines + 1 } }) },
+    operations: {
+      lines: () => Effect.flatMap(Wire, ({ lines }) => lines),
+      from: (_, { start }) =>
+        Stream.toQueue(Stream.range(start, start + 2), { capacity: 1 }),
+      counts: (self) => self.changes,
+    },
+  });
+
+  const tailing = Effect.gen(function* () {
+    const wire = yield* Queue.unbounded<string, Broken | Cause.Done>();
+    const wired = { open: 0 };
+    const app = yield* scoped(Tail, {
+      layer: Layer.succeed(Wire, {
+        lines: Effect.acquireRelease(
+          Effect.sync(() => {
+            wired.open++;
+            return Queue.asDequeue(wire);
+          }),
+          () => Effect.sync(() => void wired.open--),
+        ),
+      }),
+    });
+    return { app, wire, wired };
+  });
+
+  it('gives every value in order, then is done when its Actor is', () =>
+    run(
+      Effect.gen(function* () {
+        const { app } = yield* tailing;
+        const numbers = yield* app.root.operations.from({ start: 3 });
+        expect(yield* Queue.take(numbers)).toBe(3);
+        expect(yield* Queue.take(numbers)).toBe(4);
+        expect(yield* Queue.take(numbers)).toBe(5);
+        expect(Cause.isDone(yield* Effect.flip(Queue.take(numbers)))).toBe(
+          true,
+        );
+        expect(
+          yield* Stream.runCollect(
+            Stream.unwrap(
+              Effect.map(
+                app.root.operations.from({ start: 0 }),
+                Stream.fromQueue,
+              ),
+            ),
+          ),
+        ).toEqual([0, 1, 2]);
+      }),
+    ));
+
+  it('may answer with what its Instance holds as it changes', () =>
+    run(
+      Effect.gen(function* () {
+        const { app } = yield* tailing;
+        const counts = yield* app.root.operations.counts();
+        app.root.send({ _tag: 'Read' });
+        app.root.send({ _tag: 'Read' });
+        const seen = yield* Effect.replicateEffect(
+          Effect.map(Queue.take(counts), ({ model }) => model),
+          3,
+        );
+        expect(seen).toEqual([{ lines: 0 }, { lines: 1 }, { lines: 2 }]);
+      }),
+    ));
+
+  it("fails as its Actor's Queue fails, once its values are taken", () =>
+    run(
+      Effect.gen(function* () {
+        const { app, wire, wired } = yield* tailing;
+        const lines = yield* app.root.operations.lines();
+        yield* Queue.offer(wire, 'a');
+        yield* Queue.fail(wire, new Broken({ at: 1 }));
+        yield* settle;
+        expect(yield* Queue.take(lines)).toBe('a');
+        expect(yield* Effect.flip(Queue.take(lines))).toMatchObject({
+          _tag: 'Broken',
+          at: 1,
+        });
+        expect(wired.open).toBe(0);
+        expectTypeOf(app.root.operations.lines).returns.toEqualTypeOf<
+          Effect.Effect<
+            Queue.Dequeue<
+              string,
+              | { readonly _tag: 'Broken'; readonly at: number }
+              | Stopped
+              | Cause.Done
+            >,
+            never,
+            Scope.Scope
+          >
+        >();
+      }),
+    ));
+
+  it('fails as its Actor fails to open it, and checks the failure', () =>
+    run(
+      Effect.gen(function* () {
+        const failing = (error: unknown) =>
+          Effect.gen(function* () {
+            const app = yield* scoped(Tail, {
+              layer: Layer.succeed(Wire, {
+                lines: Effect.fail(error as Broken),
+              }),
+            });
+            const lines = yield* app.root.operations.lines();
+            return yield* Effect.exit(Queue.take(lines));
+          });
+        expect(yield* failing(new Broken({ at: 0 }))).toEqual(
+          Exit.fail(new Broken({ at: 0 })),
+        );
+        const lied = yield* failing('not Broken');
+        expect(Exit.isFailure(lied) && String(lied.cause)).toContain(
+          'the failure of Operation "lines" does not match its Schema',
+        );
+      }),
+    ));
+
+  it('checks its args', () =>
+    run(
+      Effect.gen(function* () {
+        const { app } = yield* tailing;
+        const numbers = yield* app.root.operations.from({
+          start: 'one' as unknown as number,
+        });
+        const refused = yield* Effect.exit(Queue.take(numbers));
+        expect(Exit.isFailure(refused) && String(refused.cause)).toContain(
+          'the args of Operation "from" does not match its Schema',
+        );
+      }),
+    ));
+
+  it('fails as Stopped when its Runtime stops, dropping what is not taken and letting its Actor go at once', () =>
+    run(
+      Effect.gen(function* () {
+        const { app, wire, wired } = yield* tailing;
+        const lines = yield* app.root.operations.lines();
+        yield* Queue.offerAll(wire, ['a', 'b', 'c']);
+        expect(yield* Queue.take(lines)).toBe('a');
+        yield* settle;
+        expect(wired.open).toBe(1);
+        yield* stop(app);
+        yield* settle;
+        expect(wired.open).toBe(0);
+        expect(yield* Effect.flip(Queue.take(lines))).toBeInstanceOf(Stopped);
+
+        const late = yield* app.root.operations.lines();
+        expect(yield* Effect.flip(Queue.take(late))).toBeInstanceOf(Stopped);
+        expect(wired.open).toBe(0);
+      }),
+    ));
+
+  it('lets its Actor go when the Scope of who asked closes', () =>
+    run(
+      Effect.gen(function* () {
+        const { app, wire, wired } = yield* tailing;
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const lines = yield* app.root.operations.lines();
+            yield* Queue.offerAll(wire, ['a', 'b']);
+            expect(yield* Queue.take(lines)).toBe('a');
+            expect(wired.open).toBe(1);
+          }),
+        );
+        expect(wired.open).toBe(0);
+      }),
+    ));
+});
+
+describe('self.changes and self.until', () => {
+  const Tally = Actor.define('Tally', {
+    model: { n: Schema.Number },
+    message: { Added: {} },
+    operations: {
+      seen: { result: Schema.Array(Schema.Number) },
+      reaches: { args: { n: Schema.Number }, result: Schema.Number },
+      breaks: { result: Schema.Number },
+    },
+  }).build({
+    init: () => ({ model: { n: 0 } }),
+    on: { Added: (_, { model }) => ({ model: { n: model.n + 1 } }) },
+    operations: {
+      seen: (self) =>
+        Effect.gen(function* () {
+          const changes = yield* Effect.scoped(
+            Effect.gen(function* () {
+              const changes = yield* self.changes;
+              yield* self.send({ _tag: 'Added' });
+              yield* self.send({ _tag: 'Added' });
+              return yield* Queue.takeAll(changes);
+            }),
+          );
+          return changes.map(({ model }) => model.n);
+        }),
+      reaches: (self, { n }) =>
+        Effect.map(
+          self.until(({ model }) => model.n >= n),
+          ({ model }) => model.n,
+        ),
+      breaks: (self) =>
+        Effect.map(
+          self.until(({ model }) => {
+            if (model.n > 0) throw new Error('a broken test');
+            return false;
+          }),
+          ({ model }) => model.n,
+        ),
+    },
+  });
+
+  const Last = Actor.define('Last', {
+    model: { finished: Schema.Boolean },
+    message: { Finish: {} },
+    emits: { Finished: {} },
+    operations: { finished: { result: Schema.Boolean } },
+  }).build({
+    init: () => ({ model: { finished: false } }),
+    on: {
+      Finish: () => ({ model: { finished: true }, emit: { _tag: 'Finished' } }),
+    },
+    operations: {
+      finished: (self) =>
+        Effect.map(
+          self.until(({ model }) => model.finished),
+          ({ model }) => model.finished,
+        ),
+    },
+  });
+
+  it('keeps every value for a slow reader', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Tally);
+        expect(yield* app.root.operations.seen()).toEqual([0, 1, 2]);
+      }),
+    ));
+
+  it('waits until its test passes, now or at a later change', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Tally);
+        expect(yield* app.root.operations.reaches({ n: 0 })).toBe(0);
+        const waiting = yield* Effect.forkChild(
+          app.root.operations.reaches({ n: 2 }),
+        );
+        yield* settle;
+        app.root.send({ _tag: 'Added' });
+        yield* settle;
+        expect(waiting.pollUnsafe()).toBeUndefined();
+        app.root.send({ _tag: 'Added' });
+        app.root.send({ _tag: 'Added' });
+        expect(yield* Fiber.join(waiting)).toBe(2);
+      }),
+    ));
+
+  it('goes on at once, so it answers before an Instance that passed its test can stop', () =>
+    run(
+      Effect.gen(function* () {
+        const Room = Actor.define('Room', {
+          model: { tallying: Schema.Boolean },
+          message: { Done: {} },
+        }).build({
+          init: () => ({ model: { tallying: true } }),
+          on: { Done: () => ({ model: { tallying: false } }) },
+          children: {
+            last: Actor.child(Last, {
+              while: ({ model }) => model.tallying,
+              emits: { Finished: () => ({ _tag: 'Done' }) },
+            }),
+          },
+        });
+        const app = yield* scoped(Room);
+        const last = app.root.children.last!;
+        const waiting = yield* Effect.forkChild(last.operations.finished());
+        yield* settle;
+        last.send({ _tag: 'Finish' });
+        expect(app.root.children.last).toBeUndefined();
+        expect(yield* Fiber.join(waiting)).toBe(true);
+      }),
+    ));
+
+  it('dies with what its test throws, and leaves the Instance running', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Tally);
+        const waiting = yield* Effect.forkChild(
+          Effect.exit(app.root.operations.breaks()),
+        );
+        yield* settle;
+        expect(app.root.send({ _tag: 'Added' })).toBe('handled');
+        const broken = yield* Fiber.join(waiting);
+        expect(Exit.isFailure(broken) && String(broken.cause)).toContain(
+          'a broken test',
+        );
+        expect(app.root.model.n).toBe(1);
+      }),
+    ));
 });

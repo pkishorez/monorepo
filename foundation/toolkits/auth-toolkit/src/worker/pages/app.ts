@@ -126,7 +126,7 @@ export const AppLive = App.build({
           show: (text) => self.send({ _tag: 'Toasted', text }),
         }),
         Layer.succeed(Reloads, {
-          asked: self.changes.pipe(
+          asked: Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(({ model }) => model.reload),
             Stream.changes,
           ),

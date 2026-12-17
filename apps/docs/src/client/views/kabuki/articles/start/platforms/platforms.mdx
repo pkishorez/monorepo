@@ -59,7 +59,7 @@ asked for:
 
 ```ts
 // vite.config.ts
-import { cloudflare, start } from '@kestack/kabuki/start/vite';
+import { cloudflare, start } from '@kestack/kabuki/react/start/vite';
 
 export default defineConfig({
   plugins: [react(), start({ cdn: cloudflare() })],

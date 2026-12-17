@@ -1,19 +1,27 @@
 # Kabuki
 
-An app is one tree of Actors that lives outside React. Each Actor is a small state machine driven by Messages; Effect runs everything that touches the outside world, and React only draws the tree.
+An app is one tree of Actors that lives outside React. Each Actor is a small state machine driven by Messages; Effect runs everything that touches the outside world, and a renderer, such as React's, only draws the tree.
 
 ## Language
 
 ### The package
 
 **Part**:
-One of the five pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; react, drawing them; routing, giving them a place in the URL; start, building them into one app, its pages and its App Shell; pwa, making that app installable and offline. React uses core alone. Reads from outside that sync and are kept are Replica's, in `@kestack/replica-toolkit`. An app takes as many as it needs, from the bottom up. Beside them, fake, at `@kestack/kabuki/fake`, is no Part: it uses core alone, fakes the services an app uses, and plays its Stories.
+One of the five pieces kabuki is learned and taken in, each its own subpath using only the ones below it: core, the Actors and how they run; drawing, by a Renderer; routing, giving them a place in the URL; start, building them into one app, its pages and its App Shell; pwa, making that app installable and offline. Every Part but core has a Shared half and the half of each Renderer. Reads from outside that sync and are kept are Replica's, in `@kestack/replica-toolkit`. An app takes as many as it needs, from the bottom up. Beside them, fake, at `@kestack/kabuki/fake`, is no Part: it uses core alone, fakes the services an app uses, and plays its Stories.
 _Avoid_: layer (that is Effect's Layer), module, package (kabuki is one), door (a Part has several)
+
+**Renderer**:
+What draws Kabuki apps with one view library, React, Preact, Lit or Snabbdom: a folder under `src/renderers/`, with its own paths, such as `@kestack/kabuki/react`, `/react/routing`, `/react/start` and `/react/pwa`. It draws and decides nothing, and no other Renderer needs it. An app chooses one by what it imports, so it carries no other. Not to be confused with what `makeRenderer` gives, which draws an app's pages at the build.
+_Avoid_: adapter (that is where the URL lives), framework, binding
+
+**Shared**:
+The half of a Part that no view library touches: what a View draws from, what each place in the mounted Routes shows, the build, the page's data, the Service Worker. Every Renderer is written over it, and an Actor, a Route file or a `static.server.ts` imports it alone, at `@kestack/kabuki/routing`, `/start/static` and `/pwa`.
+_Avoid_: common, headless core, engine
 
 ### The tree
 
 **Actor**:
-One piece of the app: its Model and States, the Input and Props it takes, the Messages it accepts, its Update, the Capabilities it Requires and Provides, and the Children it Invokes. A state machine and an actor at once: Messages are the only way it changes, and its State decides which Actors exist below it. A description, not a running thing and not a React component. Made in two steps, its Shape and its Build, which together are its Definition.
+One piece of the app: its Model and States, the Input and Props it takes, the Messages it accepts, its Update, the Capabilities it Requires and Provides, and the Children it Invokes. A state machine and an actor at once: Messages are the only way it changes, and its State decides which Actors exist below it. A description, not a running thing and not a component. Made in two steps, its Shape and its Build, which together are its Definition.
 _Avoid_: Node, component, machine
 
 **Shape**:
@@ -165,7 +173,7 @@ No Command running, no Provide building and no Worker or read waiting: the app h
 _Avoid_: idle, quiet, done
 
 **Operation**:
-A request outside code makes of an Instance, and the response it gets: the Actor's contract with the world outside it. Declared in its Shape with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`, each a Schema; answered by a function at the top of its Build, never in a State, returning an Effect, or a Stream for one that streams. It reads its Instance and the Capabilities the Actor Requires, Sends its Instance Messages, learning what became of each, and waits `until` what the Instance holds passes a test. It changes the Instance only through those Messages, which the log keeps as Sent by it; its answer is never in the log. It is askable in every State, and runs until it answers, its asker stops waiting, or the Instance stops. Asked only from outside the tree, through a live Instance; a Parent, a View and a descendant never ask. Its args, its answer, each value of its stream and its failure are checked against their Schemas. Asked of an Instance that has stopped, or while the Runtime is stopped, it fails with `Stopped`.
+A request outside code makes of an Instance, and the response it gets: the Actor's contract with the world outside it. Declared in its Shape with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`, each a Schema; answered by a function at the top of its Build, never in a State, returning an Effect, of the answer, or of a Queue of values for one that streams. It reads its Instance and the Capabilities the Actor Requires, Sends its Instance Messages, learning what became of each, and waits `until` what the Instance holds passes a test. It changes the Instance only through those Messages, which the log keeps as Sent by it; its answer is never in the log. It is askable in every State, and runs until it answers, its asker stops waiting, or the Instance stops. Asked only from outside the tree, through a live Instance; a Parent, a View and a descendant never ask. Its args, its answer, each value of its stream and its failure are checked against their Schemas. Asked of an Instance that has stopped, or while the Runtime is stopped, it fails with `Stopped`.
 _Avoid_: query, ask, probe, request handler, RPC, call, method
 
 ### Capabilities
@@ -195,7 +203,7 @@ One typed place in the app, with its params and query: what a URL means once it 
 _Avoid_: page, path, location, screen, place
 
 **Route definition**:
-What `Route.at(path, { params, query, search, data, metadata, children })` writes: one level of the URL tree, its path relative to the one above it, the Schemas that read its params and query, the Schema of its Static Data, and its Metadata. Knows no Actor and no React.
+What `Route.at(path, { params, query, search, data, metadata, children })` writes: one level of the URL tree, its path relative to the one above it, the Schemas that read its params and query, the Schema of its Static Data, and its Metadata. Knows no Actor and no Renderer.
 _Avoid_: route config, page definition
 
 **Routes**:
@@ -211,7 +219,7 @@ The Actor drawn for a Route: a plain Actor, defined and built as any is, that kn
 _Avoid_: page, page actor, route component, screen
 
 **Outlet**:
-Where a View draws the Route under its own: `<Router.Outlet />`, with a `fallback` for when the URL ends at its own Route, and the not-found View at the root. It draws the child's `pending` while its Static Data loads, and its `error` if that fails.
+Where a View draws the Route under its own: `<Router.Outlet />`, or `Router.outlet` where there is no JSX, with a `fallback` for when the URL ends at its own Route, and the not-found View at the root. It draws the child's `pending` while its Static Data loads, and its `error` if that fails.
 _Avoid_: children slot, router view
 
 **Router**:
@@ -265,7 +273,7 @@ _Avoid_: loader, loader data, payload, static props
 ### Drawing
 
 **View**:
-How one Build is drawn: a React component that reads the Model, State, Props, data and current Children of one Instance, and can only Send. A parent's View hands it nothing but where to draw. A parent's View can also read its own Children's Model, State, Props and data, to draw them, but never Send to them. One function draws every State, so a Transition keeps the DOM, and an Instance that has stopped is drawn with its last data while it leaves the page. It subscribes to its own Instance alone, and never sees Capabilities, so it draws a Snapshot through a Runtime in `mode: 'snapshot'` exactly like the live app. Kept apart from the Actor, so the same Actor can be drawn more than one way or not at all.
+How one Build is drawn, as a component of its Renderer: it reads the Model, State, Props, data and current Children of one Instance, and can only Send. A parent's View hands it nothing but where to draw. A parent's View can also read its own Children's Model, State, Props and data, to draw them, but never Send to them. One function draws every State, so a Transition keeps the DOM, and an Instance that has stopped is drawn with its last data while it leaves the page. It subscribes to its own Instance alone, and never sees Capabilities, so it draws a Snapshot through a Runtime in `mode: 'snapshot'` exactly like the live app. Kept apart from the Actor, so the same Actor can be drawn more than one way or not at all.
 _Avoid_: render, template, component (on its own)
 
 **Send**:
@@ -281,7 +289,7 @@ What an app runs as, one per app: the live Instances, from the root down, and th
 _Avoid_: store, engine, interpreter, actor system, live, preview
 
 **App**:
-An Actor tree with its Layer, made into one React component: it makes one Runtime for every mount and draws it, or the Snapshot it Seeks. Each View draws its Instance; a Send from a Snapshot is dropped. It keeps no past: when its last mount goes, it leaves the Snapshot it was at in the `registry` under its name, and the next mount carries on from it.
+An Actor tree with its Layer, made into one component: it makes one Runtime for every mount and draws it, or the Snapshot it Seeks. Each View draws its Instance; a Send from a Snapshot is dropped. It keeps no past: when its last mount goes, it leaves the Snapshot it was at in the `registry` under its name, and the next mount carries on from it.
 _Avoid_: stage, root, provider
 
 **Attachment**:

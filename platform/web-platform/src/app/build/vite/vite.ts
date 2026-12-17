@@ -4,7 +4,7 @@ import type { Duplex } from 'node:stream';
 import { connect as tlsConnect } from 'node:tls';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { start } from '@kestack/kabuki/start/vite';
+import { start } from '@kestack/kabuki/react/start/vite';
 import type { StartOptions } from '@kestack/kabuki/start/types';
 import {
   defaultClientConditions,

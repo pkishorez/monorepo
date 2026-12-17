@@ -3,14 +3,15 @@
 `@kestack/kabuki/routing` gives a Kabuki app places in the URL without
 changing how an Actor is written. The Routes are a plain URL tree, written
 apart from the Actors; every screen is a plain Actor; `Router.mount` joins
-them once. The Router is one Actor above the root, the only thing that
+them once, at the renderer's own path, `@kestack/kabuki/react/routing`.
+The Router is one Actor above the root, the only thing that
 knows about URLs. Core never imports it. Why it is built this way is in
 [ADR 0058](adr/0058-an-app-is-a-shell-and-static-pages-and-its-routes-are-written-apart-from-its-actors.md).
 
 ## Three pieces
 
 ```
-routes.ts      Router.define, Route.at        the URL tree: no Actor, no React
+routes.ts      Router.define, Route.at        the URL tree: no Actor, nothing drawn
 your Actors    Actor.define, View.make        plain Actors, handed what they show as Props
 mount          Router.mount(routes, tree)     joins each Route to a View; builds the Router above the root
 ```
@@ -275,14 +276,19 @@ it: through core's `data`, or Replica (`@kestack/replica-toolkit`).
 ## Inside routing
 
 ```
-src/routing/
-  route/     the URL tree: Route.at, Router.define, read and path, data urls, Metadata. No Actor, no React
-  router/    the Router Actor, the Adapter (memory, browser), Navigation, its Commands, Blockers, StaticData. No React
-  mount/     Router.mount: derived Definitions with a slot per child Route; Outlet, Link, useRouter, useBlocker; head and scroll
+src/shared/routing/
+  route/     the URL tree: Route.at, Router.define, read and path, data urls, Metadata. No Actor
+  router/    the Router Actor, the Adapter (memory, browser), Navigation, its Commands, Blockers, StaticData
+  mount/     Router.mount: derived Definitions with a slot per child Route; what an Outlet shows, what a Link does, head and scroll
   public.ts  @kestack/kabuki/routing
   types.ts   @kestack/kabuki/routing/types
+
+src/renderers/react/routing/
+  mount.tsx, outlet.tsx, link.tsx, hooks.ts   Router.mount, Outlet, Link, useRouter and useBlocker, drawn
+  public.ts  @kestack/kabuki/react/routing: the Router above, with those
 ```
 
 `route` imports only Effect. `router` imports `route` and core. `mount`
-imports both, core and react. Start imports routing; routing never imports
+imports both, core and `shared/app`, and draws nothing: each renderer draws
+what it says. Start imports routing; routing never imports
 Start.

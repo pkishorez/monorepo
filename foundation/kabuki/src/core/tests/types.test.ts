@@ -1,4 +1,4 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Effect, Queue, Schema } from 'effect';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Actor, Command, Runtime, Snapshot } from '../public.ts';
 import type {
@@ -74,7 +74,17 @@ const answers = {
     expectTypeOf(cups).toEqualTypeOf<number>();
     return Effect.as(self.send({ _tag: 'Poured' }), cups > 0);
   },
-  level: (self) => Stream.map(self.changes, ({ model }) => model.cups),
+  level: (self) =>
+    Effect.gen(function* () {
+      const changes = yield* self.changes;
+      const levels = yield* Queue.unbounded<number>();
+      yield* Queue.take(changes).pipe(
+        Effect.flatMap(({ model }) => Queue.offer(levels, model.cups)),
+        Effect.forever,
+        Effect.forkScoped,
+      );
+      return Queue.asDequeue(levels);
+    }),
 } satisfies OperationsOf<typeof TeapotShape>;
 
 const misanswered: OperationsOf<typeof TeapotShape> = {

@@ -1,4 +1,4 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { routes } from '../../../routes.ts';
 import { column, link } from '../shared/index.ts';
 

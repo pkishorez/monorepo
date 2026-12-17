@@ -195,7 +195,9 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
             const root = app.runtime.root;
             return root._tag === 'SignedIn' ? root.children.chats : undefined;
           },
-          changes: app.runtime.changes,
+          changes: Stream.unwrap(
+            Effect.map(app.runtime.changes, Stream.fromQueue),
+          ),
         }),
       ).pipe(Effect.provideContext(context));
       if (Option.isSome(flags.devtools)) {
@@ -210,7 +212,9 @@ export const serve = (wiring: Wiring) => (flags: RunFlags) =>
       }
       const running = app.runtime;
       const root = () => running.root;
-      const why = yield* running.changes.pipe(
+      const why = yield* Stream.unwrap(
+        Effect.map(running.changes, Stream.fromQueue),
+      ).pipe(
         Stream.map(() => root()),
         Stream.merge(Stream.sync(root)),
         Stream.map(({ state }) => state),

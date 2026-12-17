@@ -2,10 +2,13 @@
   "name": "@kestack/kabuki",
   "version": "0.0.5",
   "private": false,
-  "description": "An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and React only drawing it.",
+  "description": "An app as one tree of Actors outside the view library: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and a renderer, such as React's, only drawing it.",
   "keywords": [
     "effect",
     "react",
+    "preact",
+    "lit",
+    "snabbdom",
     "elm",
     "state-machine",
     "actor"
@@ -33,26 +36,6 @@
       "types": "./dist/core/types.d.ts",
       "default": "./dist/core/types.js"
     },
-    "./react": {
-      "@kestack/source": "./src/react/public.ts",
-      "types": "./dist/react/public.d.ts",
-      "default": "./dist/react/public.js"
-    },
-    "./react/types": {
-      "@kestack/source": "./src/react/types.ts",
-      "types": "./dist/react/types.d.ts",
-      "default": "./dist/react/types.js"
-    },
-    "./routing": {
-      "@kestack/source": "./src/routing/public.ts",
-      "types": "./dist/routing/public.d.ts",
-      "default": "./dist/routing/public.js"
-    },
-    "./routing/types": {
-      "@kestack/source": "./src/routing/types.ts",
-      "types": "./dist/routing/types.d.ts",
-      "default": "./dist/routing/types.js"
-    },
     "./fake": {
       "@kestack/source": "./src/fake/index.ts",
       "types": "./dist/fake/index.d.ts",
@@ -63,50 +46,240 @@
       "types": "./dist/fake/types.d.ts",
       "default": "./dist/fake/types.js"
     },
-    "./start": {
-      "@kestack/source": "./src/start/public.ts",
-      "types": "./dist/start/public.d.ts",
-      "default": "./dist/start/public.js"
+    "./app": {
+      "@kestack/source": "./src/shared/app/public.ts",
+      "types": "./dist/shared/app/public.d.ts",
+      "default": "./dist/shared/app/public.js"
     },
-    "./start/types": {
-      "@kestack/source": "./src/start/types.ts",
-      "types": "./dist/start/types.d.ts",
-      "default": "./dist/start/types.js"
+    "./app/types": {
+      "@kestack/source": "./src/shared/app/types.ts",
+      "types": "./dist/shared/app/types.d.ts",
+      "default": "./dist/shared/app/types.js"
+    },
+    "./routing": {
+      "@kestack/source": "./src/shared/routing/public.ts",
+      "types": "./dist/shared/routing/public.d.ts",
+      "default": "./dist/shared/routing/public.js"
+    },
+    "./routing/types": {
+      "@kestack/source": "./src/shared/routing/types.ts",
+      "types": "./dist/shared/routing/types.d.ts",
+      "default": "./dist/shared/routing/types.js"
     },
     "./start/static": {
-      "@kestack/source": "./src/start/static.ts",
-      "types": "./dist/start/static.d.ts",
-      "default": "./dist/start/static.js"
+      "@kestack/source": "./src/shared/start/static.ts",
+      "types": "./dist/shared/start/static.d.ts",
+      "default": "./dist/shared/start/static.js"
     },
-    "./start/vite": {
-      "@kestack/source": "./src/start/vite.ts",
-      "types": "./dist/start/vite.d.ts",
-      "default": "./dist/start/vite.js"
+    "./start/types": {
+      "@kestack/source": "./src/shared/start/types.ts",
+      "types": "./dist/shared/start/types.d.ts",
+      "default": "./dist/shared/start/types.js"
     },
     "./pwa": {
-      "@kestack/source": "./src/pwa/public.ts",
-      "types": "./dist/pwa/public.d.ts",
-      "default": "./dist/pwa/public.js"
+      "@kestack/source": "./src/shared/pwa/public.ts",
+      "types": "./dist/shared/pwa/public.d.ts",
+      "default": "./dist/shared/pwa/public.js"
     },
     "./pwa/types": {
-      "@kestack/source": "./src/pwa/types.ts",
-      "types": "./dist/pwa/types.d.ts",
-      "default": "./dist/pwa/types.js"
+      "@kestack/source": "./src/shared/pwa/types.ts",
+      "types": "./dist/shared/pwa/types.d.ts",
+      "default": "./dist/shared/pwa/types.js"
     },
     "./pwa/fake": {
-      "@kestack/source": "./src/pwa/fake.ts",
-      "types": "./dist/pwa/fake.d.ts",
-      "default": "./dist/pwa/fake.js"
+      "@kestack/source": "./src/shared/pwa/fake.ts",
+      "types": "./dist/shared/pwa/fake.d.ts",
+      "default": "./dist/shared/pwa/fake.js"
     },
     "./pwa/worker": {
-      "@kestack/source": "./src/pwa/worker.ts",
-      "types": "./dist/pwa/worker.d.ts",
-      "default": "./dist/pwa/worker.js"
+      "@kestack/source": "./src/shared/pwa/worker.ts",
+      "types": "./dist/shared/pwa/worker.d.ts",
+      "default": "./dist/shared/pwa/worker.js"
     },
     "./pwa/vite": {
-      "@kestack/source": "./src/pwa/vite.ts",
-      "types": "./dist/pwa/vite.d.ts",
-      "default": "./dist/pwa/vite.js"
+      "@kestack/source": "./src/shared/pwa/vite.ts",
+      "types": "./dist/shared/pwa/vite.d.ts",
+      "default": "./dist/shared/pwa/vite.js"
+    },
+    "./react": {
+      "@kestack/source": "./src/renderers/react/view/public.ts",
+      "types": "./dist/renderers/react/view/public.d.ts",
+      "default": "./dist/renderers/react/view/public.js"
+    },
+    "./react/types": {
+      "@kestack/source": "./src/renderers/react/view/types.ts",
+      "types": "./dist/renderers/react/view/types.d.ts",
+      "default": "./dist/renderers/react/view/types.js"
+    },
+    "./react/routing": {
+      "@kestack/source": "./src/renderers/react/routing/public.ts",
+      "types": "./dist/renderers/react/routing/public.d.ts",
+      "default": "./dist/renderers/react/routing/public.js"
+    },
+    "./react/routing/types": {
+      "@kestack/source": "./src/renderers/react/routing/types.ts",
+      "types": "./dist/renderers/react/routing/types.d.ts",
+      "default": "./dist/renderers/react/routing/types.js"
+    },
+    "./react/start": {
+      "@kestack/source": "./src/renderers/react/start/public.ts",
+      "types": "./dist/renderers/react/start/public.d.ts",
+      "default": "./dist/renderers/react/start/public.js"
+    },
+    "./react/start/types": {
+      "@kestack/source": "./src/renderers/react/start/types.ts",
+      "types": "./dist/renderers/react/start/types.d.ts",
+      "default": "./dist/renderers/react/start/types.js"
+    },
+    "./react/start/server": {
+      "@kestack/source": "./src/renderers/react/start/server.ts",
+      "types": "./dist/renderers/react/start/server.d.ts",
+      "default": "./dist/renderers/react/start/server.js"
+    },
+    "./react/start/vite": {
+      "@kestack/source": "./src/renderers/react/start/vite.ts",
+      "types": "./dist/renderers/react/start/vite.d.ts",
+      "default": "./dist/renderers/react/start/vite.js"
+    },
+    "./react/pwa": {
+      "@kestack/source": "./src/renderers/react/pwa/public.ts",
+      "types": "./dist/renderers/react/pwa/public.d.ts",
+      "default": "./dist/renderers/react/pwa/public.js"
+    },
+    "./preact": {
+      "@kestack/source": "./src/renderers/preact/view/public.ts",
+      "types": "./dist/renderers/preact/view/public.d.ts",
+      "default": "./dist/renderers/preact/view/public.js"
+    },
+    "./preact/types": {
+      "@kestack/source": "./src/renderers/preact/view/types.ts",
+      "types": "./dist/renderers/preact/view/types.d.ts",
+      "default": "./dist/renderers/preact/view/types.js"
+    },
+    "./preact/routing": {
+      "@kestack/source": "./src/renderers/preact/routing/public.ts",
+      "types": "./dist/renderers/preact/routing/public.d.ts",
+      "default": "./dist/renderers/preact/routing/public.js"
+    },
+    "./preact/routing/types": {
+      "@kestack/source": "./src/renderers/preact/routing/types.ts",
+      "types": "./dist/renderers/preact/routing/types.d.ts",
+      "default": "./dist/renderers/preact/routing/types.js"
+    },
+    "./preact/start": {
+      "@kestack/source": "./src/renderers/preact/start/public.ts",
+      "types": "./dist/renderers/preact/start/public.d.ts",
+      "default": "./dist/renderers/preact/start/public.js"
+    },
+    "./preact/start/types": {
+      "@kestack/source": "./src/renderers/preact/start/types.ts",
+      "types": "./dist/renderers/preact/start/types.d.ts",
+      "default": "./dist/renderers/preact/start/types.js"
+    },
+    "./preact/start/server": {
+      "@kestack/source": "./src/renderers/preact/start/server.ts",
+      "types": "./dist/renderers/preact/start/server.d.ts",
+      "default": "./dist/renderers/preact/start/server.js"
+    },
+    "./preact/start/vite": {
+      "@kestack/source": "./src/renderers/preact/start/vite.ts",
+      "types": "./dist/renderers/preact/start/vite.d.ts",
+      "default": "./dist/renderers/preact/start/vite.js"
+    },
+    "./preact/pwa": {
+      "@kestack/source": "./src/renderers/preact/pwa/public.ts",
+      "types": "./dist/renderers/preact/pwa/public.d.ts",
+      "default": "./dist/renderers/preact/pwa/public.js"
+    },
+    "./lit": {
+      "@kestack/source": "./src/renderers/lit/view/public.ts",
+      "types": "./dist/renderers/lit/view/public.d.ts",
+      "default": "./dist/renderers/lit/view/public.js"
+    },
+    "./lit/types": {
+      "@kestack/source": "./src/renderers/lit/view/types.ts",
+      "types": "./dist/renderers/lit/view/types.d.ts",
+      "default": "./dist/renderers/lit/view/types.js"
+    },
+    "./lit/routing": {
+      "@kestack/source": "./src/renderers/lit/routing/public.ts",
+      "types": "./dist/renderers/lit/routing/public.d.ts",
+      "default": "./dist/renderers/lit/routing/public.js"
+    },
+    "./lit/routing/types": {
+      "@kestack/source": "./src/renderers/lit/routing/types.ts",
+      "types": "./dist/renderers/lit/routing/types.d.ts",
+      "default": "./dist/renderers/lit/routing/types.js"
+    },
+    "./lit/start": {
+      "@kestack/source": "./src/renderers/lit/start/public.ts",
+      "types": "./dist/renderers/lit/start/public.d.ts",
+      "default": "./dist/renderers/lit/start/public.js"
+    },
+    "./lit/start/types": {
+      "@kestack/source": "./src/renderers/lit/start/types.ts",
+      "types": "./dist/renderers/lit/start/types.d.ts",
+      "default": "./dist/renderers/lit/start/types.js"
+    },
+    "./lit/start/server": {
+      "@kestack/source": "./src/renderers/lit/start/server.ts",
+      "types": "./dist/renderers/lit/start/server.d.ts",
+      "default": "./dist/renderers/lit/start/server.js"
+    },
+    "./lit/start/vite": {
+      "@kestack/source": "./src/renderers/lit/start/vite.ts",
+      "types": "./dist/renderers/lit/start/vite.d.ts",
+      "default": "./dist/renderers/lit/start/vite.js"
+    },
+    "./lit/pwa": {
+      "@kestack/source": "./src/renderers/lit/pwa/public.ts",
+      "types": "./dist/renderers/lit/pwa/public.d.ts",
+      "default": "./dist/renderers/lit/pwa/public.js"
+    },
+    "./snabbdom": {
+      "@kestack/source": "./src/renderers/snabbdom/view/public.ts",
+      "types": "./dist/renderers/snabbdom/view/public.d.ts",
+      "default": "./dist/renderers/snabbdom/view/public.js"
+    },
+    "./snabbdom/types": {
+      "@kestack/source": "./src/renderers/snabbdom/view/types.ts",
+      "types": "./dist/renderers/snabbdom/view/types.d.ts",
+      "default": "./dist/renderers/snabbdom/view/types.js"
+    },
+    "./snabbdom/routing": {
+      "@kestack/source": "./src/renderers/snabbdom/routing/public.ts",
+      "types": "./dist/renderers/snabbdom/routing/public.d.ts",
+      "default": "./dist/renderers/snabbdom/routing/public.js"
+    },
+    "./snabbdom/routing/types": {
+      "@kestack/source": "./src/renderers/snabbdom/routing/types.ts",
+      "types": "./dist/renderers/snabbdom/routing/types.d.ts",
+      "default": "./dist/renderers/snabbdom/routing/types.js"
+    },
+    "./snabbdom/start": {
+      "@kestack/source": "./src/renderers/snabbdom/start/public.ts",
+      "types": "./dist/renderers/snabbdom/start/public.d.ts",
+      "default": "./dist/renderers/snabbdom/start/public.js"
+    },
+    "./snabbdom/start/types": {
+      "@kestack/source": "./src/renderers/snabbdom/start/types.ts",
+      "types": "./dist/renderers/snabbdom/start/types.d.ts",
+      "default": "./dist/renderers/snabbdom/start/types.js"
+    },
+    "./snabbdom/start/server": {
+      "@kestack/source": "./src/renderers/snabbdom/start/server.ts",
+      "types": "./dist/renderers/snabbdom/start/server.d.ts",
+      "default": "./dist/renderers/snabbdom/start/server.js"
+    },
+    "./snabbdom/start/vite": {
+      "@kestack/source": "./src/renderers/snabbdom/start/vite.ts",
+      "types": "./dist/renderers/snabbdom/start/vite.d.ts",
+      "default": "./dist/renderers/snabbdom/start/vite.js"
+    },
+    "./snabbdom/pwa": {
+      "@kestack/source": "./src/renderers/snabbdom/pwa/public.ts",
+      "types": "./dist/renderers/snabbdom/pwa/public.d.ts",
+      "default": "./dist/renderers/snabbdom/pwa/public.js"
     }
   },
   "scripts": {
@@ -117,13 +290,40 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "@lit-labs/ssr": "^4.1.0",
+    "@lit-labs/ssr-client": "^1.1.8",
     "effect": "^4.1.5",
+    "lit-html": "^3.3.3",
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "snabbdom": "^3.6.4",
     "vite": "^8.0.0"
   },
   "peerDependenciesMeta": {
+    "@lit-labs/ssr": {
+      "optional": true
+    },
+    "@lit-labs/ssr-client": {
+      "optional": true
+    },
+    "lit-html": {
+      "optional": true
+    },
+    "preact": {
+      "optional": true
+    },
+    "preact-render-to-string": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
     "react-dom": {
+      "optional": true
+    },
+    "snabbdom": {
       "optional": true
     },
     "vite": {
@@ -132,13 +332,19 @@
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
+    "@lit-labs/ssr": "catalog:",
+    "@lit-labs/ssr-client": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "effect": "catalog:",
     "jsdom": "catalog:",
+    "lit-html": "catalog:",
     "motion": "catalog:",
+    "preact": "catalog:",
+    "preact-render-to-string": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "snabbdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

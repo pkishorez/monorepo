@@ -9,7 +9,7 @@ import { heldFrom, isMany } from '../../snapshot/index.ts';
 import type { Instance, Kept, Path } from '../../snapshot/index.ts';
 import type { From } from '../../snapshot/index.ts';
 import type { Tried } from './update.ts';
-import { Stopped, later, stopped } from './effects/index.ts';
+import { Stopped, stopped } from './effects/index.ts';
 import type {
   Answering,
   Effects,
@@ -110,7 +110,7 @@ export class Live {
       Object.entries(this.definition.operations).map(([name, { stream }]) => [
         name,
         (args?: unknown) =>
-          later(stream, () =>
+          Effect.suspend(() =>
             this.stopped || !this.effects
               ? stopped(stream, this.path, name)
               : this.effects.operation(name, args),

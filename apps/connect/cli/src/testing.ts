@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { Effect, Exit, Layer, Scope, SubscriptionRef } from 'effect';
+import { Effect, Exit, Layer, Scope, Stream, SubscriptionRef } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { Runtime } from '@kestack/kabuki';
 import { Cli, type Input } from './actor-cli/index.js';
@@ -159,7 +159,7 @@ export const startComputer = async (
         const root = running.root;
         return root._tag === 'SignedIn' ? root.children.chats : undefined;
       },
-      changes: running.changes,
+      changes: Stream.unwrap(Effect.map(running.changes, Stream.fromQueue)),
     }),
   );
   return {

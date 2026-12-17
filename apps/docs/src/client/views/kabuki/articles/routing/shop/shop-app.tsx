@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import type { ErrorProps } from '@kestack/kabuki/routing/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';

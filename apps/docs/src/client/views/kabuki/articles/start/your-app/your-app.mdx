@@ -38,7 +38,7 @@ default-exports `Start.app`:
 
 ```tsx
 // src/app.tsx: drawn at the build and in the browser
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 
 export const App = Router.mount(routes, {
   view: ShellView,
@@ -73,8 +73,8 @@ The **Document** is the page's HTML around your app, written once. Start
 fills in the parts it owns:
 
 ```tsx
-import { Start } from '@kestack/kabuki/start';
-import type { DocumentProps } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
+import type { DocumentProps } from '@kestack/kabuki/react/start/types';
 
 export function Document({ children }: DocumentProps) {
   return (
@@ -139,7 +139,7 @@ Put `start` beside React's plugin:
 ```ts
 // vite.config.ts
 import react from '@vitejs/plugin-react';
-import { start } from '@kestack/kabuki/start/vite';
+import { start } from '@kestack/kabuki/react/start/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

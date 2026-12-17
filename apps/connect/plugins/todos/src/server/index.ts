@@ -26,7 +26,9 @@ const opened = Layer.effect(
     });
     return {
       todos: runtime.root,
-      changes: runtime.changes.pipe(
+      changes: Stream.unwrap(
+        Effect.map(runtime.changes, Stream.fromQueue),
+      ).pipe(
         Stream.filter(({ root }) => root._tag !== 'Recovering'),
         Stream.map(({ root }) => root.model.saved),
         Stream.changes,

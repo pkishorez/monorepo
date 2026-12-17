@@ -6,7 +6,7 @@ that is not kestack, and `platform/` and `apps/` are built on them.
 ## What is here
 
 - `kabuki/`: `@kestack/kabuki`. An app as one tree of Actors on Effect,
-  drawn by React. The Toolkits and everything above build on it. Its words
+  drawn by React, or by another renderer. The Toolkits and everything above build on it. Its words
   are in [kabuki/CONTEXT.md](kabuki/CONTEXT.md).
 - `toolkits/`: one area of an app each: data, RPC, auth and AI. Read
   [toolkits/AGENTS.md](toolkits/AGENTS.md).

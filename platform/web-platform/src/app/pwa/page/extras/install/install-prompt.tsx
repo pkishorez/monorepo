@@ -1,4 +1,4 @@
-import { useInstall } from '@kestack/kabuki/pwa';
+import { useInstall } from '@kestack/kabuki/react/pwa';
 import { type ReactNode, useId, useState } from 'react';
 import {
   Drawer,

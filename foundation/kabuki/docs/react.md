@@ -1,8 +1,10 @@
-# Inside react
+# Inside the app and React's renderer
 
-Why the react layer is written the way it is. What an app writes is in the
+Why `src/shared/app` and `src/renderers/react/view` are written the way they
+are: what is true of every renderer is in the first, and React's own in the
+second. What an app writes is in the
 [README](../README.md), and how a past Snapshot is replayed and drawn is in
-[replay.md](replay.md). The layer draws; it decides nothing.
+[replay.md](replay.md). The renderer draws; it decides nothing.
 
 ## A View draws again only when its own Instance changes
 
@@ -91,5 +93,4 @@ there.
 A lazy View already loaded is drawn directly, without `React.lazy`, so one
 preloaded before the page hydrates never suspends. Each one a server draws is
 reported by its `id`, so the page can name the code the browser should preload.
-A lazy View can also be found by its Actor, so that the Router can load a
-page's code while it loads the page's data.
+The Router loads a page's lazy Views while it loads the page's data.

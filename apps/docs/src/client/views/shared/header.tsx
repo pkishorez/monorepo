@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { SidebarTrigger } from '@kestack/web-platform/ui/blocks/sidebar';
 import { MenuIcon } from 'lucide-react';
 import { MONOREPO, PACKAGES, packageOf } from '../../../content/index.ts';

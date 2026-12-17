@@ -1,4 +1,4 @@
-import { Cause, type Context, Effect, Schedule, Stream } from 'effect';
+import { Cause, type Context, Effect, Queue, Schedule, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import {
   type Row,
@@ -72,22 +72,20 @@ export const workers: WorkersOf<typeof ItemShape> = {
         let write: 'insert' | 'update' =
           model.write === 'insert' ? 'insert' : 'update';
         let forgotten = false;
-        yield* Stream.runForEach(self.changes, ({ model: now, state }) => {
-          if (forgotten) return Effect.void;
-          if (state._tag === 'Removing')
-            return Effect.gen(function* () {
-              yield* untilDone(() => shelf.forget(now.row.id));
-              forgotten = true;
-              yield* self.send({ _tag: 'Forgotten' });
-            });
-          return now.row === kept
-            ? Effect.void
-            : Effect.gen(function* () {
-                yield* untilDone(() => shelf.keep(now.row, write));
-                kept = now.row;
-                write = 'update';
-              });
-        });
+        const changes = yield* self.changes;
+        while (true) {
+          const { model: now, state } = yield* Queue.take(changes);
+          if (forgotten) continue;
+          if (state._tag === 'Removing') {
+            yield* untilDone(() => shelf.forget(now.row.id));
+            forgotten = true;
+            yield* self.send({ _tag: 'Forgotten' });
+          } else if (now.row !== kept) {
+            yield* untilDone(() => shelf.keep(now.row, write));
+            kept = now.row;
+            write = 'update';
+          }
+        }
       }),
   },
   share: {
@@ -134,7 +132,9 @@ export const workers: WorkersOf<typeof ItemShape> = {
             done = fraction;
             return said(self, shelf, fraction);
           });
-        const recounted = self.changes.pipe(
+        const recounted = Stream.unwrap(
+          Effect.map(self.changes, Stream.fromQueue),
+        ).pipe(
           Stream.map(({ props }) => props.download?.of ?? 0),
           Stream.changes,
           Stream.drop(1),

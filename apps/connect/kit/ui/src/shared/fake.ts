@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import type { FakeWorld } from '@kestack/kabuki/fake';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import type { AnyActor } from '@kestack/kabuki/types';
 
 export interface FakeMode {

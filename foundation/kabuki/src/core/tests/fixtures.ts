@@ -3,8 +3,8 @@ import {
   Duration,
   Effect,
   Layer,
+  Queue,
   Schema,
-  Stream,
   SubscriptionRef,
 } from 'effect';
 import type { Scope } from 'effect';
@@ -136,10 +136,12 @@ export const Auth = Actor.define('Auth', {
               const user = yield* SubscriptionRef.make(
                 (yield* self.get).state.user,
               );
-              yield* self.changes.pipe(
-                Stream.runForEach(({ state }) =>
+              const changes = yield* self.changes;
+              yield* Queue.take(changes).pipe(
+                Effect.flatMap(({ state }) =>
                   SubscriptionRef.set(user, state.user),
                 ),
+                Effect.forever,
                 Effect.forkScoped,
               );
               return { user, logOut: self.send({ _tag: 'LoggedOut' }) };

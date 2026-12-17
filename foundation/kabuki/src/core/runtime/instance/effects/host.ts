@@ -4,11 +4,9 @@ import {
   Deferred,
   Effect,
   Exit,
-  Option,
   Pull,
+  Queue,
   Scope,
-  Stream,
-  SubscriptionRef,
 } from 'effect';
 import type {
   AnyHeld,
@@ -49,15 +47,36 @@ export type AnySelf = Self<
   Readonly<Record<string, DataEntry<unknown, unknown>>>
 >;
 
+export const following = <A>(
+  make: Effect.Effect<Queue.Queue<A>>,
+  now: () => A,
+  listen: (changed: () => void) => () => void,
+): Effect.Effect<Queue.Dequeue<A>, never, Scope.Scope> =>
+  Effect.gen(function* () {
+    const queue = yield* Effect.acquireRelease(make, Queue.shutdown);
+    const offer = () => void Queue.offerUnsafe(queue, now());
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        offer();
+        return listen(offer);
+      }),
+      (leave) => Effect.sync(leave),
+    );
+    return Queue.asDequeue(queue);
+  });
+
 const Sending = Context.Reference<From | undefined>('@kestack/kabuki/Sending', {
   defaultValue: () => undefined,
 });
 
 export const makeOwn = (target: Target, host: Host, above: Services) => {
   const { path } = target;
-  const data = Effect.runSyncWith(host.services)(
-    SubscriptionRef.make<AnyHeld>(target.held),
-  );
+  let data = target.held;
+  const listeners = new Set<() => void>();
+  const listen = (changed: () => void) => {
+    listeners.add(changed);
+    return () => void listeners.delete(changed);
+  };
 
   const self: AnySelf = {
     id: path,
@@ -71,16 +90,24 @@ export const makeOwn = (target: Target, host: Host, above: Services) => {
           ),
         ),
       ),
-    get: SubscriptionRef.get(data),
-    changes: SubscriptionRef.changes(data),
+    get: Effect.sync(() => data),
+    changes: following(Queue.unbounded<AnyHeld>(), () => data, listen),
     until: (test: (held: AnyHeld) => boolean) =>
-      Effect.flatMap(
-        Stream.runHead(Stream.filter(SubscriptionRef.changes(data), test)),
-        Option.match({
-          onNone: () => Effect.never,
-          onSome: (held) => Effect.succeed(held),
-        }),
-      ),
+      Effect.callback<AnyHeld>((resume) => {
+        const check = () => {
+          let answer = Effect.succeed(data);
+          try {
+            if (!test(data)) return;
+          } catch (error) {
+            answer = Effect.die(error);
+          }
+          leave();
+          resume(answer);
+        };
+        const leave = listen(check);
+        check();
+        return Effect.sync(leave);
+      }),
     now: Effect.sync(host.now),
   };
 
@@ -122,8 +149,10 @@ export const makeOwn = (target: Target, host: Host, above: Services) => {
     self,
     above,
     now: host.now,
-    set: (held: AnyHeld) =>
-      Effect.runSyncWith(host.services)(SubscriptionRef.set(data, held)),
+    set: (held: AnyHeld) => {
+      data = held;
+      for (const changed of [...listeners]) changed();
+    },
     deliver: (message: Tagged, from: From): Sent =>
       host.send(target, message, from),
     keep: (name: string, key: string, value: unknown, alive: () => boolean) =>

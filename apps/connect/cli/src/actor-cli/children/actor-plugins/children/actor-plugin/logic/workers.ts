@@ -23,7 +23,7 @@ const RECHECK_EVERY = '1 minute';
 const newToken = () => randomBytes(32).toString('base64url');
 
 const said = (self: Self, running: Running, token: string) =>
-  self.changes.pipe(
+  Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
     Stream.map(({ props }) =>
       props.said?.token === token ? props.said.status : null,
     ),

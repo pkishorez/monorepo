@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { createTheme } from '@kestack/web-platform/theme';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';

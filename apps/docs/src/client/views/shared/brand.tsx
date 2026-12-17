@@ -1,5 +1,5 @@
 import { Mark } from '@kestack/brand/react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { packageOf } from '../../../content/index.ts';
 import type { Package } from '../../../content/index.ts';

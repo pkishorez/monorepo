@@ -1,7 +1,7 @@
 import { Suspense, lazy, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Start } from '@kestack/kabuki/start';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import { Start } from '@kestack/kabuki/react/start';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
 
 const KabukiInspector = lazy(() =>

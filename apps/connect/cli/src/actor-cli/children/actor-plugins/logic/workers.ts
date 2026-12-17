@@ -303,7 +303,10 @@ const computer = (self: PluginsSelf) =>
     const answering = yield* Effect.result(
       api.answer(socket, {
         reportNow: Effect.asVoid(self.send({ _tag: 'ReportRequested' })),
-        statuses: Stream.concat(Stream.fromEffect(self.get), self.changes).pipe(
+        statuses: Stream.concat(
+          Stream.fromEffect(self.get),
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)),
+        ).pipe(
           Stream.map(({ model: now }) => statusesOf(now)),
           Stream.changesWith((a, b) => Equal.equals(a, b)),
         ),

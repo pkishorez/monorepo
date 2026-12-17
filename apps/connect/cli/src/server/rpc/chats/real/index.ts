@@ -84,7 +84,9 @@ export const chatsHandlers = ChatsApi.toLayer(
       );
 
     const follow = (chat: LiveChat, from: number, ends: number | null) =>
-      Stream.mapError(chat.operations.follow({ from, ends }), refusedOf);
+      Stream.unwrap(
+        Effect.map(chat.operations.follow({ from, ends }), Stream.fromQueue),
+      ).pipe(Stream.mapError(refusedOf));
 
     const credentialOf = (credential: string | undefined) =>
       credential === undefined || credential === '' ? {} : { credential };

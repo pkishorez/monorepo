@@ -1,4 +1,4 @@
-import { Effect, Exit, Layer, Schema, Stream } from 'effect';
+import { Effect, Exit, Layer, Queue, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { Actor, Runtime, Snapshot } from '../public.ts';
@@ -230,10 +230,12 @@ describe('the mailbox', () => {
           workers: {
             echo: {
               run: (self) =>
-                self.changes.pipe(
-                  Stream.filter(({ model }) => model.n === 1),
-                  Stream.runForEach(() => self.send({ _tag: 'Pong' })),
-                ),
+                Effect.gen(function* () {
+                  const changes = yield* self.changes;
+                  while (true)
+                    if ((yield* Queue.take(changes)).model.n === 1)
+                      yield* self.send({ _tag: 'Pong' });
+                }),
             },
           },
           on: {

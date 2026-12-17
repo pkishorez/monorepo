@@ -68,7 +68,9 @@ const openedAt = (root: string) =>
       const running = yield* Runtime.scoped(Director, {
         layer: Layer.succeedContext(services),
       });
-      const settled = running.changes.pipe(
+      const settled = Stream.unwrap(
+        Effect.map(running.changes, Stream.fromQueue),
+      ).pipe(
         Stream.filter(({ root: director }) => director._tag !== 'Recovering'),
       );
       const entries = (kept: (entry: Entry) => boolean) =>
@@ -89,7 +91,9 @@ const openedAt = (root: string) =>
           ),
           Stream.changesWith(sameRows),
         ),
-        setup: running.changes.pipe(
+        setup: Stream.unwrap(
+          Effect.map(running.changes, Stream.fromQueue),
+        ).pipe(
           Stream.map(({ root: director }) => setupOf(director.state)),
           Stream.changesWith(
             (one, other) =>

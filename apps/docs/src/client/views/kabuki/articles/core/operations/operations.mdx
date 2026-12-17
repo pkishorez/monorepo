@@ -39,8 +39,9 @@ export const Doc = Actor.define('Doc', {
 
 ## Answer it in the Build
 
-Each Operation is a function of `self` and its args, giving an Effect, or a
-Stream for one that streams. Operations are written at the top of the
+Each Operation is a function of `self` and its args, giving an Effect. One
+that streams gives a Queue of its values, and `Stream.toQueue` makes one from
+a Stream. Operations are written at the top of the
 Build, never in a State: the contract is the same in every State. `self`
 is a Worker's, with two differences:
 
@@ -65,9 +66,10 @@ export const DocLive = Doc.build({
         return done.model.title;
       }),
     titles: (self) =>
-      self.changes.pipe(
+      Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
         Stream.map(({ model }) => model.title),
         Stream.changes,
+        Stream.toQueue({ capacity: 1 }),
       ),
   },
 });
@@ -86,9 +88,15 @@ Effect.gen(function* () {
   const doc = runtime.root;
   const title = yield* doc.operations.rename({ title: 'Plan' });
   //    ^ string, or fails with Refused | Stopped
-  yield* Stream.runForEach(doc.operations.titles(), (title) => log(title));
+
+  const titles = yield* doc.operations.titles();
+  while (true) yield* log(yield* Queue.take(titles));
 });
 ```
+
+A streaming Operation gives you a Queue that lasts as long as your Scope. If
+you would rather have a Stream, it is
+`Stream.unwrap(Effect.map(doc.operations.titles(), Stream.fromQueue))`.
 
 The args, the answer, each value of a stream and the failure are checked
 against their Schemas.
@@ -99,6 +107,8 @@ against their Schemas.
   What it already Sent stays Sent.
 - **It ends with its Instance.** When the Instance stops, the Runtime
   stops, or the app starts over, the asker gets `Stopped`.
+- **A stream ends on its own too.** Its Queue then fails with `Cause.Done`,
+  which a Stream made from it takes as its end.
 
 Two askers of the same Operation at once tell their answers apart by an id
 in the Message, which the Model keeps.

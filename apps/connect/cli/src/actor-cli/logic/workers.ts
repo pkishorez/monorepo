@@ -117,17 +117,23 @@ const heartbeat = (self: SignedInSelf) =>
       Stream.mapEffect(() => Clock.currentTimeMillis),
       Stream.filter((now) => now - sentAt >= every - check / 2),
     );
-    const moved = self.changes.pipe(
+    const moved = Stream.unwrap(
+      Effect.map(self.changes, Stream.fromQueue),
+    ).pipe(
       Stream.map(({ model: now }) => now.address),
       Stream.filter((address) => address !== null),
       Stream.changesWith((a, b) => a.url === b.url && a.key === b.key),
     );
-    const asked = self.changes.pipe(
+    const asked = Stream.unwrap(
+      Effect.map(self.changes, Stream.fromQueue),
+    ).pipe(
       Stream.map(({ model: now }) => now.reportsAsked),
       Stream.filter((count) => count !== model.reportsAsked),
       Stream.changes,
     );
-    const changed = self.changes.pipe(
+    const changed = Stream.unwrap(
+      Effect.map(self.changes, Stream.fromQueue),
+    ).pipe(
       Stream.map(({ model: now }) => now.plugins),
       Stream.filter((now) => !Equal.equals(now, model.plugins)),
       Stream.changesWith(Equal.equals),

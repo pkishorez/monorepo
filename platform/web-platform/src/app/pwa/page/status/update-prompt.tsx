@@ -1,4 +1,4 @@
-import { usePwa } from '@kestack/kabuki/pwa';
+import { usePwa } from '@kestack/kabuki/react/pwa';
 import { type ReactNode, useState } from 'react';
 import {
   Toaster,
