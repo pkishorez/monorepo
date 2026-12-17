@@ -83,5 +83,10 @@
     "hash": "a2566ffff57c5efcad03ba38ed4cb409c836f95048515b6e285fd96ae092d004",
     "note": "Runs on Kabuki with a renderer of its own choosing, and redraws less.",
     "date": "2026-12-17"
+  },
+  {
+    "hash": "17d35209d08203b89e172ec0af9bf60ff4a37d63e703541acb39bc2e2a1ef118",
+    "note": "Opens the chat from a button in its header, over the whole screen on a phone and swiped right to close, and keeps the list of Chats on the device. A Computer that needs an update says so, and what it showed stays, read-only.",
+    "date": "2026-12-17"
   }
 ]
