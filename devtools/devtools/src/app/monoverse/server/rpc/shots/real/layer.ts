@@ -1,3 +1,5 @@
+import { isAbsolute, join } from 'node:path';
+
 import { Effect, Stream } from 'effect';
 
 import {
@@ -14,8 +16,6 @@ import {
   type ShotEvent,
 } from '../contract/index.js';
 import { shotsFolder } from './folder.js';
-
-const AT_ONCE = 3;
 
 const refused = (message: string) => new ShotsError({ message });
 
@@ -50,14 +50,17 @@ const look = (at: ShotAt) =>
     } satisfies Looked;
   });
 
-const eventOf = (at: ShotAt, happened: Happened): ShotEvent =>
+const eventOf = (
+  happened: Happened,
+  pictureOf: (taken: Extract<Happened, { _tag: 'Taken' }>) => string,
+): ShotEvent =>
   happened._tag === 'Taken'
     ? {
         _tag: 'Taken',
         story: happened.story,
         size: happened.size,
         run: happened.run,
-        picture: shotUrl(at, happened.size, happened.story, happened.takenAt),
+        picture: pictureOf(happened),
       }
     : happened;
 
@@ -78,11 +81,39 @@ export const ShotsRpcLive = ShotsRpc.toLayer({
             folder,
             sizes,
             story: story ?? undefined,
-            atOnce: AT_ONCE,
+            atOnce: undefined,
             scale: undefined,
           })
           .pipe(
-            Stream.map((happened) => eventOf(at, happened)),
+            Stream.map((happened) =>
+              eventOf(happened, ({ size, story, takenAt }) =>
+                shotUrl(at, size, story, takenAt),
+              ),
+            ),
+            Stream.mapError(({ message }) => refused(message)),
+          );
+      }),
+    ),
+  SaveShots: ({ folder, story, atOnce, scale, ...wanted }) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        if (!isAbsolute(folder))
+          return yield* refused('The folder must be an absolute path.');
+        const shots = yield* Shots;
+        return shots
+          .take({
+            ...wanted,
+            folder,
+            story: story ?? undefined,
+            atOnce: atOnce ?? undefined,
+            scale: scale ?? undefined,
+          })
+          .pipe(
+            Stream.map((happened) =>
+              eventOf(happened, ({ size, story }) =>
+                join(folder, size, `${story}.png`),
+              ),
+            ),
             Stream.mapError(({ message }) => refused(message)),
           );
       }),

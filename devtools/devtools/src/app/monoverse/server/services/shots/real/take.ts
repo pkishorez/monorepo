@@ -1,9 +1,9 @@
 import { Effect, FileSystem, Path } from 'effect';
-import type { ListedStory, Report } from '@kestack/devtools-kabuki/devtools';
+import type { Report } from '@kestack/devtools-kabuki/devtools';
 
 import type { Run, ShotSize } from '../../../rpc/shots/contract/index.js';
 import { ShotsRefused } from '../contract/index.js';
-import type { Happened } from '../contract/index.js';
+import type { Happened, NamedStory } from '../contract/index.js';
 import { TabLost } from './tab.js';
 import type { Tab, Tabs } from './tab.js';
 
@@ -18,10 +18,15 @@ export interface TakeOptions {
   readonly tell: (happened: Happened) => Effect.Effect<void>;
 }
 
-const chosen = (
-  listed: ReadonlyArray<ListedStory>,
-  story: string | undefined,
-) =>
+const listedBy = (tabs: Tabs, size: ShotSize) =>
+  Effect.flatMap(tabs.open(size), (tab) => tab.stories).pipe(
+    Effect.scoped,
+    Effect.catchTag('TabLost', ({ message }) =>
+      Effect.fail(new ShotsRefused({ message })),
+    ),
+  );
+
+const chosen = (listed: ReadonlyArray<NamedStory>, story: string | undefined) =>
   listed.filter(
     ({ id }) => story === undefined || `/${id}/`.includes(`/${story}/`),
   );
@@ -48,6 +53,15 @@ const runOf = ({ stories, failure }: Report): Run => ({
   failure: failure === null ? null : `${failure.reason} (at ${failure.story})`,
 });
 
+const sizesOf = (
+  worker: number,
+  workers: number,
+  sizes: ReadonlyArray<ShotSize>,
+) =>
+  workers >= sizes.length
+    ? [sizes[worker % sizes.length]!]
+    : sizes.filter((_, at) => at % workers === worker);
+
 export const takeShots = ({
   tabs,
   atOnce,
@@ -59,13 +73,7 @@ export const takeShots = ({
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const listed = yield* Effect.scoped(
-      Effect.flatMap(tabs.open('mobile'), (tab) => tab.stories),
-    ).pipe(
-      Effect.catchTag('TabLost', ({ message }) =>
-        Effect.fail(new ShotsRefused({ message })),
-      ),
-    );
+    const listed = yield* listedBy(tabs, sizes[0] ?? 'mobile');
     const stories = chosen(listed, story);
     if (stories.length === 0)
       return yield* new ShotsRefused({
@@ -90,11 +98,12 @@ export const takeShots = ({
           );
       const never = (failure: string) => missed({ steps: [], failure });
       return Effect.gen(function* () {
-        const report = yield* tab.play(id);
-        const run = runOf(report);
+        const run = runOf(yield* tab.play(id));
         if (run.failure !== null) return yield* missed(run);
+        yield* tab.settled;
+        const picture = yield* tab.picture;
         yield* files.makeDirectory(path.dirname(file), { recursive: true });
-        yield* files.writeFile(file, yield* tab.picture);
+        yield* files.writeFile(file, picture);
         yield* tell({
           _tag: 'Taken',
           story: id,
@@ -113,7 +122,10 @@ export const takeShots = ({
         Effect.catchTag('StoryRefused', ({ reason }) => never(reason)),
         Effect.catchTag('PlatformError', ({ message }) => never(message)),
         Effect.catchTag('TabLost', (lost) =>
-          Effect.andThen(never(lost.message), Effect.fail(lost)),
+          never(lost.message).pipe(
+            Effect.andThen(tab.drop),
+            Effect.andThen(Effect.fail(lost)),
+          ),
         ),
       );
     };
@@ -128,13 +140,16 @@ export const takeShots = ({
         Effect.repeat({ while: () => left.length > 0 }),
       );
 
-    for (const size of sizes) {
-      const left = stories.map(({ id }) => id);
-      yield* Effect.all(
-        Array.from({ length: Math.min(atOnce, stories.length) }, () =>
-          work(size, left),
-        ),
-        { concurrency: 'unbounded', discard: true },
-      );
-    }
+    const left = new Map(
+      sizes.map((size) => [size, stories.map(({ id }) => id)]),
+    );
+    const workers = Math.min(atOnce, stories.length * sizes.length);
+    yield* Effect.forEach(
+      Array.from({ length: workers }, (_, at) => sizesOf(at, workers, sizes)),
+      (some) =>
+        Effect.forEach(some, (size) => work(size, left.get(size)!), {
+          discard: true,
+        }),
+      { concurrency: 'unbounded', discard: true },
+    );
   });

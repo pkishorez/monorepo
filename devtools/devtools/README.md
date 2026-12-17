@@ -193,10 +193,15 @@ How it works:
   time over many Stories.
 - `--story` takes an id or any whole part of one, and takes the Stories
   after it too.
-- One hidden browser opens three tabs, or as many as `--tabs` says, each a Kabuki Session with storage
-  of its own. A tab plays a Story over the same call the Inspector and
-  `kabuki_play` use, then is pictured once it has painted. More tabs
-  were hardly faster.
+- The DevTools Server takes the pictures, in several hidden browser tabs at
+  once, or as many as `--tabs` says, each a Kabuki Session with storage of
+  its own. A tab plays one Story after another, and pictures each once the
+  page has stopped changing.
+- The tabs stay open for five minutes after a run, so the next one starts at
+  once; DevTools lists them as Kabuki Sessions named `shots-…` until then.
+  They open again when a file the app loaded has changed. One run goes at a
+  time.
+- Every run takes its pictures again, even when nothing has changed.
 - `.shots/report.json` beside the pictures says what playing each Story
   said, for Monoverse to show.
 - A Story that fails has no picture: it is listed with its reason, and the
@@ -204,7 +209,7 @@ How it works:
   go on in a new tab.
 - A picture shows the app as the Story's `expect` left it. When two runs
   differ, the Story ends while something is still loading: have its `expect`
-  wait for it.
+  wait for it. Images on the screen are waited for, up to 5 seconds.
 
 ### Give an AI agent Lotel and Kabuki over MCP
 

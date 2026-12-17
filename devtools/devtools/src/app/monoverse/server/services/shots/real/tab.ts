@@ -16,7 +16,9 @@ export class TabLost extends Data.TaggedError('TabLost')<{
 export interface Tab {
   readonly stories: Effect.Effect<ReadonlyArray<ListedStory>, TabLost>;
   readonly play: (id: string) => Effect.Effect<Report, StoryRefused | TabLost>;
+  readonly settled: Effect.Effect<void, TabLost>;
   readonly picture: Effect.Effect<Uint8Array, TabLost>;
+  readonly drop: Effect.Effect<void>;
 }
 
 export interface Tabs {

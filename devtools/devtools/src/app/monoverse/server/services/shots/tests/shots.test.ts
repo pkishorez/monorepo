@@ -16,7 +16,8 @@ import type { Happened } from '../contract/index.js';
 import { takeShots } from '../real/take.js';
 import type { TakeOptions } from '../real/take.js';
 import { TabLost } from '../real/tab.js';
-import type { Size, Tab, Tabs } from '../real/tab.js';
+import type { Tab, Tabs } from '../real/tab.js';
+import type { ShotSize } from '../../../rpc/shots/contract/index.js';
 
 const IDS = [
   'opens',
@@ -30,7 +31,7 @@ const listed = (ids: ReadonlyArray<string>) =>
   ids.map((id) => ({
     id,
     name: id,
-    depth: 0,
+    depth: id.split('/').length - 1,
     parent: null,
     actor: 'App',
   }));
@@ -49,7 +50,8 @@ const failing = (id: string, reason: string) =>
   });
 
 const opening = (play: Play = played, ids: ReadonlyArray<string> = IDS) => {
-  const opened: Array<Size> = [];
+  const opened: Array<ShotSize> = [];
+  let dropped = 0;
   let open = 0;
   let most = 0;
   const tabs: Tabs = {
@@ -60,14 +62,22 @@ const opening = (play: Play = played, ids: ReadonlyArray<string> = IDS) => {
           most = Math.max(most, ++open);
           return {
             stories: Effect.succeed(listed(ids)),
-            play: (id: string) => Effect.andThen(Effect.yieldNow, play(id)),
+            play: (id) => Effect.andThen(Effect.yieldNow, play(id)),
+            settled: Effect.void,
             picture: Effect.succeed(new Uint8Array([1])),
-          };
+            drop: Effect.sync(() => void dropped++),
+          } satisfies Tab;
         }),
         () => Effect.sync(() => void open--),
       ),
   };
-  return { tabs, opened, most: () => most, open: () => open };
+  return {
+    tabs,
+    opened,
+    most: () => most,
+    open: () => open,
+    dropped: () => dropped,
+  };
 };
 
 describe('takeShots', () => {
@@ -148,7 +158,7 @@ describe('takeShots', () => {
   });
 
   it('says why a Story failed, saves no picture of it and goes on', async () => {
-    const { tabs, opened } = opening((id) =>
+    const { tabs, dropped } = opening((id) =>
       id === 'opens/gives-up' ? failing(id, 'it did not hold') : played(id),
     );
     const old = path.join(folder, 'mobile/opens/gives-up.png');
@@ -166,11 +176,11 @@ describe('takeShots', () => {
     expect(existsSync(path.join(folder, 'mobile/opens/gives-up.png'))).toBe(
       false,
     );
-    expect(opened).toHaveLength(4);
+    expect(dropped()).toBe(0);
   });
 
   it('goes on in a new tab when one is lost', async () => {
-    const { tabs, opened, open } = opening((id) =>
+    const { tabs, dropped, open } = opening((id) =>
       id === 'opens'
         ? Effect.fail(new TabLost({ message: 'gone' }))
         : played(id),
@@ -178,7 +188,7 @@ describe('takeShots', () => {
     const { pictures, missed } = await Effect.runPromise(take({ tabs }));
     expect(pictures).toBe(4);
     expect(missed).toEqual([{ size: 'mobile', story: 'opens', why: 'gone' }]);
-    expect(opened).toHaveLength(5);
+    expect(dropped()).toBe(1);
     expect(open()).toBe(0);
   });
 

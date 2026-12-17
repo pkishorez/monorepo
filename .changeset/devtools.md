@@ -24,3 +24,4 @@ DevTools is now one app of three Tools: Lotel for traces and logs, Monoverse for
 **Patch**
 
 - DevTools is drawn with the Web Platform's new UI, works on a phone, and stays quick on a package with hundreds of files.
+- `--shots` takes every picture about twice as fast, and faster still while its tabs are open from the last run.

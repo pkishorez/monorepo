@@ -51,7 +51,7 @@ export interface Wanted {
   readonly folder: string;
   readonly sizes: ReadonlyArray<ShotSize>;
   readonly story: string | undefined;
-  readonly atOnce: number;
+  readonly atOnce: number | undefined;
   readonly scale: number | undefined;
 }
 
