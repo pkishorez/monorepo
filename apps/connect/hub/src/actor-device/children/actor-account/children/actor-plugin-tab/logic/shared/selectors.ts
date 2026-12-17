@@ -25,6 +25,9 @@ const SETTLED: ReadonlyArray<Tab['state']['_tag']> = [
 export const hasSettled = ({ state }: Pick<Tab, 'state'>) =>
   SETTLED.includes(state._tag);
 
+export const hasFailed = ({ state }: Pick<Tab, 'state'>) =>
+  state._tag === 'Failed' || state._tag === 'NotInstalled';
+
 const KEPT: ReadonlyArray<Tab['state']['_tag']> = [
   'Installing',
   'NotInstalled',

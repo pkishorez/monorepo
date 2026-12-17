@@ -12,7 +12,6 @@ export {
 } from './updates.ts';
 export {
   buildingWorkers,
-  failedWorkers,
   findingWorkers,
   loadingWorkers,
   workers,
