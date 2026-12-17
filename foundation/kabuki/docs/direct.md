@@ -40,7 +40,7 @@ const { runtime, unmount } = View.mount(document.body, ListView);
 
 ## Why it is faster than a Renderer over a library
 
-Every library keeps a tree of its own, so a row is held twice: by its Instance and by the library. Adding 5,000 rows, Lit and Snabbdom take about 15 and 14 ms of script with no View at all, only their own templates; this takes about 9 with a View for each. The core is the same for both.
+Every library keeps a tree of its own, so a row is held twice: by its Instance and by the library. Adding 5,000 rows, Lit and Snabbdom take about 15 and 14 ms of script with no View at all, only their own templates; this takes about 11 with a View for each. The core is the same for both.
 
 ## What it lacks
 
