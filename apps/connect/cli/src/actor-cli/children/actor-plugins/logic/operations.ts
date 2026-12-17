@@ -10,7 +10,8 @@ export const operations = {
       );
       yield* self.send({ _tag: 'UpdateAsked' });
       const { model: after } = yield* self.until(
-        ({ model }) => model.taking.length === 0,
+        ({ model }) =>
+          model.updatesAsked > before.updatesAsked && model.taking.length === 0,
       );
       return switchedOf(before, after);
     }),

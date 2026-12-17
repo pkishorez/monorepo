@@ -84,7 +84,7 @@ export const workers: WorkersOf<typeof PluginTabShape> = {
   comeBack: {
     while: hasFailed,
     run: (self) =>
-      self.changes.pipe(
+      Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
         Stream.map(({ props }) => props.standing),
         Stream.changes,
         Stream.drop(1),

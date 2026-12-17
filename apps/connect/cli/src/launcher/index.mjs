@@ -23,6 +23,9 @@ const LATEST_PATH = '/rpc/cli/latest';
 const ASK_FOR = 3000;
 const DOWNLOAD_FOR = 5 * 60 * 1000;
 const SHA256 = /^[a-f0-9]{64}$/;
+const RUNNING = '.running-';
+const RESTARTS_IN_PLACE = 3;
+const IN_PLACE_WINDOW = 60 * 1000;
 
 export const basesOf = ({
   env = process.env,
@@ -88,6 +91,24 @@ export const brokenContracts = (reported, own) =>
         (name) => Object.hasOwn(reported, name) && reported[name] !== own[name],
       );
 
+const tarOf = () =>
+  process.platform === 'win32'
+    ? win32.join(
+        process.env['SystemRoot'] || 'C:\\Windows',
+        'System32',
+        'tar.exe',
+      )
+    : 'tar';
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+};
+
 const say = (line) => process.stderr.write(`ke-connect: ${line}\n`);
 
 export const launch = async ({ argv, env = process.env, defaults }) => {
@@ -99,6 +120,12 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
   const runtimes = join(cache, 'runtimes');
   const currentFile = join(cache, 'current', `${name}.json`);
   const folderOf = (runtime) => join(runtimes, runtime);
+  const binOf = (runtime) =>
+    readJson(join(folderOf(runtime), 'package.json'))?.bin?.['ke-connect'];
+  const usable = (runtime) =>
+    runtime !== undefined &&
+    typeof binOf(runtime) === 'string' &&
+    existsSync(join(folderOf(runtime), binOf(runtime)));
   const contractsOf = (runtime) =>
     readJson(join(folderOf(runtime), 'package.json'))?.contracts ?? null;
 
@@ -133,7 +160,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
       const archive = join(unpacking, '.archive.tgz');
       writeFileSync(archive, bytes);
       const tar = spawnSync(
-        'tar',
+        tarOf(),
         ['-xzf', archive, '-C', unpacking, '--strip-components=1'],
         { stdio: 'inherit' },
       );
@@ -165,11 +192,16 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
   const run = (runtime) =>
     new Promise((resolve) => {
       const folder = folderOf(runtime);
-      const bin = readJson(join(folder, 'package.json'))?.bin?.['ke-connect'];
-      const child = spawn(process.execPath, [join(folder, bin), ...argv], {
-        stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
-        env: { ...env, KE_CONNECT_NAME: name, KE_CONNECT_CLOUD: cloud },
-      });
+      const child = spawn(
+        process.execPath,
+        [join(folder, binOf(runtime)), ...argv],
+        {
+          stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
+          env: { ...env, KE_CONNECT_NAME: name, KE_CONNECT_CLOUD: cloud },
+        },
+      );
+      const marker = join(folder, `${RUNNING}${child.pid}`);
+      writeFileSync(marker, '');
       let ready = false;
       child.on('message', (message) => {
         if (message === READY) ready = true;
@@ -180,6 +212,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
       };
       for (const signal of signals) process.on(signal, forward);
       child.on('exit', (code, signal) => {
+        rmSync(marker, { force: true });
         for (const each of signals) process.off(each, forward);
         resolve({
           code: code ?? 128 + (constants.signals[signal] ?? 0),
@@ -201,14 +234,21 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
         return [each?.runtime, each?.previous];
       }),
     );
+    const inUse = (runtime) =>
+      readdirSync(folderOf(runtime)).some(
+        (file) =>
+          file.startsWith(RUNNING) && alive(Number(file.slice(RUNNING.length))),
+      );
     for (const runtime of readdirSync(runtimes))
-      if (!runtime.startsWith('.') && !kept.has(runtime))
+      if (!runtime.startsWith('.') && !kept.has(runtime) && !inUse(runtime))
         rmSync(folderOf(runtime), { recursive: true, force: true });
   };
 
   let latest = await ask();
-  let current = readJson(currentFile);
+  let current = null;
+  let inPlace = [];
   for (;;) {
+    current = readJson(currentFile);
     let runtime =
       latest === null ? current?.runtime : latest.sha256.slice(0, 12);
     if (latest !== null && !existsSync(folderOf(runtime)))
@@ -216,7 +256,7 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
         say(`could not get Connect ${latest.version}: ${error.message}`);
         runtime = current?.runtime;
       });
-    if (runtime === undefined || !existsSync(folderOf(runtime))) {
+    if (!usable(runtime)) {
       say(
         `no Connect is kept here yet, and none came from ${cloud}. Check you are online and run it again.`,
       );
@@ -229,8 +269,13 @@ export const launch = async ({ argv, env = process.env, defaults }) => {
     if (code === RESTART_EXIT) {
       latest = await ask();
       if (latest === null || latest.sha256.slice(0, 12) === runtime) {
-        say(`${cloud} has no newer Connect to start.`);
-        return code;
+        const now = Date.now();
+        inPlace = [...inPlace.filter((at) => now - at < IN_PLACE_WINDOW), now];
+        if (inPlace.length > RESTARTS_IN_PLACE) {
+          say(`${cloud} has no newer Connect to start.`);
+          return code;
+        }
+        latest = null;
       }
       continue;
     }
