@@ -1,7 +1,7 @@
 export { Live, build, childrenOf, listOf } from './instance.ts';
 export { drop, halt, start } from './children.ts';
 export { Committed, attempt, keep, receive } from './update.ts';
-export { Stopped, end, following, forkIn } from './effects/index.ts';
+export { Stopped, following, forkIn } from './effects/index.ts';
 
 export type { Children, Tree } from './instance.ts';
 export type { LiveInstance } from './live.ts';

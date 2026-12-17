@@ -23,116 +23,165 @@ export interface Place {
   readonly services: Services;
 }
 
-interface Opened extends Place {
-  readonly scope: Scope.Closeable;
-  readonly provides?: () => ProvideStatus;
+class Lifetime implements Place {
+  readonly #outer: Place;
+  #scope: Scope.Closeable | undefined;
+  services: Services;
+  provides: ProvideStatus | undefined;
+
+  constructor(outer: Place) {
+    this.#outer = outer;
+    this.services = outer.services;
+  }
+
+  get scope(): Scope.Closeable {
+    return (this.#scope ??= Scope.forkUnsafe(this.#outer.scope));
+  }
+
+  get opened(): boolean {
+    return this.#scope !== undefined;
+  }
+
+  close(): Effect.Effect<void> {
+    return this.#scope ? Scope.close(this.#scope, Exit.void) : Effect.void;
+  }
 }
 
-export interface Effects {
-  readonly own: Own;
-  readonly top: Opened;
-  state: Opened | undefined;
-  readonly workers: () => ReadonlyArray<WorkerStatus>;
-  readonly sync: (held: AnyHeld, own: boolean) => void;
-  readonly command: (commands: ReadonlyArray<unknown>) => void;
-  readonly operation: (name: string, args: unknown) => Answering;
-  readonly work: () => InstanceWork;
-  readonly cancel: () => void;
+export class Effects {
+  readonly #host: Host;
+  readonly #definition: ActorDefinition;
+  readonly #target: Target;
+  readonly #above: Services;
+  readonly #reads: ReturnType<typeof makeReads> | undefined;
+  readonly #workers: ReturnType<typeof makeWorkers> | undefined;
+  readonly top: Lifetime;
+  #state: Lifetime | undefined;
+  #own: Own | undefined;
+  #commands: Set<CommandStatus> | undefined;
+  #asked: Asked | undefined;
+
+  constructor(
+    host: Host,
+    definition: ActorDefinition,
+    target: Target,
+    parent: Place,
+  ) {
+    this.#host = host;
+    this.#definition = definition;
+    this.#target = target;
+    this.#above = parent.services;
+    this.top = this.#open(parent, definition.provides);
+    if (!isEmpty(definition.data)) {
+      this.#reads = makeReads(definition.data, this.own, this.top.scope);
+      this.#reads.sync(target.held);
+    }
+    if (!isEmpty(definition.workers)) {
+      this.#workers = makeWorkers(definition.workers, this.own, this.top.scope);
+      this.#workers.sync(target.held);
+    }
+  }
+
+  get own(): Own {
+    return (this.#own ??= makeOwn(this.#target, this.#host, this.#above));
+  }
+
+  get state(): Place {
+    return this.#state!;
+  }
+
+  enter(state: string): void {
+    this.#state = this.#open(
+      this.top,
+      this.#definition.stateProvides[state],
+      state,
+    );
+  }
+
+  leave(): void {
+    const state = this.#state;
+    this.#state = undefined;
+    if (state?.opened) Effect.runFork(state.close());
+  }
+
+  sync(held: AnyHeld, changed: boolean): void {
+    this.#own?.set(held);
+    if (changed) this.#reads?.sync(held);
+    this.#workers?.sync(held);
+  }
+
+  command(asking: ReadonlyArray<unknown>): void {
+    if (asking.length === 0) return;
+    this.#commands ??= new Set();
+    runCommands(asking, this.own, this.top.scope, this.#commands);
+  }
+
+  operation(name: string, args: unknown): Answering {
+    const operation = this.#definition.operations[name];
+    if (!operation)
+      return Effect.die(
+        new Error(
+          `[@kestack/kabuki] ${this.#definition.name} has no Operation "${name}"`,
+        ),
+      );
+    this.#asked ??= new Asked();
+    return ask(this.own, operation, name, args, this.#asked);
+  }
+
+  workers(): ReadonlyArray<WorkerStatus> {
+    return this.#workers?.statuses() ?? [];
+  }
+
+  work(): InstanceWork {
+    return {
+      workers: this.workers(),
+      reads: this.#reads?.statuses() ?? [],
+      commands: [...(this.#commands ?? [])],
+      provides: [this.top, this.#state].flatMap((each) => each?.provides ?? []),
+    };
+  }
+
+  cancel(): void {
+    this.#asked?.cancel();
+  }
+
+  end(): void {
+    if (this.top.opened) Effect.runFork(this.close());
+  }
+
+  close(): Effect.Effect<void> {
+    return this.top.close();
+  }
+
+  #open(
+    outer: Place,
+    provide: ProvideDefinition | undefined,
+    state?: string,
+  ): Lifetime {
+    const lifetime = new Lifetime(outer);
+    if (provide)
+      build(this.#host, lifetime, outer.services, provide, this.own, state);
+    return lifetime;
+  }
 }
 
-export const begin = (
+const build = (
   host: Host,
-  definition: ActorDefinition,
-  target: Target,
-  parent: Place,
-): Effects => {
-  const own = makeOwn(target, host, parent.services);
-  const top = open(host, parent, definition.provides, own);
-  const commands = new Set<CommandStatus>();
-  const asked = new Asked();
-  const reads = makeReads(definition.data, own, top.scope);
-  const workers = makeWorkers(definition.workers, own, top.scope);
-  reads.sync(target.held);
-  workers.sync(target.held);
-  const effects: Effects = {
-    own,
-    top,
-    state: undefined,
-    workers: workers.statuses,
-    sync: (held, changed) => {
-      own.set(held);
-      if (changed) reads.sync(held);
-      workers.sync(held);
-    },
-    command: (asking) => {
-      if (asking.length > 0) runCommands(asking, own, top.scope, commands);
-    },
-    operation: (name, args) => {
-      const operation = definition.operations[name];
-      if (!operation)
-        return Effect.die(
-          new Error(
-            `[@kestack/kabuki] ${definition.name} has no Operation "${name}"`,
-          ),
-        );
-      return ask(own, operation, name, args, asked);
-    },
-    work: () => ({
-      workers: workers.statuses(),
-      reads: reads.statuses(),
-      commands: [...commands],
-      provides: [top.provides, effects.state?.provides].flatMap((provides) =>
-        provides ? [provides()] : [],
-      ),
-    }),
-    cancel: () => asked.cancel(),
-  };
-  return effects;
-};
-
-export const enter = (
-  host: Host,
-  definition: ActorDefinition,
-  effects: Effects,
-  state: string,
-): Place =>
-  (effects.state = open(
-    host,
-    effects.top,
-    definition.stateProvides[state],
-    effects.own,
-    state,
-  ));
-
-export const leave = (effects: Effects): void => {
-  const state = effects.state;
-  effects.state = undefined;
-  if (state) Effect.runFork(Scope.close(state.scope, Exit.void));
-};
-
-export const end = (effects: Effects): Effect.Effect<void> =>
-  Effect.suspend(() => {
-    effects.cancel();
-    return Scope.close(effects.top.scope, Exit.void);
-  });
-
-const open = (
-  host: Host,
-  outer: Place,
-  provide: ProvideDefinition | undefined,
+  lifetime: Lifetime,
+  outer: Services,
+  provide: ProvideDefinition,
   own: Own,
-  state?: string,
-): Opened => {
-  const scope = Scope.forkUnsafe(outer.scope);
-  if (!provide) return { scope, services: outer.services };
+  state: string | undefined,
+): void => {
+  const { scope } = lifetime;
   const services = Deferred.makeUnsafe<Context.Context<never>>();
   const at = state === undefined ? {} : { state };
-  let status: ProvideStatus = { ...at, status: 'building' };
+  lifetime.services = services;
+  lifetime.provides = { ...at, status: 'building' };
   forkIn(
     host,
     scope,
     `${own.path} provides`,
-    Deferred.await(outer.services).pipe(
+    Deferred.await(outer).pipe(
       Effect.flatMap((above) =>
         Layer.buildWithScope(
           provide.layer(own.self) as Layer.Layer<never>,
@@ -146,11 +195,13 @@ const open = (
       ),
       Effect.flatMap((below) => Deferred.succeed(services, below)),
       Effect.tap(() =>
-        Effect.sync(() => void (status = { ...at, status: 'built' })),
+        Effect.sync(
+          () => void (lifetime.provides = { ...at, status: 'built' }),
+        ),
       ),
     ),
     (failure) => {
-      status = { ...at, status: 'failed', failure };
+      lifetime.provides = { ...at, status: 'failed', failure };
       host.failed({
         path: own.path,
         kind: 'provides',
@@ -160,5 +211,9 @@ const open = (
       });
     },
   );
-  return { scope, services, provides: () => status };
+};
+
+const isEmpty = (record: object): boolean => {
+  for (const _ in record) return false;
+  return true;
 };
