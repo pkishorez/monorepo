@@ -121,15 +121,13 @@ describe('a list in a `guard`', () => {
     const runtime = Runtime.make(List);
     let listed = 0;
     const RowView = View.make(Row, ({ model }) => html`${model.bumps}`);
-    const ListView = View.make(
-      List,
-      ({ model, children: { rows } }) =>
-        html`<h2>${model.title}</h2>
-          ${guard([rows], () => {
-            listed += 1;
-            return repeat(rows, (row) => row.path, RowView);
-          })}`,
-    );
+    const ListView = View.make(List, ({ model, children: { rows } }) => {
+      const list = guard([rows], () => {
+        listed += 1;
+        return repeat(rows, (row) => row.path, RowView);
+      });
+      return html`${model.title}${list}`;
+    });
     show(Kabuki({ of: runtime, view: ListView }));
     runtime.root.send({ _tag: 'Retitled', title: 'New' });
     runtime.root.children.rows[1]!.send(BUMPED);
