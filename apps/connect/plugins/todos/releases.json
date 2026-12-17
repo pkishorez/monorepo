@@ -138,5 +138,10 @@
     "hash": "527b4944f1d490a49a829e18b5608a1d5e12d2e1b023bf5e9d65740aa0c2772b",
     "note": "Runs on the newest Kabuki. Nothing in the app changes.",
     "date": "2026-12-17"
+  },
+  {
+    "hash": "b3dbe4f847ae2c7f193712c3a0edb8d95c8fa9fa5952e5fbac39021fdc8c4b3c",
+    "note": "Takes in web-platform's newest pages. Nothing in the app changes.",
+    "date": "2026-12-17"
   }
 ]
