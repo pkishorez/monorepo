@@ -106,16 +106,18 @@ export function BranchPicker({
                   onChoose={() => choose(uncommittedBase)}
                 />
               ) : null}
-              {found.map(({ name, worktree }) => (
+              {found.map(({ name, remote, worktree }) => (
                 <Row
                   key={name}
                   name={name}
                   caption={
                     name === branches.current
                       ? 'The project folder is on it'
-                      : worktree === null
-                        ? null
-                        : `Worktree in ${shortenHome(worktree)}`
+                      : worktree !== null
+                        ? `Worktree in ${shortenHome(worktree)}`
+                        : remote
+                          ? 'Remote, as last fetched'
+                          : null
                   }
                   on={chosen === name}
                   onChoose={() => choose(name)}

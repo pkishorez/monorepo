@@ -8,8 +8,8 @@ export const branchesFound = (
   query: string,
 ): ReadonlyArray<Branch> => {
   const wanted = query.trim().toLowerCase();
-  const rank = ({ name, worktree }: Branch) =>
-    name === branches.current ? 0 : worktree === null ? 2 : 1;
+  const rank = ({ name, remote, worktree }: Branch) =>
+    name === branches.current ? 0 : worktree !== null ? 1 : remote ? 3 : 2;
   return branches.branches
     .filter(({ name }) => name.toLowerCase().includes(wanted))
     .toSorted(

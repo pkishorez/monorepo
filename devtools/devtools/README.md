@@ -136,7 +136,8 @@ right for the tree.
   picture: what is selected in the middle, what uses it on one side and what
   it uses on the other. Choosing a neighbour moves to it.
 - **Branch.** The name under the title opens the list of branches and
-  worktrees to look at.
+  worktrees to look at or compare with, remote branches included as last
+  fetched.
 - **Pictures.** A Package with an `actor-*/stories/index.ts` is a Kabuki app,
   and shows the pictures `devtools kabuki --shots` saved in its `.shots`
   folder. "Take them all again" takes them without leaving the page, each one

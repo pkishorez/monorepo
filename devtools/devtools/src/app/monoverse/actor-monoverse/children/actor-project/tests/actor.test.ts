@@ -165,9 +165,9 @@ const branches: Branches = {
   current: 'feature',
   defaultBase: 'main',
   branches: [
-    { name: 'feature', worktree: '/repo' },
-    { name: 'main', worktree: null },
-    { name: 'next', worktree: '/next' },
+    { name: 'feature', remote: false, worktree: '/repo' },
+    { name: 'main', remote: false, worktree: null },
+    { name: 'next', remote: false, worktree: '/next' },
   ],
 };
 

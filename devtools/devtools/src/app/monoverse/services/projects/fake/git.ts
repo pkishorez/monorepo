@@ -10,12 +10,22 @@ export const branches: Branches = {
   current: 'main',
   defaultBase: 'main',
   branches: [
-    { name: 'main', worktree: REPO },
-    { name: 'feat/agents', worktree: `${REPO}/.worktrees/agents` },
-    { name: 'fix/sign-in-again', worktree: `${REPO}/.worktrees/sign-in` },
-    { name: 'chore/upgrade-effect', worktree: null },
-    { name: 'feat/library-covers', worktree: null },
-    { name: 'spike/offline-first', worktree: null },
+    { name: 'main', remote: false, worktree: REPO },
+    {
+      name: 'feat/agents',
+      remote: false,
+      worktree: `${REPO}/.worktrees/agents`,
+    },
+    {
+      name: 'fix/sign-in-again',
+      remote: false,
+      worktree: `${REPO}/.worktrees/sign-in`,
+    },
+    { name: 'chore/upgrade-effect', remote: false, worktree: null },
+    { name: 'feat/library-covers', remote: false, worktree: null },
+    { name: 'spike/offline-first', remote: false, worktree: null },
+    { name: 'origin/main', remote: true, worktree: null },
+    { name: 'origin/feat/shared-lists', remote: true, worktree: null },
   ],
 };
 

@@ -70,11 +70,12 @@ export type FileDiff = typeof FileDiffSchema.Type;
 
 export const BranchSchema = Schema.Struct({
   name: Schema.String,
+  remote: Schema.Boolean,
   worktree: Schema.NullOr(Schema.String),
 }).annotate({
   title: 'Branch',
   description:
-    'One local branch of the repository the Project lives in: what the Branch and Compare-to controls offer.',
+    'One branch of the repository the Project lives in, local or on a remote as last fetched: what the Branch and Compare-to controls offer.',
 });
 
 export type Branch = typeof BranchSchema.Type;
@@ -86,7 +87,7 @@ export const BranchesSchema = Schema.Struct({
 }).annotate({
   title: 'Branches',
   description:
-    "The local branches of the Project's repository, and which one its folder is on.",
+    "The local and remote branches of the Project's repository, and which one its folder is on.",
 });
 
 export type Branches = typeof BranchesSchema.Type;

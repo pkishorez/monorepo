@@ -52,6 +52,15 @@ describe('what a branch changed since it left another', () => {
       expect(set.files.map(({ path }) => path)).not.toContain('later.ts');
     }));
 
+  test('compared with a remote branch, or of one', () =>
+    withFixture(async ({ repo, git }) => {
+      git(repo, 'update-ref', 'refs/remotes/origin/main', 'main');
+      git(repo, 'update-ref', 'refs/remotes/origin/feature', 'feature');
+      const local = await changes(repo, 'feature', 'main');
+      expect(await changes(repo, 'feature', 'origin/main')).toEqual(local);
+      expect(await changes(repo, 'origin/feature', 'main')).toEqual(local);
+    }));
+
   test('in a worktree: committed and uncommitted work, untracked files included', () =>
     withFixture(async ({ repo, worktree, git, write }) => {
       await write(join(worktree, 'committed.ts'), 'export {};\n');

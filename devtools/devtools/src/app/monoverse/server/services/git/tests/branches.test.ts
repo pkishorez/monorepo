@@ -43,19 +43,38 @@ describe('parseWorktreeList', () => {
 });
 
 describe('the branches of a Project', () => {
-  test('are the local branches, the current first, each with the worktree folder it is read from', () =>
+  test('start with the local ones, the current first, each with the worktree folder it is read from', () =>
     withFixture(async ({ repo, worktree, git }) => {
       git(repo, 'branch', 'develop');
       expect(await listBranches(repo)).toEqual({
         current: 'main',
         defaultBase: 'main',
         branches: [
-          { name: 'main', worktree: repo },
-          { name: 'develop', worktree: null },
-          { name: 'feature', worktree: null },
-          { name: 'wip', worktree },
+          { name: 'main', remote: false, worktree: repo },
+          { name: 'develop', remote: false, worktree: null },
+          { name: 'feature', remote: false, worktree: null },
+          { name: 'wip', remote: false, worktree },
         ],
       });
+    }));
+
+  test('end with the remote branches, without the pointer to the default one', () =>
+    withFixture(async ({ repo, git }) => {
+      git(repo, 'update-ref', 'refs/remotes/origin/main', 'main');
+      git(repo, 'update-ref', 'refs/remotes/origin/feat/theirs', 'feature');
+      git(
+        repo,
+        'symbolic-ref',
+        'refs/remotes/origin/HEAD',
+        'refs/remotes/origin/main',
+      );
+      const { branches, defaultBase } = await listBranches(repo);
+      expect(defaultBase).toBe('main');
+      expect(branches.slice(-3)).toEqual([
+        { name: 'wip', remote: false, worktree: expect.any(String) },
+        { name: 'origin/feat/theirs', remote: true, worktree: null },
+        { name: 'origin/main', remote: true, worktree: null },
+      ]);
     }));
 
   test('of a folder inside the repository name that folder in each worktree', () =>
@@ -63,9 +82,13 @@ describe('the branches of a Project', () => {
       const root = join(repo, 'packages/core');
       const branches = await listBranches(root);
       expect(branches.branches).toEqual([
-        { name: 'main', worktree: root },
-        { name: 'feature', worktree: null },
-        { name: 'wip', worktree: join(worktree, 'packages/core') },
+        { name: 'main', remote: false, worktree: root },
+        { name: 'feature', remote: false, worktree: null },
+        {
+          name: 'wip',
+          remote: false,
+          worktree: join(worktree, 'packages/core'),
+        },
       ]);
     }));
 

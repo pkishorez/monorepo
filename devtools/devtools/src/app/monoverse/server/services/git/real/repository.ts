@@ -92,31 +92,47 @@ const preferredBases = ['main', 'master', 'develop'];
 
 export async function listBranches(root: string): Promise<Branches> {
   const repository = await locateRepository(root);
-  const names = (
-    await requireGit(
-      root,
-      ['for-each-ref', '--format=%(refname:short)', 'refs/heads'],
-      'command-failed',
-    )
-  )
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .sort((left, right) => left.localeCompare(right));
+  const [names, remoteNames] = await Promise.all([
+    branchNames(root, 'refs/heads'),
+    branchNames(root, 'refs/remotes'),
+  ]);
   const { current } = repository;
   const ordered =
     current !== null && names.includes(current)
       ? [current, ...names.filter((name) => name !== current)]
       : names;
-  const branches = await Promise.all(
+  const local = await Promise.all(
     ordered.map(async (name) => ({
       name,
+      remote: false,
       worktree: await worktreeFolder(repository, root, name),
     })),
   );
+  const remote = remoteNames.map((name) => ({
+    name,
+    remote: true,
+    worktree: null,
+  }));
   const defaultBase =
     preferredBases.find((name) => names.includes(name)) ?? current;
-  return { current, defaultBase, branches };
+  return { current, defaultBase, branches: [...local, ...remote] };
+}
+
+async function branchNames(
+  root: string,
+  under: 'refs/heads' | 'refs/remotes',
+): Promise<string[]> {
+  const listing = await requireGit(
+    root,
+    ['for-each-ref', '--format=%(refname:short)%09%(symref)', under],
+    'command-failed',
+  );
+  return listing
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .filter(([, pointsTo]) => pointsTo === '')
+    .map(([name = '']) => name)
+    .sort((left, right) => left.localeCompare(right));
 }
 
 async function isDirectory(path: string): Promise<boolean> {
