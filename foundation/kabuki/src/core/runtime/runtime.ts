@@ -7,7 +7,6 @@ import {
   Layer,
   Queue,
   Scope,
-  Stream,
 } from 'effect';
 import type { AnyActor, Tagged, Types } from '../actor/index.ts';
 import { within } from '../snapshot/index.ts';
@@ -21,6 +20,7 @@ import {
   childrenOf,
   drop,
   end,
+  following,
   forkIn,
   halt as haltTree,
   keep,
@@ -200,8 +200,17 @@ export interface Runtime<A = AnyActor> {
    * Returns how to stop.
    */
   subscribe(listener: (entries: ReadonlyArray<Entry>) => void): () => void;
-  /** The Snapshot now, then whenever `subscribe` is called; a slow reader gets only the latest. */
-  readonly changes: Stream.Stream<Snapshot<A>>;
+  /**
+   * A Queue of the Snapshot now, then whenever `subscribe` is called, until its
+   * Scope closes; a slow reader gets only the latest.
+   *
+   * As a Stream: `Stream.unwrap(Effect.map(runtime.changes, Stream.fromQueue))`.
+   */
+  readonly changes: Effect.Effect<
+    Queue.Dequeue<Snapshot<A>>,
+    never,
+    Scope.Scope
+  >;
   /**
    * The Time now, in milliseconds.
    *
@@ -557,17 +566,10 @@ const open = <A extends AnyActor>(
     },
     apply,
     subscribe,
-    changes: Stream.callback<Snapshot<A>>(
-      (queue) =>
-        Effect.acquireRelease(
-          Effect.sync(() => {
-            const offer = () => void Queue.offerUnsafe(queue, runtime.snapshot);
-            offer();
-            return subscribe(offer);
-          }),
-          (unsubscribe) => Effect.sync(unsubscribe),
-        ),
-      { bufferSize: 1, strategy: 'sliding' },
+    changes: following(
+      Queue.sliding<Snapshot<A>>(1),
+      () => runtime.snapshot,
+      subscribe,
     ),
     now: tree.now,
     work,

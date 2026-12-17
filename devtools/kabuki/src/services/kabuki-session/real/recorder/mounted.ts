@@ -1,4 +1,4 @@
-import { registry } from '@kestack/kabuki/react';
+import { registry } from '@kestack/kabuki/app';
 import { recorderOf } from './recorder.ts';
 
 export const recordMounted = (skip: (name: string) => boolean) =>

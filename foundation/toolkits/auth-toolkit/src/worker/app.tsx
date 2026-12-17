@@ -1,4 +1,4 @@
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { apiLive } from './pages/api/index.ts';
 import { pagesLayer } from './pages/index.ts';

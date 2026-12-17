@@ -10,7 +10,7 @@ import { LiveStatus } from '@kestack/plugin-live-status';
 import { Location } from '@kestack/plugin-location';
 import { Notifications } from '@kestack/plugin-notifications';
 import { Share } from '@kestack/plugin-share';
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import shell from '../shell.config.ts';
 import { Api } from './api/index.ts';

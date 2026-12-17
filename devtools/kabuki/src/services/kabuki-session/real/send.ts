@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import type { From } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import {
   InstanceNotFound,
   MessageRefused,

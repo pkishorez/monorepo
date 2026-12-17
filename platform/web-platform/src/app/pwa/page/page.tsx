@@ -1,11 +1,5 @@
-import {
-  claimUpdate,
-  pwaIncluded,
-  pwaName,
-  PwaProvider,
-  useInstall,
-  usePwa,
-} from '@kestack/kabuki/pwa';
+import { claimUpdate, pwaIncluded, pwaName } from '@kestack/kabuki/pwa';
+import { PwaProvider, useInstall, usePwa } from '@kestack/kabuki/react/pwa';
 import { type ReactNode, useEffect } from 'react';
 import { InstallPrompt } from './extras/index.js';
 import { UpdatePrompt } from './status/index.js';

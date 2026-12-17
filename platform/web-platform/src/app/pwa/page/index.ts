@@ -5,22 +5,24 @@ export {
   InstallState,
   isIosSafari,
   Online,
-  PwaHead,
   pwaHead,
   pwaIncluded,
   pwaName,
-  PwaProvider,
   pwaVersion,
   splashHead,
   splashScreens,
   StoragePersistence,
   updateToNewest,
+} from '@kestack/kabuki/pwa';
+export {
+  PwaHead,
+  PwaProvider,
   useDisplayMode,
   useInstall,
   useOnline,
   usePwa,
   useStoragePersistence,
-} from '@kestack/kabuki/pwa';
+} from '@kestack/kabuki/react/pwa';
 export { InstallPrompt, IosSteps, OfflineIndicator } from './extras/index.js';
 export { Pwa } from './page.tsx';
 export { UpdatePrompt } from './status/index.js';

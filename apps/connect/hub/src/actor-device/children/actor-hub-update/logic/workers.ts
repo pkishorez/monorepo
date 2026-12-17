@@ -115,7 +115,7 @@ export const workers: WorkersOf<typeof HubUpdateShape> = {
     run: (self) =>
       Effect.flatMap(Versions, ({ show }) =>
         show(
-          self.changes.pipe(
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(seenOf),
             Stream.filter((seen): seen is Seen => seen !== null),
             Stream.changesWith(sameSeen),

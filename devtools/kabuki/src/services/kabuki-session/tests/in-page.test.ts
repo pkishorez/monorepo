@@ -2,7 +2,7 @@ import { Effect, Exit, Fiber, Option, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor } from '@kestack/kabuki';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import {
   Looked,
   Stepped,

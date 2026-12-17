@@ -134,7 +134,11 @@ monoverse/
   params, query and Static Data. The page only maps those to the root
   Actor's Input and Props, and moves the app with `Router.push(routes.…)`,
   Requiring `Navigation`; it decides nothing else, and no Actor reads the
-  URL. See [routing.md](../../../foundation/kabuki/docs/routing.md).
+  URL. `routes.ts` and an Actor import `Router` from
+  `@kestack/kabuki/routing`, which draws nothing; a View that uses
+  `Router.mount`, `Outlet`, `Link`, `useRouter` or `useBlocker` imports it
+  from `@kestack/kabuki/react/routing`. See
+  [routing.md](../../../foundation/kabuki/docs/routing.md).
 - The app's Layer builds the feature's services from `services/*/real/`.
 - The server's host imports `server/index.ts`.
 - The browser half reaches the server only through its RPC contracts.

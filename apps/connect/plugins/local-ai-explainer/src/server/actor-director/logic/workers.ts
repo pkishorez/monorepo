@@ -1,4 +1,4 @@
-import { Cause, Duration, Effect, Schedule, Stream } from 'effect';
+import { Cause, Duration, Effect, Queue, Schedule } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Journal } from '../../services/journal/contract/index.ts';
 import { Studio } from '../../services/studio/contract/index.ts';
@@ -21,8 +21,10 @@ export const anyTime: WorkersOf<typeof DirectorShape> = {
         const journal = yield* Journal;
         const { model } = yield* self.get;
         const kept = new Map(model.entries.map((entry) => [entry.id, entry]));
-        yield* Stream.runForEach(self.changes, ({ model: now }) =>
-          Effect.forEach(
+        const changes = yield* self.changes;
+        while (true) {
+          const { model: now } = yield* Queue.take(changes);
+          yield* Effect.forEach(
             now.entries.filter((entry) => kept.get(entry.id) !== entry),
             (entry) =>
               Effect.suspend(() =>
@@ -39,8 +41,8 @@ export const anyTime: WorkersOf<typeof DirectorShape> = {
                 Effect.andThen(Effect.sync(() => kept.set(entry.id, entry))),
               ),
             { discard: true },
-          ),
-        );
+          );
+        }
       }),
   },
 };

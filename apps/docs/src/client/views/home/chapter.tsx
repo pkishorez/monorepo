@@ -1,4 +1,4 @@
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { ArrowRightIcon } from 'lucide-react';
 import { packageOf } from '../../../content/index.ts';
 import { PartLinks, button, packageRoute } from '../shared/index.ts';

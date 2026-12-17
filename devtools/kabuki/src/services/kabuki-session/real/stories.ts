@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { StoryRefused } from '../../../server/rpc/session/contract/index.ts';
 import type {
   ListedStory,

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { ArrowRightIcon } from 'lucide-react';
 import { Lamp, useDuneSupport } from '@kestack/dune/react';
 import { routes } from '../../../../routes.ts';

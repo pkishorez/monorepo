@@ -202,7 +202,7 @@ export const AccountSwitcherLive: ActorType<
     publish: {
       run: (self) =>
         Effect.flatMap(Link, ({ shown }) =>
-          self.changes.pipe(
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(({ model }) => current(model)),
             Stream.changes,
             Stream.runForEach((now) => SubscriptionRef.set(shown, now)),

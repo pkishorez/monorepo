@@ -1,7 +1,7 @@
 import { Effect, type Scope } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AnyActor } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 
 export interface DevtoolsOptions {
   readonly url: string;

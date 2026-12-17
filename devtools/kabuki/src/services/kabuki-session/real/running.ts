@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { Runtime } from '@kestack/kabuki';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { StepNotFound } from '../../../server/rpc/session/contract/index.ts';
 import type { Step } from '../../../server/rpc/session/contract/index.ts';
 import type { Recorder } from './recorder/index.ts';

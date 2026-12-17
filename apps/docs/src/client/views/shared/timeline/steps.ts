@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { recorderOf } from '@kestack/devtools-kabuki/devtools';
 import type { Recorded, Recorder } from '@kestack/devtools-kabuki/devtools';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 
 const versionOf = (recorder: Recorder) =>
   `${recorder.line}:${recorder.entries[0]?.id ?? ''}:${recorder.head ?? ''}:${recorder.seeking ?? ''}`;

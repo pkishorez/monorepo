@@ -2,7 +2,7 @@
 
 Kabuki has one job: run an app you describe as small parts that react to
 messages. You say what each part holds and what each message does to it.
-Kabuki runs the parts, remembers every step, and React draws them.
+Kabuki runs the parts, remembers every step, and React, or another renderer, draws them.
 
 ## One click, followed through
 
@@ -31,10 +31,12 @@ Kabuki is a stack of layers. The [README](../README.md) calls the five an app
 takes its Parts.
 
 ```text
+renderers  draws all of it, each with one view library: React's is the first
+
 start      builds the app into an App Shell and static pages, and boots it in the browser
 pwa        makes it installable and offline
 routing    gives each screen a URL, and loads its Static Data
-react      draws the app
+app        holds the app's one running copy, and what a view draws from
 core       runs the app: parts, messages, snapshots
 
 fake       pretend worlds, for stories and tests
@@ -43,11 +45,12 @@ fake       pretend worlds, for stories and tests
 Each uses only the ones below it:
 
 - **core** uses none. An app runs with no screen, in a test or on a server.
-- **react** uses core. It only draws, so it never knows where data came from.
-- **routing** uses core and react. A screen is a part of the app, drawn by
-  React; the URL tree under it uses neither.
-- **pwa** uses react for its page half, and none for its worker and build.
-- **start** uses all four. It builds what the others make.
+- **app**, **routing**, **pwa** and **start** are `src/shared/`. They decide
+  all there is to decide, what each place on the screen shows included, and
+  know no view library.
+- **renderers** use the shared four, and never each other. A renderer only
+  draws, so it never knows where data came from, and an app carries only the
+  one it imports. How one is written is in [renderers.md](renderers.md).
 - **fake** uses core alone, and no layer uses it, so an app that does not ask
   for it never carries it.
 
@@ -57,20 +60,26 @@ as many as it needs.
 ## Inside each layer
 
 ```text
-start
-  app                  what an app writes, its Document, and the browser's boot
-  render               draws a page, the App Shell and Static Data; the CDN Worker
-  vite                 the plugin: dev, and the build that writes every file
-pwa
-  build                the options, the build's version, the Pages manifest; the Vite half
-  worker               the Service Worker
-  page                 status, head tags, install, online, kept pages
-routing
-  route                the URL tree, as plain data
-  router               the Router Actor, where the URL lives, and every move
-  mount                joins Routes to Actors and draws them
-react                  the app, its one running copy, and how a part is drawn
-  draw                 draws one part, its children, and a view loaded late
+renderers
+  react
+    view               how a part is drawn, its children, and a view loaded late
+    routing            the Outlet, Links, and the Router as a component reads it
+    start              the Document, drawing a page, taking one over
+    pwa                the status and the rest, as hooks
+shared
+  start
+    app                what an app writes, its Document's tags, and the browser's boot
+    render             draws a page, the App Shell and Static Data; the CDN Worker
+    vite               the plugin: dev, and the build that writes every file
+  pwa
+    build              the options, the build's version, the Pages manifest; the Vite half
+    worker             the Service Worker
+    page               status, head tags, install, online, kept pages
+  routing
+    route              the URL tree, as plain data
+    router             the Router Actor, where the URL lives, and every move
+    mount              joins Routes to Actors, and says what each place shows
+  app                  the app's one running copy, its name, and what a view reads
 core
   actor                what a part is: its data, messages, rules and work
     definition         the one tree the rest of core reads
@@ -93,11 +102,11 @@ A layer that others build on has two ways in, and they are kept apart:
   `types.ts` is what they import as `@kestack/kabuki/react/types`.
 
 So a name another layer needs does not become a promise to users. No layer is
-built on start or fake, so their `index.ts` is for users.
+built on fake, so its `index.ts` is for users.
 
 A front page also keeps an app small. Start's Vite plugin reads `pwa/vite.ts`
-and `pwa/build`, never a `.tsx` file, so loading the plugin does not load
-React.
+and `pwa/build`, and only names the renderer's modules, so loading the plugin
+does not load React.
 
 ## The doors
 
@@ -106,8 +115,12 @@ door, named in [monoverse.json](../monoverse.json).
 
 Between the layers:
 
-- **react**, **routing/route** and **routing/router**: the layers above are
-  built on them.
+- **core** and **app**: the layers above are built on them.
+- **routing/route** and **routing/router**: mount joins and drives them.
+
+Start reads routing and the PWA, and a renderer reads all of shared: two
+exceptions named there. It also refuses a view library anywhere but in
+`src/renderers/`, and one renderer in another.
 
 Inside core:
 
@@ -118,16 +131,15 @@ Inside core:
 
 Inside start:
 
-- **app**: the renderer draws it and the build writes it.
+- **app**: the part that draws pages reads it and the build writes it.
 - **render**: the build, the dev server and the CDN Worker draw with it.
 
 Inside pwa:
 
 - **build**: the worker, the page and the Vite half all read its options,
   version and messages.
-
-Start reads routing's and the PWA's `public.ts` and `types.ts`, an exception
-named in [monoverse.json](../monoverse.json).
+- **page/status** and **worker/precache**: the parts beside them start and
+  answer the way they do.
 
 ## Where a change goes
 
@@ -137,15 +149,16 @@ named in [monoverse.json](../monoverse.json).
 | What one message does to a part               | `core/runtime/instance`         |
 | When work starts, stops or fails              | `core/runtime/instance/effects` |
 | Saving an app, or replaying its messages      | `core/snapshot`, `core/runtime` |
-| When a part is drawn again                    | `react`                         |
-| A Route can say something new                 | `routing/route`                 |
-| How a path or its query is written            | `routing/route`                 |
-| Back, forward, a blocker, or a redirect       | `routing/router`                |
-| What a Route's Actor is handed, or the Outlet | `routing/mount`                 |
-| A page comes back scrolled where it was       | `routing/mount`                 |
-| How a page or the App Shell is drawn          | `start/render`                  |
-| What is built, or how `vite dev` runs         | `start/vite`                    |
-| What the Service Worker keeps                 | `pwa/worker`                    |
+| When a part is drawn again                    | `shared/app/view`               |
+| How React draws something                     | `renderers/react`               |
+| A Route can say something new                 | `shared/routing/route`          |
+| How a path or its query is written            | `shared/routing/route`          |
+| Back, forward, a blocker, or a redirect       | `shared/routing/router`         |
+| What a Route's Actor is handed, or the Outlet | `shared/routing/mount`          |
+| A page comes back scrolled where it was       | `shared/routing/mount`          |
+| How a page or the App Shell is drawn          | `shared/start/render`           |
+| What is built, or how `vite dev` runs         | `shared/start/vite`             |
+| What the Service Worker keeps                 | `shared/pwa/worker`             |
 | A story can do or expect something new        | `fake`                          |
 
 ## Why the code is as it is
@@ -156,7 +169,7 @@ the page of the layer:
 
 - **core**: [core.md](core.md), with [data.md](data.md) and
   [replay.md](replay.md).
-- **react**: [react.md](react.md).
+- **app** and **renderers**: [react.md](react.md), and [renderers.md](renderers.md).
 - **routing**: [routing.md](routing.md#inside-routing).
 - **start**: [start.md](start.md#inside-start).
 - **pwa**: [pwa.md](pwa.md).

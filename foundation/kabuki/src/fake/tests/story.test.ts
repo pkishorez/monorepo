@@ -41,7 +41,7 @@ const play = (openings: ReadonlyArray<Opening>, id: string, timeout = 200) =>
   );
 
 const inState = (runtime: Runtime<any>, tag: string) =>
-  runtime.changes.pipe(
+  Stream.unwrap(Effect.map(runtime.changes, Stream.fromQueue)).pipe(
     Stream.filter(({ root }) => root._tag === tag),
     Stream.runHead,
   );

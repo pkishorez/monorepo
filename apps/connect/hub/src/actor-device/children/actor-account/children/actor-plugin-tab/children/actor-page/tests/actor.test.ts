@@ -132,6 +132,7 @@ describe('the copy of a page the phone keeps', () => {
           const page = yield* world.settles('Installed');
           expect(page._tag).toBe('Installed');
           expect(world.counted.installs).toBe(0);
+          yield* Effect.sleep('10 millis');
           expect(world.shown.at(-1)).toMatchObject({
             version: '1',
             busy: null,
@@ -200,6 +201,7 @@ describe('the copy of a page the phone keeps', () => {
             why: 'offline',
             kept: keptAt('1'),
           });
+          yield* Effect.sleep('10 millis');
           expect(world.shown.at(-1)).toMatchObject({
             version: '1',
             failed: 'offline',

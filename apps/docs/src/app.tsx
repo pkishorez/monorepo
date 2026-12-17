@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/routing';
-import { Start } from '@kestack/kabuki/start';
+import { Router } from '@kestack/kabuki/react/routing';
+import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
 import type { SiteRoute } from './routes.ts';

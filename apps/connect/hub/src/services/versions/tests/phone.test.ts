@@ -4,7 +4,7 @@ import type { Local } from '@kestack/plugin-local-pages';
 import type { Versions } from '../contract/index.ts';
 import { onPhone } from '../real/index.ts';
 
-vi.mock('@kestack/kabuki/pwa', () => ({ usePwa: () => undefined }));
+vi.mock('@kestack/kabuki/react/pwa', () => ({ usePwa: () => undefined }));
 
 afterEach(() => vi.unstubAllGlobals());
 

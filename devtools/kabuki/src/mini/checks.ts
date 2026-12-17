@@ -3,7 +3,7 @@ import { Story } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { Report } from '@kestack/kabuki/fake/types';
 import type { AnyActor } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 
 const TIMEOUT = 5_000;
 

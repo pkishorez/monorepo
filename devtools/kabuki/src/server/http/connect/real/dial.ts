@@ -2,7 +2,7 @@ import { Effect, Layer, Queue, Stream } from 'effect';
 import { NetAddress } from 'effect/net';
 import { RpcServer } from 'effect/rpc';
 import { Socket, SocketServer } from 'effect/socket';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import {
   ServedRpcs,
   TabRpcs,

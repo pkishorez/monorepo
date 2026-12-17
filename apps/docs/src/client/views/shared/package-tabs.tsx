@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mark } from '@kestack/brand/react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import {
   TabBar,
   TabBarGroup,

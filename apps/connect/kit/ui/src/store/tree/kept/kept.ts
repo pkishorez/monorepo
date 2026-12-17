@@ -68,7 +68,7 @@ export const keeperAt = (place: Place) =>
       kept: Stream.unwrap(
         Effect.as(
           Effect.ignore(scanned),
-          runtime.changes.pipe(
+          Stream.unwrap(Effect.map(runtime.changes, Stream.fromQueue)).pipe(
             Stream.map(listed),
             Stream.changesWith(sameList),
           ),

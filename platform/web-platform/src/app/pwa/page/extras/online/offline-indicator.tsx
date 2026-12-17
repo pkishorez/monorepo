@@ -1,4 +1,4 @@
-import { useOnline } from '@kestack/kabuki/pwa';
+import { useOnline } from '@kestack/kabuki/react/pwa';
 import { WifiOffIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 

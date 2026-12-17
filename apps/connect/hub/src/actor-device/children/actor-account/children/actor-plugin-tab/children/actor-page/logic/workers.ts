@@ -133,7 +133,9 @@ export const workers: WorkersOf<typeof PageShape> = {
         const frames = yield* Frames;
         yield* frames.showInstalled(
           model,
-          self.changes.pipe(Stream.map(installedOf)),
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
+            Stream.map(installedOf),
+          ),
         );
       }),
   },

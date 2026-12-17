@@ -1,12 +1,12 @@
 # @kestack/kabuki
 
-An app as one tree of Actors outside React: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and React only drawing it.
+An app as one tree of Actors outside the view library: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and a renderer, such as React's, only drawing it.
 
 ## Big picture
 
 Kabuki is the Elm architecture, as [Foldkit](https://github.com/foldkit/foldkit)
-builds it on Effect, organized as a tree of Actors and drawn by React. Each
-Actor is a state machine and an actor at once: Messages are the only way it
+builds it on Effect, organized as a tree of Actors and drawn by React, Preact,
+Lit or Snabbdom. Each Actor is a state machine and an actor at once: Messages are the only way it
 changes, and its State decides which Children it Invokes, which Capabilities
 it Provides to them and which Workers run. Leaving a State stops all of it.
 Any fact in the Model can own a Worker too: an upload runs for as long as its
@@ -53,7 +53,8 @@ it works is in [docs/data.md](./docs/data.md). Data from a server that is
 cached, shared and written to is read through `@kestack/replica-toolkit`.
 
 Routing is a Part on top, in `@kestack/kabuki/routing`, that core never
-imports. The Routes are a plain URL tree, `Router.define({ … })` of
+imports and that draws nothing: React's half, with `Router.mount`, is
+`@kestack/kabuki/react/routing`. The Routes are a plain URL tree, `Router.define({ … })` of
 `Route.at(…)`, written apart from the Actors, so any Actor can import them
 and name a Route by type. Every screen is a plain Actor, handed what it
 shows as Props. `Router.mount(routes, tree)` joins them once, typed against
@@ -63,7 +64,7 @@ screen is a Child coming and going. It routes in memory by default; the
 browser's history is an Adapter, `Router.browser()`. How it fits together is
 in [docs/routing.md](./docs/routing.md).
 
-Start, in `@kestack/kabuki/start` and its Vite plugin, builds a routed app
+Start, in `@kestack/kabuki/react/start` and its Vite plugin, builds a routed app
 into files: an App Shell, the Document with nothing drawn in it, and a static
 page for every place `static.server.ts` lists, each with its Static Data
 beside it, so any host that serves files serves it. No server draws a
@@ -72,23 +73,33 @@ starts from, drawn. The browser hydrates a static page, or draws the app
 into the App Shell at its own URL, and does everything after. A site with
 more pages than a build should draw has them drawn by a CDN Worker the
 first time each is asked for. `start({ pwa })` makes the app a PWA, from
-`@kestack/kabuki/pwa`: its Service Worker precaches the App Shell and
+`@kestack/kabuki/pwa`, with its hooks at `@kestack/kabuki/react/pwa`: its Service Worker precaches the App Shell and
 answers every navigation with it. How it works is in
 [docs/start.md](./docs/start.md) and [docs/pwa.md](./docs/pwa.md).
 
 Kabuki is five Parts, each its own subpath and each using only the Parts
 below it: core, `@kestack/kabuki`, defines and runs Actors and knows no
-React; `@kestack/kabuki/react` draws them; `@kestack/kabuki/routing` gives
-them a place in the URL; `@kestack/kabuki/start` builds a routed app;
-`@kestack/kabuki/pwa` makes it installable and offline. An app takes as
-many as it needs, from the bottom up. A Part's path gives only the values an
-app is made of: `Actor`, `Blueprint`, `Command`, `Path`, `Snapshot`,
-`Runtime` and `Stopped`; `Kabuki`, `View`, `useChild`, `useChildren` and
-`useLive`; `Route`, `Router`, `Navigation`, `Adapter` and `StaticData`;
-`Start`. Its types are apart, at the Part's `/types` path, for code that has
-to name one: `import type { Entry } from '@kestack/kabuki/types'`. Start has
-two more paths for what runs on one side only, `/start/static` and
-`/start/vite`. Why is [ADR 0047](./docs/adr/0047-values-and-types-have-separate-paths.md).
+view library; `@kestack/kabuki/react` draws them; `routing` gives them a place
+in the URL; `start` builds a routed app; `pwa` makes it installable and
+offline. An app takes as many as it needs, from the bottom up.
+
+Each Part above core has two halves: what decides, which no view library
+touches, and what draws, under the renderer's own path, such as
+`@kestack/kabuki/react/routing`. An app chooses its renderer by what it
+imports, so it carries no other. This page writes React; each of the others has
+a page of its own: [Preact](./docs/preact.md), [Lit](./docs/lit.md) and
+[Snabbdom](./docs/snabbdom.md). Why is
+[ADR 0061](./docs/adr/0061-a-renderer-is-a-folder-over-a-shared-half.md), and
+how one is written is in [docs/renderers.md](./docs/renderers.md).
+
+A path gives only the values an app is made of: `Actor`, `Blueprint`,
+`Command`, `Path`, `Snapshot`, `Runtime` and `Stopped`; `Kabuki`, `View`,
+`useChild`, `useChildren` and `useLive`; `Route`, `Router`, `Navigation`,
+`Adapter` and `StaticData`; `Start`. Its types are apart, at its `/types`
+path, for code that has to name one:
+`import type { Entry } from '@kestack/kabuki/types'`. Start has more paths for
+what runs on one side only: `/start/static`, and in React's half
+`/react/start/vite` and `/react/start/server`. Why is [ADR 0047](./docs/adr/0047-values-and-types-have-separate-paths.md).
 
 Beside the Parts, `@kestack/kabuki/fake` fakes the services an app uses,
 in a browser, in plain Effect: nothing is kept, and it knows nothing of
@@ -122,9 +133,12 @@ pnpm add @kestack/kabuki effect react
 - `effect`: Schemas describe Inputs, Models, States and Messages, and every
   one is checked against its Schema as it is made; Workers, Commands and
   Capabilities are Effect values and Layers.
-- `react`: `@kestack/kabuki/react` draws the tree with React components.
-- `react-dom`, optional: Start draws pages with `react-dom/server` at the build and hydrates them with `react-dom/client`.
-- `vite`, optional: `@kestack/kabuki/start/vite` is a Vite plugin.
+- `react`, for an app React draws: `@kestack/kabuki/react` draws the tree with React components.
+- `react-dom`, for the same app: Start draws pages with `react-dom/server` at the build and hydrates them with `react-dom/client`.
+- `vite`, optional: `@kestack/kabuki/react/start/vite` is a Vite plugin.
+- `preact` and `preact-render-to-string`, for an app [Preact](./docs/preact.md) draws.
+- `lit-html`, `@lit-labs/ssr` and `@lit-labs/ssr-client`, for an app [Lit](./docs/lit.md) draws.
+- `snabbdom`, for an app [Snabbdom](./docs/snabbdom.md) draws.
 
 ## Exports
 
@@ -162,9 +176,15 @@ pnpm add @kestack/kabuki effect react
 | `runtime.start`     | Runs again from its Snapshot: the Workers and Provides its data asks for start. No past Command runs again.                                                                                                                                                                                                                                      |
 | `runtime.stop`      | Stops every Worker, Provide and Command, and Time with it; a Send is refused until it starts again.                                                                                                                                                                                                                                              |
 | `runtime.subscribe` | Calls a listener, once the Messages Sent are all played, with the entries played since its last call, oldest first; and with none on every start, stop and restore. It returns how to stop.                                                                                                                                                      |
-| `runtime.changes`   | The Snapshot as an Effect Stream: now, then whenever the app settles; a slow reader gets only the latest.                                                                                                                                                                                                                                        |
+| `runtime.changes`   | An Effect of a Queue of the Snapshot: now, then whenever the app settles, until its Scope closes; a slow reader gets only the latest.                                                                                                                                                                                                            |
 | `runtime.work`      | What the running app is doing now, never in a Snapshot: each live Instance's Workers and reads, waiting, running, finished or failed, its Commands still running and its Provides; the latest failures, kept after their Instance stops; and whether it is settled.                                                                              |
 | `Stopped`           | What an Operation asked from outside the tree fails with once its Instance has stopped or while the Runtime is stopped, and what an `until` fails with once its Instance has stopped. A Send never throws it: it is refused.                                                                                                                     |
+
+### `@kestack/kabuki/app`
+
+| Export     | What it does                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registry` | Every app drawn in the page, by its name, kept across hot reloads: `left` the Snapshot an app left, `app` and `apps` the ones mounted now, and `watch` to be told of each one mounted and let go, as DevTools does. |
 
 ### `@kestack/kabuki/react`
 
@@ -178,28 +198,35 @@ pnpm add @kestack/kabuki effect react
 | `useChild`     | Reads one Child's Model, State and Props from its parent's View, to draw, or only what an optional selector picks; it can never Send.                                                                                                                                                                                                                                                                                   |
 | `useChildren`  | Reads the Instances of an `each` Child the same way, in order; only the component that calls it re-renders, as they change or as what the selector picks does.                                                                                                                                                                                                                                                          |
 | `useLive`      | Says whether the app is drawn as it is now, not at a past Snapshot, so an effect that touches the page around it, like its scroll, can stay still under Time Travel; always outside an app, never on a server.                                                                                                                                                                                                          |
-| `registry`     | Every app drawn in the page, by its name, kept across hot reloads: `left` the Snapshot an app left, `app` and `apps` the ones mounted now, and `watch` to be told of each one mounted and let go, as DevTools does.                                                                                                                                                                                                     |
 
 ### `@kestack/kabuki/routing`
 
+| Export             | What it does                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Route.at`         | One Route definition: its path, relative to the one above it, the Schemas of its `params` and `query`, the Schema of its Static Data, its Metadata, its `children`.               |
+| `Router.define`    | The app's Routes, the URL tree, with its `base`, the root's Metadata, `notFound` and `redirect`: a maker per Route, `read` and `path`, `dataOf`, `metadata`, `list` and `schema`. |
+| `Router.NotLoaded` | The error a Route's `error` View is handed when its Static Data did not load.                                                                                                     |
+| `Router.memory`    | The Adapter in memory, the default: no URL is read or written.                                                                                                                    |
+| `Router.browser`   | The browser's history as the Adapter.                                                                                                                                             |
+| `Router.push`      | A Command that moves to a Route as a new Entry; `replace`, `back`, `forward` and `preload` beside it.                                                                             |
+| `Navigation`       | The Capability the Router Provides below it, which an Actor that moves the app Requires.                                                                                          |
+| `Adapter`          | Where the URL lives, as a service: `Router.memory()` and `Router.browser()` give one.                                                                                             |
+| `StaticData`       | Where the Router reads Static Data files from: `fetch` by default; give your own in a test or a Story. `StaticDataError` is what it fails with.                                   |
+
+### `@kestack/kabuki/react/routing`
+
+The whole Router of an app React draws: everything `Router` has at
+`@kestack/kabuki/routing`, with these.
+
 | Export              | What it does                                                                                                                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Route.at`          | One Route definition: its path, relative to the one above it, the Schemas of its `params` and `query`, the Schema of its Static Data, its Metadata, its `children`.                 |
-| `Router.define`     | The app's Routes, the URL tree, with its `base`, the root's Metadata, `notFound` and `redirect`: a maker per Route, `read` and `path`, `dataOf`, `metadata`, `list` and `schema`.   |
 | `Router.mount`      | Joins each Route to the View of its Actor, or a `layout`, with its `props` and `input` from the match, `pending` and `error`; gives the Router's View with `startAt` and `preload`. |
 | `Router.Outlet`     | Where a View draws the Route under its own, with a `fallback` when there is none.                                                                                                   |
 | `Router.Link`       | A plain `<a href>` to a Route that moves on a plain click, preloads on `intent`, `viewport` or never, and has `data-active` on the Route shown or above it.                         |
 | `Router.useRouter`  | The Router from a component: the Route, `notFound`, `navigating`, `move`, `metadata`, `canGoBack`, `canGoForward`, and the moves; `useRouter<typeof routes>()` types it.            |
 | `Router.useBlocker` | Stops a move, Back included, until the user says: `proceed` or `reset`.                                                                                                             |
-| `Router.NotLoaded`  | The error a Route's `error` View is handed when its Static Data did not load.                                                                                                       |
-| `Router.memory`     | The Adapter in memory, the default: no URL is read or written.                                                                                                                      |
-| `Router.browser`    | The browser's history as the Adapter.                                                                                                                                               |
-| `Router.push`       | A Command that moves to a Route as a new Entry; `replace`, `back`, `forward` and `preload` beside it.                                                                               |
-| `Navigation`        | The Capability the Router Provides below it, which an Actor that moves the app Requires.                                                                                            |
-| `Adapter`           | Where the URL lives, as a service: `Router.memory()` and `Router.browser()` give one.                                                                                               |
-| `StaticData`        | Where the Router reads Static Data files from: `fetch` by default; give your own in a test or a Story. `StaticDataError` is what it fails with.                                     |
 
-### `@kestack/kabuki/start`
+### `@kestack/kabuki/react/start`
 
 | Export             | What it does                                                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -215,10 +242,15 @@ pnpm add @kestack/kabuki effect react
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Start.static`   | In `src/static.server.ts`: each Route's Static Data as an Effect, the `paths` of each Route with params drawn at the build, `prerender: false`, and the `layer` they Require. |
 | `Start.notFound` | What a Static Data Effect fails with when nothing is at its path: that page is a 404.                                                                                         |
-| `makeRenderer`   | Draws a page or the App Shell for a URL: what the build and the CDN Worker run; an app calls it only in a test.                                                               |
-| `serveCdn`       | The CDN Worker: what `virtual:kabuki/start/cdn` default-exports; an app never calls it.                                                                                       |
 
-### `@kestack/kabuki/start/vite`
+### `@kestack/kabuki/react/start/server`
+
+| Export         | What it does                                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `makeRenderer` | Draws a page or the App Shell for a URL: what the build and the CDN Worker run; an app calls it only in a test. |
+| `serveCdn`     | The CDN Worker: what `virtual:kabuki/start/cdn` default-exports; an app never calls it.                         |
+
+### `@kestack/kabuki/react/start/vite`
 
 | Export       | What it does                                                                                                                                                                                                                                                                           |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -227,15 +259,37 @@ pnpm add @kestack/kabuki effect react
 
 ### `@kestack/kabuki/pwa`
 
-The headless PWA: `PwaProvider`, `usePwa`, `updateToNewest`,
-`clearRuntimeCache`, `DisplayMode`, `useDisplayMode`, `Install`,
-`useInstall`, `isIosSafari`, `Online`, `useOnline`, `StoragePersistence`,
-`useStoragePersistence`, `PwaHead`, `pwaHead`, `pwaIncluded`, `pwaName`,
+The headless PWA: `updateToNewest`, `claimUpdate`, `clearRuntimeCache`,
+`DisplayMode`, `Install`, `isIosSafari`, `Online`, `StoragePersistence`,
+`pwaHead`, `pwaIncluded`, `pwaName`,
 `pwaVersion`, `splashHead`, `splashScreens`, `PagesManifest`, and `Pwa`, the
 pages kept for offline. `@kestack/kabuki/pwa/worker` is `runServiceWorker`
 for a Service Worker entry of your own, `@kestack/kabuki/pwa/vite` the Vite
 half `start` uses, and `@kestack/kabuki/pwa/fake` a new build, faked. See
 [docs/pwa.md](./docs/pwa.md).
+
+### `@kestack/kabuki/react/pwa`
+
+The PWA as React reads it: `PwaProvider`, `usePwa`, `useDisplayMode`,
+`useInstall`, `useOnline`, `useStoragePersistence` and `PwaHead`.
+
+### `@kestack/kabuki/preact`, `/lit` and `/snabbdom`
+
+Each has the same paths as `/react`: itself, `/routing`, `/start`, `/start/server`, `/start/vite` and `/pwa`, and `View`, `Kabuki`, `Router`, `Start`, `boot`, `makeRenderer`, `serveCdn`, `start` and `cloudflare` in the same places. Preact's names are all React's. Lit and Snabbdom have no components or hooks, so these are functions:
+
+| React                                                   | Lit                                                        | Snabbdom                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| `useChild`, `useChildren`, `useLive`                    | `readChild`, `readChildren`, `isLive`                      | `readChild`, `readChildren`, `isLive`                      |
+| `<App />`                                               | `App()`, drawn by lit's `render`                           | `App()`, drawn by `mount`, `hydrate` or `html`             |
+| `App.useRuntime()`                                      | `App.runtime`                                              | `App.readRuntime(self)`                                    |
+| `<Router.Outlet fallback>`                              | `Router.outlet(self, fallback)`                            | `Router.outlet(fallback)`                                  |
+| `<Router.Link to>`                                      | `href=${Router.link(self, { to })}`                        | `Router.link({ to }, children)`                            |
+| `Router.useRouter()`                                    | `Router.state(self)`                                       | `Router.state(self)`                                       |
+| `Router.useBlocker(when)`                               | `Router.blocker(self, when, draw)`                         | `Router.blocker(self, when)`                               |
+| `Start.Head`, `Start.Scripts`, `Start.Document`         | `Start.head`, `Start.scripts`, `Start.document`            | `Start.head`, `Start.scripts`, `Start.document`            |
+| `PwaProvider`, `PwaHead`                                | `pwaProvider`, `pwaHeadHtml`                               | `pwaProvider`, `pwaTags`                                   |
+| `usePwa`, `useOnline`                                   | `readPwa`, `isOnline`                                      | `readPwa`, `isOnline`                                      |
+| `useInstall`, `useDisplayMode`, `useStoragePersistence` | `readInstall`, `readDisplayMode`, `readStoragePersistence` | `readInstall`, `readDisplayMode`, `readStoragePersistence` |
 
 ### `@kestack/kabuki/fake`
 
@@ -272,14 +326,17 @@ the failure it is written with), `InstanceOf`
 entry a `DataEntry`, in one State when named), and
 `ViewPropsOf`, what its View draws from, without its Children.
 
-| Path                            | Types                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@kestack/kabuki/types`         | `InitOf`, `UpdatesOf`, `WorkersOf`, `OperationsOf`, `SelfOf`, `InstanceOf`, `Held`, `DataEntry`, `Self`, `Single`, `ActorType`, `AnyActor`, `DefinedOf`, `BlueprintLevel`, `BlueprintRead`, `Asked`, `Emitted`, `Entry`, `MessageEntry`, `DataSetEntry`, `From`, `Instance`, `Kept`, `Change`, `SavedSnapshot`, `Tried`, `Played`, `WantedWorker`, `LiveInstance`, `Mode`, `Needs`, `RuntimeOptions`, `Sent`, `WorkerStatus`, `ReadStatus`                              |
-| `@kestack/kabuki/react/types`   | `ViewPropsOf`, `ViewProps`, `ViewOf`, `Handle`, `ChildData`, `Root`, `AppRuntime`, `AppProps`, `ReopenOptions`, `Attachment`, `Failure`, `Left`, `Watcher`, `KabukiProps`                                                                                                                                                                                                                                                                                               |
-| `@kestack/kabuki/routing/types` | `RouteDefinition`, `RouteOptions`, `RouterOptions`, `Routes`, `RouteOf`, `RouteInfo`, `Read`, `Makers`, `Metadata`, `MetadataAt`, `ParamNames`, `ParamSchema`, `DataOf`, `DataFile`, `RouteEncoded`, `Routed`, `Match`, `ErrorProps`, `LinkProps`, `RouterState`, `RouterOf`, `RouterMessage`, `RouterInput`, `RouterModel`, `RouteNode`, `NodeData`, `Entry`, `Move`, `MoveKind`, `MoveOptions`, `Blocker`, `Destination`, `Loaded`, `AdapterShape`, `StaticDataShape` |
-| `@kestack/kabuki/start/types`   | `StartApp`, `AppOptions`, `DocumentProps`, `NeedsOf`, `AnyRouted`, `Assets`, `ClientAssets`, `Booted`, `DrawnPage`, `StartOptions`, `StaticOptions`, `StaticRoute`, `StaticRoutes`, `Statics`, `ParamsAt`, `NotFound`, `Rendered`, `Renderer`, `Listed`, `CdnOptions`, `CdnEnv`, `CdnWorker`, `Fetcher`, `PageCache`                                                                                                                                                    |
-| `@kestack/kabuki/pwa/types`     | every option and result type of the PWA                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `@kestack/kabuki/fake/types`    | `Control`, `FakeNow`, `StartOf`, `StateOf`, `OutOf`, `ErrorOf`, `NeedsOf`, `Story`, `Opening`, `StoryOf`, `StoryOptions`, `StorySend`, `StoryChild`, `Step`, `SendStep`, `ControlStep`, `ChildStories`, `Place`, `ListedStory`, `Stage`, `Reopens`, `AppRoot`, `HeadlessOptions`, `Report`, `ReportStory`, `ReportStep`, `ReportFailure`                                                                                                                                |
+| Path                                  | Types                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@kestack/kabuki/types`               | `InitOf`, `UpdatesOf`, `WorkersOf`, `OperationsOf`, `SelfOf`, `InstanceOf`, `Held`, `DataEntry`, `Self`, `Single`, `ActorType`, `AnyActor`, `DefinedOf`, `BlueprintLevel`, `BlueprintRead`, `Asked`, `Emitted`, `Entry`, `MessageEntry`, `DataSetEntry`, `From`, `Instance`, `Kept`, `Change`, `SavedSnapshot`, `Tried`, `Played`, `WantedWorker`, `LiveInstance`, `Mode`, `Needs`, `RuntimeOptions`, `Sent`, `WorkerStatus`, `ReadStatus`                                       |
+| `@kestack/kabuki/app/types`           | `AppRuntime`, `AppSetup`, `ReopenOptions`, `Attachment`, `Failure`, `Left`, `Watcher`                                                                                                                                                                                                                                                                                                                                                                                            |
+| `@kestack/kabuki/react/types`         | `ViewPropsOf`, `ViewProps`, `ViewOf`, `Handle`, `ChildData`, `Root`, `AppProps`, `KabukiProps`, `LazyView`, `Drawing`                                                                                                                                                                                                                                                                                                                                                            |
+| `@kestack/kabuki/routing/types`       | `RouteDefinition`, `RouteOptions`, `RouterOptions`, `Routes`, `RouteOf`, `RouteInfo`, `Read`, `Makers`, `Metadata`, `MetadataAt`, `ParamNames`, `ParamSchema`, `DataOf`, `DataFile`, `RouteEncoded`, `Match`, `ErrorProps`, `RouterState`, `RouterOf`, `RouterMessage`, `RouterInput`, `RouterModel`, `RouteNode`, `NodeData`, `Entry`, `Move`, `MoveKind`, `MoveOptions`, `Blocker`, `Destination`, `Loaded`, `AdapterShape`, `StaticDataShape`, `LinkOptions`, `MountedRoutes` |
+| `@kestack/kabuki/react/routing/types` | `LinkProps`, `Routed`                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `@kestack/kabuki/start/types`         | `NeedsOf`, `AnyRouted`, `Assets`, `ClientAssets`, `Booted`, `DrawnPage`, `StartOptions`, `StaticOptions`, `StaticRoute`, `StaticRoutes`, `Statics`, `ParamsAt`, `NotFound`, `Rendered`, `Renderer`, `Listed`, `CdnOptions`, `CdnEnv`, `CdnWorker`, `Fetcher`, `PageCache`                                                                                                                                                                                                        |
+| `@kestack/kabuki/react/start/types`   | `StartApp`, `AppOptions`, `DocumentProps`, `ReactRouted`                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `@kestack/kabuki/pwa/types`           | every option and result type of the PWA                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `@kestack/kabuki/fake/types`          | `Control`, `FakeNow`, `StartOf`, `StateOf`, `OutOf`, `ErrorOf`, `NeedsOf`, `Story`, `Opening`, `StoryOf`, `StoryOptions`, `StorySend`, `StoryChild`, `Step`, `SendStep`, `ControlStep`, `ChildStories`, `Place`, `ListedStory`, `Stage`, `Reopens`, `AppRoot`, `HeadlessOptions`, `Report`, `ReportStory`, `ReportStep`, `ReportFailure`                                                                                                                                         |
 
 The browser's entry is a virtual module the plugin writes,
 `virtual:kabuki/start/client`; an app never imports it.
@@ -376,7 +433,7 @@ export const AuthLive = Auth.build({
 - A Worker is a named, scoped Effect given `self`: `send` to its own Instance, which says what became of the Message as an Operation's does, `get` and `changes` for its current data, `until` to wait for what it holds to pass a test, and `now` for the app's Time. A Provide's Layer is given the same `self`. `until` waits as long as the work does: bound it with `Effect.timeout` or `Effect.timeoutOption`, which run on the Runtime's clock. Written in the `Checking` block, `check` runs while that State lasts.
 - Provides names the Capabilities a Level gives, `capabilities: [Session]`, beside the one Layer that builds exactly those: one named and not built, or built and not named, does not compile. Only the ones named reach the Children, so the Blueprint knows them with nothing running. The Layer is built each time its Level starts. A Capability that reads the Model reads it through `self`, so it never goes stale. It cancels out what the Children below it need; a need nothing cancels bubbles up to the app's Layer.
 - Requires caps the Actor's own code: a Worker, Command or Provide that reaches for anything else does not compile. Update and init never see Capabilities.
-- An Operation is a request code outside the tree makes of an Instance, and its response: the Actor's contract with the world outside it. `define` declares it, with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`: `operations: { rename: { args: { title: Schema.String }, result: Schema.String, error: Refused } }`. `build` answers it with an Effect, or a Stream: `operations: { rename: (self, { title }) => Effect }`. Its `self` reads the Instance and the Actor's Requires, `send`s it Messages and learns what became of each, and waits `until` what it holds passes a test; the log keeps each Message as Sent by the Operation, never its answer. Its args, answer, stream values and failure are checked against their Schemas, and an Operation answered but not declared does not compile. It is answered at the top of `build` alone, never in a State's block, so the live Instance has it in every State. Asked of an Instance that has stopped, or while the Runtime is stopped, and when its Instance stops while it answers, it fails with `Stopped`, from `@kestack/kabuki`.
+- An Operation is a request code outside the tree makes of an Instance, and its response: the Actor's contract with the world outside it. `define` declares it, with what it is asked with, what it answers, one `result` or a `stream` of values, and, if named, its `error`: `operations: { rename: { args: { title: Schema.String }, result: Schema.String, error: Refused } }`. `build` answers it with an Effect: `operations: { rename: (self, { title }) => Effect }`. One that streams gives a Queue of its values, from `Stream.toQueue` when it has a Stream, and its asker gets a Queue too: take from it, or read it as a Stream with `Stream.unwrap(Effect.map(doc.operations.titles(), Stream.fromQueue))`. It ends with `Cause.Done`, or with its failure, and what it uses is let go when it ends, its Instance stops, or its asker's Scope closes. Its `self` reads the Instance and the Actor's Requires, `send`s it Messages and learns what became of each, and waits `until` what it holds passes a test; the log keeps each Message as Sent by the Operation, never its answer. Its args, answer, stream values and failure are checked against their Schemas, and an Operation answered but not declared does not compile. It is answered at the top of `build` alone, never in a State's block, so the live Instance has it in every State. Asked of an Instance that has stopped, or while the Runtime is stopped, and when its Instance stops while it answers, it fails with `Stopped`, from `@kestack/kabuki`.
 - Outside code reaches the root Instance with `runtime.root`, typed and live, and any other by walking down its `children`, or straight with `runtime.at(path)`. A typed Instance repeats its State's tag as `_tag`, and checking it narrows `state` and `children`, so a Child a State holds is read after that check: `if (auth._tag === 'Authenticated') auth.children.todos`.
 - Outside code tells an Instance with `send`, which says what became of the Message: `handled`, `ignored` with no rule for it in that State, `queued` behind one being handled, or `refused`, with the Instance gone, the Runtime stopped or the Message not matching its Schema. It waits on one with `until`, `yield* session.until((s) => s._tag === 'Running')`, which answers with the Instance narrowed as the test narrows it, from data the Snapshot holds, or fails with `Stopped`. Work that Sends and then waits is an Operation, so the caller asks once.
 - `instance.child(slot, key)` is the Child of an `each` slot with that key, the one `children[slot]` holds under it, typed by the slot's Actor; none when the slot is not in the current State or no Child has the key. It is how code outside the tree, such as an RPC handler on a server running the Runtime, asks one keyed Instance an Operation:
@@ -616,6 +673,6 @@ const again = Runtime.make(ListLive, {
 - Going back is `runtime.restore(snapshot)`: all work stops, the Runtime becomes the Snapshot and carries Time on from its Time, an Instance at the same Path is kept as the same object, and the work starts again if it was running. No Command runs.
 - `<Kabuki of={…} view={…} />` draws a Runtime as it is now, what its Views Send going to it while it runs, or a Snapshot, through a Runtime in `mode: 'snapshot'`, what its Views Send dropped. `View.app` is the same with the Runtime made and owned for you.
 - `Snapshot.save(actor, snapshot)` writes every Instance through its Actor's Schemas, and `Snapshot.load` reads it back through them, throwing if it no longer fits the code; `Runtime.make(actor, { snapshot })` carries on from it. So the encoded side of every Schema must be JSON-safe, and then it is plain JSON: a `Date` as `Schema.DateFromString`, an `Option` as `Schema.OptionFromNullOr`.
-- Where it is kept is the app's business. A server saves the Snapshot as it changes, `runtime.changes.pipe(Stream.map((snapshot) => Snapshot.save(runtime.actor, snapshot)), Stream.debounce('100 millis'), Stream.runForEach(write))`, with a finalizer for the last write, and starts again from `Snapshot.load`.
+- Where it is kept is the app's business. A server saves the Snapshot as it changes, `Stream.unwrap(Effect.map(runtime.changes, Stream.fromQueue)).pipe(Stream.map((snapshot) => Snapshot.save(runtime.actor, snapshot)), Stream.debounce('100 millis'), Stream.runForEach(write))`, with a finalizer for the last write, and starts again from `Snapshot.load`.
 - `View.app` draws the app before any Runtime exists: right after init, or at a `saved` Snapshot. A server or a static build gets the same HTML the client hydrates. The first mount makes the Runtime, running from that Snapshot; until then a Send is dropped.
 - When the last mount closes, the Snapshot it was at is left in `registry` under the app's name, the root Actor's by default, and the next mount of an app with that name carries on from it: the same component mounted again, or a new one after a hot reload. New code reads it through the old Actor's Schemas and the new one's; one that no longer fits starts the app over, with a warning. Give `name` when two apps share a root Actor and must not share a Snapshot; two apps of one name mounted at once is a console error.

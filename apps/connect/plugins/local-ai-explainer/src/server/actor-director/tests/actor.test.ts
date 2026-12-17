@@ -199,7 +199,6 @@ describe('the Director', () => {
                     writes.length === 1 ? first : both,
                     Effect.void,
                   );
-                  Deferred.doneUnsafe(both, Effect.void);
                 }),
             }),
           ),

@@ -2,7 +2,9 @@ import {
   Deferred,
   Effect,
   Layer,
+  Queue,
   Schema,
+  type Scope,
   Stream,
   SubscriptionRef,
 } from 'effect';
@@ -169,8 +171,13 @@ export const open = (layer: ReturnType<typeof layerOf>) =>
     return { runtime, chats, chat, start, settled };
   });
 
-export const collect = <E>(events: Stream.Stream<ChatEvent, E>) =>
-  Effect.map(Stream.runCollect(events), (all) => Array.from(all));
+export const collect = <E>(
+  events: Effect.Effect<Queue.Dequeue<ChatEvent, E>, never, Scope.Scope>,
+) =>
+  Effect.map(
+    Stream.runCollect(Stream.unwrap(Effect.map(events, Stream.fromQueue))),
+    (all) => Array.from(all),
+  );
 
 export const textsOf = (events: ReadonlyArray<ChatEvent>) =>
   events.flatMap((event) => (event._tag === 'Text' ? [event.text] : []));

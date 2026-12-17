@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import {
   Command,
   CommandDialog,

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { PwaProvider, pwaIncluded, usePwa } from '@kestack/kabuki/pwa';
+import { pwaIncluded } from '@kestack/kabuki/pwa';
+import { PwaProvider, usePwa } from '@kestack/kabuki/react/pwa';
 import { Spinner } from './shared/ui/index.ts';
 
 function UpdatePrompt() {

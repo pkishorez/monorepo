@@ -1,4 +1,4 @@
-import { Cause, Effect, Schedule, Stream } from 'effect';
+import { Cause, Effect, Queue, Schedule } from 'effect';
 import type { WorkersOf } from '@kestack/kabuki/types';
 import { Log } from '../../../capabilities/log/contract/index.ts';
 import { Studio } from '../../../../services/studio/contract/index.ts';
@@ -31,29 +31,28 @@ export const workers: WorkersOf<typeof CourseShape> = {
         let kept = model.write === 'none' ? model.row : null;
         let write: 'insert' | 'update' =
           model.write === 'insert' ? 'insert' : 'update';
-        yield* Stream.runForEach(self.changes, ({ model: now }) =>
-          now.row === kept
-            ? Effect.void
-            : Effect.gen(function* () {
-                yield* Effect.suspend(() => studio.save(now.row, write)).pipe(
-                  Effect.catchCause((cause) =>
-                    Cause.hasInterruptsOnly(cause)
-                      ? Effect.interrupt
-                      : Effect.andThen(
-                          Effect.logWarning(
-                            'A series could not be kept; trying again',
-                            cause,
-                          ),
-                          Effect.fail(cause),
-                        ),
+        const changes = yield* self.changes;
+        while (true) {
+          const { model: now } = yield* Queue.take(changes);
+          if (now.row === kept) continue;
+          yield* Effect.suspend(() => studio.save(now.row, write)).pipe(
+            Effect.catchCause((cause) =>
+              Cause.hasInterruptsOnly(cause)
+                ? Effect.interrupt
+                : Effect.andThen(
+                    Effect.logWarning(
+                      'A series could not be kept; trying again',
+                      cause,
+                    ),
+                    Effect.fail(cause),
                   ),
-                  Effect.retry(AGAIN),
-                  Effect.orDie,
-                );
-                kept = now.row;
-                write = 'update';
-              }),
-        );
+            ),
+            Effect.retry(AGAIN),
+            Effect.orDie,
+          );
+          kept = now.row;
+          write = 'update';
+        }
       }),
   },
   produce: {

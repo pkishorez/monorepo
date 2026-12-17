@@ -538,7 +538,9 @@ export const start = (host: World, settings: SettingsGiven = {}) =>
       layer: host.layer,
     });
     const now = () => running.root;
-    const stopped = running.changes.pipe(
+    const stopped = Stream.unwrap(
+      Effect.map(running.changes, Stream.fromQueue),
+    ).pipe(
       Stream.map(() => now().state),
       Stream.merge(Stream.sync(() => now().state)),
       Stream.filter((state) => state._tag === 'Stopped'),

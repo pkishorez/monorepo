@@ -1,5 +1,5 @@
 import { Layer } from 'effect';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { accept, dial } from './http/connect/real/index.ts';
 import type { TabOptions } from './http/connect/real/index.ts';
 import { sessionsTools } from './mcp/sessions/real/index.ts';

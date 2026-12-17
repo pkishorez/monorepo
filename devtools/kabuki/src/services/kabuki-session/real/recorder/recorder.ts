@@ -1,7 +1,7 @@
 import { Runtime } from '@kestack/kabuki';
 import type { Snapshot } from '@kestack/kabuki';
 import type { AnyActor, Entry, Played } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 
 export interface Recorded {
   readonly id: number;

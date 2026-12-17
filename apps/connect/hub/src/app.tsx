@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Effect, Layer } from 'effect';
 import { connect, KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import type { KabukiDevtoolsProps } from '@kestack/devtools-kabuki/app';
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { Frame, Theme } from './actor-device/index.ts';
 import { App } from './mount.tsx';

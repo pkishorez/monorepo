@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Duration, Effect, Equal, Stream } from 'effect';
+import { Duration, Effect, Equal, Queue, Stream } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Cloudflared } from '../../../../services/cloudflared/contract/index.js';
 import { Server } from '../../../../services/server/contract/index.js';
@@ -34,7 +34,7 @@ const server = (self: TunnelSelf) =>
         restart: (plugin) =>
           Effect.asVoid(self.send({ _tag: 'RestartAsked', plugin })),
         live: (plugin) =>
-          self.changes.pipe(
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(({ props }) => livePluginsOf(props.plugins, plugin)),
             Stream.changesWith((a, b) => Equal.equals(a, b)),
           ),
@@ -48,13 +48,8 @@ const server = (self: TunnelSelf) =>
       });
     yield* Effect.log(`Listening on 127.0.0.1:${port.success}`);
     yield* self.send({ _tag: 'PortOpened', port: port.success, key: first });
-    yield* self.changes.pipe(
-      Stream.runForEach((data) =>
-        Effect.sync(() => {
-          now = data;
-        }),
-      ),
-    );
+    const changes = yield* self.changes;
+    while (true) now = yield* Queue.take(changes);
   });
 
 const cloudflared = (self: TunnelSelf) =>

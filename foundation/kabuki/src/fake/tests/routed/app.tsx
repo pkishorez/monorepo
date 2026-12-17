@@ -1,7 +1,8 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Actor } from '../../../core/index.ts';
-import { View } from '../../../react/index.ts';
-import { Route, Router } from '../../../routing/public.ts';
+import { View } from '../../../renderers/react/view/index.ts';
+import { Router } from '../../../renderers/react/routing/public.ts';
+import { Route } from '../../../shared/routing/public.ts';
 import { FakeWorld, Story } from '../../index.ts';
 import { Accounts, AccountLive, accounts } from '../app.ts';
 

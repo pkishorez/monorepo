@@ -1,4 +1,4 @@
-import { Effect, Fiber, Schema, Stream } from 'effect';
+import { Effect, Exit, Fiber, Queue, Schema, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { Actor, Runtime, Snapshot } from '../public.ts';
@@ -51,10 +51,10 @@ describe('runtime.changes', () => {
       Effect.gen(function* () {
         const app = yield* scoped(Counter);
         const seen: Array<number> = [];
-        yield* app.changes.pipe(
-          Stream.runForEach((snapshot) =>
-            Effect.sync(() => seen.push(count(snapshot))),
-          ),
+        const changes = yield* app.changes;
+        yield* Queue.take(changes).pipe(
+          Effect.map((snapshot) => seen.push(count(snapshot))),
+          Effect.forever,
           Effect.forkScoped,
         );
         yield* settle;
@@ -70,7 +70,9 @@ describe('runtime.changes', () => {
         const app = yield* Runtime.scoped(Counter, { running: false });
         void app.start();
         const seen: Array<ReturnType<typeof Snapshot.save>> = [];
-        const reading = yield* app.changes.pipe(
+        const reading = yield* Stream.unwrap(
+          Effect.map(app.changes, Stream.fromQueue),
+        ).pipe(
           Stream.map((snapshot) => Snapshot.save(Counter, snapshot)),
           Stream.runForEach((saved) => Effect.sync(() => seen.push(saved))),
           Effect.forkScoped,
@@ -83,6 +85,19 @@ describe('runtime.changes', () => {
           seen.map((saved) => count(Snapshot.load(Counter, saved))),
         ).toEqual([0, 5]);
         expect(Snapshot.load(Counter, seen.at(-1)!)).toEqual(app.snapshot);
+      }),
+    ));
+
+  it('stops listening, and shuts its Queue down, when its Scope closes', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Counter);
+        const changes = yield* Effect.scoped(app.changes);
+        app.root.send({ _tag: 'Bumped' });
+        expect(yield* Queue.size(changes)).toBe(0);
+        expect(
+          Exit.hasInterrupts(yield* Effect.exit(Queue.take(changes))),
+        ).toBe(true);
       }),
     ));
 });
@@ -128,7 +143,7 @@ describe('an app saved as it changes', () => {
         Effect.sync(() => {
           disk = JSON.stringify(Snapshot.save(Ticking, snapshot));
         });
-      yield* app.changes.pipe(
+      yield* Stream.unwrap(Effect.map(app.changes, Stream.fromQueue)).pipe(
         Stream.debounce('100 millis'),
         Stream.runForEach(write),
         Effect.forkScoped,

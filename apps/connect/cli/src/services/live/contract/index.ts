@@ -1,4 +1,12 @@
-import { Context, Data, type Effect, type Stream } from 'effect';
+import {
+  type Cause,
+  Context,
+  Data,
+  type Effect,
+  type Queue,
+  type Scope,
+  type Stream,
+} from 'effect';
 import type { Stopped } from '@kestack/kabuki';
 import type {
   Attention,
@@ -66,6 +74,10 @@ export interface LiveChat {
     readonly follow: (args: {
       readonly from: number;
       readonly ends: number | null;
-    }) => Stream.Stream<ChatEvent, Refused>;
+    }) => Effect.Effect<
+      Queue.Dequeue<ChatEvent, Refused | Cause.Done>,
+      never,
+      Scope.Scope
+    >;
   };
 }

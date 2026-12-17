@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { ArrowUpRightIcon } from 'lucide-react';
 import type { MDXComponents } from 'mdx/types';
 import { PACKAGES } from '../../../content/index.ts';

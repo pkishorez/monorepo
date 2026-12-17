@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
-import { Start } from '@kestack/kabuki/start';
-import type { DocumentProps } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
+import type { DocumentProps } from '@kestack/kabuki/react/start/types';
 import { Pwa, PwaHead, type PwaPrompts } from '../pwa/page/index.ts';
 import { DEVICE_SCRIPT } from '../../ui/foundations/device/index.ts';
 import { FontPreload } from '../../ui/foundations/theme/index.ts';

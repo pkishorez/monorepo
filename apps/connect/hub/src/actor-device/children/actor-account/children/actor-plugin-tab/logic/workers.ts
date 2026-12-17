@@ -56,7 +56,7 @@ export const loadingWorkers: WorkersOf<typeof PluginTabShape, 'Loading'> = {
 export const failedWorkers: WorkersOf<typeof PluginTabShape, 'Failed'> = {
   comeBack: {
     run: (self) =>
-      self.changes.pipe(
+      Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
         Stream.map(({ props }) => props.standing),
         Stream.changes,
         Stream.drop(1),
@@ -106,7 +106,7 @@ export const workers: WorkersOf<typeof PluginTabShape> = {
         const { model } = yield* self.get;
         yield* frames.showLinks(
           model,
-          self.changes.pipe(
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(({ props }) => props.links),
             Stream.changesWith(
               (one, other) =>
@@ -124,7 +124,7 @@ export const workers: WorkersOf<typeof PluginTabShape> = {
         const { model } = yield* self.get;
         yield* frames.showVersion(
           model,
-          self.changes.pipe(
+          Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
             Stream.map(({ model: now }) => now.version),
             Stream.changes,
           ),

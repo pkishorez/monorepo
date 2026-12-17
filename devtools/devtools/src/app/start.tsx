@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
-import { Router } from '@kestack/kabuki/routing';
+import { Router } from '@kestack/kabuki/react/routing';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { KabukiPageView } from './kabuki/page.js';
 import { sessionsLayer } from './kabuki/services/sessions/real/index.js';

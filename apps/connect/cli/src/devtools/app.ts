@@ -1,7 +1,7 @@
 import { Effect, type Layer, type Scope } from 'effect';
 import { Runtime, Snapshot } from '@kestack/kabuki';
 import type { AnyActor } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 
 export interface HeadlessOptions {
   readonly name: string;

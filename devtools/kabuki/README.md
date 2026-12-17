@@ -148,7 +148,7 @@ is how code, this monorepo's app, places them while developing.
 ```tsx
 import type { ReactNode } from 'react';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { KabukiDevtools, connect } from '@kestack/devtools-kabuki/app';
 

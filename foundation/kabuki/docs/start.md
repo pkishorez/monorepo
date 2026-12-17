@@ -1,6 +1,6 @@
 # Start
 
-`@kestack/kabuki/start` builds a routed Kabuki app into files: an **App
+`@kestack/kabuki/react/start` builds a routed Kabuki app into files: an **App
 Shell**, the Document with nothing drawn in it, and a **Static page** for
 every place it is told about, each with its Static Data beside it. No server
 draws a request. The browser draws everything after the first page. Why is
@@ -24,7 +24,7 @@ vite.config.ts        plugins: [react(), start({ … })]
 
 ```tsx
 // src/app.tsx: drawn at the build and in the browser
-import { Start } from '@kestack/kabuki/start';
+import { Start } from '@kestack/kabuki/react/start';
 
 export const App = Router.mount(routes, { view: ShellView, routes: { … } });
 
@@ -114,7 +114,7 @@ The `.server` in the name keeps it out of the browser's bundle.
 
 ```ts
 // vite.config.ts
-import { start } from '@kestack/kabuki/start/vite';
+import { start } from '@kestack/kabuki/react/start/vite';
 
 export default defineConfig({
   plugins: [
@@ -234,16 +234,22 @@ It runs first for every path but `/assets/*`:
 ## Inside start
 
 ```
-src/start/
-  app/       Start.app, the Document, Start.Head and Start.Scripts, StartContext; client.tsx boots the browser
-  render/    Start.static and Start.notFound; render.tsx draws a page and the Shell; cloudflare.ts the CDN Worker
+src/shared/start/
+  app/       what Start.app was given, the Document's tags as data, and booting in the browser
+  render/    Start.static and Start.notFound; pages.ts draws a page and the Shell; cloudflare.ts the CDN Worker
   vite/      start() and cloudflare(): dev middleware, the build, lazy View ids and the client manifest
-  public.ts  @kestack/kabuki/start
   static.ts  @kestack/kabuki/start/static
-  vite.ts    @kestack/kabuki/start/vite
   types.ts   @kestack/kabuki/start/types
+
+src/renderers/react/start/
+  public.ts  @kestack/kabuki/react/start: Start.app, the Document, Start.Head and Start.Scripts; boot
+  server.ts  @kestack/kabuki/react/start/server: makeRenderer and serveCdn
+  vite.ts    @kestack/kabuki/react/start/vite: start() and cloudflare()
 ```
 
-Start imports routing, the PWA, react and core. Nothing imports Start but
-apps. The Vite half never loads a `.tsx` file, so it reads `pwa/vite.ts`
-and `pwa/build`.
+Start imports routing, the PWA, `shared/app` and core, and is handed how to
+draw: `rendererWith` and `bootWith` take a few functions, which is all a
+renderer adds. An app chooses its renderer by what its `vite.config.ts` and
+`src/app.tsx` import, never by an option. Nothing imports Start but apps and
+the renderers. The Vite half never loads what draws, so it reads `pwa/vite.ts`
+and `pwa/build`, and names the renderer's modules by their paths.

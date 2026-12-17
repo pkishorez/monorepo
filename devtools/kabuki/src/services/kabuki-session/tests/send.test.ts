@@ -2,7 +2,7 @@ import { Effect, Exit, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Actor } from '@kestack/kabuki';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { KabukiSession } from '../contract/index.ts';
 import type { Sent } from '../contract/index.ts';
 import { inPage, recorderOf } from '../real/index.ts';

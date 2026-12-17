@@ -435,7 +435,7 @@ const play = (
     return report(null);
   }).pipe(Effect.provideService(Scheduler.Scheduler, stage.queue.scheduler));
 
-/** What a Stage needs of the app in a browser: its `AppRuntime`, as `@kestack/kabuki/react` gives it. */
+/** What a Stage needs of the app in a browser: its `AppRuntime`, as `@kestack/kabuki/app` gives it. */
 export interface Reopens {
   reopen(options: {
     readonly before?: Effect.Effect<void, unknown>;

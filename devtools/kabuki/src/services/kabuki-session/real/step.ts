@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { Path, Snapshot } from '@kestack/kabuki';
 import type { Blueprint } from '@kestack/kabuki';
 import type { AnyActor, Instance } from '@kestack/kabuki/types';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { trimmed } from '../../../server/rpc/contract/index.ts';
 import type {
   Node,

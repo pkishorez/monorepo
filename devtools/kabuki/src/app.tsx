@@ -3,7 +3,7 @@ import type { CSSProperties, ComponentType, ReactNode } from 'react';
 import { Cause, Effect, Layer } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
-import type { AppRuntime, Attachment } from '@kestack/kabuki/react/types';
+import type { AppRuntime, Attachment } from '@kestack/kabuki/app/types';
 import { DevtoolsDialog } from './dock/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { tab } from './server/index.ts';

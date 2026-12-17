@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, GitBranchIcon } from 'lucide-react';
-import type { AppRuntime } from '@kestack/kabuki/react/types';
+import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { carryOn, lineOf, showStep } from '../../../shared/index.ts';
 import { SEED } from './todos.ts';
 

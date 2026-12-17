@@ -14,13 +14,14 @@ where the PWA was built, and
 
 ## Exports
 
-| Export                       | What it is                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| `@kestack/kabuki/pwa`        | `PwaProvider`, `usePwa`, updates, display mode, install, online, storage, `PwaHead`, splash, `Pwa` |
-| `@kestack/kabuki/pwa/worker` | `runServiceWorker`, for a Service Worker entry of your own, and its plugins                        |
-| `@kestack/kabuki/pwa/vite`   | the Vite half, used by `start()`                                                                   |
-| `@kestack/kabuki/pwa/fake`   | a new build, faked, with no Service Worker                                                         |
-| `@kestack/kabuki/pwa/types`  | every option and result type                                                                       |
+| Export                       | What it is                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `@kestack/kabuki/pwa`        | updates, display mode, install, online, storage, the head tags, splash, `Pwa`: nothing drawn |
+| `@kestack/kabuki/react/pwa`  | `PwaProvider`, `usePwa`, `PwaHead` and a hook for each of the others, for an app React draws |
+| `@kestack/kabuki/pwa/worker` | `runServiceWorker`, for a Service Worker entry of your own, and its plugins                  |
+| `@kestack/kabuki/pwa/vite`   | the Vite half, used by `start()`                                                             |
+| `@kestack/kabuki/pwa/fake`   | a new build, faked, with no Service Worker                                                   |
+| `@kestack/kabuki/pwa/types`  | every option and result type                                                                 |
 
 ## What the worker keeps
 

@@ -2,6 +2,8 @@
 
 **Status:** accepted
 
+Amended by [ADR 0060](0060-changes-and-streams-are-queues.md): an Operation that streams is answered with a Queue of its values, in an Effect, and gives its asker one, never a Stream.
+
 Amends [ADR 0043](0043-a-query-answers-from-outside-without-changing-the-tree.md) and [ADR 0046](0046-outside-code-tells-asks-and-waits.md). On a server an app is reached, not drawn: Code's engine and every Connect plugin is one Kabuki Actor, and a long-running process talks to it from outside. A Query could only read: work that ended in a change took three doors, a Query to ask, `send` to tell and `until` to wait, and the caller had to know which Message to Send and which data to wait on, the Actor's insides. So a Query becomes an **Operation**: a request and its response, one door, the Actor's contract with the world outside it. Its name also frees "Query" for `@kestack/kabuki/query` ([ADR 0054](0054-the-query-cache-queries-and-mutations.md)).
 
 **The Shape declares it.** Its args, none if it takes nothing; its answer, one `result`, or a `stream` of values; and, if named, its `error`, each a Schema:
