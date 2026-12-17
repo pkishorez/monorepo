@@ -88,5 +88,10 @@
     "hash": "17d35209d08203b89e172ec0af9bf60ff4a37d63e703541acb39bc2e2a1ef118",
     "note": "Opens the chat from a button in its header, over the whole screen on a phone and swiped right to close, and keeps the list of Chats on the device. A Computer that needs an update says so, and what it showed stays, read-only.",
     "date": "2026-12-17"
+  },
+  {
+    "hash": "dade5bb340a999cc2d72d82a28401e9c59f2e32128c01d9d6fca184ba559af18",
+    "note": "Runs on the newest Kabuki. Nothing in the app changes.",
+    "date": "2026-12-17"
   }
 ]
