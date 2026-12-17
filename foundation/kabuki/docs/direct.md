@@ -36,6 +36,8 @@ const { runtime, unmount } = View.mount(document.body, ListView);
 - An Instance is drawn as a clone of its template, with one record for it: its nodes, and what each hole last gave.
 - When an Instance changes, its holes are read again, once for a burst of Messages, and only those that give something else are written. No other Instance is looked at.
 - A hole for Children compares which Instances it holds with those it held, then adds, moves and removes only what differs.
+- `.value` and `.checked` are always what the Model says: an edit the app did not take is put back. They are written last, so a select finds its options.
+- A View that throws leaves the page as it was, and is drawn again at its Instance's next change.
 - One listener for each kind of event is on the host. Which element an event is for is worked out when it comes, so a row has no listener of its own.
 
 ## Why it is faster than a Renderer over a library

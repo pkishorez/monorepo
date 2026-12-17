@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor } from '../../../core/index.ts';
 import type { AnyActor } from '../../../core/index.ts';
+import { registry } from '../../../shared/app/index.ts';
 import { Counter, Header, List, Row } from '../../tests/fixture/actors.ts';
 import { View, children } from '../index.ts';
 import type { ViewOf } from '../index.ts';
@@ -9,7 +10,9 @@ import type { ViewOf } from '../index.ts';
 const mounted: Array<() => void> = [];
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   for (const unmount of mounted.splice(0)) unmount();
+  registry.clear();
   document.body.replaceChildren();
 });
 
@@ -17,6 +20,21 @@ const draw = <A extends AnyActor>(view: ViewOf<A>) => {
   const app = View.mount(document.body, view);
   mounted.push(app.unmount);
   return app;
+};
+
+const catchErrors = () => {
+  const errors: Array<unknown> = [];
+  const queue = globalThis.queueMicrotask;
+  vi.stubGlobal('queueMicrotask', (run: () => void) =>
+    queue(() => {
+      try {
+        run();
+      } catch (error) {
+        errors.push(error);
+      }
+    }),
+  );
+  return errors;
 };
 
 const flush = () => new Promise((done) => setTimeout(done, 0));
@@ -196,6 +214,131 @@ describe('a View drawn with no view library', () => {
     draw(View.make(Counter, (html) => html`<p>${() => '<img src="x">'}</p>`));
     expect(document.querySelector('img')).toBeNull();
     expect(find('p').textContent!.trim()).toBe('<img src="x">');
+  });
+
+  it('draws a list whole or not at all, and again after a row threw', async () => {
+    const errors = catchErrors();
+    let throws = true;
+    const FragileView = View.make(
+      Row,
+      (html) =>
+        html`<li>
+          <i
+            >${({ model }) => {
+              if (throws && model.text === 'e') throw new Error('no');
+              return model.text;
+            }}</i
+          >
+        </li>`,
+    );
+    const { runtime } = draw(
+      View.make(
+        List,
+        (html) =>
+          html`<ul>
+            ${children((self) => self.children.rows, FragileView)}
+          </ul>`,
+      ),
+    );
+    runtime.root.send({ _tag: 'Arranged', ids: ['c', 'd', 'a', 'e'] });
+    await flush();
+    expect(errors).toEqual([new Error('no')]);
+    expect(texts()).toEqual(['a', 'b', 'c']);
+    throws = false;
+    runtime.root.send({ _tag: 'Arranged', ids: ['c', 'd', 'a', 'e', 'f'] });
+    await flush();
+    expect(texts()).toEqual(['c', 'd', 'a', 'e', 'f']);
+  });
+
+  it('draws another State once its template stops throwing', async () => {
+    const errors = catchErrors();
+    let throws = true;
+    const Draft = Actor.define('Draft', {
+      model: { name: Schema.String },
+      state: { Editing: {}, Saving: {} },
+      message: { Saved: {}, Renamed: {} },
+    }).build({
+      init: () => ({ model: { name: 'a' }, state: { _tag: 'Editing' } }),
+      on: { Renamed: () => ({ model: { name: 'b' } }) },
+      states: {
+        Editing: { on: { Saved: () => ({ state: { _tag: 'Saving' } }) } },
+        Saving: {},
+      },
+    });
+    const { runtime } = draw(
+      View.make(Draft, {
+        Editing: (html) => html`<p>editing</p>`,
+        Saving: (html) =>
+          html`<b
+            >${() => {
+              if (throws) throw new Error('no');
+              return 'saving';
+            }}</b
+          >`,
+      }),
+    );
+    runtime.root.send({ _tag: 'Saved' });
+    await flush();
+    expect(errors).toEqual([new Error('no')]);
+    expect(document.body.innerHTML).toBe('<p>editing</p>');
+    throws = false;
+    runtime.root.send({ _tag: 'Renamed' });
+    await flush();
+    expect(document.body.innerHTML).toBe('<b>saving</b>');
+  });
+
+  it('puts a field back to what the Model says after an edit it did not take', async () => {
+    const Short = Actor.define('Short', {
+      model: { text: Schema.String },
+      message: { Typed: { text: Schema.String } },
+    }).build({
+      init: () => ({ model: { text: 'abc' } }),
+      on: {
+        Typed: ({ text }, { model }) =>
+          text.length > 3 ? { model } : { model: { text } },
+      },
+    });
+    draw(
+      View.make(
+        Short,
+        (html) =>
+          html`<input
+            .value=${({ model }) => model.text}
+            @input=${({ send }, { target }) =>
+              send({ _tag: 'Typed', text: target.value })}
+          />`,
+      ),
+    );
+    const input = find('input') as HTMLInputElement;
+    const type = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await flush();
+    };
+    await type('abcd');
+    expect(input.value).toBe('abc');
+    await type('ab');
+    expect(input.value).toBe('ab');
+  });
+
+  it('picks the option a select is given, though its options are Children', () => {
+    const OptionView = View.make(
+      Row,
+      (html) =>
+        html`<option value=${({ model }) => model.text}>
+          ${({ model }) => model.text}
+        </option>`,
+    );
+    draw(
+      View.make(
+        List,
+        (html) =>
+          html`<select .value=${() => 'b'}>
+            ${children((self) => self.children.rows, OptionView)}
+          </select>`,
+      ),
+    );
+    expect((find('select') as HTMLSelectElement).value).toBe('b');
   });
 
   it('leaves the page and hears nothing once unmounted', async () => {
