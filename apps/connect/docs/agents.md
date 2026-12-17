@@ -265,12 +265,11 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
 ## 7. The chat UI
 
 - **Launcher** (web-platform, `components/launcher/`): no button of its
-  own. Phone: a sheet half the page high, rising in 250 ms on the sheet
-  curve; pulled up by its header it fills the page, pulled down it goes
-  back to half and then away, from its header or from the transcript
-  scrolled to its top, following the finger and finishing on a flick. A
-  press on the Dock fills the page first, so the keyboard never squeezes
-  it. Desktop: a resizable panel on the right that slides in, with an
+  own. Phone: the whole screen, in from the right in 250 ms, the Hub's tab
+  bar going away as it comes (`onCovers`, the kit's `useImmersive`); a
+  swipe right from anywhere on it closes it, following the finger and
+  finishing on a flick. Sending lets go of the field, so the keyboard goes
+  down and the reply can be read. Desktop: a resizable panel on the right that slides in, with an
   expand button. Close: ×, Esc, a tap on the dimmed page, or a swipe.
   Reduced motion: a crossfade. Every motion number lives here, so tuning
   is one folder.
@@ -279,8 +278,8 @@ deletes all of it but `agent/`, so its Chats and Learnings stay.
   never covers the Plugin's content. `PageShell`'s `chat={false}` leaves it
   out of one screen.
 - **actor-chat** (kit, `kit/ui/src/actor-page/children/actor-chat/`): the
-  Page opens it from the chat button. Its size, half or whole, is in its
-  Model (`Resized`), so a Story can show either. Header: close, the agent chip
+  Page opens it from the chat button. Whether the desktop panel fills the
+  window is in its Model (`Resized`), so a Story can show either. Header: close, the agent chip
   (Computer · provider · model), a menu with the 2 newest Chats and "New
   chat". Transcript (web-platform's chat blocks): streamed text, one quiet
   status row naming the tool in use, follow-to-bottom unless scrolled up.

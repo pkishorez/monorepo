@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   awayOf,
   clipOf,
+  dimOf,
   type Geometry,
-  settleOf,
-  sheetOf,
-  topOf,
+  swipedAway,
   WIDTH,
   widthIn,
 } from '../motion.ts';
@@ -18,8 +17,6 @@ const GEOMETRY: Geometry = {
   radius: 16,
 };
 
-const TALL = 800;
-
 describe('the Launcher’s motion', () => {
   it('clips to the side panel, and to the whole window grown', () => {
     expect(clipOf(GEOMETRY, 0)).toBe('inset(0px 0px 0px 580px round 16px)');
@@ -31,37 +28,17 @@ describe('the Launcher’s motion', () => {
     expect(awayOf(GEOMETRY, 1)).toBe(1024);
   });
 
-  it('rests a sheet at half the page or the whole of it', () => {
-    expect(topOf('half', TALL)).toBe(400);
-    expect(topOf('full', TALL)).toBe(0);
+  it('closes on a swipe right past a third of the screen, or a flick', () => {
+    expect(swipedAway(100, 0, 400)).toBe(false);
+    expect(swipedAway(160, 0, 400)).toBe(true);
+    expect(swipedAway(40, 600, 400)).toBe(true);
+    expect(swipedAway(300, -600, 400)).toBe(false);
   });
 
-  it('moves only the top edge between half and full, and the whole sheet below half', () => {
-    expect(sheetOf(200, TALL, 400)).toMatchObject({
-      drop: 0,
-      edge: 200,
-      lift: -200,
-    });
-    expect(sheetOf(100, TALL, 0)).toMatchObject({
-      drop: 0,
-      edge: 100,
-      lift: 100,
-    });
-    expect(sheetOf(600, TALL, 400)).toMatchObject({
-      drop: 200,
-      edge: 400,
-      dim: 0.5,
-    });
-  });
-
-  it('settles where its momentum carries it', () => {
-    expect(settleOf(380, 0, 'half', TALL)).toBe('half');
-    expect(settleOf(150, 0, 'half', TALL)).toBe('full');
-    expect(settleOf(20, -600, 'half', TALL)).toBe('full');
-    expect(settleOf(30, 600, 'full', TALL)).toBe('half');
-    expect(settleOf(420, 600, 'half', TALL)).toBe('closed');
-    expect(settleOf(480, 0, 'half', TALL)).toBe('half');
-    expect(settleOf(560, 0, 'half', TALL)).toBe('closed');
+  it('dims the page less as the panel slides away', () => {
+    expect(dimOf(0, 400)).toBe(1);
+    expect(dimOf(200, 400)).toBe(0.5);
+    expect(dimOf(500, 400)).toBe(0);
   });
 
   it('keeps the width between its least and most, leaving room for the page', () => {

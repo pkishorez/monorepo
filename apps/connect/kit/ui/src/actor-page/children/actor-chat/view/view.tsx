@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   BotOffIcon,
   CircleAlertIcon,
@@ -25,7 +25,11 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Launcher } from '@kestack/web-platform/ui/components/launcher';
 import type { Fields } from '@kestack/connect-plugin-contract';
-import type { AnyCard } from '../../../../shared/index.js';
+import {
+  type AnyCard,
+  SCREEN_EDGES,
+  useImmersive,
+} from '../../../../shared/index.js';
 import {
   agentsAwayOf,
   cardLoadOf,
@@ -145,6 +149,8 @@ function Said({ line }: { readonly line: Line }) {
 export function Body(self: BodyProps) {
   const { model, props, send, cards, inputOf } = self;
   const field = useRef<HTMLTextAreaElement>(null);
+  const [covers, setCovers] = useState(false);
+  useImmersive(covers);
   const lines = linesOf(self);
   const running = runningOf(self);
   const reason = reasonOf(self);
@@ -177,6 +183,8 @@ export function Body(self: BodyProps) {
       onOpenChange={(open) => send({ _tag: open ? 'Opened' : 'Closed' })}
       full={model.full}
       onFullChange={(full) => send({ _tag: 'Resized', full })}
+      onCovers={setCovers}
+      className={SCREEN_EDGES}
       focusOnOpen={field}
       header={<Header self={self} />}
       dock={

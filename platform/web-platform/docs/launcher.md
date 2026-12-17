@@ -13,29 +13,20 @@ so tuning it is one file.
 - It keeps whether it fills the page in `full`, which the caller may keep
   too, so a saved screen comes back at the size it had.
 
-## Phone: a sheet
+## Phone: the whole screen
 
-- Below 48rem it is a sheet from the bottom, half the page high, under
-  the page's top safe area, over a dimmed page. It rises in 250ms on the
-  sheet curve, and leaves in 200ms.
-- Pulled up by its header it fills the page. Pulled down it goes back to
-  half, and from half it goes away. Down works from the header and from
-  the body, once what scrolls there is at its top; up only from the
-  header, so the body still scrolls.
-- Between half and the whole page only the top edge moves, with the
-  header on it: the body and the dock stay where they are, and take the
-  new room once it settles, so nothing jumps. Below half the whole sheet
-  moves.
-- Let go, it settles where its momentum would carry it: a flick of
-  500px/s goes on to the next size, or away; otherwise it goes away past
-  35% of the room below half, and fills the page above a quarter.
-  Pulled above the page's top it gives with capped tension, 24px at most.
-  A release that moved it swallows the click.
-- A press on the dock fills the page at once, before the field takes
-  focus, so the keyboard never squeezes a half sheet: the field sits at
-  the page's foot over `--safe-bottom`, as on a whole page. The software
-  keyboard coming up fills it too.
-- A tap on the dimmed page closes it.
+- Below 48rem it covers the whole screen, in from the right in 250ms on
+  the sheet curve, and leaves in 200ms. `onCovers` says when it starts to
+  cover the screen and when it starts to leave, so whoever frames it can
+  give it the screen at the same moment, as Connect's Hub hides its tab
+  bar.
+- A swipe right from anywhere on it closes it. It follows the finger 1:1,
+  gives with capped tension, 24px at most, when pulled left, and dims the
+  page under it less as it goes.
+- Let go, it closes on a flick of 500px/s, or when its momentum would
+  carry it past 35% of the screen; otherwise it springs back. A release
+  that moved it swallows the click.
+- The × closes it too, so the swipe is never the only way.
 
 ## Desktop: a panel
 
@@ -57,6 +48,8 @@ so tuning it is one file.
   the dialog itself has focus, so the keyboard rises only when the field is
   tapped.
 - Escape closes it, unless a menu or a list is open over it.
+- On a touch screen, sending from a Composer lets go of the field, so the
+  keyboard goes down and the reply can be read.
 - On a phone it keeps to the visual viewport while the software keyboard
   is up, and the bottom safe area counts as nothing then. In a frame on
   iOS the page never sees the keyboard; whoever frames it must count the

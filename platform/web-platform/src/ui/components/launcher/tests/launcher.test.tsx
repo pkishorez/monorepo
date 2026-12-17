@@ -25,12 +25,12 @@ const touch = (type: string, target: Element, x: number, y: number) => {
 };
 
 const swipe = (target: Element, by: number, steps = 20) => {
-  act(() => touch('pointerdown', target, 100, 420));
+  act(() => touch('pointerdown', target, 40, 420));
   for (let step = 1; step <= steps; step += 1) {
     act(() => vi.advanceTimersByTime(16));
-    act(() => touch('pointermove', target, 100, 420 + (by * step) / steps));
+    act(() => touch('pointermove', target, 40 + (by * step) / steps, 420));
   }
-  act(() => touch('pointerup', target, 100, 420 + by));
+  act(() => touch('pointerup', target, 40 + by, 420));
 };
 
 const settle = () => act(async () => vi.advanceTimersByTimeAsync(1000));
@@ -38,10 +38,10 @@ const settle = () => act(async () => vi.advanceTimersByTimeAsync(1000));
 const panel = () =>
   document.querySelector<HTMLElement>('[data-slot="launcher-panel"]')!;
 
-const head = () =>
-  panel().querySelector<HTMLElement>('[data-slot="gesture-zone"]')!;
-
-const detent = () => panel().dataset['detent'];
+const body = () =>
+  [...panel().querySelectorAll('button')].find(
+    (each) => each.textContent === 'In the body',
+  )!;
 
 const named = (name: string) =>
   document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
@@ -118,7 +118,7 @@ beforeEach(() => {
     function (this: Element) {
       const slot = this.getAttribute('data-slot');
       const rect =
-        slot === 'launcher' || slot === 'launcher-room'
+        slot === 'launcher'
           ? { left: 0, top: 0, width: 400, height: 800 }
           : { left: 0, top: 0, width: 0, height: 0 };
       return {
@@ -205,36 +205,26 @@ describe('Launcher', () => {
     expect(named('Make smaller').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('opens half the page high on a phone, and fills it when pulled up', async () => {
-    reduced = false;
-    render({ defaultOpen: true });
+  it('covers the whole screen on a phone, and says so while it is open', async () => {
+    const covers = vi.fn();
+    render({ onCovers: covers });
+    act(() => asker().click());
     await settle();
-    expect(detent()).toBe('half');
-    swipe(head(), -300);
+    expect(covers).toHaveBeenLastCalledWith(true);
+    act(() => named('Close').click());
     await settle();
-    expect(detent()).toBe('full');
+    expect(covers).toHaveBeenLastCalledWith(false);
   });
 
-  it('fills the page before its dock is typed in, so the keyboard never squeezes it', async () => {
-    render({ defaultOpen: true, dock: <textarea aria-label="Message" /> });
-    await settle();
-    expect(detent()).toBe('half');
-    act(() =>
-      touch('pointerdown', document.querySelector('textarea')!, 10, 780),
-    );
-    await settle();
-    expect(detent()).toBe('full');
-  });
-
-  it('closes when it is pulled down far enough on a phone', async () => {
+  it('closes when it is swiped right far enough on a phone', async () => {
     reduced = false;
     const changed = vi.fn();
     render({ changed, defaultOpen: true });
     await settle();
-    swipe(head(), 30);
+    swipe(body(), 30);
     await settle();
     expect(changed).not.toHaveBeenCalled();
-    swipe(head(), 600);
+    swipe(body(), 300);
     await settle();
     expect(changed).toHaveBeenCalledWith(false);
   });

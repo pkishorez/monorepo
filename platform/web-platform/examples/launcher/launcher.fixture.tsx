@@ -107,8 +107,8 @@ export default function LauncherFixture() {
     <div className="relative min-h-dvh bg-background p-6 text-foreground">
       <h1 className="text-lede font-semibold">A page with a Launcher</h1>
       <p className="mt-2 max-w-prose text-body text-muted-foreground">
-        Press the chat button at the top right. On a phone it opens half the
-        page high: pull it up to fill the page, down to put it away.
+        Press the chat button at the top right. On a phone it covers the screen
+        from the right: swipe right to put it away.
       </p>
       <Chat />
     </div>

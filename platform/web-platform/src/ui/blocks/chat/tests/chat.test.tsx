@@ -131,6 +131,16 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 
+  it('lets go of the field once sent by touch, and keeps it under a mouse', () => {
+    composer();
+    act(() => field().focus());
+    act(() => button('Send message')!.click());
+    expect(document.activeElement).toBe(field());
+    coarse = true;
+    act(() => button('Send message')!.click());
+    expect(document.activeElement).not.toBe(field());
+  });
+
   it('shows Stop while a reply is written, and sends nothing', () => {
     const { onSend, onStop } = composer({ running: true });
     expect(button('Send message')).toBe(null);

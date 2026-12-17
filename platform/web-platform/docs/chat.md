@@ -28,6 +28,9 @@ How the Chat block's parts behave, and why. How to use them is in
 - Under a mouse, Enter sends and Shift+Enter starts a line. On a touch screen
   Enter starts a line and the Send button sends, because a phone's keyboard
   has no Shift+Enter. Cmd or Ctrl+Enter always sends.
+- On a touch screen, sending lets go of the field, so the keyboard goes down
+  and the reply can be read. Under a mouse the field keeps focus, ready for
+  the next message.
 - With neither chips nor attachments the editor and the button share one
   line.
 - `ComposerTextarea` has no box of its own, as the composer is the box. It
