@@ -38,13 +38,9 @@ const rpcShape = (rpc: Rpc.AnyWithProps): RpcShape => {
  */
 export const captureContract = (
   group: RpcGroup.RpcGroup<any>,
-  generation = 1,
-): ContractSnapshot => ({
-  format: 1,
-  generation,
-  rpcs: Object.fromEntries(
+): ContractSnapshot =>
+  Object.fromEntries(
     [...group.requests.entries()]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([tag, rpc]) => [tag, rpcShape(rpc as Rpc.AnyWithProps)]),
-  ),
-});
+  );

@@ -4,8 +4,8 @@ import type { ContractSnapshot, RpcShape } from './document.ts';
 /**
  * One difference between two contract snapshots.
  *
- * It is `quiet` when an older and a newer side still understand each other
- * both ways, and `breaking` otherwise.
+ * It is `quiet` when a client built with the older snapshot still works with a
+ * server built with the newer one, and `breaking` when it may not.
  */
 export interface ContractChange {
   readonly impact: 'quiet' | 'breaking';
@@ -15,6 +15,8 @@ export interface ContractChange {
 }
 
 type Found = Omit<ContractChange, 'rpc'>;
+
+type Reader = 'client' | 'server';
 
 const canonical = (value: unknown): string =>
   Array.isArray(value)
@@ -65,6 +67,7 @@ function structChanges(
   before: Extract<SnapshotType, { type: 'struct' }>,
   after: Extract<SnapshotType, { type: 'struct' }>,
   path: readonly string[],
+  reader: Reader,
 ): readonly Found[] {
   const prior = new Map(before.fields.map((field) => [field.name, field]));
   const next = new Map(after.fields.map((field) => [field.name, field]));
@@ -86,47 +89,61 @@ function structChanges(
             : 'an optional field became required',
         ),
       ];
-    return shapeChanges(old.type, now.type, at);
+    return shapeChanges(old.type, now.type, at, reader);
   });
 }
 
-function unionChanges(
-  before: Extract<SnapshotType, { type: 'union' }>,
-  after: Extract<SnapshotType, { type: 'union' }>,
+const membersOf = (shape: SnapshotType | null): readonly SnapshotType[] =>
+  shape === null ? [] : shape.type === 'union' ? shape.members : [shape];
+
+const repeatedTags = (members: readonly SnapshotType[]): readonly string[] =>
+  members.map(tagOf).filter((tag, at, tags) => tags.indexOf(tag) !== at);
+
+function choiceChanges(
+  before: readonly SnapshotType[],
+  after: readonly SnapshotType[],
   path: readonly string[],
+  reader: Reader,
 ): readonly Found[] {
-  const prior = new Map(
-    before.members.map((member) => [tagOf(member), member]),
-  );
-  const next = new Map(after.members.map((member) => [tagOf(member), member]));
-  const openness =
-    before.open === after.open
-      ? []
-      : after.open
-        ? [quiet(path, 'the union is now open')]
-        : [breaking(path, 'the union is no longer open')];
-  return [
-    ...openness,
-    ...[...new Set([...prior.keys(), ...next.keys()])].flatMap((key) => {
-      const old = prior.get(key);
-      const now = next.get(key);
-      const at = [...path, key];
-      if (old === undefined)
-        return after.open
-          ? [quiet(at, 'a new member of an open union')]
-          : [breaking(at, 'a new member of a closed union')];
-      if (now === undefined) return [breaking(at, 'a member was removed')];
-      return shapeChanges(old, now, at);
-    }),
-  ];
+  const repeated = new Set([...repeatedTags(before), ...repeatedTags(after)]);
+  const keyed = (members: readonly SnapshotType[]) =>
+    new Map(
+      members.map((member) => {
+        const tag = tagOf(member);
+        return [repeated.has(tag) ? canonical(member) : tag, member];
+      }),
+    );
+  const prior = keyed(before);
+  const next = keyed(after);
+  const added = reader === 'server' ? quiet : breaking;
+  const removed = reader === 'server' ? breaking : quiet;
+  return [...new Set([...prior.keys(), ...next.keys()])].flatMap((key) => {
+    const old = prior.get(key);
+    const now = next.get(key);
+    const at = [...path, key];
+    if (old === undefined) return [added(at, 'a new choice')];
+    if (now === undefined) return [removed(at, 'a choice was removed')];
+    return shapeChanges(old, now, at, reader);
+  });
 }
 
 function shapeChanges(
   before: SnapshotType,
   after: SnapshotType,
   path: readonly string[],
+  reader: Reader,
 ): readonly Found[] {
   if (same(before, after)) return [];
+  if (before.type === 'union' || after.type === 'union') {
+    const unionChecks = (shape: SnapshotType) =>
+      shape.type === 'union' ? checksOf(shape) : [];
+    return [
+      ...(same(unionChecks(before), unionChecks(after))
+        ? []
+        : [breaking(path, 'a check changed')]),
+      ...choiceChanges(membersOf(before), membersOf(after), path, reader),
+    ];
+  }
   if (before.type !== after.type)
     return [
       breaking(path, `the type changed from ${before.type} to ${after.type}`),
@@ -137,21 +154,28 @@ function shapeChanges(
   const nested = (): readonly Found[] => {
     switch (before.type) {
       case 'struct':
-        return structChanges(before, after as typeof before, path);
-      case 'union':
-        return unionChanges(before, after as typeof before, path);
+        return structChanges(before, after as typeof before, path, reader);
       case 'array':
-        return shapeChanges(before.element, (after as typeof before).element, [
-          ...path,
-          '[]',
-        ]);
+        return shapeChanges(
+          before.element,
+          (after as typeof before).element,
+          [...path, '[]'],
+          reader,
+        );
       case 'record':
-        return shapeChanges(before.value, (after as typeof before).value, [
-          ...path,
-          '{}',
-        ]);
+        return shapeChanges(
+          before.value,
+          (after as typeof before).value,
+          [...path, '{}'],
+          reader,
+        );
       case 'recursive':
-        return shapeChanges(before.body, (after as typeof before).body, path);
+        return shapeChanges(
+          before.body,
+          (after as typeof before).body,
+          path,
+          reader,
+        );
       default:
         return same(leaf(before), leaf(after))
           ? []
@@ -165,6 +189,7 @@ function sideChanges(
   before: RpcShape['payload'],
   after: RpcShape['payload'],
   path: readonly string[],
+  reader: Reader,
 ): readonly Found[] {
   if (before === null && after === null) return [];
   if (before === null || after === null)
@@ -176,35 +201,41 @@ function sideChanges(
           : 'it no longer carries a value',
       ),
     ];
-  return shapeChanges(before, after, path);
+  return shapeChanges(before, after, path, reader);
 }
 
 function rpcChanges(before: RpcShape, after: RpcShape): readonly Found[] {
   if (before.kind !== after.kind)
     return [breaking([], `it changed from ${before.kind} to ${after.kind}`)];
   return [
-    ...sideChanges(before.payload, after.payload, ['payload']),
-    ...sideChanges(before.success, after.success, ['success']),
-    ...(same(before.error, after.error)
-      ? []
-      : [breaking(['error'], 'its errors changed')]),
+    ...sideChanges(before.payload, after.payload, ['payload'], 'server'),
+    ...sideChanges(before.success, after.success, ['success'], 'client'),
+    ...choiceChanges(
+      membersOf(before.error),
+      membersOf(after.error),
+      ['error'],
+      'client',
+    ),
   ];
 }
 
 /**
- * Every difference between two contract snapshots, by the wire's rules: a new
- * call, a new optional field in a payload or success, or a new member of an
- * open union is quiet; anything else is breaking.
+ * Every difference between two contract snapshots, for an older client of a
+ * newer server.
+ *
+ * A new call, a new optional field, a new choice in a payload and
+ * a choice removed from a success or an error are quiet; anything else is
+ * breaking.
  */
 export const diffContract = (
   before: ContractSnapshot,
   after: ContractSnapshot,
 ): readonly ContractChange[] =>
-  [...new Set([...Object.keys(before.rpcs), ...Object.keys(after.rpcs)])]
+  [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .sort()
     .flatMap((rpc) => {
-      const old = before.rpcs[rpc];
-      const now = after.rpcs[rpc];
+      const old = before[rpc];
+      const now = after[rpc];
       const found: readonly Found[] =
         old === undefined
           ? [quiet([], 'a new call')]
@@ -213,14 +244,3 @@ export const diffContract = (
             : rpcChanges(old, now);
       return found.map((change) => ({ rpc, ...change }));
     });
-
-/** One line per change, such as `breaking  Call payload.input: a field was removed`. */
-export const renderContractChanges = (
-  changes: readonly ContractChange[],
-): string =>
-  changes
-    .map(
-      ({ impact, rpc, path, reason }) =>
-        `${impact.padEnd(8)}  ${[rpc, path.join('.')].filter(Boolean).join(' ')}: ${reason}`,
-    )
-    .join('\n');

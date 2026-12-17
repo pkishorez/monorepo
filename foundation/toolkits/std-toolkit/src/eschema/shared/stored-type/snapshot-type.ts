@@ -42,7 +42,6 @@ export type SnapshotType =
   | ({
       readonly type: 'union';
       readonly members: readonly SnapshotType[];
-      readonly open?: true;
     } & Checked)
   | { readonly type: 'ref'; readonly identity: string }
   | { readonly type: 'recursive'; readonly body: SnapshotType }
@@ -90,7 +89,6 @@ export const SnapshotTypeSchema: Schema.Codec<SnapshotType> = Schema.suspend(
       Schema.Struct({
         type: Schema.Literal('union'),
         members: Schema.Array(SnapshotTypeSchema),
-        open: Schema.optionalKey(Schema.Literal(true)),
         ...annotations,
       }),
       Schema.Struct({ type: Schema.Literal('ref'), identity: Schema.String }),
@@ -128,14 +126,6 @@ interface Walk {
   readonly insideConversion: boolean;
   readonly wire: boolean;
 }
-
-/**
- * The annotation that marks a union open, recorded only by `describeWireType`.
- *
- * A reader of an open union skips a member it does not know, so a new member
- * is safe to send.
- */
-export const openUnion = { openUnion: true } as const;
 
 const binders = new WeakMap<object, Frame>();
 const backReferences = new WeakMap<object, Frame>();
@@ -367,8 +357,8 @@ function describeNode(
         path,
         walk,
       );
-    case 'Union': {
-      const described = withChecks(
+    case 'Union':
+      return withChecks(
         union(
           ast.types.map((member, index) =>
             describe(member, `${path}/${index}`, walk),
@@ -378,13 +368,6 @@ function describeNode(
         path,
         walk,
       );
-      return walk.wire &&
-        described.type === 'union' &&
-        (ast.annotations as Record<string, unknown> | undefined)?.openUnion ===
-          true
-        ? { ...described, open: true }
-        : described;
-    }
     case 'Objects':
       return describeStruct(ast, path, walk);
     case 'Arrays':
@@ -466,8 +449,8 @@ export function describeSnapshotType(ast: SchemaAST.AST): SnapshotType {
 /**
  * Describes what a schema's value is on the wire, in JSON, rather than in a
  * table: an ESchema is its latest version with `_v`, a declared type is its
- * JSON form (or `unknown` when it has none), a constructor default is allowed,
- * and a union marked with `openUnion` is recorded as open.
+ * JSON form (or `unknown` when it has none), and a constructor default is
+ * allowed.
  */
 export function describeWireType(ast: SchemaAST.AST): SnapshotType {
   return resolveRecursion(

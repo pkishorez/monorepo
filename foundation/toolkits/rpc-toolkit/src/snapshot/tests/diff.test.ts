@@ -1,12 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
-import {
-  captureContract,
-  diffContract,
-  openUnion,
-  renderContractChanges,
-} from '../index.ts';
+import { captureContract, diffContract } from '../index.ts';
 
 const Added = Schema.TaggedStruct('Added', { id: Schema.String });
 const Gone = Schema.TaggedStruct('Gone', { id: Schema.String });
@@ -69,23 +64,6 @@ describe('quiet', () => {
       ),
     ).toEqual([
       { impact: 'quiet', path: 'success.note', reason: 'a new optional field' },
-    ]);
-  });
-
-  it('a new member of a union marked open', () => {
-    expect(
-      impacts(
-        call({ success: Schema.Union([Added, Gone]).annotate(openUnion) }),
-        call({
-          success: Schema.Union([Added, Gone, Moved]).annotate(openUnion),
-        }),
-      ),
-    ).toEqual([
-      {
-        impact: 'quiet',
-        path: 'success.Moved',
-        reason: 'a new member of an open union',
-      },
     ]);
   });
 
@@ -195,39 +173,101 @@ describe('breaking', () => {
     expect(breaks(checked, base)).toEqual(['breaking: a check changed']);
   });
 
-  it('a new member of a closed union', () => {
+  it('a change inside one of two choices with the same tag', () => {
+    const One = Schema.Struct({
+      _tag: Schema.Literal('Same'),
+      one: Schema.String,
+    });
+    const Two = Schema.Struct({
+      _tag: Schema.Literal('Same'),
+      two: Schema.String,
+    });
+    const Changed = Schema.Struct({
+      _tag: Schema.Literal('Same'),
+      one: Schema.Finite,
+    });
     expect(
       breaks(
-        call({ success: Schema.Union([Added, Gone]) }),
-        call({ success: Schema.Union([Added, Gone, Moved]) }),
+        call({ success: Schema.Union([One, Two]) }),
+        call({ success: Schema.Union([Changed, Two]) }),
       ),
-    ).toEqual(['breaking: a new member of a closed union']);
-  });
-
-  it('a new error, even in an open union', () => {
-    expect(
-      breaks(
-        call({ error: Schema.Union([Missing]).annotate(openUnion) }),
-        call({ error: Schema.Union([Missing, Locked]).annotate(openUnion) }),
-      ),
-    ).toEqual(['breaking: its errors changed']);
+    ).toContain('breaking: a new choice');
   });
 });
 
-describe('renderContractChanges', () => {
-  it('writes one line per change', () => {
+describe('a choice', () => {
+  const two = Schema.Union([Added, Gone]);
+  const three = Schema.Union([Added, Gone, Moved]);
+
+  it('breaks when an answer gains it, and not when an answer loses it', () => {
+    const fewer = call({ success: two });
+    const more = call({ success: three });
+    expect(impacts(fewer, more)).toEqual([
+      { impact: 'breaking', path: 'success.Moved', reason: 'a new choice' },
+    ]);
+    expect(impacts(more, fewer)).toEqual([
+      {
+        impact: 'quiet',
+        path: 'success.Moved',
+        reason: 'a choice was removed',
+      },
+    ]);
+  });
+
+  it('is the other way round in what a client sends', () => {
+    const fewer = call({ payload: { event: two } });
+    const more = call({ payload: { event: three } });
+    expect(impacts(fewer, more)).toEqual([
+      { impact: 'quiet', path: 'payload.event.Moved', reason: 'a new choice' },
+    ]);
+    expect(impacts(more, fewer)).toEqual([
+      {
+        impact: 'breaking',
+        path: 'payload.event.Moved',
+        reason: 'a choice was removed',
+      },
+    ]);
+  });
+
+  it('counts a single shape as a list of one', () => {
+    const one = call({ success: Added });
+    const more = call({ success: two });
+    expect(impacts(one, more).map(({ impact }) => impact)).toEqual([
+      'breaking',
+    ]);
+    expect(impacts(more, one).map(({ impact }) => impact)).toEqual(['quiet']);
+  });
+
+  it('is a literal too', () => {
+    const fewer = call({ success: Schema.Literals(['light', 'dark']) });
+    const more = call({ success: Schema.Literals(['light', 'dark', 'auto']) });
+    expect(impacts(fewer, more).map(({ impact }) => impact)).toEqual([
+      'breaking',
+    ]);
+    expect(impacts(more, fewer).map(({ impact }) => impact)).toEqual(['quiet']);
+  });
+
+  it('is an error too, the first and the last included', () => {
+    const none = call({});
+    const one = call({ error: Missing });
+    const both = call({ error: Schema.Union([Missing, Locked]) });
+    expect(impacts(none, one).map(({ impact }) => impact)).toEqual([
+      'breaking',
+    ]);
+    expect(impacts(one, both).map(({ impact }) => impact)).toEqual([
+      'breaking',
+    ]);
+    expect(impacts(both, one).map(({ impact }) => impact)).toEqual(['quiet']);
+    expect(impacts(one, none).map(({ impact }) => impact)).toEqual(['quiet']);
+  });
+
+  it('breaks when the fields inside it change', () => {
+    const Renamed = Schema.TaggedStruct('Gone', { key: Schema.String });
     expect(
-      renderContractChanges([
-        {
-          impact: 'breaking',
-          rpc: 'call',
-          path: ['payload', 'id'],
-          reason: 'a field was removed',
-        },
-        { impact: 'quiet', rpc: 'other', path: [], reason: 'a new call' },
-      ]),
-    ).toBe(
-      'breaking  call payload.id: a field was removed\nquiet     other: a new call',
-    );
+      impacts(
+        call({ success: two }),
+        call({ success: Schema.Union([Added, Renamed]) }),
+      ).map(({ impact }) => impact),
+    ).toEqual(['breaking', 'breaking']);
   });
 });
