@@ -5,8 +5,8 @@ import path from 'node:path';
 import { Config, Effect, Option, References, Stream } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { defaultDbPath, makeDevtoolsServer } from './serve/index.js';
-import { sizes } from '../app/monoverse/server/index.js';
+import { makeDevtoolsServer } from './serve/index.js';
+import { sizes } from '../app/kabuki/server/index.js';
 import { saveShots } from './shots.js';
 import { tools } from './tools.js';
 
@@ -30,14 +30,6 @@ const port = Flag.Int('port').pipe(
   Flag.withDescription('Port the DevTools Server listens on'),
   Flag.withFallbackConfig(Config.Int('DEVTOOLS_PORT')),
   Flag.withDefault(14400),
-);
-
-const db = Flag.String('db').pipe(
-  Flag.withDescription(
-    'Path to the DevTools database (traces, logs, and Projects)',
-  ),
-  Flag.withFallbackConfig(Config.String('DEVTOOLS_DB')),
-  Flag.withDefault(defaultDbPath),
 );
 
 const open = Flag.Boolean('open').pipe(
@@ -138,23 +130,22 @@ const kabuki = Command.make(
 
 const command = Command.make(
   'devtools',
-  { port, db, open },
-  Effect.fn(function* ({ port, db, open }) {
+  { port, open },
+  Effect.fn(function* ({ port, open }) {
     const devtoolsUrl = `http://${HOST}:${port}`;
 
     yield* Effect.gen(function* () {
       console.log(`devtools running on ${devtoolsUrl}`);
-      console.log(`storage: ${path.resolve(db)}`);
       console.log(`open: ${devtoolsUrl}`);
       if (open) openInBrowser(devtoolsUrl);
       yield* Effect.never;
     }).pipe(
-      Effect.provide(makeDevtoolsServer({ tools, port, db, version: VERSION })),
+      Effect.provide(makeDevtoolsServer({ tools, port, version: VERSION })),
     );
   }),
 ).pipe(
   Command.withDescription(
-    "Run the DevTools Server: the app, each Tool's RPC, OTLP ingestion and Kabuki Sessions, on loopback",
+    'Run the DevTools Server: the app and Kabuki Sessions, on loopback',
   ),
   Command.withSubcommands([kabuki]),
 );

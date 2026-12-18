@@ -8,7 +8,6 @@ import {
   defaultClientConditions,
 } from 'vite-plus';
 import {
-  defaultDbPath,
   isServerPath,
   makeDevtoolsServer,
   pagePaths,
@@ -16,7 +15,6 @@ import {
 import { tools } from '../src/cli/tools.js';
 
 const port = 14400;
-const db = process.env.DEVTOOLS_DB ?? defaultDbPath;
 const viteSockets = new Set(['vite-hmr', 'vite-ping']);
 const url = `http://127.0.0.1:${port}`;
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -60,14 +58,12 @@ class DevServer extends Server {
 
 Effect.gen(function* () {
   console.log(`devtools dev running on ${url}`);
-  console.log(`storage: ${db}`);
   yield* Effect.never;
 }).pipe(
   Effect.provide(
     makeDevtoolsServer({
       tools,
       port,
-      db,
       version,
       skipUiCheck: true,
       createServer: () => new DevServer(),

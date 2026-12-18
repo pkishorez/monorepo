@@ -3,7 +3,9 @@
 Amended by [ADR-0007](./0007-laymos-is-reached-through-monoverse.md): there is
 no `/laymos` route; Laymos is reached only inside Monoverse.
 
-Superseded in part: Laymos was removed, so DevTools ships no Laymos screens.
+Superseded in part: Laymos was removed, so DevTools ships no Laymos screens,
+and [ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md) removed
+Lotel.
 
 DevTools ships Lotel and Laymos as a self-contained browser application served
 from the same loopback server as its RPC and OTLP endpoints. The bundled UI is

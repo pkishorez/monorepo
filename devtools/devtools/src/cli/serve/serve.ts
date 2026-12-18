@@ -2,7 +2,6 @@ import { createServer, type Server } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import envPaths from 'env-paths';
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
@@ -11,11 +10,6 @@ import { MCP_PATH, makeMcpLive } from './mcp.js';
 import { makeRequestAccessLive } from './request-access.js';
 
 const HOST = '127.0.0.1';
-
-export const defaultDbPath = path.join(
-  envPaths('devtools', { suffix: '' }).data,
-  'devtools.sqlite',
-);
 
 const UI_ROOT_BESIDE_BUNDLED_CLI = fileURLToPath(
   new URL('../ui/', import.meta.url),
@@ -27,7 +21,6 @@ export interface Tools<E, R> {
 }
 
 export interface ToolPlace {
-  readonly db: string;
   readonly url: string;
   readonly origins: ReadonlyArray<string>;
 }
@@ -35,7 +28,6 @@ export interface ToolPlace {
 type Options<E, R> = {
   readonly tools: Tools<E, R>;
   readonly port: number;
-  readonly db: string;
   readonly version: string;
   readonly uiRoot?: string;
   readonly skipUiCheck?: boolean;
@@ -56,7 +48,6 @@ export function makeDevtoolsServer<E, R>(options: Options<E, R>) {
       return HttpRouter.serve(
         Layer.mergeAll(
           options.tools.server({
-            db: options.db,
             url,
             origins: ownOrigins,
           }),
@@ -66,7 +57,7 @@ export function makeDevtoolsServer<E, R>(options: Options<E, R>) {
             endpoints: {
               ...options.tools.endpoints,
               [MCP_PATH]:
-                'MCP over Streamable HTTP: Lotel and Kabuki tools for AI agents.',
+                'MCP over Streamable HTTP: Kabuki tools for AI agents.',
             },
           }),
           makeRequestAccessLive({ port: options.port, ownOrigins }),

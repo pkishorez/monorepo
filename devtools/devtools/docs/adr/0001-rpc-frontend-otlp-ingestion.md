@@ -1,6 +1,6 @@
 # DevTools serves Effect RPC and OTLP/HTTP from one host
 
-**Status:** accepted
+**Status:** superseded by [ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md): Lotel was removed.
 
 DevTools runs one server with two transport surfaces. Its frontend uses Effect
 RPC at `/rpc`; instrumented applications use OTLP/HTTP JSON at `/v1/traces` and

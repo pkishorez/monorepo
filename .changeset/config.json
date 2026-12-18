@@ -9,7 +9,7 @@
   "commit": false,
   "format": false,
   "fixed": [
-    ["@kestack/devtools", "@kestack/devtools-kabuki", "@kestack/effect-tracer"],
+    ["@kestack/devtools", "@kestack/devtools-kabuki"],
     [
       "@kestack/ai-toolkit",
       "@kestack/auth-toolkit",

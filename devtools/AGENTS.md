@@ -6,8 +6,8 @@ see it run.
 ## What is here
 
 - `devtools/`: `@kestack/devtools`, the local DevTools server and app. It
-  hosts the tools below: Lotel for traces and logs, Monoverse for the
-  repo's architecture, and Kabuki for live Kabuki apps. Its words are in
+  holds only Kabuki for live Kabuki apps, until a new portal replaces it.
+  Its words are in
   [devtools/CONTEXT.md](devtools/CONTEXT.md).
 - `monoverse/`: `@kestack/monoverse`, the rules this repo's code follows.
   The folder rules each package's `monoverse.json` names, checked by
@@ -15,8 +15,6 @@ see it run.
 - `kabuki/`: `@kestack/devtools-kabuki`, the Kabuki Inspector. A running
   Kabuki app answers its ten calls, in the page or through the DevTools
   server.
-- `tracer/`: `@kestack/effect-tracer`, in-process recording and OTLP export
-  for Effect traces and logs.
 
 ## What belongs here
 
@@ -28,7 +26,7 @@ its own job belongs in `platform/` or `foundation/`.
 - May import `platform/` and `foundation/`. Never `apps/`.
 - `monoverse/` imports nothing in this repo. Every package uses it to lint,
   so it must stay at the bottom.
-- `devtools/` uses the other three.
+- `devtools/` uses the other two.
 - An app may use `kabuki/` to draw the Inspector: Hybrid in its dock, and
   Docs in its live demos.
 
@@ -36,9 +34,6 @@ its own job belongs in `platform/` or `foundation/`.
 
 - DevTools is a Kabuki app. Before changing it, use the
   `kabuki-guidelines` skill.
-- `pnpm -F @kestack/devtools dev:fake` serves Monoverse on its fakes at
-  `http://127.0.0.1:14700/fake.html`, where `devtools kabuki --shots` takes
-  its pictures.
 - A change to the rules in `monoverse/` changes every package's lint. Run
   `pnpm lint` at the root, not only Monoverse's own tests.
-- `devtools` and `effect-tracer` release in one version.
+- `devtools` and `devtools-kabuki` release in one version.

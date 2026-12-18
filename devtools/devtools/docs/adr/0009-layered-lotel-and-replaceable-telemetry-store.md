@@ -1,6 +1,6 @@
 # Layer lotel around a replaceable Telemetry Store
 
-**Status:** accepted
+**Status:** superseded by [ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md): Lotel was removed.
 
 lotel is divided into domain, service, and orchestrator layers. The domain owns
 an internal first-class telemetry schema module and pure telemetry rules. The
