@@ -23,12 +23,14 @@ const endpoints: Readonly<Record<string, string>> = {
   [RPC_PATH]:
     'RPC: the Fake Apps running, starting and stopping one, and saving a picture of every Story of a running Kabuki app.',
   '/fakes/:id/': 'One Fake App, as it was built.',
+  '/shots/:id/:size/:story.png':
+    'A picture DevTools took of a Story of a Fake App.',
   '/kabuki/connect':
     'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=. Any origin.',
   '/kabuki/sessions':
     'WebSocket RPC: the live Kabuki Sessions, listed and watched.',
   '/kabuki/session/:name':
-    "WebSocket RPC: one Kabuki Session's nine calls, passed to its app.",
+    "WebSocket RPC: one Kabuki Session's calls, passed to its app.",
   [MCP_PATH]: 'MCP over Streamable HTTP: tools for AI agents.',
 };
 
@@ -47,7 +49,10 @@ export function makeDevtoolsServer(options: Options) {
   return HttpRouter.serve(
     Layer.mergeAll(
       rpcLive,
-      kabukiRoutes({ origins: ownOrigins }),
+      kabukiRoutes({
+        origins: ownOrigins,
+        addressOf: (name) => `${url}/tabs/${encodeURIComponent(name)}`,
+      }),
       webLive({
         port: options.port,
         ownOrigins,

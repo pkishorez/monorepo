@@ -34,19 +34,32 @@ _Avoid_: API, interface.
 **Fake App**:
 An app DevTools built in fake mode from its folder, and serves at
 `/fakes/<id>/` until it is stopped. The folder is any one whose
-`package.json` has a `build:fake` script. `FakeApps` holds those running, in
-memory only.
+`package.json` has a `build:fake` script. `FakeApps` holds those running. Rebuilding
+one builds it again at the same address.
 _Avoid_: fake (on its own), preview, dev server, project.
+
+**Recent app**:
+A Fake App that ran before and isn't running, by its folder and name, to start
+again. The last eight are kept on this machine, across restarts.
+_Avoid_: history, favourite.
 
 **Kabuki Session**:
 One running Kabuki app connected to a DevTools Server under a unique name,
-kept in memory while its socket is open. An agent reaches it with the
+kept in memory while its socket is open and listed as left for a minute after. An agent reaches it with the
 `kabuki_*` MCP tools. Defined in the
 [DevTools Kabuki context](../kabuki/CONTEXT.md).
 _Avoid_: session (on its own), tab, connection.
 
+**Open tab**:
+A Kabuki Session as the browser app lists it, under its app's name, with a page
+to see and control it from: `/fake-apps/<id>/tabs/<name>` for a tab of a Fake
+App, `/tabs/<name>` for any other. One that stops answering stays listed, dimmed,
+for a minute.
+_Avoid_: remote, device, client.
+
 **Shots**:
 A picture of every Story of a Kabuki app, taken by the DevTools Server in
 hidden browser tabs: `kabuki_take_shots` for an agent, of a Fake App, `devtools kabuki <url> --shots`
-for a person.
-_Avoid_: screenshots, snapshots.
+for a person, and **Take all screenshots** on a Fake App's page. Those of a Fake App
+are kept until it is built again or stops.
+_Avoid_: snapshots.

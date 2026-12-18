@@ -1,8 +1,15 @@
 import type { InitOf, InstanceOf, UpdatesOf } from '@kestack/kabuki/types';
 
+import { remember } from './commands.js';
 import type { FakeAppsShape } from './shared/index.js';
 
 type Model = InstanceOf<typeof FakeAppsShape>['model'];
+type Recent = Model['recent'];
+
+const KEPT = 8;
+
+const without = (recent: Recent, folder: string) =>
+  recent.filter((one) => one.folder !== folder);
 
 const slugOf = (name: string) =>
   name
@@ -22,22 +29,22 @@ const freeId = ({ building, running }: Model, name: string) => {
 };
 
 export const init: InitOf<typeof FakeAppsShape> = ({ origin }) => ({
-  model: { origin, building: [], running: [] },
+  model: { origin, building: [], running: [], recent: [] },
 });
 
 export const updates: UpdatesOf<typeof FakeAppsShape> = {
-  BuildBegan: ({ build, folder, name }, { model }) =>
-    model.building.some((one) => one.folder === folder) ||
-    model.running.some(({ app }) => app.folder === folder)
-      ? {}
-      : {
-          model: {
-            building: [
-              ...model.building,
-              { build, folder, id: freeId(model, name) },
-            ],
-          },
-        },
+  BuildBegan: ({ build, folder, name, again }, { model }) => {
+    const running = model.running.find(({ app }) => app.folder === folder);
+    if (
+      model.building.some((one) => one.folder === folder) ||
+      (running !== undefined && !again)
+    )
+      return {};
+    const id = running?.app.id ?? freeId(model, name);
+    return {
+      model: { building: [...model.building, { build, folder, id }] },
+    };
+  },
   BuildEnded: ({ build }, { model }) => ({
     model: { building: model.building.filter((one) => one.build !== build) },
   }),
@@ -46,17 +53,41 @@ export const updates: UpdatesOf<typeof FakeAppsShape> = {
     if (done === undefined) return {};
     const { id, folder } = done;
     const url = `${model.origin}/fakes/${id}/`;
+    const started = { build, app: { id, name, folder, url, builtAt }, files };
+    const recent = [{ folder, name }, ...without(model.recent, folder)].slice(
+      0,
+      KEPT,
+    );
     return {
+      command: remember({ recent }),
       model: {
+        recent,
         building: model.building.filter((one) => one !== done),
-        running: [
-          ...model.running,
-          { app: { id, name, folder, url, builtAt }, files },
-        ],
+        running: model.running.some(({ app }) => app.id === id)
+          ? model.running.map((one) => (one.app.id === id ? started : one))
+          : [...model.running, started],
       },
     };
   },
   Stopped: ({ id }, { model }) => ({
-    model: { running: model.running.filter(({ app }) => app.id !== id) },
+    model: {
+      building: model.building.filter((one) => one.id !== id),
+      running: model.running.filter(({ app }) => app.id !== id),
+    },
   }),
+  Recalled: ({ recent }, { model }) => ({
+    model: {
+      recent: [
+        ...model.recent,
+        ...recent.filter(
+          ({ folder }) => !model.recent.some((one) => one.folder === folder),
+        ),
+      ].slice(0, KEPT),
+    },
+  }),
+  Forgotten: ({ folder }, { model }) => {
+    const recent = without(model.recent, folder);
+    return { model: { recent }, command: remember({ recent }) };
+  },
+  Remembered: () => ({}),
 };

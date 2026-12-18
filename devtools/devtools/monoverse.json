@@ -34,6 +34,10 @@
       "for": ["../.."],
       "why": "A child Actor, for the logic and the Stories of the Actor that holds it."
     },
+    "src/**/view/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's view shares with the views of its children."
+    },
     "src/**/logic/shared": {
       "for": ["../.."],
       "why": "What an Actor's logic shares with the rest of the Actor."

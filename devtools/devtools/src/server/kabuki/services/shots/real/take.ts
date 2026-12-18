@@ -19,6 +19,7 @@ export interface TakeOptions {
   readonly folder: string;
   readonly sizes: ReadonlyArray<ShotSize>;
   readonly story: string | undefined;
+  readonly alone: boolean;
   readonly tell: (happened: ShotEvent) => Effect.Effect<void>;
 }
 
@@ -30,9 +31,14 @@ export const listedBy = (tabs: Tabs, size: ShotSize) =>
     ),
   );
 
-const chosen = (listed: ReadonlyArray<NamedStory>, story: string | undefined) =>
-  listed.filter(
-    ({ id }) => story === undefined || `/${id}/`.includes(`/${story}/`),
+const chosen = (
+  listed: ReadonlyArray<NamedStory>,
+  { story, alone }: Pick<TakeOptions, 'story' | 'alone'>,
+) =>
+  listed.filter(({ id }) =>
+    alone
+      ? id === story
+      : story === undefined || `/${id}/`.includes(`/${story}/`),
   );
 
 const runOf = ({ stories, failure }: Report): Run => ({
@@ -72,13 +78,14 @@ export const takeShots = ({
   folder,
   sizes,
   story,
+  alone,
   tell,
 }: TakeOptions) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const listed = yield* listedBy(tabs, sizes[0] ?? 'mobile');
-    const stories = chosen(listed, story);
+    const stories = chosen(listed, { story, alone });
     if (stories.length === 0)
       return yield* new ShotsRefused({
         message:

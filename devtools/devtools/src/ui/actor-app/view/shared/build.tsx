@@ -1,41 +1,34 @@
 import { CircleAlertIcon } from 'lucide-react';
-import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Code } from '@kestack/web-platform/ui/blocks/code';
 import {
   ListCaption,
-  ListDot,
   ListItem,
   ListText,
   ListTitle,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { FakeAppsShape } from '../logic/shared/index.js';
 import { folderName, shortFolder } from './place.js';
 
-type State<Tag extends string> = Extract<
-  ViewPropsOf<typeof FakeAppsShape>['state'],
-  { readonly _tag: Tag }
->;
-
 export function BuildRow({
-  state: { folder, line },
+  folder,
+  line,
   onCancel,
 }: {
-  readonly state: State<'Building'>;
+  readonly folder: string;
+  readonly line: string;
   readonly onCancel: () => void;
 }) {
   return (
-    <ListItem divider="dot">
+    <ListItem>
       <div className={rowClass({ lines: 2, press: false })}>
-        <ListDot tone="busy" />
         <ListText>
           <ListTitle>
             <span role="status">Building {folderName(folder)}…</span>
           </ListTitle>
           <ListCaption>{line || shortFolder(folder)}</ListCaption>
         </ListText>
-        <Button size="sm" variant="quiet" onClick={onCancel}>
+        <Button size="sm" variant="quiet" className="-mr-2" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -44,11 +37,13 @@ export function BuildRow({
 }
 
 export function BuildFailure({
-  state: { folder, message },
+  title,
+  message,
   onRetry,
   onDismiss,
 }: {
-  readonly state: State<'Failed'>;
+  readonly title: string;
+  readonly message: string;
   readonly onRetry: () => void;
   readonly onDismiss: () => void;
 }) {
@@ -64,7 +59,7 @@ export function BuildFailure({
           className="mt-0.5 size-5 shrink-0 text-destructive"
         />
         <div className="min-w-0 flex-1">
-          <h2 className="text-control">Couldn’t start {folderName(folder)}</h2>
+          <h2 className="text-control">{title}</h2>
           <p className="text-label font-normal text-pretty text-muted-foreground">
             {reason}
           </p>

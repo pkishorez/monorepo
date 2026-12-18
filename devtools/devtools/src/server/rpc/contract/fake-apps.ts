@@ -14,6 +14,25 @@ export const FakeAppSchema = Schema.Struct({
 });
 export type FakeApp = typeof FakeAppSchema.Type;
 
+export const RecentFakeAppSchema = Schema.Struct({
+  folder: Schema.String,
+  name: Schema.String,
+}).annotate({
+  title: 'Recent Fake App',
+  description: 'An app that ran in fake mode before, to start again.',
+});
+export type RecentFakeApp = typeof RecentFakeAppSchema.Type;
+
+export const KnownFakeAppsSchema = Schema.Struct({
+  running: Schema.Array(FakeAppSchema),
+  recent: Schema.Array(RecentFakeAppSchema),
+}).annotate({
+  title: 'Known Fake Apps',
+  description:
+    'The apps running in fake mode, and those that ran, the latest first. One may be in both.',
+});
+export type KnownFakeApps = typeof KnownFakeAppsSchema.Type;
+
 export const StartEventSchema = Schema.TaggedUnion({
   Output: { line: Schema.String },
   Started: { app: FakeAppSchema, built: Schema.Boolean },
@@ -30,11 +49,14 @@ export class FakeAppRefused extends Schema.TaggedError<FakeAppRefused>(
 
 export const FakeAppsRpc = RpcGroup.make(
   Rpc.make('WatchFakeApps', {
-    success: Schema.Array(FakeAppSchema),
+    success: KnownFakeAppsSchema,
     stream: true,
   }),
   Rpc.make('StartFakeApp', {
-    payload: { folder: Schema.String },
+    payload: {
+      folder: Schema.String,
+      again: Schema.optionalKey(Schema.Boolean),
+    },
     success: StartEventSchema,
     error: FakeAppRefused,
     stream: true,
@@ -43,5 +65,8 @@ export const FakeAppsRpc = RpcGroup.make(
     payload: { folder: Schema.String },
     success: FakeAppSchema,
     error: FakeAppRefused,
+  }),
+  Rpc.make('ForgetRecentFakeApp', {
+    payload: { folder: Schema.String },
   }),
 );

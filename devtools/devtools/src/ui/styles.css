@@ -2,6 +2,7 @@
 @source './**/*.tsx';
 
 @import '@kestack/web-platform/ui/styles.css';
+@import '@kestack/devtools-kabuki/styles.css';
 
 :root {
   --status-ready: oklch(0.6 0.15 150);

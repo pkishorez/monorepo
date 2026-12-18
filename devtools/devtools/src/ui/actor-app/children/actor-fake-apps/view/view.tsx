@@ -4,6 +4,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
   ListItem,
+  ListSection,
   ListText,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
@@ -15,10 +16,19 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { readOf, runningOf, unstoppedOf } from '../logic/shared/index.js';
+import {
+  BuildFailure,
+  BuildRow,
+  folderName,
+} from '../../../view/shared/index.js';
+import {
+  readOf,
+  recentOf,
+  runningOf,
+  unstoppedOf,
+} from '../logic/shared/index.js';
 import type { FakeAppsShape } from '../logic/shared/index.js';
-import { AppRow } from './app-row.js';
-import { BuildFailure, BuildRow } from './build.js';
+import { RecentRow, RunningRow } from './app-row.js';
 import { StartDialog } from './start-dialog.js';
 
 type Self = ViewPropsOf<typeof FakeAppsShape>;
@@ -29,7 +39,7 @@ export function Body(self: Self) {
   const unstopped = unstoppedOf(self);
 
   return (
-    <div {...root} className="flex flex-col gap-4 pt-5">
+    <div {...root} className="flex flex-col gap-4 pt-2">
       {read._tag === 'Failure' && runningOf(self).length > 0 && (
         <StaleBanner variant="failed">
           {read.error.message} This is what ran last.
@@ -49,12 +59,13 @@ export function Body(self: Self) {
       )}
       {state._tag === 'Failed' && (
         <BuildFailure
-          state={state}
+          title={`Couldn’t start ${folderName(state.folder)}`}
+          message={state.message}
           onRetry={() => send({ _tag: 'RetryAsked' })}
           onDismiss={() => send({ _tag: 'Dismissed' })}
         />
       )}
-      <Running {...self} />
+      <Apps {...self} />
       <StartDialog
         open={state._tag === 'Choosing'}
         onDismiss={() => send({ _tag: 'Dismissed' })}
@@ -64,31 +75,58 @@ export function Body(self: Self) {
   );
 }
 
-function Running(self: Self) {
+function Apps(self: Self) {
   const { model, state, send } = self;
   const read = readOf(self);
   const running = runningOf(self);
+  const recent = recentOf(self);
+  const isBuilding = state._tag === 'Building';
 
   if (read._tag === 'Pending') return <Loading />;
-  if (running.length > 0 || state._tag === 'Building')
+  if (running.length > 0 || recent.length > 0 || isBuilding)
     return (
-      <List aria-label="Fake Apps">
-        {state._tag === 'Building' && (
-          <BuildRow
-            state={state}
-            onCancel={() => send({ _tag: 'BuildCancelled' })}
-          />
+      <div className="*:first:mt-2">
+        {(running.length > 0 || isBuilding) && (
+          <ListSection title="Running">
+            <List aria-label="Running">
+              {isBuilding && (
+                <BuildRow
+                  folder={state.folder}
+                  line={state.line}
+                  onCancel={() => send({ _tag: 'BuildCancelled' })}
+                />
+              )}
+              {running.map((app) => (
+                <RunningRow
+                  key={app.id}
+                  app={app}
+                  stopping={model.stopping.includes(app.folder)}
+                  onStop={() => send({ _tag: 'StopAsked', folder: app.folder })}
+                />
+              ))}
+            </List>
+          </ListSection>
         )}
-        {running.map((app) => (
-          <AppRow
-            key={app.id}
-            app={app}
-            stale={read._tag === 'Failure'}
-            stopping={model.stopping.includes(app.folder)}
-            onStop={() => send({ _tag: 'StopAsked', folder: app.folder })}
-          />
-        ))}
-      </List>
+        {recent.length > 0 && (
+          <ListSection title="Recent">
+            <List aria-label="Recent">
+              {recent.map((app) => (
+                <RecentRow
+                  key={app.folder}
+                  app={app}
+                  disabled={isBuilding || read._tag === 'Failure'}
+                  onStart={() =>
+                    send({ _tag: 'RecentChosen', folder: app.folder })
+                  }
+                  onForget={() =>
+                    send({ _tag: 'ForgetAsked', folder: app.folder })
+                  }
+                />
+              ))}
+            </List>
+          </ListSection>
+        )}
+      </div>
     );
   if (read._tag === 'Failure')
     return (
@@ -98,9 +136,8 @@ function Running(self: Self) {
     );
   if (state._tag === 'Failed') return null;
   return (
-    <Nothing icon={<PlayIcon />} title="No Fake App is running">
-      Start an app from its folder to use it with made-up data. It stays here
-      until you stop it.
+    <Nothing icon={<PlayIcon />} title="No apps yet">
+      Start an app from its folder to use it with made-up data.
     </Nothing>
   );
 }
@@ -128,9 +165,8 @@ function Loading() {
     <div aria-busy>
       <List aria-label="Fake Apps">
         {[0, 1].map((key) => (
-          <ListItem key={key} divider="dot">
+          <ListItem key={key}>
             <div className={rowClass({ lines: 2, press: false })}>
-              <Skeleton className="size-2 rounded-full" />
               <ListText>
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="mt-1 h-3 w-56" />

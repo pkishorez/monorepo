@@ -1,5 +1,5 @@
 import type { InitOf, UpdatesOf } from '@kestack/kabuki/types';
-import { stop } from './commands.js';
+import { forget, stop } from './commands.js';
 import type { FakeAppsShape } from './shared/index.js';
 
 type Updates = UpdatesOf<typeof FakeAppsShape>;
@@ -13,6 +13,8 @@ export const init: InitOf<typeof FakeAppsShape> = () => ({
 });
 
 export const updates: Updates = {
+  ForgetAsked: ({ folder }) => ({ command: forget({ folder }) }),
+  Forgotten: () => ({}),
   Stopped: ({ folder }, { model }) => ({
     model: { stopping: without(model.stopping, folder) },
   }),
@@ -28,6 +30,10 @@ const StartAsked: Updates['StartAsked'] = () => ({
   state: { _tag: 'Choosing' },
 });
 
+const RecentChosen: Updates['RecentChosen'] = ({ folder }) => ({
+  state: { _tag: 'Building', folder, line: '' },
+});
+
 const StopAsked: Updates['StopAsked'] = ({ folder }, { model }) =>
   model.stopping.includes(folder)
     ? {}
@@ -38,6 +44,7 @@ const StopAsked: Updates['StopAsked'] = ({ folder }, { model }) =>
 
 export const idle: UpdatesOf<typeof FakeAppsShape, 'Idle'> = {
   StartAsked,
+  RecentChosen,
   StopAsked,
 };
 
@@ -65,5 +72,6 @@ export const failed: UpdatesOf<typeof FakeAppsShape, 'Failed'> = {
   }),
   Dismissed: () => ({ state: { _tag: 'Idle' } }),
   StartAsked,
+  RecentChosen,
   StopAsked,
 };

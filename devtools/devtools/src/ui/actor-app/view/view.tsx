@@ -4,10 +4,10 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
+import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
   SidebarHeader,
   SidebarLink,
   SidebarPanel,
@@ -15,20 +15,15 @@ import {
   SidebarTrigger,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { ExternalLinkIcon, PanelLeftIcon } from 'lucide-react';
+import { PanelLeftIcon } from 'lucide-react';
 import { routes } from '../../routes.js';
+import { aloneOf, openOf } from '../logic/shared/index.js';
 import type { AppShape } from '../logic/shared/index.js';
+import { ThemeToggle } from './theme-toggle.js';
 
 const TITLES = { Home: 'Home', FakeApps: 'Fake Apps' } as const;
 
 interface Slots {
-  readonly running:
-    | ReadonlyArray<{
-        readonly id: string;
-        readonly name: string;
-        readonly url: string;
-      }>
-    | undefined;
   readonly home: ReactNode;
   readonly fakeApps: ReactNode;
   readonly start: ReactNode;
@@ -36,13 +31,24 @@ interface Slots {
 
 export function Body({
   root,
-  running = [],
+  data,
+  send,
   home,
   fakeApps,
   start,
 }: ViewPropsOf<typeof AppShape> & Slots) {
   const { route } = Router.useRouter<typeof routes>();
-  const at = route?._tag ?? null;
+  const inFakeApp = route?._tag === 'FakeApp';
+  const at = route?._tag === 'FakeApp' ? 'FakeApps' : (route?._tag ?? null);
+  const tabs = aloneOf({ data });
+  const shown = route?._tag === 'Tab' ? route.params.name : null;
+  const title =
+    at === null
+      ? 'DevTools'
+      : at === 'Tab'
+        ? (openOf({ data }).find(({ name }) => name === shown)?.app ??
+          'Open tab')
+        : TITLES[at];
 
   return (
     <div {...root}>
@@ -73,52 +79,54 @@ export function Body({
                       {TITLES.FakeApps}
                     </SidebarLink>
                   </SidebarSection>
-                  {running.length > 0 && (
-                    <SidebarSection title="Running apps">
-                      <SidebarGroup>
-                        {running.map(({ id, name, url }) => (
-                          <SidebarLink
-                            key={id}
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <span className="min-w-0 flex-1 truncate">
-                              {name}
-                            </span>
-                            <ExternalLinkIcon
-                              aria-label="Opens in a new tab"
-                              className="ml-2 size-4 shrink-0"
-                            />
-                          </SidebarLink>
-                        ))}
-                      </SidebarGroup>
+                  {tabs.length > 0 && (
+                    <SidebarSection title="Open tabs">
+                      {tabs.map(({ name, app, leftAt }) => (
+                        <SidebarLink
+                          key={name}
+                          current={shown === name}
+                          render={<Router.Link to={routes.Tab({ name })} />}
+                          className={leftAt === null ? undefined : 'opacity-50'}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{app}</span>
+                          <span className="ml-3 shrink-0 text-caption text-muted-foreground">
+                            {name}
+                          </span>
+                        </SidebarLink>
+                      ))}
                     </SidebarSection>
                   )}
                 </div>
+                <div className="flex justify-end px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                  <ThemeToggle />
+                </div>
               </SidebarPanel>
               <SidebarContent className="flex-1">
-                <Page
-                  dock={at === 'FakeApps' && start}
-                  header={
-                    <Header>
-                      <SidebarTrigger
-                        aria-label="Open the sidebar"
-                        className="md:hidden"
-                        render={<Button variant="ghost" size="icon" />}
-                      >
-                        <PanelLeftIcon aria-hidden />
-                      </SidebarTrigger>
-                      <HeaderTitle>
-                        {at === null ? 'DevTools' : TITLES[at]}
-                      </HeaderTitle>
-                    </Header>
-                  }
+                <Stack
+                  onBack={() => send({ _tag: 'FakeAppsOpened' })}
+                  over={inFakeApp && <Router.Outlet />}
                 >
-                  {at === 'Home' && home}
-                  {at === 'FakeApps' && fakeApps}
-                  <Router.Outlet />
-                </Page>
+                  <Page
+                    scroll={at !== 'Tab'}
+                    dock={at === 'FakeApps' && start}
+                    header={
+                      <Header>
+                        <SidebarTrigger
+                          aria-label="Open the sidebar"
+                          className="md:hidden"
+                          render={<Button variant="ghost" size="icon" />}
+                        >
+                          <PanelLeftIcon aria-hidden />
+                        </SidebarTrigger>
+                        <HeaderTitle>{title}</HeaderTitle>
+                      </Header>
+                    }
+                  >
+                    {at === 'Home' && home}
+                    {at === 'FakeApps' && fakeApps}
+                    {!inFakeApp && <Router.Outlet />}
+                  </Page>
+                </Stack>
               </SidebarContent>
             </div>
           </Sidebar>

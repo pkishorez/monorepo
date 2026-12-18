@@ -2,13 +2,13 @@ import { Effect, Layer } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { RunningFakeApps } from '../../replica/index.js';
+import { replicaLayer } from '../../replica/index.js';
 import { Routed } from '../../routed.js';
 import { world } from '../../world.js';
 
 vi.mock('../../styles.css', () => ({}));
 
-const layer = RunningFakeApps.layer.pipe(
+const layer = replicaLayer.pipe(
   Layer.provideMerge(world.layer),
   Layer.provideMerge(ReplicaMemory.layer()),
 );

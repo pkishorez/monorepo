@@ -34,12 +34,18 @@ export const operations = {
         const { folder, name } = yield* builds.find(given.folder);
         const build = crypto.randomUUID();
         yield* Effect.acquireRelease(
-          self.send({ _tag: 'BuildBegan', build, folder, name }),
+          self.send({
+            _tag: 'BuildBegan',
+            build,
+            folder,
+            name,
+            again: given.again === true,
+          }),
           () => self.send({ _tag: 'BuildEnded', build }),
         );
         const { model } = yield* self.get;
         const already = model.running.find(({ app }) => app.folder === folder);
-        if (already !== undefined)
+        if (already !== undefined && given.again !== true)
           return Stream.succeed<StartEvent>({
             _tag: 'Started',
             app: already.app,
@@ -61,10 +67,20 @@ export const operations = {
                     builtAt: Date.now(),
                   });
                   const now = yield* self.get;
-                  const { app } = now.model.running.find(
-                    (one) => one.app.id === mine.id,
-                  )!;
-                  return { _tag: 'Started', app, built: true } as const;
+                  const built = now.model.running.find(
+                    (one) => one.build === build,
+                  );
+                  if (built === undefined) {
+                    yield* builds.discard(event.files);
+                    return yield* refused({
+                      message: `${name} was stopped while it was being built.`,
+                    });
+                  }
+                  return {
+                    _tag: 'Started',
+                    app: built.app,
+                    built: true,
+                  } as const;
                 }),
           ),
         );
@@ -77,4 +93,6 @@ export const operations = {
       yield* self.send({ _tag: 'Stopped', id: app.id });
       return app;
     }),
+  forgetRecent: (self, { folder }) =>
+    Effect.asVoid(self.send({ _tag: 'Forgotten', folder })),
 } satisfies OperationsOf<typeof FakeAppsShape>;

@@ -27,16 +27,14 @@ const refused = (message: string) => new ShotsError({ message });
 
 const handlers = KabukiTools.toLayer(
   Effect.gen(function* () {
-    const { fakeApps } = yield* Kabuki;
+    const { fakeApps, fakeApp } = yield* Kabuki;
 
     const runningIn = (folder: string) =>
       fakeApps.operations.getFakeApp({ folder }).pipe(
         Effect.mapError(({ message }) =>
           refused(`${message} Start it with kabuki_start_fake_app.`),
         ),
-        Effect.flatMap(({ id }) =>
-          Effect.fromNullishOr(fakeApps.child('apps', id)),
-        ),
+        Effect.flatMap(({ id }) => Effect.fromNullishOr(fakeApp(id))),
         Effect.catchTag('NoSuchElementError', () =>
           Effect.fail(refused('The Fake App stopped.')),
         ),

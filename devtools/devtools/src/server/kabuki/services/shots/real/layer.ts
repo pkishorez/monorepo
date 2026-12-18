@@ -28,7 +28,7 @@ export const shotsLayer = ({ devtools }: { readonly devtools: string }) =>
             Effect.scoped,
             oneRun.withPermit,
           ),
-        take: ({ url, folder, sizes, story, atOnce, scale }) =>
+        take: ({ url, folder, sizes, story, alone, atOnce, scale }) =>
           Stream.callback<ShotEvent, ShotsRefused>((queue) =>
             Effect.gen(function* () {
               const tabs = yield* tabsOf({ url, scale });
@@ -38,6 +38,7 @@ export const shotsLayer = ({ devtools }: { readonly devtools: string }) =>
                 folder,
                 sizes,
                 story,
+                alone,
                 tell: (happened) =>
                   Effect.sync(() => Queue.offerUnsafe(queue, happened)),
               });
