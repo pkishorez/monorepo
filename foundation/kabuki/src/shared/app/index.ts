@@ -8,6 +8,8 @@ export {
   drawingOf,
   drawnOf,
   keyOf,
+  placed,
+  placesOf,
   preload,
 } from './view/index.ts';
 
@@ -24,6 +26,7 @@ export type {
 } from './app.ts';
 export type {
   AnyLazyView,
+  Box,
   ChildData,
   ChildReader,
   Drawable,
@@ -33,6 +36,7 @@ export type {
   LazyCode,
   LazyOptions,
   OnLazyView,
+  Place,
   ViewProps,
   ViewPropsOf,
 } from './view/index.ts';

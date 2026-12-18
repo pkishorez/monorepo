@@ -15,7 +15,7 @@ export const clamp = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
 
 const turned = (size: Size, turn: number): Size =>
-  Math.abs(Math.round(turn / 90)) % 2 === 1 ? { w: size.h, h: size.w } : size;
+  Math.abs(turn / 90) % 2 === 1 ? { w: size.h, h: size.w } : size;
 
 export const fitScale = (base: Size, area: Size, turn = 0): number => {
   const size = turned(base, turn);
@@ -36,7 +36,7 @@ export const isMoved = (place: Place, base: Size, area: Size): boolean =>
   Math.abs(place.scale / fitScale(base, area) - 1) > 0.01 ||
   Math.abs(place.x) > 0.5 ||
   Math.abs(place.y) > 0.5 ||
-  Math.round(place.turn / 90) % 4 !== 0;
+  place.turn % 360 !== 0;
 
 export const room = (place: Place, base: Size, area: Size): Point => {
   const size = turned(base, place.turn);
@@ -46,14 +46,21 @@ export const room = (place: Place, base: Size, area: Size): Point => {
   };
 };
 
+export const covers = (at: Point, place: Place, base: Size): boolean => {
+  const size = turned(base, place.turn);
+  return (
+    Math.abs(at.x - place.x) <= (size.w * place.scale) / 2 &&
+    Math.abs(at.y - place.y) <= (size.h * place.scale) / 2
+  );
+};
+
 export const settled = (place: Place, base: Size, area: Size): Place => {
-  const turn = Math.round(place.turn / 90) * 90;
-  const fit = fitScale(base, area, turn);
+  const fit = fitScale(base, area, place.turn);
   const scale = clamp(place.scale, fit, fit * MAX_ZOOM);
-  const free = room({ ...place, scale, turn }, base, area);
+  const free = room({ ...place, scale }, base, area);
   return {
     scale,
-    turn,
+    turn: place.turn,
     x: clamp(place.x, -free.x, free.x),
     y: clamp(place.y, -free.y, free.y),
   };
@@ -62,26 +69,27 @@ export const settled = (place: Place, base: Size, area: Size): Place => {
 export const about = (
   from: Place,
   ratio: number,
-  degrees: number,
   pivot: Point,
   to: Point = pivot,
-): Place => {
-  const angle = (degrees * Math.PI) / 180;
-  const dx = from.x - pivot.x;
-  const dy = from.y - pivot.y;
-  return {
-    scale: from.scale * ratio,
-    turn: from.turn + degrees,
-    x: to.x + ratio * (dx * Math.cos(angle) - dy * Math.sin(angle)),
-    y: to.y + ratio * (dx * Math.sin(angle) + dy * Math.cos(angle)),
-  };
-};
+): Place => ({
+  scale: from.scale * ratio,
+  turn: from.turn,
+  x: to.x + ratio * (from.x - pivot.x),
+  y: to.y + ratio * (from.y - pivot.y),
+});
 
 export const rubber = (value: number, low: number, high: number): number =>
   value < low
     ? low - (low - value) / 3
     : value > high
       ? high + (value - high) / 3
+      : value;
+
+export const unrubber = (value: number, low: number, high: number): number =>
+  value < low
+    ? low - (low - value) * 3
+    : value > high
+      ? high + (value - high) * 3
       : value;
 
 export const cover = (

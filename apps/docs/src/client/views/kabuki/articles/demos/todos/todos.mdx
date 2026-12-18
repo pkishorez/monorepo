@@ -3,7 +3,7 @@ import { TodosApp } from './app/app.tsx';
 A list of to-dos. Add one, check it off, rename it, delete it, filter the
 list, and clear the ones that are done. The list is one Actor, and every
 to-do is an Actor of its own. Open the **Devtools** from the window's bar
-to see them: a card for the list, and the to-dos' cards under it.
+to see them: the list, and the to-dos under it.
 
 <Live app={TodosApp} url="todos.app" />
 
@@ -29,16 +29,18 @@ become a Message.
 ## Things to try
 
 Open the **Devtools** from the window's bar first. They show the Timeline
-of every Step, and under it the Map of the app's Actors.
+of every Step, and under it the tree of the app's Actors. Tap one to see what
+it can do now.
 
-- **One card per to-do.** Under the list on the Map is a stack of Todo
-  cards, one per to-do; its arrows step through them. Add a to-do and the
-  stack grows. Check one off, then click its card: its Prop says `done`.
-  Rename it, and the Message lands on that card, not the list's.
+- **One Actor per to-do.** Under the list in the tree is a Todo for each one.
+  Add a to-do and there is one more. Tap the target at the end of a row, and a
+  box shows which to-do it is. Rename one, and the Message goes to that Todo,
+  not to the list.
 - **Go back in time.** Delete a to-do, then click or drag along the
-  Timeline. It comes back, and its card with it. Press Go to Head to
+  Timeline. It comes back, and its row with it. Press Go to Head to
   come back.
-- **Change the past.** From an earlier Step, press Fork, and do something
+- **Change the past.** From an earlier Step, press Carry on from
+  here, and do something
   else. The new Messages take the place of the ones after it.
 
 ## The code

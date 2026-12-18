@@ -70,8 +70,9 @@ test, so the program sees each tick as it lands.
 
 ## Try it
 
-Here is the same timer, drawn. Open the Devtools and start it: the `tick`
-Worker shows up on the timer's card. Pause it, and it's gone.
+Here is the same timer, drawn. Open the Devtools and start it: a Message
+from the `tick` Worker lands on the Timeline each second. Pause it, and they
+stop.
 
 <Live app={TimerApp} caption="Start, let it tick, then pause. The tick Worker exists only while the timer is Running. Drag the Devtools' timeline back: the seconds go back, and nothing ticks twice.">
 

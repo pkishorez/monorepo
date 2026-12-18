@@ -3,11 +3,5 @@ export {
   KabukiSessionSummary,
   KabukiSessionsRpcs,
   dialSessions,
-  grouped,
-  isLocalEnvironment,
 } from './sessions.ts';
-export type {
-  AppGroup,
-  EnvironmentGroup,
-  KabukiSessionsClient,
-} from './sessions.ts';
+export type { KabukiSessionsClient } from './sessions.ts';

@@ -2,37 +2,21 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Monitor, Smartphone } from 'lucide-react';
-import { DevtoolsDock } from '@kestack/devtools-kabuki/dock';
-import { KabukiInspector } from '@kestack/devtools-kabuki/app';
+import { KabukiDevtools } from '@kestack/devtools-kabuki/app';
 import { Browser } from './browser/index.ts';
 import type { Device } from './browser/index.ts';
-import { AppView, PastContext } from './screens/index.ts';
+import { AppView } from './screens/index.ts';
 
 const Demo = View.app(AppView, { name: 'opening-an-app' });
 
 export function OpeningAnApp({ actions }: { readonly actions?: ReactNode }) {
   const runtime = Demo.useRuntime();
-  const { seeking, startOver } = runtime;
+  const { startOver } = runtime;
   const [device, setDevice] = useState<Device>('desktop');
 
   return (
-    <DevtoolsDock
-      storageKey="opening-an-app:devtools"
-      status={
-        seeking !== null && (
-          <span
-            title="Showing a past Step"
-            className="block size-2 rounded-full bg-amber-500 ring-2 ring-background"
-          >
-            <span className="sr-only">Showing a past Step</span>
-          </span>
-        )
-      }
-      devtools={(layout) => (
-        <KabukiInspector runtime={runtime} overlay={layout === 'full'} />
-      )}
-    >
-      <main className="flex h-full flex-col overflow-hidden bg-muted/30">
+    <KabukiDevtools runtime={runtime} storageKey="opening-an-app:devtools">
+      <main className="flex h-dvh flex-col overflow-hidden bg-muted/30">
         <header className="flex h-16 shrink-0 items-center gap-6 px-6 max-sm:h-12 max-sm:gap-3 max-sm:px-4">
           <div className="flex min-w-0 flex-1 items-baseline gap-3">
             <h1 className="text-sm font-medium">Opening an app</h1>
@@ -45,13 +29,11 @@ export function OpeningAnApp({ actions }: { readonly actions?: ReactNode }) {
         </header>
         <div className="flex min-h-0 flex-1 items-center justify-center px-6 pb-20 max-sm:p-0">
           <Browser device={device} url="opening-an.app" onReload={startOver}>
-            <PastContext value={seeking !== null}>
-              <Demo />
-            </PastContext>
+            <Demo />
           </Browser>
         </div>
       </main>
-    </DevtoolsDock>
+    </KabukiDevtools>
   );
 }
 

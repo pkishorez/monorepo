@@ -30,6 +30,15 @@ describe('a routed app', () => {
     ]);
   });
 
+  it('goes on into the Actor of each Route a Story moves to', async () => {
+    const report = await headless(
+      '/',
+      'the-user-walks-in/goes-to-the-oak-desk/Desk/chooses-the-top-drawer/Drawer/pulls-it-open',
+    );
+    expect(report.failure).toBeNull();
+    expect(report.stories.at(-1)?.expect).toBe('held');
+  });
+
   it('reports the real Address of the Instance a step failed at', async () => {
     const device = Story.for(DeviceLive);
     const account = Story.for(AccountLive);

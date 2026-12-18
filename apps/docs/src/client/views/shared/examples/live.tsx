@@ -10,6 +10,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { Kbd } from '@kestack/web-platform/ui/components/kbd';
 import { KeyboardIcon, PanelBottomIcon, RotateCwIcon } from 'lucide-react';
+import { Timeline } from '../timeline/index.ts';
 import { split } from './files.tsx';
 
 export type LiveApp = ComponentType & {
@@ -26,9 +27,9 @@ const SHARE_IN_VIEW_TO_TAKE_KEYS = 0.6;
 
 const never = () => () => {};
 
-const KabukiInspector = lazy(() =>
+const KabukiPanel = lazy(() =>
   import('@kestack/devtools-kabuki/app').then((module) => ({
-    default: module.KabukiInspector,
+    default: module.KabukiPanel,
   })),
 );
 
@@ -162,7 +163,7 @@ export function Live({
             ))}
           </div>
           {open && (
-            <div className="h-[26rem] border-t border-border">
+            <div className="h-[34rem]">
               <Suspense
                 fallback={
                   <p className="grid h-full place-items-center text-sm text-muted-foreground">
@@ -250,5 +251,13 @@ function DevtoolsToggle({
 }
 
 function Devtools({ app: App }: { readonly app: LiveApp }) {
-  return <KabukiInspector runtime={App.useRuntime()} timelineAt="top" />;
+  const runtime = App.useRuntime();
+  return (
+    <div className="flex h-full flex-col">
+      <Timeline runtime={runtime} />
+      <div className="min-h-0 flex-1 border-t border-border">
+        <KabukiPanel runtime={runtime} />
+      </div>
+    </div>
+  );
 }

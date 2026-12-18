@@ -137,7 +137,16 @@ export interface StoryChild<A> {
   ): ChildStories<A>;
 }
 
-/** What `Story.for` gives: `story(name, { … })`, with `send` and `child` beside it. */
+/**
+ * `story.route`: the Stories of the Actor of a Route under this one, by the
+ * Route's name in `Router.define`, played on the Instance the URL shows.
+ */
+export type StoryRoute<A> = (
+  route: string,
+  stories: ReadonlyArray<Story>,
+) => ChildStories<A>;
+
+/** What `Story.for` gives: `story(name, { … })`, with `send`, `child` and `route` beside it. */
 export interface StoryOf<A> {
   <S extends Step = never>(
     name: string,
@@ -145,6 +154,7 @@ export interface StoryOf<A> {
   ): Story<A, S>;
   readonly send: StorySend<A>;
   readonly child: StoryChild<A>;
+  readonly route: StoryRoute<A>;
 }
 
 const of = <A extends AnyActor>(actor: A): StoryOf<A> => {
@@ -175,9 +185,16 @@ const of = <A extends AnyActor>(actor: A): StoryOf<A> => {
       : { _tag: 'Child', slot, key, stories };
   };
 
+  const route: StoryRoute<A> = (slot, stories) => ({
+    _tag: 'Child',
+    slot,
+    stories,
+  });
+
   return Object.assign(story, {
     send: send as StorySend<A>,
     child: child as StoryChild<A>,
+    route,
   }) as StoryOf<A>;
 };
 

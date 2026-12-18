@@ -71,23 +71,6 @@ export const SessionsTools = Toolkit.make(
       Previewing,
     ]),
   }),
-  Tool.make('kabuki_travel', {
-    description:
-      'Shows the app as it was at a step, keeping its timeline, and answers the look there; null comes back to now.',
-    parameters: Schema.Struct({
-      session: Schema.String,
-      to: Schema.NullOr(At),
-    }),
-    success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, StepNotFound]),
-  }),
-  Tool.make('kabuki_fork', {
-    description:
-      'Drops every Message after a step; the app carries on from there. Answers the look once it settles.',
-    parameters: Schema.Struct({ session: Schema.String, from: At }),
-    success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, StepNotFound]),
-  }),
   Tool.make('kabuki_fakes', {
     description:
       'In fake mode, the Fakes standing in for the outside world, or the one named: each its state and Controls.',

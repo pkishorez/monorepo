@@ -1,7 +1,8 @@
-import { memo } from 'react';
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import { Fragment, memo, useCallback } from 'react';
+import type { CSSProperties, FragmentInstance, ReactNode, Ref } from 'react';
+import type {} from 'react-dom';
 import type { AnyActor } from '../../../../core/index.ts';
-import { keyOf } from '../../../../shared/app/index.ts';
+import { keyOf, placed } from '../../../../shared/app/index.ts';
 import type {
   AnyView,
   Handle,
@@ -51,6 +52,21 @@ export type ViewOf<A> = ((props: {
 }) => ReactNode) &
   AnyView<A>;
 
+const usePlace = (instance: object) =>
+  useCallback(
+    (drawn: FragmentInstance | null) =>
+      drawn
+        ? placed(instance, {
+            boxes: () =>
+              drawn
+                .getClientRects()
+                .map(({ x, y, width, height }) => ({ x, y, width, height })),
+            reveal: () => drawn.scrollIntoView(),
+          })
+        : undefined,
+    [instance],
+  );
+
 /**
  * How one Actor is drawn: one function of its Instance.
  *
@@ -64,12 +80,15 @@ export const make = <A extends AnyActor>(
   draw: (self: ViewProps<A>) => ReactNode,
 ): ViewOf<A> => {
   type Given = Parameters<ViewOf<A>>[0];
-  const Drawn = ({ instance, ref, style }: Given) =>
-    draw(
-      useReading(instance as unknown as Held).self({
-        root: { ref: ref as Ref<never>, style },
-      }) as ViewProps<A>,
-    );
+  const Drawn = ({ instance, ref, style }: Given) => (
+    <Fragment ref={usePlace(instance)}>
+      {draw(
+        useReading(instance as unknown as Held).self({
+          root: { ref: ref as Ref<never>, style },
+        }) as ViewProps<A>,
+      )}
+    </Fragment>
+  );
   const View = memo(
     (given: Given & { readonly key?: never }) => (
       <Drawn key={keyOf(given.instance)} {...given} />

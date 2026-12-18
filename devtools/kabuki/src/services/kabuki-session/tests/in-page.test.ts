@@ -4,15 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Actor } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import {
+  Action,
+  Branch,
   Looked,
   Stepped,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 import type { Told as ToldType } from '../contract/index.ts';
-import { inPage } from '../real/index.ts';
-import { recorderOf } from '../real/index.ts';
+import { inPage, linkOf, recorderOf } from '../real/index.ts';
 import { Counter, running, started } from './diary.ts';
+import { Lamp, lampWorld } from './lamp.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
@@ -115,7 +117,7 @@ describe('history', () => {
   it('drops the entries after the Step it Forks from, in a new epoch, and carries on from there', () =>
     run(
       Effect.gen(function* () {
-        const { session, write } = yield* written;
+        const { session, app, write } = yield* written;
         const seen: Array<ToldType> = [];
         const fiber = yield* session.history({}).pipe(
           Stream.runForEach((watched) => Effect.sync(() => seen.push(watched))),
@@ -123,7 +125,7 @@ describe('history', () => {
         );
         yield* settle;
         const [first, second] = seen[0]!.entries;
-        yield* session.fork({ from: first!.id });
+        recorderOf(app).fork(first!.id);
         yield* settle;
         write('third', 12);
         yield* settle;
@@ -683,41 +685,103 @@ describe('look', () => {
     ));
 });
 
-describe('preview and fork', () => {
-  it("Previews a Step, the History's start too, and goes back to the Head", () =>
+describe('what the drawer shows', () => {
+  const doorOf = Effect.gen(function* () {
+    const door = yield* running(Door);
+    yield* settle;
+    return { ...door, session: yield* sessionOf(door.app) };
+  });
+
+  const head = <A, E>(stream: Stream.Stream<A, E>) =>
+    stream.pipe(Stream.runHead, Effect.map(Option.getOrThrow<A>));
+
+  it('tells the tree of Instances, each with its State and whether it is drawn', () =>
     run(
       Effect.gen(function* () {
-        const { session, app } = yield* written;
-        const [first] = (yield* toldNow(session)).entries;
-        yield* session.preview({ at: first!.id });
-        expect(recorderOf(app).seeking).toBe(first!.id);
-        expect((yield* toldNow(session)).now.previewing).toBe(first!.id);
-        yield* session.preview({ at: 'start' });
-        expect(recorderOf(app).seeking).toBe('start');
-        expect((yield* toldNow(session)).now.previewing).toBe('start');
-        yield* session.preview({ at: null });
-        expect(app.seeking).toBeNull();
-        expect(
-          failure(yield* Effect.exit(session.preview({ at: 999 }))),
-        ).toMatchObject({ error: { _tag: 'StepNotFound' } });
+        const { session } = yield* written;
+        const tree = yield* head(session.outline());
+        expect(tree).toMatchObject({
+          address: 'Diary',
+          actor: 'Diary',
+          slot: null,
+          states: 1,
+          busy: false,
+          drawn: false,
+          actions: { can: 1, all: 1 },
+          children: [{ actor: 'Counter', slot: 'counter', children: [] }],
+        });
+        roundTrips(Branch, tree);
       }),
     ));
 
-  it("carries the app on from a Step, the History's start too, on the same Runtime", () =>
+  it('tells it again when something changed, and not when nothing did', () =>
+    run(
+      Effect.gen(function* () {
+        const { session, runtime } = yield* doorOf;
+        const states: Array<string> = [];
+        const fiber = yield* session.outline().pipe(
+          Stream.runForEach(({ state }) =>
+            Effect.sync(() => states.push(state)),
+          ),
+          Effect.forkScoped,
+        );
+        yield* Effect.sleep('80 millis');
+        runtime.root.send({ _tag: 'Pushed', at: 5 } as never);
+        yield* Effect.sleep('80 millis');
+        expect(states).toEqual(['Closed', 'Opening']);
+        yield* Fiber.interrupt(fiber);
+      }),
+    ));
+
+  it('lists only the Messages a person may send, each with whether it would do something now', () =>
+    run(
+      Effect.gen(function* () {
+        const lamp = yield* running(Lamp, lampWorld().layer);
+        yield* settle;
+        const session = yield* sessionOf(lamp.app);
+        const now = () => head(session.actions({ address: 'Lamp' }));
+        const before = yield* now();
+        expect(before).toEqual([
+          {
+            tag: 'Dimmed',
+            description: 'Dims the lamp',
+            payload: { kind: 'struct', fields: [] },
+            can: true,
+          },
+        ]);
+        roundTrips(Schema.Array(Action), before);
+        yield* session.send({ to: 'Lamp', message: { _tag: 'Dimmed' } });
+        yield* settle;
+        expect((yield* now())[0]?.can).toBe(false);
+        expect(yield* head(session.actions({ address: 'Nobody' }))).toEqual([]);
+      }),
+    ));
+
+  it('says whether DevTools is connected, as the app is told', () =>
+    run(
+      Effect.gen(function* () {
+        const { session, app } = yield* written;
+        expect(yield* head(session.link())).toEqual({
+          status: 'off',
+          name: null,
+          devtools: null,
+        });
+        linkOf(app).tell({ status: 'connected', name: 'diary' });
+        expect(yield* head(session.link())).toEqual({
+          status: 'connected',
+          name: 'diary',
+          devtools: null,
+        });
+      }),
+    ));
+
+  it('starts the app over, on a Runtime of its own', () =>
     run(
       Effect.gen(function* () {
         const { session, app, runtime } = yield* written;
-        const [first] = (yield* toldNow(session)).entries;
-        yield* session.fork({ from: first!.id });
-        yield* settle;
-        expect(app.runtime).toBe(runtime);
-        expect(recorderOf(app).head).toBe(first!.id);
-        yield* session.fork({ from: 'start' });
-        yield* settle;
-        expect(recorderOf(app).head).toBeNull();
-        expect(
-          failure(yield* Effect.exit(session.fork({ from: 999 }))),
-        ).toMatchObject({ error: { _tag: 'StepNotFound' } });
+        yield* session.startOver();
+        expect(app.runtime).not.toBe(runtime);
+        expect(app.runtime?.snapshot.root.model).toEqual({ notes: [] });
       }),
     ));
 });

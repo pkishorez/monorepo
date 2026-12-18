@@ -1,0 +1,23 @@
+@source ".";
+@source "../dist";
+
+:root {
+  --located: oklch(0.55 0.2 258);
+  --located-foreground: oklch(1 0 0);
+  --changed: oklch(0.55 0.13 60);
+  --linked: oklch(0.62 0.17 150);
+
+  @variant dark {
+    --located: oklch(0.72 0.15 255);
+    --located-foreground: oklch(0.16 0.02 258);
+    --changed: oklch(0.8 0.13 75);
+    --linked: oklch(0.75 0.16 150);
+  }
+}
+
+@theme inline {
+  --color-located: var(--located);
+  --color-located-foreground: var(--located-foreground);
+  --color-changed: var(--changed);
+  --color-linked: var(--linked);
+}

@@ -26,7 +26,7 @@ The root `vite.config.ts` changes a few rules for some files:
   capability.
 - What may not draw cannot import a view library: Kabuki's core, fake, shared
   half and its `hooks` and `direct` renderers, and a Kabuki app's `logic/`.
-  Kabuki's Inspector keeps `react` out of its server and services.
+  Kabuki's DevTools keep `react` out of its server and services.
 
 ## Comments
 

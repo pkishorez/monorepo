@@ -94,6 +94,10 @@ export const stories = [
 - **`next`** lists what may follow: this Actor's Stories, and
   `story.child(slot, stories)` (or `story.child(slot, key, stories)` for an
   `each` slot) for a Child's own Stories, played on that Child's Instance.
+- In a routed app, `story.route('Project', stories)` goes on into the Actor
+  of a Route under this one, by the Route's name. A Story before it moves
+  there, by a Message as the user would; the Stories play on the Instance the
+  URL shows.
 - The root Actor exports a list of **openings**, the ways the app is opened:
   for the first time, while offline, while the sign-in service is slow. An
   opening's steps run on the world before the app starts, so the app's first

@@ -2,7 +2,7 @@
   "name": "@kestack/devtools-kabuki",
   "version": "0.0.16",
   "private": false,
-  "description": "Kabuki apps in DevTools: the Inspector, a panel that reads and moves a running app through one Kabuki Session's ten calls, answered in the page or through the DevTools Server",
+  "description": "DevTools for Kabuki apps: a drawer over the running app with its Actors, what each can do now and its fake world, and the same for an app open elsewhere, through the DevTools Server",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -21,30 +21,16 @@
       "types": "./dist/devtools.d.ts",
       "default": "./dist/devtools.js"
     },
-    "./dock": {
-      "@kestack/source": "./src/dock/index.ts",
-      "types": "./dist/dock/index.d.ts",
-      "default": "./dist/dock/index.js"
-    },
-    "./mini": {
-      "@kestack/source": "./src/mini/index.ts",
-      "types": "./dist/mini/index.d.ts",
-      "default": "./dist/mini/index.js"
-    },
-    "./viewers/*": {
-      "@kestack/source": "./src/actor-inspector/view/shared/*/index.ts",
-      "types": "./dist/actor-inspector/view/shared/*/index.d.ts",
-      "default": "./dist/actor-inspector/view/shared/*/index.js"
-    },
-    "./inspector/sources.css": "./src/actor-inspector/view/sources.css"
+    "./styles.css": "./src/styles.css"
   },
   "files": [
     "dist/",
+    "src/styles.css",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json && mkdir -p dist/actor-inspector/view/shared/source-viewer && cp src/actor-inspector/view/sources.css src/actor-inspector/view/tokens.css dist/actor-inspector/view/ && cp src/actor-inspector/view/shared/source-viewer/shiki.css dist/actor-inspector/view/shared/source-viewer/",
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "fmt": "vp fmt",
     "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
@@ -53,16 +39,7 @@
     "test:watch": "vp test src --watch"
   },
   "dependencies": {
-    "@codemirror/lang-json": "catalog:",
-    "@kestack/use-gesture": "workspace:*",
-    "@shikijs/langs": "catalog:",
-    "@shikijs/themes": "catalog:",
-    "@uiw/codemirror-theme-xcode": "catalog:",
-    "@uiw/react-codemirror": "catalog:",
-    "@uiw/react-json-view": "catalog:",
-    "lucide-react": "catalog:",
-    "motion": "catalog:",
-    "shiki": "catalog:"
+    "lucide-react": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
@@ -74,6 +51,7 @@
     "@types/react-dom": "catalog:",
     "effect": "catalog:",
     "jsdom": "catalog:",
+    "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

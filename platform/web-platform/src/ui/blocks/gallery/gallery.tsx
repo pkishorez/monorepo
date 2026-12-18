@@ -59,8 +59,10 @@ export function Gallery({
   }, []);
 
   const [open, setOpen] = useState(false);
+  const [visit, setVisit] = useState(0);
   const opening = index !== null && index >= 0 && index < items.length;
   if (opening && !open) setOpen(true);
+  if (!opening && own !== null) setOwn(null);
   const last = useRef<number | null>(null);
   if (opening) last.current = index;
   const shown = open ? last.current : null;
@@ -106,11 +108,15 @@ export function Gallery({
             <GestureProvider>
               <GestureZone trapped className={ZONE_CLASS}>
                 <Viewer
+                  key={visit}
                   count={items.length}
                   index={opening ? index : null}
                   itemAt={(at) => items[at]}
                   onIndexChange={change}
-                  onClosed={() => setOpen(false)}
+                  onClosed={() => {
+                    setOpen(false);
+                    setVisit((before) => before + 1);
+                  }}
                   onSlot={onSlot}
                   onCaptionSlot={setCaptionSlot}
                 />

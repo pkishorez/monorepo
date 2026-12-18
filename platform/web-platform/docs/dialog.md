@@ -3,6 +3,19 @@
 How a Dialog, a Drawer and a CommandDialog behave on a phone, and why. When
 to use each is in [composition.md](../src/ui/composition.md#over-the-page).
 
+## Its frame
+
+Every Dialog, Drawer and TrayDrawer has the same one, drawn for it:
+
+- **Its title at the top left, an × at the top right,** always in the same
+  place, 44px under a thumb. It holds at the top as the rest scrolls, and is
+  last in the order of keys, so the first field or button comes first.
+- **The × is the Dialog's own.** An app draws no other, and no "Cancel" in a
+  `DialogBar`. Only `dismissible={false}` takes it away.
+- **With a `DialogBar`, the main button is between the two.**
+- Content that starts with something other than the title, such as tabs, leaves
+  it `mr-12`.
+
 ## Its shape on a phone
 
 - **A phone is a touch screen no wider than 640px:**

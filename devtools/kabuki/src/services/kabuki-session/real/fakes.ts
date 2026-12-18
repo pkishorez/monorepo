@@ -9,10 +9,11 @@ import type {
 import { encoded } from './encode.ts';
 import { shapeOf } from './shape.ts';
 
-const fakeOf = ({ name, state, value, controls }: Told): FakeNow => ({
+const fakeOf = ({ name, state, value, initial, controls }: Told): FakeNow => ({
   name,
   state: shapeOf(state),
   value: encoded(state, value),
+  initial: encoded(state, initial),
   controls: controls.map((control) => {
     const description = SchemaAST.resolveDescription(control.payload.ast);
     return {

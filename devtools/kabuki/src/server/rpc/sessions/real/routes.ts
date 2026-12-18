@@ -46,6 +46,7 @@ const summaryOf = ({
   url,
   origin,
   connectedAt,
+  leftAt,
 }: Registered): KabukiSessionSummary => ({
   name,
   app,
@@ -53,6 +54,7 @@ const summaryOf = ({
   url,
   origin,
   connectedAt,
+  leftAt,
 });
 
 const summaries = (sessions: ReadonlyArray<Registered>) =>

@@ -2,10 +2,13 @@ import { Context } from 'effect';
 import type { Effect, Stream } from 'effect';
 import type { RpcClientError } from 'effect/rpc';
 import type {
+  Action,
+  AtAsked,
+  Branch,
+  Link,
   ControlAsked,
   ControlRefused,
   FakeNow,
-  ForkAsked,
   HistoryAsked,
   InstanceNotFound,
   ListedStory,
@@ -13,7 +16,6 @@ import type {
   Looked,
   MessageRefused,
   PlayAsked,
-  PreviewAsked,
   Previewing,
   Report,
   SendAsked,
@@ -28,7 +30,7 @@ import type {
 export class KabukiSession extends Context.Service<
   KabukiSession,
   KabukiSessionCalls
->()('Inspector/service/KabukiSession') {}
+>()('Devtools/service/KabukiSession') {}
 
 export type Unreachable = RpcClientError.RpcClientError;
 export interface KabukiSessionCalls {
@@ -39,12 +41,11 @@ export interface KabukiSessionCalls {
   readonly look: (
     asked: LookAsked,
   ) => Effect.Effect<Looked, StepNotFound | InstanceNotFound | Unreachable>;
-  readonly preview: (
-    asked: PreviewAsked,
-  ) => Effect.Effect<void, StepNotFound | Unreachable>;
-  readonly fork: (
-    asked: ForkAsked,
-  ) => Effect.Effect<void, StepNotFound | Unreachable>;
+  readonly outline: () => Stream.Stream<Branch, Unreachable>;
+  readonly actions: (
+    asked: AtAsked,
+  ) => Stream.Stream<ReadonlyArray<Action>, Unreachable>;
+  readonly mark: (asked: AtAsked) => Stream.Stream<void, Unreachable>;
   readonly send: (
     asked: SendAsked,
   ) => Effect.Effect<
@@ -55,6 +56,8 @@ export interface KabukiSessionCalls {
   readonly control: (
     asked: ControlAsked,
   ) => Effect.Effect<'done', ControlRefused | Unreachable>;
+  readonly startOver: () => Effect.Effect<void, Unreachable>;
+  readonly link: () => Stream.Stream<Link, Unreachable>;
   readonly stories: () => Effect.Effect<
     ReadonlyArray<ListedStory>,
     Unreachable
@@ -65,6 +68,10 @@ export interface KabukiSessionCalls {
 }
 
 export type {
+  Action,
+  AtAsked,
+  Branch,
+  Link,
   Asked,
   BeforeAfter,
   Change,
@@ -75,7 +82,6 @@ export type {
   Failed,
   FakeNow,
   Field,
-  ForkAsked,
   From,
   HistoryAsked,
   InstanceNotFound,
@@ -89,7 +95,6 @@ export type {
   Outcome,
   PlayAsked,
   Played,
-  PreviewAsked,
   Previewing,
   Provided,
   Report,

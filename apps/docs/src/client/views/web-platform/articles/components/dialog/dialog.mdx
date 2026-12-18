@@ -48,6 +48,9 @@ import {
 </Dialog>;
 ```
 
+Its × is drawn for it at the top right, beside the title, the same on every
+dialog and drawer. Only `dismissible={false}` takes it away.
+
 The trigger and the close buttons draw nothing of their own: render each
 as a Button. A `DialogClose` with an `action` runs it before the dialog
 closes; return its Promise, and the dialog stays open, the button

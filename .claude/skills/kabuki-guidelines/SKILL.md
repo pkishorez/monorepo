@@ -354,7 +354,8 @@ The rest are for review.
    nouns, Commands are lowercase verbs. No `Live` on an Actor. A
    Message a person sends through the View carries a `description`
    (`Schema.Struct({…}).annotate({ description })`): one sentence on what
-   it does and what its payload cannot say. One the app sends itself has
+   it does and what its payload cannot say. Give it a `title`
+   too, a few words that start with a verb: the button DevTools draws. One the app sends itself has
    none: DevTools' MCP tools show an agent only the described ones.
 6. **Three Children.** An Actor places at most three cohesive Children. A
    fourth needs a written reason. Independent ones, like the Route Actors

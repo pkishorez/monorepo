@@ -52,6 +52,8 @@ Routing and Start
 - `instance.child(slot, key)` reaches a keyed Child, and `instance.try(message)` says what a Message would do without sending it.
 - `actor.blueprint` and `Blueprint` describe what an Actor is and does, as plain data. `Path`, `Snapshot.changes` and `Snapshot.workers` read a running app.
 - `<Kabuki of={runtime | snapshot} view={AppView} />` draws a Runtime or a Snapshot.
+- `placesOf(instance)`, from `/app`, says where a React View drew an Instance, and brings it into sight. DevTools draws its box from it. It needs React 19.3.
+- A Message may have a `title` beside its `description`, such as "Start an app".
 - `/fake`: `Fake` and `FakeWorld` fake the services an app uses. `Story` writes moments of the app, played in a browser or a test.
 - `/pwa`, with `/pwa/worker`, `/pwa/vite` and `/pwa/fake`, is the headless PWA. It opens offline from the App Shell and keeps pages for later.
 - New types write an Actor's parts outside `build`: `InitOf`, `UpdatesOf`, `WorkersOf`, `OperationsOf`, `SelfOf`, `InstanceOf`, `DataOf` and `ViewPropsOf`.
@@ -59,6 +61,7 @@ Routing and Start
 
 **Patch**
 
+- `story.route` in a routed app goes on into the Actor of a Route a Story moved to.
 - Playing a Story from its opening draws the app once, when it ends. `AppRuntime.reopen` takes `drawn: false`, and the new `draw` draws it then; `Reopens` needs `draw` too.
 - A Message goes straight to its Instance, and only that Instance's View draws again. Changing one item in a list of 500 drops from 247µs to about 9µs.
 - An Instance holds about a fifth of the memory it did, and making, changing and stopping long lists of Children takes half the time or less.

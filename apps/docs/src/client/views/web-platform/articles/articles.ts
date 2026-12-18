@@ -72,6 +72,7 @@ import resizable, {
 import accountSwitcher, {
   headings as accountSwitcherHeadings,
 } from './blocks/account-switcher/account-switcher.mdx';
+import stack, { headings as stackHeadings } from './blocks/stack/stack.mdx';
 import swipeRow, {
   headings as swipeRowHeadings,
 } from './blocks/swipe-row/swipe-row.mdx';
@@ -192,6 +193,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   chat: page(chat, chatHeadings),
   'prompt-editor': page(promptEditor, promptEditorHeadings),
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
+  stack: page(stack, stackHeadings),
   'swipe-row': page(swipeRow, swipeRowHeadings),
   watch: page(watch, watchHeadings),
   'status-dot': page(statusDot, statusDotHeadings),

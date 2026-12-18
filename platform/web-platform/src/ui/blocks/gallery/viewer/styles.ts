@@ -2,7 +2,8 @@ import { cn } from '../../../foundations/index.ts';
 
 export const SCREEN_CLASS = 'absolute inset-0 outline-none';
 
-export const BACKDROP_CLASS = 'absolute inset-0 bg-background';
+export const BACKDROP_CLASS =
+  'absolute inset-0 bg-background/60 backdrop-blur-md';
 
 export const STAGE_CLASS = cn(
   'absolute inset-0',
@@ -11,8 +12,8 @@ export const STAGE_CLASS = cn(
 );
 
 export const AREA_CLASS = cn(
-  'absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] bottom-[max(1rem,env(safe-area-inset-bottom))]',
-  'pointer-fine:inset-16',
+  'absolute inset-x-4 pointer-fine:inset-x-16',
+  'top-[calc(4.5rem+env(safe-area-inset-top))] bottom-[calc(6.5rem+env(safe-area-inset-bottom))]',
 );
 
 export const TRACK_CLASS = 'absolute inset-0';
@@ -20,6 +21,9 @@ export const TRACK_CLASS = 'absolute inset-0';
 export const SLIDE_CLASS = 'absolute top-1/2 left-1/2';
 
 export const VIEW_CLASS = 'size-full origin-center';
+
+export const EDGE_CLASS =
+  'pointer-events-none absolute inset-0 ring-1 ring-foreground/20 ring-inset';
 
 export const SLOT_CLASS =
   'pointer-events-none size-full [&>*]:m-0! [&>*]:size-full! [&>*]:max-w-none!';
@@ -44,7 +48,7 @@ export const BOTTOM_CLASS = cn(
   FADE,
 );
 
-export const CAPTION_CLASS = 'text-body empty:hidden';
+export const CAPTION_CLASS = 'line-clamp-2 text-body text-balance empty:hidden';
 
 export const COUNT_CLASS = 'text-caption text-muted-foreground tabular-nums';
 

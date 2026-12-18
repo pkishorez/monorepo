@@ -1,6 +1,6 @@
 # The Inspector is one Board
 
-**Status:** accepted
+**Status:** replaced by [ADR 0004](./0004-the-drawer-says-what-can-be-done.md)
 
 Decided from three prototypes of one runtime view (Ledger, Board,
 Spotlight), each over the same scripted app.

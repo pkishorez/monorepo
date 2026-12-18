@@ -1,6 +1,6 @@
 # A Step shows what its Message did
 
-**Status:** proposed
+**Status:** replaced in part by [ADR 0004](./0004-the-drawer-says-what-can-be-done.md)
 
 Builds on Kabuki's
 [ADR 0052](../../../../foundation/kabuki/docs/adr/0052-what-a-message-did-is-worked-out-and-an-emit-is-played-next.md):

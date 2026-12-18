@@ -97,7 +97,6 @@ catalog:
   '@changesets/cli': 3.0.3
   '@cloudflare/workers-types': 5.20261023.1
   '@codemirror/commands': 6.11.1
-  '@codemirror/lang-json': 6.0.2
   '@codemirror/language': 6.12.4
   '@codemirror/language-data': 6.5.2
   '@codemirror/state': 6.7.6
@@ -129,9 +128,7 @@ catalog:
   '@opentelemetry/semantic-conventions': 1.43.0
   '@oxlint/plugins': 1.94.0
   '@react-three/fiber': 9.8.2
-  '@shikijs/langs': 4.5.0
   '@shikijs/rehype': 4.5.0
-  '@shikijs/themes': 4.5.0
   '@sqlite.org/sqlite-wasm': 3.54.1-build1
   '@standard-schema/spec': 1.1.0
   '@tailwindcss/typography': 0.5.20
@@ -153,9 +150,6 @@ catalog:
   '@types/react-dom': 19.3.0
   '@types/three': 0.187.0
   '@typescript/native': npm:typescript@7.0.2
-  '@uiw/codemirror-theme-xcode': 4.25.12
-  '@uiw/react-codemirror': 4.25.12
-  '@uiw/react-json-view': 2.0.0-alpha.44
   '@vitejs/plugin-react': 6.1.2
   alchemy: 2.0.0-beta.87
   auth: 1.7.12

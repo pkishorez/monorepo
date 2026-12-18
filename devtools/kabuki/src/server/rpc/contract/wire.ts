@@ -16,7 +16,12 @@ export const sessionPath = (name: string) =>
 export const serialization = RpcSerialization.layerJson;
 
 export const TabRpcs = RpcGroup.make(
-  Rpc.make('named', { payload: { name: Schema.String } }),
+  Rpc.make('named', {
+    payload: {
+      name: Schema.String,
+      devtools: Schema.optionalKey(Schema.String),
+    },
+  }),
   Rpc.make('page', { success: Schema.String, stream: true }),
 );
 
@@ -39,7 +44,7 @@ export const protocolTo = (origin: string, path: string) =>
     const socket = yield* Socket.makeWebSocket(socketUrl(origin, path));
     return yield* RpcClient.makeProtocolSocket({
       retryTransientErrors: false,
-      retryPolicy: Schedule.recurs(0),
+      retryPolicy: Schedule.spaced('2 seconds'),
     }).pipe(
       Effect.provideService(Socket.Socket, socket),
       Effect.provide(serialization),

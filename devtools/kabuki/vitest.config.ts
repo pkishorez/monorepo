@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { source } from '../../vitest.shared.ts';
 
-const dom = ['src/dock/**/*.test.tsx'];
+const dom = ['src/actor-devtools/**/*.test.tsx'];
 
 export default defineConfig({
   ...source,

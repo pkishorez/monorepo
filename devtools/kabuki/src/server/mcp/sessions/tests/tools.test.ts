@@ -12,7 +12,6 @@ import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connect } from '../../../../app.tsx';
 import { kabukiRoutes } from '../../../../devtools.ts';
-import { recorderOf } from '../../../../services/kabuki-session/real/index.ts';
 import {
   running,
   started,
@@ -238,7 +237,6 @@ describe('the Kabuki tools over MCP', () => {
           expect(tools.map(({ name }) => name).sort()).toEqual([
             'kabuki_control',
             'kabuki_fakes',
-            'kabuki_fork',
             'kabuki_look',
             'kabuki_play',
             'kabuki_send',
@@ -246,7 +244,6 @@ describe('the Kabuki tools over MCP', () => {
             'kabuki_step',
             'kabuki_stories',
             'kabuki_timeline',
-            'kabuki_travel',
           ]);
           expect(JSON.stringify(tools).length).toBeLessThan(5_100);
 
@@ -373,30 +370,6 @@ describe('the Kabuki tools over MCP', () => {
           });
           expect(refused.isError).toBe(true);
           expect(textOf(refused)).toContain('MessageRefused');
-
-          expect(
-            textOf(
-              yield* call('kabuki_travel', { session: 'diary', to: 'start' }),
-            ),
-          ).toBe(
-            [
-              'showing step start; kabuki_travel to: null comes back',
-              'at start (a past step: no Work report)',
-              'Diary  { notes: [] }',
-              '  Counter  { count: 0 }',
-            ].join('\n'),
-          );
-          expect(
-            textOf(
-              yield* call('kabuki_travel', { session: 'diary', to: null }),
-            ),
-          ).toMatch(/^back at the head\nat 3 \(head\), settled\n/);
-          const forked = textOf(
-            yield* call('kabuki_fork', { session: 'diary', from: 1 }),
-          );
-          expect(recorderOf(diary.app).head).toBe(1);
-          expect(forked).toMatch(/^forked at 1; the app carries on from there/);
-          expect(forked).toContain('  Counter  { count: 0 }');
 
           const switched = textOf(
             yield* call('kabuki_control', {

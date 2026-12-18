@@ -349,6 +349,12 @@ const TABLE = [
               'A thumb held still and a finger swiping walk to any place in the app.',
           },
           {
+            slug: 'stack',
+            title: 'Stack',
+            summary:
+              'One thing opened from a list: a page that slides in, and swipes back.',
+          },
+          {
             slug: 'swipe-row',
             title: 'Swipe Row',
             summary:

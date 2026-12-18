@@ -19,6 +19,11 @@ export interface TabOptions {
   readonly url?: string;
   readonly name?: string;
   readonly environment?: string;
+  readonly onLink?: (link: {
+    readonly connected: boolean;
+    readonly name: string;
+    readonly devtools?: string;
+  }) => void;
 }
 
 const MIN = 500;
@@ -31,6 +36,7 @@ const environmentOf = (given: string | undefined) =>
 
 const dialing = (
   url: () => string,
+  onDropped: () => void,
 ): Layer.Layer<SocketServer.SocketServer, never, Socket.WebSocketConstructor> =>
   Layer.effect(SocketServer.SocketServer)(
     Effect.gen(function* () {
@@ -62,6 +68,7 @@ const dialing = (
                 writer: dialed.writer,
               });
               yield* Effect.exit(handler(socket));
+              onDropped();
               if (opened) wait = MIN;
               yield* Effect.sleep(wait);
               if (!opened) wait = Math.min(wait * 2, MAX);
@@ -112,13 +119,30 @@ export const dial = (app: AppRuntime, options: TabOptions) => {
     named: (given) =>
       Effect.sync(() => {
         name = given.name;
+        options.onLink?.({ connected: true, ...given });
       }),
     page: () => pagesOf(app),
   });
-  return RpcServer.layer(ServedRpcs, { disableFatalDefects: true }).pipe(
+  const dropped = () => options.onLink?.({ connected: false, name });
+  dropped();
+  let line: globalThis.WebSocket | undefined;
+  const constructing = Layer.succeed(Socket.WebSocketConstructor)((
+    to,
+    protocols,
+  ) => {
+    line = new globalThis.WebSocket(to, protocols as string[]);
+    return line;
+  });
+  const hangsUpFirst = Layer.effectDiscard(
+    Effect.addFinalizer(() => Effect.sync(() => line?.close())),
+  );
+  const answers = RpcServer.layer(ServedRpcs, {
+    disableFatalDefects: true,
+  }).pipe(
     Layer.provide(tab),
     Layer.provide(RpcServer.layerProtocolSocketServer),
-    Layer.provide([serialization, dialing(url)]),
-    Layer.provide(Socket.layerWebSocketConstructorGlobal),
+    Layer.provide([serialization, dialing(url, dropped)]),
+    Layer.provide(constructing),
   );
+  return hangsUpFirst.pipe(Layer.provideMerge(answers));
 };

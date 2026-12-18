@@ -31,16 +31,17 @@ sends one Message when you press Continue.
 ## Things to try
 
 Open the **Devtools** from the window's bar first. They show the Timeline
-of every Step, and under it the Map of the app's Actors.
+of every Step, and under it the tree of the app's Actors. Tap one to see what
+it can do now.
 
-- **Follow the State.** Go through a step or two. The Checkout's card on
-  the Map shows the State it is in. Click the card to see the order in its
-  Model.
+- **Follow the State.** Go through a step or two. The Checkout's row
+  in the tree shows the State it is in. Tap it: its actions are the Messages
+  that State takes, and the rest are faded.
 - **Replay the steps.** Place an order, then click or drag along the
   Timeline. The app shows each step as it was, read only. Try `SAVE20`
   before `SAVE10` on Review, and find the turned-down code in the State.
 - **Take the other path.** Click the first Step on the Timeline, press
-  Fork, press Back, and pick the other format. The new Steps take the
+  Carry on from here, press Back, and pick the other format. The new Steps take the
   place of the old ones, with or without Shipping.
 
 ## The code

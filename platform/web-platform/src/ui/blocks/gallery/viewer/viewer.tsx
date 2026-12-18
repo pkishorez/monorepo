@@ -1,7 +1,8 @@
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  RotateCcwIcon,
+  RotateCwSquareIcon,
+  Undo2Icon,
   XIcon,
 } from 'lucide-react';
 import {
@@ -23,6 +24,7 @@ import {
   BUTTON_CLASS,
   CAPTION_CLASS,
   COUNT_CLASS,
+  EDGE_CLASS,
   NEXT_CLASS,
   PREVIOUS_CLASS,
   SCREEN_CLASS,
@@ -39,6 +41,7 @@ import {
   clamp,
   contain,
   cover,
+  covers,
   fitScale,
   fitted,
   isMoved,
@@ -54,6 +57,7 @@ const GAP = 24;
 const DOUBLE = 2.5;
 const MOMENTUM = 0.25;
 const CLICK_PX = 4;
+const MEDIA_CORNER = 8;
 
 const FADE = {
   duration: 0.2,
@@ -108,6 +112,7 @@ export function Viewer({
 
   const scale = useMotionValue(1);
   const turn = useMotionValue(0);
+  const facing = useRef(0);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const cropX = useMotionValue(0);
@@ -146,7 +151,7 @@ export function Viewer({
       const natural = naturalOf(view) ??
         naturalOf(subject) ??
         sizeOf(subject) ?? { w: 4, h: 3 };
-      return { ...contain(natural, area), media, corner: 0 };
+      return { ...contain(natural, area), media, corner: MEDIA_CORNER };
     }
     return {
       ...(sizeOf(subject) ?? contain({ w: 4, h: 3 }, area)),
@@ -181,12 +186,13 @@ export function Viewer({
 
   const now = (): Place => ({
     scale: scale.get(),
-    turn: turn.get(),
+    turn: facing.current,
     x: x.get(),
     y: y.get(),
   });
   const jump = (place: Place) => {
     scale.jump(place.scale);
+    facing.current = place.turn;
     turn.jump(place.turn);
     x.jump(place.x);
     y.jump(place.y);
@@ -194,7 +200,6 @@ export function Viewer({
   const set = (place: Place) => {
     for (const [value, to] of [
       [scale, place.scale],
-      [turn, place.turn],
       [x, place.x],
       [y, place.y],
     ] as const) {
@@ -206,17 +211,20 @@ export function Viewer({
     if (reduced) return value.jump(to);
     return animate(value, to, SPRING);
   };
-  const go = (place: Place) =>
-    Promise.all([
-      spring(scale, place.scale),
-      spring(turn, place.turn),
-      spring(x, place.x),
-      spring(y, place.y),
-    ]);
+  const go = (place: Place) => {
+    facing.current = place.turn;
+    void spring(scale, place.scale);
+    void spring(turn, place.turn);
+    void spring(x, place.x);
+    void spring(y, place.y);
+  };
   const note = (place: Place) => {
     setMoved(isMoved(place, base(), area()));
     setZoomed(isZoomed(place, base(), area()));
   };
+
+  const isOutside = (at: Point) =>
+    !covers({ x: at.x - centre().x, y: at.y - centre().y }, now(), base());
 
   const canStep = (by: -1 | 1) => at + by >= 0 && at + by < count;
   const settle = (fling?: Point) => {
@@ -231,7 +239,7 @@ export function Viewer({
       base(),
       area(),
     );
-    void go(to);
+    go(to);
     void spring(track, 0);
     void spring(backdrop, 1);
     note(to);
@@ -245,7 +253,7 @@ export function Viewer({
   };
   const zoomAt = (point: Point, ratio: number) =>
     settled(
-      about(now(), ratio, 0, {
+      about(now(), ratio, {
         x: point.x - centre().x,
         y: point.y - centre().y,
       }),
@@ -256,16 +264,18 @@ export function Viewer({
     const from = now();
     const fit = fitScale(base(), area(), from.turn);
     const to = isZoomed(from, base(), area())
-      ? fitted(base(), area(), Math.round(from.turn / 90) * 90)
+      ? fitted(base(), area(), from.turn)
       : zoomAt(point, (fit * DOUBLE) / from.scale);
-    void go(to);
+    go(to);
     note(to);
   };
-  const reset = () => {
-    const to = fitted(base(), area(), Math.round(turn.get() / 360) * 360);
-    void go(to);
+  const face = (degrees: number) => {
+    const to = fitted(base(), area(), degrees);
+    go(to);
     note(to);
   };
+  const reset = () => face(upright(facing.current));
+  const rotate = () => face(facing.current + 90);
 
   useLayoutEffect(() => {
     measure();
@@ -285,7 +295,7 @@ export function Viewer({
     cropX.jump(from.crop.x);
     cropY.jump(from.crop.y);
     corner.jump(cornerOf(subject) / from.place.scale);
-    void go(rest);
+    go(rest);
     void spring(cropX, 0);
     void spring(cropY, 0);
     void spring(corner, base().corner);
@@ -297,7 +307,7 @@ export function Viewer({
     const was = arrived.current;
     if (was === at) return;
     arrived.current = at;
-    const gone = { index: was, place: now() };
+    const gone = { index: was, place: { ...now(), turn: turn.get() } };
     setLeft(gone);
     const fit = () => setLeft((held) => (held === gone ? null : held));
     const by = at - was;
@@ -342,7 +352,7 @@ export function Viewer({
       return onClosed();
     }
     const to = cover(box, base(), centre());
-    void go({ ...to.place, turn: Math.round(turn.get() / 360) * 360 });
+    go({ ...to.place, turn: upright(facing.current) });
     void spring(cropX, to.crop.x);
     void spring(cropY, to.crop.y);
     void spring(corner, cornerOf(subject) / to.place.scale);
@@ -417,6 +427,7 @@ export function Viewer({
       setLeft(null);
     },
     close,
+    isOutside,
     toggleZoom,
     controlsShown: () => shownNow.current,
     showControls,
@@ -522,7 +533,9 @@ export function Viewer({
     if (held === null || held.id !== event.pointerId) return;
     press.current = null;
     setDragging(false);
+    if (leaving.current) return;
     if (held.dragged) return note(now());
+    if (isOutside(held.at)) return close();
     hiddenAt.current = shownNow.current ? held.at : null;
     showControls(!shownNow.current);
   };
@@ -602,6 +615,15 @@ export function Viewer({
                     }
                   >
                     <div ref={slotRef(n)} inert className={SLOT_CLASS} />
+                    {size?.media && (
+                      <motion.div
+                        aria-hidden
+                        className={EDGE_CLASS}
+                        style={{
+                          borderRadius: shownHere ? corner : size.corner,
+                        }}
+                      />
+                    )}
                   </motion.div>
                 </div>
               );
@@ -624,7 +646,16 @@ export function Viewer({
           onClick={reset}
           className={BUTTON_CLASS}
         >
-          <RotateCcwIcon aria-hidden="true" />
+          <Undo2Icon aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Rotate"
+          onClick={rotate}
+          className={BUTTON_CLASS}
+        >
+          <RotateCwSquareIcon aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"
@@ -690,6 +721,8 @@ export function Viewer({
     </div>
   );
 }
+
+const upright = (degrees: number): number => Math.round(degrees / 360) * 360;
 
 const landed = (value: MotionValue<number>, to: number, within: number) =>
   new Promise<void>((resolve) => {

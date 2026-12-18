@@ -61,6 +61,37 @@ describe('watching the keyboard', () => {
     expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
   });
 
+  it('is up and covers nothing in a browser that shrinks the page for it', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    stop = watchKeyboard();
+    vi.stubGlobal('innerHeight', 516);
+    viewAt(516);
+    expect(html.hasAttribute('data-keyboard-open')).toBe(true);
+    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
+    vi.stubGlobal('innerHeight', 852);
+    viewAt(852);
+    expect(html.hasAttribute('data-keyboard-open')).toBe(false);
+    field.remove();
+  });
+
+  it('covers nothing once the page has shrunk, even when the page shrinks last', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    stop = watchKeyboard();
+    viewAt(516);
+    expect(html.style.getPropertyValue('--keyboard-height')).toBe('336px');
+    vi.stubGlobal('innerHeight', 516);
+    dispatchEvent(new Event('resize'));
+    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
+    expect(html.hasAttribute('data-keyboard-open')).toBe(true);
+    field.remove();
+  });
+
   it('trusts the shell once it has spoken, so a web view the shell resizes never cancels it', () => {
     stop = watchKeyboard();
     shell('keyboardWillShow', 300);

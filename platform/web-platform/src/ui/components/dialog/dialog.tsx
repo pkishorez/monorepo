@@ -10,6 +10,7 @@ import {
   DialogTrigger as TriggerPrimitive,
 } from '@ui-sdk/react/dialog';
 import type { DialogProps as PrimitiveProps } from '@ui-sdk/react/dialog';
+import { XIcon } from 'lucide-react';
 import {
   createContext,
   useContext,
@@ -18,10 +19,13 @@ import {
 } from 'react';
 import type { ComponentProps, FocusEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
+import { Button } from '../button/index.ts';
 import {
   ACTIONS_CLASS,
   BACKDROP_CLASS,
   BAR_CLASS,
+  CLOSE_CLASS,
+  CLOSE_ROW_CLASS,
   CONTENT_CLASS,
   DESCRIPTION_CLASS,
   LAYER_CLASS,
@@ -38,6 +42,8 @@ import { isField, typedIn } from './typing.ts';
 const SwipeAway = createContext<(() => boolean) | undefined>(undefined);
 
 const AtTop = createContext(false);
+
+const Dismissible = createContext(true);
 
 const PHONE = '(max-width: 640px) and (pointer: coarse)';
 
@@ -101,12 +107,14 @@ export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
   return (
     <SwipeAway value={sheet ? swipeAway : undefined}>
       <AtTop value={!sheet && phone === 'top'}>
-        <Primitive
-          {...props}
-          controller={controller}
-          presentation="dialog"
-          onOpenChange={onOpenChange}
-        />
+        <Dismissible value={props.dismissible !== false}>
+          <Primitive
+            {...props}
+            controller={controller}
+            presentation="dialog"
+            onOpenChange={onOpenChange}
+          />
+        </Dismissible>
       </AtTop>
     </SwipeAway>
   );
@@ -155,7 +163,27 @@ const lowerWithKeyboard = (event: FocusEvent<HTMLElement>) => {
   host.animate({ translate: [`0 ${shift}px`, '0 0'] }, KEYBOARD_SLIDE);
 };
 
-/** The dialog and the dim behind it. */
+function Close() {
+  if (!useContext(Dismissible)) return null;
+  return (
+    <div data-slot="dialog-close-row" className={CLOSE_ROW_CLASS}>
+      <ClosePrimitive
+        render={<Button variant="ghost" size="icon" flush="end" />}
+        aria-label="Close"
+        className={CLOSE_CLASS}
+      >
+        <XIcon aria-hidden />
+      </ClosePrimitive>
+    </div>
+  );
+}
+
+/**
+ * The dialog and the dim behind it.
+ *
+ * Its × is drawn at the top right, beside the title, unless the dialog
+ * can't be dismissed. Never draw another.
+ */
 export function DialogContent({
   className,
   children,
@@ -205,6 +233,7 @@ export function DialogContent({
             >
               <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>
                 {children}
+                <Close />
               </div>
             </SheetBody>
           </ContentPrimitive>
@@ -226,6 +255,7 @@ export function DialogContent({
             className={cn(atTop ? TOP_CLASS : CONTENT_CLASS, className)}
           >
             {children}
+            <Close />
           </ContentPrimitive>
         </>
       )}

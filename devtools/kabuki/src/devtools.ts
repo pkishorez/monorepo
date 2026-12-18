@@ -1,16 +1,9 @@
-export { Inspector, InspectorView } from './actor-inspector/index.ts';
 export {
-  World,
-  WorldView,
-  hasFakes,
-} from './actor-inspector/children/actor-world/index.ts';
-export {
-  CARD_SPRING,
-  unionOf,
-  useSpace,
-} from './actor-inspector/view/shared/index.ts';
-export type { Rect } from './actor-inspector/view/shared/index.ts';
-export { DEVTOOLS_BUTTON } from './dock/shared/index.ts';
+  DEVTOOLS_BUTTON,
+  Devtools,
+  DevtoolsView,
+} from './actor-devtools/index.ts';
+export type { Shown } from './actor-devtools/index.ts';
 export { askingFor } from './server/http/connect/contract/index.ts';
 export { CONNECT_PATH } from './server/rpc/contract/index.ts';
 export {
@@ -25,19 +18,17 @@ export {
   KabukiSessionNotFound,
   KabukiSessionSummary,
   dialSessions,
-  grouped,
-  isLocalEnvironment,
 } from './server/rpc/sessions/contract/index.ts';
-export type {
-  AppGroup,
-  EnvironmentGroup,
-  KabukiSessionsClient,
-} from './server/rpc/sessions/contract/index.ts';
+export type { KabukiSessionsClient } from './server/rpc/sessions/contract/index.ts';
 export { kabukiRoutes } from './server/index.ts';
 export type { KabukiRoutesOptions } from './server/index.ts';
 export { KabukiSession } from './services/kabuki-session/contract/index.ts';
 export type {
+  Action,
   Asked,
+  AtAsked,
+  Branch,
+  Link,
   BeforeAfter,
   Change,
   ControlAsked,
@@ -46,7 +37,6 @@ export type {
   Failed,
   FakeNow,
   Field,
-  ForkAsked,
   From,
   HistoryAsked,
   KabukiSessionCalls,
@@ -59,7 +49,6 @@ export type {
   Outcome,
   PlayAsked,
   Played,
-  PreviewAsked,
   Provided,
   Report,
   SendAsked,
@@ -85,3 +74,5 @@ export type {
   Recorder,
   Replayed,
 } from './services/kabuki-session/real/recorder/index.ts';
+export { Page } from './services/page/contract/index.ts';
+export type { Kept } from './services/page/contract/index.ts';

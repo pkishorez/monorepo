@@ -1,18 +1,13 @@
 import { EASINGS, SPRING } from '../../foundations/index.ts';
-
-const OUT = EASINGS.find(({ name }) => name === 'out')!.curve;
+import { CLOSES } from '../shared/index.ts';
 
 const IN_OUT = EASINGS.find(({ name }) => name === 'in-out')!.curve;
-
-export const OPENS = { duration: 0.25, ease: OUT } as const;
-
-export const CLOSES = { duration: 0.2, ease: OUT } as const;
 
 export const LETS_GO = SPRING;
 
 export const GROWS = { duration: 0.25, ease: IN_OUT } as const;
 
-export const FADES = { duration: 0.2, ease: OUT } as const;
+export const FADES = CLOSES;
 
 export const FLICK = 500;
 
@@ -22,8 +17,6 @@ export const PULL = 24;
 
 const SHARE = 0.35;
 const PROJECTION = 0.15;
-
-export const LOOKS_DONE = 0.98;
 
 export const clamp = (value: number, low = 0, high = 1) =>
   Math.min(Math.max(value, low), high);
@@ -92,30 +85,3 @@ export const widthIn = (wanted: number, box: number) =>
       Math.max(WIDTH.least, Math.min(WIDTH.most, box - WIDTH.room)),
     ),
   );
-
-export const nearly = (
-  value: {
-    readonly get: () => number;
-    readonly on: (event: 'change', each: (now: number) => void) => () => void;
-  },
-  to: number,
-  then: () => void,
-) => {
-  const from = value.get();
-  const span = to - from;
-  let done = false;
-  const arrive = () => {
-    if (done) return;
-    done = true;
-    queueMicrotask(stop);
-    then();
-  };
-  const stop = value.on('change', (now) => {
-    if (span === 0 || (now - from) / span >= LOOKS_DONE) arrive();
-  });
-  if (span === 0) arrive();
-  return () => {
-    done = true;
-    stop();
-  };
-};

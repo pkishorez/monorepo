@@ -25,7 +25,7 @@ it moves down: to `platform/` if it decides something for the app, to
 ## Dependencies
 
 - An app may import `platform/`, `foundation/` and `devtools/`. From
-  `devtools/` it takes only the Kabuki Inspector, `@kestack/devtools-kabuki`.
+  `devtools/` it takes only the Kabuki DevTools drawer, `@kestack/devtools-kabuki`.
 - An app never imports another app. Inside one app, its own packages may
   import each other, as the app's `AGENTS.md` allows.
 

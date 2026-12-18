@@ -94,6 +94,11 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   foot. `examples/shells` shows the usual ones. A page never says where
   it is drawn, and changes its own layout with `@…/page:` container
   queries, never `md:` or `lg:`.
+- **Opening one thing is a `Stack`.** Its `over` is a `Page` with a
+  `StackBack` first in its header; the list it came from stays drawn, and
+  keeps its place, under it. From `md` it is a whole page, or with
+  `wide="panel"` a column beside the first. One more level is a Stack in
+  the opened screen.
 - **A pull refreshes the page, not its header.** Give `Page` a `refresh`,
   with what it says while it asks and how it ended. Only the content moves
   under the finger. A button may start the same `onRefresh`, and the
@@ -352,6 +357,9 @@ Apps compose web-platform's components; they never restyle them.
 - **A dialog is a task to finish or to leave.** Its title says the task,
   "Edit profile", and its buttons end it, in `DialogActions`, in Button's
   order: primary last.
+- **Every dialog and drawer has the same frame:** its title at the top left,
+  its × at the top right, drawn by the component. Never draw another, and
+  never leave one out: `dismissible={false}` is for work that would be lost.
 - **On a phone, typing decides its shape.** Nothing to type in, a drawer:
   `phone="drawer"`, within thumb reach, closed by a swipe, a question of
   one line included. A field anywhere in it, the top of the screen:
@@ -372,6 +380,9 @@ Apps compose web-platform's components; they never restyle them.
   page high on a phone, pulled up to fill it, and a panel that stays
   beside the page on a desktop. A chat with an agent about the page. One
   per page, and never a "+" for adding: that is a Dialog.
+- **A Tray is tools, not a task.** It stays open while the page is used:
+  nothing is dimmed, and what is pressed in it shows on the page. Keep it to
+  what develops or edits the page; an app's own choices are a Drawer.
 - **A toast tells; these ask.** Nothing that needs an answer goes in a
   toast, and nothing that only reports goes in a dialog.
 - **A tooltip is a few words, never the only way.** It names an icon

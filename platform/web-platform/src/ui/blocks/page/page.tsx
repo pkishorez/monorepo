@@ -147,7 +147,7 @@ export function Dock({ reason, shortcut, bar = false, children }: DockProps) {
       slot,
     );
   return (
-    <div className={DOCK_CLASS}>
+    <div data-slot="page-dock" className={DOCK_CLASS}>
       <div ref={box} className={DOCK_INNER_CLASS}>
         {children}
         {why && <p className={DOCK_REASON_CLASS}>{reason}</p>}

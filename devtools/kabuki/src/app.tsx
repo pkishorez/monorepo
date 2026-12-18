@@ -1,19 +1,24 @@
-import { Suspense, lazy, useMemo } from 'react';
-import type { CSSProperties, ComponentType, ReactNode } from 'react';
+import { Suspense, lazy } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Cause, Effect, Layer } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/app/types';
-import { DevtoolsDialog } from './dock/index.ts';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import type { Shown } from './actor-devtools/index.ts';
 import { tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';
-import type { Place, Shown } from './actor-inspector/index.ts';
-import { inPage, recordMounted } from './services/kabuki-session/real/index.ts';
+import type { KabukiSession } from './services/kabuki-session/contract/index.ts';
+import {
+  inPage,
+  linkOf,
+  recordMounted,
+} from './services/kabuki-session/real/index.ts';
+import { keptUnder, pageWith } from './services/page/real/index.ts';
 
-const INSPECTOR = '@kestack/devtools-kabuki/inspector:';
+const OWN = '@kestack/devtools-kabuki:';
 
-recordMounted((name) => name.startsWith(INSPECTOR));
+recordMounted((name) => name.startsWith(OWN));
 
 type WorldGiven = FakeWorld | (() => Promise<FakeWorld>);
 
@@ -34,7 +39,7 @@ const worldOf = (
       )
     : Effect.succeed(world);
 
-export interface ConnectOptions extends TabOptions {
+export interface ConnectOptions extends Omit<TabOptions, 'onLink'> {
   readonly world?: WorldGiven;
 }
 
@@ -44,10 +49,17 @@ export const connect =
   (options: ConnectOptions = {}): Attachment =>
   (app) => {
     if (typeof globalThis.WebSocket !== 'function') return stopped;
+    const { tell } = linkOf(app);
+    const onLink: TabOptions['onLink'] = ({ connected, name, devtools }) =>
+      tell({
+        status: connected ? 'connected' : 'looking',
+        name,
+        devtools: devtools ?? null,
+      });
     try {
       const fiber = Effect.runFork(
         Layer.launch(
-          tab(app, options).pipe(
+          tab(app, { ...options, onLink }).pipe(
             Layer.provide(
               Layer.unwrap(
                 Effect.map(worldOf(options.world), (world) =>
@@ -67,7 +79,10 @@ export const connect =
           ),
         ),
       );
-      return () => fiber.interruptUnsafe();
+      return () => {
+        fiber.interruptUnsafe();
+        tell({ status: 'off', name: null, devtools: null });
+      };
     } catch (error) {
       console.error(
         '[@kestack/devtools-kabuki] could not connect to DevTools',
@@ -77,75 +92,68 @@ export const connect =
     }
   };
 
-const BLUR = 10;
+interface PanelOptions {
+  readonly name: string;
+  readonly session: () => Promise<Layer.Layer<KabukiSession>>;
+  readonly shown: Shown;
+  readonly storageKey?: string;
+}
 
-const panels = new WeakMap<AppRuntime, ComponentType>();
-
-const panelOf = (
-  runtime: AppRuntime,
-  world: WorldGiven | undefined,
-  shown: Shown,
-): ComponentType => {
-  const kept = panels.get(runtime);
-  if (kept) return kept;
-  const made = lazy(async () => {
-    const [{ InspectorView }, given] = await Promise.all([
-      import('./actor-inspector/index.ts'),
-      Effect.runPromise(worldOf(world)),
+const panelOf = ({ name, session, shown, storageKey }: PanelOptions) =>
+  lazy(async () => {
+    const [{ DevtoolsView }, shared] = await Promise.all([
+      import('./actor-devtools/index.ts'),
+      session(),
     ]);
+    const layer = Layer.merge(shared, pageWith(storageKey));
     return {
-      default: View.app(InspectorView, {
-        layer: inPage(runtime, given),
-        name: `${INSPECTOR}${runtime.name}`,
+      default: View.app(DevtoolsView, {
+        layer,
+        name: `${OWN}${name}`,
         input: () => shown,
       }),
     };
   });
-  panels.set(runtime, made);
-  return made;
+
+const inPageOf =
+  (runtime: AppRuntime, world: WorldGiven | undefined) =>
+  (): Promise<Layer.Layer<KabukiSession>> =>
+    Effect.runPromise(
+      Effect.map(worldOf(world), (given) => inPage(runtime, given)),
+    );
+
+const keptFor = () => {
+  const panels = new WeakMap<AppRuntime, ComponentType>();
+  return (runtime: AppRuntime, make: () => ComponentType) => {
+    const panel = panels.get(runtime) ?? make();
+    panels.set(runtime, panel);
+    return panel;
+  };
 };
 
-export interface KabukiInspectorProps {
-  readonly runtime: AppRuntime;
-  readonly world?: WorldGiven;
-  readonly presenting?: boolean;
-  readonly timelineAt?: Place;
-  readonly overlay?: boolean;
-  readonly dotted?: boolean;
-  readonly className?: string;
-}
+const drawerFor = keptFor();
 
-export function KabukiInspector({
-  runtime,
-  world,
-  presenting = false,
-  timelineAt = 'bottom',
-  overlay = false,
-  dotted = true,
+const inlineFor = keptFor();
+
+const INLINE: Shown = {
+  size: 'half',
+  tab: 'outline',
+  inline: true,
+};
+
+function Inline({
+  Panel,
   className,
-}: KabukiInspectorProps) {
-  const Panel = useMemo(
-    () =>
-      panelOf(runtime, world, {
-        presenting,
-        place: timelineAt,
-        world: true,
-      }),
-    [runtime],
-  );
+}: {
+  readonly Panel: ComponentType;
+  readonly className: string | undefined;
+}) {
   return (
     <div
       className={cn(
-        '@container relative flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground',
-        overlay && 'bg-background/60',
+        'flex h-full min-h-0 flex-col overflow-hidden bg-popover text-popover-foreground',
         className,
       )}
-      style={{
-        ...(overlay ? { backdropFilter: `blur(${BLUR}px) saturate(1.5)` } : {}),
-        ...(dotted && !overlay
-          ? {}
-          : ({ '--inspector-dots': 'none' } as CSSProperties)),
-      }}
     >
       <Suspense fallback={null}>
         <Panel />
@@ -154,37 +162,73 @@ export function KabukiInspector({
   );
 }
 
-export interface KabukiDevtoolsProps {
-  readonly runtime: AppRuntime | null;
+export interface KabukiPanelProps {
+  readonly runtime: AppRuntime;
   readonly world?: WorldGiven;
-  readonly storageKey: string;
-  readonly onPhones?: boolean;
-  readonly children: ReactNode;
+  readonly className?: string;
 }
 
+/** DevTools for an app on this page, drawn where it is put. */
+export function KabukiPanel({ runtime, world, className }: KabukiPanelProps) {
+  const Panel = inlineFor(runtime, () =>
+    panelOf({
+      name: runtime.name,
+      session: inPageOf(runtime, world),
+      shown: INLINE,
+    }),
+  );
+  return <Inline Panel={Panel} className={className} />;
+}
+
+export interface KabukiDevtoolsProps {
+  /** The app to show, `null` until it runs. */
+  readonly runtime: AppRuntime | null;
+  readonly world?: WorldGiven;
+  /** Where the browser keeps the drawer's size and tab between visits. */
+  readonly storageKey: string;
+  readonly children?: ReactNode;
+}
+
+/** The app, with DevTools in a drawer over it. */
 export function KabukiDevtools({
   runtime,
   world,
   storageKey,
-  onPhones = true,
   children,
 }: KabukiDevtoolsProps) {
   return (
     <>
       {children}
-      <DevtoolsDialog
-        storageKey={storageKey}
-        onPhones={onPhones}
-        devtools={
-          runtime && (
-            <KabukiInspector
-              runtime={runtime}
-              {...(world ? { world } : {})}
-              overlay
-            />
-          )
-        }
-      />
+      {runtime !== null && (
+        <Drawer runtime={runtime} world={world} storageKey={storageKey} />
+      )}
     </>
+  );
+}
+
+function Drawer({
+  runtime,
+  world,
+  storageKey,
+}: {
+  readonly runtime: AppRuntime;
+  readonly world: WorldGiven | undefined;
+  readonly storageKey: string;
+}) {
+  const Panel = drawerFor(runtime, () =>
+    panelOf({
+      name: runtime.name,
+      session: inPageOf(runtime, world),
+      shown: {
+        ...(keptUnder(storageKey) ?? { size: 'min', tab: 'outline' }),
+        inline: false,
+      },
+      storageKey,
+    }),
+  );
+  return (
+    <Suspense fallback={null}>
+      <Panel />
+    </Suspense>
   );
 }
