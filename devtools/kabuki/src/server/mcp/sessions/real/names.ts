@@ -1,4 +1,5 @@
 import type { Change, Node } from '../../../rpc/session/contract/index.ts';
+import { brief } from './text.ts';
 
 export interface Named {
   readonly node: Node;
@@ -7,19 +8,35 @@ export interface Named {
   readonly name: string;
 }
 
+const isEmpty = (value: unknown) =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.keys(value).length === 0;
+
+const partText = (value: unknown) =>
+  typeof value === 'object' && value !== null
+    ? brief(value).text
+    : String(value);
+
 const keyText = (key: string): string => {
   try {
     const value: unknown = JSON.parse(key);
-    return Array.isArray(value) ? value.map(String).join(' ') : String(value);
+    const parts = Array.isArray(value) ? value : [value];
+    return parts
+      .filter((part) => !isEmpty(part))
+      .map(partText)
+      .join(' ');
   } catch {
     return key;
   }
 };
 
-const keyed = (node: Node) =>
-  node.key === undefined || node.key === ''
-    ? node.actor
-    : `${node.actor}[${keyText(node.key)}]`;
+const keyedText = (actor: string, key: string | undefined) => {
+  const text = key === undefined || key === '' ? '' : keyText(key);
+  return text === '' ? actor : `${actor}[${text}]`;
+};
+
+const keyed = ({ actor, key }: Node) => keyedText(actor, key);
 
 interface Placed {
   readonly node: Node;
@@ -86,9 +103,6 @@ export const nameOf = (root: Node, changes: Iterable<Change> = []): NameOf => {
   );
   const seen = new Map<string, string>();
   for (const { address, actor, key } of changes)
-    seen.set(
-      address,
-      key === undefined || key === '' ? actor : `${actor}[${keyText(key)}]`,
-    );
+    seen.set(address, keyedText(actor, key));
   return (address) => named.get(address) ?? seen.get(address) ?? address;
 };

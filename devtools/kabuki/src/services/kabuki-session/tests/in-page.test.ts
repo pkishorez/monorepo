@@ -565,6 +565,33 @@ describe('look', () => {
       }),
     ));
 
+  it('shows what an Instance has read, encoded, and leaves out what it has not', () =>
+    run(
+      Effect.gen(function* () {
+        const Watcher = Actor.define('Watcher', {
+          model: {},
+          message: {},
+          data: {
+            since: { schema: Schema.DateFromString },
+            never: { schema: Schema.String },
+          },
+        }).build({
+          init: () => ({ model: {} }),
+          on: {},
+          data: {
+            since: { read: ({ set }) => set(new Date(0)) },
+            never: { read: () => Effect.never },
+          },
+        });
+        const { app } = yield* running(Watcher);
+        const session = yield* sessionOf(app);
+        yield* settle;
+        const looked = yield* session.look({ address: 'Watcher' });
+        expect(looked.reads).toEqual({ since: new Date(0).toISOString() });
+        roundTrips(Looked, looked);
+      }),
+    ));
+
   it('takes the Messages of its State and those it always takes, and wants the Workers of both, live only at the Head', () =>
     run(
       Effect.gen(function* () {

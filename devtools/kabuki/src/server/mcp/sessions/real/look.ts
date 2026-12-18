@@ -116,6 +116,7 @@ const openedText = (title: string, looked: Looked, only: boolean) => {
     ...(data === undefined ? [] : [field('data', data, 1)]),
     field('model', looked.model, 1),
     ...(looked.props === undefined ? [] : [field('props', looked.props, 1)]),
+    ...(looked.reads === undefined ? [] : [field('reads', looked.reads, 1)]),
     ...(looked.workers.length === 0
       ? []
       : [`  workers: ${statusesOf(looked.workers)}`]),
