@@ -82,17 +82,6 @@ its own: [server](../src/rpc/transport/websocket/server/README.md) and
 `@pkishorez/effect-cloudflare/`, the package they came from. This is on purpose:
 do not change them to match the new package.
 
-## Which side is too old
-
-`version-gap` reads it from how a call failed:
-
-- **The client is older** when an answer comes in a version it does not know.
-  The app's `OnOutdated` runs first, then the call fails.
-- **The server is older** when it does not know the call, or the version of what
-  was sent. Effect says so only in a sentence, starting `Unknown request tag:` or
-  holding `Unknown schema version: v…`, so the sentence is what is matched.
-- Any other crash stays a crash.
-
 ## On Cloudflare with Alchemy
 
 - One Worker passes every request to one Durable Object, and clients use the

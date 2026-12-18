@@ -1,15 +1,11 @@
 import { Effect, Layer } from 'effect';
-import type { RpcClient, RpcClientError } from 'effect/rpc';
+import { RpcClient, type RpcClientError } from 'effect/rpc';
 import { FetchHttpClient } from 'effect/http';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
-import {
-  versionedClient,
-  type VersionGap,
-} from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
   CONTRACTS_HEADER,
   HEARTBEAT_PATH,
@@ -137,13 +133,13 @@ export const cloudAs = (
 
 type HubCalls = RpcClient.FromGroup<
   typeof HubApi,
-  RpcClientError.RpcClientError | VersionGap
+  RpcClientError.RpcClientError
 >;
 
 type Calls = HubCalls &
   RpcClient.FromGroup<
     typeof HeartbeatApi,
-    RpcClientError.RpcClientError | VersionGap
+    RpcClientError.RpcClientError
   > & { readonly hub: HubCalls };
 
 export const callOn = <A, E>(
@@ -167,7 +163,7 @@ export const callOn = <A, E>(
           client(HubApi, { url: `${CLOUD}${HUB_PATH}` }),
         );
         const hub: HubCalls = yield* Effect.provideContext(
-          versionedClient(HubApi),
+          RpcClient.make(HubApi),
           hubProtocol,
         );
         const protocol = yield* Layer.build(
@@ -180,7 +176,7 @@ export const callOn = <A, E>(
           }),
         );
         const heartbeat = yield* Effect.provideContext(
-          versionedClient(HeartbeatApi),
+          RpcClient.make(HeartbeatApi),
           protocol,
         );
         return yield* program({ ...hub, ...heartbeat, hub });
