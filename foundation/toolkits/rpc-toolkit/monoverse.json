@@ -1,22 +1,26 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/*.test.ts", "src/integration-tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/rpc/transport/on-exit",
-          "reason": "Every transport tells how a call ended, and the one way to say it belongs to none of them."
-        }
-      ],
-      "exceptions": [
-        {
-          "from": "src/alchemy/",
-          "to": "src/rpc/transport/websocket/index.ts",
-          "reason": "alchemy puts the websocket server on Cloudflare, and stays outside rpc so that rpc never needs Alchemy."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/rpc/transport/on-exit": {
+      "for": "*",
+      "why": "Every transport tells how a call ended, and the one way to say it belongs to none of them."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/*.test.ts",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/alchemy",
+      "to": "src/rpc/transport/websocket/index.ts",
+      "why": "alchemy puts the websocket server on Cloudflare, and stays outside rpc so that rpc never needs Alchemy."
+    }
+  ]
 }

@@ -1,33 +1,34 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/app/guard",
-          "reason": "authz writes the rule with it, client signs calls for it, and server and fake check them: it belongs to none of the four."
-        },
-        {
-          "path": "src/app/client/accounts",
-          "reason": "A browser and a device keep who is signed in the same way, and differ only in where the sign-in is kept."
-        }
-      ],
-      "exceptions": [
-        {
-          "from": "src/app/fake/",
-          "to": "src/app/{client,server}/*/index.ts",
-          "reason": "fake runs the real client and server code, with only the sign-in service replaced, so a test tries what an app ships."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/worker/**",
-          "to": "src/app/**",
-          "reason": "The sign-in service and what an app adds share only src/shared: they are deployed apart and meet over the network."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/**/shared": {
+      "for": "*",
+      "why": "What the folders beside it share."
+    },
+    "src/app/client/accounts": {
+      "for": "*",
+      "why": "A browser and a device keep who is signed in the same way, and differ only in where the sign-in is kept."
+    },
+    "src/app/guard": {
+      "for": "*",
+      "why": "authz writes the rule with it, client signs calls for it, and server and fake check them: it belongs to none of the four."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/app/fake",
+      "to": "src/app/{client,server}/*/index.ts",
+      "why": "fake runs the real client and server code, with only the sign-in service replaced, so a test tries what an app ships."
+    }
+  ]
 }

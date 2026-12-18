@@ -1,15 +1,14 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/plugin",
-          "reason": "Plugin packages write their desktop half with it, and app runs those halves: how one is written belongs to neither."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/plugin": {
+      "for": "*",
+      "why": "Plugin packages write their desktop half with it, and app runs those halves: how one is written belongs to neither."
     }
   }
 }

@@ -1,187 +1,77 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "restrictions": [
-        {
-          "from": "src/fake/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
-    },
+  "covers": ["src"],
+  "folders": {
     "src/core": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/core",
-          "reason": "Every other layer is built on Actors, the Runtime that runs them and the Snapshots it gives, and core knows none of them."
-        },
-        {
-          "path": "src/core/actor",
-          "reason": "A Snapshot is of Actors and the Runtime runs them, so both read what an Actor is."
-        },
-        {
-          "path": "src/core/snapshot",
-          "reason": "The Instance tree, its Paths and its entries are plain data: the Runtime's live Instances build on them, and they know nothing of what runs."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/core/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        },
-        {
-          "from": "src/core/**",
-          "to": "src/shared/**",
-          "reason": "Core knows none of the layers built on it."
-        }
-      ]
+      "for": "*",
+      "why": "Every other layer is built on Actors, the Runtime that runs them and the Snapshots it gives, and core knows none of them."
+    },
+    "src/renderers/**/shared": {
+      "for": "*",
+      "why": "What the folders beside it share."
     },
     "src/shared": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/shared/routing/route",
-          "reason": "The Router reads, writes and loads the URL tree, and mount joins its Routes to Actors; the tree knows neither."
-        },
-        {
-          "path": "src/shared/routing/router",
-          "reason": "Mount builds the Router Actor and says what it shows, and the Router runs with nothing that draws."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/shared/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
+      "for": ["src/fake", "src/renderers"],
+      "why": "The renderers and the fake draw what the shared half decides, and core knows none of the layers built on it."
     },
-    "src/shared/start": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/shared/start/app",
-          "reason": "What Start.app made, its Document's tags and the client assets it links are read by the part that draws pages and by the build that writes them."
-        },
-        {
-          "path": "src/shared/start/render",
-          "reason": "The build and the dev server draw pages, Static Data and the Shell with the same renderer the CDN Worker runs."
-        }
-      ],
-      "exceptions": [
-        {
-          "from": "src/shared/start/",
-          "to": "src/shared/{routing,pwa}/**",
-          "reason": "Start draws the Routes it is given and owns the PWA. The two have no index file beside public.ts and types.ts, since the Vite half must never load what only the page needs."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/shared/start/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
+    "src/shared/app": {
+      "for": "*",
+      "why": "An app's Runtime, its names and what a View reads: routing mounts Routes into it and start boots it."
     },
-    "src/shared/pwa": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/shared/pwa/build",
-          "reason": "The Service Worker, the page and the Vite half all read the options, the build's version, the Pages manifest and the messages between page and worker, and these know none of them."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/shared/pwa/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
+    "src/shared/pwa/build": {
+      "for": "*",
+      "why": "The Service Worker, the page and the Vite half all read the options, the build's version, the Pages manifest and the messages between page and worker, and these know none of them."
     },
-    "src/shared/pwa/page": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/shared/pwa/page/status",
-          "reason": "Every extra listens to the browser, starts after mount and asks the Service Worker the way the status does."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/shared/pwa/page/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
+    "src/shared/pwa/page/status": {
+      "for": "*",
+      "why": "Every extra listens to the browser, starts after mount and asks the Service Worker the way the status does."
     },
-    "src/shared/pwa/worker": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/shared/pwa/worker/precache",
-          "reason": "Requests are answered from the caches the precache fills and the pages kept, through the one global scope it reads."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/shared/pwa/worker/**",
-          "to": "{src/renderers/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Only a renderer's own folder draws, so an app carries only the renderer it imports."
-        }
-      ]
+    "src/shared/pwa/worker/precache": {
+      "for": "*",
+      "why": "Requests are answered from the caches the precache fills and the pages kept, through the one global scope it reads."
     },
-    "src/renderers": {
-      "preset": "default",
-      "exceptions": [
-        {
-          "from": "src/renderers/{react,preact}/**",
-          "to": "src/renderers/hooks/*",
-          "reason": "React and Preact read an app with the same hooks, said once as functions of the library's own. They have no index file, since a View must never load the PWA."
-        },
-        {
-          "from": "src/renderers/",
-          "to": "src/shared/**",
-          "reason": "A renderer draws what the shared half decides, and reads each part of it where it is."
-        }
-      ],
-      "restrictions": [
-        {
-          "from": "src/renderers/hooks/**",
-          "to": "{src/renderers/{react,preact,lit,snabbdom,direct}/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "Each library binds these hooks to its own, so they name none."
-        },
-        {
-          "from": "src/renderers/react/**",
-          "to": "src/renderers/{preact,lit,snabbdom,direct}/**",
-          "reason": "A renderer is a folder no other renderer needs."
-        },
-        {
-          "from": "src/renderers/preact/**",
-          "to": "src/renderers/{react,lit,snabbdom,direct}/**",
-          "reason": "A renderer is a folder no other renderer needs."
-        },
-        {
-          "from": "src/renderers/lit/**",
-          "to": "src/renderers/{react,preact,snabbdom,direct}/**",
-          "reason": "A renderer is a folder no other renderer needs."
-        },
-        {
-          "from": "src/renderers/snabbdom/**",
-          "to": "src/renderers/{react,preact,lit,direct}/**",
-          "reason": "A renderer is a folder no other renderer needs."
-        },
-        {
-          "from": "src/renderers/direct/**",
-          "to": "{src/renderers/{react,preact,lit,snabbdom}/**,react,react-dom,preact,preact-render-to-string,lit-html,@lit-labs/*,snabbdom}",
-          "reason": "It is there to draw with no view library at all."
-        }
-      ]
+    "src/shared/routing/route": {
+      "for": "*",
+      "why": "The Router reads, writes and loads the URL tree, and mount joins its Routes to Actors; the tree knows neither."
+    },
+    "src/shared/routing/router": {
+      "for": "*",
+      "why": "Mount builds the Router Actor and says what it shows, and the Router runs with nothing that draws."
+    },
+    "src/shared/start/app": {
+      "for": "*",
+      "why": "What Start.app made, its Document's tags and the client assets it links are read by the part that draws pages and by the build that writes them."
+    },
+    "src/shared/start/render": {
+      "for": "*",
+      "why": "The build and the dev server draw pages, Static Data and the Shell with the same renderer the CDN Worker runs."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/shared/start",
+      "to": "src/shared/{routing,pwa}/**",
+      "why": "Start draws the Routes it is given and owns the PWA. The two have no index file beside public.ts and types.ts, since the Vite half must never load what only the page needs."
+    },
+    {
+      "from": "src/renderers/{react,preact}/**",
+      "to": "src/renderers/hooks/*",
+      "why": "React and Preact read an app with the same hooks, said once as functions of the library's own. They have no index file, since a View must never load the PWA."
+    },
+    {
+      "from": "src/renderers",
+      "to": "src/shared/**",
+      "why": "A renderer draws what the shared half decides, and reads each part of it where it is."
+    },
+    {
+      "from": "src/shared/pwa/build/vite",
+      "to": "src/shared/pwa/build/index.ts",
+      "why": "The Vite half reads the options, version and Pages manifest through the build folder's index file, which only re-exports config beside it."
+    }
+  ]
 }

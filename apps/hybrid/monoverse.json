@@ -1,26 +1,18 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/pages",
-          "reason": "The root Actor and the views start from the app's Routes, and the views draw each page's Actor."
-        },
-        {
-          "path": "src/api",
-          "reason": "The pages call the API server. The door holds only its client, never the server."
-        }
-      ],
-      "exceptions": [
-        {
-          "from": "src/client/views/shared/",
-          "to": "shell.config.ts",
-          "reason": "Every page says when an installed app is too old. The tools that build the apps read that same file at the package's root, so it cannot move into src."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/shared": {
+      "for": "*",
+      "why": "What the folders beside it share."
+    },
+    "src/api": {
+      "for": "*",
+      "why": "The pages call the API server. The door holds only its client, never the server."
+    },
+    "src/pages": {
+      "for": "*",
+      "why": "The root Actor and the views start from the app's Routes, and the views draw each page's Actor."
     }
   }
 }

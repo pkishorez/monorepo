@@ -1,26 +1,49 @@
 {
   "$schema": "../monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "areas": {
-    "src": {
-      "preset": "kabuki",
-      "restrictions": [
-        {
-          "from": "src/{server,services}/**",
-          "to": "react",
-          "reason": "A Kabuki Session's calls and the DevTools Server's routes run outside React, on a server too; only a View draws."
-        }
-      ],
-      "doors": [
-        {
-          "path": "src/shared",
-          "reason": "The Dock and the Inspector's diff viewer both change their layout on a phone, so both read the one hook that tells."
-        },
-        {
-          "path": "src/dock/shared",
-          "reason": "Both ways to show the Inspector mark their button with the one attribute a picture of the app hides it by."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/http/*/contract": {
+      "for": ["../../.."],
+      "why": "One HTTP group, for the code beside it."
+    },
+    "src/**/logic/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's logic shares with the rest of the Actor."
+    },
+    "src/**/mcp/*/contract": {
+      "for": ["../../.."],
+      "why": "One MCP toolkit, for the code beside it."
+    },
+    "src/**/server/rpc/*/contract": {
+      "for": ["../../../.."],
+      "why": "One RPC group the server answers, for the client beside it."
+    },
+    "src/**/server/rpc/contract": {
+      "for": ["../../.."],
+      "why": "The RPC calls the server answers, for the client beside it."
+    },
+    "src/**/services/*/contract": {
+      "for": ["../../.."],
+      "why": "How the code beside the services calls one."
+    },
+    "src/**/view/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's views share with the rest of the Actor."
+    },
+    "src/dock/shared": {
+      "for": "*",
+      "why": "Both ways to show the Inspector mark their button with the one attribute a picture of the app hides it by."
+    },
+    "src/shared": {
+      "for": "*",
+      "why": "The Dock and the Inspector's diff viewer both change their layout on a phone, so both read the one hook that tells."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
 }

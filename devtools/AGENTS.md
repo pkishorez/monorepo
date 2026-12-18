@@ -10,7 +10,7 @@ see it run.
   Its words are in
   [devtools/CONTEXT.md](devtools/CONTEXT.md).
 - `monoverse/`: `@kestack/monoverse`, the rules this repo's code follows.
-  The folder rules each package's `monoverse.json` names, checked by
+  Who may import what, as each package's `monoverse.json` says, checked by
   `pnpm lint:monoverse`, and the oxlint rules every file follows.
 - `kabuki/`: `@kestack/devtools-kabuki`, the Kabuki Inspector. A running
   Kabuki app answers its ten calls, in the page or through the DevTools

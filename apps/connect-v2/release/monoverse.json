@@ -1,9 +1,11 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts"],
-  "areas": {
-    "src": {
-      "preset": "default"
+  "covers": ["src"],
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
     }
-  }
+  ]
 }

@@ -1,9 +1,14 @@
 {
   "$schema": "../../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default"
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/**/shared": {
+      "for": "*",
+      "why": "What the folders beside it share."
     }
   }
 }
