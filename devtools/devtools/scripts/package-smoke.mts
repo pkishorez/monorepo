@@ -1,26 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
-import path from 'node:path';
-import { tmpdir } from 'node:os';
 
 const port = await availablePort();
 const origin = `http://127.0.0.1:${port}`;
 const { version } = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8'),
 ) as { version: string };
-const testRoot = await mkdtemp(path.join(tmpdir(), 'devtools-package-smoke-'));
 const server = spawn(
   process.execPath,
-  [
-    'dist/cli/main.mjs',
-    '--port',
-    String(port),
-    '--db',
-    path.join(testRoot, 'devtools.sqlite'),
-  ],
+  ['dist/cli/main.mjs', '--port', String(port)],
   { stdio: 'ignore' },
 );
 
@@ -34,24 +25,14 @@ try {
   };
   assert.deepEqual(about, { name: 'devtools', version });
   assert.deepEqual(
+    { '/': endpoints['/'], '/kabuki': endpoints['/kabuki'] },
     {
-      '/': endpoints['/'],
-      '/lotel': endpoints['/lotel'],
-      '/monoverse': endpoints['/monoverse'],
-      '/kabuki': endpoints['/kabuki'],
-    },
-    {
-      '/': 'DevTools browser application.',
-      '/lotel': 'Lotel Tool.',
-      '/monoverse': 'Monoverse Tool: ?project= opens a Project.',
+      '/': 'DevTools browser application: opens /kabuki.',
       '/kabuki': 'Kabuki Tool: the live Kabuki Sessions, ?session= opens one.',
     },
   );
   for (const endpoint of [
-    '/rpc/lotel',
-    '/v1/traces',
-    '/v1/logs',
-    '/rpc/monoverse',
+    '/rpc/kabuki/shots',
     '/kabuki/connect',
     '/kabuki/sessions',
     '/kabuki/session/:name',
@@ -63,7 +44,7 @@ try {
     );
   }
 
-  for (const route of ['/', '/lotel', '/monoverse', '/kabuki', '/not-found']) {
+  for (const route of ['/', '/kabuki', '/not-found']) {
     const response = await fetch(`${origin}${route}`, {
       headers: { accept: 'text/html' },
     });
@@ -110,21 +91,6 @@ try {
     403,
   );
 
-  const preflight = await fetch(`${origin}/v1/traces`, {
-    method: 'OPTIONS',
-    headers: {
-      origin: 'http://example.test',
-      'access-control-request-method': 'POST',
-      'access-control-request-private-network': 'true',
-    },
-  });
-  assert.equal(preflight.status, 204);
-  assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
-  assert.equal(
-    preflight.headers.get('access-control-allow-private-network'),
-    'true',
-  );
-
   assert.equal(
     (
       await fetch(`${origin}/kabuki/sessions`, {
@@ -145,42 +111,6 @@ try {
     dialing.headers.get('access-control-allow-private-network'),
     'true',
   );
-  const project = path.join(testRoot, 'project');
-  for (const [file, text] of Object.entries({
-    'package.json': '{"name":"smoke"}',
-    'monoverse.json': '{"areas":{"src":{"preset":"default"}}}',
-    'src/a/b.ts': 'export const b = 1;',
-    'src/a/index.ts': "export * from './b.ts';",
-    'src/main.ts': "import { b } from './a/b.ts';",
-  })) {
-    await mkdir(path.dirname(path.join(project, file)), { recursive: true });
-    await writeFile(path.join(project, file), text);
-  }
-  const read = await fetch(`${origin}/rpc/monoverse`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/ndjson' },
-    body: `${JSON.stringify({
-      _tag: 'Request',
-      id: '1',
-      tag: 'ReadPackage',
-      payload: { root: project, branch: null, path: '.' },
-      headers: [],
-    })}\n`,
-  });
-  const [answer] = (await read.text())
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as { exit?: unknown });
-  assert.deepEqual(
-    (
-      answer?.exit as {
-        value?: { check?: { violations?: Array<{ reason: string }> } };
-      }
-    )?.value?.check?.violations?.map(({ reason }) => reason),
-    ['inside'],
-    'the packaged engine worker checks a Package',
-  );
-
   console.log('packaged DevTools server smoke test passed');
 } finally {
   server.kill('SIGTERM');
@@ -194,7 +124,6 @@ try {
       timer.unref();
     }),
   ]);
-  await rm(testRoot, { recursive: true, force: true });
 }
 
 async function availablePort(): Promise<number> {

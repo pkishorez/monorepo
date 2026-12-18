@@ -1,5 +1,7 @@
 # Use adaptive Tool workspaces
 
+**Status:** superseded by [ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md): the new portal decides its own layout.
+
 DevTools keeps its resizable multi-panel workspaces at widths of 768px and
 above, but switches to a single-pane drill-down flow below 768px. Compact
 screens use a contextual top bar, persistent Lotel and Laymos navigation at the

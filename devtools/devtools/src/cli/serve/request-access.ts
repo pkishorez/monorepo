@@ -23,30 +23,6 @@ export function makeRequestAccessLive({
         }
 
         const pathname = request.url.split('?', 1)[0] ?? '/';
-        const isOtlp = pathname === '/v1/traces' || pathname === '/v1/logs';
-        if (isOtlp) {
-          const corsHeaders = {
-            'access-control-allow-origin': '*',
-            'access-control-allow-methods': 'POST, OPTIONS',
-            'access-control-allow-private-network': 'true',
-          };
-          if (request.method === 'OPTIONS') {
-            return Effect.succeed(
-              HttpServerResponse.empty({
-                status: 204,
-                headers: {
-                  ...corsHeaders,
-                  'access-control-allow-headers':
-                    request.headers['access-control-request-headers'] ?? '*',
-                },
-              }),
-            );
-          }
-          return Effect.map(app, (response) =>
-            HttpServerResponse.setHeaders(response, corsHeaders),
-          );
-        }
-
         if (pathname === CONNECT_PATH) {
           if (request.method === 'OPTIONS') {
             return Effect.succeed(

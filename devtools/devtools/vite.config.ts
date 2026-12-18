@@ -1,14 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite-plus';
 import type { Plugin } from 'vite-plus';
 import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { themeScript } from '@kestack/web-platform/theme/script';
-
-const packageJson = JSON.parse(
-  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
-) as { version: string };
 
 const packed = (entry: Record<string, string>) => ({
   entry,
@@ -21,7 +16,7 @@ const packed = (entry: Record<string, string>) => ({
   outputOptions: { inlineDynamicImports: true },
   deps: {
     alwaysBundle: [/./],
-    neverBundle: [/^@kestack\/monoverse/, /^tsx/, /^playwright-core/],
+    neverBundle: [/^playwright-core/],
     onlyBundle: false as const,
   },
 });
@@ -47,36 +42,11 @@ export default defineConfig({
       },
     },
   },
-  define: {
-    __DEVTOOLS_VERSION__: JSON.stringify(packageJson.version),
-  },
   resolve: {
-    dedupe: ['@tanstack/db', 'effect', 'react', 'react-dom'],
-  },
-  optimizeDeps: {
-    include: [
-      '@kestack/web-platform > @shikijs/langs/css',
-      '@kestack/web-platform > @shikijs/langs/html',
-      '@kestack/web-platform > @shikijs/langs/javascript',
-      '@kestack/web-platform > @shikijs/langs/json',
-      '@kestack/web-platform > @shikijs/langs/jsx',
-      '@kestack/web-platform > @shikijs/langs/markdown',
-      '@kestack/web-platform > @shikijs/langs/tsx',
-      '@kestack/web-platform > @shikijs/langs/typescript',
-      '@kestack/web-platform > @shikijs/langs/yaml',
-    ],
+    dedupe: ['effect', 'react', 'react-dom'],
   },
   plugins: [theme(), tailwindcss(), viteReact()],
-  pack: [
-    packed({ 'cli/main': 'src/cli/main.ts' }),
-    {
-      ...packed({
-        'cli/monoverse-engine':
-          'src/app/monoverse/server/rpc/project/real/engine-worker.ts',
-      }),
-      clean: false,
-    },
-  ],
+  pack: [packed({ 'cli/main': 'src/cli/main.ts' })],
   test: {
     environment: 'node',
   },

@@ -1,6 +1,8 @@
 # DevTools serves MCP on its own server
 
-**Status:** accepted
+**Status:** accepted. Amended by
+[ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md): Lotel was
+removed, so only Kabuki registers tools.
 
 An AI agent reaches DevTools through one MCP endpoint, `/mcp`, on the
 DevTools Server itself: `McpServer.layerHttp` from `effect/ai`, on the same

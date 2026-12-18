@@ -1,36 +1,22 @@
 # @kestack/devtools
 
-Local DevTools server and app: Lotel for telemetry, Monoverse for monorepo architecture, and Kabuki for live Kabuki apps
+Local DevTools server and app: Kabuki for live Kabuki apps
 
 ## Big picture
 
-Local development produces traces and logs, runs Kabuki apps, and grows a
-folder structure that someone has to keep healthy. DevTools gives all of that
-one place: `devtools` starts a loopback server that serves one browser app
-and each Tool's endpoints.
-
-The app is one client-rendered Kabuki app (`src/app`). Its root draws the
-header and composes three Tools, each a plain Actor that starts from its
-Input and draws everything below it, so any app can mount one on its own:
-Lotel stores and shows OpenTelemetry data; Monoverse shows a Monorepo or a
-Single Package as its folder tree, with the imports between folders and the
-one rule they must keep; Kabuki lists the running Kabuki apps connected as
-Kabuki Sessions and opens the Inspector on one, its ten calls answered by
-that app's tab, through
-[@kestack/devtools-kabuki](../kabuki/README.md). Each Tool's folder
-holds its whole slice: its RPC contract, its server half and its Actors.
-Applications send telemetry with
-[@kestack/effect-tracer](../tracer/README.md). An AI agent reaches
-Lotel and Kabuki through the same server, as MCP tools at `/mcp`
+`devtools` starts a loopback server that serves one browser app and the
+Kabuki endpoints. The app opens on Kabuki: it lists the running Kabuki apps
+connected as Kabuki Sessions and opens the Inspector on one, its ten calls
+answered by that app's tab, through
+[@kestack/devtools-kabuki](../kabuki/README.md). The same server takes a
+picture of every Story of a Kabuki app, and an AI agent reaches the Kabuki
+Sessions as MCP tools at `/mcp`
 ([ADR 0014](./docs/adr/0014-devtools-serves-mcp-on-its-own-server.md)).
 
 How the parts fit together, and where a change goes, is in
-[docs/story.md](./docs/story.md). Terms are defined in [CONTEXT.md](./CONTEXT.md) and, per Tool, in
-[docs/lotel.md](./docs/lotel.md) and [docs/monoverse.md](./docs/monoverse.md).
-Decisions are in [docs/adr/](./docs/adr/); how the app is put together is
-[ADR 0013](./docs/adr/0013-the-app-is-one-kabuki-tree-of-composable-tools.md).
-The code holds no comments; what it cannot say for itself, such as limits set
-by Vite, git or the browser, is in
+[docs/story.md](./docs/story.md). Terms are defined in
+[CONTEXT.md](./CONTEXT.md). Decisions are in [docs/adr/](./docs/adr/). The
+code holds no comments; what it cannot say for itself is in
 [docs/implementation-notes.md](./docs/implementation-notes.md).
 
 ## Install
@@ -51,52 +37,25 @@ The package has no library subpaths: it ships the `devtools` binary only.
 
 | Command                                                                                 | What it does                                                                                               |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `devtools [--port] [--db] [--open]`                                                     | Runs the DevTools Server: the app, each Tool's RPC, OTLP ingestion and MCP on loopback.                    |
+| `devtools [--port] [--open]`                                                            | Runs the DevTools Server: the app, Kabuki Sessions and MCP on loopback.                                    |
 | `devtools kabuki <url> --shots[=folder] [--story] [--size] [--scale] [--tabs] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
 
-The server reads `DEVTOOLS_PORT` and `DEVTOOLS_DB` when the flags are absent;
-it listens on `127.0.0.1:14400` by default.
+The server reads `DEVTOOLS_PORT` when the flag is absent; it listens on
+`127.0.0.1:14400` by default.
 
 ## Usage
 
-### Start the server and send telemetry to it
-
-Run the server, then point an application's telemetry layer at it. Traces
-and logs from every process land in one SQLite file.
+### Start the server
 
 ```sh
 devtools --open
 # devtools running on http://127.0.0.1:14400
 ```
 
-```ts
-import { Effect, ManagedRuntime } from 'effect';
-import { makeDevTelemetryLayer } from '@kestack/effect-tracer/telemetry/dev-telemetry';
-
-// One runtime per process; each names its own service.
-const server = ManagedRuntime.make(
-  makeDevTelemetryLayer({
-    endpoint: 'http://127.0.0.1:14400',
-    serviceName: 'server:api-1',
-  }),
-);
-
-await server.runPromise(
-  Effect.log('order accepted').pipe(Effect.withSpan('handle-order')),
-);
-
-// Disposing drains the last batch.
-await server.dispose();
-```
-
 How it works:
 
-- The server listens on loopback only. `/`, `/lotel`, `/monoverse` and
-  `/kabuki` are the app; `/health` lists every endpoint.
-- Lotel answers `/rpc/lotel` and takes OTLP/HTTP JSON at `/v1/traces` and
-  `/v1/logs`, from any origin; `makeDevTelemetryLayer` posts there.
-- Monoverse answers `/rpc/monoverse`. Its Project registry and Lotel's
-  Telemetry Store keep separate tables in the one DevTools database.
+- The server listens on loopback only. `/kabuki` is the app, and `/` opens
+  it; `/health` lists every endpoint.
 - Kabuki apps dial the WebSocket `/kabuki/connect` as Kabuki Sessions, from
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
   pass one's ten calls to its tab, and answer only a request with no
@@ -104,70 +63,6 @@ How it works:
   ([@kestack/devtools-kabuki](../kabuki/README.md)).
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
-
-### Explore a repository's folder tree
-
-Open `/monoverse`, pick a Project or open a folder under home, and Monoverse
-shows it as its folder tree, full screen. Its place is the address:
-`?project=<entry id>&package=<folder>&branch=<name>&base=<name>&view=changes|explore&file=<path>`.
-
-The tree is always on the left. What is selected decides what is beside it: a
-file shows its contents, a folder or a Package shows its picture. On a phone
-the two are the two sides of one screen: swipe left for what is selected,
-right for the tree.
-
-| To                            | With a finger               | With a mouse or keys          |
-| ----------------------------- | --------------------------- | ----------------------------- |
-| Select a row, opening it      | Tap it                      | Click it                      |
-| Fold or open one folder       | Tap its chevron             | Click its chevron, or ← and → |
-| Fold or open everything in it | Hold it, slide, let go      | Right click it                |
-| See what else a row can do    | Hold it                     | ⋯ on the row                  |
-| Show only one folder          | Tap the arrow at its right  | Click that arrow, or Enter    |
-| Come back out                 | ‹, or a name above the tree | ‹, or a name above the tree   |
-
-- **Files.** In a Monorepo each Package is one row. Lines beside the tree join
-  the selected row to what it uses, in blue, and what uses it, in orange. An
-  import the rules forbid and a Package cycle are red, and a red dot marks
-  every folder that holds one; ⋯ lists them all.
-- **Changes.** Only what changed, added green, modified yellow, deleted red,
-  compared with the last commit or the branch chosen under it. A file opens
-  as its diff, with the next and previous change under it.
-- **Explore.** The same lines, the rows they reach tinted, and beside them the
-  picture: what is selected in the middle, what uses it on one side and what
-  it uses on the other. Choosing a neighbour moves to it.
-- **Branch.** The name under the title opens the list of branches and
-  worktrees to look at or compare with, remote branches included as last
-  fetched.
-- **Pictures.** A Package with an `actor-*/stories/index.ts` is a Kabuki app,
-  and shows the pictures `devtools kabuki --shots` saved in its `.shots`
-  folder. "Take them all again" takes them without leaving the page, each one
-  changing in place as it comes; a Story's name opens what playing it said,
-  and plays it alone. It asks once where the app runs.
-
-How it works:
-
-- The server answers facts, at a branch: the git-known files, and each
-  Package's import graph over every source file, tests included, each
-  import resolved as its check resolves it, tsconfig `paths` and
-  package.json `imports` too. The browser builds the tree and rolls up
-  connections, so a selection never waits on the server. What was read once
-  shows at once and is read again behind it, kept in memory only.
-- A Package with a `monoverse.json` beside its `package.json` is checked
-  on the server by [@kestack/monoverse](../monoverse/README.md), the engine
-  `monoverse lint` runs, in a worker thread so the server keeps answering,
-  and the counts are the CLI's: its `areas` and `ignore` say which files
-  are checked, by which rules, and each Violation carries the CLI's own
-  message and place. A door no import needs, an unused exception or a stale
-  restriction is counted on the `monoverse.json`. Modules that import each
-  other in a cycle are a Violation where the cycle closes. A Warning is
-  listed with the selection and counts nowhere. Without a `monoverse.json`,
-  or with one that cannot be read, nothing is checked.
-- Every branch is checked the same way, on disk: from the worktree that
-  has it, or from a copy of its whole commit, symbolic links included,
-  written once under the OS temp folder
-  (`kestack-devtools/monoverse/<commit>`), with the checkout's
-  `node_modules` linked in, and kept for later opens while whole; only
-  the last few stay.
 
 ### Take a picture of every Story
 
@@ -203,8 +98,6 @@ How it works:
   They open again when a file the app loaded has changed. One run goes at a
   time.
 - Every run takes its pictures again, even when nothing has changed.
-- `.shots/report.json` beside the pictures says what playing each Story
-  said, for Monoverse to show.
 - A Story that fails has no picture: it is listed with its reason, and the
   command exits with 1. One not done in 10 seconds fails too, and the rest
   go on in a new tab.
@@ -212,22 +105,18 @@ How it works:
   differ, the Story ends while something is still loading: have its `expect`
   wait for it. Images on the screen are waited for, up to 5 seconds.
 
-### Give an AI agent Lotel and Kabuki over MCP
+### Give an AI agent Kabuki over MCP
 
 With the server running, an MCP client reaches it at `/mcp`. In this
 repository `.mcp.json` names it, so Claude Code connects to it here with no
-setup; elsewhere, add it once. The agent then reads the traces and logs
-Lotel holds, and reads and drives any Kabuki app connected to DevTools, by
-its Kabuki Session name.
+setup; elsewhere, add it once. The agent then reads and drives any Kabuki
+app connected to DevTools, by its Kabuki Session name.
 
 ```sh
 claude mcp add --transport http devtools http://127.0.0.1:14400/mcp
 ```
 
 ```text
-lotel_traces      the most recent Traces, newest first, each summed up
-lotel_trace       one Trace's spans and logs, one plain record each, in ms
-lotel_logs        the most recent logs from every process
 kabuki_sessions   the live Kabuki Sessions, by name: where an agent starts
 kabuki_look       the Instances as a tree, each with its State and a short
                   Model; at the Head, problems first; open: one whole
@@ -249,18 +138,16 @@ kabuki_play       one Story played, by its id or its last part: each Story
 How it works:
 
 - `/mcp` is `McpServer.layerHttp` from `effect/ai`, on the same loopback
-  port. Every Tool's server registers its own Toolkit on it, so each tool
-  reads the same Telemetry Store or Kabuki Session registry its RPC does.
-  Monoverse registers none.
+  port. Kabuki's server registers its Toolkit on it, so each tool reads the
+  same Kabuki Session registry its RPC does.
 - A request with an `Origin` other than DevTools' own is refused, as for
   the RPC routes; an MCP client sends none.
-- Every answer is small and plain, for a model to read. Lotel's tools answer
-  plain records; Kabuki's answer text, one line per Instance or Chain, values
+- Every answer is small and plain, for a model to read: text, one line per Instance or Chain, values
   written by the printer the Inspector shares, as indented `key: value`
   lines, with no `structuredContent` beside it, so nothing is said twice.
   A payload is one line of TypeScript, `SignInAs { email: string; name:
-  string }`. All 14 tools describe themselves in about 1,600 tokens; a look
-  or a timeline answers in a few hundred. Long text, long lists and wide
+  string }`. A look or a timeline answers in a few
+  hundred tokens. Long text, long lists and wide
   records are cut and say so, and a store's own fields, `$…` and `_meta`,
   are left out.
 - An Instance is named by its Actor, `Sidebar`; when that Actor has more

@@ -4,7 +4,7 @@ Status: accepted. Narrows [ADR 0008](0008-one-version-for-the-packages-that-depe
 
 Status: amended by [ADR 0011](0011-ai-toolkit-stops-at-the-harness-connect-owns-the-rest.md): @kestack/connect joins the stack group.
 
-Status: amended: Laymos was removed, so the DevTools group is `@kestack/devtools` and `@kestack/effect-tracer`, and the Web Platform no longer lists it as a peer.
+Status: amended: Laymos was removed, so the DevTools group is `@kestack/devtools` and `@kestack/effect-tracer`, and the Web Platform no longer lists it as a peer. Amended again: effect-tracer was removed, so the DevTools group is `@kestack/devtools` and `@kestack/devtools-kabuki`.
 
 Status: amended: `@kestack/devtools-kabuki` is published and joins the DevTools group, because `@kestack/devtools` serves the calls it makes. It stays a package of its own: an app imports it, and `@kestack/devtools` is a command.
 

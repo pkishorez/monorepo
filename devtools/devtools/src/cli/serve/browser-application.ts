@@ -7,12 +7,7 @@ import {
   HttpStaticServer,
 } from 'effect/http';
 
-export const pagePaths: ReadonlyArray<`/${string}`> = [
-  '/',
-  '/lotel',
-  '/monoverse',
-  '/kabuki',
-];
+export const pagePaths: ReadonlyArray<`/${string}`> = ['/', '/kabuki'];
 
 const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   prefixes.some(
@@ -20,7 +15,7 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   );
 
 export const isServerPath = (pathname: string) =>
-  under(['/rpc', '/v1', '/mcp', '/health'], pathname);
+  under(['/rpc', '/mcp', '/health'], pathname);
 
 export function makeBrowserApplicationLive({
   uiRoot,
@@ -39,9 +34,7 @@ export function makeBrowserApplicationLive({
     name: 'devtools',
     version,
     endpoints: {
-      '/': 'DevTools browser application.',
-      '/lotel': 'Lotel Tool.',
-      '/monoverse': 'Monoverse Tool: ?project= opens a Project.',
+      '/': 'DevTools browser application: opens /kabuki.',
       '/kabuki': 'Kabuki Tool: the live Kabuki Sessions, ?session= opens one.',
       ...endpoints,
     },

@@ -3,16 +3,16 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
 import {
-  MONOVERSE_RPC_PATH,
+  SHOTS_RPC_PATH,
   ShotsError,
   ShotsRpc,
-} from '../app/monoverse/server/index.js';
+} from '../app/kabuki/server/index.js';
 
 const protocolAt = (devtools: string) =>
   RpcClient.layerProtocolHttp({
     url: devtools,
     transformClient: HttpClient.mapRequest(
-      HttpClientRequest.appendUrl(MONOVERSE_RPC_PATH),
+      HttpClientRequest.appendUrl(SHOTS_RPC_PATH),
     ),
   }).pipe(
     Layer.provide(RpcSerialization.layerNdjson),

@@ -2,7 +2,7 @@
   "name": "@kestack/devtools",
   "version": "0.0.17",
   "private": false,
-  "description": "Local DevTools server and app: Lotel for telemetry, Monoverse for monorepo architecture, and Kabuki for live Kabuki apps",
+  "description": "Local DevTools server and app: Kabuki for live Kabuki apps",
   "keywords": [
     "devtools",
     "effect",
@@ -26,50 +26,36 @@
   "scripts": {
     "build": "vp pack && vp build",
     "build:watch": "vp pack --watch",
-    "cosmos": "cosmos",
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx scripts/dev.mts",
-    "dev:fake": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx scripts/fake.mts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "vitest run && tsx scripts/package-smoke.mts"
   },
   "dependencies": {
-    "@kestack/monoverse": "workspace:*",
-    "playwright-core": "catalog:",
-    "tsx": "catalog:"
+    "playwright-core": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
-    "@effect/platform-node-shared": "catalog:",
     "@kestack/devtools-kabuki": "workspace:*",
-    "@kestack/effect-tracer": "workspace:*",
     "@kestack/kabuki": "workspace:*",
-    "@kestack/replica-toolkit": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
-    "@kestack/use-gesture": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/db": "catalog:",
-    "@tanstack/react-virtual": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@typescript/native": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
-    "env-paths": "catalog:",
     "lucide-react": "catalog:",
     "motion": "catalog:",
     "react": "catalog:",
-    "react-cosmos": "catalog:",
-    "react-cosmos-plugin-vite": "catalog:",
     "react-dom": "catalog:",
-    "react-resizable-panels": "catalog:",
     "tailwindcss": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:typescript6",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "yaml": "catalog:"
+    "vitest": "catalog:"
   },
   "publishConfig": {
     "access": "public"
