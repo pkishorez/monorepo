@@ -1,5 +1,10 @@
 import { posix } from 'node:path';
 
+export const matches = (path: string, glob: string): boolean =>
+  posix.matchesGlob(path, glob) ||
+  posix.matchesGlob(path, `${glob}/**`) ||
+  (glob.endsWith('/**') && posix.matchesGlob(path, glob.slice(0, -3)));
+
 export const indexFiles = [
   'index.ts',
   'index.tsx',
@@ -55,33 +60,6 @@ export const moduleOf = (tree: Tree, dir: string, root: string): string => {
   for (let at = dir; isInside(at, root); at = parentOf(at))
     if (tree.isModule(at)) return at;
   return root;
-};
-
-export const ownerThrough = (
-  dir: string,
-  pattern: string,
-): string | undefined => {
-  const parts = dir === '' ? [] : dir.split('/');
-  const wanted = pattern.split('/');
-  if (parts.length < wanted.length) return undefined;
-  const tail = parts.slice(parts.length - wanted.length);
-  const matches = wanted.every((part, i) => part === '*' || part === tail[i]);
-  return matches
-    ? parts.slice(0, parts.length - wanted.length).join('/')
-    : undefined;
-};
-
-export const enclosing = (
-  dir: string,
-  pattern: string,
-  root: string,
-): { readonly folder: string; readonly owner: string } | undefined => {
-  for (let at = dir; isInside(at, root); at = parentOf(at)) {
-    const owner = ownerThrough(at, pattern);
-    if (owner !== undefined && isAtOrInside(owner, root))
-      return { folder: at, owner };
-  }
-  return undefined;
 };
 
 export interface Tree {

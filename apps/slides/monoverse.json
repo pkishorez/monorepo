@@ -1,9 +1,25 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "areas": {
-    "src": {
-      "preset": "kabuki"
+  "covers": ["src"],
+  "folders": {
+    "src/**/logic/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's logic shares with the rest of the Actor."
+    },
+    "src/**/services/*/contract": {
+      "for": ["../../.."],
+      "why": "How the code beside the services calls one."
+    },
+    "src/**/view/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's views share with the rest of the Actor."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
 }

@@ -1,9 +1,18 @@
 {
   "$schema": "./schema.json",
-  "ignore": ["src/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default"
+  "covers": ["src"],
+  "folders": {
+    "src/shared": {
+      "for": "*",
+      "why": "The imports check, the comment check and the command all read the same files, folders and workspace."
+    },
+    "src/files/comments": {
+      "for": ["src/files/oxlint"],
+      "why": "no-comments judges a comment the same way the command does."
+    },
+    "src/imports/config": {
+      "for": ["src/imports/judge"],
+      "why": "The judge reads a door, a guest list and an exception in the shape the config gives them."
     }
   }
 }

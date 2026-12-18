@@ -12,5 +12,5 @@
     "moduleResolution": "nodenext"
   },
   "include": ["src/**/*"],
-  "exclude": ["src/tests/**"]
+  "exclude": ["src/**/tests/**"]
 }

@@ -1,15 +1,21 @@
 {
   "$schema": "../../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/service/browser/outbox",
-          "reason": "The page fills the outbox and background sends from it with no page open, so background cannot go through browser."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/service/browser/outbox": {
+      "for": "*",
+      "why": "The page fills the outbox and background sends from it with no page open, so background cannot go through browser."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
 }

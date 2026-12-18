@@ -1,9 +1,4 @@
 {
   "$schema": "../../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts"],
-  "areas": {
-    "src": {
-      "preset": "default"
-    }
-  }
+  "covers": ["src"]
 }

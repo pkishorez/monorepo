@@ -1,54 +1,33 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts", "**/*.test.tsx"],
-  "areas": {
-    "src/ui": {
-      "rules": {
-        "imports": {
-          "doors": ["ui/foundations", "ui/components/*", "blocks/*"]
-        }
-      },
-      "restrictions": [
-        {
-          "from": "src/ui/foundations/",
-          "to": "src/ui/components/",
-          "reason": "Foundations sit below components and never import them."
-        },
-        {
-          "from": "src/ui/foundations/",
-          "to": "src/ui/blocks/",
-          "reason": "Foundations sit below blocks and never import them."
-        },
-        {
-          "from": "src/ui/components/",
-          "to": "src/ui/blocks/",
-          "reason": "Components sit below blocks and never import them."
-        },
-        {
-          "from": "src/ui/",
-          "to": "src/app/",
-          "reason": "The UI is what an app is drawn with; it never reaches for the app around it."
-        },
-        {
-          "from": "src/ui/",
-          "to": "src/native/",
-          "reason": "The UI draws the same on every device; only the app and native code ask the device."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/ui/foundations": {
+      "for": ["src"],
+      "why": "Every part of the UI, and the app and native code around it, draw on the same tokens and primitives."
     },
-    "src": {
-      "rules": {
-        "imports": {
-          "doors": ["native/*", "app/*/*"]
-        }
-      },
-      "restrictions": [
-        {
-          "from": "src/native/",
-          "to": "src/app/",
-          "reason": "Native code answers the app and never imports it."
-        }
-      ]
+    "src/ui/components/*": {
+      "for": ["src/ui/components", "src/ui/blocks", "src/app", "src/native"],
+      "why": "Components sit above the foundations and below the blocks: foundations never import them."
+    },
+    "src/ui/blocks/*": {
+      "for": ["src/ui/blocks", "src/app", "src/native"],
+      "why": "Blocks sit at the top of the UI: foundations and components never import them."
+    },
+    "src/app/*/*": {
+      "for": ["src/app"],
+      "why": "The UI and native code never reach for the app around them."
+    },
+    "src/native/*": {
+      "for": ["src/app", "src/native"],
+      "why": "Only the app and native code ask the device: the UI draws the same on every device."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
 }

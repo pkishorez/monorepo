@@ -1,47 +1,42 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/__tests__/**"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/core",
-          "reason": "The words every layer shares, such as what a saved entity carries, belong to none of them."
-        },
-        {
-          "path": "src/eschema",
-          "reason": "A snapshot and a database both work on data an ESchema describes."
-        },
-        {
-          "path": "src/snapshot",
-          "reason": "A table checks its snapshot before it is used, and alchemy before a deploy."
-        }
-      ],
-      "exceptions": [
-        {
-          "from": "src/alchemy/",
-          "to": "src/db/{dynamodb,sqlite}/**/index.ts",
-          "reason": "It picks the databases it deploys, through each one's own entry: db's front page would load every database."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/**/shared": {
+      "for": "*",
+      "why": "What the folders beside it share."
+    },
+    "src/core": {
+      "for": "*",
+      "why": "The words every layer shares, such as what a saved entity carries, belong to none of them."
     },
     "src/db": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/db",
-          "reason": "Alchemy creates the tables db describes."
-        },
-        {
-          "path": "src/db/std-table",
-          "reason": "What a table is stays the same in every database, so each one builds on it."
-        },
-        {
-          "path": "src/db/migrations",
-          "reason": "SQLite and IndexedDB both move their older layouts while they set up a table."
-        }
-      ]
+      "for": "*",
+      "why": "Alchemy creates the tables db describes."
+    },
+    "src/db/std-table": {
+      "for": "*",
+      "why": "What a table is stays the same in every database, so each one builds on it."
+    },
+    "src/eschema": {
+      "for": "*",
+      "why": "A snapshot and a database both work on data an ESchema describes."
+    },
+    "src/snapshot": {
+      "for": "*",
+      "why": "A table checks its snapshot before it is used, and alchemy before a deploy."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/__tests__/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/alchemy",
+      "to": "src/db/{dynamodb,sqlite}/**/index.ts",
+      "why": "It picks the databases it deploys, through each one's own entry: db's front page would load every database."
+    }
+  ]
 }

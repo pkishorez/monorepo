@@ -6,21 +6,8 @@ every package. It is the only lint config: a package's own `vite.config.ts` has
 no `lint` or `fmt` block, because one there replaces the root's for anyone
 linting from that folder.
 
-## Packages not cleaned up yet
-
-`monoverse.workspace.json`, at the repository's root, names under
-`commentsNotCleanedYet` the packages that still hold comments. They are exempt
-from `monoverse/no-comments`, and from nothing else. A listed package still
-follows every other rule here.
-
-The list only shrinks. `monoverse lint` fails when a package on it holds no
-refused comment any more, so cleaning one ends with its line deleted, and from
-then on no comment comes back. It also prints how many comments are left. A
-package not on the list is strict from its first file. The list is empty now:
-every package is strict.
-
-The same file's `ignore` names the generated files and fixtures no lint rule
-reads.
+The root config's `ignorePatterns` name the generated files and fixtures no
+lint rule reads.
 
 A rule is added only with its reason here. A rule that stops paying for itself
 is removed, and its section goes with it.
@@ -34,6 +21,12 @@ The root `vite.config.ts` changes a few rules for some files:
 - Kabuki apps keep state in Nodes and motion in the Frame, so the docs site's
   demos and articles, and Kabuki itself, cannot import `useEffect`. One that
   must says why in an `oxlint-disable` directive.
+- `monoverse/contract-values` runs only on `contract/` folders under a
+  package's `src/`, and in a Kabuki app only on those of a service or a
+  capability.
+- What may not draw cannot import a view library: Kabuki's core, fake, shared
+  half and its `hooks` and `direct` renderers, and a Kabuki app's `logic/`.
+  Kabuki's Inspector keeps `react` out of its server and services.
 
 ## Comments
 
@@ -197,6 +190,14 @@ Naming any plugin replaces oxlint's defaults, so `plugins`, exported beside
 `import/default` and `import/namespace`, which repeat what TypeScript reports,
 so `rules` sets both to `off`. `src/tests/rules.test.ts` fails if an oxlint
 upgrade adds or drops another rule this way.
+
+### `monoverse/contract-values`
+
+A `contract/` folder is what two sides agree on, so it holds types and as
+few values as can be. As values it exports only a `Context.Service`, an
+error class and a `const` holding a plain fixed string; everything else is a
+type. It re-exports only from inside itself. The nearest `contract` folder
+around a file is the one judged.
 
 ### Few exports, a guideline for now
 
