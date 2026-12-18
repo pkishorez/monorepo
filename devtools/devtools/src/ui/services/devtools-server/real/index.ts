@@ -4,6 +4,7 @@ import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
   DevtoolsRpc,
   RPC_PATH,
+  type FakeApp,
 } from '../../../../server/rpc/contract/index.js';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
 
@@ -12,12 +13,20 @@ const unreachable = () =>
     message: 'DevTools isn’t running. Start it again with: devtools',
   });
 
+const onThisOrigin = (app: FakeApp): FakeApp => ({
+  ...app,
+  url: new URL(app.url).pathname,
+});
+
 export const devtoolsServerLayer = (origin: string) =>
   Layer.effect(DevtoolsServer)(
     Effect.gen(function* () {
       const client = yield* RpcClient.make(DevtoolsRpc);
       return DevtoolsServer.of({
-        fakeApps: client.WatchFakeApps().pipe(Stream.mapError(unreachable)),
+        fakeApps: client.WatchFakeApps().pipe(
+          Stream.map((apps) => apps.map(onThisOrigin)),
+          Stream.mapError(unreachable),
+        ),
         startFakeApp: (folder) =>
           client
             .StartFakeApp({ folder })
