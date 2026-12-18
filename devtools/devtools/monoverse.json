@@ -2,9 +2,13 @@
   "$schema": "../monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/server/contracts": {
-      "for": ["src/server", "src/ui"],
-      "why": "All the server offers, by topic: its RPC handlers and MCP tools answer it, and the UI calls it."
+    "src/server": {
+      "for": ["src/cli"],
+      "why": "The CLI starts the server, and works out where it listens."
+    },
+    "src/server/rpc/contract": {
+      "for": ["src/server", "src/ui", "src/cli"],
+      "why": "What the server answers over RPC: its handlers answer it, and the UI and the CLI call it."
     },
     "src/server/services/*/contract": {
       "for": ["..", "src/server/rpc", "src/server/mcp"],

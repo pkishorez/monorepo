@@ -32,8 +32,7 @@ try {
     },
   );
   for (const endpoint of [
-    '/rpc/projects',
-    '/rpc/kabuki',
+    '/rpc',
     '/mcp',
     '/kabuki/connect',
     '/kabuki/sessions',

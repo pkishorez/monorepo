@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 
-import { ShotSizeSchema, ShotsError } from './shots.js';
+import { ShotSizeSchema, ShotsError } from '../../rpc/contract/index.js';
 
 export const KabukiTools = Toolkit.make(
   Tool.make('kabuki_shots', {

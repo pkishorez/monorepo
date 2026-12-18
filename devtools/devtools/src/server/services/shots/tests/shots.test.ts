@@ -12,12 +12,11 @@ import { NodeServices } from '@effect/platform-node';
 import { Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Happened } from '../contract/index.js';
+import type { Happened, ShotSize } from '../contract/index.js';
 import { takeShots } from '../real/take.js';
 import type { TakeOptions } from '../real/take.js';
 import { TabLost } from '../real/tab.js';
 import type { Tab, Tabs } from '../real/tab.js';
-import type { ShotSize } from '../../../contracts/kabuki/index.js';
 
 const IDS = [
   'opens',

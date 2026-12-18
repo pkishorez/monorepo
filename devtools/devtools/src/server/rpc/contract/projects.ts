@@ -1,8 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
-export const PROJECTS_RPC_PATH = '/rpc/projects';
-
 export const ProjectSchema = Schema.Struct({
   path: Schema.String,
   name: Schema.String,

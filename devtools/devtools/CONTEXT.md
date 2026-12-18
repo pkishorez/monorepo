@@ -26,8 +26,9 @@ The canonical `127.0.0.1` address through which a developer, an agent or a
 running app reaches one DevTools Server.
 
 **Contract**:
-One topic of what the DevTools Server offers, in `server/contracts/`: an
-RPC group, an MCP Toolkit, or both. The UI and the server meet only here.
+What the DevTools Server answers over RPC, in `server/rpc/contract`: one
+group, `DevtoolsRpc`, merged from a group per topic. The UI and the CLI
+meet the server only here.
 _Avoid_: API, interface.
 
 **Project**:

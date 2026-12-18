@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 
-import { ProjectsRpc } from '../../contracts/projects/index.js';
+import { ProjectsRpc } from '../contract/index.js';
 import {
   addWorktree,
   branchesOf,

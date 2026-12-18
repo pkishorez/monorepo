@@ -1,7 +1,7 @@
 import { Context, Data } from 'effect';
 import type { Stream } from 'effect';
 
-import type { Run, ShotSize } from '../../../contracts/kabuki/index.js';
+import type { Run, ShotSize } from '../../../rpc/contract/index.js';
 
 export class ShotsRefused extends Data.TaggedError('ShotsRefused')<{
   readonly message: string;
@@ -48,3 +48,5 @@ export interface Wanted {
 export interface ShotsShape {
   readonly take: (wanted: Wanted) => Stream.Stream<Happened, ShotsRefused>;
 }
+
+export type { Run, ShotSize } from '../../../rpc/contract/index.js';

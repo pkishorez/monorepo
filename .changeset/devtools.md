@@ -11,7 +11,7 @@ DevTools is rebuilt from scratch: a server, its MCP, a browser app for projects 
 - The Monoverse page is gone, with `/rpc/monoverse`. `monoverse lint` still checks a repository.
 - The Kabuki page is gone, with `/kabuki`. Running Kabuki apps still connect, and an agent reads and drives them through the `kabuki_*` MCP tools.
 - `--db` and `DEVTOOLS_DB` are gone: DevTools keeps no database.
-- Shots are asked for at `/rpc/kabuki`, not `/rpc/kabuki/shots`.
+- All RPC is at `/rpc`: shots are asked for there, not at `/rpc/kabuki/shots`.
 
 **Minor**
 

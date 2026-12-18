@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { WorktreeSchema } from '../../../../../server/contracts/projects/index.js';
+import { WorktreeSchema } from '../../../../../server/rpc/contract/index.js';
 import { Projects } from '../../../../services/projects/contract/index.js';
 
 const State = Schema.TaggedUnion({

@@ -3,7 +3,7 @@ import { basename, dirname } from 'node:path';
 
 import { Effect, Semaphore } from 'effect';
 
-import type { Project } from '../../contracts/projects/index.js';
+import type { Project } from '../contract/index.js';
 
 const MOST = 12;
 
