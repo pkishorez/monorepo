@@ -7,6 +7,8 @@ export interface Dialed {
   readonly environment: string;
 }
 
+export const DEVTOOLS_PATH = '/__devtools';
+
 const ASKED = 'kabuki-session';
 
 export const askingFor = (page: string, name: string): string => {

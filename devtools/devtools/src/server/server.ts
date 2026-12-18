@@ -1,16 +1,14 @@
 import { createServer, type Server } from 'node:http';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import { Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { RpcSerialization } from 'effect/rpc';
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { kabukiRoutes } from '@kestack/devtools-kabuki/devtools';
+import { kabukiLive } from './kabuki/index.js';
 import { MCP_PATH, mcpLive } from './mcp/index.js';
 import { RPC_PATH } from './rpc/contract/index.js';
 import { rpcLive } from './rpc/index.js';
-import { shotsLayer } from './services/shots/real/index.js';
 import { webLive } from './web/index.js';
 
 const HOST = '127.0.0.1';
@@ -21,16 +19,10 @@ const UI_ROOT_BESIDE_BUNDLED_CLI = fileURLToPath(
   new URL('../ui/', import.meta.url),
 );
 
-const RECENT_PROJECTS = path.join(
-  homedir(),
-  '.config',
-  'kestack-devtools',
-  'projects.json',
-);
-
 const endpoints: Readonly<Record<string, string>> = {
   [RPC_PATH]:
-    'RPC: recent projects and the worktrees and branches of one, and saving a picture of every Story of a running Kabuki app.',
+    'RPC: the Fake Apps running, starting and stopping one, and saving a picture of every Story of a running Kabuki app.',
+  '/fakes/:id/': 'One Fake App, as it was built.',
   '/kabuki/connect':
     'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=. Any origin.',
   '/kabuki/sessions':
@@ -42,7 +34,6 @@ const endpoints: Readonly<Record<string, string>> = {
 
 type Options = {
   readonly port: number;
-  readonly recent?: string;
   readonly version: string;
   readonly uiRoot?: string;
   readonly skipUiCheck?: boolean;
@@ -55,7 +46,7 @@ export function makeDevtoolsServer(options: Options) {
 
   return HttpRouter.serve(
     Layer.mergeAll(
-      rpcLive({ recent: options.recent ?? RECENT_PROJECTS }),
+      rpcLive,
       kabukiRoutes({ origins: ownOrigins }),
       webLive({
         port: options.port,
@@ -67,7 +58,7 @@ export function makeDevtoolsServer(options: Options) {
       }),
     ).pipe(
       Layer.provideMerge(mcpLive({ version: options.version, ownOrigins })),
-      Layer.provide(shotsLayer({ devtools: url })),
+      Layer.provide(kabukiLive({ origin: url })),
       Layer.provide(RpcSerialization.layerNdjson),
     ),
   ).pipe(

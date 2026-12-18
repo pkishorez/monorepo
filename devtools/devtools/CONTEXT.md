@@ -31,19 +31,12 @@ group, `DevtoolsRpc`, merged from a group per topic. The UI and the CLI
 meet the server only here.
 _Avoid_: API, interface.
 
-**Project**:
-A git repository, known by the folder of its main worktree. Opening any
-folder inside one opens the Project.
-_Avoid_: repo (in the UI), workspace.
-
-**Worktree**:
-One checkout of a Project, with its branch, or none when detached. DevTools
-shows one Worktree at a time, and makes new ones in the Project's
-`.claude/worktrees`; only those it may remove.
-_Avoid_: checkout, branch (for the folder).
-
-**Recent projects**:
-The Projects opened in DevTools, newest first, kept on this machine.
+**Fake App**:
+An app DevTools built in fake mode from its folder, and serves at
+`/fakes/<id>/` until it is stopped. The folder is any one whose
+`package.json` has a `build:fake` script. `FakeApps` holds those running, in
+memory only.
+_Avoid_: fake (on its own), preview, dev server, project.
 
 **Kabuki Session**:
 One running Kabuki app connected to a DevTools Server under a unique name,
@@ -54,6 +47,6 @@ _Avoid_: session (on its own), tab, connection.
 
 **Shots**:
 A picture of every Story of a Kabuki app, taken by the DevTools Server in
-hidden browser tabs: `kabuki_shots` for an agent, `devtools kabuki --shots`
+hidden browser tabs: `kabuki_take_shots` for an agent, of a Fake App, `devtools kabuki <url> --shots`
 for a person.
 _Avoid_: screenshots, snapshots.

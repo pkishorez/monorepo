@@ -2,7 +2,7 @@
 '@kestack/devtools': patch
 ---
 
-DevTools is rebuilt from scratch: a server, its MCP, a browser app for projects and their worktrees, and the `devtools` command. Lotel, the Monoverse page and the Kabuki screen are gone.
+DevTools is rebuilt from scratch: a server, its MCP, a browser app that runs any app in fake mode, and the `devtools` command. Lotel, the Monoverse page and the Kabuki screen are gone.
 
 **Breaking**
 
@@ -15,8 +15,8 @@ DevTools is rebuilt from scratch: a server, its MCP, a browser app for projects 
 
 **Minor**
 
-- Home lists the recent projects and opens one by its folder, at its main worktree. The Sidebar switches worktrees, checks a branch out in a new worktree in `.claude/worktrees`, and removes one it made.
-- Add the MCP server with `claude mcp add --transport http devtools http://127.0.0.1:14400/mcp`. Its `kabuki_*` tools read and drive a running app, and `kabuki_shots` takes a picture of every Story.
+- Fake Apps runs any app that has a `build:fake` script: give its folder, and DevTools builds it and serves it at `/fakes/<id>/` until you stop it.
+- Add the MCP server with `claude mcp add --transport http devtools http://127.0.0.1:14400/mcp`. Its `kabuki_*` tools read and drive a running app, and five more start and stop a Fake App, list its Stories and take a picture of each.
 - `devtools kabuki <url> --shots` saves a picture of every Story of an app, on a phone and a desktop.
 - Running `devtools` again while it runs says so and stops.
 

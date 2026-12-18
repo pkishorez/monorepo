@@ -196,7 +196,8 @@ How it works:
   them: code passes its own so.
 - With no `url`, `connect` dials `/__devtools` on the page's own origin, whose
   `/kabuki/connect` the Web Platform's `app()` pipes to the DevTools Server
-  under `vite dev`, so a tunnel to the app reaches DevTools too. Elsewhere,
+  under `vite dev`, so a tunnel to the app reaches DevTools too. An app DevTools itself
+  serves, a Fake App, reaches it there as well. Elsewhere,
   give the whole URL: `connect({ url: 'wss://devtools.example.com' })`.
 - DevTools lists it under its app, then its Environment: `environment`
   when given, else the page's host, else `default`.

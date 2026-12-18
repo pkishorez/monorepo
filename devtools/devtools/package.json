@@ -2,7 +2,7 @@
   "name": "@kestack/devtools",
   "version": "0.0.17",
   "private": false,
-  "description": "Local DevTools: open a project and its worktrees, and the DevTools Server, with Kabuki's MCP tools",
+  "description": "Local DevTools: run any app in fake mode, play its Stories and take pictures of it, from a screen or over MCP",
   "keywords": [
     "devtools",
     "effect",
@@ -25,6 +25,7 @@
   ],
   "scripts": {
     "build": "vp pack && vp build",
+    "build:fake": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build --mode fake",
     "build:watch": "vp pack --watch",
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx scripts/dev.mts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
@@ -39,6 +40,7 @@
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",

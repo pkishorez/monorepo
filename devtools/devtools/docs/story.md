@@ -1,39 +1,49 @@
 # The story of DevTools
 
 DevTools has four parts. `devtools` starts one server on this machine. The
-server serves a browser app, its RPC, the Kabuki Sessions and MCP. The app
-opens a project and shows one of its worktrees. An agent uses MCP; a person
-uses the app.
+server runs apps in fake mode, and serves a browser app, its RPC, the Kabuki
+Sessions and MCP. An agent uses MCP; a person uses the browser app.
 
 ## The parts
 
 ```text
-cli                  `devtools`: start the server
-  kabuki             `devtools kabuki --shots`, a client of the RPC
-server               the one process on loopback
-  rpc                DevtoolsRpc at /rpc
-    contract         projects and kabuki, merged into one group
-    projects         recent projects, worktrees, branches
-    kabuki           SaveShots
-  mcp                the MCP server at /mcp
-    kabuki           the kabuki_shots tool
-  web                the app's files, and the guard on every request
-  services/shots     plays Stories in hidden tabs and saves a picture of each
-ui                   the browser app
-  home               the recent projects, and opening one
-  worktree           the Sidebar, its worktree switcher, and the page
-  services/projects  how the screens reach the projects RPC
+cli                     `devtools`: start the server
+  kabuki                `devtools kabuki <url> --shots`, a client of the RPC
+server                  the one process on loopback
+  kabuki                the core: a Kabuki app with no screen
+    actor-fake-apps     what is running; starting one and stopping it
+      actor-fake-app    one Fake App: its Stories and its pictures
+    services
+      fake-builds       finds an app and runs its `build:fake`
+      shots             plays Stories in hidden tabs and pictures each
+  rpc                   DevtoolsRpc at /rpc
+    contract            Fake Apps and shots, merged into one group
+  mcp                   the MCP server at /mcp
+    kabuki-tools        the five tools about Fake Apps
+  web                   the app's files, /fakes, and the guard on every request
+ui                      the browser app
+  actor-app             the Sidebar and the page beside it
+    actor-home          Home, empty until projects are designed
+    actor-fake-apps     the Fake Apps running, starting one and stopping it
+  replica               what the server says is running, kept as it changes
+  services              how the screens reach the server, real and fake
 ```
 
 ## How they work together
 
 `devtools` first asks its port who is there. When it is DevTools, it says
 so and stops; otherwise it starts `server`. `server.ts` merges `rpc`,
-`mcp` and `web`, each one layer from its `index.ts`, beside the server half of
-[@kestack/devtools-kabuki](../../kabuki/README.md): running Kabuki apps
-dial in at `/kabuki/connect`, and its `kabuki_*` tools join DevTools' own
-on `/mcp`. In development, `scripts/dev.mts` runs the same server with Vite
-in front for the page.
+`mcp` and `web`, each one layer from its `index.ts`, over the core, beside the
+server half of [@kestack/devtools-kabuki](../../kabuki/README.md): running
+Kabuki apps dial in, and its `kabuki_*` tools join DevTools' own on `/mcp`. In
+development, `scripts/dev.mts` runs the same server with Vite in front for the
+page.
+
+Starting a Fake App, from the screen or over MCP, calls `startFakeApp` on the
+core. It picks the id, runs the app's build for `/fakes/<id>/`, and passes each
+line of its output on. Once built, the app is in `FakeApps`, `web` serves its
+folder, and every open screen lists it. Its page dials DevTools as a Kabuki
+Session, which is how `shots` plays its Stories.
 
 The guard in `web` refuses any request not addressed to `127.0.0.1` or
 `localhost` on this port, so a website cannot point its own name at this
@@ -41,15 +51,8 @@ machine, and any request from another page's origin, so a site open in the
 browser cannot call DevTools. Only `/kabuki/connect` lets every origin in,
 since any running app dials it.
 
-`rpc/` and `mcp/` only answer their contracts. What takes work lives in
-`services/`, called the same way from both: `SaveShots` and `kabuki_shots`
-both run `services/shots`.
-
-In the browser, `start.tsx` mounts two routes. `/` is Home: it lists the
-recent projects and opens one by its folder, at its main worktree.
-`/worktree?path=` is one worktree, in a Sidebar: its header names the
-project, and the worktree button switches to another one or checks a
-branch out in a new worktree. What the page shows of a worktree comes next.
+DevTools is a Fake App too: `ui/fake.tsx` starts the same screens on a fake
+server, with Stories.
 
 What the code cannot say for itself is in
 [implementation-notes.md](./implementation-notes.md).
@@ -59,10 +62,10 @@ What the code cannot say for itself is in
 | A change like this             | goes here                                 |
 | ------------------------------ | ----------------------------------------- |
 | A new flag on `devtools`       | `cli/main.ts`                             |
+| Something DevTools can do      | an Operation in `server/kabuki`           |
 | A new RPC                      | `server/rpc/contract`, then `rpc/<topic>` |
 | A new MCP tool                 | `server/mcp/<topic>`                      |
-| Work both RPC and MCP need     | `server/services/<name>`                  |
+| How an app is built            | `server/kabuki/services/fake-builds`      |
+| How a Story's picture is taken | `server/kabuki/services/shots`            |
 | Who may call the server        | `server/web/guard.ts`                     |
-| How a Story's picture is taken | `server/services/shots`                   |
-| What Home shows                | `ui/home/actor-home`                      |
-| What a worktree shows          | `ui/worktree/actor-worktree`              |
+| What a screen shows            | `ui/actor-app`, and a Story for it        |

@@ -6,8 +6,7 @@ see it run.
 ## What is here
 
 - `devtools/`: `@kestack/devtools`, the local DevTools server and app. It
-  opens a project and its worktrees, serves Kabuki's MCP tools, and takes
-  shots.
+  runs any app in fake mode, serves Kabuki's MCP tools, and takes shots.
   Its words are in
   [devtools/CONTEXT.md](devtools/CONTEXT.md).
 - `monoverse/`: `@kestack/monoverse`, the rules this repo's code follows.
