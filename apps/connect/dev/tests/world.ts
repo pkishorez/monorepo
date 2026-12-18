@@ -17,13 +17,13 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Layer, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
+import { RpcClient } from 'effect/rpc';
 import { vi } from 'vitest';
 import type { Principal } from '@kestack/auth-toolkit';
 import { fakeGuard, fakeSignIn } from '@kestack/auth-toolkit/fake';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
-import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import { CloudClient } from '@kestack/connect-hub/client';
 import { cloudTable, serveOver } from '@kestack/connect-cloud/server';
 import {
@@ -475,7 +475,7 @@ export const credentialOf = (world: World, plugin: string, person = DEV) =>
         }),
       );
       const heartbeat = yield* Effect.provideContext(
-        versionedClient(HeartbeatApi),
+        RpcClient.make(HeartbeatApi),
         protocol,
       );
       const answer = yield* heartbeat.Report({

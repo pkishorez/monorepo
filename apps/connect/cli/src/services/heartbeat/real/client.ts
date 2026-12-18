@@ -1,6 +1,6 @@
 import { Context, Data, Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
-import type { RpcClient, RpcClientError } from 'effect/rpc';
+import { RpcClient, type RpcClientError } from 'effect/rpc';
 import {
   CONTRACTS_HEADER,
   HEARTBEAT_PATH,
@@ -9,10 +9,6 @@ import {
   writeContracts,
 } from '@kestack/connect-cloud-contract/heartbeat';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
-import {
-  versionedClient,
-  type VersionGap,
-} from '@kestack/rpc-toolkit/rpc/version-gap';
 
 export class Outdated extends Data.TaggedError('Outdated')<{
   readonly line: string;
@@ -41,7 +37,7 @@ const outdatedOn = <A, E, R>(call: Effect.Effect<A, E, R>) =>
 
 type Calls = RpcClient.FromGroup<
   typeof HeartbeatApi,
-  RpcClientError.RpcClientError | VersionGap | Outdated
+  RpcClientError.RpcClientError | Outdated
 >;
 
 export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
@@ -53,7 +49,7 @@ export class HeartbeatClient extends Context.Service<HeartbeatClient, Calls>()(
   ) =>
     Layer.effect(
       HeartbeatClient,
-      Effect.map(versionedClient(HeartbeatApi), (rpc): Calls => ({
+      Effect.map(RpcClient.make(HeartbeatApi), (rpc): Calls => ({
         Report: (...args) => outdatedOn(rpc.Report(...args)),
         Remove: (...args) => outdatedOn(rpc.Remove(...args)),
       })),

@@ -49,11 +49,6 @@
       "types": "./dist/rpc/transport/message-port/index.d.ts",
       "default": "./dist/rpc/transport/message-port/index.js"
     },
-    "./rpc/version-gap": {
-      "@kestack/source": "./src/rpc/version-gap/index.ts",
-      "types": "./dist/rpc/version-gap/index.d.ts",
-      "default": "./dist/rpc/version-gap/index.js"
-    },
     "./snapshot": {
       "@kestack/source": "./src/snapshot/index.ts",
       "types": "./dist/snapshot/index.d.ts",

@@ -164,7 +164,7 @@ const Wallets = Replica.collection('wallets', {
 - `stdRow` takes a decoded envelope, as an RPC that returns `Wallet.entity`
   gives it. An answer holding a version newer than the app knows fails there,
   whole: the saved rows stay, the read is a `Failure`, and it retries with
-  backoff. `versionedClient` of `@kestack/rpc-toolkit` runs `OnOutdated` then.
+  backoff. Asking for the newest build is the app's job.
 
 ### Choose storage at boot
 

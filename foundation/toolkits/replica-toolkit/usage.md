@@ -322,8 +322,7 @@ Decode what the backend sends before `stdRow`, as an RPC that returns
 
 - In an answer, it fails the whole answer. The saved rows stay, the read is a
   `Failure` with them as its `value`, and the sync backs off until it can be
-  read. What then asks for the newest build is the client that decoded it:
-  `versionedClient` runs std-toolkit's `OnOutdated`.
+  read. Asking for the newest build is the app's job, not this package's.
 - On disk, or written by a newer tab, it alone is left out. The place a newer
   app had read to is not used: the sync starts from the beginning.
 - The older tab keeps the partition's lock while it backs off, so a newer

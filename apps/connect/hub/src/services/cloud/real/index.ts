@@ -10,7 +10,6 @@ import {
   sightHere,
 } from '@kestack/connect-cloud-contract/live';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
-import { versionedClient } from '@kestack/rpc-toolkit/rpc/version-gap';
 import {
   type Connection,
   HUB_PATH,
@@ -244,7 +243,7 @@ const listingOf = ({ answer, failed, lives }: Kept<Listed>) =>
 export const cloudLayer = Layer.effect(
   Cloud,
   Effect.gen(function* () {
-    const cloud = yield* versionedClient(HubApi);
+    const cloud = yield* RpcClient.make(HubApi);
     const sight = yield* sightHere;
     const { connect, phone } = yield* Place;
     const signIns = yield* SignIns;

@@ -6,7 +6,7 @@ Effect RPC and HttpApi with Middleware both sides agree on, four Transports with
 
 Effect RPC and Effect HttpApi give you middleware, but every app re-invents the same layer on top: a declaration on an endpoint that says how it may be called, a server half that checks it, a client half that rewrites the outgoing request. rpc-toolkit ships that once as Middleware (`middleware` from the `rpc` door and from the `http-api` door). The declaration lives in shared contract code; the two halves stay on their own side of the wire. Who may call what is auth-toolkit's Guard, built on this Middleware; use [`@kestack/auth-toolkit`](../auth-toolkit/README.md) for sign-in and authorization.
 
-The other thing every app re-invents is how a client reaches its server. Effect RPC gets four Transports, each its own door and each a client and server pair with the protocol fixed so the two always agree: `rpc/http` (POST, NDJSON, batched, on anything that speaks `Request` and `Response`), `rpc/websocket` (a Cloudflare Durable Object that hibernates without breaking streams, and a client that restarts subscriptions after a reconnect), `rpc/message-port` (over one end of a `MessageChannel`, such as a sandboxed iframe's, with a `relay` that passes its calls on to another Transport unread) and `rpc/in-process` (the handlers in the same process, no wire). Client code is `RpcClient.make(group)` on every Transport, so moving between them changes one layer. When every value a group sends is a std-toolkit ESchema, the newer side reads the older one; `versionedClient`, from the `rpc/version-gap` door, turns the older side's failure into a `VersionGap` naming which side to update.
+The other thing every app re-invents is how a client reaches its server. Effect RPC gets four Transports, each its own door and each a client and server pair with the protocol fixed so the two always agree: `rpc/http` (POST, NDJSON, batched, on anything that speaks `Request` and `Response`), `rpc/websocket` (a Cloudflare Durable Object that hibernates without breaking streams, and a client that restarts subscriptions after a reconnect), `rpc/message-port` (over one end of a `MessageChannel`, such as a sandboxed iframe's, with a `relay` that passes its calls on to another Transport unread) and `rpc/in-process` (the handlers in the same process, no wire). Client code is `RpcClient.make(group)` on every Transport, so moving between them changes one layer.
 
 A group is also a promise to every older client still running. The `snapshot` door captures what a group sends over the wire as plain data, and lists what changed between two captures: each change is `quiet` when an older client still works with the newer server, and `breaking` when it may not. It decides nothing else: where a capture is kept, and what a break leads to, is the app's choice.
 
@@ -22,7 +22,7 @@ pnpm add @kestack/rpc-toolkit @kestack/std-toolkit effect
 
 - `effect` (peer, required): every door builds on `effect/rpc` or `effect/http-api`.
 - `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `alchemy` door, which wraps Alchemy's Cloudflare resources.
-- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, `versionedClient` runs the `OnOutdated` of its `./eschema`, and the `snapshot` door describes shapes in its snapshot types.
+- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, and the `snapshot` door describes shapes in its snapshot types.
 
 ## Exports
 
@@ -72,13 +72,6 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | `server` | Layer that serves a group's handlers over a port, for the other end's `client`.                                                                                     |
 | `relay`  | Passes every call arriving on a port to another `RpcClient.Protocol` that speaks JSON, such as a websocket client's, and every answer back, until its scope closes. |
 | `Port`   | The part of a `MessagePort` the Transport uses, so a browser's, a worker's or Node's fits.                                                                          |
-
-### `@kestack/rpc-toolkit/rpc/version-gap`
-
-| Export            | What it does                                                                                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VersionGap`      | Error of a call that failed because one side is older than the other, naming which: `client` or `server`.                                                                                    |
-| `versionedClient` | `RpcClient.make(group)` on any Transport, whose every call fails with `VersionGap` where Effect RPC would die of an older side, telling std-toolkit's `OnOutdated` when the client is older. |
 
 ### `@kestack/rpc-toolkit/snapshot`
 

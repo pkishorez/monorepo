@@ -20,7 +20,6 @@ rpc                  what every call needs: middleware and onExit
     message-port     between two windows
     in-process       both sides in one program
     on-exit          tells how a call ended
-  version-gap        says which side is too old
 http-api             the same rules for plain web addresses, without RPC
 alchemy              puts the websocket server on Cloudflare
 ```
@@ -40,10 +39,6 @@ not the calls.
 `on-exit` tells you how a call ended, just before the app sees the answer.
 `auth-toolkit` uses it: when the server refuses a call, the app checks its
 sign-in again.
-
-`version-gap` is for two sides of different ages. A page left open since
-yesterday meets a newer server, and a call fails. It says which side is too
-old, so the app can load its newest version or wait for the server's.
 
 ### Where the websocket server runs
 
@@ -89,5 +84,4 @@ One import is let through, as an exception:
 | The server needs something new from its host      | `websocket/server/contract`     |
 | A new way for a call to travel                    | a new folder in `transport`     |
 | Tell how long a call took as well as how it ended | `transport/on-exit`             |
-| A clearer message when one side is too old        | `version-gap`                   |
 | A new setting for the server on Cloudflare        | `alchemy`                       |
