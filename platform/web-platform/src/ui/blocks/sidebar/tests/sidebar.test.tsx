@@ -178,6 +178,20 @@ describe('Sidebar on a phone', () => {
     expect(panel().hasAttribute('inert')).toBe(true);
   });
 
+  it('shuts on a link a router follows itself', () => {
+    render(
+      <Sidebar defaultOpen>
+        <SidebarPanel aria-label="Menu" data-testid="panel">
+          <a href="/one" onClick={(event) => event.preventDefault()}>
+            One
+          </a>
+        </SidebarPanel>
+      </Sidebar>,
+    );
+    click(document.querySelector('a[href="/one"]')!);
+    expect(panel().hasAttribute('inert')).toBe(true);
+  });
+
   it('keeps open on a link with closeOnLink off', () => {
     render(
       <Sidebar defaultOpen>

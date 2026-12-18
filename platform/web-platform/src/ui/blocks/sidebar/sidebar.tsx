@@ -440,12 +440,7 @@ function Panel({
 
   const closeOnFollow = (event: MouseEvent<HTMLDivElement>) => {
     onClick?.(event);
-    if (
-      closeOnLink &&
-      drawer &&
-      !event.defaultPrevented &&
-      (event.target as Element).closest('a')
-    )
+    if (closeOnLink && drawer && (event.target as Element).closest('a'))
       setOpen(false);
   };
 
