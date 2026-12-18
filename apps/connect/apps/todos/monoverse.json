@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["server", "ui", "contract"],
+  "folders": {
+    "contract": {
+      "for": ["server", "ui"],
+      "why": "What the app's UI may ask its server."
+    },
+    "server/about.ts": {
+      "for": ["server/rpc"],
+      "why": "What the server says about itself."
+    },
+    "ui/about.ts": {
+      "for": ["ui/actor-app"],
+      "why": "What this part says about itself."
+    },
+    "ui/replica": {
+      "for": ["ui/actor-app"],
+      "why": "What the other parts answered, read by any Actor."
+    },
+    "ui/services/*/contract": {
+      "for": ["../../.."],
+      "why": "How the screens reach the other parts."
+    },
+    "ui/**/logic/shared": {
+      "for": ["../.."],
+      "why": "What an Actor's logic shares with the rest of the Actor."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/stories/**",
+      "to": "ui/actor-app",
+      "why": "A Story plays the Actor it is kept beside."
+    }
+  ]
+}

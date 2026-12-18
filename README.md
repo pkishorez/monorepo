@@ -33,10 +33,9 @@ Each folder's `AGENTS.md` says what belongs there and what it may import.
 ## kestack packages
 
 These packages are published under the `@kestack` npm scope (plus
-`use-effect-ts`). They release in three version groups, so keep each group
+`use-effect-ts`). They release in two version groups, so keep each group
 on one version: the stack (ai-toolkit, auth-toolkit, replica-toolkit, rpc-toolkit,
-std-toolkit and web-platform), DevTools (devtools and devtools-kabuki) and Connect
-(connect and connect-plugin). kabuki, use-gesture and `use-effect-ts` depend
+std-toolkit and web-platform) and DevTools (devtools and devtools-kabuki). kabuki, use-gesture and `use-effect-ts` depend
 on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-version-groups-the-stack-and-devtools.md).
 
 ### Toolkits

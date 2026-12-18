@@ -18,7 +18,7 @@
         "@kestack/plugin-*",
         "@hybrid/*",
         "@kestack/*-shell",
-        "@kestack/connect-v2-*",
+        "@kestack/connect-*",
         "@kestack/devtools",
         "@kestack/devtools-kabuki",
         "@kestack/monoverse",

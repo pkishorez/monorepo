@@ -127,7 +127,7 @@ await Effect.runPromise(program.pipe(Effect.provide(peopleD1.layer)));
 
 ### Run SQLite in a browser on OPFS
 
-An app keeps its tables in a pool of SQLite files in OPFS. The worker is bundled into the app; Vite inlines it with `?worker&inline`. Each file is one database, set up on first use. Lifted from `@kestack/connect-plugin`'s store and [opfs.test.ts](__tests__/opfs.test.ts).
+An app keeps its tables in a pool of SQLite files in OPFS. The worker is bundled into the app; Vite inlines it with `?worker&inline`. Each file is one database, set up on first use. Lifted from [opfs.test.ts](__tests__/opfs.test.ts).
 
 ```ts
 import { Effect } from 'effect';

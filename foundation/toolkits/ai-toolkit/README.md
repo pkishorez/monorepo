@@ -10,7 +10,7 @@ Every Service is made as a plain value, `makeClaude`, `makeCodex`, `makeOpenCode
 
 How the parts fit together is in [docs/story.md](docs/story.md). The source is grouped by kind: every harness lives under `src/harness/` and is exported under `./harness/*`, so other kinds, such as speech, can sit beside it later. The harness folders share no code and import nothing from each other. The rules they follow are in [docs/contract.md](docs/contract.md).
 
-Beside them, `src/projection/` turns the records of Claude Code, Codex and Antigravity into one kind of Message a UI draws, a page at a time, as Code keeps Raw Records and projects them on read ([ADR 0029](../../../apps/connect/docs/adr/0029-code-and-bot-keep-raw-records-and-project-on-read.md)). Its projectors import only each harness's `contract/` types.
+Beside them, `src/projection/` turns the records of Claude Code, Codex and Antigravity into one kind of Message a UI draws, a page at a time. Its projectors import only each harness's `contract/` types.
 
 ## Install
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What this part says about itself, in every contract it answers."
+    },
+    "src/services/*/contract": {
+      "for": ["../../.."],
+      "why": "How the Actors reach the other parts."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/stories/**",
+      "to": "src/actor-server",
+      "why": "A Story plays the Actor it is kept beside."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "exports": {
+    ".": {
+      "for": ["@kestack/connect-cloud"],
+      "why": "Cloud serves the newest version of each contract."
+    }
+  }
+}

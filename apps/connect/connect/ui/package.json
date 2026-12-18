@@ -1,0 +1,45 @@
+{
+  "name": "@kestack/connect-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shows your Computers and your apps, and each app inside it",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/connect/ui"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build",
+    "build:fake": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build --mode fake",
+    "dev": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp dev --mode fake",
+    "dev:real": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp dev",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

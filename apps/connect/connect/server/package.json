@@ -1,0 +1,34 @@
+{
+  "name": "@kestack/connect-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Connect's half on a Computer: runs each app's server, and answers the Connect UI",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/connect/server"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/fake.ts",
+    "dev:real": "PORT=14502 CLOUD_URL=http://localhost:14500 LAUNCHER_URL=http://localhost:14501 TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/main.ts",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

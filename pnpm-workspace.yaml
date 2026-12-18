@@ -1,7 +1,8 @@
 packages:
   - apps/*
-  - apps/connect-v2/*
-  - apps/connect-v2/*/*
+  - apps/connect/*
+  - apps/connect/apps/*
+  - apps/connect/connect/*
   - apps/hybrid/plugins/*
   - devtools/*
   - foundation/*

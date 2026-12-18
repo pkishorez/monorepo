@@ -16,7 +16,7 @@ tests run alongside previews. A failure blocks merging through the required
 check and leaves the preview available for debugging. A failed preview or
 staging deploy fails `Checks` too. Package releases require passing checks.
 
-## Paused while Connect V2 is built
+## Paused while Connect is built
 
 Only lint and tests run by themselves. No preview, staging or production
 deploy starts, no package goes to pkg.pr.new or npm, and **Deploy to

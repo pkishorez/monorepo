@@ -8,10 +8,8 @@ What ships: each app is a product, deployed or released on its own, built on
 - `docs/`: the site that teaches every kestack package, at docs.kishore.app.
 - `hybrid/`: one app on the web and in the iOS, Android and desktop Shells,
   showing what the Shell Plugins do.
-- `connect-v2/`: reach your own Computers from anywhere. Read
-  [connect-v2/AGENTS.md](connect-v2/AGENTS.md).
-- `connect/`: the Connect before it, kept only to read. It has no packages, so
-  nothing installs, checks or deploys it. Never add to it.
+- `connect/`: reach your own Computers from anywhere. Read
+  [connect/AGENTS.md](connect/AGENTS.md).
 - `auth/`: the one Auth Worker every kestack app signs in through.
 - `slides/`: a macOS app for presenting in a video call.
 

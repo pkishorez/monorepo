@@ -39,8 +39,7 @@ The user says these words and means exactly these things. Use them back.
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
 `Launcher`, `Tray` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
-`List`, `Stack` and `Watch` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
-and its Stack is `PageStack`, both from `@kestack/connect-plugin/ui`.
+`List`, `Stack` and `Watch` are `ui/blocks/*`.
 
 ## Which one
 

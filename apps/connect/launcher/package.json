@@ -1,0 +1,32 @@
+{
+  "name": "@kestack/connect-launcher",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Signs a Computer in, and keeps the Connect server on it up to date",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/launcher"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "PORT=14501 CLOUD_URL=http://localhost:14500 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/main.ts",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

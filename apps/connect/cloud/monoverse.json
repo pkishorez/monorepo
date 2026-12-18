@@ -1,15 +1,10 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "ignore": ["**/tests/**", "**/*.test.ts"],
-  "areas": {
-    "src": {
-      "preset": "default",
-      "doors": [
-        {
-          "path": "src/services",
-          "reason": "The rpc/ and http/ handlers reach the db and every Computer through the store, the forwarder and the signer."
-        }
-      ]
+  "covers": ["src"],
+  "folders": {
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What this part says about itself, in every contract it answers."
     }
   }
 }
