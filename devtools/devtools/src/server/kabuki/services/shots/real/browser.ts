@@ -14,6 +14,7 @@ import {
   remote,
 } from '@kestack/devtools-kabuki/devtools';
 
+import { hiddenTabName } from '../../../../rpc/contract/index.js';
 import { ShotsRefused, type ShotSize } from '../contract/index.js';
 import { collectCode, isServed } from './code.js';
 import { settled } from './settled.js';
@@ -190,7 +191,7 @@ export const keepTabs = (
           yield* Pool.invalidate(browsers, browser);
           return yield* new TabLost({ message: 'The browser closed.' });
         }
-        const name = `shots-${randomUUID().slice(0, 8)}`;
+        const name = hiddenTabName(randomUUID().slice(0, 8));
         const { protocol } = yield* pageOf(browser, {
           url,
           name,

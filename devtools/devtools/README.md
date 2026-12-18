@@ -60,7 +60,7 @@ How it works:
   something else holds the port, it says so and exits with 1.
 - Kabuki apps dial the WebSocket `/kabuki/connect` as Kabuki Sessions, from
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
-  pass one's ten calls to its tab, and answer only a request with no
+  pass one's calls to its tab, and answer only a request with no
   `Origin` or DevTools' own
   ([@kestack/devtools-kabuki](../kabuki/README.md)).
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
@@ -68,9 +68,17 @@ How it works:
 
 ### Run an app in fake mode
 
-**Fake Apps** lists what is running. **Start an app** takes the folder of an
-app, builds it and serves it at `/fakes/<id>/`; **Open** opens it in a new tab,
-and **Stop**, behind its "⋯", deletes the build. An agent does the same over MCP.
+**Fake Apps** lists what is running, and under it what ran before, one tap from
+running again. **Start an app** takes the folder of an app, builds it and serves
+it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or stops it and deletes the
+build. An agent does the same over MCP.
+
+Open one for its page: the tabs it is open in, each to see and control from
+here, and its screens, one for each of its Stories, on a phone and a desktop.
+They are folded by how the app opens. **Take all screenshots** takes every one,
+**Take all** those of one fold, and the camera under a screen that one alone.
+An open tab that stops answering is dimmed, and leaves the list after a minute. **Rebuild**, behind the "⋯", builds it again after you change its code,
+at the same address.
 
 The app needs one script, which builds it in fake mode and passes on the flags
 DevTools adds, `--base` and `--outDir`:
@@ -80,14 +88,28 @@ DevTools adds, `--base` and `--outDir`:
 ```
 
 - Any folder inside the app works, from any repository.
-- Starting one that runs changes nothing. After changing the code, stop it and
-  start it again.
+- Starting one that runs changes nothing. Rebuilding one keeps the old build
+  until the new one is done, and drops its pictures.
 - The build ends when you cancel it or close the tab. One that fails says why
   and leaves nothing behind.
 - The app must put Vite's base, `import.meta.env.BASE_URL`, before its own
   paths, its Router's too. Its Stories and pictures also need `connect` with
   no `url`, from [@kestack/devtools-kabuki](../kabuki/README.md).
-- The list is kept in memory: it is empty when DevTools starts again.
+- Nothing runs when DevTools starts again. The last eight folders are kept, in
+  `~/.kestack/devtools/recent-fake-apps.json`, and listed under **Recent**.
+
+### Control an app open in a browser
+
+Every Kabuki app that dialled DevTools is under **Open tabs** in the Sidebar,
+with the name it has here, wherever its browser runs; a Fake App's are on its
+page. Open one for the same
+panel its own DevTools drawer has: its Actors, what each can do now, a box
+around one on its own screen, and its fake world. Its drawer's Remote tab
+opens this page, `/tabs/<name>`.
+
+- Close the app and the page says so; open or reload it, and it is back.
+- What the panel shows is in
+  [@kestack/devtools-kabuki](../kabuki/docs/drawer.md).
 
 ### Take a picture of every Story
 
@@ -119,7 +141,7 @@ How it works:
   its own. A tab plays one Story after another, and pictures each once the
   page has stopped changing.
 - The tabs stay open for five minutes after a run, so the next one starts at
-  once; DevTools lists them as Kabuki Sessions named `shots-…` until then.
+  once; they are Kabuki Sessions named `shots-…`, and the screens leave them out.
   They open again when a file the app loaded has changed. One run goes at a
   time.
 - Every run takes its pictures again, even when nothing has changed.
@@ -150,8 +172,6 @@ kabuki_timeline   the Chains newest first, one line each, with what changed;
 kabuki_step       one Chain whole: each Message, its Source and its Change
 kabuki_send       a Message sent to an Instance, answered once Settled with
                   the Chain it began, the Chains after and new failures
-kabuki_travel     the app shown at a Step, or back to now, and its look there
-kabuki_fork       every Message after a Step dropped, carrying on from it
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
 kabuki_stories    in fake mode, the app's Stories as a tree, one line each:
@@ -176,7 +196,7 @@ How it works:
 - A request with an `Origin` other than DevTools' own is refused, as for
   the RPC routes; an MCP client sends none.
 - Every answer is small and plain, for a model to read: text, one line per Instance or Chain, values
-  written by the printer the Inspector shares, as indented `key: value`
+  written by one printer, as indented `key: value`
   lines, with no `structuredContent` beside it, so nothing is said twice.
   A payload is one line of TypeScript, `SignInAs { email: string; name:
   string }`. A look or a timeline answers in a few
@@ -199,7 +219,7 @@ How it works:
 - `kabuki_timeline` reads the Branch at the Head as Chains: a Chain that
   changed nothing, again and again, is one line, `4–12 worker reachability
   TunnelReachable → Tunnel ×9 · no change`. Every id it gives is a step
-  `kabuki_step`, `kabuki_look at:`, `kabuki_travel` and `kabuki_fork` take.
+  `kabuki_step` and `kabuki_look at:` take.
 - `kabuki_send` and `kabuki_control` wait until the app is Settled and no
   Step has changed anything for 250 ms, at most 5 s, or until a new failure
   comes; a Worker that keeps Sending what changes nothing does not hold

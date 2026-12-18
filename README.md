@@ -53,9 +53,9 @@ on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-ver
 
 ### Developer tools
 
-| Workspace                                  | Package                                                                | Purpose                                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`devtools/devtools`](./devtools/devtools) | [`@kestack/devtools`](https://www.npmjs.com/package/@kestack/devtools) | Local DevTools server: the Kabuki Inspector, its MCP tools, and pictures of every Story. |
+| Workspace                                  | Package                                                                | Purpose                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [`devtools/devtools`](./devtools/devtools) | [`@kestack/devtools`](https://www.npmjs.com/package/@kestack/devtools) | Local DevTools server: any app in fake mode, control of the apps open in a browser, its MCP tools, and pictures of every Story. |
 
 ## Stand-alone packages
 

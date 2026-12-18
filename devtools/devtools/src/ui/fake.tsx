@@ -1,16 +1,16 @@
 import { Layer } from 'effect';
-import { connect } from '@kestack/devtools-kabuki/app';
+import { KabukiDevtools, connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { RunningFakeApps } from './replica/index.js';
+import { replicaLayer } from './replica/index.js';
 import { Routed } from './routed.js';
 import { draw } from './view.js';
 import { world } from './world.js';
 
 const DevTools = View.app(Routed, {
   layer: Layer.mergeAll(
-    RunningFakeApps.layer.pipe(
+    replicaLayer.pipe(
       Layer.provideMerge(world.layer),
       Layer.provideMerge(ReplicaMemory.layer()),
     ),
@@ -21,4 +21,16 @@ const DevTools = View.app(Routed, {
   attach: [connect({ world })],
 });
 
-draw(<DevTools />);
+function Faked() {
+  return (
+    <KabukiDevtools
+      runtime={DevTools.useRuntime()}
+      world={world}
+      storageKey="devtools:devtools"
+    >
+      <DevTools />
+    </KabukiDevtools>
+  );
+}
+
+draw(<Faked />);

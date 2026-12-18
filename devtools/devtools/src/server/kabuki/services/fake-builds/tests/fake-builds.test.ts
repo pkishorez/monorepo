@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Effect, Fiber, Stream } from 'effect';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { build } from '../real/build.js';
 import { find } from '../real/find.js';
@@ -100,6 +100,8 @@ setInterval(() => {}, 1000);
     const [out, pid] = readFileSync(join(folder, 'started'), 'utf8').split(' ');
     await Effect.runPromise(Fiber.interrupt(building));
     expect(existsSync(out!)).toBe(false);
-    expect(() => process.kill(Number(pid), 0)).toThrow();
+    await vi.waitFor(() =>
+      expect(() => process.kill(Number(pid), 0)).toThrow(),
+    );
   });
 });

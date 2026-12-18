@@ -94,6 +94,7 @@ describe('takeShots', () => {
         folder,
         sizes: ['mobile'],
         story: undefined,
+        alone: false,
         tell: (happened) => Effect.sync(() => void told.push(happened)),
         ...options,
       });
@@ -143,6 +144,14 @@ describe('takeShots', () => {
       'mobile/opens/signs-in.png',
       'mobile/opens/signs-in/signs-out.png',
     ]);
+  });
+
+  it('takes one Story alone', async () => {
+    const { tabs } = opening();
+    await Effect.runPromise(
+      take({ tabs, story: 'opens/signs-in', alone: true }),
+    );
+    expect(files()).toEqual(['mobile/opens/signs-in.png']);
   });
 
   it('refuses a Story no id has, and an app with none', async () => {

@@ -1,3 +1,3 @@
-import { RunningFakeApps } from '../../../../replica/index.js';
+import { KnownFakeApps } from '../../../../replica/index.js';
 
-export const reads = { running: RunningFakeApps.read(() => ({})) };
+export const reads = { known: KnownFakeApps.read(() => ({})) };

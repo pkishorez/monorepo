@@ -12,3 +12,11 @@ export const stop = Command.make('stop', {
       ),
     ),
 });
+
+export const forget = Command.make('forget', {
+  args: Schema.Struct({ folder: Schema.String }),
+  run: ({ folder }) =>
+    Effect.flatMap(DevtoolsServer, (server) =>
+      server.forgetFakeApp(folder),
+    ).pipe(Effect.ignore, Effect.as({ _tag: 'Forgotten' as const })),
+});

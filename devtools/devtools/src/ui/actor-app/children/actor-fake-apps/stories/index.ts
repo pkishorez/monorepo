@@ -1,5 +1,5 @@
 import { Story } from '@kestack/kabuki/fake';
-import { FakeApps, readOf, runningOf } from '../index.js';
+import { FakeApps, readOf, recentOf, runningOf } from '../index.js';
 
 const story = Story.for(FakeApps);
 const server = (control: string) =>
@@ -100,5 +100,28 @@ export const runningStories = [
     steps: [server('StopAnswering')],
     expect: (one) =>
       readOf(one)._tag === 'Failure' && runningOf(one).length === 2,
+  }),
+];
+
+export const recentStories = [
+  story('starts one again', {
+    steps: [server('HoldBuilds'), story.send({ _tag: 'RecentChosen', folder })],
+    expect: (one) =>
+      one._tag === 'Building' &&
+      one.state.line !== '' &&
+      recentOf(one).length === 1,
+    next: [
+      story('the build finishes', {
+        steps: [server('FinishBuilds')],
+        expect: (one) =>
+          one._tag === 'Idle' &&
+          runningOf(one).length === 1 &&
+          recentOf(one).length === 1,
+      }),
+    ],
+  }),
+  story('removes one from Recent', {
+    steps: [story.send({ _tag: 'ForgetAsked', folder })],
+    expect: (one) => recentOf(one).length === 1,
   }),
 ];

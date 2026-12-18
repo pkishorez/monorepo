@@ -18,14 +18,14 @@ const split = (url: string) => {
 
 export const fakesLive = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const { fakeApps } = yield* Kabuki;
+    const { fakeApp } = yield* Kabuki;
     yield* router.add(
       'GET',
       `${FAKES_PATH}/*`,
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
         const { id, rest } = split(request.url);
-        const running = fakeApps.child('apps', id);
+        const running = fakeApp(id);
         if (running === undefined)
           return HttpServerResponse.text(
             `No Fake App runs at ${FAKES_PATH}/${id}/. Start it from DevTools.`,
