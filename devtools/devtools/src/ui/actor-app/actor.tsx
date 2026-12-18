@@ -3,7 +3,7 @@ import { View, useChild } from '@kestack/kabuki/react';
 import {
   FakeApps,
   FakeAppsView,
-  StartButton,
+  StartDock,
   runningOf,
 } from './children/actor-fake-apps/index.js';
 import { Home, HomeView } from './children/actor-home/index.js';
@@ -19,9 +19,9 @@ export const App = AppShape.build({
 export const AppView = View.make(App, (self) => (
   <Body
     {...self}
-    running={useChild(self.children.fakeApps, runningOf) ?? []}
+    running={useChild(self.children.fakeApps, runningOf)}
     home={<HomeView instance={self.children.home} />}
     fakeApps={<FakeAppsView instance={self.children.fakeApps} />}
-    start={<StartButton instance={self.children.fakeApps} />}
+    start={<StartDock instance={self.children.fakeApps} />}
   />
 ));

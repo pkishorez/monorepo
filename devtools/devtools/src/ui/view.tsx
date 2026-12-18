@@ -1,3 +1,4 @@
+import { CompassIcon } from 'lucide-react';
 import { StrictMode } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -7,6 +8,7 @@ import {
   Empty,
   EmptyActions,
   EmptyDescription,
+  EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';
@@ -16,6 +18,9 @@ import './styles.css';
 export function NotFound() {
   return (
     <Empty>
+      <EmptyIcon>
+        <CompassIcon />
+      </EmptyIcon>
       <EmptyTitle>Page not found</EmptyTitle>
       <EmptyDescription>There is nothing at this address.</EmptyDescription>
       <EmptyActions>
@@ -31,7 +36,7 @@ export const draw = (app: ReactNode) => {
   createRoot(root).render(
     <StrictMode>
       {app}
-      <Toaster />
+      <Toaster className="max-md:mb-[calc(4rem+env(safe-area-inset-bottom,0px))]" />
     </StrictMode>,
   );
 };

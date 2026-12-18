@@ -10,6 +10,7 @@ import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
 const State = Schema.Struct({
   answering: Schema.Boolean,
   builds: Schema.Literals(['finish', 'held', 'fail']),
+  stops: Schema.Literals(['finish', 'held', 'refuse']),
   running: Schema.Array(FakeAppSchema),
 });
 
@@ -26,14 +27,27 @@ const builds = (how: typeof State.Type.builds) =>
     SubscriptionRef.update(state, (now) => ({ ...now, builds: how })),
   );
 
+const stops = (how: typeof State.Type.stops) =>
+  Fake.control(State, Schema.Struct({}), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, stops: how })),
+  );
+
 export const devtoolsServer = Fake.make({
   name: 'devtoolsServer',
   state: State,
-  initial: { answering: true, builds: 'finish', running: [] },
+  initial: {
+    answering: true,
+    builds: 'finish',
+    stops: 'finish',
+    running: [],
+  },
   controls: {
     HoldBuilds: builds('held'),
     FinishBuilds: builds('finish'),
     FailBuilds: builds('fail'),
+    HoldStops: stops('held'),
+    FinishStops: stops('finish'),
+    RefuseStops: stops('refuse'),
     StartElsewhere: Fake.control(
       State,
       Schema.Struct({ folder: Schema.String }),
@@ -87,9 +101,21 @@ export const devtoolsServer = Fake.make({
           ),
         ),
       stopFakeApp: (folder) =>
-        SubscriptionRef.update(state, (now) => ({
-          ...now,
-          running: now.running.filter((one) => one.folder !== folder),
-        })),
+        Effect.gen(function* () {
+          const settled = yield* SubscriptionRef.changes(state).pipe(
+            Stream.filter((now) => now.stops !== 'held'),
+            Stream.runHead,
+            Effect.flatMap(Effect.fromOption),
+            Effect.orDie,
+          );
+          if (settled.stops === 'refuse')
+            return yield* new FakeAppRefused({
+              message: 'Its build could not be deleted.',
+            });
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            running: now.running.filter((one) => one.folder !== folder),
+          }));
+        }),
     }),
 });

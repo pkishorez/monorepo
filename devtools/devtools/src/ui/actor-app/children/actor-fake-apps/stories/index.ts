@@ -8,7 +8,7 @@ const server = (control: string) =>
 const folder = '/code/kestack/apps/hybrid';
 
 export const fakeAppsStories = [
-  story('asks to start one', {
+  story('asks to start an app', {
     steps: [story.send({ _tag: 'StartAsked' })],
     expect: (one) => one._tag === 'Choosing',
     next: [
@@ -28,12 +28,30 @@ export const fakeAppsStories = [
           story('the build fails', {
             steps: [server('FailBuilds')],
             expect: (one) => one._tag === 'Failed',
+            next: [
+              story('tries again and the build finishes', {
+                steps: [
+                  server('FinishBuilds'),
+                  story.send({ _tag: 'RetryAsked' }),
+                ],
+                expect: (one) =>
+                  one._tag === 'Idle' && runningOf(one).length === 1,
+              }),
+              story('puts the failure away', {
+                steps: [story.send({ _tag: 'Dismissed' })],
+                expect: (one) => one._tag === 'Idle',
+              }),
+            ],
           }),
           story('cancels', {
-            steps: [story.send({ _tag: 'Dismissed' })],
+            steps: [story.send({ _tag: 'BuildCancelled' })],
             expect: (one) => one._tag === 'Idle' && runningOf(one).length === 0,
           }),
         ],
+      }),
+      story('closes the question', {
+        steps: [story.send({ _tag: 'Dismissed' })],
+        expect: (one) => one._tag === 'Idle',
       }),
     ],
   }),
@@ -41,8 +59,42 @@ export const fakeAppsStories = [
 
 export const runningStories = [
   story('stops the first', {
-    steps: [story.send({ _tag: 'StopAsked', folder })],
-    expect: (one) => runningOf(one).length === 1,
+    steps: [server('HoldStops'), story.send({ _tag: 'StopAsked', folder })],
+    expect: (one) =>
+      one.model.stopping.includes(folder) && runningOf(one).length === 2,
+    next: [
+      story('it stops', {
+        steps: [server('FinishStops')],
+        expect: (one) =>
+          one.model.stopping.length === 0 && runningOf(one).length === 1,
+      }),
+      story('the DevTools Server can’t stop it', {
+        steps: [server('RefuseStops')],
+        expect: (one) =>
+          one.model.unstopped !== null && runningOf(one).length === 2,
+        next: [
+          story('tries again and it stops', {
+            steps: [
+              server('FinishStops'),
+              story.send({ _tag: 'StopAsked', folder }),
+            ],
+            expect: (one) =>
+              one.model.unstopped === null && runningOf(one).length === 1,
+          }),
+        ],
+      }),
+    ],
+  }),
+  story('starts another', {
+    steps: [
+      server('HoldBuilds'),
+      story.send({ _tag: 'StartAsked' }),
+      story.send({ _tag: 'FolderChosen', folder: '/code/kestack/apps/slides' }),
+    ],
+    expect: (one) =>
+      one._tag === 'Building' &&
+      one.state.line !== '' &&
+      runningOf(one).length === 2,
   }),
   story('the DevTools Server stops answering', {
     steps: [server('StopAnswering')],

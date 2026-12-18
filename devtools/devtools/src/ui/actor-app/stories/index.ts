@@ -34,4 +34,13 @@ export const stories = [
       }),
     ],
   }),
+  story('Opens DevTools while its server is down', {
+    steps: [Story.control('devtoolsServer', 'StopAnswering', {})],
+    expect: (app) => readOf(app.children.fakeApps)._tag === 'Failure',
+    next: [
+      story('goes to Fake Apps', {
+        steps: [story.send({ _tag: 'FakeAppsOpened' })],
+      }),
+    ],
+  }),
 ];

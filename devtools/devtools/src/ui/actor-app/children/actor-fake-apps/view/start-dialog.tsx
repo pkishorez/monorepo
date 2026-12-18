@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
-  DialogActions,
-  DialogClose,
+  DialogBar,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -30,19 +29,25 @@ export function StartDialog({
       }}
     >
       <DialogContent initialFocus="input">
-        <DialogTitle>Start a Fake App</DialogTitle>
-        <DialogDescription>
-          The folder of an app whose package.json has a build:fake script.
-        </DialogDescription>
         <form
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
             onChoose(folder);
           }}
         >
+          <DialogBar>
+            <DialogTitle>Start an app</DialogTitle>
+            <Button type="submit" disabled={folder.trim() === ''}>
+              Start
+            </Button>
+          </DialogBar>
+          <DialogDescription>
+            It is built in fake mode, with the build:fake script in its
+            package.json.
+          </DialogDescription>
           <Field>
-            <FieldLabel>Folder</FieldLabel>
+            <FieldLabel>Folder of the app</FieldLabel>
             <Input
               value={folder}
               placeholder="/Users/ada/code/shop"
@@ -53,14 +58,6 @@ export function StartDialog({
               onValueChange={(value: string) => setFolder(value)}
             />
           </Field>
-          <DialogActions>
-            <DialogClose render={<Button variant="secondary" />}>
-              Cancel
-            </DialogClose>
-            <Button type="submit" disabled={folder.trim() === ''}>
-              Start
-            </Button>
-          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>
