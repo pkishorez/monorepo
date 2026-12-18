@@ -68,9 +68,9 @@ How it works:
 
 ### Run an app in fake mode
 
-**Fake Apps** lists what is running. **Start an app…** takes the folder of an
+**Fake Apps** lists what is running. **Start an app** takes the folder of an
 app, builds it and serves it at `/fakes/<id>/`; **Open** opens it in a new tab,
-and **Stop** deletes the build. An agent does the same over MCP.
+and **Stop**, behind its "⋯", deletes the build. An agent does the same over MCP.
 
 The app needs one script, which builds it in fake mode and passes on the flags
 DevTools adds, `--base` and `--outDir`:

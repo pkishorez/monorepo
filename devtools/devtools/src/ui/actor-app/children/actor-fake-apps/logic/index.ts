@@ -1,4 +1,4 @@
 export { FakeAppsShape, readOf, runningOf } from './shared/index.js';
 export { reads } from './reads.js';
-export { init, updates } from './updates.js';
-export { workers } from './workers.js';
+export { building, choosing, failed, idle, init, updates } from './updates.js';
+export { buildingWorkers } from './workers.js';

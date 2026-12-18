@@ -1,105 +1,60 @@
+import { PlayIcon, UnplugIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
-  ListCaption,
   ListItem,
   ListText,
-  ListTitle,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import {
   Empty,
   EmptyDescription,
+  EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { readOf, runningOf } from '../logic/shared/index.js';
+import { readOf, runningOf, unstoppedOf } from '../logic/shared/index.js';
 import type { FakeAppsShape } from '../logic/shared/index.js';
+import { AppRow } from './app-row.js';
+import { BuildFailure, BuildRow } from './build.js';
 import { StartDialog } from './start-dialog.js';
 
 type Self = ViewPropsOf<typeof FakeAppsShape>;
 
 export function Body(self: Self) {
-  const { root, model, state, send } = self;
+  const { root, state, send } = self;
   const read = readOf(self);
-  const running = runningOf(self);
-  const problem = read._tag === 'Failure' ? read.error.message : model.problem;
+  const unstopped = unstoppedOf(self);
 
   return (
     <div {...root} className="flex flex-col gap-4 pt-5">
-      {problem !== null && (
-        <p role="alert" className="text-label text-destructive">
-          {problem}
-        </p>
+      {read._tag === 'Failure' && runningOf(self).length > 0 && (
+        <StaleBanner variant="failed">
+          {read.error.message} This is what ran last.
+        </StaleBanner>
+      )}
+      {unstopped !== null && (
+        <StaleBanner
+          variant="failed"
+          action={{
+            label: 'Try again',
+            onClick: () =>
+              send({ _tag: 'StopAsked', folder: unstopped.folder }),
+          }}
+        >
+          Couldn’t stop {unstopped.name}. {unstopped.message}
+        </StaleBanner>
       )}
       {state._tag === 'Failed' && (
-        <Failure
+        <BuildFailure
           state={state}
-          onRetry={() => send({ _tag: 'FolderChosen', folder: state.folder })}
+          onRetry={() => send({ _tag: 'RetryAsked' })}
           onDismiss={() => send({ _tag: 'Dismissed' })}
         />
       )}
-      {read._tag === 'Pending' ? (
-        <Loading />
-      ) : running.length === 0 && state._tag !== 'Building' ? (
-        state._tag === 'Failed' ? null : (
-          <Empty>
-            <EmptyTitle>No Fake App is running</EmptyTitle>
-            <EmptyDescription>
-              Start one from its folder, and it is listed here until you stop
-              it.
-            </EmptyDescription>
-          </Empty>
-        )
-      ) : (
-        <List aria-label="Fake Apps">
-          {state._tag === 'Building' && (
-            <ListItem>
-              <div className={rowClass({ lines: 2, press: false })}>
-                <ListText>
-                  <ListTitle>Building…</ListTitle>
-                  <ListCaption>{state.line || state.folder}</ListCaption>
-                </ListText>
-                <Button
-                  size="sm"
-                  variant="quiet"
-                  onClick={() => send({ _tag: 'Dismissed' })}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </ListItem>
-          )}
-          {running.map(({ id, name, folder, url }) => (
-            <ListItem key={id}>
-              <div className={rowClass({ lines: 2, press: false })}>
-                <ListText>
-                  <ListTitle>{name}</ListTitle>
-                  <ListCaption>{folder}</ListCaption>
-                </ListText>
-                <Button
-                  size="sm"
-                  variant="quiet"
-                  disabled={model.stopping.includes(folder)}
-                  aria-label={`Stop ${name}`}
-                  onClick={() => send({ _tag: 'StopAsked', folder })}
-                >
-                  {model.stopping.includes(folder) ? 'Stopping…' : 'Stop'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  aria-label={`Open ${name} in a new tab`}
-                  render={<a href={url} target="_blank" rel="noreferrer" />}
-                >
-                  Open
-                </Button>
-              </div>
-            </ListItem>
-          ))}
-        </List>
-      )}
+      <Running {...self} />
       <StartDialog
         open={state._tag === 'Choosing'}
         onDismiss={() => send({ _tag: 'Dismissed' })}
@@ -109,54 +64,81 @@ export function Body(self: Self) {
   );
 }
 
-function Failure({
-  state,
-  onRetry,
-  onDismiss,
+function Running(self: Self) {
+  const { model, state, send } = self;
+  const read = readOf(self);
+  const running = runningOf(self);
+
+  if (read._tag === 'Pending') return <Loading />;
+  if (running.length > 0 || state._tag === 'Building')
+    return (
+      <List aria-label="Fake Apps">
+        {state._tag === 'Building' && (
+          <BuildRow
+            state={state}
+            onCancel={() => send({ _tag: 'BuildCancelled' })}
+          />
+        )}
+        {running.map((app) => (
+          <AppRow
+            key={app.id}
+            app={app}
+            stale={read._tag === 'Failure'}
+            stopping={model.stopping.includes(app.folder)}
+            onStop={() => send({ _tag: 'StopAsked', folder: app.folder })}
+          />
+        ))}
+      </List>
+    );
+  if (read._tag === 'Failure')
+    return (
+      <Nothing icon={<UnplugIcon />} title="Can’t reach DevTools">
+        {read.error.message}
+      </Nothing>
+    );
+  if (state._tag === 'Failed') return null;
+  return (
+    <Nothing icon={<PlayIcon />} title="No Fake App is running">
+      Start an app from its folder to use it with made-up data. It stays here
+      until you stop it.
+    </Nothing>
+  );
+}
+
+function Nothing({
+  icon,
+  title,
+  children,
 }: {
-  readonly state: Extract<Self['state'], { readonly _tag: 'Failed' }>;
-  readonly onRetry: () => void;
-  readonly onDismiss: () => void;
+  readonly icon: ReactNode;
+  readonly title: string;
+  readonly children: ReactNode;
 }) {
   return (
-    <section
-      role="alert"
-      className="flex flex-col gap-3 rounded-card border border-border p-4"
-    >
-      <div className="min-w-0">
-        <h2 className="text-control">Couldn’t start it</h2>
-        <p className="truncate text-caption text-muted-foreground">
-          {state.folder}
-        </p>
-      </div>
-      <pre className="max-h-72 overflow-auto text-caption whitespace-pre-wrap text-destructive">
-        {state.message}
-      </pre>
-      <div className="flex gap-2">
-        <Button size="sm" onClick={onRetry}>
-          Try again
-        </Button>
-        <Button size="sm" variant="quiet" onClick={onDismiss}>
-          Dismiss
-        </Button>
-      </div>
-    </section>
+    <Empty>
+      <EmptyIcon>{icon}</EmptyIcon>
+      <EmptyTitle>{title}</EmptyTitle>
+      <EmptyDescription>{children}</EmptyDescription>
+    </Empty>
   );
 }
 
 function Loading() {
   return (
-    <List aria-label="Fake Apps">
-      {[0, 1].map((key) => (
-        <ListItem key={key}>
-          <div className={rowClass({ lines: 2, press: false })}>
-            <ListText>
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="mt-1 h-3 w-56" />
-            </ListText>
-          </div>
-        </ListItem>
-      ))}
-    </List>
+    <div aria-busy>
+      <List aria-label="Fake Apps">
+        {[0, 1].map((key) => (
+          <ListItem key={key} divider="dot">
+            <div className={rowClass({ lines: 2, press: false })}>
+              <Skeleton className="size-2 rounded-full" />
+              <ListText>
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="mt-1 h-3 w-56" />
+              </ListText>
+            </div>
+          </ListItem>
+        ))}
+      </List>
+    </div>
   );
 }

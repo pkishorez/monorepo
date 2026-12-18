@@ -11,7 +11,9 @@ export const FakeAppsShape = Actor.define('FakeApps', {
   data: { running: RunningFakeApps.data },
   model: {
     stopping: Schema.Array(Schema.String),
-    problem: Schema.NullOr(Schema.String),
+    unstopped: Schema.NullOr(
+      Schema.Struct({ folder: Schema.String, message: Schema.String }),
+    ),
   },
   state: {
     Idle: {},
@@ -29,7 +31,13 @@ export const FakeAppsShape = Actor.define('FakeApps', {
     }),
     Dismissed: Schema.Struct({}).annotate({
       description:
-        'Closes the question, cancels the build, or puts its failure away',
+        'Closes the question of which folder, or puts a failed start away',
+    }),
+    BuildCancelled: Schema.Struct({}).annotate({
+      description: 'Ends the build under way, and leaves nothing behind',
+    }),
+    RetryAsked: Schema.Struct({}).annotate({
+      description: 'Builds the folder that failed again',
     }),
     Progressed: { line: Schema.String },
     Started: {},
