@@ -6,17 +6,33 @@
       "for": ["src/cli"],
       "why": "The CLI starts the server, and works out where it listens."
     },
+    "src/server/kabuki": {
+      "for": ["src/server"],
+      "why": "The core: MCP and RPC call its Operations, and the web serves the builds it holds."
+    },
+    "src/server/kabuki/services/*/contract": {
+      "for": ["src/server/kabuki", "src/server/rpc/shots"],
+      "why": "What the core's Actors do to the machine. RPC takes the shots of a URL that is no Fake App, for the CLI."
+    },
     "src/server/rpc/contract": {
       "for": ["src/server", "src/ui", "src/cli"],
       "why": "What the server answers over RPC: its handlers answer it, and the UI and the CLI call it."
     },
-    "src/server/services/*/contract": {
-      "for": ["..", "src/server/rpc", "src/server/mcp"],
-      "why": "What the server does, called the same way from RPC and from MCP."
+    "src/ui/replica": {
+      "for": ["src/ui"],
+      "why": "What the server says is running, read by any Actor."
+    },
+    "src/ui/routes.ts": {
+      "for": ["src/ui"],
+      "why": "The addresses of the screens, for what links to one."
     },
     "src/ui/services/*/contract": {
       "for": ["src/ui"],
       "why": "How the screens call what is behind them."
+    },
+    "src/**/children/*": {
+      "for": ["../.."],
+      "why": "A child Actor, for the logic and the Stories of the Actor that holds it."
     },
     "src/**/logic/shared": {
       "for": ["../.."],
@@ -24,6 +40,11 @@
     }
   },
   "exceptions": [
+    {
+      "from": "**/stories/**",
+      "to": "src/ui/**",
+      "why": "A Story plays the Actor it is kept beside, and goes on into its children's."
+    },
     {
       "from": "**/tests/**",
       "to": "*",

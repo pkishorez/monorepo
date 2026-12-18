@@ -1,5 +1,6 @@
 export {
   DEFAULT_ENVIRONMENT,
+  DEVTOOLS_PATH,
   askedIn,
   askingFor,
   dialUrl,

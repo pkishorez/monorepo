@@ -13,7 +13,7 @@ import {
   serialization,
 } from '../../../rpc/contract/index.ts';
 import { Registry } from '../../../services/registry/contract/index.ts';
-import { dialedOf } from '../contract/index.ts';
+import { DEVTOOLS_PATH, dialedOf } from '../contract/index.ts';
 
 const clientOver = (socket: Socket.Socket) =>
   Effect.gen(function* () {
@@ -47,39 +47,37 @@ const goingDown = (exit: Exit.Exit<unknown, unknown>) =>
 export const accept = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const registry = yield* Registry;
-    yield* router.add(
-      'GET',
-      CONNECT_PATH,
-      Effect.gen(function* () {
-        const request = yield* HttpServerRequest.HttpServerRequest;
-        const asked = {
-          ...dialedOf(request.url),
-          origin: request.headers.origin ?? null,
-        };
-        const socket = yield* request.upgrade;
-        const { client, closed } = yield* clientOver(socket);
-        const session = yield* Effect.acquireRelease(
-          registry.add({ ...asked, client }),
-          (session, exit) =>
-            goingDown(exit) ? Effect.void : registry.remove(session),
-        );
-        yield* Effect.ignore(client.named({ name: session.name }));
-        yield* client.page().pipe(
-          Stream.runForEach((url) => registry.moved(session, url)),
-          Effect.ignore,
-          Effect.forkChild,
-        );
-        yield* closed;
-        return HttpServerResponse.empty();
-      }).pipe(
-        Effect.catchTag('HttpServerError', () =>
-          Effect.succeed(
-            HttpServerResponse.text('A Kabuki Session dials a WebSocket.', {
-              status: 426,
-            }),
-          ),
+    const connecting = Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const asked = {
+        ...dialedOf(request.url),
+        origin: request.headers.origin ?? null,
+      };
+      const socket = yield* request.upgrade;
+      const { client, closed } = yield* clientOver(socket);
+      const session = yield* Effect.acquireRelease(
+        registry.add({ ...asked, client }),
+        (session, exit) =>
+          goingDown(exit) ? Effect.void : registry.remove(session),
+      );
+      yield* Effect.ignore(client.named({ name: session.name }));
+      yield* client.page().pipe(
+        Stream.runForEach((url) => registry.moved(session, url)),
+        Effect.ignore,
+        Effect.forkChild,
+      );
+      yield* closed;
+      return HttpServerResponse.empty();
+    }).pipe(
+      Effect.catchTag('HttpServerError', () =>
+        Effect.succeed(
+          HttpServerResponse.text('A Kabuki Session dials a WebSocket.', {
+            status: 426,
+          }),
         ),
       ),
     );
+    yield* router.add('GET', CONNECT_PATH, connecting);
+    yield* router.add('GET', `${DEVTOOLS_PATH}${CONNECT_PATH}`, connecting);
   }),
 );

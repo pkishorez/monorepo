@@ -14,7 +14,7 @@ import {
 } from '../../../rpc/contract/index.ts';
 import type { TabClient } from '../../../rpc/contract/index.ts';
 import { DEFAULT_ENVIRONMENT, dialUrl, dialedOf } from '../contract/index.ts';
-import { DEVTOOLS_PATH } from '../real/dial.ts';
+import { DEVTOOLS_PATH } from '../contract/index.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));

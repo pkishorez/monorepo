@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { Rpc, RpcGroup } from 'effect/rpc';
 
 export const sizes = ['mobile', 'desktop'] as const;
 
@@ -22,14 +23,15 @@ export const RunSchema = Schema.Struct({
 });
 export type Run = typeof RunSchema.Type;
 
-const Named = {
+export const NamedStorySchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   depth: Schema.Number,
-};
+});
+export type NamedStory = typeof NamedStorySchema.Type;
 
 export const ShotEventSchema = Schema.TaggedUnion({
-  Listed: { stories: Schema.Array(Schema.Struct(Named)) },
+  Listed: { stories: Schema.Array(NamedStorySchema) },
   Taken: {
     story: Schema.String,
     size: ShotSizeSchema,
@@ -52,3 +54,19 @@ export class ShotsError extends Schema.TaggedError<ShotsError>('ShotsError')(
   'ShotsError',
   { message: Schema.String },
 ) {}
+
+export const ShotsRpc = RpcGroup.make(
+  Rpc.make('SaveShots', {
+    payload: {
+      url: Schema.String,
+      folder: Schema.String,
+      sizes: Schema.Array(ShotSizeSchema),
+      story: Schema.NullOr(Schema.String),
+      atOnce: Schema.NullOr(Schema.Number),
+      scale: Schema.NullOr(Schema.Number),
+    },
+    success: ShotEventSchema,
+    error: ShotsError,
+    stream: true,
+  }),
+);

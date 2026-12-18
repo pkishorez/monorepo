@@ -25,15 +25,17 @@ try {
   };
   assert.deepEqual(about, { name: 'devtools', version });
   assert.deepEqual(
-    { '/': endpoints['/'], '/worktree': endpoints['/worktree'] },
+    { '/': endpoints['/'], '/fake-apps': endpoints['/fake-apps'] },
     {
-      '/': 'DevTools: the recent projects, and opening one.',
-      '/worktree': 'One worktree of a project: ?path= its folder.',
+      '/': 'DevTools, home.',
+      '/fake-apps':
+        'DevTools: the Fake Apps running, starting one and stopping it.',
     },
   );
   for (const endpoint of [
     '/rpc',
     '/mcp',
+    '/fakes/:id/',
     '/kabuki/connect',
     '/kabuki/sessions',
     '/kabuki/session/:name',
@@ -45,7 +47,7 @@ try {
     );
   }
 
-  for (const route of ['/', '/worktree', '/not-found']) {
+  for (const route of ['/', '/fake-apps', '/not-found']) {
     const response = await fetch(`${origin}${route}`, {
       headers: { accept: 'text/html' },
     });
@@ -66,6 +68,7 @@ try {
   }
 
   assert.equal((await fetch(`${origin}/rpc/not-found`)).status, 404);
+  assert.equal((await fetch(`${origin}/fakes/not-running/`)).status, 404);
   assert.equal(
     (
       await fetch(`${origin}/health`, {

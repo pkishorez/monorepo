@@ -1,3 +1,6 @@
+import { StrictMode } from 'react';
+import type { ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -6,20 +9,29 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import { routes } from './routes.js';
+import './styles.css';
 
 export function NotFound() {
   return (
-    <div className="grid h-dvh place-items-center bg-background px-6 text-foreground">
-      <Empty>
-        <EmptyTitle>Page not found</EmptyTitle>
-        <EmptyDescription>There is nothing at this address.</EmptyDescription>
-        <EmptyActions>
-          <Button render={<Router.Link to={routes.Home()} />}>
-            Go to your projects
-          </Button>
-        </EmptyActions>
-      </Empty>
-    </div>
+    <Empty>
+      <EmptyTitle>Page not found</EmptyTitle>
+      <EmptyDescription>There is nothing at this address.</EmptyDescription>
+      <EmptyActions>
+        <Button render={<Router.Link to={routes.Home()} />}>Go home</Button>
+      </EmptyActions>
+    </Empty>
   );
 }
+
+export const draw = (app: ReactNode) => {
+  const root = document.getElementById('root');
+  if (root === null) throw new Error('DevTools root element is missing.');
+  createRoot(root).render(
+    <StrictMode>
+      {app}
+      <Toaster />
+    </StrictMode>,
+  );
+};

@@ -7,7 +7,7 @@ import {
   HttpStaticServer,
 } from 'effect/http';
 
-export const pagePaths: ReadonlyArray<`/${string}`> = ['/', '/worktree'];
+export const pagePaths: ReadonlyArray<`/${string}`> = ['/', '/fake-apps'];
 
 const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   prefixes.some(
@@ -15,7 +15,10 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   );
 
 export const isServerPath = (pathname: string) =>
-  under(['/rpc', '/mcp', '/health'], pathname);
+  under(
+    ['/rpc', '/mcp', '/health', '/fakes', '/kabuki', '/__devtools'],
+    pathname,
+  );
 
 export function uiLive({
   uiRoot,
@@ -34,8 +37,9 @@ export function uiLive({
     name: 'devtools',
     version,
     endpoints: {
-      '/': 'DevTools: the recent projects, and opening one.',
-      '/worktree': 'One worktree of a project: ?path= its folder.',
+      '/': 'DevTools, home.',
+      '/fake-apps':
+        'DevTools: the Fake Apps running, starting one and stopping it.',
       ...endpoints,
     },
   });

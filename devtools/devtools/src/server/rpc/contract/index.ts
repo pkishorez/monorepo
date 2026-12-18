@@ -1,24 +1,24 @@
-import { KabukiRpc } from './kabuki.js';
-import { ProjectsRpc } from './projects.js';
+import { FakeAppsRpc } from './fake-apps.js';
+import { ShotsRpc } from './shots.js';
 
 export const RPC_PATH = '/rpc';
 
-export const DevtoolsRpc = ProjectsRpc.merge(KabukiRpc);
+export const DevtoolsRpc = FakeAppsRpc.merge(ShotsRpc);
 
 export {
-  RunSchema,
+  FakeAppRefused,
+  FakeAppSchema,
+  FakeAppsRpc,
+  StartEventSchema,
+} from './fake-apps.js';
+export {
+  NamedStorySchema,
   ShotEventSchema,
   ShotSizeSchema,
   ShotsError,
+  ShotsRpc,
   sizes,
 } from './shots.js';
-export { KabukiRpc } from './kabuki.js';
-export {
-  ProjectRefused,
-  ProjectSchema,
-  ProjectsRpc,
-  WorktreeSchema,
-} from './projects.js';
 
-export type { Run, ShotEvent, ShotSize } from './shots.js';
-export type { Project, Worktree } from './projects.js';
+export type { FakeApp, StartEvent } from './fake-apps.js';
+export type { NamedStory, Run, ShotEvent, ShotSize } from './shots.js';

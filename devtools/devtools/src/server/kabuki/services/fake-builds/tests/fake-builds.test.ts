@@ -1,0 +1,105 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { Effect, Fiber, Stream } from 'effect';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { build } from '../real/build.js';
+import { find } from '../real/find.js';
+
+const BUILDS = `
+import { writeFileSync } from 'node:fs';
+const given = (flag) => process.argv[process.argv.indexOf(flag) + 1];
+console.log('building for ' + given('--base'));
+writeFileSync(given('--outDir') + '/index.html', given('--base'));
+`;
+
+describe('Fake builds', () => {
+  let folder: string;
+  beforeEach(() => {
+    folder = realpathSync(mkdtempSync(join(tmpdir(), 'sample-app-')));
+  });
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+  const sample = (script: string) => {
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify({
+        name: 'sample',
+        scripts: { 'build:fake': 'node build.mjs' },
+      }),
+    );
+    writeFileSync(join(folder, 'build.mjs'), script);
+  };
+  const events = () =>
+    Effect.runPromise(
+      Stream.runCollect(build({ folder, base: '/fakes/sample/' })),
+    );
+  const refusal = (effect: Effect.Effect<unknown, { message: string }>) =>
+    Effect.runPromise(Effect.map(Effect.flip(effect), (one) => one.message));
+
+  it('finds the app around a folder, and says why there is none', async () => {
+    sample(BUILDS);
+    mkdirSync(join(folder, 'src/deep'), { recursive: true });
+    expect(await Effect.runPromise(find(join(folder, 'src/deep')))).toEqual({
+      folder,
+      name: 'sample',
+    });
+    expect(await refusal(find('src'))).toContain('absolute');
+    expect(await refusal(find(join(folder, 'gone')))).toContain('no folder');
+    writeFileSync(join(folder, 'package.json'), '{"name":"plain"}');
+    expect(await refusal(find(folder))).toBe(
+      'plain has no fake: its package.json has no build:fake script.',
+    );
+  });
+
+  it('builds into a folder of its own, for the base it is given', async () => {
+    sample(BUILDS);
+    const told = await events();
+    expect(told[0]).toEqual({
+      _tag: 'Output',
+      line: 'building for /fakes/sample/',
+    });
+    const last = told.at(-1)!;
+    if (last._tag !== 'Built') throw new Error('not built');
+    expect(readFileSync(join(last.files, 'index.html'), 'utf8')).toBe(
+      '/fakes/sample/',
+    );
+    rmSync(last.files, { recursive: true });
+  });
+
+  it('fails with what the build wrote, or when it wrote no page', async () => {
+    sample('console.error("no such import"); process.exit(1);');
+    await expect(events()).rejects.toThrow(/no such import/);
+    sample('');
+    await expect(events()).rejects.toThrow(/wrote no index.html/);
+  });
+
+  it('kills the build and deletes its folder when nobody waits for it', async () => {
+    sample(`
+import { writeFileSync } from 'node:fs';
+const out = process.argv[process.argv.indexOf('--outDir') + 1];
+writeFileSync('started', out + ' ' + process.pid);
+setInterval(() => {}, 1000);
+`);
+    const building = Effect.runFork(
+      Stream.runDrain(build({ folder, base: '/' })),
+    );
+    while (!readdirSync(folder).includes('started'))
+      await new Promise((done) => setTimeout(done, 20));
+    const [out, pid] = readFileSync(join(folder, 'started'), 'utf8').split(' ');
+    await Effect.runPromise(Fiber.interrupt(building));
+    expect(existsSync(out!)).toBe(false);
+    expect(() => process.kill(Number(pid), 0)).toThrow();
+  });
+});

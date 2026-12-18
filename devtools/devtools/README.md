@@ -1,16 +1,16 @@
 # @kestack/devtools
 
-Local DevTools: open a project and its worktrees, and the DevTools Server, with Kabuki's MCP tools
+Local DevTools: run any app in fake mode, play its Stories and take pictures of it, from a screen or over MCP
 
 ## Big picture
 
-`devtools` starts one loopback server. It serves a browser app that opens a
-project and shows one of its worktrees, the RPC the app calls, and MCP at
-`/mcp` for an AI agent. Running Kabuki apps connect to it as Kabuki
+`devtools` starts one loopback server. It builds any app in fake mode
+and serves it, and has a browser app to start and stop them, the RPC the app
+calls, and MCP at `/mcp` for an AI agent. Running Kabuki apps connect to it as Kabuki
 Sessions, through [@kestack/devtools-kabuki](../kabuki/README.md), and an
 agent reads and drives them with the `kabuki_*` MCP tools. The same server
 takes a picture of every Story of a Kabuki app
-([ADR 0016](./docs/adr/0016-devtools-is-a-server-an-mcp-a-ui-and-a-cli.md)).
+([ADR 0017](./docs/adr/0017-a-kabuki-core-runs-fake-apps.md)).
 
 How the parts fit together, and where a change goes, is in
 [docs/story.md](./docs/story.md). Terms are defined in
@@ -53,8 +53,8 @@ devtools --open
 
 How it works:
 
-- The server listens on loopback only. `/` is the app's Home, and
-  `/worktree?path=` one worktree; `/health` lists every endpoint.
+- The server listens on loopback only. `/fake-apps` lists the Fake Apps,
+  and `/fakes/<id>/` is one of them; `/health` lists every endpoint.
 - Run `devtools` again while it runs, and it says
   `devtools is already running on http://127.0.0.1:14400` and stops. When
   something else holds the port, it says so and exits with 1.
@@ -66,17 +66,28 @@ How it works:
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
 
-### Open a project
+### Run an app in fake mode
 
-Home lists the recent projects. **Open a project…** takes the folder of a
-git repository, or of any of its worktrees, and opens its main worktree.
+**Fake Apps** lists what is running. **Start an app…** takes the folder of an
+app, builds it and serves it at `/fakes/<id>/`; **Open** opens it in a new tab,
+and **Stop** deletes the build. An agent does the same over MCP.
 
-- The Sidebar names the project. Its worktree button lists every worktree
-  to switch to, and **Open a branch in a new worktree** checks a branch
-  out in `<project>/.claude/worktrees/<branch>`, then opens it.
-- A worktree in `.claude/worktrees` has **Remove**. git refuses while
-  anything in it is uncommitted; its branch stays.
-- The recent projects are kept in `~/.config/kestack-devtools/projects.json`.
+The app needs one script, which builds it in fake mode and passes on the flags
+DevTools adds, `--base` and `--outDir`:
+
+```json
+{ "scripts": { "build:fake": "vite build --mode fake" } }
+```
+
+- Any folder inside the app works, from any repository.
+- Starting one that runs changes nothing. After changing the code, stop it and
+  start it again.
+- The build ends when you cancel it or close the tab. One that fails says why
+  and leaves nothing behind.
+- The app must put Vite's base, `import.meta.env.BASE_URL`, before its own
+  paths, its Router's too. Its Stories and pictures also need `connect` with
+  no `url`, from [@kestack/devtools-kabuki](../kabuki/README.md).
+- The list is kept in memory: it is empty when DevTools starts again.
 
 ### Take a picture of every Story
 
@@ -147,16 +158,21 @@ kabuki_stories    in fake mode, the app's Stories as a tree, one line each:
                   where an agent starts instead of walking the app by hand
 kabuki_play       one Story played, by its id or its last part: each Story
                   on the path ✓ or ✗ with its steps, then the look
-kabuki_shots      a picture of every Story of the app at url, in folder:
-                  how many were taken, and each Story that gave none
+kabuki_start_fake_app        builds the app of a folder and runs it
+kabuki_stop_fake_app         stops it and deletes its build
+kabuki_get_fake_apps         those running, each with its URL
+kabuki_get_fake_app_stories  one's Stories as a tree, each with its id
+kabuki_take_shots            a picture of every Story of one, or of the
+                             Stories asked for: where each is, and each
+                             Story that gave none
 ```
 
 How it works:
 
 - `/mcp` is `McpServer.layerHttp` from `effect/ai`, on the same loopback
   port. Kabuki's server registers its Toolkit on it, so each tool reads the
-  same Kabuki Session registry its RPC does. `kabuki_shots` is DevTools'
-  own, and runs what `devtools kabuki --shots` does.
+  same Kabuki Session registry its RPC does. The five about Fake
+  Apps are DevTools' own.
 - A request with an `Origin` other than DevTools' own is refused, as for
   the RPC routes; an MCP client sends none.
 - Every answer is small and plain, for a model to read: text, one line per Instance or Chain, values

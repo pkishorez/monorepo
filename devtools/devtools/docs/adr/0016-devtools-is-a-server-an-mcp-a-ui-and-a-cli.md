@@ -1,6 +1,7 @@
 # DevTools is a server, its MCP, a UI and a CLI
 
-**Status:** accepted
+**Status:** accepted; its projects and worktrees replaced by
+[ADR 0017](./0017-a-kabuki-core-runs-fake-apps.md)
 
 DevTools is rebuilt from scratch as four parts, each a folder of `src/`:
 

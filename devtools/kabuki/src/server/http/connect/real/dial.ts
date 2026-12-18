@@ -8,7 +8,11 @@ import {
   TabRpcs,
   serialization,
 } from '../../../rpc/contract/index.ts';
-import { DEFAULT_ENVIRONMENT, dialUrl } from '../contract/index.ts';
+import {
+  DEFAULT_ENVIRONMENT,
+  DEVTOOLS_PATH,
+  dialUrl,
+} from '../contract/index.ts';
 import { keep, nameFor, tabStorage } from './name.ts';
 
 export interface TabOptions {
@@ -16,8 +20,6 @@ export interface TabOptions {
   readonly name?: string;
   readonly environment?: string;
 }
-
-export const DEVTOOLS_PATH = '/__devtools';
 
 const MIN = 500;
 const MAX = 10_000;

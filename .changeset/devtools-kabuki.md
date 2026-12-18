@@ -11,4 +11,4 @@ First release on npm. `@kestack/devtools-kabuki` connects a Kabuki app to DevToo
 - Give `connect` a `FakeWorld` to run its Fakes' controls and play its Stories.
 - `/mini` is a small DevTools an app shows inside itself: pick a Story, read what it is for, and play it.
 - `/dock` docks devtools beside a page, and `/viewers/*` has the `json`, `diff-viewer` and `source-viewer` viewers. Both moved here from `@kestack/web-platform`.
-- `/devtools` is what the DevTools app and server are built on: `KabukiSession`'s ten calls, `remote` and `kabukiRoutes`.
+- `/devtools` is what the DevTools app and server are built on: `KabukiSession`'s ten calls, `remote` and `kabukiRoutes`. An app DevTools itself serves connects with no `url`.
