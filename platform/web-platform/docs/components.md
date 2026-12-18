@@ -1,9 +1,9 @@
 # Components
 
 How the smaller components behave, and why. When to use each is in
-[composition.md](../src/ui/composition.md). Dialog, Drawer, Tabs and the
-Launcher have pages of their own: [dialog.md](./dialog.md),
-[tabs.md](./tabs.md) and [launcher.md](./launcher.md).
+[composition.md](../src/ui/composition.md). Dialog, Drawer, Tabs, the
+Launcher and the Tray have pages of their own: [dialog.md](./dialog.md),
+[tabs.md](./tabs.md), [launcher.md](./launcher.md) and [tray.md](./tray.md).
 
 ## Button
 

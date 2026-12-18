@@ -55,13 +55,19 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 
 ## The keyboard
 
-The page is never resized for the keyboard, in an app's shell or out of it:
-the page makes the room itself, so its header never moves.
+In an app's shell the page is never resized for the keyboard: it makes the
+room itself, so its header never moves. A browser is asked to shrink the page
+instead (`interactive-widget=resizes-content`), and where it does, the top
+and the foot both stay in sight and there is no room left to make. Where it
+does not, as in an older Safari, the page makes the room as in the shell.
 
-- `watchKeyboard`, which the Document starts, puts how much of the page the
+- `watchKeyboard`, which the Document starts, and a page without one starts
+  itself, puts how much of the page the
   keyboard covers on `<html>`: `--keyboard-height`, and `data-keyboard-open`
   while it is up. In an app's shell the shell says so as the keyboard starts
   to move; in a browser the visual viewport shows it once it has moved. A
+  browser that shrank the page for it has `data-keyboard-open` with a
+  `--keyboard-height` of `0px`. A
   page in a frame sees neither; the page around it says, with
   `setKeyboard`, as Connect's Hub does.
 - `keyboard-room` goes on the one column that fills the screen, such as a
@@ -72,7 +78,7 @@ the page makes the room itself, so its header never moves.
   other.
 - `keyboard-open:` styles anything else while the keyboard is up, and
   `useKeyboard()` gives `{ open, height }` to code that needs it.
-- iOS Safari, with no shell, scrolls the page to show the field before the
+- A Safari that does not shrink the page scrolls the page to show the field before the
   keyboard's height is known, so there a header can slide out of sight while
   typing. The field always stays above the keyboard.
 

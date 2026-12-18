@@ -10,29 +10,32 @@ import {
 import {
   type ReactNode,
   type RefObject,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../button/index.ts';
+import {
+  CLOSES,
+  matches,
+  nearly,
+  OPENS,
+  still,
+  useLarge,
+} from '../shared/index.ts';
 import { SwipeAway } from './drag.tsx';
 import { trapTab } from './trap.ts';
 import {
   awayOf,
   clipOf,
-  CLOSES,
   dimOf,
   FADES,
   type Geometry,
   GROWS,
   LETS_GO,
-  nearly,
   NO_GEOMETRY,
-  OPENS,
   PULL,
   SLIDE_PAST,
   swipedAway,
@@ -47,7 +50,6 @@ import {
   FRAME_CLASS,
   HANDLE_CLASS,
   HEAD_SLOT_CLASS,
-  LARGE,
   ROW_CLASS,
   SCREEN_CONTENT_CLASS,
   SIDE_CONTENT_CLASS,
@@ -148,24 +150,6 @@ type SurfaceProps = Omit<
 };
 
 const OVER = '[role="alertdialog"], [role="menu"], [role="listbox"]';
-
-const matches = (query: string) =>
-  typeof window !== 'undefined' && window.matchMedia?.(query).matches === true;
-
-const still = () => matches('(prefers-reduced-motion: reduce)');
-
-const watchLarge = (changed: () => void) => {
-  const list = window.matchMedia?.(LARGE);
-  list?.addEventListener('change', changed);
-  return () => list?.removeEventListener('change', changed);
-};
-
-const useLarge = () =>
-  useSyncExternalStore(
-    watchLarge,
-    useCallback(() => matches(LARGE), []),
-    () => false,
-  );
 
 function Surface(props: SurfaceProps) {
   return useLarge() ? <Side {...props} /> : <Screen {...props} />;

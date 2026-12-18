@@ -10,6 +10,7 @@ export type {
   Step,
   Story,
   StoryChild,
+  StoryRoute,
   StoryDetails,
   StoryOf,
   StoryOptions,

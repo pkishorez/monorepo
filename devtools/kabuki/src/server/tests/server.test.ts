@@ -8,6 +8,7 @@ import {
   Fiber,
   Layer,
   Option,
+  Schedule,
   Schema,
   Scope,
   Stream,
@@ -92,7 +93,9 @@ const get = (port: number, path: string, headers: Record<string, string>) =>
 
 const namesOnceThere = (sessions: KabukiSessionsClient, count: number) =>
   sessions.watch().pipe(
-    Stream.map((list) => list.map((one) => one.name)),
+    Stream.map((list) =>
+      list.filter(({ leftAt }) => leftAt === null).map(({ name }) => name),
+    ),
     Stream.filter((names) => names.length === count),
     Stream.runHead,
     Effect.map(Option.getOrUndefined),
@@ -213,7 +216,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
           const lost = yield* Effect.flip(session.step({ at: 999 }));
           expect(lost).toMatchObject({ _tag: 'StepNotFound', step: 999 });
 
-          yield* session.preview({ at: 'start' });
+          recorderOf(diary.app).seek(null);
           expect(recorderOf(diary.app).seeking).toBe('start');
           const previewing = yield* Effect.flip(
             session.send({ to: 'Diary', message: { _tag: 'Wrote' } }),
@@ -222,9 +225,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
             _tag: 'Previewing',
             step: 'start',
           });
-          yield* session.preview({ at: null });
-          yield* session.fork({ from: after.entries[0]!.id });
-          expect(recorderOf(diary.app).head).toBe(after.entries[0]!.id);
+          diary.app.toHead();
 
           expect(
             yield* session.control({
@@ -287,6 +288,79 @@ describe('the full path: an app connected through a DevTools Server, called thro
           ]);
           stopTwo();
           expect(yield* namesOnceThere(sessions, 1)).toEqual(['diary']);
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'a panel open on an app hears it again once the app is back under its name',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const port = yield* Effect.promise(freePort);
+          yield* devtools(port);
+          const origin = `http://127.0.0.1:${port}`;
+          const sessions = yield* dialSessions(origin);
+          const options = { url: `ws://127.0.0.1:${port}`, name: 'diary' };
+          const one = yield* started;
+          const stopOne = connect(options)(one.app);
+          yield* namesOnceThere(sessions, 1);
+          const heard = yield* Effect.gen(function* () {
+            const session = yield* KabukiSession;
+            const tree = session.outline().pipe(Stream.runHead);
+            yield* tree;
+            stopOne();
+            yield* namesOnceThere(sessions, 0);
+            expect((yield* Effect.exit(tree))._tag).toBe('Failure');
+            const two = yield* started;
+            const stopTwo = connect(options)(two.app);
+            yield* Effect.addFinalizer(() => Effect.sync(stopTwo));
+            return yield* tree.pipe(
+              Effect.retry(Schedule.spaced('200 millis')),
+            );
+          }).pipe(Effect.provide(remote(origin, 'diary')));
+          expect(Option.getOrThrow(heard).address).toBe('Diary');
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'a panel listening when the app leaves hears it again once it is back',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const port = yield* Effect.promise(freePort);
+          yield* devtools(port);
+          const origin = `http://127.0.0.1:${port}`;
+          const sessions = yield* dialSessions(origin);
+          const options = { url: `ws://127.0.0.1:${port}`, name: 'diary' };
+          const one = yield* started;
+          const stopOne = connect(options)(one.app);
+          yield* namesOnceThere(sessions, 1);
+          yield* Effect.gen(function* () {
+            const session = yield* KabukiSession;
+            const heard = yield* SubscriptionRef.make(0);
+            yield* session.outline().pipe(
+              Stream.runForEach(() =>
+                SubscriptionRef.update(heard, (n) => n + 1),
+              ),
+              Effect.retry(Schedule.spaced('200 millis')),
+              Effect.forkChild,
+            );
+            yield* firstWhere(SubscriptionRef.changes(heard), (n) => n > 0);
+            stopOne();
+            yield* namesOnceThere(sessions, 0);
+            const before = yield* SubscriptionRef.get(heard);
+            const two = yield* started;
+            const stopTwo = connect(options)(two.app);
+            yield* Effect.addFinalizer(() => Effect.sync(stopTwo));
+            yield* firstWhere(
+              SubscriptionRef.changes(heard),
+              (n) => n > before,
+            );
+          }).pipe(Effect.provide(remote(origin, 'diary')));
         }),
       ),
     20_000,

@@ -1,8 +1,6 @@
 import { cn } from '../../foundations/index.ts';
 import { DIM } from '../shared/index.ts';
 
-export const LARGE = '(min-width: 48rem)';
-
 export const FRAME_CLASS = 'pointer-events-none fixed inset-0 z-overlay';
 
 export const SIDE_FRAME_CLASS = cn(

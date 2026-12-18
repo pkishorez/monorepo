@@ -20,7 +20,9 @@ The gallery is UI SDK's Dialog. It keeps the page inert and unscrolled,
 keeps focus inside and gives it back to the item, and hears Escape and
 Back. Each of those only asks to close: the gallery always closes the same
 way, by flying the item home. None of the dialog's own looks fit, so it is
-the whole screen with no box, on the page's background colour.
+the whole screen with no box. The page shows through, softly blurred
+under the background colour. A picture has a hairline edge and an 8px
+corner, so one as dark or as light as the page still ends somewhere.
 
 ## Flying out and back
 
@@ -52,18 +54,19 @@ from where the item is then, so a pinch that loses a finger carries on as
 a pan.
 
 - Two fingers pinch about the spot between them and move it as that spot
-  moves. Twisted past 15°, they turn it too; let go, it snaps to the
-  nearest quarter turn. Pinched past fitted or the furthest zoom (eight
-  times fitted), it gives, and settles back once let go.
-- One finger, zoomed in, pans it. Past its edge it pulls the next item
-  in, if there is one that way; otherwise the edge gives, moving a third
-  as far as the finger.
+  moves. They never turn it: that is the Rotate button's. Pinched past
+  fitted or the furthest zoom (eight times fitted), it gives, and settles
+  back once let go.
+- One finger, zoomed in, pans it, and only that: past its edge it gives,
+  moving a third as far as the finger, and never brings the next item in.
+  Items change by a swipe only once zoomed all the way out.
 - One finger, fitted, decides by the way it first goes. Sideways, the row
   of items follows it. Up or down, the item is lifted: it follows the
   finger, shrinking to half its size over the area's height while the
   backdrop is gone by two fifths of it. The spot taken stays under the
   finger as it shrinks.
-- A tap, under 8px of movement, shows or hides the controls. Two taps
+- A tap, under 8px of movement, shows or hides the controls; beside the
+  item, it closes the gallery at once. Two taps
   within 250ms and 32px zoom in on that spot, 2.5 times fitted, or back
   out, so the first tap waits 250ms to see if a second follows.
 
@@ -87,18 +90,24 @@ where it ended.
 The wheel zooms about the pointer; a trackpad's pinch arrives as a wheel
 event with Ctrl held, and zooms faster. A drag pans while zoomed in, a
 press that moves under 4px is a click, and a click shows or hides the
-controls. The arrow keys and the side arrows move between items; the side
+controls, or closes the gallery when it is beside the item. The arrow keys and the side arrows move between items; the side
 arrows show only under a mouse, where there is no swipe.
 
 ## Controls
 
-Reset and Close sit at the top right, the caption and the count at the
-bottom, on pills of the background so they read over any picture. They
+Reset, Rotate and Close sit at the top right, the caption and the count at
+the bottom, on pills of the background so they read over any picture. They
 show as the gallery opens and whenever the mouse moves, and fade after 3s
 alone unless the pointer or focus is on them. A mouse that hid them with a
 click shows them again only once it moves 24px from there. They fade
 together in 200ms, easing out, and take no presses while hidden.
 
+Each press of Rotate turns the item a quarter clockwise and fits it again.
+Quick presses add up, and a finger that lands midway lets the turn finish.
+Reset turns it upright and zooms it out.
+
 The item sits 16px from the sides under a thumb and 64px under a mouse,
-clear of the notch and the home bar. Resized, the screen fits the item
+and leaves room above it for the buttons and below it for the caption, so
+neither covers it until it is zoomed. A caption longer than two lines is
+cut. Resized, the screen fits the item
 again, or keeps it where it may rest if it was moved.

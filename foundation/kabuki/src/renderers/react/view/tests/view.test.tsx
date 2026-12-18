@@ -15,6 +15,7 @@ import {
 } from '../../../tests/fixture/actors.ts';
 import { Kabuki, View, useChild, useChildren } from '../public.ts';
 import type { Handle, ViewProps } from '../types.ts';
+import { placesOf } from '../../../../shared/app/index.ts';
 import { registry } from '../../../../shared/app/registry.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -444,3 +445,44 @@ export const types = () => {
     <RowView instance={aHeader} />,
   ];
 };
+
+describe('where a View is drawn', () => {
+  const boxAt = (y: number) => ({ x: 0, y, width: 100, height: 20 });
+
+  const Pair = View.make(Lamp, () => (
+    <>
+      <p ref={(one) => laid(one, 0)} />
+      <p ref={(one) => laid(one, 20)} />
+    </>
+  ));
+  const laid = (element: HTMLElement | null, y: number) => {
+    if (element)
+      element.getClientRects = () =>
+        [boxAt(y)] as unknown as ReturnType<HTMLElement['getClientRects']>;
+  };
+
+  it('is a box for each element it draws, until it is gone', async () => {
+    const runtime = Runtime.make(Lamp);
+    const app = <Kabuki of={runtime} view={Pair} />;
+    await mount(app);
+    const [place, ...rest] = placesOf(runtime.root);
+    expect(rest).toEqual([]);
+    expect(place!.boxes()).toEqual([boxAt(0), boxAt(20)]);
+    await act(async () => root.render(null));
+    expect(placesOf(runtime.root)).toEqual([]);
+  });
+
+  it('is two places for two Views, and no box for one that draws nothing', async () => {
+    const runtime = Runtime.make(Lamp);
+    const None = View.make(Lamp, () => null);
+    await mount(
+      <>
+        <Kabuki of={runtime} view={Pair} />
+        <Kabuki of={runtime} view={None} />
+      </>,
+    );
+    expect(placesOf(runtime.root).map((place) => place.boxes().length)).toEqual(
+      [2, 0],
+    );
+  });
+});

@@ -11,12 +11,9 @@ export const answered = KabukiSessionRpcs.toLayer(
         session.step(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
       look: (asked) =>
         session.look(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
-      preview: (asked) =>
-        session
-          .preview(asked)
-          .pipe(Effect.catchTag('RpcClientError', Effect.die)),
-      fork: (asked) =>
-        session.fork(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
+      outline: () => Stream.orDie(session.outline()),
+      actions: (asked) => Stream.orDie(session.actions(asked)),
+      mark: (asked) => Stream.orDie(session.mark(asked)),
       send: (asked) =>
         session.send(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
       world: () => Stream.orDie(session.world()),
@@ -24,6 +21,8 @@ export const answered = KabukiSessionRpcs.toLayer(
         session
           .control(asked)
           .pipe(Effect.catchTag('RpcClientError', Effect.die)),
+      startOver: () => Effect.orDie(session.startOver()),
+      link: () => Stream.orDie(session.link()),
       stories: () =>
         session.stories().pipe(Effect.catchTag('RpcClientError', Effect.die)),
       play: (asked) =>

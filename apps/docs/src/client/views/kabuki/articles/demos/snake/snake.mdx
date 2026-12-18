@@ -64,24 +64,24 @@ edge, so a snake leaving one side slides in at the other.
 ## Things to try
 
 The devtools are open under the game: the Timeline of every Step, and
-under it the Map of the game's Actors. **Devtools** in the window's bar
+under it the tree of the game's Actors. **Devtools** in the window's bar
 hides them.
 
-- **Watch the Workers.** Start a game with Space. On the Map, the Game
-  runs `tick` and `steer`. Press Space to pause, and they are gone; only
-  `controls` is left, waiting for Space.
+- **Watch the Workers.** Start a game with Space. The Timeline
+  fills with what `tick` and `steer` send. Press Space to pause, and it
+  stops; only `controls` is left, waiting for Space.
 - **Scroll away.** The ring round the window goes, and the game pauses.
   Scroll back, and Space plays on.
 - **Cross an edge.** Head off the side of the board. The snake leaves on
   one side and comes in on the other, without a break.
 - **Bite yourself on purpose.** Once the snake is five long, turn back
-  into it. It turns red and a life goes grey; on the Map, the Game is
-  `Bitten` and runs `rewind`. It slides back three cells, rests in
+  into it. It turns red and a life goes grey; in the tree, the Game is
+  `Bitten`, and its `rewind` runs. It slides back three cells, rests in
   `Recovering`, and goes on.
 - **Rewind it.** Lose all three lives, then drag along the Timeline. The
   snake slides back and forth along its path, bites and all.
 - **Change the past.** Pick a Step a few seconds before the end, press
-  Fork to carry on from there, and steer clear of your tail. The new moves
+  Carry on from here, and steer clear of your tail. The new moves
   take the place of the old game's end.
 
 ## The code

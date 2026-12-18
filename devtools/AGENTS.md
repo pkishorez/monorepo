@@ -12,8 +12,8 @@ see it run.
 - `monoverse/`: `@kestack/monoverse`, the rules this repo's code follows.
   Who may import what, as each package's `monoverse.json` says, checked by
   `pnpm lint:monoverse`, and the oxlint rules every file follows.
-- `kabuki/`: `@kestack/devtools-kabuki`, the Kabuki Inspector. A running
-  Kabuki app answers its ten calls, in the page or through the DevTools
+- `kabuki/`: `@kestack/devtools-kabuki`, the DevTools drawer of Kabuki apps. A running
+  Kabuki app answers its calls, in the page or through the DevTools
   server.
 
 ## What belongs here
@@ -27,7 +27,7 @@ its own job belongs in `platform/` or `foundation/`.
 - `monoverse/` imports nothing in this repo. Every package uses it to lint,
   so it must stay at the bottom.
 - `devtools/` uses the other two.
-- An app may use `kabuki/` to draw the Inspector: Hybrid in its dock, and
+- An app may use `kabuki/` to draw the drawer: Hybrid over itself, and
   Docs in its live demos.
 
 ## Rules

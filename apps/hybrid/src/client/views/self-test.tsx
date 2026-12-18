@@ -27,7 +27,10 @@ function Mark({ outcome }: { readonly outcome: Outcome }) {
       return <Spinner aria-label="Running" />;
     case 'Passed':
       return (
-        <CircleCheckIcon aria-label="Passed" className="size-4 text-positive" />
+        <CircleCheckIcon
+          aria-label="Passed"
+          className="size-4 text-(--status-ready)"
+        />
       );
     case 'Failed':
       return (

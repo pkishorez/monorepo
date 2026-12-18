@@ -29,14 +29,6 @@
     "src/**/view/shared": {
       "for": ["../.."],
       "why": "What an Actor's views share with the rest of the Actor."
-    },
-    "src/dock/shared": {
-      "for": "*",
-      "why": "Both ways to show the Inspector mark their button with the one attribute a picture of the app hides it by."
-    },
-    "src/shared": {
-      "for": "*",
-      "why": "The Dock and the Inspector's diff viewer both change their layout on a phone, so both read the one hook that tells."
     }
   },
   "exceptions": [

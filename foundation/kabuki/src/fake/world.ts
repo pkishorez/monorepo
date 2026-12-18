@@ -19,6 +19,8 @@ export interface FakeNow {
   readonly state: Codec<unknown>;
   /** Its state now. */
   readonly value: unknown;
+  /** Its state as the world started. */
+  readonly initial: unknown;
   /** Its controls, in the order written, each with the Schema of its payload. */
   readonly controls: ReadonlyArray<{
     readonly name: string;
@@ -78,10 +80,11 @@ interface Started {
 
 type Build = ReadonlyMap<string, Started>;
 
-const nowOf = (fake: Fake, value: unknown): FakeNow => ({
+const nowOf = (fake: Fake, value: unknown, initial: unknown): FakeNow => ({
   name: fake.name,
   state: fake.state,
   value,
+  initial,
   controls: Object.entries(fake.controls).map(([name, { payload }]) => ({
     name,
     payload,
@@ -133,13 +136,13 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
 
   const startOf = (fake: Fake) =>
-    SubscriptionRef.make<unknown>(
-      Object.hasOwn(start, fake.name) ? start[fake.name] : fake.initial,
-    );
+    Object.hasOwn(start, fake.name) ? start[fake.name] : fake.initial;
 
   const layer = Layer.unwrap(
     Effect.gen(function* () {
-      const states = yield* Effect.forEach(list, startOf);
+      const states = yield* Effect.forEach(list, (fake) =>
+        SubscriptionRef.make<unknown>(startOf(fake)),
+      );
       const build: Build = new Map(
         list.map((fake, i) => [fake.name, { fake, state: states[i]! }]),
       );
@@ -165,7 +168,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
     return Stream.zipLatestAll(
       ...started.map(({ fake, state }) =>
         SubscriptionRef.changes(state).pipe(
-          Stream.map((value) => nowOf(fake, value)),
+          Stream.map((value) => nowOf(fake, value, startOf(fake))),
         ),
       ),
     );

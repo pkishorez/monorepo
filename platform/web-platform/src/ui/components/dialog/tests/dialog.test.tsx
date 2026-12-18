@@ -5,6 +5,7 @@ import { Button } from '../../button/index.ts';
 import {
   Dialog,
   DialogActions,
+  DialogBar,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -197,6 +198,25 @@ describe('Dialog', () => {
     });
   });
 
+  it('has one × to close it, last in the order of keys, whatever its shape', () => {
+    for (const phone of ['dialog', 'top', 'drawer'] as const) {
+      act(() => root.render(<p />));
+      draw({ phone, defaultOpen: true });
+      const closes = document.querySelectorAll('[aria-label="Close"]');
+      expect(closes).toHaveLength(1);
+      expect(
+        [...document.querySelectorAll('[role=dialog] button')].at(-1),
+      ).toBe(closes[0]);
+      act(() => (closes[0] as HTMLElement).click());
+      expect(slot('dialog-content')?.hasAttribute('data-open')).not.toBe(true);
+    }
+  });
+
+  it('has no × while it can’t be dismissed', () => {
+    draw({ defaultOpen: true, dismissible: false });
+    expect(document.querySelector('[aria-label="Close"]')).toBeNull();
+  });
+
   it('dims the page behind it', () => {
     draw({ defaultOpen: true });
     expect(classes(slot('dialog-backdrop'))).toEqual(
@@ -340,6 +360,22 @@ describe('Dialog', () => {
     expect(closes(40, at(40, 800), 400)).toBe(true);
     expect(closes(160, at(160, -300), 400)).toBe(false);
     expect(closes(160, at(160, 0, 240), 400)).toBe(false);
+  });
+
+  it('keeps its close button over a bar', () => {
+    act(() =>
+      root.render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogBar>
+              <DialogTitle>Title</DialogTitle>
+            </DialogBar>
+          </DialogContent>
+        </Dialog>,
+      ),
+    );
+    const row = document.querySelector('[aria-label="Close"]')?.parentElement;
+    expect(classes(row ?? null)).toContain('z-lifted');
   });
 
   it('keeps a touch on it or its dim from any Gesture Zone around it', () => {

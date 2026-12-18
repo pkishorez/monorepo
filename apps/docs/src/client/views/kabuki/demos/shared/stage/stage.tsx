@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import { KabukiInspector } from '@kestack/devtools-kabuki/app';
+import { KabukiPanel } from '@kestack/devtools-kabuki/app';
 import {
   carryOn,
   lineOf,
@@ -53,7 +53,7 @@ export function Stage({
           {children}
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-border">
-          <KabukiInspector runtime={runtime} presenting />
+          <KabukiPanel runtime={runtime} />
         </div>
         <Steps runtime={runtime} at={at} />
       </div>

@@ -35,10 +35,11 @@ The user says these words and means exactly these things. Use them back.
 | **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
 | **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
 | **Launcher**     | A companion to the whole page, such as a chat with its agent     | The whole screen, in from the right; swipe right closes           | A panel on the right, from the same header button   |
+| **Tray**         | Tools for the page, such as DevTools, while it stays in use      | A sheet from the bottom: minimized, half or full                  | A column on the right the page makes room for       |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
-`Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
-`List` and `Watch` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
+`Launcher`, `Tray` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
+`List`, `Stack` and `Watch` are `ui/blocks/*`; a Connect App's Page is `PageShell`, with its Dock,
 and its Stack is `PageStack`, both from `@kestack/connect-plugin/ui`.
 
 ## Which one
@@ -60,6 +61,12 @@ A **Launcher** is not on this list: it is not a step in a task but one
 companion for the whole page, a chat with the page's agent. A page has at
 most one, opened by a button in its header, never one floating over the
 page; a Connect App gets both from the kit, never draws its own.
+
+**One frame for all of them.** Every Dialog and Drawer has its title at the top
+left and an × at the top right, drawn by the component and always in the same
+place; with a `DialogBar`, the main button sits beside the ×. Never draw another
+×, and never ship one with no way out. Inside a Tray, one thing opens in a
+`TrayDrawer` over it, and closing that leaves the Tray as it was.
 
 Never: a field in a Drawer. A Dialog that opens because something finished.
 A Drawer over a Drawer. A Dialog where a Toast would do.

@@ -104,6 +104,7 @@ describe('world', () => {
               ],
             },
             value: { names: ['mac'], since: new Date(5).toISOString() },
+            initial: { names: ['mac'], since: new Date(5).toISOString() },
             controls: [
               {
                 name: 'Bought',

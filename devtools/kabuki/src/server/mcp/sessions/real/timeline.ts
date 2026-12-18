@@ -71,9 +71,7 @@ export const linesOf = (
 export const nowText = (now: Now) =>
   [
     `head ${now.head ?? 'start'}`,
-    ...(now.previewing === null
-      ? []
-      : [`showing step ${now.previewing} (kabuki_travel to: null comes back)`]),
+    ...(now.previewing === null ? [] : [`showing step ${now.previewing}`]),
     ...(now.failure === null ? [] : [`app failed: ${now.failure}`]),
   ].join(' · ');
 

@@ -350,35 +350,6 @@ const handlers = SessionsTools.toLayer(
             ),
           ),
         ),
-      kabuki_travel: ({ session, to }) =>
-        on(session, (client) =>
-          Effect.gen(function* () {
-            yield* client.preview({ at: to });
-            const look = yield* looked(client, to ?? undefined);
-            return to === null
-              ? `back at the head\n${look}`
-              : `showing step ${to}; kabuki_travel to: null comes back\n${look}`;
-          }),
-        ),
-      kabuki_fork: ({ session, from }) =>
-        on(session, (client) =>
-          Effect.gen(function* () {
-            const before = yield* stepNow(client);
-            const start = yield* historyOf(session, client);
-            yield* client.fork({ from });
-            const { settling } = yield* settled(
-              session,
-              client,
-              failuresOf(before.work),
-              start,
-            );
-            const look = yield* looked(client);
-            return [
-              `forked at ${from}; the app carries on from there · ${settling.settled ? 'settled' : 'not settled'} after ${seconds(settling.waited)}`,
-              look,
-            ].join('\n');
-          }),
-        ),
       kabuki_fakes: ({ session, fake }) =>
         on(session, (client) => Stream.runHead(client.world())).pipe(
           Effect.flatMap(
@@ -475,8 +446,6 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     kabuki_timeline: text,
     kabuki_step: text,
     kabuki_send: text,
-    kabuki_travel: text,
-    kabuki_fork: text,
     kabuki_fakes: text,
     kabuki_control: text,
     kabuki_stories: text,

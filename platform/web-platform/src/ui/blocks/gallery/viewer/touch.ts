@@ -9,13 +9,13 @@ import {
   lifted,
   room,
   rubber,
+  unrubber,
 } from './place.ts';
 import type { Box, Place, Point, Size } from './place.ts';
 
 const TAP_PX = 8;
 const DOUBLE_MS = 250;
 const DOUBLE_PX = 32;
-const TWIST_START = 15;
 const CLOSE_PX = 60;
 const CLOSE_FLICK = 300;
 const RISING_SPEED = 150;
@@ -44,6 +44,7 @@ export type Stage = {
   readonly step: (by: -1 | 1, speed: number) => void;
   readonly interrupt: () => void;
   readonly close: () => void;
+  readonly isOutside: (at: Point) => boolean;
   readonly toggleZoom: (at: Point) => void;
   readonly controlsShown: () => boolean;
   readonly showControls: (shown: boolean) => void;
@@ -55,16 +56,14 @@ type Hold =
       readonly from: Place;
       readonly fingers: readonly [Pointer, Pointer];
       readonly gap: number;
-      readonly angle: number;
       readonly mid: Point;
-      twist: number | null;
     }
   | {
       readonly as: 'pan';
       readonly from: Place;
       readonly finger: Pointer;
       readonly at: Point;
-      pulled: number;
+      readonly free: Point;
     }
   | {
       readonly as: 'swipe';
@@ -95,10 +94,6 @@ const point = (finger: Pointer): Point => ({
 });
 const down = (pointers: Pointers) =>
   [...pointers.values()].filter((finger) => finger.end === undefined);
-const degreesOf = (a: Point, b: Point) =>
-  (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-const turnOf = (degrees: number) =>
-  ((((degrees + 180) % 360) + 360) % 360) - 180;
 
 export function useTouch(stage: Stage, enabled: boolean): void {
   const hold = useRef<Hold | null>(null);
@@ -126,21 +121,34 @@ export function useTouch(stage: Stage, enabled: boolean): void {
         from,
         fingers: [first, second],
         gap: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
-        angle: degreesOf(a, b),
         mid: inArea({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),
-        twist: null,
       };
     } else if (first !== undefined) {
-      hold.current = isZoomed(from, stage.base(), stage.area())
-        ? { as: 'pan', from, finger: first, at: point(first), pulled: 0 }
-        : {
-            as: 'swipe',
-            from,
-            finger: first,
-            at: point(first),
-            axis: null,
-            controls: stage.controlsShown(),
-          };
+      const base = stage.base();
+      const area = stage.area();
+      if (isZoomed(from, base, area)) {
+        const free = room(from, base, area);
+        hold.current = {
+          as: 'pan',
+          from: {
+            ...from,
+            x: unrubber(from.x, -free.x, free.x),
+            y: unrubber(from.y, -free.y, free.y),
+          },
+          finger: first,
+          at: point(first),
+          free,
+        };
+      } else {
+        hold.current = {
+          as: 'swipe',
+          from,
+          finger: first,
+          at: point(first),
+          axis: null,
+          controls: stage.controlsShown(),
+        };
+      }
     }
   };
 
@@ -157,10 +165,6 @@ export function useTouch(stage: Stage, enabled: boolean): void {
     if (now?.as === 'pinch') {
       const [a, b] = now.fingers.map(point) as [Point, Point];
       const gap = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-      const twisted = turnOf(degreesOf(a, b) - now.angle);
-      if (now.twist === null && Math.abs(twisted) > TWIST_START)
-        now.twist = Math.sign(twisted) * TWIST_START;
-      const degrees = now.twist === null ? 0 : twisted - now.twist;
       const fit = fitScale(base, area, now.from.turn);
       const scale = rubber(
         now.from.scale * (gap / now.gap),
@@ -171,24 +175,17 @@ export function useTouch(stage: Stage, enabled: boolean): void {
         about(
           now.from,
           scale / now.from.scale,
-          degrees,
           now.mid,
           inArea({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }),
         ),
       );
     } else if (now?.as === 'pan') {
       const at = point(now.finger);
-      const free = room(now.from, base, area);
-      const x = now.from.x + at.x - now.at.x;
-      const y = now.from.y + at.y - now.at.y;
-      const past = x > free.x ? x - free.x : x < -free.x ? x + free.x : 0;
-      const toward = past > 0 ? -1 : 1;
-      now.pulled = past !== 0 && stage.canStep(toward) ? past : 0;
-      stage.slide(now.pulled);
+      const { from, free } = now;
       stage.set({
-        ...now.from,
-        x: now.pulled === 0 ? rubber(x, -free.x, free.x) : x - now.pulled,
-        y: rubber(y, -free.y, free.y),
+        ...from,
+        x: rubber(from.x + at.x - now.at.x, -free.x, free.x),
+        y: rubber(from.y + at.y - now.at.y, -free.y, free.y),
       });
     } else if (now?.as === 'swipe') {
       const at = point(now.finger);
@@ -220,6 +217,7 @@ export function useTouch(stage: Stage, enabled: boolean): void {
     const last = lastTap.current;
     const t = performance.now();
     clearTimeout(pendingTap.current);
+    if (stage.isOutside(at)) return stage.close();
     if (
       last !== null &&
       t - last.t < DOUBLE_MS &&
@@ -263,11 +261,7 @@ export function useTouch(stage: Stage, enabled: boolean): void {
         return tap({ x: only.start.x, y: only.start.y });
       lastTap.current = null;
       preventClick();
-      if (was?.as === 'pan') {
-        if (commits(was.pulled, speed.x, stage.area().w))
-          return stage.step(was.pulled > 0 ? -1 : 1, speed.x);
-        return stage.settle(speed);
-      }
+      if (was?.as === 'pan') return stage.settle(speed);
       if (was?.as === 'swipe' && was.axis === 'x') {
         const by = moved.x < 0 ? 1 : -1;
         if (stage.canStep(by) && commits(moved.x, speed.x, stage.area().w))

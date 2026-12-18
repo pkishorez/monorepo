@@ -4,6 +4,7 @@ import {
   about,
   contain,
   cover,
+  covers,
   fitScale,
   fitted,
   isMoved,
@@ -12,6 +13,7 @@ import {
   room,
   rubber,
   settled,
+  unrubber,
 } from '../viewer/place.ts';
 
 const area = { w: 400, h: 800 };
@@ -63,7 +65,15 @@ describe('where it may rest', () => {
     });
   });
 
-  it('settles between fitted and the furthest zoom, within its room, on a quarter turn', () => {
+  it('covers what is under it, moved, zoomed and turned', () => {
+    const home = fitted(wide, area);
+    expect(covers({ x: 190, y: 90 }, home, wide)).toBe(true);
+    expect(covers({ x: 0, y: 110 }, home, wide)).toBe(false);
+    expect(covers({ x: 0, y: 110 }, { ...home, y: 50 }, wide)).toBe(true);
+    expect(covers({ x: 0, y: 110 }, { ...home, turn: 90 }, wide)).toBe(true);
+  });
+
+  it('settles between fitted and the furthest zoom, within its room, the way it faces', () => {
     expect(settled({ scale: 1, turn: 0, x: 50, y: 50 }, wide, area)).toEqual({
       scale: 2,
       turn: 0,
@@ -79,7 +89,7 @@ describe('where it may rest', () => {
       x: 200,
       y: 0,
     });
-    expect(settled({ scale: 2, turn: 70, x: 0, y: 0 }, wide, area)).toEqual({
+    expect(settled({ scale: 2, turn: 90, x: 0, y: 0 }, wide, area)).toEqual({
       scale: 4,
       turn: 90,
       x: 0,
@@ -91,7 +101,7 @@ describe('where it may rest', () => {
 describe('two fingers', () => {
   it('keeps the spot between them under them as they zoom', () => {
     const from = { scale: 1, turn: 0, x: 0, y: 0 };
-    expect(about(from, 2, 0, { x: 100, y: 0 })).toEqual({
+    expect(about(from, 2, { x: 100, y: 0 })).toEqual({
       scale: 2,
       turn: 0,
       x: -100,
@@ -99,23 +109,26 @@ describe('two fingers', () => {
     });
   });
 
-  it('turns about the spot between them, and carries it where they go', () => {
-    const turned = about(
-      { scale: 1, turn: 0, x: 0, y: 0 },
-      1,
-      90,
-      { x: 100, y: 0 },
-      { x: 120, y: 10 },
-    );
-    expect(turned.turn).toBe(90);
-    expect(turned.x).toBeCloseTo(120);
-    expect(turned.y).toBeCloseTo(-90);
+  it('carries the spot where they go, facing the way it did', () => {
+    expect(
+      about(
+        { scale: 1, turn: 90, x: 0, y: 0 },
+        1,
+        { x: 100, y: 0 },
+        { x: 120, y: 10 },
+      ),
+    ).toEqual({ scale: 1, turn: 90, x: 20, y: 10 });
   });
 
   it('gives a third as much past either limit', () => {
     expect(rubber(5, 0, 10)).toBe(5);
     expect(rubber(16, 0, 10)).toBe(12);
     expect(rubber(-6, 0, 10)).toBe(-2);
+  });
+
+  it('is taken again mid-give without a jump', () => {
+    for (const at of [-2, 5, 12])
+      expect(rubber(unrubber(at, 0, 10), 0, 10)).toBe(at);
   });
 });
 

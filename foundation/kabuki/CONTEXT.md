@@ -329,12 +329,16 @@ _Avoid_: service worker (on its own: it is one part), offline mode
 ### Seeing the app
 
 **Timeline**:
-The Inspector's bar for picking the Step shown: every Step the Recorder keeps, in order. Picking a Step Time Travels the app, Now goes back to the live Runtime, and a Fork carries on from the Step shown, dropping every Step after it.
+A bar for picking the Step shown: every Step the Recorder keeps, in order. Picking a Step Time Travels the app, Go to Head goes back to the live Runtime, and a Fork carries on from the Step shown, dropping every Step after it. The docs site has one under each demo.
 _Avoid_: history, message list, scrubber
 
-**Inspector**:
-The one way to look inside the app, in DevTools or beside the app in its page. Running: the Snapshot at the Step shown, every Instance a card on a canvas to pan and zoom, joined to its parent by a line that says its Condition, with the Timeline under it. A card opens to its State, Model, Props and Workers, and its Actions, every Message its Actor takes now, to Send to the app; as many open at once as the reader likes. The Step is compared with the one before it: what it started or changed is marked on its card, and the card its Message was for opens. World, while the app has a FakeWorld: each Fake's state and its controls, to run; Stories, a tab beside World while the FakeWorld has Stories, to play one. Laid out by its own width: World and Stories beside the Board when it is wide, slid over it when it is narrow. Defined in the [DevTools Kabuki context](../../devtools/kabuki/CONTEXT.md).
-_Avoid_: devtools (the repo's DevTools is another thing), debugger, panel, stage
+**Place**:
+Where an Instance is drawn now, as its renderer says: boxes, in the renderer's own units, and how to bring it into view. Kabuki knows only that an Instance has Places; what draws it tells where. An Instance may have several, or none.
+_Avoid_: element, node, rect
+
+**DevTools drawer**:
+The way for a person to look inside the app, over it in its page or in DevTools: its Instances as a tree, what each can do now, a box around one where it is drawn, and the Fake world it runs in. Defined in the [DevTools Kabuki context](../../devtools/kabuki/CONTEXT.md).
+_Avoid_: inspector, debugger, panel, stage
 
 ### Faking
 
@@ -352,7 +356,7 @@ _Avoid_: scenario, fixture, test case, state (a Story stands in no State: it che
 
 **Stage**:
 Where a Story is played: a FakeWorld, and a way to open the app on a new build of it, as a page load would: the last Runtime and its build let go, the world built again and told it is `Playing`, the opening's controls run on it, then a new Runtime from init, made stopped, for the play to start. A browser's is `Story.stage`, which reopens the app with its Attachments still attached; a test's is `Story.headless`, with no browser, from the root Actor, or what `Router.mount` gives, at a URL. Either way an opening plays on the first Instance from the root down that is of its own Actor, so a routed app's are played on its Route Actor.
-_Avoid_: harness, environment, sandbox, Inspector
+_Avoid_: harness, environment, sandbox, DevTools drawer
 
 **Report**:
 What playing a Story says, as plain data a tool can send: each Story on the path, root first, each of its steps with whether it ran and why not, and whether its `expect` held, failed, was skipped or was none; and the first failure: the Story, the step or its `expect`, why, a Message refused, a Child not there, a control refused, or the `expect` that never held, and the Path of the Instance it failed at. Playing first opens the app on its Stage, then plays each Story on the path, each step once the app is settled, and checks each `expect` once the app has settled after its steps, then on each later Snapshot until it holds or the time is up, so a State the app only passes through is never seen; once played, the app is whoever's to drive.

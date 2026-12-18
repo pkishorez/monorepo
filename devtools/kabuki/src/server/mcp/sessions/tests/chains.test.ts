@@ -108,7 +108,7 @@ describe('timelineOf', () => {
         details,
       ).drawn.split('\n')[0],
     ).toBe(
-      'head 15 · showing step 3 (kabuki_travel to: null comes back) · app failed: boom · 14 Chains, newest first; id → kabuki_step',
+      'head 15 · showing step 3 · app failed: boom · 14 Chains, newest first; id → kabuki_step',
     );
   });
 });

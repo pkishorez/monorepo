@@ -6,7 +6,7 @@ export const BAR_ACTION_REASON_CLASS =
   'sr-only max-w-72 truncate text-caption text-muted-foreground @2xl/page:not-sr-only';
 
 export const SCROLL_CLASS =
-  'min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]';
+  'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]';
 
 export const CONTENT_CLASS =
   '[--surface-gutter:1rem] [--surface-pad:0.5rem] [--surface-top:0.5rem] mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-6 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/page:px-8';

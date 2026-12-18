@@ -1,0 +1,56 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+import { Letters } from './components/examples.tsx';
+
+A stack opens one thing from a list and goes back. On a phone the opened
+screen slides in from the right, over the list. On a wide screen it is there
+at once, as a whole page or as a panel beside the list.
+
+<ThemeSwitch />
+
+<Lab hint="Open a letter. On a phone, swipe right to go back; with a keyboard, press Esc.">
+  <Letters />
+</Lab>
+
+## How it works
+
+```tsx
+import { Stack, StackBack } from '@kestack/web-platform/ui/blocks/stack';
+
+<Stack
+  wide="panel"
+  onBack={() => setOpened(null)}
+  over={
+    opened && (
+      <Page
+        header={
+          <Header>
+            <StackBack label="Back to letters" />
+            <HeaderTitle>{opened.title}</HeaderTitle>
+          </Header>
+        }
+      >
+        <Letter letter={opened} />
+      </Page>
+    )
+  }
+>
+  <Page header={…}>
+    <LetterList onOpen={setOpened} />
+  </Page>
+</Stack>;
+```
+
+Give `over` a screen to open it, and take it away in `onBack`, which runs
+once a swipe, the `StackBack` or Esc has sent it off. In a routed app, `over`
+is the Outlet and `onBack` goes to the list's Route. `wide` is what it is
+from 768px: a `page`, the default, or a `panel`. It needs a
+`GestureProvider` above it.
+
+For one more level, put a Stack in the opened screen. Esc and a swipe each
+take back one screen.
+
+## When to use it
+
+Use it to look at one thing from a list. The list stays drawn under it and
+keeps its scroll, so going back is going back to the same place. For two to
+five views of one place, use Tabs; for one question, a Drawer.

@@ -88,19 +88,16 @@ databases) is kept in IndexedDB as in real mode.
 
 The page shows no controls of its own. Give the FakeWorld to
 [`@kestack/devtools-kabuki`](../devtools/kabuki/README.md)
-(`KabukiDevtools` and `connect`, each with `world`), and the Inspector
+(`KabukiDevtools` and `connect`, each with `world`), and the DevTools drawer
 drives it, beside the app or in DevTools:
 
-- **World**, beside the Board, shows a card per Fake: its state now and a
-  button per control. A control that takes a payload opens a dialog for
-  it. Running one calls `world.control` and does not wait: what it changes
-  shows in the Fake's state, and only a refusal comes back, with its
-  reason. Over the socket it is the `control` call, so an agent, the CLI
-  or DevTools' Agent asked with `mcp` runs controls the same way.
-- An open card's **Actions** Send any Message its Actor takes to that app
-  Instance, for what the Fakes do not reach.
-- Time Travel rewinds the app only: the Fakes and the Middle keep their
-  state, as a real server does.
+- **Fake world** shows each Fake: its state now and a button per control. A
+  control that takes a payload opens a dialog for it. Running one calls
+  `world.control` and does not wait: what it changes shows in the Fake's state,
+  and only a refusal comes back, with its reason. Over the socket it is the
+  `control` call, so an agent runs controls the same way.
+- **Outline** Sends any Message an Actor takes to that Instance, for what the
+  Fakes do not reach.
 
 ## The production check
 
@@ -118,8 +115,8 @@ pnpm --filter code dev           # fake mode: the whole app in the tab, over its
 pnpm --filter code dev:connect   # real mode: this branch's Connect, signed in through the Auth Worker
 ```
 
-In fake mode, open the Inspector (the corner button, or Ctrl+/), and in
-World beside the Board run Sign in's **Sign in as…**, then Computers'
+In fake mode, open the DevTools drawer (the corner button, or Ctrl+/), and in
+Fake world run Sign in's **Sign in as…**, then Computers'
 **Add computer…**, signed in as the same email.
 
 ## Limits

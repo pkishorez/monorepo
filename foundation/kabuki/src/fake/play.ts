@@ -141,7 +141,7 @@ const find = (root: Instance, place: ReadonlyArray<Place>): Found => {
       ? here.children[one.slot]
       : undefined;
     const next = Array.isArray(held)
-      ? held.find(({ key }) => key === one.key)
+      ? held.find(({ key }) => one.key === undefined || key === one.key)
       : (held as Instance | undefined);
     if (!next)
       return {

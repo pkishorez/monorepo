@@ -36,16 +36,15 @@ The same app runs full screen, with the devtools over it, in the
 ## Things to try
 
 Open the **Devtools** from the window's bar first. They show the Timeline
-of every Step, and under it the Map of the app's Actors.
+of every Step, and under it the tree of the app's Actors. Tap one to see what
+it can do now.
 
-- **Watch it boot.** Reload it from the URL bar. On the Map, `App` is
-  `Booting` and runs `load assets`; when the last asset lands, the Worker
-  is gone.
-- **Sign in.** The tree grows: `Home` and `Downloads` under `App`, and
-  `Home`'s `heartbeat` beating every few seconds.
-- **Add a file.** A `Download` card joins the tree for each one. It is
-  `Downloading` and runs `download` until it is `Done`; cancel it, and its
-  card goes.
+- **Watch it boot.** Reload it from the URL bar. In the tree, `App` is
+  `Booting`, and moves on when the last asset lands.
+- **Sign in.** The tree grows: `Home` and `Downloads` under `App`. Tap
+  the target at the end of a row, and a box shows where it is drawn.
+- **Add a file.** A `Download` row joins the tree for each one. It is
+  `Downloading` until it is `Done`; cancel it, and its row goes.
 - **Sign out.** Everything under `Inside` stops at once.
 
 ## The code

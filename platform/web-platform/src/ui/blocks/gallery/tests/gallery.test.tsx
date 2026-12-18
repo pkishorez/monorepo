@@ -167,6 +167,23 @@ describe('Gallery', () => {
     expect(items()[2]?.hasAttribute('data-shown')).toBe(false);
   });
 
+  it('turns a quarter with each press of Rotate, and upright again with Reset', () => {
+    draw(<Photos />);
+    press(items()[0]);
+    const button = (name: string) =>
+      screen()?.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`);
+    expect(button('Reset')?.disabled).toBe(true);
+    press(button('Rotate'));
+    press(button('Rotate'));
+    expect(button('Reset')?.disabled).toBe(false);
+    press(button('Rotate'));
+    press(button('Rotate'));
+    expect(button('Reset')?.disabled).toBe(true);
+    press(button('Rotate'));
+    press(button('Reset'));
+    expect(button('Reset')?.disabled).toBe(true);
+  });
+
   it('opens on Enter or Space, as a button does', () => {
     draw(<Photos />);
     act(() => {
@@ -207,6 +224,25 @@ describe('Gallery', () => {
     expect(count()).toBe('3 of 3');
     act(() => open(null));
     await closed();
+  });
+
+  it('closes when what it shows is taken away, and opens again after', async () => {
+    const some = (names: ReadonlyArray<string>) => (
+      <Gallery>
+        {names.map((name) => (
+          <GalleryItem key={name}>
+            <img src={`/${name}.jpg`} alt="" />
+          </GalleryItem>
+        ))}
+      </Gallery>
+    );
+    draw(some(PHOTOS));
+    press(items()[2]);
+    draw(some(['river']));
+    draw(some(PHOTOS));
+    await closed();
+    press(items()[1]);
+    expect(count()).toBe('2 of 3');
   });
 
   it('refuses an item outside a gallery', () => {

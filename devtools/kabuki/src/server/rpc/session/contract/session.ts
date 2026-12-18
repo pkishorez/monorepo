@@ -346,10 +346,55 @@ export const Tagged = Schema.Struct({
 });
 export type Tagged = typeof Tagged.Type;
 
+export interface Branch {
+  readonly address: string;
+  readonly actor: string;
+  readonly slot: string | null;
+  readonly key?: string;
+  readonly state: string;
+  readonly states: number;
+  readonly busy: boolean;
+  readonly failure?: string;
+  readonly drawn: boolean;
+  readonly actions: { readonly can: number; readonly all: number };
+  readonly children: ReadonlyArray<Branch>;
+}
+
+export const Branch: Schema.Codec<Branch> = Schema.Struct({
+  address: Schema.String,
+  actor: Schema.String,
+  slot: Schema.NullOr(Schema.String),
+  key: Schema.optionalKey(Schema.String),
+  state: Schema.String,
+  states: Schema.Number,
+  busy: Schema.Boolean,
+  failure: Schema.optionalKey(Schema.String),
+  drawn: Schema.Boolean,
+  actions: Schema.Struct({ can: Schema.Number, all: Schema.Number }),
+  children: Schema.Array(Schema.suspend(() => Branch)),
+});
+
+export const Action = Schema.Struct({
+  tag: Schema.String,
+  title: Schema.optionalKey(Schema.String),
+  description: Schema.String,
+  payload: Shape,
+  can: Schema.Boolean,
+});
+export type Action = typeof Action.Type;
+
+export const Link = Schema.Struct({
+  status: Schema.Literals(['off', 'looking', 'connected']),
+  name: Schema.NullOr(Schema.String),
+  devtools: Schema.NullOr(Schema.String),
+});
+export type Link = typeof Link.Type;
+
 export const FakeNow = Schema.Struct({
   name: Schema.String,
   state: Shape,
   value: Schema.Unknown,
+  initial: Schema.Unknown,
   controls: Schema.Array(
     Schema.Struct({
       name: Schema.String,
@@ -443,11 +488,8 @@ export const LookAsked = Schema.Struct({
 });
 export type LookAsked = typeof LookAsked.Type;
 
-export const PreviewAsked = Schema.Struct({ at: Schema.NullOr(Step) });
-export type PreviewAsked = typeof PreviewAsked.Type;
-
-export const ForkAsked = Schema.Struct({ from: Step });
-export type ForkAsked = typeof ForkAsked.Type;
+export const AtAsked = Schema.Struct({ address: Schema.String });
+export type AtAsked = typeof AtAsked.Type;
 
 export const SendAsked = Schema.Struct({
   to: Schema.String,
@@ -477,8 +519,13 @@ export const KabukiSessionRpcs = RpcGroup.make(
     success: Looked,
     error: Schema.Union([StepNotFound, InstanceNotFound]),
   }),
-  Rpc.make('preview', { payload: PreviewAsked, error: StepNotFound }),
-  Rpc.make('fork', { payload: ForkAsked, error: StepNotFound }),
+  Rpc.make('outline', { success: Branch, stream: true }),
+  Rpc.make('actions', {
+    payload: AtAsked,
+    success: Schema.Array(Action),
+    stream: true,
+  }),
+  Rpc.make('mark', { payload: AtAsked, success: Schema.Void, stream: true }),
   Rpc.make('send', {
     payload: SendAsked,
     success: Sent,
@@ -490,6 +537,8 @@ export const KabukiSessionRpcs = RpcGroup.make(
     success: Schema.Literal('done'),
     error: ControlRefused,
   }),
+  Rpc.make('startOver'),
+  Rpc.make('link', { success: Link, stream: true }),
   Rpc.make('stories', { success: Schema.Array(ListedStory) }),
   Rpc.make('play', {
     payload: PlayAsked,
