@@ -111,6 +111,7 @@ describe('lookOf', () => {
       states: ['Opening', 'Active'],
       data: { _tag: 'Active', since: 5 },
       model: models[TUNNEL],
+      reads: { online: true },
       workers: [
         { name: 'sync', key: 'a', within: 'state', live: sync! },
         { name: 'heartbeat', within: 'always', live: heartbeat! },
@@ -165,6 +166,7 @@ describe('lookOf', () => {
         '  about: A public URL to this machine',
         '  data: { since: 5 }',
         '  model: { url: https://t.example.com, reachable: true }',
+        '  reads: { online: true }',
         '  workers: sync[a] waiting, heartbeat running, probe',
         '  takes:',
         '    Renamed { name: string }  // The tunnel has a new name',

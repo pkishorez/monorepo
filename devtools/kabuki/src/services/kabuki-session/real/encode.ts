@@ -52,6 +52,18 @@ export const encodedData = (
     : {}),
 });
 
+export const encodedReads = (
+  { data = {} }: Instance,
+  print: Blueprint | undefined,
+) =>
+  Object.fromEntries(
+    Object.entries(data).flatMap(([name, kept]) =>
+      kept === undefined
+        ? []
+        : [[name, encoded(print?.schemas.data?.[name]?.schema, kept.value)]],
+    ),
+  );
+
 export const keyOf = (address: string): string | undefined =>
   Path.parse(address as Path).path.at(-1)?.key;
 

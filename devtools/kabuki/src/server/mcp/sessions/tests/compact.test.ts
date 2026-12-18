@@ -123,6 +123,20 @@ describe('names', () => {
     ]);
   });
 
+  it('writes the fields of a key that holds a record, and leaves out an empty one', () => {
+    const route = (key: string) =>
+      node(`r[${key}]`, 'Route', 'Single', [], key);
+    expect(
+      namesOf(
+        node('App', 'App', 'Single', [
+          route('[{}]'),
+          route('[{"id":"a"}]'),
+          route('["b",{}]'),
+        ]),
+      ).map(({ name }) => name),
+    ).toEqual(['App', 'Route', 'Route[{ id: a }]', 'Route[b]']);
+  });
+
   it('finds an address by its name or by itself', () => {
     const names = namesOf(app(true));
     expect(addressOf(names, 'Sidebar/Projects[c1]')).toBe('s/projects[c1]#1');

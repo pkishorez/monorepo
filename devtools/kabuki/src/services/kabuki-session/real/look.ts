@@ -7,7 +7,7 @@ import type {
   LookAsked,
   Looked,
 } from '../../../server/rpc/session/contract/index.ts';
-import { blueprintAt, encodedData, keyOf } from './encode.ts';
+import { blueprintAt, encodedData, encodedReads, keyOf } from './encode.ts';
 import { askedOf, providesOf, takesOf } from './levels.ts';
 import { instancesOf } from './played.ts';
 import { recorderOf } from './recorder/index.ts';
@@ -40,6 +40,7 @@ export const lookAt = (app: AppRuntime, { at, address }: LookAsked) =>
         : [];
     const { state, model, ...rest } = encodedData(instance, print);
     const key = keyOf(address);
+    const reads = encodedReads(instance, print);
     const looked: Looked = {
       at: step,
       address,
@@ -54,6 +55,7 @@ export const lookAt = (app: AppRuntime, { at, address }: LookAsked) =>
       data: state,
       model,
       ...('props' in rest ? { props: rest.props } : {}),
+      ...(Object.keys(reads).length === 0 ? {} : { reads }),
       workers: askedOf(
         print,
         tag,

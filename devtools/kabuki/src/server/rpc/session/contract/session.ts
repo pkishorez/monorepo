@@ -330,6 +330,7 @@ export const Looked = Schema.Struct({
   data: Schema.Unknown,
   model: Schema.Unknown,
   props: Schema.optionalKey(Schema.Unknown),
+  reads: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
   workers: Schema.Array(
     Schema.Struct({ ...Asked.fields, live: Schema.optionalKey(Worker) }),
   ),
