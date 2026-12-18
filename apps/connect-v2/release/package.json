@@ -2,7 +2,7 @@
   "name": "@kestack/connect-v2-release",
   "version": "0.0.0",
   "private": true,
-  "description": "Works out, writes and checks the release.json of Cloud, Connect and each app",
+  "description": "Works out, writes and checks the releases of Connect V2, so CI refuses a careless one",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -22,6 +22,7 @@
     "fmt": "vp fmt",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
+    "release": "tsx --conditions=@kestack/source src/main.ts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -29,9 +30,14 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@kestack/connect-v2-cloud-contract": "workspace:*",
+    "@kestack/connect-v2-hub-contract": "workspace:*",
+    "@kestack/connect-v2-launcher-contract": "workspace:*",
+    "@kestack/connect-v2-server-contract": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

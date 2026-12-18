@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
-import { changesBetween } from './changes.js';
+import { changesBetween, lineOf } from './changes.js';
 import { fits } from './fits.js';
-import { layerAbove } from './layers.js';
 import { nextRelease } from './next.js';
+import { dependenciesOf, dependsOnIn, isStable } from './parts.js';
 import type { Layer, Release, Releases } from './release.js';
 
 export interface Checked {
@@ -10,7 +10,7 @@ export interface Checked {
   readonly breaks: ReadonlyArray<string>;
 }
 
-const FIELDS = ['version', 'dependsOn', 'breaks', 'contract'] as const;
+const FIELDS = ['version', 'dependsOn', 'changes', 'contract'] as const;
 
 const shown = (value: unknown) => JSON.stringify(value) ?? 'nothing';
 
@@ -22,37 +22,45 @@ const editedIn = (live: Layer, here: Layer) =>
         `${version} is live, and its entry was changed or removed`,
     );
 
-const wrongIn = (entry: Release, expected: Release) =>
+const wrongIn = (name: string, entry: Release, expected: Release) =>
   FIELDS.filter(
     (field) => !isDeepStrictEqual(entry[field], expected[field]),
-  ).map(
-    (field) =>
-      `${entry.version} says "${field}" is ${shown(entry[field])}, and it should be ${shown(expected[field])}`,
+  ).map((field) =>
+    field === 'contract'
+      ? `its contract changed after ${entry.version} was written: run pnpm -F @kestack/connect-v2-release release ${name} --why "The reason"`
+      : `${entry.version} says "${field}" is ${shown(entry[field])}, and it should be ${shown(expected[field])}`,
   );
 
-const aboveOf = (name: string, here: Releases) => {
-  const above = layerAbove(name);
-  const version =
-    above === undefined ? undefined : here[above]?.releases.at(-1)?.version;
-  return above === undefined || version === undefined
-    ? undefined
-    : { name: above, version };
+const unfitIn = (name: string, here: Releases) => {
+  const entry = here[name]?.releases.at(-1);
+  if (entry === undefined) return [];
+  return dependenciesOf(name).flatMap((other) => {
+    const version = here[other]?.releases.at(-1)?.version;
+    if (version === undefined)
+      return [`${other} has no release for it to depend on`];
+    const needed = entry.dependsOn[other];
+    return needed !== undefined && fits(needed, version)
+      ? []
+      : [
+          `${entry.version} depends on ${other} ${needed ?? 'nothing'}, and ${other} is now ${version}: release ${name} too`,
+        ];
+  });
 };
 
-const unfitIn = (name: string, here: Releases) => {
-  const above = layerAbove(name);
-  const entry = here[name]?.releases.at(-1);
-  if (above === undefined || entry === undefined) return [];
-  const version = here[above]?.releases.at(-1)?.version;
-  if (version === undefined)
-    return [`${above} has no release for it to depend on`];
-  const dependsOn = entry.dependsOn?.[above];
-  return dependsOn !== undefined && fits(dependsOn, version)
-    ? []
-    : [
-        `${entry.version} depends on ${above} ${dependsOn ?? 'nothing'}, and ${above} is now ${version}: release ${name} too`,
-      ];
-};
+const unstableIn = (name: string, live: Layer | undefined, here: Layer) =>
+  isStable(name) && live !== undefined
+    ? Object.entries(live.contracts).flatMap(([contract, calls]) =>
+        Object.entries(calls)
+          .filter(
+            ([call, shape]) =>
+              !isDeepStrictEqual(shape, here.contracts[contract]?.[call]),
+          )
+          .map(
+            ([call]) =>
+              `${contract}.${call} changed, and installed Launchers rely on it: put it back, and add a new call instead`,
+          ),
+      )
+    : [];
 
 const checkLayer = (
   name: string,
@@ -62,23 +70,24 @@ const checkLayer = (
   const layer = here[name];
   if (layer === undefined)
     return {
-      problems: ['it is live, and its release.json is gone'],
+      problems: ['it is live, and its releases file is gone'],
       breaks: [],
     };
-  const edited = live === undefined ? [] : editedIn(live, layer);
-  if (edited.length > 0) return { problems: edited, breaks: [] };
+  const refused = [
+    ...(live === undefined ? [] : editedIn(live, layer)),
+    ...unstableIn(name, live, layer),
+  ];
+  if (refused.length > 0) return { problems: refused, breaks: [] };
   const [entry, ...more] = layer.releases.slice(live?.releases.length ?? 0);
   if (more.length > 0)
     return { problems: ['it adds more than one entry at once'], breaks: [] };
   if (entry === undefined) {
-    const { breaks, quiet } = changesBetween(
-      live?.contracts ?? {},
-      layer.contracts,
-    );
-    const changed = [...breaks, ...quiet];
+    const changed = changesBetween(live?.contracts ?? {}, layer.contracts);
     return {
       problems: [
-        ...changed.map((line) => `its contract changed with no entry: ${line}`),
+        ...changed.map(
+          (change) => `its contract changed with no entry: ${lineOf(change)}`,
+        ),
         ...unfitIn(name, here),
       ],
       breaks: [],
@@ -87,14 +96,16 @@ const checkLayer = (
   const expected = nextRelease({
     live,
     contracts: layer.contracts,
-    above: aboveOf(name, here),
+    dependsOn: dependsOnIn(name, here),
     why: entry.why,
     date: entry.date,
   });
-  const wrong = wrongIn(entry, expected);
+  const wrong = wrongIn(name, entry, expected);
   return {
     problems: wrong.length > 0 ? wrong : unfitIn(name, here),
-    breaks: expected.breaks,
+    breaks: expected.changes
+      .filter(({ impact }) => impact === 'major')
+      .map(lineOf),
   };
 };
 

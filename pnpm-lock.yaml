@@ -454,18 +454,15 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)'
 
-  apps/connect-v2/release:
+  apps/connect-v2/cloud/contract:
     dependencies:
-      '@kestack/rpc-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/rpc-toolkit
       effect:
         specifier: 4.1.5
         version: 4.1.5
     devDependencies:
       '@kestack/monoverse':
         specifier: workspace:*
-        version: link:../../../devtools/monoverse
+        version: link:../../../../devtools/monoverse
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -475,9 +472,103 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  apps/connect-v2/hub/contract:
+    dependencies:
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  apps/connect-v2/launcher/contract:
+    dependencies:
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  apps/connect-v2/release:
+    dependencies:
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../foundation/toolkits/rpc-toolkit
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@kestack/connect-v2-cloud-contract':
+        specifier: workspace:*
+        version: link:../cloud/contract
+      '@kestack/connect-v2-hub-contract':
+        specifier: workspace:*
+        version: link:../hub/contract
+      '@kestack/connect-v2-launcher-contract':
+        specifier: workspace:*
+        version: link:../launcher/contract
+      '@kestack/connect-v2-server-contract':
+        specifier: workspace:*
+        version: link:../server/contract
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/connect-v2/server/contract:
+    dependencies:
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
   apps/docs:
     dependencies:

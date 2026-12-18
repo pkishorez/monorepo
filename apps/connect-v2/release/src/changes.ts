@@ -1,25 +1,23 @@
 import { diffContract } from '@kestack/rpc-toolkit/snapshot';
-import type { Contracts } from './release.js';
+import type { Change, Contracts } from './release.js';
 
-export interface Changes {
-  readonly breaks: ReadonlyArray<string>;
-  readonly quiet: ReadonlyArray<string>;
-}
+const IMPACT = { breaking: 'major', quiet: 'minor' } as const;
 
 export const changesBetween = (
   before: Contracts,
   after: Contracts,
-): Changes => {
+): ReadonlyArray<Change> => {
   const names = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-  const changes = names.toSorted().flatMap((name) =>
+  return names.toSorted().flatMap((name) =>
     diffContract(before[name] ?? {}, after[name] ?? {}).map(
       ({ impact, rpc, path, reason }) => ({
-        impact,
-        line: `${[name, rpc, ...path].join('.')}: ${reason}`,
+        impact: IMPACT[impact],
+        where: [name, rpc, ...path].join('.'),
+        what: reason,
       }),
     ),
   );
-  const linesOf = (wanted: 'breaking' | 'quiet') =>
-    changes.filter(({ impact }) => impact === wanted).map(({ line }) => line);
-  return { breaks: linesOf('breaking'), quiet: linesOf('quiet') };
 };
+
+export const lineOf = ({ impact, where, what }: Change): string =>
+  `${where}: ${what} (${impact})`;

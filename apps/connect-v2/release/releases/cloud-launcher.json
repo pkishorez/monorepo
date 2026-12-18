@@ -1,0 +1,10 @@
+[
+  {
+    "version": "1.0.0",
+    "dependsOn": {},
+    "date": "2026-12-17",
+    "why": "The first release",
+    "changes": [],
+    "contract": "fe6db32c09124b91c9c5dc9e6bad4036324c24f3afe327fa76cce515e267fd86"
+  }
+]

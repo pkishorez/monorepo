@@ -5,19 +5,25 @@ import { describe, expect, it } from 'vitest';
 import {
   checkReleases,
   type Contracts,
+  dependsOnIn,
   fits,
-  layerAbove,
   nextRelease,
   Releases,
 } from '../index.ts';
+import { readLive } from '../live.ts';
 
 const SetStatus = Rpc.make('SetStatus', { payload: { text: Schema.String } });
 const SetState = Rpc.make('SetState', { payload: { text: Schema.String } });
 const Folder = Rpc.make('Folder', { success: Schema.String });
 const Theme = Rpc.make('Theme', { success: Schema.String });
+const Latest = Rpc.make('Latest', { success: Schema.String });
+const Token = Rpc.make('Token', { success: Schema.String });
+const Check = Rpc.make('Check', { success: Schema.Boolean });
 const Wanted = Rpc.make('Wanted', { success: Schema.String });
 
-const cloud = { cloud: captureContract(RpcGroup.make(Wanted)) };
+const cloud = { server: captureContract(RpcGroup.make(Wanted)) };
+const latest = { launcher: captureContract(RpcGroup.make(Latest)) };
+const launcher = { server: captureContract(RpcGroup.make(Token)) };
 const connect = {
   server: captureContract(RpcGroup.make(SetStatus)),
   ui: captureContract(RpcGroup.make(Theme)),
@@ -36,33 +42,27 @@ const release = (
   here: Releases,
   name: string,
   contracts: Contracts = here[name]?.contracts ?? {},
-): Releases => {
-  const above = layerAbove(name);
-  const version =
-    above === undefined ? undefined : here[above]?.releases.at(-1)?.version;
-  return {
-    ...here,
-    [name]: {
-      contracts,
-      releases: [
-        ...(live[name]?.releases ?? []),
-        nextRelease({
-          live: live[name],
-          contracts,
-          above:
-            above === undefined || version === undefined
-              ? undefined
-              : { name: above, version },
-          why: 'A reason',
-          date: '2026-12-18',
-        }),
-      ],
-    },
-  };
-};
+): Releases => ({
+  ...here,
+  [name]: {
+    contracts,
+    releases: [
+      ...(live[name]?.releases ?? []),
+      nextRelease({
+        live: live[name],
+        contracts,
+        dependsOn: dependsOnIn(name, here),
+        why: 'A reason',
+        date: '2026-12-18',
+      }),
+    ],
+  },
+});
 
 const first = [
-  ['cloud', cloud],
+  ['cloud-launcher', latest],
+  ['cloud-connect', cloud],
+  ['launcher', launcher],
   ['connect', connect],
   ['todos', {}],
 ] as const;
@@ -88,10 +88,16 @@ const edit = (releases: Releases, name: string, change: object): Releases => ({
 const clean = { problems: [], breaks: [] };
 
 describe('the number', () => {
-  it('starts at 1.0.0, and depends on the layer above', () => {
-    expect(newest(live, 'cloud').version).toBe('1.0.0');
-    expect(newest(live, 'cloud').dependsOn).toBeUndefined();
-    expect(newest(live, 'connect').dependsOn).toEqual({ cloud: '1.0.x' });
+  it('starts at 1.0.0, and depends on what it calls', () => {
+    expect(newest(live, 'cloud-connect')).toMatchObject({
+      version: '1.0.0',
+      dependsOn: {},
+      changes: [],
+    });
+    expect(newest(live, 'connect').dependsOn).toEqual({
+      'cloud-connect': '1.0.x',
+      launcher: '1.0.x',
+    });
     expect(newest(live, 'todos').contract).toBeUndefined();
     expect(checkReleases({}, live)).toEqual(clean);
   });
@@ -112,7 +118,18 @@ describe('the number', () => {
     const broken = release(live, live, 'connect', renamed);
     expect(newest(broken, 'connect')).toMatchObject({
       version: '2.0.0',
-      breaks: ['server.SetStatus: the call was removed'],
+      changes: [
+        {
+          impact: 'minor',
+          where: 'server.SetState',
+          what: 'a new call',
+        },
+        {
+          impact: 'major',
+          where: 'server.SetStatus',
+          what: 'the call was removed',
+        },
+      ],
     });
     expect(checkReleases(live, broken).problems).toEqual([
       'todos: 1.0.0 depends on connect 1.0.x, and connect is now 2.0.0: release todos too',
@@ -124,7 +141,7 @@ describe('the number', () => {
     });
     expect(checkReleases(live, here)).toEqual({
       problems: [],
-      breaks: ['connect: server.SetStatus: the call was removed'],
+      breaks: ['connect: server.SetStatus: the call was removed (major)'],
     });
   });
 
@@ -147,21 +164,23 @@ describe('the check', () => {
   it('refuses a live layer with no file', () => {
     const { todos: _todos, ...here } = live;
     expect(checkReleases(live, here).problems).toEqual([
-      'todos: it is live, and its release.json is gone',
+      'todos: it is live, and its releases file is gone',
     ]);
   });
 
   it('refuses a break called a patch, and still counts it as a break', () => {
     const here = edit(release(live, live, 'connect', renamed), 'connect', {
       version: '1.0.1',
-      breaks: [],
+      changes: [],
     });
     expect(checkReleases(live, here)).toEqual({
       problems: [
         'connect: 1.0.1 says "version" is "1.0.1", and it should be "2.0.0"',
-        'connect: 1.0.1 says "breaks" is [], and it should be ["server.SetStatus: the call was removed"]',
+        expect.stringContaining(
+          'connect: 1.0.1 says "changes" is [], and it should be [{',
+        ),
       ],
-      breaks: ['connect: server.SetStatus: the call was removed'],
+      breaks: ['connect: server.SetStatus: the call was removed (major)'],
     });
   });
 
@@ -171,7 +190,7 @@ describe('the check', () => {
       connect: { ...live['connect']!, contracts: withFolder },
     };
     expect(checkReleases(live, here).problems).toEqual([
-      'connect: its contract changed with no entry: server.Folder: a new call',
+      'connect: its contract changed with no entry: server.Folder: a new call (minor)',
     ]);
   });
 
@@ -187,7 +206,10 @@ describe('the check', () => {
         },
       },
     };
-    expect(checkReleases(live, here).problems).toHaveLength(1);
+    expect(checkReleases(live, here).problems).toEqual([
+      expect.stringContaining('"changes"'),
+      expect.stringContaining('its contract changed after 1.1.0 was written'),
+    ]);
   });
 
   it('refuses two new entries at once', () => {
@@ -203,6 +225,70 @@ describe('the check', () => {
     expect(checkReleases({}, here).problems).toEqual([
       'todos: connect has no release for it to depend on',
     ]);
+  });
+});
+
+describe('a contract a Launcher relies on', () => {
+  const changed = (name: string, contracts: Contracts) =>
+    checkReleases(live, release(live, live, name, contracts)).problems.filter(
+      (line) => line.startsWith(`${name}:`),
+    );
+
+  it.each([
+    ['removed', []],
+    ['changed', [Rpc.make('Token', { success: Schema.Boolean })]],
+  ])('never has a call %s, even with a right entry', (_, calls) => {
+    expect(
+      changed('launcher', { server: captureContract(RpcGroup.make(...calls)) }),
+    ).toEqual([
+      'launcher: server.Token changed, and installed Launchers rely on it: put it back, and add a new call instead',
+    ]);
+  });
+
+  it("holds for Cloud's side too", () => {
+    expect(changed('cloud-launcher', {})).toHaveLength(1);
+  });
+
+  it('may gain a call, and Connect still runs on every Launcher', () => {
+    const added = release(live, live, 'launcher', {
+      server: captureContract(RpcGroup.make(Token, Check)),
+    });
+    const here = release(live, added, 'connect');
+    expect(newest(here, 'launcher').version).toBe('1.1.0');
+    expect(newest(here, 'connect').dependsOn['launcher']).toBe('1.0.x');
+    expect(checkReleases(live, here)).toEqual(clean);
+  });
+});
+
+describe('a break in Cloud', () => {
+  it('stops at Connect, and never reaches an app', () => {
+    const broken = release(live, live, 'cloud-connect', {
+      server: captureContract(RpcGroup.make(Theme)),
+    });
+    expect(checkReleases(live, broken).problems).toEqual([
+      'connect: 1.0.0 depends on cloud-connect 1.0.x, and cloud-connect is now 2.0.0: release connect too',
+    ]);
+    const here = release(live, broken, 'connect');
+    expect(newest(here, 'connect').version).toBe('1.0.1');
+    expect(checkReleases(live, here).problems).toEqual([]);
+  });
+});
+
+describe('what is live', () => {
+  const served = (value: string) =>
+    `data:application/json,${encodeURIComponent(value)}`;
+
+  it('is nothing before the first deploy', async () => {
+    expect(await readLive(null)).toEqual({});
+  });
+
+  it('is read from the served file', async () => {
+    expect(await readLive(served(JSON.stringify(live)))).toEqual(live);
+  });
+
+  it('is never taken as nothing when it cannot be read', async () => {
+    await expect(readLive(served('{"connect":1}'))).rejects.toThrow();
+    await expect(readLive(served('gone'))).rejects.toThrow();
   });
 });
 
