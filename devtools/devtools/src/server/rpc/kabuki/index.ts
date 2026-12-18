@@ -3,15 +3,11 @@ import { isAbsolute, join } from 'node:path';
 import { Effect, Stream } from 'effect';
 
 import { Shots } from '../../services/shots/contract/index.js';
-import {
-  ShotsError,
-  KabukiRpc,
-  type ShotEvent,
-} from '../../contracts/kabuki/index.js';
+import { KabukiRpc, ShotsError, type ShotEvent } from '../contract/index.js';
 
 const refused = (message: string) => new ShotsError({ message });
 
-export const KabukiRpcLive = KabukiRpc.toLayer({
+export const kabukiRpcLive = KabukiRpc.toLayer({
   SaveShots: ({ folder, story, atOnce, scale, ...wanted }) =>
     Stream.unwrap(
       Effect.gen(function* () {

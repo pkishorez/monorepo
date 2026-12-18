@@ -8,15 +8,17 @@ uses the app.
 ## The parts
 
 ```text
-cli                  `devtools`: start the server, and take shots
+cli                  `devtools`: start the server
+  kabuki             `devtools kabuki --shots`, a client of the RPC
 server               the one process on loopback
-  contracts          all it offers, by topic
-    projects         RPC: recent projects, worktrees, branches
-    kabuki           RPC SaveShots, and the MCP tool kabuki_shots
-  rpc                the handlers of each RPC group
-  mcp                the handlers of each MCP Toolkit
+  rpc                DevtoolsRpc at /rpc
+    contract         projects and kabuki, merged into one group
+    projects         recent projects, worktrees, branches
+    kabuki           SaveShots
+  mcp                the MCP server at /mcp
+    kabuki           the kabuki_shots tool
+  web                the app's files, and the guard on every request
   services/shots     plays Stories in hidden tabs and saves a picture of each
-  http               the app's page, who may call, the /mcp endpoint
 ui                   the browser app
   home               the recent projects, and opening one
   worktree           the Sidebar, its worktree switcher, and the page
@@ -26,12 +28,18 @@ ui                   the browser app
 ## How they work together
 
 `devtools` first asks its port who is there. When it is DevTools, it says
-so and stops; otherwise it starts `server`. The server mounts each RPC
-group and MCP Toolkit beside the server half of
+so and stops; otherwise it starts `server`. `server.ts` merges `rpc`,
+`mcp` and `web`, each one layer from its `index.ts`, beside the server half of
 [@kestack/devtools-kabuki](../../kabuki/README.md): running Kabuki apps
 dial in at `/kabuki/connect`, and its `kabuki_*` tools join DevTools' own
 on `/mcp`. In development, `scripts/dev.mts` runs the same server with Vite
 in front for the page.
+
+The guard in `web` refuses any request not addressed to `127.0.0.1` or
+`localhost` on this port, so a website cannot point its own name at this
+machine, and any request from another page's origin, so a site open in the
+browser cannot call DevTools. Only `/kabuki/connect` lets every origin in,
+since any running app dials it.
 
 `rpc/` and `mcp/` only answer their contracts. What takes work lives in
 `services/`, called the same way from both: `SaveShots` and `kabuki_shots`
@@ -48,12 +56,13 @@ What the code cannot say for itself is in
 
 ## Where a change goes
 
-| A change like this              | goes here                                         |
-| ------------------------------- | ------------------------------------------------- |
-| A new flag on `devtools`        | `cli/main.ts`                                     |
-| Something new the server offers | `server/contracts/<topic>`, then `rpc/` or `mcp/` |
-| Work both RPC and MCP need      | `server/services/<name>`                          |
-| Who may call the server         | `server/http`                                     |
-| How a Story's picture is taken  | `server/services/shots`                           |
-| What Home shows                 | `ui/home/actor-home`                              |
-| What a worktree shows           | `ui/worktree/actor-worktree`                      |
+| A change like this             | goes here                                 |
+| ------------------------------ | ----------------------------------------- |
+| A new flag on `devtools`       | `cli/main.ts`                             |
+| A new RPC                      | `server/rpc/contract`, then `rpc/<topic>` |
+| A new MCP tool                 | `server/mcp/<topic>`                      |
+| Work both RPC and MCP need     | `server/services/<name>`                  |
+| Who may call the server        | `server/web/guard.ts`                     |
+| How a Story's picture is taken | `server/services/shots`                   |
+| What Home shows                | `ui/home/actor-home`                      |
+| What a worktree shows          | `ui/worktree/actor-worktree`              |

@@ -7,7 +7,7 @@ import {
   ProjectRefused,
   type Project,
   type Worktree,
-} from '../../contracts/projects/index.js';
+} from '../contract/index.js';
 
 export const WORKTREES_FOLDER = join('.claude', 'worktrees');
 

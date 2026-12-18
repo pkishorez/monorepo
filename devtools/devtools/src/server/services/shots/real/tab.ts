@@ -6,8 +6,7 @@ import type {
   StoryRefused,
 } from '@kestack/devtools-kabuki/devtools';
 
-import type { ShotSize } from '../../../contracts/kabuki/index.js';
-import type { ShotsRefused } from '../contract/index.js';
+import type { ShotSize, ShotsRefused } from '../contract/index.js';
 
 export class TabLost extends Data.TaggedError('TabLost')<{
   readonly message: string;

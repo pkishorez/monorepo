@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect';
-import { ProjectRefused } from '../../../../server/contracts/projects/index.js';
+import { ProjectRefused } from '../../../../server/rpc/contract/index.js';
 import { Projects, type Project, type Worktree } from '../contract/index.js';
 
 const name = (path: string) => path.split('/').at(-1) ?? path;

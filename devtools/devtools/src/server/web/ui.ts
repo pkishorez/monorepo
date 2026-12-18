@@ -17,7 +17,7 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
 export const isServerPath = (pathname: string) =>
   under(['/rpc', '/mcp', '/health'], pathname);
 
-export function makeBrowserApplicationLive({
+export function uiLive({
   uiRoot,
   version,
   endpoints,

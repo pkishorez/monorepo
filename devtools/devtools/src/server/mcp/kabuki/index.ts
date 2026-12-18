@@ -3,12 +3,9 @@ import { isAbsolute } from 'node:path';
 import { Effect, Layer, Stream } from 'effect';
 import { McpServer } from 'effect/ai';
 
-import {
-  KabukiTools,
-  ShotsError,
-  sizes,
-} from '../../contracts/kabuki/index.js';
+import { ShotsError, sizes } from '../../rpc/contract/index.js';
 import { Shots } from '../../services/shots/contract/index.js';
+import { KabukiTools } from './tools.js';
 
 const refused = (message: string) => new ShotsError({ message });
 

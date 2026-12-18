@@ -4,7 +4,7 @@ import type {
   Project,
   ProjectRefused,
   Worktree,
-} from '../../../../server/contracts/projects/index.js';
+} from '../../../../server/rpc/contract/index.js';
 
 export class Projects extends Context.Service<Projects, ProjectsService>()(
   'Devtools/service/Projects',

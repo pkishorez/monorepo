@@ -14,8 +14,7 @@ import {
   remote,
 } from '@kestack/devtools-kabuki/devtools';
 
-import type { ShotSize } from '../../../contracts/kabuki/index.js';
-import { ShotsRefused } from '../contract/index.js';
+import { ShotsRefused, type ShotSize } from '../contract/index.js';
 import { collectCode, isServed } from './code.js';
 import { settled } from './settled.js';
 import { TabLost } from './tab.js';

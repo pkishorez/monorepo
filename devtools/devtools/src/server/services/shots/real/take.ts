@@ -1,9 +1,13 @@
 import { Effect, FileSystem, Path } from 'effect';
 import type { Report } from '@kestack/devtools-kabuki/devtools';
 
-import type { Run, ShotSize } from '../../../contracts/kabuki/index.js';
-import { ShotsRefused } from '../contract/index.js';
-import type { Happened, NamedStory } from '../contract/index.js';
+import {
+  ShotsRefused,
+  type Happened,
+  type NamedStory,
+  type Run,
+  type ShotSize,
+} from '../contract/index.js';
 import { TabLost } from './tab.js';
 import type { Tab, Tabs } from './tab.js';
 

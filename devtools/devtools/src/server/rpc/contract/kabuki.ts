@@ -3,8 +3,6 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ShotEventSchema, ShotSizeSchema, ShotsError } from './shots.js';
 
-export const KABUKI_RPC_PATH = '/rpc/kabuki';
-
 export const KabukiRpc = RpcGroup.make(
   Rpc.make('SaveShots', {
     payload: {

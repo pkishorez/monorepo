@@ -2,10 +2,10 @@ import { Effect, Layer } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
-  PROJECTS_RPC_PATH,
+  DevtoolsRpc,
   ProjectRefused,
-  ProjectsRpc,
-} from '../../../../server/contracts/projects/index.js';
+  RPC_PATH,
+} from '../../../../server/rpc/contract/index.js';
 import { Projects } from '../contract/index.js';
 
 const unreachable = () =>
@@ -14,7 +14,7 @@ const unreachable = () =>
 export const projectsLayer = (origin: string) =>
   Layer.effect(Projects)(
     Effect.gen(function* () {
-      const client = yield* RpcClient.make(ProjectsRpc);
+      const client = yield* RpcClient.make(DevtoolsRpc);
       const answer = <A, E>(
         call: Effect.Effect<A, E | { _tag: 'RpcClientError' }>,
       ) =>
@@ -44,7 +44,7 @@ export const projectsLayer = (origin: string) =>
       RpcClient.layerProtocolHttp({
         url: origin,
         transformClient: HttpClient.mapRequest(
-          HttpClientRequest.appendUrl(PROJECTS_RPC_PATH),
+          HttpClientRequest.appendUrl(RPC_PATH),
         ),
       }),
     ),
