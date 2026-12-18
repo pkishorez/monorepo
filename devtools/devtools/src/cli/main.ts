@@ -5,10 +5,8 @@ import path from 'node:path';
 import { Config, Effect, Option, References, Stream } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { makeDevtoolsServer } from './serve/index.js';
-import { sizes } from '../app/kabuki/server/index.js';
+import { makeDevtoolsServer, sizes } from '../server/index.js';
 import { saveShots } from './shots.js';
-import { tools } from './tools.js';
 
 const HOST = '127.0.0.1';
 const { version: VERSION } = createRequire(import.meta.url)(
@@ -128,24 +126,44 @@ const kabuki = Command.make(
   ),
 );
 
+const whoAnswers = (url: string) =>
+  Effect.promise(() =>
+    fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then(
+      async (response) =>
+        ((await response.json()) as { readonly name?: string }).name ?? 'other',
+      () => null,
+    ),
+  );
+
 const command = Command.make(
   'devtools',
   { port, open },
   Effect.fn(function* ({ port, open }) {
     const devtoolsUrl = `http://${HOST}:${port}`;
+    const there = yield* whoAnswers(devtoolsUrl);
+    if (there === 'devtools') {
+      console.log(`devtools is already running on ${devtoolsUrl}`);
+      if (open) openInBrowser(devtoolsUrl);
+      return;
+    }
+    if (there !== null) {
+      console.error(
+        `Something else answers on ${devtoolsUrl}. Stop it, or start DevTools with --port.`,
+      );
+      process.exitCode = 1;
+      return;
+    }
 
     yield* Effect.gen(function* () {
       console.log(`devtools running on ${devtoolsUrl}`);
       console.log(`open: ${devtoolsUrl}`);
       if (open) openInBrowser(devtoolsUrl);
       yield* Effect.never;
-    }).pipe(
-      Effect.provide(makeDevtoolsServer({ tools, port, version: VERSION })),
-    );
+    }).pipe(Effect.provide(makeDevtoolsServer({ port, version: VERSION })));
   }),
 ).pipe(
   Command.withDescription(
-    'Run the DevTools Server: the app and Kabuki Sessions, on loopback',
+    'Run the DevTools Server on loopback: the app, its RPC, Kabuki Sessions and MCP',
   ),
   Command.withSubcommands([kabuki]),
 );

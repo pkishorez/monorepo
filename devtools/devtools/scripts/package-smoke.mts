@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
@@ -25,14 +25,16 @@ try {
   };
   assert.deepEqual(about, { name: 'devtools', version });
   assert.deepEqual(
-    { '/': endpoints['/'], '/kabuki': endpoints['/kabuki'] },
+    { '/': endpoints['/'], '/worktree': endpoints['/worktree'] },
     {
-      '/': 'DevTools browser application: opens /kabuki.',
-      '/kabuki': 'Kabuki Tool: the live Kabuki Sessions, ?session= opens one.',
+      '/': 'DevTools: the recent projects, and opening one.',
+      '/worktree': 'One worktree of a project: ?path= its folder.',
     },
   );
   for (const endpoint of [
-    '/rpc/kabuki/shots',
+    '/rpc/projects',
+    '/rpc/kabuki',
+    '/mcp',
     '/kabuki/connect',
     '/kabuki/sessions',
     '/kabuki/session/:name',
@@ -44,7 +46,7 @@ try {
     );
   }
 
-  for (const route of ['/', '/kabuki', '/not-found']) {
+  for (const route of ['/', '/worktree', '/not-found']) {
     const response = await fetch(`${origin}${route}`, {
       headers: { accept: 'text/html' },
     });
@@ -111,6 +113,13 @@ try {
     dialing.headers.get('access-control-allow-private-network'),
     'true',
   );
+  const again = execFileSync(
+    process.execPath,
+    ['dist/cli/main.mjs', '--port', String(port)],
+    { encoding: 'utf8' },
+  );
+  assert.match(again, /already running/);
+
   console.log('packaged DevTools server smoke test passed');
 } finally {
   server.kill('SIGTERM');

@@ -1,6 +1,6 @@
 # DevTools is only Kabuki until a new portal replaces it
 
-**Status:** accepted
+**Status:** accepted; its Kabuki screen replaced by [ADR 0016](./0016-devtools-is-a-server-an-mcp-a-ui-and-a-cli.md)
 
 Lotel, the Monoverse page and `@kestack/effect-tracer` are removed. Their
 screens were too much to take in and did not help, and DevTools will be
