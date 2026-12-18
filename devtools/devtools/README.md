@@ -1,17 +1,16 @@
 # @kestack/devtools
 
-Local DevTools server and app: Kabuki for live Kabuki apps
+Local DevTools: open a project and its worktrees, and the DevTools Server, with Kabuki's MCP tools
 
 ## Big picture
 
-`devtools` starts a loopback server that serves one browser app and the
-Kabuki endpoints. The app opens on Kabuki: it lists the running Kabuki apps
-connected as Kabuki Sessions and opens the Inspector on one, its ten calls
-answered by that app's tab, through
-[@kestack/devtools-kabuki](../kabuki/README.md). The same server takes a
-picture of every Story of a Kabuki app, and an AI agent reaches the Kabuki
-Sessions as MCP tools at `/mcp`
-([ADR 0014](./docs/adr/0014-devtools-serves-mcp-on-its-own-server.md)).
+`devtools` starts one loopback server. It serves a browser app that opens a
+project and shows one of its worktrees, the RPC the app calls, and MCP at
+`/mcp` for an AI agent. Running Kabuki apps connect to it as Kabuki
+Sessions, through [@kestack/devtools-kabuki](../kabuki/README.md), and an
+agent reads and drives them with the `kabuki_*` MCP tools. The same server
+takes a picture of every Story of a Kabuki app
+([ADR 0016](./docs/adr/0016-devtools-is-a-server-an-mcp-a-ui-and-a-cli.md)).
 
 How the parts fit together, and where a change goes, is in
 [docs/story.md](./docs/story.md). Terms are defined in
@@ -37,7 +36,7 @@ The package has no library subpaths: it ships the `devtools` binary only.
 
 | Command                                                                                 | What it does                                                                                               |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `devtools [--port] [--open]`                                                            | Runs the DevTools Server: the app, Kabuki Sessions and MCP on loopback.                                    |
+| `devtools [--port] [--open]`                                                            | Runs the DevTools Server on loopback, or says one already runs on that port.                               |
 | `devtools kabuki <url> --shots[=folder] [--story] [--size] [--scale] [--tabs] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
 
 The server reads `DEVTOOLS_PORT` when the flag is absent; it listens on
@@ -54,8 +53,11 @@ devtools --open
 
 How it works:
 
-- The server listens on loopback only. `/kabuki` is the app, and `/` opens
-  it; `/health` lists every endpoint.
+- The server listens on loopback only. `/` is the app's Home, and
+  `/worktree?path=` one worktree; `/health` lists every endpoint.
+- Run `devtools` again while it runs, and it says
+  `devtools is already running on http://127.0.0.1:14400` and stops. When
+  something else holds the port, it says so and exits with 1.
 - Kabuki apps dial the WebSocket `/kabuki/connect` as Kabuki Sessions, from
   any origin. `/kabuki/sessions` and `/kabuki/session/:name` list them and
   pass one's ten calls to its tab, and answer only a request with no
@@ -63,6 +65,18 @@ How it works:
   ([@kestack/devtools-kabuki](../kabuki/README.md)).
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
+
+### Open a project
+
+Home lists the recent projects. **Open a project…** takes the folder of a
+git repository, or of any of its worktrees, and opens its main worktree.
+
+- The Sidebar names the project. Its worktree button lists every worktree
+  to switch to, and **Open a branch in a new worktree** checks a branch
+  out in `<project>/.claude/worktrees/<branch>`, then opens it.
+- A worktree in `.claude/worktrees` has **Remove**. git refuses while
+  anything in it is uncommitted; its branch stays.
+- The recent projects are kept in `~/.config/kestack-devtools/projects.json`.
 
 ### Take a picture of every Story
 
@@ -133,13 +147,16 @@ kabuki_stories    in fake mode, the app's Stories as a tree, one line each:
                   where an agent starts instead of walking the app by hand
 kabuki_play       one Story played, by its id or its last part: each Story
                   on the path ✓ or ✗ with its steps, then the look
+kabuki_shots      a picture of every Story of the app at url, in folder:
+                  how many were taken, and each Story that gave none
 ```
 
 How it works:
 
 - `/mcp` is `McpServer.layerHttp` from `effect/ai`, on the same loopback
   port. Kabuki's server registers its Toolkit on it, so each tool reads the
-  same Kabuki Session registry its RPC does.
+  same Kabuki Session registry its RPC does. `kabuki_shots` is DevTools'
+  own, and runs what `devtools kabuki --shots` does.
 - A request with an `Origin` other than DevTools' own is refused, as for
   the RPC routes; an MCP client sends none.
 - Every answer is small and plain, for a model to read: text, one line per Instance or Chain, values

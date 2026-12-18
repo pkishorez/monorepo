@@ -1,56 +1,58 @@
 # DevTools — Context
 
-DevTools is the local developer experience for the tools in this
-repository. For now it holds one Tool, Kabuki; a new portal will replace
-its app.
+DevTools is the local developer experience for the code in a project: a
+server on this machine, its MCP, a browser app and the `devtools` command.
 
 ## Language
 
 **DevTools**:
-The umbrella through which developers access local development tools.
-_Avoid_: Tool suite, admin panel.
-
-**Tool**:
-A self-contained developer capability presented through DevTools. Kabuki is
-the only one now. It is one Actor, its Tool Actor, with its Server half
-beside it in one folder.
-
-**Tool Actor**:
-A Tool's whole browser side as one plain Kabuki Actor: it starts from its
-Input, draws everything below it, and knows nothing of URLs or of the app
-around it. What it needs from the DevTools Server comes as Capabilities its
-host provides, so any app can mount it alone.
-_Avoid_: Tool page, Tool component, widget.
-
-**Tool page**:
-Where the DevTools app places one Tool Actor in the URL: `/kabuki`. It hands
-the address to the Tool Actor, as its Input at the start and as Props after,
-and writes what the Tool Actor Emits back into the address, such as
-`?session=`. It keeps no state of its own.
-_Avoid_: route, Tool route.
-
-**Server half**:
-What a Tool adds to the DevTools Server: its routes, under its own paths,
-with its handlers.
-_Avoid_: backend, handlers.
-
-**DevTools URL**:
-The canonical `127.0.0.1` loopback address through which a developer or a
-running app reaches one DevTools instance.
+The umbrella through which developers and their agents work on a project
+locally.
+_Avoid_: Tool suite, admin panel, portal.
 
 **devtools**:
-The command-line program through which developers start the DevTools Server.
-It is the binary of the `@kestack/devtools` package; DevTools remains the
-name of what it hosts.
-_Avoid_: DevTools CLI, kstack.
+The command-line program that starts the DevTools Server, and takes
+pictures of a Kabuki app's Stories through it. It is the binary of the
+`@kestack/devtools` package.
+_Avoid_: DevTools CLI.
 
 **DevTools Server**:
-One running DevTools instance, reachable at a DevTools URL, that serves the
-app and the Server half of every Tool.
+One running DevTools instance on loopback, `127.0.0.1:14400` by default.
+It serves the app, its RPC, the Kabuki Sessions and MCP. One runs per port.
 _Avoid_: Dev server, daemon.
+
+**DevTools URL**:
+The canonical `127.0.0.1` address through which a developer, an agent or a
+running app reaches one DevTools Server.
+
+**Contract**:
+One topic of what the DevTools Server offers, in `server/contracts/`: an
+RPC group, an MCP Toolkit, or both. The UI and the server meet only here.
+_Avoid_: API, interface.
+
+**Project**:
+A git repository, known by the folder of its main worktree. Opening any
+folder inside one opens the Project.
+_Avoid_: repo (in the UI), workspace.
+
+**Worktree**:
+One checkout of a Project, with its branch, or none when detached. DevTools
+shows one Worktree at a time, and makes new ones in the Project's
+`.claude/worktrees`; only those it may remove.
+_Avoid_: checkout, branch (for the folder).
+
+**Recent projects**:
+The Projects opened in DevTools, newest first, kept on this machine.
 
 **Kabuki Session**:
 One running Kabuki app connected to a DevTools Server under a unique name,
-kept in memory while its socket is open. Defined in the
+kept in memory while its socket is open. An agent reaches it with the
+`kabuki_*` MCP tools. Defined in the
 [DevTools Kabuki context](../kabuki/CONTEXT.md).
 _Avoid_: session (on its own), tab, connection.
+
+**Shots**:
+A picture of every Story of a Kabuki app, taken by the DevTools Server in
+hidden browser tabs: `kabuki_shots` for an agent, `devtools kabuki --shots`
+for a person.
+_Avoid_: screenshots, snapshots.

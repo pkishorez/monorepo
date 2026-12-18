@@ -2,24 +2,20 @@ import { Effect, Layer, Stream } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 
-import {
-  SHOTS_RPC_PATH,
-  ShotsError,
-  ShotsRpc,
-} from '../app/kabuki/server/index.js';
+import { KABUKI_RPC_PATH, KabukiRpc, ShotsError } from '../server/index.js';
 
 const protocolAt = (devtools: string) =>
   RpcClient.layerProtocolHttp({
     url: devtools,
     transformClient: HttpClient.mapRequest(
-      HttpClientRequest.appendUrl(SHOTS_RPC_PATH),
+      HttpClientRequest.appendUrl(KABUKI_RPC_PATH),
     ),
   }).pipe(
     Layer.provide(RpcSerialization.layerNdjson),
     Layer.provide(FetchHttpClient.layer),
   );
 
-const makeClient = RpcClient.make(ShotsRpc);
+const makeClient = RpcClient.make(KabukiRpc);
 
 type SaveShots = Effect.Success<typeof makeClient>['SaveShots'];
 

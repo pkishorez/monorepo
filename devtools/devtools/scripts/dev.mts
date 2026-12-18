@@ -11,8 +11,7 @@ import {
   isServerPath,
   makeDevtoolsServer,
   pagePaths,
-} from '../src/cli/serve/index.js';
-import { tools } from '../src/cli/tools.js';
+} from '../src/server/index.js';
 
 const port = 14400;
 const viteSockets = new Set(['vite-hmr', 'vite-ping']);
@@ -62,7 +61,6 @@ Effect.gen(function* () {
 }).pipe(
   Effect.provide(
     makeDevtoolsServer({
-      tools,
       port,
       version,
       skipUiCheck: true,

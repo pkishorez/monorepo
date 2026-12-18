@@ -7,11 +7,6 @@
     "exactOptionalPropertyTypes": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/app/**/*"],
-  "exclude": [
-    "node_modules",
-    "src/app/**/server/**",
-    "**/*.test.ts",
-    "**/*.test.tsx"
-  ]
+  "include": ["src/ui/**/*"],
+  "exclude": ["node_modules", "**/*.test.ts", "**/*.test.tsx"]
 }

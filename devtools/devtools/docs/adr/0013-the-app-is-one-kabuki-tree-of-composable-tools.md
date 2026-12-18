@@ -1,6 +1,7 @@
 # The app is one Kabuki tree of composable Tools
 
-**Status:** accepted. Amended: Laymos was removed, so DevTools reads no
+**Status:** replaced by
+[ADR 0016](./0016-devtools-is-a-server-an-mcp-a-ui-and-a-cli.md). Before that, amended: Laymos was removed, so DevTools reads no
 `laymos.config.json`. Amended by
 [ADR 0015](./0015-devtools-is-only-kabuki-until-a-new-portal.md): Lotel and
 Monoverse were removed, so Kabuki is the only Tool.

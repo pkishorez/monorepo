@@ -23,7 +23,7 @@ origin check guards `/rpc` in dev as in production, with no proxy, and a
 tunnel's host is refused in both.
 
 Vite takes a path with no extension for a module unless the request says it
-wants a page: `/kabuki` could resolve to a file of that name. A browser
+wants a page: `/worktree` could resolve to a file of that name. A browser
 says so with `Sec-Fetch-Dest: document`; `curl` and agents do not, so the
 dev server marks each page path (`pagePaths`) as a document itself.
 

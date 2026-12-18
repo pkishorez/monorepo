@@ -948,6 +948,9 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../monoverse
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../foundation/web/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../platform/web-platform

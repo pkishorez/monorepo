@@ -2,7 +2,7 @@
   "name": "@kestack/devtools",
   "version": "0.0.17",
   "private": false,
-  "description": "Local DevTools server and app: Kabuki for live Kabuki apps",
+  "description": "Local DevTools: open a project and its worktrees, and the DevTools Server, with Kabuki's MCP tools",
   "keywords": [
     "devtools",
     "effect",
@@ -39,6 +39,7 @@
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
