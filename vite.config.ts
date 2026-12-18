@@ -18,6 +18,60 @@ const noTestSignIn = {
     'Test sign-in runs only on a developer machine: nothing deployed ever imports it.',
 };
 
+const connectDoors = [
+  'cloud-contract/hub',
+  'cloud-contract/launcher',
+  'cloud-contract/server',
+  'hub-contract/host',
+  'launcher-contract/server',
+  'release',
+  'server-contract/api',
+  'server-contract/host',
+];
+
+const connectParts = {
+  'cloud/worker': [
+    'cloud-contract/hub',
+    'cloud-contract/launcher',
+    'cloud-contract/server',
+    'release',
+  ],
+  launcher: ['cloud-contract/launcher', 'launcher-contract/server'],
+  server: [
+    'cloud-contract/server',
+    'launcher-contract/server',
+    'server-contract/api',
+    'server-contract/host',
+  ],
+  hub: ['cloud-contract/hub', 'server-contract/api', 'hub-contract/host'],
+  'apps/*/server': ['server-contract/host'],
+  'apps/*/ui': ['hub-contract/host'],
+  '*/contract': [],
+};
+
+const connectOverrides = Object.entries(connectParts).map(
+  ([folder, allowed]: [string, ReadonlyArray<string>]) => ({
+    files: [`apps/connect-v2/${folder}/**`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            noTestSignIn,
+            ...connectDoors
+              .filter((door) => !allowed.includes(door))
+              .map((door) => ({
+                name: `@kestack/connect-v2-${door}`,
+                message:
+                  'A part imports its own code and the contracts it depends on, nothing else of Connect. See apps/connect-v2/AGENTS.md.',
+              })),
+          ],
+        },
+      ] as const,
+    },
+  }),
+);
+
 export default defineConfig({
   lint: {
     plugins: [...monoversePlugins],
@@ -68,6 +122,7 @@ export default defineConfig({
           ],
         },
       },
+      ...connectOverrides,
     ],
   },
   fmt: {

@@ -1,0 +1,13 @@
+[
+  {
+    "version": "1.0.0",
+    "dependsOn": {
+      "cloud-connect": "1.0.x",
+      "launcher": "1.0.x"
+    },
+    "date": "2026-12-17",
+    "why": "The first release",
+    "changes": [],
+    "contract": "db3f96f229e1db4a9aed6ebe8136d5533e766c2f72e253382fc40ae72583ce5f"
+  }
+]

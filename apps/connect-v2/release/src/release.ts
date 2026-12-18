@@ -3,17 +3,22 @@ import { ContractSnapshot } from '@kestack/rpc-toolkit/snapshot';
 
 const Text = Schema.NonEmptyString.check(Schema.isMaxLength(2000));
 
+export const Change = Schema.Struct({
+  impact: Schema.Literals(['major', 'minor']),
+  where: Text,
+  what: Text,
+});
+export type Change = typeof Change.Type;
+
 export const Release = Schema.Struct({
   version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/)),
-  dependsOn: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
-      Schema.String.check(Schema.isPattern(/^\d+\.\d+\.x$/)),
-    ),
+  dependsOn: Schema.Record(
+    Schema.String,
+    Schema.String.check(Schema.isPattern(/^\d+\.\d+\.x$/)),
   ),
   date: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/)),
   why: Text,
-  breaks: Schema.Array(Text),
+  changes: Schema.Array(Change),
   contract: Schema.optionalKey(
     Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),
   ),

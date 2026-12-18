@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
-import { type Changes, changesBetween } from './changes.js';
-import { rangeOf } from './fits.js';
-import type { Contracts, Layer, Release } from './release.js';
+import { changesBetween } from './changes.js';
+import type { Change, Contracts, Layer, Release } from './release.js';
 
 const FIRST = '1.0.0';
 
-const bump = (version: string, { breaks, quiet }: Changes): string => {
+const bump = (version: string, changes: ReadonlyArray<Change>): string => {
   const [major, minor, patch] = version.split('.').map(Number);
-  if (breaks.length > 0) return `${major! + 1}.0.0`;
-  if (quiet.length > 0) return `${major}.${minor! + 1}.0`;
+  if (changes.some(({ impact }) => impact === 'major'))
+    return `${major! + 1}.0.0`;
+  if (changes.length > 0) return `${major}.${minor! + 1}.0`;
   return `${major}.${minor}.${patch! + 1}`;
 };
 
@@ -24,9 +24,7 @@ const hashOf = (contracts: Contracts): string =>
 export interface NextRelease {
   readonly live: Layer | undefined;
   readonly contracts: Contracts;
-  readonly above:
-    | { readonly name: string; readonly version: string }
-    | undefined;
+  readonly dependsOn: Readonly<Record<string, string>>;
   readonly why: string;
   readonly date: string;
 }
@@ -34,20 +32,19 @@ export interface NextRelease {
 export const nextRelease = ({
   live,
   contracts,
-  above,
+  dependsOn,
   why,
   date,
 }: NextRelease): Release => {
   const last = live?.releases.at(-1);
-  const changes = changesBetween(live?.contracts ?? {}, contracts);
+  const changes =
+    live === undefined ? [] : changesBetween(live.contracts, contracts);
   return {
     version: last === undefined ? FIRST : bump(last.version, changes),
-    ...(above === undefined
-      ? {}
-      : { dependsOn: { [above.name]: rangeOf(above.version) } }),
+    dependsOn,
     date,
     why,
-    breaks: changes.breaks,
+    changes,
     ...(Object.keys(contracts).length === 0
       ? {}
       : { contract: hashOf(contracts) }),
