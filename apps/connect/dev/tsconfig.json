@@ -1,9 +1,0 @@
-{
-  "extends": ["@tsconfig/node22/tsconfig.json", "../../../tsconfig.base.json"],
-  "compilerOptions": {
-    "types": ["node"],
-    "target": "ESNext"
-  },
-  "include": ["scripts/**/*", "tests/**/*"],
-  "exclude": ["node_modules"]
-}

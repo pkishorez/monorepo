@@ -1,0 +1,15 @@
+@source './**/*.tsx';
+
+@import '@kestack/web-platform/ui/styles.css';
+@import '@kestack/devtools-kabuki/styles.css';
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}

@@ -411,9 +411,7 @@ here; lint does not.
      `.data` in the Shape's `data` and `.read(…)` in the build. The
      Storage keeps them on the device, so a query shows them before any
      request and the Collection's sync fetches behind it. See
-     [the replica-toolkit usage](../../../foundation/toolkits/replica-toolkit/usage.md),
-     `apps/connect/plugins/todos/src/ui/replica/index.ts` and
-     `apps/connect/plugins/todos/src/ui/actor-todos/logic/shared/shape.ts`.
+     [the replica-toolkit usage](../../../foundation/toolkits/replica-toolkit/usage.md).
    - A plain request and answer, with no table, is a Replica Single
      (`Replica.single`) read through `data`,
      never a fetch per mount or per Worker start. It shows an answer it

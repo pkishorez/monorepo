@@ -1,0 +1,35 @@
+{
+  "name": "@kestack/connect-cloud",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Introduces your Computers to the Connect UI, and keeps what you chose",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/cloud"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "PORT=14500 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/connect-release": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

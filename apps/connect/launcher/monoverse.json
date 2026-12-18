@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What this part says about itself, in every contract it answers."
+    }
+  }
+}
