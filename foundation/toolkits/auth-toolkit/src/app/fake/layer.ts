@@ -7,7 +7,10 @@ import {
   type AccountsState,
   acting,
   AuthWorkerRejected,
+  DeviceSignIn,
+  deviceSignInOf,
   makeAccounts,
+  sameSignIn,
   signing,
   type Snapshot,
   type Source,
@@ -29,7 +32,7 @@ const snapshotOf = ({ active, accounts }: SignInState): Snapshot => ({
 export const accountsOver = (
   state: SubscriptionRef.SubscriptionRef<SignInState>,
   { cache }: { readonly cache?: CacheStorage | undefined },
-): AccountsLayer =>
+): Layer.Layer<Layer.Success<AccountsLayer> | DeviceSignIn> =>
   Layer.unwrap(
     Effect.gen(function* () {
       yield* warn;
@@ -110,8 +113,26 @@ export const accountsOver = (
         Effect.flatMap((now) => acting(now, made.settle)),
         Effect.map((user) => bearer(fakeToken.make(user))),
       );
+      const held = Effect.gen(function* () {
+        const { accounts, active } = yield* SubscriptionRef.get(state);
+        const now = yield* made.accounts.current;
+        const user =
+          accounts.find(({ id }) => id === active) ??
+          (now._tag === 'SignedIn' ? now.active : null);
+        return user && (yield* deviceSignInOf(user, fakeToken.make(user)));
+      });
       return Layer.mergeAll(
         Layer.succeed(Accounts, made.accounts),
+        Layer.succeed(DeviceSignIn, {
+          current: held,
+          changes: Stream.merge(
+            SubscriptionRef.changes(state),
+            made.accounts.state,
+          ).pipe(
+            Stream.mapEffect(() => held),
+            Stream.changesWith(sameSignIn),
+          ),
+        }),
         signing({
           signature,
           refused: 'Unauthenticated',

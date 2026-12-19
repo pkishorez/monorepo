@@ -85,7 +85,7 @@ auth-toolkit's stand-in for the Auth Worker, where none can be reached or none s
 _Avoid_: Local mode (the former name), mock auth, sandbox, dev login
 
 **Sign-in fake**:
-The Fake (`signIn()`, a Fake as `@kestack/kabuki/fake` makes one, for an app's FakeWorld) that plays the Auth Worker and the identity provider for one browser: its state is who is signed in on it, and the sign-in waiting to be told who. Its controls answer that sign-in, as someone (`SignInAs`) or nobody (`Cancel`), and the sign-in ends on the page that asked: it never leaves for a provider and comes back. The real Accounts client runs over it. Each page load starts with nobody signed in.
+The Fake (`signIn()`, a Fake as `@kestack/kabuki/fake` makes one, for an app's FakeWorld) that plays the Auth Worker and the identity provider for one browser: its state is who is signed in on it, and the sign-in waiting to be told who. Its controls answer that sign-in, as someone (`SignInAs`) or nobody (`Cancel`), or sign someone in without being asked, as another program on the same Device does (`SignInElsewhere`), and the sign-in ends on the page that asked: it never leaves for a provider and comes back. The real Accounts client runs over it. Each page load starts with nobody signed in.
 _Avoid_: fake chooser, sign-in dialog, Test Sign-In (gone)
 
 **Fake Account**:

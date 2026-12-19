@@ -1,4 +1,4 @@
-import { Effect, Exit, Layer, Schedule } from 'effect';
+import { Effect, Exit, Layer, Schedule, Stream } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { bearer, Unauthenticated } from '../../guard/index.js';
@@ -10,7 +10,10 @@ import {
   AuthWorkerUnavailable,
   DeviceLoginFailed,
   codeFromSheet,
+  DeviceSignIn,
+  deviceSignInOf,
   makeAccounts,
+  sameSignIn,
   signing,
   type SignInOptions,
   type SignInSheet,
@@ -30,6 +33,8 @@ import {
 } from './sign-in-store.js';
 
 export { deviceAccountsTable };
+
+const LOOK_AGAIN = '2 seconds';
 
 const hostname = Effect.promise(() =>
   import('node:os').then(
@@ -125,7 +130,7 @@ export const device = ({
    * of anyone else.
    */
   readonly sheet?: SignInSheet;
-}): AccountsLayer =>
+}): Layer.Layer<Layer.Success<AccountsLayer> | DeviceSignIn> =>
   Layer.unwrap(
     Effect.gen(function* () {
       const host =
@@ -320,17 +325,29 @@ export const device = ({
         checkOnStart: false,
       });
 
-      const signature = store.read.pipe(
-        Effect.flatMap(({ accounts, active }) => {
-          const token = accounts.find(({ user }) => user.id === active)?.token;
-          return token
-            ? Effect.succeed(bearer(token))
-            : Effect.fail(new Unauthenticated({ reason: 'Not signed in' }));
-        }),
+      const activeNow = Effect.map(store.read, ({ accounts, active }) =>
+        accounts.find(({ user }) => user.id === active),
+      );
+      const signature = Effect.flatMap(activeNow, (account) =>
+        account
+          ? Effect.succeed(bearer(account.token))
+          : Effect.fail(new Unauthenticated({ reason: 'Not signed in' })),
+      );
+      const current = Effect.flatMap(activeNow, (account) =>
+        account
+          ? deviceSignInOf(account.user, account.token)
+          : Effect.succeed(null),
       );
       const scope = yield* Effect.scope;
       return Layer.mergeAll(
         Layer.succeed(Accounts, made.accounts),
+        Layer.succeed(DeviceSignIn, {
+          current,
+          changes: Stream.fromEffectSchedule(
+            current,
+            Schedule.spaced(LOOK_AGAIN),
+          ).pipe(Stream.changesWith(sameSignIn)),
+        }),
         signing({
           signature,
           refused: 'Unauthenticated',

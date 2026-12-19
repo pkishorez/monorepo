@@ -38,23 +38,34 @@ const userOf = (email: string, name: string): User | null => {
 
 const NOT_ASKING = 'No sign-in is asking who.';
 
-export const signInAs = (
-  state: State,
-  { email, name }: { readonly email: string; readonly name: string },
-) =>
-  SubscriptionRef.updateEffect(state, (now) => {
-    if (now.asking === null) return Effect.fail(NOT_ASKING);
-    const user = userOf(email, name);
-    if (user === null)
-      return Effect.fail(
+interface Who {
+  readonly email: string;
+  readonly name: string;
+}
+
+const withUser = (
+  now: SignInState,
+  { email, name }: Who,
+): Effect.Effect<SignInState, string> => {
+  const user = userOf(email, name);
+  return user === null
+    ? Effect.fail(
         `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`,
-      );
-    return Effect.succeed({
-      accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
-      active: user.id,
-      asking: null,
-    });
-  });
+      )
+    : Effect.succeed({
+        accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
+        active: user.id,
+        asking: null,
+      });
+};
+
+export const signInAs = (state: State, who: Who) =>
+  SubscriptionRef.updateEffect(state, (now) =>
+    now.asking === null ? Effect.fail(NOT_ASKING) : withUser(now, who),
+  );
+
+export const signInElsewhere = (state: State, who: Who) =>
+  SubscriptionRef.updateEffect(state, (now) => withUser(now, who));
 
 export const cancel = (state: State) =>
   SubscriptionRef.updateEffect(state, (now) =>
@@ -84,8 +95,8 @@ export interface SignInOptions {
 /**
  * The Sign-in fake.
  *
- * Its Layer gives the browser's `Accounts` and the signing of every guarded
- * call.
+ * Its Layer gives the browser's `Accounts`, a Device's `DeviceSignIn` and the
+ * signing of every guarded call.
  */
 export const signIn = ({ cache }: SignInOptions = {}) =>
   Fake.make({
@@ -100,6 +111,14 @@ export const signIn = ({ cache }: SignInOptions = {}) =>
             "Answers the sign-in the app is asking (asking set): signs in this email at kestack.test, blank for you@, and name, blank for the email's first part.",
         }),
         (who, state) => signInAs(state, who),
+      ),
+      SignInElsewhere: Fake.control(
+        SignInState,
+        Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
+          description:
+            'Signs this email in without the app asking, as another program on the same device does, such as a terminal; email and name as SignInAs.',
+        }),
+        (who, state) => signInElsewhere(state, who),
       ),
       Cancel: Fake.control(
         SignInState,

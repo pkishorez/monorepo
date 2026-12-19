@@ -1,10 +1,12 @@
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import {
+  Context,
   Effect,
   Exit,
   Fiber,
   Layer,
   Option,
+  Redacted,
   Schema,
   type Scope,
   Stream,
@@ -23,7 +25,7 @@ import {
 } from '../../../guard/index.js';
 import { Accounts, AccountsState } from '../../accounts/index.js';
 import type { SignInSheet } from '../../accounts/index.js';
-import { device, deviceAccountsTable } from '../index.js';
+import { device, deviceAccountsTable, DeviceSignIn } from '../index.js';
 
 const url = 'https://auth.example.com';
 const account = (id: string, email: string, name: string) => ({
@@ -169,6 +171,37 @@ describe('device', () => {
     );
     expect(worker.calls).toHaveLength(calls);
   });
+
+  it('hears of a Sign-in another program on this Device made', async () => {
+    const storage = Memory.bind(deviceAccountsTable).layer;
+    const worker = fakeAuthWorker(['ada', 'ada']);
+    const open = () =>
+      Layer.build(device({ url, app: 'demo-cli', storage, show })).pipe(
+        Effect.provideService(FetchHttpClient.Fetch, worker.fetch),
+      );
+    const heard = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const background = yield* open();
+          const terminal = Context.get(yield* open(), Accounts);
+          const heard = yield* Effect.forkChild(
+            Stream.runCollect(
+              Stream.take(Context.get(background, DeviceSignIn).changes, 3),
+            ),
+          );
+          yield* Effect.sleep('50 millis');
+          yield* terminal.signIn();
+          yield* Effect.sleep('2100 millis');
+          yield* terminal.signIn();
+          return yield* Fiber.join(heard);
+        }),
+      ),
+    );
+    expect(
+      heard.map((now) => now && [now.user.id, Redacted.value(now.token)]),
+    ).toEqual([null, ['ada', 'ada-token-1'], ['ada', 'ada-token-2']]);
+    expect(heard[1]!.id).not.toBe(heard[2]!.id);
+  }, 10_000);
 
   it('opens the way it is told', async () => {
     await run(fakeAuthWorker(['ada']), (accounts) =>

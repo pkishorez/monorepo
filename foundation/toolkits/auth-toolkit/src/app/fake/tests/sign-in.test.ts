@@ -2,7 +2,11 @@ import { Effect, Exit, Fiber, Layer, type Scope, Stream } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { describe, expect, it } from 'vitest';
-import { Accounts, type AccountsState } from '../../client/accounts/index.js';
+import {
+  Accounts,
+  type AccountsState,
+  DeviceSignIn,
+} from '../../client/accounts/index.js';
 import {
   browserAccountsTable,
   type CacheStorage,
@@ -19,7 +23,9 @@ const worldOf = (cache?: CacheStorage, start?: SignInState) =>
   );
 
 const run = <A, E>(
-  body: (world: World) => Effect.Effect<A, E, Accounts | Scope.Scope>,
+  body: (
+    world: World,
+  ) => Effect.Effect<A, E, Accounts | DeviceSignIn | Scope.Scope>,
   { cache, start }: { cache?: CacheStorage; start?: SignInState } = {},
 ) =>
   Effect.runPromise(
@@ -282,6 +288,33 @@ describe('the Sign-in fake', () => {
       accounts: [{ email: 'ada@kestack.test' }],
     });
     expect(switched).toEqual(['ada@kestack.test *']);
+  });
+
+  it('gives a Device its Sign-in, kept until a check finds it ended', async () => {
+    const emails = await run((world) =>
+      Effect.gen(function* () {
+        const { check } = yield* Accounts;
+        const { current } = yield* DeviceSignIn;
+        const email = Effect.map(current, (now) => now?.user.email ?? null);
+        const before = yield* email;
+        yield* world.control('signIn', 'SignInElsewhere', {
+          email: 'ada',
+          name: '',
+        });
+        const elsewhere = yield* email;
+        yield* check;
+        yield* world.control('signIn', 'EndSignIn', {});
+        const ended = yield* email;
+        yield* check;
+        return [before, elsewhere, ended, yield* email];
+      }),
+    );
+    expect(emails).toEqual([
+      null,
+      'ada@kestack.test',
+      'ada@kestack.test',
+      null,
+    ]);
   });
 
   it('ends no Sign-in with none active', async () => {
