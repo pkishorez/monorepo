@@ -24,12 +24,15 @@ checks is in [their README](../apps/connect/contracts/README.md).
 
 ## Paused while Connect is built
 
-Only lint, tests and the contracts check run by themselves. No preview, staging or production
-deploy starts, no package goes to pkg.pr.new or npm, and **Deploy to
-production** is not kept up to date: never merge it while paused. A manual run
-still deploys the app it names. To resume, set `DEPLOYS_PAUSED` to `false` in
+No preview, staging or production deploy of an app starts by itself. Packages
+are released as usual: test builds go to pkg.pr.new, **Deploy to production** is
+kept up to date, and merging it publishes the packages to npm and deploys no
+app. A manual run still deploys the app it names.
+
+To resume, set `DEPLOYS_PAUSED` to `false` in
 [`pipeline.mjs`](../.github/scripts/pipeline.mjs); that change deploys every
-app to staging once. The rest of this page is how it works when not paused.
+app to staging once. Production gets the apps at the next release after that.
+The rest of this page is how it works when not paused.
 
 ## Staging and production
 

@@ -79,7 +79,7 @@ export function plan({
     needed,
     stage: manual && target === 'checks' ? '' : stage,
     shards: pr ? [1, 2] : [1, 2, 3, 4],
-    packages: !paused && !manual && eligible,
+    packages: !manual && eligible,
     ship: released && !paused ? Object.keys(apps) : [],
   };
   if (manual && target !== 'checks') {

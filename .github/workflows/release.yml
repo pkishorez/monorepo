@@ -272,7 +272,7 @@ jobs:
   # Each job below asks for the one before it by its result: without a status
   # function in its `if`, GitHub also skips a job when a job before `checks`
   # was skipped, as a deploy of an unchanged app is.
-  # `packages` is false while deploys are paused (DEPLOYS_PAUSED in pipeline.mjs).
+  # Packages are released while app deploys are paused (DEPLOYS_PAUSED in pipeline.mjs).
   release:
     needs: [scope, checks]
     if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.packages == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}

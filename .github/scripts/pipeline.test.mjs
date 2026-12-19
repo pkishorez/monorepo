@@ -94,11 +94,11 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.equal(manual('auth', 'staging').auth, true);
 });
 
-test('while paused, checks run but nothing deploys or publishes by itself', () => {
+test('while paused, packages are published but no app deploys by itself', () => {
   for (const input of [pr, main, { ...main, changesets: [] }]) {
     const jobs = plan({ ...input, paused: true });
     assert.ok(jobs.needed);
-    assert.equal(jobs.packages, false);
+    assert.equal(jobs.packages, true);
     assert.deepEqual(jobs.ship, []);
     for (const app of ['docs', 'hybrid', 'auth'])
       assert.equal(jobs[app], false);
