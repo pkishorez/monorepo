@@ -145,6 +145,12 @@
       "range": "^"
     },
     {
+      "label": "Vite plugin peers use a caret range, so an app takes their patch and minor releases",
+      "dependencies": ["@tailwindcss/vite", "@vitejs/plugin-react"],
+      "dependencyTypes": ["peer"],
+      "range": "^"
+    },
+    {
       "label": "The TanStack DB peer uses a caret range, so later 1.0 builds after the RC are accepted",
       "dependencies": ["@tanstack/db"],
       "dependencyTypes": ["peer"],
