@@ -100,7 +100,8 @@ package and every app has the same high bar.
 
 ## Shipping
 
-**Paused while Connect is built**: merging deploys and publishes nothing.
+**App deploys are paused while Connect is built**: merging deploys no app.
+Packages still go to npm when **Deploy to production** merges.
 Never unpause it unless the user asks. See
 [docs/ci.md](docs/ci.md#paused-while-connect-is-built). When not paused:
 
