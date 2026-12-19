@@ -4,6 +4,8 @@
 
 First release. `@kestack/monoverse` checks who may import what, as each package's `monoverse.json` says, and ships the oxlint rules this monorepo's code follows.
 
+**Minor**
+
 - `monoverse lint` checks the package it runs in, or every package of the workspace. `--staged` checks the whole workspace with what is staged.
 - `monoverse.json` has four keys: `covers`, the folders checked; `exports`, who may import each `package.json` export; `folders`, the doors inside the package; and `exceptions`, each with its `why`.
 - A parent imports the index file of any module below it; a child never imports its parent; no cycles. A door, guest list or exception that lets nothing through is a problem.

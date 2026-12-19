@@ -19,7 +19,7 @@ DevTools is rebuilt from scratch: a server, its MCP, a browser app that runs any
 - Open tabs lists every Kabuki app open in a browser, on any device that reaches DevTools. Open one to see its Actors, do what they can do, and change its fake world from here.
 - Add the MCP server with `claude mcp add --transport http devtools http://127.0.0.1:14400/mcp`. Its `kabuki_*` tools read and drive a running app, and five more start and stop a Fake App, list its Stories and take a picture of each.
 - `devtools kabuki <url> --shots` saves a picture of every Story of an app, on a phone and a desktop.
-- Running `devtools` again while it runs says so and stops.
+- Running `devtools` again while it runs, or on a port something else uses, says so and stops.
 
 **Patch**
 
