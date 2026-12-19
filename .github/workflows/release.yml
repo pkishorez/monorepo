@@ -142,9 +142,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # What has no changeset is never in the release pull request, so it
-      # would stay on staging.
+      # would stay on staging. The release pull request itself only removes them.
       - name: A changed package has a changeset
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: pnpm changeset status --since="$BASE"

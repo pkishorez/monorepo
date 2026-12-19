@@ -73,9 +73,25 @@ The plan compares against the last successful run on main to include
 missed changes. The first unified push deploys every app to staging.
 
 A pull request that changes a package must bring a changeset, an empty one
-(`pnpm changeset add --empty`) when there is nothing to tell. GitHub starts
-no run for the release PR, as its own token opens it, so the run on main
-starts one by hand.
+(`pnpm changeset add --empty`) when there is nothing to tell. The release PR
+needs none: it removes them. GitHub holds that PR's own run, as a bot opens it:
+choose **Approve and run** on the PR, and merge once `Checks` passes. The run
+main starts on its branch by hand does not count for the PR.
+
+## A new package on npm
+
+npm lets `release.yml` publish a package through its Trusted Publisher, set on
+the package's npm page: repository `pkishorez/monorepo`, workflow `release.yml`,
+no environment, `npm publish` allowed. A new one expires when nothing is
+published with it [within 2 days](https://docs.npmjs.com/trusted-publishers),
+though npm still lists it. The publish then fails with `E404 Not Found - PUT`.
+
+- Set it up at most 2 days before the package's first release. After that
+  release it stays.
+- If it expired, delete it, add it again, and choose **Re-run failed jobs** on
+  the release run. Only the packages missing from npm are published.
+
+## Manual runs
 
 For a manual run choose **Verify and ship** and leave **target** at
 `checks` or choose one app. Docs and Hybrid accept `staging`, `demo` or
