@@ -32,6 +32,17 @@ Every Dialog, Drawer and TrayDrawer has the same one, drawn for it:
 - **The parts inside are the same in every shape,** so a dialog is written
   once.
 
+## What has focus as it opens
+
+- **The Dialog picks it by the input, not the app.** On a touch screen a
+  Drawer or a top Dialog opens with the content in focus, never a field,
+  as [touch.md](touch.md#focus) says. Under keys and a mouse it takes UI
+  SDK's `initialFocus` as given: `auto`, `content`, `none`, a selector, an
+  element or a function that finds one.
+- **So `initialFocus` takes no function of the interaction type,** as Base
+  UI's did. "Focus the field for keys, nothing for a touch" is what every
+  Dialog does already; an app names only what keys and a mouse focus.
+
 ## The sheet
 
 The sheet is UI SDK's Dialog, which keeps focus, Esc, the dim and what a
