@@ -469,3 +469,11 @@ Each waits until components show what they share:
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`
   when the first component needs them.
+- **Status colors,** such as positive, running and warning. The deprecated
+  UI had `positive` and `running`; nothing here shows a status yet, so
+  there is nothing to lift. An app that needs one sets it in its own
+  stylesheet, for every theme it shows, until a component here needs it.
+- **Following the system's light or dark.** A theme is one of the five,
+  picked or the app's `defaultTheme`; the runtime keeps no "system" pick.
+  It joins when an app here asks for it: a kept `system` pick that the head
+  script turns into a theme by `prefers-color-scheme`, and follows.
