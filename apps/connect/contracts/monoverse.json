@@ -1,6 +1,6 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src", "generate"],
+  "covers": ["src", "about", "compatibility", "generate"],
   "exports": {
     "./cloud/for-launcher": {
       "for": ["@kestack/connect-cloud", "@kestack/connect-launcher"],
@@ -30,9 +30,19 @@
       "for": ["@kestack/connect-ui", "@kestack/connect-app-*/ui"],
       "why": "The Connect UI answers it and an app's UI asks."
     },
+    "./compatibility": {
+      "for": ["@kestack/connect-*"],
+      "why": "Every part checks whether the parts it asks still fit it."
+    },
     "./contracts.json": {
       "for": ["@kestack/connect-cloud"],
       "why": "Cloud publishes it, and the next version is counted from it."
+    }
+  },
+  "folders": {
+    "about": {
+      "for": ["src", "compatibility", "generate"],
+      "why": "The one call every contract shares, and that never changes."
     }
   }
 }

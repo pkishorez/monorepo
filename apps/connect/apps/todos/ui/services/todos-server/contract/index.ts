@@ -12,6 +12,5 @@ export class TodosServer extends Context.Service<
 
 export interface About {
   readonly name: string;
-  readonly version: string;
   readonly description: string;
 }

@@ -10,21 +10,21 @@ export const workers: WorkersOf<typeof ServerShape> = {
   cloud: {
     run: (self) =>
       Effect.gen(function* () {
-        const { name, version } = yield* (yield* Cloud).about.pipe(
+        const part = yield* (yield* Cloud).about.pipe(
           Effect.retry(AGAIN),
           Effect.orDie,
         );
-        yield* self.send({ _tag: 'CloudReached', part: { name, version } });
+        yield* self.send({ _tag: 'CloudReached', part });
       }),
   },
   launcher: {
     run: (self) =>
       Effect.gen(function* () {
-        const { name, version } = yield* (yield* Launcher).about.pipe(
+        const part = yield* (yield* Launcher).about.pipe(
           Effect.retry(AGAIN),
           Effect.orDie,
         );
-        yield* self.send({ _tag: 'LauncherReached', part: { name, version } });
+        yield* self.send({ _tag: 'LauncherReached', part });
       }),
   },
 };

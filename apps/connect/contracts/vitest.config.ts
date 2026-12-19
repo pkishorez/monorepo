@@ -3,5 +3,5 @@ import { source } from '../../../vitest.shared.ts';
 
 export default defineConfig({
   ...source,
-  test: { include: ['generate/**/*.test.ts'] },
+  test: { include: ['{generate,compatibility}/**/*.test.ts'] },
 });

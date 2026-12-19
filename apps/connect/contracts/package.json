@@ -12,39 +12,44 @@
   "type": "module",
   "exports": {
     "./cloud/for-launcher": {
-      "@kestack/source": "./src/cloud/for-launcher/contract.ts",
-      "types": "./dist/cloud/for-launcher/contract.d.ts",
-      "default": "./dist/cloud/for-launcher/contract.js"
+      "@kestack/source": "./src/cloud/for-launcher/index.ts",
+      "types": "./dist/src/cloud/for-launcher/index.d.ts",
+      "default": "./dist/src/cloud/for-launcher/index.js"
     },
     "./cloud/for-connect-server": {
-      "@kestack/source": "./src/cloud/for-connect-server/contract.ts",
-      "types": "./dist/cloud/for-connect-server/contract.d.ts",
-      "default": "./dist/cloud/for-connect-server/contract.js"
+      "@kestack/source": "./src/cloud/for-connect-server/index.ts",
+      "types": "./dist/src/cloud/for-connect-server/index.d.ts",
+      "default": "./dist/src/cloud/for-connect-server/index.js"
     },
     "./cloud/for-connect-ui": {
-      "@kestack/source": "./src/cloud/for-connect-ui/contract.ts",
-      "types": "./dist/cloud/for-connect-ui/contract.d.ts",
-      "default": "./dist/cloud/for-connect-ui/contract.js"
+      "@kestack/source": "./src/cloud/for-connect-ui/index.ts",
+      "types": "./dist/src/cloud/for-connect-ui/index.d.ts",
+      "default": "./dist/src/cloud/for-connect-ui/index.js"
     },
     "./launcher/for-connect-server": {
-      "@kestack/source": "./src/launcher/for-connect-server/contract.ts",
-      "types": "./dist/launcher/for-connect-server/contract.d.ts",
-      "default": "./dist/launcher/for-connect-server/contract.js"
+      "@kestack/source": "./src/launcher/for-connect-server/index.ts",
+      "types": "./dist/src/launcher/for-connect-server/index.d.ts",
+      "default": "./dist/src/launcher/for-connect-server/index.js"
     },
     "./connect-server/for-connect-ui": {
-      "@kestack/source": "./src/connect-server/for-connect-ui/contract.ts",
-      "types": "./dist/connect-server/for-connect-ui/contract.d.ts",
-      "default": "./dist/connect-server/for-connect-ui/contract.js"
+      "@kestack/source": "./src/connect-server/for-connect-ui/index.ts",
+      "types": "./dist/src/connect-server/for-connect-ui/index.d.ts",
+      "default": "./dist/src/connect-server/for-connect-ui/index.js"
     },
     "./connect-server/for-app-server": {
-      "@kestack/source": "./src/connect-server/for-app-server/contract.ts",
-      "types": "./dist/connect-server/for-app-server/contract.d.ts",
-      "default": "./dist/connect-server/for-app-server/contract.js"
+      "@kestack/source": "./src/connect-server/for-app-server/index.ts",
+      "types": "./dist/src/connect-server/for-app-server/index.d.ts",
+      "default": "./dist/src/connect-server/for-app-server/index.js"
     },
     "./connect-ui/for-app-ui": {
-      "@kestack/source": "./src/connect-ui/for-app-ui/contract.ts",
-      "types": "./dist/connect-ui/for-app-ui/contract.d.ts",
-      "default": "./dist/connect-ui/for-app-ui/contract.js"
+      "@kestack/source": "./src/connect-ui/for-app-ui/index.ts",
+      "types": "./dist/src/connect-ui/for-app-ui/index.d.ts",
+      "default": "./dist/src/connect-ui/for-app-ui/index.js"
+    },
+    "./compatibility": {
+      "@kestack/source": "./compatibility/index.ts",
+      "types": "./dist/compatibility/index.d.ts",
+      "default": "./dist/compatibility/index.js"
     },
     "./contracts.json": "./dist/contracts.json",
     "./package.json": "./package.json"

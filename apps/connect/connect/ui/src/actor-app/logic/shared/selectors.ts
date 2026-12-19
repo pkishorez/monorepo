@@ -29,5 +29,10 @@ export const awayOf = (seen: Seen) =>
     status === 'Failure' ? [name] : [],
   );
 
+export const outdatedBy = (seen: Seen) =>
+  partsOf(seen).flatMap(({ name, about }) =>
+    about !== null && about.compatibility === 'caller-too-old' ? [name] : [],
+  );
+
 export const isAllReached = (seen: Seen) =>
   partsOf(seen).every(({ status }) => status === 'Success');

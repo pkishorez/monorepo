@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
 import { Config, Effect, Layer, Schedule } from 'effect';
 import { HttpRouter } from 'effect/http';
+import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import { about } from './about.ts';
 import { forConnectServer } from './rpc/for-connect-server/index.ts';
 import { aboutCloud } from './services/cloud/index.ts';
@@ -18,9 +19,7 @@ const meeting = Effect.gen(function* () {
   const cloud = yield* aboutCloud(yield* Config.String('CLOUD_URL')).pipe(
     Effect.retry(Schedule.spaced('2 seconds')),
   );
-  yield* Effect.log(
-    `${about.name} ${about.version} reached ${cloud.name} ${cloud.version}`,
-  );
+  yield* Effect.log(compatibilityMessage(about.name, cloud));
 });
 
 NodeRuntime.runMain(

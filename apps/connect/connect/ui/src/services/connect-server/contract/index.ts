@@ -1,5 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
+import type { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 
 export class ConnectServerUnreachable extends Data.TaggedError(
   'ConnectServerUnreachable',
@@ -7,11 +8,5 @@ export class ConnectServerUnreachable extends Data.TaggedError(
 
 export class ConnectServer extends Context.Service<
   ConnectServer,
-  { readonly about: Effect.Effect<About, ConnectServerUnreachable> }
+  { readonly about: Effect.Effect<CheckedAbout, ConnectServerUnreachable> }
 >()('App/service/ConnectServer') {}
-
-export interface About {
-  readonly name: string;
-  readonly version: string;
-  readonly description: string;
-}

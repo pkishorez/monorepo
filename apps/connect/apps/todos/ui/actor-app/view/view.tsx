@@ -1,3 +1,4 @@
+import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
@@ -13,10 +14,12 @@ import { about } from '../../about.ts';
 import { partsOf } from '../logic/shared/index.ts';
 import type { AppShape, Part } from '../logic/shared/index.ts';
 
-const captionOf = ({ name, status, about }: Part) =>
-  status === 'Failure'
-    ? `Can’t reach ${name}. Trying again.`
-    : about?.description;
+const captionOf = ({ name, status, description, provider }: Part) => {
+  if (status === 'Failure') return `Can’t reach ${name}. Trying again.`;
+  return provider === null || provider.compatibility === 'compatible'
+    ? description
+    : compatibilityMessage(about.name, provider);
+};
 
 function PartRow({ part }: { readonly part: Part }) {
   return (
@@ -32,9 +35,9 @@ function PartRow({ part }: { readonly part: Part }) {
             )}
           </ListCaption>
         </ListText>
-        {part.about !== null && (
+        {part.provider !== null && (
           <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-            {part.about.version}
+            {part.provider.version}
           </span>
         )}
       </div>
@@ -50,9 +53,7 @@ export function Body({ root, data }: ViewPropsOf<typeof AppShape>) {
     >
       <header>
         <h1 className="text-screen">{about.name}</h1>
-        <p className="text-body text-muted-foreground">
-          {about.description}. Version {about.version}.
-        </p>
+        <p className="text-body text-muted-foreground">{about.description}.</p>
       </header>
       <ListSection title="Talks to">
         <List aria-label="Talks to">
