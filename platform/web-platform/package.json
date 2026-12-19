@@ -19,6 +19,10 @@
   "files": [
     "dist/",
     "src/",
+    "!src/**/tests/**",
+    "!src/**/__tests__/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "README.md",
     "LICENSE"
   ],

@@ -8,7 +8,8 @@
     "rootDir": "src",
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
-    "customConditions": []
+    "customConditions": [],
+    "declarationMap": true
   },
   "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/**/tests/**"]
 }

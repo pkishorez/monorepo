@@ -49,7 +49,9 @@ head, `<Start.Scripts />` last in the body.
    `vite dev`. See below.
 6. **Source.** Under `vite dev`, every workspace package is read from its
    `src` through the `@kestack/source` export condition, so nothing is built
-   first. A build reads their `dist`.
+   first. A build reads their `dist`. A package from npm ships its `src`
+   too, so an app outside this monorepo reads its source in dev the same
+   way ([ADR 0026](../../../docs/adr/0026-a-published-package-ships-its-source-with-maps.md)).
 7. **DevTools.** Under `vite dev`, one socket is piped to the DevTools
    Server. See below.
 

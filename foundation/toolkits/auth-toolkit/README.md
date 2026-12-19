@@ -113,9 +113,10 @@ Peer dependencies, all optional; install the ones your doors need:
 
 ### `@kestack/auth-toolkit/worker/vite`
 
-Only inside this monorepo, where it is read from `src`: the published package
-does not ship it. A deployment's `vite.config.ts` uses it to run the `worker`
-door from source under `alchemy dev`, as `apps/auth` does.
+Published as source alone, and read from `src`. A deployment's
+`vite.config.ts` uses it to run the `worker` door from source under
+`alchemy dev`, as `apps/auth` does. It needs `@tailwindcss/vite` and
+`@vitejs/plugin-react` installed beside it.
 
 | Export  | What it does                                                                                                                                           |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

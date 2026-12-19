@@ -28,7 +28,11 @@
     "LICENCE",
     "README.md",
     "dist/",
-    "src/"
+    "src/",
+    "!src/**/tests/**",
+    "!src/**/__tests__/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx"
   ],
   "scripts": {
     "build": "tsc",
