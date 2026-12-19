@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-server",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Connect's half on a Computer: runs each app's server, and answers the Connect UI",
   "repository": {

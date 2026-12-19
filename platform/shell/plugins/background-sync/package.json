@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-background-sync",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "A durable HTTP outbox: requests queued once are sent when the network allows, through the service worker in a PWA, URLSession on iOS and WorkManager on Android.",
   "keywords": [

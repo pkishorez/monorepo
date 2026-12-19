@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-contracts",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Every contract between the parts of Connect, and the versions of each",
   "repository": {

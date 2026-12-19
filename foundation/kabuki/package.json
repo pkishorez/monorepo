@@ -1,6 +1,6 @@
 {
   "name": "@kestack/kabuki",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": false,
   "description": "An app as one tree of Actors outside the view library: each Actor a small state machine driven by Messages, each live Instance holding its own data, Effect running the work, and a renderer, such as React's, only drawing it.",
   "keywords": [

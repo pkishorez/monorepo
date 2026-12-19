@@ -1,6 +1,6 @@
 {
   "name": "@kestack/monoverse",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "description": "The rules this monorepo's code follows: who may import what, as each package's monoverse.json says and the monoverse lint CLI checks, and the oxlint rules every file follows",
   "keywords": [
