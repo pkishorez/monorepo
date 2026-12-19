@@ -23,6 +23,7 @@ Sign-in now has two modes, real and fake. Phone apps can sign in, an app can sho
 - `signIn`, `fakeSignIn` and `fakeSigning`, from `/fake`, fake sign-in in a Fake World.
 - `makeAuthWorker` pairs the Auth Worker with pages of your own.
 - `auth.rpc`, `auth.http` and `verify` take `service`, a binding to the Auth Worker.
+- `signInForTests`, from `/worker/testing`, signs a User in on an Auth Worker running on this machine, skipping Google, and gives the cookies a browser would hold. It refuses an Auth Worker that is not on `localhost`. For local tests only: never import it from deployed code.
 
 **Patch**
 
