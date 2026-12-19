@@ -7,7 +7,8 @@
     "rootDir": "./src",
     "outDir": "./dist",
     "rewriteRelativeImportExtensions": true,
-    "customConditions": []
+    "customConditions": [],
+    "sourceMap": true
   },
   "include": ["src/**/*"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/tests/**"]

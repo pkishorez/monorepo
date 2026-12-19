@@ -9,7 +9,8 @@
     "rewriteRelativeImportExtensions": true,
     "customConditions": [],
     "module": "nodenext",
-    "moduleResolution": "nodenext"
+    "moduleResolution": "nodenext",
+    "sourceMap": true
   },
   "include": ["src/**/*"],
   "exclude": ["src/**/tests/**"]
