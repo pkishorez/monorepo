@@ -1,8 +1,8 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
 import type {
-  ComputerReport,
-  ExpectedVersions,
+  CheckIn,
+  CheckInAnswer,
 } from '@kestack/connect-contracts/cloud/for-launcher';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
@@ -25,14 +25,13 @@ export class Cloud extends Context.Service<
   Cloud,
   {
     readonly check: Effect.Effect<string, CloudUnreachable | LauncherTooOld>;
-    readonly getExpectedVersions: Effect.Effect<
-      ExpectedVersions,
+    readonly checkIn: (
+      said: CheckIn,
+    ) => Effect.Effect<
+      CheckInAnswer,
       CloudUnreachable | SignInRefused | CloudRefused
     >;
-    readonly reportComputer: (
-      report: ComputerReport,
-    ) => Effect.Effect<void, CloudUnreachable | SignInRefused | CloudRefused>;
   }
 >()('Launcher/service/Cloud') {}
 
-export type { ComputerReport, ExpectedVersions };
+export type { CheckIn, CheckInAnswer };

@@ -1,4 +1,5 @@
-import { Duration, Effect, Stream } from 'effect';
+import { randomUUID } from 'node:crypto';
+import { Duration, Effect, Schedule, Stream } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
 import { Downloads, Folder } from '@kestack/cli-platform';
@@ -9,11 +10,11 @@ import {
 import { VERSION } from '@kestack/connect-contracts/launcher/for-connect-server';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { Cloud } from '../../services/cloud/contract/index.ts';
-import type { ExpectedVersions } from '../../services/cloud/contract/index.ts';
-import { Computer } from '../../services/computer/contract/index.ts';
+import type { CheckInAnswer } from '../../services/cloud/contract/index.ts';
 import {
+  ComputerFile,
   InstalledFile,
-  isTooOldForCloud,
+  problemOf,
   signInOf,
   StatusFile,
   statusOf,
@@ -50,14 +51,17 @@ const look = (self: Self) =>
     );
   }).pipe(warnAnd(self.send({ _tag: 'LookFailed' })));
 
-const answerFor = ({ launcher, connect }: ExpectedVersions) => {
+const answerFor = (answer: CheckInAnswer, told: string | null) => {
+  if (answer._tag === 'Stop')
+    return { _tag: 'StopAsked', why: answer.why } as const;
+  const { launcher, connect } = answer;
   const compatibility = checkCompatibility({
     builtWith: launcher,
     provider: VERSION,
   });
   if (compatibility === 'compatible')
-    return { _tag: 'VersionExpected', release: connect } as const;
-  const told = compatibilityMessage(`Connect ${connect.version}`, {
+    return { _tag: 'VersionExpected', release: connect, told } as const;
+  const said = compatibilityMessage(`Connect ${connect.version}`, {
     name: 'Launcher',
     description: '',
     version: VERSION,
@@ -67,46 +71,50 @@ const answerFor = ({ launcher, connect }: ExpectedVersions) => {
   return {
     _tag: 'LauncherOutdated',
     version: connect.version,
-    why: compatibility === 'provider-too-old' ? `${told}. ${UPDATE}` : told,
+    why: compatibility === 'provider-too-old' ? `${said}. ${UPDATE}` : said,
+    told,
   } as const;
 };
 
-const ask = (self: Self) =>
+const checkIn = (self: Self) =>
   Effect.gen(function* () {
-    yield* wait((yield* self.get).model.ask);
+    const launcher = yield* self.get;
+    const { model } = launcher;
+    const problem = problemOf(launcher);
+    yield* problem === model.told
+      ? wait(model.checkIn)
+      : Effect.sleep(
+          Duration.millis(Math.min(model.checkIn.after, model.pace.again)),
+        );
     const cloud = yield* Cloud;
     yield* cloud.check;
-    yield* self.send(answerFor(yield* cloud.getExpectedVersions));
+    const answer = yield* cloud.checkIn({
+      computerId: model.computerId ?? '',
+      launcherVersion: model.version,
+      problem,
+    });
+    yield* self.send(answerFor(answer, problem));
   }).pipe(
     Effect.catchTag('LauncherTooOld', ({ message }) =>
-      self.send({
-        _tag: 'LauncherOutdated',
-        version: null,
-        why: `${message}. ${UPDATE}`,
+      Effect.flatMap(self.get, ({ model, state }) => {
+        if (state._tag !== 'SignedIn' && state._tag !== 'Outdated')
+          return Effect.void;
+        const why = `${message}. ${UPDATE}`;
+        const cloudCannotHear = {
+          _tag: 'Outdated',
+          signIn: state.signIn,
+          why,
+          version: null,
+        } as const;
+        return self.send({
+          _tag: 'LauncherOutdated',
+          version: null,
+          why,
+          told: problemOf({ model, state: cloudCannotHear }),
+        });
       }),
     ),
     warnAnd(self.send({ _tag: 'CloudNotReached' })),
-  );
-
-const report = (self: Self) =>
-  Effect.gen(function* () {
-    const launcher = yield* self.get;
-    const connect = statusOf(launcher);
-    if (connect === null) return;
-    yield* wait(launcher.model.report);
-    const { id, name } = yield* (yield* Computer).current;
-    yield* (yield* Cloud).reportComputer({
-      id,
-      name,
-      launcherVersion: launcher.model.version,
-      connect,
-    });
-    yield* self.send({ _tag: 'Reported' });
-  }).pipe(
-    Effect.catchTag('CloudRefused', ({ message }) =>
-      self.send({ _tag: 'ComputerRefused', why: message }),
-    ),
-    warnAnd(self.send({ _tag: 'ReportFailed' })),
   );
 
 const save = (self: Self) =>
@@ -151,17 +159,12 @@ export const workers: WorkersOf<typeof LauncherShape> = {
         : [`${model.look.number}`],
     run: look,
   },
-  ask: {
+  checkIn: {
     each: (launcher) =>
-      signInOf(launcher) === null ? [] : [`${launcher.model.ask.number}`],
-    run: ask,
-  },
-  report: {
-    each: (launcher) =>
-      statusOf(launcher) === null || isTooOldForCloud(launcher)
+      signInOf(launcher) === null
         ? []
-        : [`${launcher.model.report.number}`],
-    run: report,
+        : [`${launcher.model.checkIn.number}:${problemOf(launcher)}`],
+    run: checkIn,
   },
   download: {
     each: ({ model }) =>
@@ -185,17 +188,38 @@ const keptSignIn = Effect.flatMap(DeviceSignIn, ({ current }) => current).pipe(
   warnAnd(Effect.succeed(null)),
 );
 
+const computerId = Effect.gen(function* () {
+  const file = (yield* Folder).json(ComputerFile.name, ComputerFile);
+  const kept = (yield* file.get).id;
+  if (kept !== null) return kept;
+  const id = randomUUID();
+  yield* file.set({ id });
+  return id;
+});
+
+const recover = (self: Self) =>
+  Effect.gen(function* () {
+    yield* self.send({
+      _tag: 'Recovered',
+      computerId: yield* computerId,
+      downloaded: yield* installed,
+      signIn: yield* keptSignIn,
+    });
+  });
+
 export const recoveringWorkers: WorkersOf<typeof LauncherShape, 'Recovering'> =
   {
     recover: {
       run: (self) =>
-        Effect.gen(function* () {
-          yield* self.send({
-            _tag: 'Recovered',
-            downloaded: yield* installed,
-            signIn: yield* keptSignIn,
-          });
-        }),
+        Effect.flatMap(self.get, ({ model }) =>
+          recover(self).pipe(
+            Effect.tapCause((cause) => Effect.logWarning(whyOf(cause))),
+            Effect.retry({
+              schedule: Schedule.spaced(Duration.millis(model.pace.again)),
+            }),
+            Effect.orDie,
+          ),
+        ),
     },
   };
 
@@ -207,7 +231,6 @@ export const signingOutWorkers: WorkersOf<typeof LauncherShape, 'SigningOut'> =
         Effect.gen(function* () {
           yield* wait((yield* self.get).model.signOut);
           yield* (yield* Accounts).signOutAll;
-          yield* (yield* Computer).forget;
           yield* self.send({ _tag: 'SignedOutHere' });
         }).pipe(warnAnd(self.send({ _tag: 'SignOutFailed' }))),
     },

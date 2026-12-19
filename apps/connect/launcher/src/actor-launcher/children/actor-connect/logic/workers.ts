@@ -1,5 +1,4 @@
-import { Duration, Effect, Redacted } from 'effect';
-import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
+import { Duration, Effect } from 'effect';
 import type { SelfOf, WorkersOf } from '@kestack/kabuki/types';
 import { ConnectProcess } from '../../../../services/connect-process/contract/index.ts';
 import { whyOf } from '../../../logic/shared/index.ts';
@@ -10,16 +9,11 @@ const LONGEST_WAIT = Duration.toMillis('1 hour');
 const run = (self: SelfOf<typeof ConnectShape>) =>
   Effect.gen(function* () {
     const { model } = yield* self.get;
-    const signIn = yield* (yield* DeviceSignIn).current;
     const { ended } = yield* (yield* ConnectProcess).start({
       file: model.file,
-      env: {
-        CLOUD_URL: model.cloud,
-        LAUNCHER_URL: model.launcher,
-        CONNECT_ENVIRONMENT: model.environment,
-        CONNECT_TOKEN: signIn === null ? '' : Redacted.value(signIn.token),
-      },
+      env: { LAUNCHER_URL: model.launcher, LAUNCHER_KEY: model.key },
     });
+    yield* self.send({ _tag: 'Started' });
     return yield* ended;
   }).pipe(
     Effect.catchCause((cause) => Effect.succeed(whyOf(cause))),

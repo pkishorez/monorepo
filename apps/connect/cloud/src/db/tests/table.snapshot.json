@@ -111,9 +111,81 @@
                 }
               },
               {
-                "name": "connectVersion",
+                "name": "connect",
                 "type": {
-                  "type": "string"
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "name",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "status",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Online"
+                                    }
+                                  },
+                                  {
+                                    "name": "address",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  {
+                                    "name": "key",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Offline"
+                                    }
+                                  },
+                                  {
+                                    "name": "why",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "version",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               {
@@ -123,24 +195,34 @@
                 }
               },
               {
-                "name": "launcherVersion",
-                "type": {
-                  "type": "string"
-                }
-              },
-              {
-                "name": "name",
-                "type": {
-                  "type": "string"
-                }
-              },
-              {
-                "name": "removedAt",
+                "name": "launcher",
                 "type": {
                   "type": "union",
                   "members": [
                     {
-                      "type": "string"
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "problem",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "version",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
                     },
                     {
                       "type": "null"
@@ -149,29 +231,80 @@
                 }
               },
               {
-                "name": "status",
+                "name": "signInId",
                 "type": {
                   "type": "string"
+                }
+              },
+              {
+                "name": "stop",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Asked"
+                          }
+                        },
+                        {
+                          "name": "askedAt",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "signInId",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Heard"
+                          }
+                        },
+                        {
+                          "name": "askedAt",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "heardAt",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "signInId",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               {
                 "name": "userId",
                 "type": {
                   "type": "string"
-                }
-              },
-              {
-                "name": "why",
-                "type": {
-                  "type": "union",
-                  "members": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               }
             ]
@@ -190,7 +323,7 @@
             "type": "struct",
             "fields": [
               {
-                "name": "connectVersion",
+                "name": "chosenConnect",
                 "type": {
                   "type": "string"
                 }

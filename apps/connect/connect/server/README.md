@@ -8,8 +8,23 @@ Half of Connect; [`connect/ui`](../ui/README.md) is the other, and both are one
 version. It is a Kabuki app with no screen: its root Actor asks Cloud and the
 Launcher, and `src/rpc/` answers the Connect UI and each app's server.
 
-For now it says what it is, asks the others the same, and tells the Launcher once
-it is ready. The words are in
+```
+src/
+├── actor-server/   Starting → Connecting → Online, or Outdated, or Stopping
+├── rpc/            answers the Connect UI and each app's server
+├── services/
+│   ├── cloud/      tells Cloud how to reach this Computer
+│   ├── launcher/   gets the setup, and asks the Launcher to check with Cloud
+│   └── tunnel/     the free Cloudflare tunnel, through cloudflared
+└── main.ts         gets its setup from the Launcher, then runs the Actor
+```
+
+It starts with only the Launcher's address and a key. With them it asks the
+Launcher for the rest, and stops at once if it cannot: the Launcher then starts
+it again. It meets Cloud and the Launcher, opens a tunnel to its own port, and
+tells Cloud the address once cloudflared is connected, with a key made fresh on
+each start. cloudflared is downloaded once, pinned to one version by its
+SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md). The words are in
 [CONTEXT.md](../../CONTEXT.md), and the rules in [AGENTS.md](../../AGENTS.md).
 
 ## Usage
@@ -20,17 +35,20 @@ it is ready. The words are in
 pnpm -F @kestack/connect-server dev
 ```
 
-- Cloud and the Launcher are fakes inside it, so it needs nothing running.
+- Cloud, the Launcher and the tunnel are fakes inside it, so it needs nothing
+  running.
 
 ### Run it for real
 
 ```sh
 pnpm -F @kestack/connect-cloud dev:test
-pnpm -F @kestack/connect dev
 pnpm -F @kestack/connect-server dev:real
 ```
 
-- It listens on `localhost:14502`, and says so as it reaches each part.
+- Only the Launcher can start it, as only the Launcher holds its setup, so
+  `dev:real` runs the real Launcher. It downloads this Connect from the test
+  Cloud, which built it, and runs it.
+- It opens a real free tunnel, and says its address once it is connected.
 
 ### Build the file the Launcher downloads
 

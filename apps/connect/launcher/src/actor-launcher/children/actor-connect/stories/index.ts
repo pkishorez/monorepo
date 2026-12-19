@@ -5,7 +5,7 @@ const story = Story.for(Connect);
 const stops = Story.control('connectProcess', 'Crash', {});
 
 export const stories = [
-  story('it stops before it is ready', {
+  story('it stops by itself', {
     steps: [stops],
     expect: ({ state }) =>
       state._tag === 'Failed' &&

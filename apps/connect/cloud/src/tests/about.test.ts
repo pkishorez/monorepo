@@ -15,12 +15,12 @@ import { VERSION as FOR_LAUNCHER_VERSION } from '@kestack/connect-contracts/clou
 import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
-import { CLOUD, launcherOf, startCloud } from './fixtures/cloud.ts';
+import { CLOUD, computerOf, startCloud } from './fixtures/cloud.ts';
 
 beforeEach(() => void startCloud('1.0.0'));
 
 it('tells the Launcher about itself, even signed out', async () => {
-  const told = await launcherOf(null).ask((cloud) => cloud.About());
+  const told = await computerOf(null).ask(({ launcher }) => launcher.About());
   expect(told).toMatchObject({
     success: { ...about, version: FOR_LAUNCHER_VERSION },
   });

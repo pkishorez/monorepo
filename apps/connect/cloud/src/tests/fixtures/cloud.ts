@@ -3,8 +3,12 @@ import { RpcClient } from 'effect/rpc';
 import { vi } from 'vitest';
 import { fakeGuard, fakeSignIn, fakeSigning } from '@kestack/auth-toolkit/fake';
 import {
+  CloudForConnectServer,
+  PATH as FOR_CONNECT_SERVER,
+} from '@kestack/connect-contracts/cloud/for-connect-server';
+import {
   CloudForLauncher,
-  PATH,
+  PATH as FOR_LAUNCHER,
 } from '@kestack/connect-contracts/cloud/for-launcher';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Memory } from '@kestack/std-toolkit/db/memory';
@@ -57,24 +61,42 @@ export const startCloud = (...versions: [string, ...Array<string>]) => {
   };
 };
 
-const askedCloud = RpcClient.make(CloudForLauncher);
+const askedByLauncher = RpcClient.make(CloudForLauncher);
+const askedByConnect = RpcClient.make(CloudForConnectServer);
 
 class AskedCloud extends Context.Service<
   AskedCloud,
-  Effect.Success<typeof askedCloud>
+  {
+    readonly launcher: Effect.Success<typeof askedByLauncher>;
+    readonly connect: Effect.Success<typeof askedByConnect>;
+  }
 >()('AskedCloud') {}
 
-export const launcherOf = (name: string | null) => {
-  const signIn =
-    name === null ? null : fakeSignIn(`${name}@kestack.test`, name);
-  const cloud = Layer.effect(AskedCloud)(askedCloud).pipe(
-    Layer.provide([
-      client(CloudForLauncher, { url: `${CLOUD}${PATH}` }),
-      fakeSigning(signIn),
-    ]),
+export const computerOf = (name: string | null, signIn = 'first') => {
+  const principal =
+    name === null ? null : fakeSignIn(`${name}@kestack.test`, signIn);
+  const signedIn = fakeSigning(
+    principal && {
+      ...principal,
+      user: { ...principal.user, name: `${name} ${signIn}` },
+    },
   );
+  const cloud = Layer.effect(AskedCloud)(
+    Effect.all({
+      launcher: Effect.provide(
+        askedByLauncher,
+        client(CloudForLauncher, { url: `${CLOUD}${FOR_LAUNCHER}` }),
+      ),
+      connect: Effect.provide(
+        askedByConnect,
+        client(CloudForConnectServer, {
+          url: `${CLOUD}${FOR_CONNECT_SERVER}`,
+        }),
+      ),
+    }),
+  ).pipe(Layer.provide(signedIn));
   return {
-    userId: signIn?.user.id ?? '',
+    userId: principal?.user.id ?? '',
     ask: <A, E>(work: (cloud: AskedCloud['Service']) => Effect.Effect<A, E>) =>
       Effect.runPromise(
         Effect.result(

@@ -3,7 +3,6 @@ import {
   failedUpdates,
   failedWorkers,
   init,
-  operations,
   runningUpdates,
   startingUpdates,
   workers,
@@ -12,7 +11,6 @@ import {
 export const Connect = ConnectShape.build({
   init,
   workers,
-  operations,
   states: {
     Starting: { on: startingUpdates },
     Running: { on: runningUpdates },

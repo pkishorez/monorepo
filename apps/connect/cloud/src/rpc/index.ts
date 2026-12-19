@@ -4,7 +4,11 @@ import { forConnectUi } from './for-connect-ui/index.ts';
 import { forLauncher } from './for-launcher/index.ts';
 
 export const answering = (...given: Parameters<typeof forLauncher>) => {
-  const routes = [forLauncher(...given), forConnectServer, forConnectUi];
+  const routes = [
+    forLauncher(...given),
+    forConnectServer(...given),
+    forConnectUi,
+  ];
   return async (request: Request): Promise<Response> => {
     const asked = new URL(request.url).pathname.replace(/\/$/, '');
     if (asked === '/contracts.json') return Response.json(contracts);

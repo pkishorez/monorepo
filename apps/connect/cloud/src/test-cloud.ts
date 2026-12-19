@@ -22,7 +22,7 @@ import type { ReleaseList } from './services/releases/index.ts';
 import {
   chooseConnect,
   computersOf,
-  removeComputer,
+  stopComputer,
 } from './services/users/index.ts';
 
 const ADA = { name: 'Ada', email: 'ada@kestack.test' };
@@ -56,15 +56,22 @@ class TestCloud extends Context.Service<TestCloud>()('Cloud/Test', {
     });
     const ada = yield* Effect.promise(() => signInForTests(signIns, ADA));
     const list = yield* Effect.flatMap(built('releases.json'), readReleaseList);
-    const { path } = list.connect[0];
+    const { path, version: connectVersion } = list.connect[0];
     const connect = yield* built(`site${path}`);
     const published = yield* Ref.make<Published>({
       list,
       files: { [path]: connect },
     });
-    return { port, site, signIns, ada, connect, published };
+    return { port, site, signIns, ada, connect, connectVersion, published };
   }),
 }) {}
+
+const builtAs = (connect: string, built: string, version: string) => {
+  const said = `version: ${JSON.stringify(built)}`;
+  if (!connect.includes(said))
+    throw new Error(`The Connect build does not say ${said}`);
+  return connect.replace(said, `version: ${JSON.stringify(version)}`);
+};
 
 const publish = (version: string, content: string) =>
   Effect.gen(function* () {
@@ -135,14 +142,14 @@ const whenPressed = <E, R>(
 const buttons = Layer.mergeAll(
   whenPressed('sign-in', approveSignIn),
   whenPressed('publish', (version) =>
-    Effect.flatMap(TestCloud, ({ connect }) =>
-      publish(version, `${connect}\n// ${version}\n`),
+    Effect.flatMap(TestCloud, ({ connect, connectVersion }) =>
+      publish(version, builtAs(connect, connectVersion, version)),
     ),
   ),
   whenPressed('publish-broken', (version) => publish(version, BROKEN)),
-  whenPressed('remove', (id) =>
+  whenPressed('stop', (id) =>
     Effect.flatMap(TestCloud, ({ ada }) =>
-      Effect.asVoid(removeComputer(ada.userId, id)),
+      Effect.asVoid(stopComputer(ada.userId, id)),
     ),
   ),
 );
@@ -155,7 +162,7 @@ const home = Effect.gen(function* () {
   const { list } = yield* Ref.get((yield* TestCloud).published);
   const computers = (yield* adasComputers).map(
     ({ computerId, ...computer }) =>
-      `<pre>${JSON.stringify(computer, null, 2).replaceAll('<', '&lt;')}</pre>${button('remove', 'Remove it', computerId)}`,
+      `<pre>${JSON.stringify(computer, null, 2).replaceAll('<', '&lt;')}</pre>${button('stop', 'Stop it', computerId)}`,
   );
   return html(`<!doctype html>
 <title>Connect's Cloud, for tests</title>

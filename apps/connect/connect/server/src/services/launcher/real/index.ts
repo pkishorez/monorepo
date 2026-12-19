@@ -9,17 +9,38 @@ import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Launcher, LauncherUnreachable } from '../contract/index.ts';
 
+const toLauncher = (url: string) =>
+  client(LauncherForConnectServer, { url: `${url}${PATH}` });
+
+export const setupFrom = ({
+  url,
+  key,
+}: {
+  readonly url: string;
+  readonly key: string;
+}) =>
+  RpcClient.make(LauncherForConnectServer).pipe(
+    Effect.flatMap((launcher) => launcher.GetSetup({ key })),
+    Effect.scoped,
+    Effect.provide(toLauncher(url)),
+    Effect.mapError((failed) =>
+      failed._tag === 'Refused'
+        ? new Error(`The Launcher gave no setup: ${failed.why}`)
+        : new Error(
+            `Could not reach the Launcher at ${url}: ${failed.message}`,
+          ),
+    ),
+  );
+
 export const launcherLayer = (url: string) =>
   Layer.effect(Launcher)(
-    Effect.map(RpcClient.make(LauncherForConnectServer), (answerer) => ({
-      about: answerer.About().pipe(
+    Effect.map(RpcClient.make(LauncherForConnectServer), (launcher) => ({
+      about: launcher.About().pipe(
         Effect.map(checkAbout(VERSION)),
         Effect.mapError(() => new LauncherUnreachable()),
       ),
-      reportReady: answerer
-        .ReportReady()
+      checkWithCloud: launcher
+        .CheckWithCloud()
         .pipe(Effect.mapError(() => new LauncherUnreachable())),
     })),
-  ).pipe(
-    Layer.provide(client(LauncherForConnectServer, { url: `${url}${PATH}` })),
-  );
+  ).pipe(Layer.provide(toLauncher(url)));

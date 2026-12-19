@@ -22,7 +22,7 @@ export const init: InitOf<typeof ConnectShape> = (input) => ({
 });
 
 export const startingUpdates: UpdatesOf<typeof ConnectShape, 'Starting'> = {
-  ReadyReported: (_, { model, state, at }) =>
+  Started: (_, { model, state, at }) =>
     became(model.version, { _tag: 'Running', tries: state.tries, since: at }),
   Ended: ({ why }, { model, state }) =>
     became(model.version, { _tag: 'Failed', tries: state.tries + 1, why }),

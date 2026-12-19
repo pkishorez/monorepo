@@ -8,9 +8,11 @@ The one part on Cloudflare. It answers the Launcher, the Connect server and the
 Connect UI, each at its own path and through its own contract in
 [`contracts/`](../contracts/README.md). It asks nobody.
 
-For the Launcher it keeps, for each User, the version of Connect they chose and
-how each of their Computers is doing. The Connect server and the Connect UI can
-only ask what it is, for now.
+It keeps, for each User, the version of Connect they chose, and one record for
+each of their Computers: what its Launcher said, its version and problem,
+and what its Connect server said, its name, version, and whether it is Online,
+with its address and key, or Offline, with why. The Connect UI can only ask
+what it is, for now.
 
 ```
 src/
@@ -46,8 +48,8 @@ pnpm -F @kestack/connect-cloud dev:test
 ```
 
 - It is the real Cloud, not a stand-in for it: only the table, the sign-in and
-  the releases are its own, in memory. The Launcher's end-to-end tests use it.
+  the releases are its own, in memory.
 - It listens on `localhost:14500` and signs everyone in as Ada. Nothing is kept
   when it stops.
 - Its page has a button for what is hard to make happen: publish a newer
-  Connect, publish a broken one, or remove a Computer.
+  Connect, publish a broken one, or stop a Computer.

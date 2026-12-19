@@ -1,3 +1,10 @@
 export { ServerShape } from './shared/index.ts';
-export { init, updates } from './updates.ts';
-export { workers } from './workers.ts';
+export {
+  connectingUpdates,
+  init,
+  onlineUpdates,
+  outdatedUpdates,
+  startingUpdates,
+  stoppingUpdates,
+} from './updates.ts';
+export { startingWorkers, workers } from './workers.ts';

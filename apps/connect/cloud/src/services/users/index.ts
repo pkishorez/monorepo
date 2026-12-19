@@ -1,10 +1,11 @@
 export {
+  checkIn,
   chooseConnect,
   computersOf,
-  expectedVersions,
-  removeComputer,
-  reportComputer,
+  signedInComputer,
+  stopComputer,
+  updateComputer,
 } from './users.ts';
-export { ComputerRemoved } from './errors.ts';
+export { ComputerStopped } from './errors.ts';
 
 export type { UsersNeed } from './users.ts';

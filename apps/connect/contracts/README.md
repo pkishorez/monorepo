@@ -38,20 +38,21 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud/for-launcher`
 
-| Export             | What it does                                                                    |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `CloudForLauncher` | What the Launcher may ask: `About`, `GetExpectedVersions` and `ReportComputer`. |
-| `PATH`             | Where it is answered.                                                           |
-| `Refused`          | Why Cloud said no, in words for a person.                                       |
-| `VERSION`          | The contract's version when this was built.                                     |
+| Export             | What it does                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `CloudForLauncher` | What the Launcher may ask: `About`, and `CheckIn`, which answers `Run` with the Connect to run, or `Stop`. |
+| `PATH`             | Where it is answered.                                                                                      |
+| `Refused`          | Why Cloud said no, in words for a person.                                                                  |
+| `VERSION`          | The contract's version when this was built.                                                                |
 
 ### `@kestack/connect-contracts/cloud/for-connect-server`
 
-| Export                  | What it does                                    |
-| ----------------------- | ----------------------------------------------- |
-| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`. |
-| `PATH`                  | Where it is answered.                           |
-| `VERSION`               | The contract's version when this was built.     |
+| Export                  | What it does                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, and `UpdateComputer`, with its name, version and how to reach it. |
+| `PATH`                  | Where it is answered.                                                                                             |
+| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                           |
+| `VERSION`               | The contract's version when this was built.                                                                       |
 
 ### `@kestack/connect-contracts/cloud/for-connect-ui`
 
@@ -63,11 +64,12 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
-| Export                     | What it does                                                                  |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `LauncherForConnectServer` | What the Connect server may ask: `About`, `ReportReady` and `CheckForUpdate`. |
-| `PATH`                     | Where it is answered.                                                         |
-| `VERSION`                  | The contract's version when this was built.                                   |
+| Export                     | What it does                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `LauncherForConnectServer` | What the Connect server may ask: `About`, `GetSetup` with the key it was started with, and `CheckWithCloud`. |
+| `PATH`                     | Where it is answered.                                                                                        |
+| `Refused`                  | Why the Launcher said no: a key it did not give.                                                             |
+| `VERSION`                  | The contract's version when this was built.                                                                  |
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 

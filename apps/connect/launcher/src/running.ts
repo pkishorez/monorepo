@@ -1,28 +1,22 @@
-import { Effect, Layer, Queue } from 'effect';
+import { randomBytes } from 'node:crypto';
+import { Effect, Layer, Queue, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import type { Accounts } from '@kestack/auth-toolkit/client';
-import type { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
+import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
 import { SingleInstance } from '@kestack/cli-platform';
 import type { Downloads, Folder } from '@kestack/cli-platform';
 import { Runtime } from '@kestack/kabuki';
 import manifest from '../package.json' with { type: 'json' };
-import {
-  describeStatus,
-  Launcher,
-  startableOf,
-  statusOf,
-} from './actor-launcher/index.ts';
+import { describeStatus, Launcher, statusOf } from './actor-launcher/index.ts';
 import type { Pace } from './actor-launcher/index.ts';
 import type { Environment } from './environment.ts';
 import { forConnectServer } from './rpc/for-connect-server/index.ts';
 import type { Cloud } from './services/cloud/contract/index.ts';
-import type { Computer } from './services/computer/contract/index.ts';
 import type { ConnectProcess } from './services/connect-process/contract/index.ts';
 
 export type Needs =
   | Accounts
   | Cloud
-  | Computer
   | ConnectProcess
   | DeviceSignIn
   | Downloads
@@ -37,6 +31,9 @@ export const running = (environment: Environment, pace: Pace) =>
     const launcher = HttpServer.formatAddress(server.address);
     yield* Effect.log(`Listening to Connect on ${launcher}`);
 
+    const key = randomBytes(32).toString('base64url');
+    const signIns = yield* DeviceSignIn;
+
     const runtime = yield* Runtime.scoped(Launcher, {
       layer: Layer.succeedContext(yield* Effect.context<Needs>()),
       input: {
@@ -44,20 +41,31 @@ export const running = (environment: Environment, pace: Pace) =>
         environment: environment.name,
         cloud: environment.cloud,
         launcher,
+        key,
         pace,
       },
     });
     const { root } = runtime;
 
+    const setup = Effect.gen(function* () {
+      const { computerId } = root.model;
+      const signIn = yield* Effect.orElseSucceed(signIns.current, () => null);
+      if (computerId === null || signIn === null)
+        return yield* Effect.fail('This computer is signed out');
+      return {
+        computerId,
+        token: Redacted.value(signIn.token),
+        cloud: environment.cloud,
+        environment: environment.name,
+      };
+    });
+
     yield* Layer.build(
       HttpRouter.serve(
         forConnectServer({
-          connectIsReady: Effect.suspend(() => {
-            const [started] = startableOf(root);
-            const connect = started && root.child('connect', started.sha256);
-            return connect?.operations.reportReady() ?? Effect.void;
-          }).pipe(Effect.ignore),
-          checkForUpdate: Effect.ignore(root.operations.checkForUpdate()),
+          key,
+          setup,
+          checkWithCloud: Effect.ignore(root.operations.checkWithCloud()),
         }),
         { disableLogger: true, disableListenLog: true },
       ).pipe(Layer.provide(Layer.succeed(HttpServer.HttpServer)(server))),

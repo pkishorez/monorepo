@@ -1,12 +1,19 @@
 import { DateTime, Effect } from 'effect';
+import { Authz } from '@kestack/auth-toolkit';
+import type { CheckIn } from '@kestack/connect-contracts/cloud/for-launcher';
+import type {
+  Computer,
+  Status,
+} from '@kestack/connect-contracts/cloud/for-connect-server';
 import type { DatabaseError } from '@kestack/std-toolkit/db';
 import { connectTable } from '../../db/index.ts';
 import type { ComputerRecord, ConnectTable } from '../../db/index.ts';
 import { Releases } from '../releases/index.ts';
-import { ComputerRemoved } from './errors.ts';
+import { ComputerStopped } from './errors.ts';
 
 const LONGEST_NAME = 200;
 const LONGEST_WHY = 4000;
+const LONGEST_REACH = 2000;
 
 const { computers, users } = connectTable.entities;
 
@@ -16,19 +23,21 @@ const because =
   (reason: DatabaseError['reason']['_tag']) => (error: DatabaseError) =>
     error.reason._tag === reason;
 
+const clipped = (text: string, longest: number) => text.slice(0, longest);
+
 const chosenVersion = (userId: string) =>
   Effect.gen(function* () {
     const known = yield* users.get({ userId });
-    if (known !== null) return known.value.connectVersion;
+    if (known !== null) return known.value.chosenConnect;
     const { version } = yield* (yield* Releases).latestConnect;
-    yield* users.insert({ userId, connectVersion: version });
+    yield* users.insert({ userId, chosenConnect: version });
     return version;
   }).pipe(
     Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
     Effect.orDie,
   );
 
-export const expectedVersions = (userId: string) =>
+const expectedVersions = (userId: string) =>
   Effect.gen(function* () {
     const releases = yield* Releases;
     const chosen = yield* releases.connect(yield* chosenVersion(userId));
@@ -37,52 +46,115 @@ export const expectedVersions = (userId: string) =>
     return { launcher: needsLauncher, connect };
   });
 
-export const chooseConnect = (userId: string, connectVersion: string) =>
+export const chooseConnect = (userId: string, chosenConnect: string) =>
   users
-    .getAndUpdate({ userId }, () => ({ connectVersion }))
+    .getAndUpdate({ userId }, () => ({ chosenConnect }))
     .pipe(
       Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({ userId, connectVersion }),
+        users.insert({ userId, chosenConnect }),
       ),
       Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
       Effect.orDie,
     );
 
-export const reportComputer = (
+const stoppedFor = (computer: ComputerRecord, signInId: string) =>
+  computer.stop?.signInId === signInId;
+
+type Heard = Pick<ComputerRecord, 'signInId' | 'lastHeardAt'> &
+  (Pick<ComputerRecord, 'launcher'> | Pick<ComputerRecord, 'connect'>);
+
+const heardStop = (
+  stop: NonNullable<ComputerRecord['stop']>,
+  heardAt: string,
+) =>
+  stop._tag === 'Heard' ? stop : ({ ...stop, _tag: 'Heard', heardAt } as const);
+
+const heardFrom = (
   userId: string,
-  { computerId, name, why, ...said }: ComputerSaid,
+  computerId: string,
+  heard: Heard,
+): Effect.Effect<ComputerRecord, never, ConnectTable> =>
+  computers
+    .getAndUpdate({ userId, computerId }, (computer) =>
+      computer.stop !== null && stoppedFor(computer, heard.signInId)
+        ? { stop: heardStop(computer.stop, heard.lastHeardAt) }
+        : { ...heard, stop: null },
+    )
+    .pipe(
+      Effect.catchIf(because('NoItemToUpdate'), () =>
+        computers.insert({
+          userId,
+          computerId,
+          launcher: null,
+          connect: null,
+          stop: null,
+          ...heard,
+        }),
+      ),
+      Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
+      Effect.map(({ value }) => value),
+      Effect.orDie,
+    );
+
+export const checkIn = (
+  userId: string,
+  signInId: string,
+  { computerId, launcherVersion, problem }: CheckIn,
 ) =>
   Effect.gen(function* () {
-    const reported = {
-      ...said,
-      name: name.slice(0, LONGEST_NAME),
-      why: why?.slice(0, LONGEST_WHY) ?? null,
+    const computer = yield* heardFrom(userId, computerId, {
+      signInId,
       lastHeardAt: yield* now,
-    };
-    const kept = yield* computers
-      .getAndUpdate({ userId, computerId }, ({ removedAt }) =>
-        removedAt === null ? reported : {},
-      )
-      .pipe(
-        Effect.catchIf(because('NoItemToUpdate'), () =>
-          computers.insert({
-            userId,
-            computerId,
-            ...reported,
-            removedAt: null,
-          }),
-        ),
-        Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
-        Effect.orDie,
-      );
-    if (kept.value.removedAt !== null) return yield* new ComputerRemoved();
+      launcher: {
+        version: clipped(launcherVersion, LONGEST_NAME),
+        problem: problem === null ? null : clipped(problem, LONGEST_WHY),
+      },
+    });
+    if (stoppedFor(computer, signInId))
+      return { _tag: 'Stop', why: new ComputerStopped().message } as const;
+    return { _tag: 'Run', ...(yield* expectedVersions(userId)) } as const;
   });
 
-export const removeComputer = (userId: string, computerId: string) =>
-  Effect.flatMap(now, (removedAt) =>
-    computers.getAndUpdate({ userId, computerId }, (computer) => ({
-      removedAt: computer.removedAt ?? removedAt,
-    })),
+const clippedStatus = (status: Status): Status =>
+  status._tag === 'Online'
+    ? {
+        _tag: 'Online',
+        address: clipped(status.address, LONGEST_REACH),
+        key: clipped(status.key, LONGEST_REACH),
+      }
+    : { _tag: 'Offline', why: clipped(status.why, LONGEST_WHY) };
+
+export const updateComputer = (
+  userId: string,
+  signInId: string,
+  { computerId, name, connectVersion, status }: Computer,
+) =>
+  Effect.gen(function* () {
+    const computer = yield* heardFrom(userId, computerId, {
+      signInId,
+      lastHeardAt: yield* now,
+      connect: {
+        name: clipped(name, LONGEST_NAME),
+        version: clipped(connectVersion, LONGEST_NAME),
+        status: clippedStatus(status),
+      },
+    });
+    if (stoppedFor(computer, signInId)) return yield* new ComputerStopped();
+  });
+
+export const stopComputer = (userId: string, computerId: string) =>
+  Effect.flatMap(now, (askedAt) =>
+    computers.getAndUpdate({ userId, computerId }, (computer) =>
+      stoppedFor(computer, computer.signInId)
+        ? {}
+        : {
+            stop: {
+              _tag: 'Asked',
+              signInId: computer.signInId,
+              askedAt,
+            } as const,
+          },
+    ),
   ).pipe(Effect.orDie);
 
 export const computersOf = (userId: string) =>
@@ -93,7 +165,8 @@ export const computersOf = (userId: string) =>
 
 export type UsersNeed = ConnectTable | Releases;
 
-type ComputerSaid = Omit<
-  ComputerRecord,
-  'userId' | 'lastHeardAt' | 'removedAt'
->;
+export const signedInComputer = Effect.map(Authz.User, (principal) =>
+  principal.kind === 'session'
+    ? { userId: principal.user.id, signInId: principal.session.id }
+    : null,
+);

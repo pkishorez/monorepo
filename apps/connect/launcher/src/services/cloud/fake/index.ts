@@ -4,29 +4,23 @@ import { Network } from '@kestack/cli-platform/fake';
 import { Fake } from '@kestack/kabuki/fake';
 import {
   Cloud,
-  CloudRefused,
   CloudUnreachable,
   LauncherTooOld,
   SignInRefused,
 } from '../contract/index.ts';
 
-const Report = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
+const CheckIn = Schema.Struct({
+  computerId: Schema.String,
   launcherVersion: Schema.String,
-  connect: Schema.Struct({
-    version: Schema.String,
-    status: Schema.String,
-    why: Schema.NullOr(Schema.String),
-  }),
+  problem: Schema.NullOr(Schema.String),
 });
 
 const State = Schema.Struct({
   connect: Schema.String,
   needsLauncher: Schema.String,
   broke: Schema.Boolean,
-  computers: Schema.Array(Report),
-  removed: Schema.Array(Schema.String),
+  computers: Schema.Array(CheckIn),
+  stopped: Schema.Array(Schema.String),
 });
 
 const simple = (
@@ -45,7 +39,7 @@ export const cloud = Fake.make({
     needsLauncher: '1.0',
     broke: false,
     computers: [],
-    removed: [],
+    stopped: [],
   },
   controls: {
     ChooseConnect: Fake.control(
@@ -64,9 +58,15 @@ export const cloud = Fake.make({
       'Releases a Cloud this Launcher is too old to talk to.',
       () => ({ broke: true }),
     ),
-    RemoveComputers: simple('Removes every Computer it knows.', (now) => ({
-      removed: [...now.removed, ...now.computers.map(({ id }) => id)],
-    })),
+    StopComputers: simple(
+      'Stops every Computer it knows, as its User would.',
+      (now) => ({
+        stopped: [
+          ...now.stopped,
+          ...now.computers.map(({ computerId }) => computerId),
+        ],
+      }),
+    ),
   },
   layer: (state) =>
     Layer.effect(Cloud)(
@@ -95,30 +95,37 @@ export const cloud = Fake.make({
                 )
               : Effect.succeed('Launcher is compatible with Cloud 1.0'),
           ),
-          getExpectedVersions: Effect.map(
-            signedIn,
-            ({ connect, needsLauncher }) => ({
-              launcher: needsLauncher,
-              connect: {
-                version: connect,
-                url: `https://connect.test/${connect}/connect-server.mjs`,
-                sha256: connect.replaceAll('.', '').padEnd(64, '0'),
-              },
-            }),
-          ),
-          reportComputer: (report) =>
+          checkIn: (said) =>
             Effect.gen(function* () {
-              if ((yield* signedIn).removed.includes(report.id))
-                return yield* new CloudRefused({
-                  message: 'This computer was removed from Connect',
-                });
+              const { connect, needsLauncher, stopped } = yield* signedIn;
+              if (stopped.includes(said.computerId)) {
+                yield* SubscriptionRef.update(state, (now) => ({
+                  ...now,
+                  stopped: now.stopped.filter((id) => id !== said.computerId),
+                }));
+                return {
+                  _tag: 'Stop',
+                  why: 'This computer was stopped. Run npx @kestack/connect on it to start it again.',
+                } as const;
+              }
               yield* SubscriptionRef.update(state, (now) => ({
                 ...now,
                 computers: [
-                  ...now.computers.filter(({ id }) => id !== report.id),
-                  report,
+                  ...now.computers.filter(
+                    ({ computerId }) => computerId !== said.computerId,
+                  ),
+                  said,
                 ],
               }));
+              return {
+                _tag: 'Run',
+                launcher: needsLauncher,
+                connect: {
+                  version: connect,
+                  url: `https://connect.test/${connect}/connect-server.mjs`,
+                  sha256: connect.replaceAll('.', '').padEnd(64, '0'),
+                },
+              } as const;
             }),
         };
       }),

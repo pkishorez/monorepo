@@ -4,6 +4,7 @@ import { ConnectProcess } from '../contract/index.ts';
 
 const State = Schema.Struct({
   running: Schema.NullOr(Schema.String),
+  env: Schema.NullOr(Schema.Record(Schema.String, Schema.String)),
   starts: Schema.Finite,
   breaks: Schema.Boolean,
 });
@@ -22,7 +23,7 @@ const stopped = (now: State): State => ({ ...now, running: null });
 export const connectProcess = Fake.make({
   name: 'connectProcess',
   state: State,
-  initial: { running: null, starts: 0, breaks: false },
+  initial: { running: null, env: null, starts: 0, breaks: false },
   controls: {
     Crash: Fake.control(
       State,
@@ -44,13 +45,14 @@ export const connectProcess = Fake.make({
   },
   layer: (state) =>
     Layer.succeed(ConnectProcess)({
-      start: ({ file }) =>
+      start: ({ file, env }) =>
         Effect.as(
           Effect.acquireRelease(
             SubscriptionRef.update(state, (now) => ({
               ...now,
               starts: now.starts + 1,
               running: now.breaks ? null : file,
+              env,
             })),
             () => SubscriptionRef.update(state, stopped),
           ),

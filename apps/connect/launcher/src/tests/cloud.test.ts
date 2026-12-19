@@ -13,8 +13,7 @@ const answer = server(
   Layer.merge(
     CloudForLauncher.toLayer({
       About: broken,
-      GetExpectedVersions: broken,
-      ReportComputer: broken,
+      CheckIn: broken,
     }),
     fakeGuard.rpc(),
   ),
@@ -31,7 +30,13 @@ it('takes a Cloud that breaks while answering for one to ask again', async () =>
       const cloud = yield* Cloud;
       return yield* Effect.all([
         Effect.flip(cloud.check),
-        Effect.flip(cloud.getExpectedVersions),
+        Effect.flip(
+          cloud.checkIn({
+            computerId: 'mac',
+            launcherVersion: '1.0.0',
+            problem: null,
+          }),
+        ),
       ]);
     }).pipe(
       Effect.provide(

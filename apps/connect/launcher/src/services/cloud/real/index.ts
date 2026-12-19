@@ -67,13 +67,8 @@ export const cloudLayer = (url: string) => {
           Effect.flatMap(fits),
           patiently,
         ),
-      getExpectedVersions: cloud
-        .GetExpectedVersions()
-        .pipe(Effect.catchTags(refusals), patiently),
-      reportComputer: (report) =>
-        cloud
-          .ReportComputer(report)
-          .pipe(Effect.catchTags(refusals), patiently),
+      checkIn: (said) =>
+        cloud.CheckIn(said).pipe(Effect.catchTags(refusals), patiently),
     })),
   ).pipe(Layer.provide(client(CloudForLauncher, { url: `${url}${PATH}` })));
 };

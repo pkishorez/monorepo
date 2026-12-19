@@ -1,4 +1,3 @@
-export { operations } from './operations.ts';
 export { ConnectShape } from './shared/index.ts';
 export {
   failedUpdates,

@@ -23,9 +23,7 @@
     "dev:real": "PORT=14501 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/main.ts --env local --foreground",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run --exclude \"**/*.e2e.test.ts\"",
-    "test:e2e": "pnpm build && pnpm -F @kestack/connect-cloud bundle && vitest run .e2e.test.ts",
-    "test:linux": "bash scripts/linux/test.sh"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

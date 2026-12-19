@@ -6,8 +6,9 @@ Signs a Computer in, and keeps the Connect server on it up to date
 
 The one part a User installs by hand, so it stays small and its contract never
 breaks. `npx @kestack/connect` signs the Computer in and turns on a program in
-the background. That program asks Cloud which Connect the User chose, downloads
-it, starts it, keeps it running and tells Cloud how it is doing.
+the background. That program checks in with Cloud, downloads the Connect the
+User chose, starts it and keeps it running. It tells Cloud only what Connect
+cannot: why Connect is not running.
 
 ```
 src/
@@ -16,7 +17,7 @@ src/
 │   └── children/
 │       └── actor-connect/  that Connect: started, and kept running
 ├── rpc/for-connect-server/  answers the Connect it started
-├── services/             Cloud, this Computer and the process
+├── services/             Cloud, and the Connect process
 └── accounts.ts           the sign-in, kept by auth-toolkit
 ```
 
@@ -54,8 +55,8 @@ pnpm -F @kestack/connect dev
 ```
 
 - Cloud, the sign-in, the downloads and Connect itself are fakes inside it.
-- Its Stories, in DevTools, play everything that can go wrong. No real Connect
-  runs, so "Connect is ready" is a Message to send by hand.
+- Its Stories, in DevTools, play everything that can go wrong, a User
+  stopping the Computer included. No real Connect runs.
 
 ### Run it for real
 
@@ -69,15 +70,3 @@ AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev:real
   `auth.kishore.computer`.
 - It keeps its files in the `local` environment's folder, apart from a Connect
   in use.
-
-### Test it on a computer
-
-```sh
-pnpm -F @kestack/connect test:e2e
-pnpm -F @kestack/connect test:linux
-```
-
-- `test:e2e` turns the built Launcher on in this computer's background, against
-  the test Cloud: it signs in, updates, and survives crashes, a broken Connect
-  and Cloud being away. It removes everything at the end.
-- `test:linux` does the same on Linux, in Docker.

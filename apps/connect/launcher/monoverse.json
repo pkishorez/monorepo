@@ -10,10 +10,6 @@
       "for": ["src"],
       "why": "How the Actors, the commands and the program reach the world."
     },
-    "src/services/computer/shared": {
-      "for": ["src/services/computer"],
-      "why": "What the real service and its fake must do alike."
-    },
     "src/actor-launcher/logic/shared": {
       "for": ["src/actor-launcher"],
       "why": "The Shape, and the words the Launcher and its Connect share."

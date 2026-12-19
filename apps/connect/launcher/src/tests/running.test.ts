@@ -2,18 +2,18 @@ import { createServer } from 'node:http';
 import { NodeHttpServer } from '@effect/platform-node';
 import { Effect, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
-import { HttpServer } from 'effect/http';
+import type { HttpServer } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import { expect, it } from 'vitest';
 import {
   LauncherForConnectServer,
   PATH,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
+import type { SingleInstance } from '@kestack/cli-platform';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { running } from '../running.ts';
 import type { Needs } from '../running.ts';
 import { world } from '../world.ts';
-import type { SingleInstance } from '@kestack/cli-platform';
 import { input } from './fixtures/input.ts';
 
 const launcher = running(
@@ -37,6 +37,19 @@ const StatusFile = Schema.fromJsonString(
 const FolderState = Schema.Struct({
   files: Schema.Struct({ 'status.json': Schema.optionalKey(StatusFile) }),
 });
+
+const ConnectProcessState = Schema.Struct({
+  env: Schema.NullOr(
+    Schema.Struct({ LAUNCHER_URL: Schema.String, LAUNCHER_KEY: Schema.String }),
+  ),
+});
+
+const fakeOf = (name: string) =>
+  Effect.map(Stream.runHead(world.fakes), (fakes) =>
+    fakes._tag === 'Some'
+      ? fakes.value.find((fake) => fake.name === name)?.value
+      : undefined,
+  );
 
 const saysStatus = (wanted: string) =>
   world.fakes.pipe(
@@ -68,45 +81,65 @@ const inWorld = <A, E>(
     Effect.scoped(work).pipe(Effect.provide([world.layer, listening])),
   );
 
-const asConnect = <A, E>(
-  ask: (launcher: {
-    readonly ready: Effect.Effect<void, unknown>;
-    readonly check: Effect.Effect<void, unknown>;
-  }) => Effect.Effect<A, E>,
+const startedWith = Effect.map(
+  fakeOf('connectProcess'),
+  (state) => Schema.decodeUnknownSync(ConnectProcessState)(state).env,
+);
+
+const launcherClient = RpcClient.make(LauncherForConnectServer);
+
+const askLauncher = <A, E>(
+  url: string,
+  ask: (launcher: Effect.Success<typeof launcherClient>) => Effect.Effect<A, E>,
 ) =>
-  HttpServer.addressFormattedWith((url) =>
-    RpcClient.make(LauncherForConnectServer).pipe(
-      Effect.flatMap((answerer) =>
-        ask({
-          ready: answerer.ReportReady(),
-          check: answerer.CheckForUpdate(),
-        }),
-      ),
-      Effect.scoped,
-      Effect.provide(
-        client(LauncherForConnectServer, { url: `${url}${PATH}` }),
-      ),
-    ),
+  launcherClient.pipe(
+    Effect.flatMap(ask),
+    Effect.scoped,
+    Effect.provide(client(LauncherForConnectServer, { url: `${url}${PATH}` })),
   );
 
-it('hears from Connect that it is ready, and that it wants an update', () =>
+it('gives Connect its setup only with the key it was started with', () =>
   inWorld(
     Effect.gen(function* () {
       yield* signedIn;
       yield* Effect.forkScoped(launcher);
-      yield* saysStatus('1.4.0 Starting');
-      yield* asConnect(({ ready }) => ready);
+      yield* saysStatus('1.4.0 Running');
+      const env = yield* startedWith;
+      expect(env).not.toBeNull();
+      const { LAUNCHER_URL, LAUNCHER_KEY } = env!;
+      const setup = yield* askLauncher(LAUNCHER_URL, (asked) =>
+        asked.GetSetup({ key: LAUNCHER_KEY }),
+      );
+      expect(setup).toMatchObject({
+        computerId: expect.any(String) as string,
+        token: expect.any(String) as string,
+        cloud: input.cloud,
+        environment: 'test',
+      });
+      const refused = yield* Effect.flip(
+        askLauncher(LAUNCHER_URL, (asked) => asked.GetSetup({ key: 'guess' })),
+      );
+      expect(refused).toMatchObject({ _tag: 'Refused' });
+    }),
+  ));
+
+it('checks with Cloud when Connect asks', () =>
+  inWorld(
+    Effect.gen(function* () {
+      yield* signedIn;
+      yield* Effect.forkScoped(launcher);
       yield* saysStatus('1.4.0 Running');
       yield* press('cloud', 'ChooseConnect', { version: '1.5.0' });
-      yield* asConnect(({ check }) => check);
-      yield* saysStatus('1.5.0 Starting');
+      const { LAUNCHER_URL } = (yield* startedWith)!;
+      yield* askLauncher(LAUNCHER_URL, (asked) => asked.CheckWithCloud());
+      yield* saysStatus('1.5.0 Running');
     }),
   ));
 
 const installThenStop = Effect.gen(function* () {
   yield* signedIn;
   yield* Effect.scoped(
-    Effect.andThen(Effect.forkScoped(launcher), saysStatus('1.4.0 Starting')),
+    Effect.andThen(Effect.forkScoped(launcher), saysStatus('1.4.0 Running')),
   );
   yield* press('folder', 'DeleteFile', { name: 'status.json' });
 });
@@ -117,7 +150,7 @@ it('starts the last Connect it installed, without the internet', () =>
       yield* installThenStop;
       yield* press('network', 'GoOffline');
       yield* Effect.forkScoped(launcher);
-      yield* saysStatus('1.4.0 Starting');
+      yield* saysStatus('1.4.0 Running');
     }),
   ));
 
@@ -128,9 +161,9 @@ it('starts the last Connect it installed, while a newer one does not download', 
       yield* press('cloud', 'ChooseConnect', { version: '1.5.0' });
       yield* press('downloads', 'DamageDownloads');
       yield* Effect.forkScoped(launcher);
-      yield* saysStatus('1.4.0 Starting');
+      yield* saysStatus('1.4.0 Running');
       yield* press('downloads', 'LetDownloadsArrive');
-      yield* saysStatus('1.5.0 Starting');
+      yield* saysStatus('1.5.0 Running');
     }),
   ));
 

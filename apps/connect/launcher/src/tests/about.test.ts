@@ -31,8 +31,9 @@ it('tells the Connect server about itself', async () => {
     Effect.provide(
       HttpRouter.serve(
         forConnectServer({
-          connectIsReady: Effect.void,
-          checkForUpdate: Effect.void,
+          key: 'the-key',
+          setup: Effect.fail('signed out'),
+          checkWithCloud: Effect.void,
         }),
       ).pipe(Layer.provideMerge(listening)),
     ),

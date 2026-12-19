@@ -1,18 +1,44 @@
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
+import type { RpcGuard } from '@kestack/auth-toolkit/server';
 import {
   CloudForConnectServer,
   PATH,
+  Refused,
   VERSION,
 } from '@kestack/connect-contracts/cloud/for-connect-server';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../../about.ts';
+import {
+  signedInComputer,
+  updateComputer,
+} from '../../services/users/index.ts';
+import type { UsersNeed } from '../../services/users/index.ts';
 
-export const forConnectServer = {
+const NOT_A_COMPUTER = new Refused({
+  why: 'Only a computer that signed in may say how it is',
+});
+
+const handlers = CloudForConnectServer.toLayer({
+  About: () => Effect.succeed({ ...about, version: VERSION }),
+  UpdateComputer: (said) =>
+    Effect.gen(function* () {
+      const asking = yield* signedInComputer;
+      if (asking === null) return yield* NOT_A_COMPUTER;
+      yield* updateComputer(asking.userId, asking.signInId, said);
+    }).pipe(
+      Effect.catchTag('ComputerStopped', ({ message }) =>
+        Effect.fail(new Refused({ why: message })),
+      ),
+    ),
+});
+
+export const forConnectServer = (
+  guard: RpcGuard,
+  services: Layer.Layer<UsersNeed>,
+) => ({
   path: PATH,
   answer: server(
     CloudForConnectServer,
-    CloudForConnectServer.toLayer({
-      About: () => Effect.succeed({ ...about, version: VERSION }),
-    }),
+    Layer.merge(Layer.provide(handlers, services), guard),
   ),
-};
+});

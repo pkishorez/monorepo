@@ -23,9 +23,8 @@ export const Launcher = LauncherShape.build({
       each: startableOf,
       key: ({ sha256 }) => sha256,
       input: ({ model, row }) => ({
-        cloud: model.cloud,
         launcher: model.launcher,
-        environment: model.environment,
+        key: model.key,
         restartAfter: model.pace.restart,
         version: row.version,
         file: row.file,

@@ -9,7 +9,13 @@ export class Refused extends Schema.TaggedError<Refused>()('Refused', {
   why: Schema.String,
 }) {}
 
-const ExpectedVersions = Schema.Struct({
+const CheckIn = Schema.Struct({
+  computerId: Schema.String,
+  launcherVersion: Schema.String,
+  problem: Schema.NullOr(Schema.String),
+});
+
+const Run = Schema.TaggedStruct('Run', {
   launcher: Schema.String,
   connect: Schema.Struct({
     version: Schema.String,
@@ -18,28 +24,18 @@ const ExpectedVersions = Schema.Struct({
   }),
 });
 
-const ComputerReport = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  launcherVersion: Schema.String,
-  connect: Schema.Struct({
-    version: Schema.String,
-    status: Schema.String,
-    why: Schema.NullOr(Schema.String),
-  }),
-});
+const Stop = Schema.TaggedStruct('Stop', { why: Schema.String });
+
+const Answer = Schema.Union([Run, Stop]);
 
 export const CloudForLauncher = RpcGroup.make(
   AboutCall,
-  Rpc.make('GetExpectedVersions', {
-    success: ExpectedVersions,
-    error: Refused,
-  }).pipe(Authz.required),
-  Rpc.make('ReportComputer', {
-    payload: ComputerReport,
+  Rpc.make('CheckIn', {
+    payload: CheckIn,
+    success: Answer,
     error: Refused,
   }).pipe(Authz.required),
 );
 
-export type ExpectedVersions = typeof ExpectedVersions.Type;
-export type ComputerReport = typeof ComputerReport.Type;
+export type CheckIn = typeof CheckIn.Type;
+export type CheckInAnswer = typeof Answer.Type;

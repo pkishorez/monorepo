@@ -3,13 +3,16 @@ import { RpcSerialization, RpcServer } from 'effect/rpc';
 import {
   LauncherForConnectServer,
   PATH,
+  Refused,
   VERSION,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
+import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { about } from '../../about.ts';
 
 export const forConnectServer = (launcher: {
-  readonly connectIsReady: Effect.Effect<void>;
-  readonly checkForUpdate: Effect.Effect<void>;
+  readonly key: string;
+  readonly setup: Effect.Effect<Setup, string>;
+  readonly checkWithCloud: Effect.Effect<void>;
 }) =>
   RpcServer.layerHttp({
     group: LauncherForConnectServer,
@@ -19,8 +22,13 @@ export const forConnectServer = (launcher: {
     Layer.provide(
       LauncherForConnectServer.toLayer({
         About: () => Effect.succeed({ ...about, version: VERSION }),
-        ReportReady: () => launcher.connectIsReady,
-        CheckForUpdate: () => launcher.checkForUpdate,
+        GetSetup: ({ key }) =>
+          key === launcher.key
+            ? Effect.mapError(launcher.setup, (why) => new Refused({ why }))
+            : Effect.fail(
+                new Refused({ why: 'This is not a key the Launcher gave' }),
+              ),
+        CheckWithCloud: () => launcher.checkWithCloud,
       }),
     ),
     Layer.provide(RpcSerialization.layerNdjson),

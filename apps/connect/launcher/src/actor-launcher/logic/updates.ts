@@ -8,31 +8,27 @@ const next = ({ number }: Attempt, after: number): Attempt => ({
   after,
 });
 
-const statusMoved = ({ report }: { readonly report: Attempt }) => ({
-  report: next(report, 0),
-});
-
 const nothingKnown = {
   wanted: null,
   downloaded: null,
   downloadFailed: null,
   connect: null,
+  told: null,
   look: first,
-  ask: first,
+  checkIn: first,
   download: first,
-  report: first,
   signOut: first,
 };
 
 export const init: InitOf<typeof LauncherShape> = (input) => ({
-  model: { ...input, ...nothingKnown },
+  model: { ...input, computerId: null, ...nothingKnown },
   state: { _tag: 'Recovering', why: null },
 });
 
 export const recoveringUpdates: UpdatesOf<typeof LauncherShape, 'Recovering'> =
   {
-    Recovered: ({ downloaded, signIn }, { state }) => ({
-      model: { downloaded },
+    Recovered: ({ computerId, downloaded, signIn }, { state }) => ({
+      model: { computerId, downloaded },
       state:
         signIn === null
           ? { _tag: 'SignedOut', why: state.why }
@@ -61,10 +57,10 @@ export const signedInUpdates: UpdatesOf<
   'SignedIn' | 'Outdated'
 > = {
   ...lookAgain,
-  VersionExpected: ({ release }, { model, state }) => ({
+  VersionExpected: ({ release, told }, { model, state }) => ({
     model: {
-      ...statusMoved(model),
-      ask: next(model.ask, model.pace.check),
+      told,
+      checkIn: next(model.checkIn, model.pace.check),
       wanted: release,
       ...(release.sha256 === model.wanted?.sha256
         ? {}
@@ -72,45 +68,30 @@ export const signedInUpdates: UpdatesOf<
     },
     state: { _tag: 'SignedIn', signIn: state.signIn },
   }),
-  LauncherOutdated: ({ why, version }, { model, state }) => ({
-    model: {
-      ...statusMoved(model),
-      ask: next(model.ask, model.pace.check),
-    },
+  LauncherOutdated: ({ why, version, told }, { model, state }) => ({
+    model: { told, checkIn: next(model.checkIn, model.pace.check) },
     state: { _tag: 'Outdated', signIn: state.signIn, why, version },
   }),
-  CloudNotReached: (_, { model }) => ({
-    model: { ask: next(model.ask, model.pace.again) },
+  StopAsked: ({ why }) => ({
+    model: nothingKnown,
+    state: { _tag: 'SigningOut', why },
   }),
-  CheckAsked: (_, { model }) => ({ model: { ask: next(model.ask, 0) } }),
-  Downloaded: ({ downloaded }, { model }) => ({
-    model: {
-      ...statusMoved(model),
-      downloaded,
-      downloadFailed: null,
-      connect: null,
-    },
+  CloudNotReached: (_, { model }) => ({
+    model: { checkIn: next(model.checkIn, model.pace.again) },
+  }),
+  CheckAsked: (_, { model }) => ({
+    model: { checkIn: next(model.checkIn, 0) },
+  }),
+  Downloaded: ({ downloaded }) => ({
+    model: { downloaded, downloadFailed: null, connect: null },
   }),
   DownloadFailed: ({ why }, { model }) => ({
     model: {
-      ...(why === model.downloadFailed ? {} : statusMoved(model)),
       downloadFailed: why,
       download: next(model.download, model.pace.again),
     },
   }),
-  ConnectChanged: ({ status }, { model }) => ({
-    model: { ...statusMoved(model), connect: status },
-  }),
-  Reported: (_, { model }) => ({
-    model: { report: next(model.report, model.pace.check) },
-  }),
-  ReportFailed: (_, { model }) => ({
-    model: { report: next(model.report, model.pace.again) },
-  }),
-  ComputerRefused: ({ why }) => ({
-    model: nothingKnown,
-    state: { _tag: 'SigningOut', why },
-  }),
+  ConnectChanged: ({ status }) => ({ model: { connect: status } }),
 };
 
 export const signingOutUpdates: UpdatesOf<typeof LauncherShape, 'SigningOut'> =

@@ -1,26 +1,27 @@
 import { expect, it } from 'vitest';
-import type { ComputerReport } from '@kestack/connect-contracts/cloud/for-launcher';
-import { computersOf, removeComputer } from '../services/users/index.ts';
-import { CLOUD, launcherOf, startCloud } from './fixtures/cloud.ts';
+import type { CheckIn } from '@kestack/connect-contracts/cloud/for-launcher';
+import { computersOf, stopComputer } from '../services/users/index.ts';
+import { CLOUD, computerOf, startCloud } from './fixtures/cloud.ts';
 
-const expectedBy = (name: string | null) =>
-  launcherOf(name).ask((cloud) => cloud.GetExpectedVersions());
-
-const report = (name: string | null, said: Partial<ComputerReport> = {}) =>
-  launcherOf(name).ask((cloud) =>
-    cloud.ReportComputer({
-      id: 'mac',
-      name: 'MacBook',
+const checkIn = (
+  name: string | null,
+  said: Partial<CheckIn> = {},
+  signIn?: string,
+) =>
+  computerOf(name, signIn).ask(({ launcher }) =>
+    launcher.CheckIn({
+      computerId: 'mac',
       launcherVersion: '0.1.0',
-      connect: { version: '1.4.0', status: 'Running', why: null },
+      problem: null,
       ...said,
     }),
   );
 
 it('gives a new User the newest Connect', async () => {
   startCloud('1.4.0', '1.3.0');
-  expect(await expectedBy('ada')).toMatchObject({
+  expect(await checkIn('ada')).toMatchObject({
     success: {
+      _tag: 'Run',
       launcher: '1.0',
       connect: {
         version: '1.4.0',
@@ -33,78 +34,80 @@ it('gives a new User the newest Connect', async () => {
 
 it('keeps a User on their version when a newer one comes out', async () => {
   const cloud = startCloud('1.4.0');
-  await expectedBy('ada');
+  await checkIn('ada');
   cloud.publish('1.5.0', '1.4.0');
-  expect(await expectedBy('ada')).toMatchObject({
+  expect(await checkIn('ada')).toMatchObject({
     success: { connect: { version: '1.4.0' } },
   });
-  expect(await expectedBy('bob')).toMatchObject({
+  expect(await checkIn('bob')).toMatchObject({
     success: { connect: { version: '1.5.0' } },
   });
 });
 
-it('gives two Computers that ask at once the same version', async () => {
+it('gives two Computers that check in at once the same version', async () => {
   startCloud('1.4.0');
-  const both = await Promise.all([expectedBy('ada'), expectedBy('ada')]);
+  const both = await Promise.all([
+    checkIn('ada'),
+    checkIn('ada', { computerId: 'linux' }),
+  ]);
   expect(both.map((one) => one._tag)).toEqual(['Success', 'Success']);
 });
 
 it('gives the newest Connect when the version a User chose is gone', async () => {
   const cloud = startCloud('1.4.0');
-  await expectedBy('ada');
+  await checkIn('ada');
   cloud.publish('1.5.0');
-  expect(await expectedBy('ada')).toMatchObject({
+  expect(await checkIn('ada')).toMatchObject({
     success: { connect: { version: '1.5.0' } },
   });
 });
 
 it('answers only someone signed in', async () => {
   startCloud('1.4.0');
-  expect(await expectedBy(null)).toMatchObject({
-    failure: { _tag: 'Unauthenticated' },
-  });
-  expect(await report(null)).toMatchObject({
+  expect(await checkIn(null)).toMatchObject({
     failure: { _tag: 'Unauthenticated' },
   });
 });
 
-it('keeps what each Computer last said, for its own User', async () => {
+it("keeps the Launcher's problem until it says there is none", async () => {
   const cloud = startCloud('1.4.0');
-  const { userId } = launcherOf('ada');
-  await report('ada');
-  await report('ada', {
-    name: "Ada's MacBook",
-    connect: { version: '1.4.0', status: 'Failed', why: 'No room on disk' },
-  });
-  await report('ada', { id: 'linux' });
-  await report('bob');
+  const { userId } = computerOf('ada');
+  await checkIn('ada', { problem: 'No room on disk' });
+  await checkIn('bob');
   expect(await cloud.run(computersOf(userId))).toMatchObject([
-    { computerId: 'linux', status: 'Running' },
     {
       computerId: 'mac',
-      name: "Ada's MacBook",
-      launcherVersion: '0.1.0',
-      connectVersion: '1.4.0',
-      status: 'Failed',
-      why: 'No room on disk',
+      launcher: { version: '0.1.0', problem: 'No room on disk' },
+      connect: null,
       lastHeardAt: expect.any(String) as string,
-      removedAt: null,
+      stop: null,
     },
+  ]);
+  await checkIn('ada');
+  expect(await cloud.run(computersOf(userId))).toMatchObject([
+    { launcher: { problem: null } },
   ]);
 });
 
-it('refuses a Computer that was removed, and keeps it removed', async () => {
+it('tells a Computer it stopped, until it signs in again', async () => {
   const cloud = startCloud('1.4.0');
-  const { userId } = launcherOf('ada');
-  await report('ada');
-  await cloud.run(removeComputer(userId, 'mac'));
-  expect(await report('ada', { name: 'Back again' })).toMatchObject({
-    failure: {
-      _tag: 'Refused',
-      why: 'This computer was removed from Connect',
-    },
+  const { userId } = computerOf('ada');
+  await checkIn('ada');
+  await cloud.run(stopComputer(userId, 'mac'));
+  expect(await cloud.run(computersOf(userId))).toMatchObject([
+    { stop: { _tag: 'Asked', signInId: expect.any(String) as string } },
+  ]);
+  expect(await checkIn('ada', { problem: 'still here' })).toMatchObject({
+    success: { _tag: 'Stop' },
   });
   expect(await cloud.run(computersOf(userId))).toMatchObject([
-    { name: 'MacBook', removedAt: expect.any(String) as string },
+    {
+      launcher: { problem: null },
+      stop: { _tag: 'Heard', heardAt: expect.any(String) as string },
+    },
   ]);
+  expect(await checkIn('ada', {}, 'again')).toMatchObject({
+    success: { _tag: 'Run' },
+  });
+  expect(await cloud.run(computersOf(userId))).toMatchObject([{ stop: null }]);
 });

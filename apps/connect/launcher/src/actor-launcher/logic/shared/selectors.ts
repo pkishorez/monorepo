@@ -7,9 +7,6 @@ type Launcher = Pick<InstanceOf<typeof LauncherShape>, 'model' | 'state'>;
 export const signInOf = ({ state }: Launcher) =>
   state._tag === 'SignedIn' || state._tag === 'Outdated' ? state.signIn : null;
 
-export const isTooOldForCloud = ({ state }: Launcher) =>
-  state._tag === 'Outdated' && state.version === null;
-
 export const startableOf = (launcher: Launcher) => {
   const { downloaded } = launcher.model;
   return signInOf(launcher) === null || downloaded === null ? [] : [downloaded];
@@ -42,6 +39,9 @@ export const statusOf = (launcher: Launcher): Status | null => {
     }
   );
 };
+
+export const problemOf = (launcher: Launcher) =>
+  statusOf(launcher)?.why ?? null;
 
 export const describeStatus = ({ version, status, why }: Status) =>
   [`Connect ${version}: ${status}`, ...(why === null ? [] : [why])].join('\n');

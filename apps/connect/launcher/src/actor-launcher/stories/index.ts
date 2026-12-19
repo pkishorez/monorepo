@@ -9,20 +9,13 @@ const signsIn = (email: string) =>
 const signedIn = signsIn('ada');
 const checks = story.send({ _tag: 'CheckAsked' });
 const FIRST = '14'.padEnd(64, '0');
-const ready = story.send('connect', FIRST, { _tag: 'ReadyReported' });
 const choose = (version: string) =>
   Story.control('cloud', 'ChooseConnect', { version });
 
 const cloudIn = Schema.decodeUnknownSync(
   Schema.Struct({
     computers: Schema.Array(
-      Schema.Struct({
-        name: Schema.String,
-        connect: Schema.Struct({
-          version: Schema.String,
-          status: Schema.String,
-        }),
-      }),
+      Schema.Struct({ problem: Schema.NullOr(Schema.String) }),
     ),
   }),
 );
@@ -33,9 +26,9 @@ const startsOf = (connectProcess: unknown) =>
   ).starts;
 
 const told = (cloud: unknown) =>
-  cloudIn(cloud).computers.map(
-    ({ name, connect }) => `${name}: ${connect.version} ${connect.status}`,
-  );
+  cloudIn(cloud)
+    .computers.map(({ problem }) => problem ?? 'all good')
+    .join();
 
 export const stories = [
   story('Starts on a computer nobody signed in on', {
@@ -52,38 +45,44 @@ export const stories = [
     steps: [signedIn],
     expect: ({ state, children }, { cloud }) =>
       state._tag === 'SignedIn' &&
-      children.connect[0]?.state._tag === 'Starting' &&
-      told(cloud).join() === 'Ada-MacBook: 1.4.0 Starting',
+      children.connect[0]?.state._tag === 'Running' &&
+      told(cloud) === 'all good',
     next: [
-      story('Connect says it is ready', {
-        steps: [ready],
-        expect: (_, { cloud }) =>
-          told(cloud).join() === 'Ada-MacBook: 1.4.0 Running',
+      story('Cloud releases a major this Launcher is too old for', {
+        steps: [Story.control('cloud', 'ReleaseMajor', {}), checks],
+        expect: ({ model, state }) =>
+          state._tag === 'Outdated' &&
+          model.told === state.why &&
+          model.checkIn.after === model.pace.check,
+      }),
+      story('Ada chooses another Connect', {
+        steps: [
+          Story.control('downloads', 'HoldDownloads', {}),
+          choose('1.5.0'),
+          checks,
+        ],
+        expect: ({ model, children }) =>
+          model.wanted?.version === '1.5.0' &&
+          children.connect[0]?.state._tag === 'Running',
         next: [
-          story('Ada chooses another Connect', {
-            steps: [
-              Story.control('downloads', 'HoldDownloads', {}),
-              choose('1.5.0'),
-              checks,
-            ],
-            expect: ({ model, children }) =>
-              model.wanted?.version === '1.5.0' &&
-              children.connect[0]?.state._tag === 'Running',
-            next: [
-              story('it arrives', {
-                steps: [Story.control('downloads', 'LetDownloadsArrive', {})],
-                expect: (_, { cloud }) =>
-                  told(cloud).join() === 'Ada-MacBook: 1.5.0 Starting',
-              }),
-              story('it arrives damaged', {
-                steps: [Story.control('downloads', 'DamageDownloads', {})],
-                expect: ({ model }) =>
-                  model.connect?.version === '1.4.0' &&
-                  model.connect.status === 'Running' &&
-                  model.downloadFailed !== null,
-              }),
-            ],
+          story('it arrives', {
+            steps: [Story.control('downloads', 'LetDownloadsArrive', {})],
+            expect: ({ children }) =>
+              children.connect[0]?.model.version === '1.5.0' &&
+              children.connect[0].state._tag === 'Running',
           }),
+          story('it arrives damaged', {
+            steps: [Story.control('downloads', 'DamageDownloads', {})],
+            expect: ({ model }, { cloud }) =>
+              model.connect?.version === '1.4.0' &&
+              model.connect.status === 'Running' &&
+              model.downloadFailed !== null &&
+              told(cloud) === model.downloadFailed,
+          }),
+        ],
+      }),
+      story('something goes wrong with Connect', {
+        next: [
           story('Ada chooses a Connect that needs a newer Launcher', {
             steps: [
               choose('2.0.0'),
@@ -94,7 +93,15 @@ export const stories = [
               state._tag === 'Outdated' &&
               state.why.includes('npx @kestack/connect@latest') &&
               children.connect[0]?.state._tag === 'Running' &&
-              told(cloud).join() === 'Ada-MacBook: 1.4.0 Running',
+              told(cloud) === state.why,
+          }),
+          story('every start of Connect breaks', {
+            steps: [
+              Story.control('connectProcess', 'BreakEveryStart', {}),
+              Story.control('connectProcess', 'Crash', {}),
+            ],
+            expect: (_, { cloud }) =>
+              told(cloud).includes('it is broken on purpose'),
           }),
           story('the internet goes away', {
             steps: [Story.control('network', 'GoOffline', {}), checks],
@@ -107,12 +114,21 @@ export const stories = [
       story.child('connect', FIRST, connectStories),
       story('the sign-in changes', {
         next: [
-          story('Ada removes this computer', {
-            steps: [Story.control('cloud', 'RemoveComputers', {}), ready],
-            expect: ({ state, children }) =>
+          story('Ada stops this computer', {
+            steps: [Story.control('cloud', 'StopComputers', {}), checks],
+            expect: ({ model, state, children }) =>
               state._tag === 'SignedOut' &&
-              state.why !== null &&
+              state.why?.includes('stopped') === true &&
+              model.computerId !== null &&
               children.connect.length === 0,
+            next: [
+              story('Ada signs in on it again', {
+                steps: [signedIn],
+                expect: ({ state, children }) =>
+                  state._tag === 'SignedIn' &&
+                  children.connect[0]?.state._tag === 'Running',
+              }),
+            ],
           }),
           story('Grace signs in, while a newer Connect does not download', {
             steps: [
@@ -124,7 +140,7 @@ export const stories = [
               state._tag === 'SignedIn' &&
               state.signIn.email === 'grace@kestack.test' &&
               model.downloadFailed !== null &&
-              children.connect[0]?.state._tag === 'Starting' &&
+              children.connect[0]?.state._tag === 'Running' &&
               startsOf(connectProcess) === 2,
           }),
           story('Ada signs it out from another device', {
@@ -145,16 +161,16 @@ export const stories = [
     next: [
       story('the internet comes back', {
         steps: [Story.control('network', 'ComeBack', {})],
-        expect: ({ children }) =>
-          children.connect[0]?.state._tag === 'Starting',
+        expect: ({ children }) => children.connect[0]?.state._tag === 'Running',
       }),
     ],
   }),
   story('Starts signed in, while downloads arrive damaged', {
     steps: [signedIn, Story.control('downloads', 'DamageDownloads', {})],
-    expect: ({ children }, { cloud }) =>
+    expect: ({ model, children }, { cloud }) =>
       children.connect.length === 0 &&
-      told(cloud).join() === 'Ada-MacBook: 1.4.0 Failed',
+      model.downloadFailed !== null &&
+      told(cloud) === model.downloadFailed,
     next: [
       story('the internet goes away before one arrives', {
         steps: [Story.control('network', 'GoOffline', {})],
@@ -163,8 +179,9 @@ export const stories = [
       }),
       story('they arrive well again', {
         steps: [Story.control('downloads', 'LetDownloadsArrive', {})],
-        expect: ({ children }) =>
-          children.connect[0]?.state._tag === 'Starting',
+        expect: ({ children }, { cloud }) =>
+          children.connect[0]?.state._tag === 'Running' &&
+          told(cloud) === 'all good',
       }),
     ],
   }),
@@ -173,7 +190,7 @@ export const stories = [
     expect: ({ state, children }, { cloud }) =>
       state._tag === 'Outdated' &&
       children.connect.length === 0 &&
-      told(cloud).join() === 'Ada-MacBook: 1.4.0 Outdated',
+      told(cloud) === state.why,
   }),
   story('Starts signed in, after Cloud released a major', {
     steps: [signedIn, Story.control('cloud', 'ReleaseMajor', {})],

@@ -6,7 +6,7 @@ import { Launcher, LauncherUnreachable } from '../contract/index.ts';
 const State = Schema.Struct({
   answering: Schema.Boolean,
   version: Schema.String,
-  connectIsReady: Schema.Boolean,
+  checks: Schema.Finite,
 });
 
 const answers = (answering: boolean) =>
@@ -22,7 +22,7 @@ const releases = (version: string) =>
 export const launcher = Fake.make({
   name: 'launcher',
   state: State,
-  initial: { answering: true, version: '1.0', connectIsReady: false },
+  initial: { answering: true, version: '1.0', checks: 0 },
   controls: {
     StopAnswering: answers(false),
     AnswerAgain: answers(true),
@@ -43,9 +43,9 @@ export const launcher = Fake.make({
               )
             : Effect.fail(new LauncherUnreachable()),
       ),
-      reportReady: SubscriptionRef.updateEffect(state, (now) =>
+      checkWithCloud: SubscriptionRef.updateEffect(state, (now) =>
         now.answering
-          ? Effect.succeed({ ...now, connectIsReady: true })
+          ? Effect.succeed({ ...now, checks: now.checks + 1 })
           : Effect.fail(new LauncherUnreachable()),
       ),
     }),

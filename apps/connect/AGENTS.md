@@ -75,7 +75,7 @@ src/services/<part>/    I ask this part
   `fake/`. Only `real/`, `rpc/` and a service's `contract/` import a contract.
 - Cloud and an app's server are not Kabuki. Cloud's
   `src/test-cloud.ts` is no fake: it is the real Cloud without Cloudflare, for
-  the Launcher's end-to-end tests.
+  trying the real Launcher and Connect on a computer.
 
 ## Who may ask whom
 
@@ -109,25 +109,27 @@ written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are built:
 
-| Contract                      | Calls                                   |
-| ----------------------------- | --------------------------------------- |
-| `cloud/for-launcher`          | `GetExpectedVersions`, `ReportComputer` |
-| `launcher/for-connect-server` | `ReportReady`, `CheckForUpdate`         |
+| Contract                      | Calls                        |
+| ----------------------------- | ---------------------------- |
+| `cloud/for-launcher`          | `CheckIn`                    |
+| `cloud/for-connect-server`    | `UpdateComputer`             |
+| `launcher/for-connect-server` | `GetSetup`, `CheckWithCloud` |
 
 These are planned. Each comes when its part is built:
 
-| Contract                        | Planned calls                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------ |
-| `cloud/for-connect-server`      | `Join`, `Tunnel`, `SetAddress`, `Apps`                                                     |
-| `cloud/for-connect-ui`          | `Overview`, `Pass`, `ChooseConnect`, `ChooseApp`, `TurnApp`, `RemoveApp`, `RemoveComputer` |
-| `connect-server/for-app-server` | `Place`, `SetStatus`                                                                       |
-| `connect-server/for-connect-ui` | `Status`, `Check`                                                                          |
-| `connect-ui/for-app-ui`         | `Look`, `Computers`, `Reach`                                                               |
+| Contract                        | Planned calls                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `cloud/for-connect-server`      | `Apps`                                                                                   |
+| `cloud/for-connect-ui`          | `Overview`, `Pass`, `ChooseConnect`, `ChooseApp`, `TurnApp`, `RemoveApp`, `StopComputer` |
+| `connect-server/for-app-server` | `Place`, `SetStatus`                                                                     |
+| `connect-server/for-connect-ui` | `Status`, `Check`                                                                        |
+| `connect-ui/for-app-ui`         | `Look`, `Computers`, `Reach`                                                             |
 
-- **Nobody keeps a line open to Cloud.** The Launcher and the Connect server
-  ask when they start, once an hour, and when told to check.
-- **`CheckForUpdate` is safe to call any number of times.** It names no version:
-  the Launcher always asks Cloud what to run.
+- **Nobody keeps a line open to Cloud.** The Launcher checks in when it starts,
+  once an hour, when its problem changes, and when Connect tells it to. The
+  Connect server tells Cloud only when what it says changes.
+- **`CheckWithCloud` is safe to call any number of times.** It names nothing:
+  the Launcher always asks Cloud what to do.
 - **Connect never carries an app's calls.** `Reach` gives an app's UI the
   address of its own server on one Computer, and a short-lived pass. They then
   talk directly, in their own way, large files included.
@@ -139,9 +141,11 @@ These are planned. Each comes when its part is built:
   newer Connect. A slow start is never killed: it may be moving its data.
 - **The new Connect is downloaded before the old one stops.** A download that
   fails changes nothing.
-- **The Launcher never calls Connect.** Connect gets what it needs as it starts:
-  Cloud's address, the Launcher's address, the environment, and the sign-in
-  token as `CONNECT_TOKEN`, which it takes out of its environment at once.
+- **The Launcher never calls Connect.** It starts Connect with only its own
+  address and a key, `LAUNCHER_URL` and `LAUNCHER_KEY`. Connect gives the key
+  back in `GetSetup` and gets the Computer's ID, the sign-in token, Cloud's
+  address and the environment. The Launcher's port is open to the whole
+  Computer, so it answers `GetSetup` only with the key.
 - **It starts the last Connect it installed at once**, then asks Cloud which one
   to run. So Connect comes up without Cloud, or when a newer one does not
   download.
@@ -153,6 +157,56 @@ These are planned. Each comes when its part is built:
   says how to update.
 - **Connect never outlives the Launcher.** The system ends both together, on
   macOS and on Linux, even when the Launcher crashes.
+
+## Who speaks for the Computer
+
+**Connect speaks for the Computer. The Launcher speaks only when Connect
+can't.** Both write the same record in Cloud, found by the Computer's ID.
+
+- **The Launcher makes the Computer's ID**, once, in its folder, and keeps it
+  for good: a Computer that signs in again is the same Computer.
+- **The Launcher tells only its problem**: a Connect that does not download, does
+  not stay up, or needs a newer Launcher. `CheckIn` sends it, or none, and
+  Cloud answers `Run` with the Connect to run, or `Stop`.
+- **Connect tells the rest**: the Computer's name, its version, and whether it
+  is `Online`, with its address and key, or `Offline`, with why. It does so
+  with `UpdateComputer`, only when any of it changes.
+- **The record keeps each part's words apart**: `launcher` holds what the
+  Launcher said and `connect` what Connect said, each `null` until that part
+  first speaks. A stop is `Asked` until the Computer hears it, then `Heard`.
+- **Connect asks the Launcher to check with Cloud** when Cloud refuses it, or
+  when Cloud is too new for it.
+
+### Stop
+
+The Connect UI can never delete a Computer, only stop it.
+
+- Cloud keeps the request first, against the sign-in that was running.
+  From then on, Cloud answers that sign-in's `CheckIn` with `Stop` and refuses its
+  `UpdateComputer`.
+- On `Stop`, the Launcher signs the Computer out and stops Connect. It keeps
+  running, signed out, and does nothing until someone signs in on the
+  Computer again.
+- The Launcher hears the stop at its next `CheckIn`, at most a check apart
+  (an hour). A Connect that is Online tells Cloud nothing new, so it does not
+  hear it sooner. That is fine for now.
+- A new sign-in is let in, as the same Computer, and ends the stop.
+- Nothing done from the UI deletes the Launcher's folder.
+
+### The Connect server
+
+One root Actor: **Starting** (meets Cloud and the Launcher) → **Connecting**
+(opens the tunnel) → **Online**. A tunnel that closes goes back to
+Connecting. **Outdated** is a Connect too old for Cloud or the Launcher, and
+**Stopping** is a Connect that Cloud refused, waiting for the Launcher.
+
+- The tunnel is the free Cloudflare one for now, behind the `Tunnel` service,
+  so another kind can be swapped in later.
+- An address is told to Cloud as soon as cloudflared says it is connected. A
+  new one is not in DNS for a few seconds, so the Connect UI keeps trying.
+- The key the Connect UI will use is made fresh on every start, and only
+  the Cloud service sends it. Neither it nor the sign-in token is ever in
+  an Actor's data.
 
 ## The two contracts to keep stable
 
