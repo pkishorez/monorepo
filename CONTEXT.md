@@ -14,7 +14,11 @@ _Avoid_: kai-toolkit, kui-toolkit, unscoped toolkit names, web-toolkit (now the 
 
 **Web Platform**:
 The one way to build a kestack app, `@kestack/web-platform`: a PWA on Kabuki Start, with its APIs, the two Backends, the Gate and a Session per Account when auth is configured, the Theme, the opinionated server, and the UI, input, Recipes, gestures and keys to build screens. The web is the only platform; a Shell wraps this one. It decides what every app gets without asking; an author who wants none of it uses the Toolkits directly. Replaces the Web Toolkit and the Platform Toolkit.
-_Avoid_: platform (as a kind of package: there is one), web-toolkit, platform-toolkit, ui-toolkit, pwa-toolkit, frontend, framework, starter
+_Avoid_: platform (alone: there is a CLI Platform too), web-toolkit, platform-toolkit, ui-toolkit, pwa-toolkit, frontend, framework, starter
+
+**CLI Platform**:
+What a kestack program on a computer is built on, `@kestack/cli-platform`: its folder, its downloads, its database, running in the background, and one instance at a time, for one app in one environment. Each has a fake.
+_Avoid_: cli-toolkit, daemon (that is the background program), platform (alone)
 
 **Shell**:
 A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-shell`, through Capacitor) and the desktop app (`@kestack/desktop-shell`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
