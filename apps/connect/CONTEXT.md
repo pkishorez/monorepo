@@ -39,8 +39,12 @@ Everything one part lets one other part ask of it. Named for both: `cloud/for-la
 _Avoid_: host, api
 
 **About**:
-The call every contract holds: the name, the version and the description of the part that answers.
+The call every contract holds, and that never changes: the name and the description of the part that answers, and the version of the contract.
 _Avoid_: health, ping
+
+**Compatible**:
+What a caller and a provider are when the provider still answers everything the caller was built with. If not, one of them is too old.
+_Avoid_: fit, match
 
 **Guest list**:
 The packages that may import a contract: the one that answers it and the one that asks. Monoverse refuses the rest.

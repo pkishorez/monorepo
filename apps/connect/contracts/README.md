@@ -7,13 +7,17 @@ Every contract between the parts of Connect, and the versions of each
 ```
 src/<who answers>/for-<who asks>/
 ├── contract.ts      the calls, written by hand
+├── index.ts         what others import: the contract and its VERSION
 └── versions.json    its history, newest first, generated
+about/               the one call they all share, which never changes
+compatibility/       says whether a caller and a provider still fit
 generate/            works out each new version, and checks it
 ```
 
 Each folder in `src/` is one connection: `cloud/for-launcher` is what the
-Launcher may ask Cloud. Every contract holds `About` for now, which tells the
-name, the version and the description of the part that answers.
+Launcher may ask Cloud. Every contract holds only `About` for now, which tells
+the name and the description of the part that answers, and the contract's
+version.
 
 Production publishes every contract and its versions at `/contracts.json`, and
 the next version is always counted from there. That file is made from this
@@ -34,10 +38,11 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud/for-launcher`
 
-| Export             | What it does                              |
-| ------------------ | ----------------------------------------- |
-| `CloudForLauncher` | What the Launcher may ask Cloud: `About`. |
-| `PATH`             | Where it is answered.                     |
+| Export             | What it does                                |
+| ------------------ | ------------------------------------------- |
+| `CloudForLauncher` | What the Launcher may ask Cloud: `About`.   |
+| `PATH`             | Where it is answered.                       |
+| `VERSION`          | The contract's version when this was built. |
 
 ### `@kestack/connect-contracts/cloud/for-connect-server`
 
@@ -45,6 +50,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | ----------------------- | ----------------------------------------------- |
 | `CloudForConnectServer` | What the Connect server may ask Cloud: `About`. |
 | `PATH`                  | Where it is answered.                           |
+| `VERSION`               | The contract's version when this was built.     |
 
 ### `@kestack/connect-contracts/cloud/for-connect-ui`
 
@@ -52,6 +58,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | ------------------- | ------------------------------------------- |
 | `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`. |
 | `PATH`              | Where it is answered.                       |
+| `VERSION`           | The contract's version when this was built. |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
@@ -59,6 +66,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | -------------------------- | ------------------------------------------------------ |
 | `LauncherForConnectServer` | What the Connect server may ask the Launcher: `About`. |
 | `PATH`                     | Where it is answered.                                  |
+| `VERSION`                  | The contract's version when this was built.            |
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
@@ -66,6 +74,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | --------------------------- | -------------------------------------------------------- |
 | `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server: `About`. |
 | `PATH`                      | Where it is answered.                                    |
+| `VERSION`                   | The contract's version when this was built.              |
 
 ### `@kestack/connect-contracts/connect-server/for-app-server`
 
@@ -73,6 +82,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | --------------------------- | --------------------------------------------------------- |
 | `ConnectServerForAppServer` | What an app's server may ask the Connect server: `About`. |
 | `PATH`                      | Where it is answered.                                     |
+| `VERSION`                   | The contract's version when this was built.               |
 
 ### `@kestack/connect-contracts/connect-ui/for-app-ui`
 
@@ -80,6 +90,16 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | ------------------- | ------------------------------------------------------------ |
 | `ConnectUiForAppUi` | What an app's UI may ask the Connect UI: `About`.            |
 | `HELLO`             | The message an app's frame sends with the port to answer on. |
+| `VERSION`           | The contract's version when this was built.                  |
+
+### `@kestack/connect-contracts/compatibility`
+
+| Export                 | What it does                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `checkCompatibility`   | Compares the version a caller was built with and the provider's: `compatible`, `caller-too-old` or `provider-too-old`. |
+| `checkAbout`           | Adds that answer to what a provider's `About` told.                                                                    |
+| `compatibilityMessage` | Says it in words, and who must be updated.                                                                             |
+| `CheckedAbout`         | The Schema and type of what `checkAbout` gives.                                                                        |
 
 ### `@kestack/connect-contracts/contracts.json`
 
@@ -90,19 +110,21 @@ it, so a version that is already live keeps its date.
 
 ## Usage
 
-### Ask another part what it is
+### Ask another part what it is, and whether it still fits
 
 ```ts
 export const aboutCloud = (url: string) =>
   Effect.scoped(
     Effect.flatMap(RpcClient.make(CloudForLauncher), (answerer) =>
-      answerer.About(),
+      Effect.map(answerer.About(), checkAbout(VERSION)),
     ),
   ).pipe(Effect.provide(client(CloudForLauncher, { url: `${url}${PATH}` })));
 ```
 
 - `client` is from
   [`@kestack/rpc-toolkit/rpc/http`](../../../foundation/toolkits/rpc-toolkit/README.md).
+- `compatibilityMessage('Launcher', cloud)` then says "Launcher must be updated:
+  Launcher was built with Cloud 1.4, and Cloud is 2.0".
 
 ### Change a contract
 
@@ -144,7 +166,8 @@ Then say why in the new entry, in place of `Missing notes`:
 
 ### Add a contract
 
-- Add its folder with a `contract.ts` that exports one `RpcGroup`, its export in
+- Add its folder with a `contract.ts` that exports one `RpcGroup` holding
+  `AboutCall`, and an `index.ts` like the others, its export in
   `package.json` and its guest list in `monoverse.json`. Then generate.
 
 ### Check the versions
@@ -154,4 +177,4 @@ CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-cont
 ```
 
 - It writes nothing, and fails when a `versions.json` differs in anything but
-  `why` and `date`. CI runs it on every pull request and on `main`.
+  `why` and `date`, or when any `About` changed. CI runs it on every pull request and on `main`.

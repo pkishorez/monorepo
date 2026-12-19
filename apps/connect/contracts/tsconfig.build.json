@@ -5,12 +5,12 @@
     "declaration": true,
     "sourceMap": true,
     "outDir": "dist",
-    "rootDir": "src",
-    "allowImportingTsExtensions": false,
+    "rootDir": ".",
     "customConditions": [],
     "module": "nodenext",
-    "moduleResolution": "nodenext"
+    "moduleResolution": "nodenext",
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/**/tests/**"]
+  "include": ["src/**/*", "about/**/*", "compatibility/**/*"],
+  "exclude": ["node_modules", "dist", "**/tests/**"]
 }

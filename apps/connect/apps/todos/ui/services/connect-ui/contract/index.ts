@@ -1,5 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
+import type { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 
 export class ConnectUiUnreachable extends Data.TaggedError(
   'ConnectUiUnreachable',
@@ -7,11 +8,5 @@ export class ConnectUiUnreachable extends Data.TaggedError(
 
 export class ConnectUi extends Context.Service<
   ConnectUi,
-  { readonly about: Effect.Effect<About, ConnectUiUnreachable> }
+  { readonly about: Effect.Effect<CheckedAbout, ConnectUiUnreachable> }
 >()('App/service/ConnectUi') {}
-
-export interface About {
-  readonly name: string;
-  readonly version: string;
-  readonly description: string;
-}

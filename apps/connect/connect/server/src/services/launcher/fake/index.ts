@@ -1,29 +1,46 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { Fake } from '@kestack/kabuki/fake';
 import { Launcher, LauncherUnreachable } from '../contract/index.ts';
 
-const State = Schema.Struct({ answering: Schema.Boolean });
+const State = Schema.Struct({
+  answering: Schema.Boolean,
+  version: Schema.String,
+});
 
 const answers = (answering: boolean) =>
   Fake.control(State, Schema.Struct({}), (_, state) =>
-    SubscriptionRef.set(state, { answering }),
+    SubscriptionRef.update(state, (now) => ({ ...now, answering })),
+  );
+
+const releases = (version: string) =>
+  Fake.control(State, Schema.Struct({}), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, version })),
   );
 
 export const launcher = Fake.make({
   name: 'launcher',
   state: State,
-  initial: { answering: true },
-  controls: { StopAnswering: answers(false), AnswerAgain: answers(true) },
+  initial: { answering: true, version: '1.0' },
+  controls: {
+    StopAnswering: answers(false),
+    AnswerAgain: answers(true),
+    ReleaseMajor: releases('2.0'),
+  },
   layer: (state) =>
     Layer.succeed(Launcher)({
-      about: Effect.flatMap(SubscriptionRef.get(state), ({ answering }) =>
-        answering
-          ? Effect.succeed({
-              name: 'Launcher',
-              version: '0.0.0',
-              description: 'A fake one, in this process',
-            })
-          : Effect.fail(new LauncherUnreachable()),
+      about: Effect.flatMap(
+        SubscriptionRef.get(state),
+        ({ answering, version }) =>
+          answering
+            ? Effect.succeed(
+                checkAbout('1.0')({
+                  name: 'Launcher',
+                  version,
+                  description: 'A fake one, in this process',
+                }),
+              )
+            : Effect.fail(new LauncherUnreachable()),
       ),
     }),
 });

@@ -7,6 +7,7 @@ import { expect, it } from 'vitest';
 import {
   LauncherForConnectServer,
   PATH,
+  VERSION,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
@@ -32,5 +33,5 @@ it('tells the Connect server about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: VERSION });
 });

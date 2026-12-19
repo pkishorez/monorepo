@@ -10,6 +10,13 @@ const reached = (...names: ReadonlyArray<string>) => ({
       .join() === names.join(),
 });
 
+const mustUpdateFor = (name: string) => ({
+  expect: ({ model }: { model: Parameters<typeof metOf>[0] }) =>
+    metOf(model).some(
+      (part) => part.name === name && part.compatibility === 'caller-too-old',
+    ),
+});
+
 export const stories = [
   story('Starts while every part answers', reached('Cloud', 'Launcher')),
   story('Starts while Cloud is away', {
@@ -31,5 +38,13 @@ export const stories = [
         ...reached('Cloud', 'Launcher'),
       }),
     ],
+  }),
+  story('Starts after Cloud released a major', {
+    steps: [Story.control('cloud', 'ReleaseMajor', {})],
+    ...mustUpdateFor('Cloud'),
+  }),
+  story('Starts after the Launcher released a major', {
+    steps: [Story.control('launcher', 'ReleaseMajor', {})],
+    ...mustUpdateFor('Launcher'),
   }),
 ];

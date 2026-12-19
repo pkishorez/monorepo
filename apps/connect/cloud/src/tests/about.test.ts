@@ -4,14 +4,17 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   CloudForConnectServer,
   PATH as FOR_CONNECT_SERVER,
+  VERSION as FOR_CONNECT_SERVER_VERSION,
 } from '@kestack/connect-contracts/cloud/for-connect-server';
 import {
   CloudForConnectUi,
   PATH as FOR_CONNECT_UI,
+  VERSION as FOR_CONNECT_UI_VERSION,
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import {
   CloudForLauncher,
   PATH as FOR_LAUNCHER,
+  VERSION as FOR_LAUNCHER_VERSION,
 } from '@kestack/connect-contracts/cloud/for-launcher';
 import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -36,7 +39,7 @@ it('tells the Launcher about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: FOR_LAUNCHER_VERSION });
 });
 
 it('tells the Connect server about itself', async () => {
@@ -48,7 +51,7 @@ it('tells the Connect server about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: FOR_CONNECT_SERVER_VERSION });
 });
 
 it('tells the Connect UI about itself', async () => {
@@ -60,7 +63,7 @@ it('tells the Connect UI about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: FOR_CONNECT_UI_VERSION });
 });
 
 it('answers nothing else', async () => {

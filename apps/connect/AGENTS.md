@@ -36,6 +36,8 @@ contracts/src/     everything one part may ask another, one folder for each pair
 │   └── for-app-server
 └── connect-ui/
     └── for-app-ui
+contracts/about/   the one call they all share, which never changes
+contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
 cloud/             on Cloudflare: introduces everyone, keeps the User's choices
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
@@ -90,10 +92,13 @@ src/services/<part>/    I ask this part
 
 ## What each contract holds
 
-**Today every contract holds one call, `About`**: the name, the version and
-the description of the part that answers. The version and the description come
-from that part's own `package.json`, so nobody types them twice. Every part
-answers it and asks it, so every connection is already there to build on.
+**Today every contract holds one call, `About`**: the name and the description
+of the part that answers, and `version`, the version of that contract. Every
+part answers it and asks it, so every connection is already there to build on.
+
+**`About` never changes**, not even in a major or by an optional field. It is
+how a very old part and a very new one find out that they do not fit. It is
+written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are planned. Each comes when its part is built:
 
@@ -169,6 +174,13 @@ label for a download.
   from talking.
 - Two parts fit when the major is the same, and the minor that answers is the
   same or newer.
+- **Each part remembers the versions it was built with**: `VERSION`, from each
+  contract it asks by. When it starts it asks each provider's `About` and
+  compares, with `checkAbout` from `contracts/compatibility/`. Never compare
+  versions anywhere else.
+- **A break does not travel down.** When Cloud breaks its promise to the Connect
+  server, Connect must be updated. Apps are not touched, unless Connect breaks
+  its own promise to them.
 - **Behind by a minor, a part keeps working**, and says an update is available.
   **Behind by a major, it stops**, and says an update is needed. Nobody carries
   the code for two majors.

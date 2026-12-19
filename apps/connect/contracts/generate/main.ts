@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { refuseChangedAbout } from './about.ts';
 import { readContracts, writeVersions } from './checkout.ts';
 import { downloadContracts, productionUrl } from './production.ts';
 import type { Versions } from './schema.ts';
@@ -10,6 +11,7 @@ const withoutDates = (versions: Versions) =>
 const generate = async (isCheck: boolean) => {
   const production = await downloadContracts(productionUrl());
   const here = await readContracts();
+  refuseChangedAbout(production, here);
   const next = nextVersionsOfAll(production, here);
 
   const outdated = Object.entries(next).filter(

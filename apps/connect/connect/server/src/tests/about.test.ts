@@ -7,10 +7,12 @@ import { expect, it } from 'vitest';
 import {
   ConnectServerForConnectUi,
   PATH as FOR_CONNECT_UI,
+  VERSION as FOR_CONNECT_UI_VERSION,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import {
   ConnectServerForAppServer,
   PATH as FOR_APP_SERVER,
+  VERSION as FOR_APP_SERVER_VERSION,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
@@ -37,7 +39,7 @@ it('tells the Connect UI about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: FOR_CONNECT_UI_VERSION });
 });
 
 it('tells an app server about itself', async () => {
@@ -55,5 +57,5 @@ it('tells an app server about itself', async () => {
     ),
     Effect.runPromise,
   );
-  expect(told).toEqual(about);
+  expect(told).toEqual({ ...about, version: FOR_APP_SERVER_VERSION });
 });

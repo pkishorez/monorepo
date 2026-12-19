@@ -20,7 +20,6 @@ export const todosServer = Fake.make({
         answering
           ? Effect.succeed({
               name: 'Todos server',
-              version: '0.0.0',
               description: 'A fake one, in this process',
             })
           : Effect.fail(new TodosServerUnreachable()),

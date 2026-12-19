@@ -3,7 +3,9 @@ import { RpcClient } from 'effect/rpc';
 import {
   ConnectUiForAppUi,
   HELLO,
+  VERSION,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/message-port';
 import { ConnectUi, ConnectUiUnreachable } from '../contract/index.ts';
 
@@ -17,6 +19,7 @@ export const connectUiLayer = Layer.effect(ConnectUi)(
   Effect.map(RpcClient.make(ConnectUiForAppUi), (answerer) => ({
     about: answerer.About().pipe(
       Effect.timeout('2 seconds'),
+      Effect.map(checkAbout(VERSION)),
       Effect.mapError(() => new ConnectUiUnreachable()),
     ),
   })),

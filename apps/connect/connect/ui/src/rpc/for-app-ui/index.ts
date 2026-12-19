@@ -2,12 +2,13 @@ import { Effect, Layer, Stream } from 'effect';
 import {
   ConnectUiForAppUi,
   HELLO,
+  VERSION,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { server } from '@kestack/rpc-toolkit/rpc/message-port';
 import { about } from '../../about.ts';
 
 const handlers = ConnectUiForAppUi.toLayer({
-  About: () => Effect.succeed(about),
+  About: () => Effect.succeed({ ...about, version: VERSION }),
 });
 
 const portsFrom = (origin: string) =>

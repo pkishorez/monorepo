@@ -7,7 +7,6 @@ export const TodosServerForTodosUi = RpcGroup.make(
   Rpc.make('About', {
     success: Schema.Struct({
       name: Schema.String,
-      version: Schema.String,
       description: Schema.String,
     }),
   }),

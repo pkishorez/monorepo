@@ -1,5 +1,6 @@
 import { Effect, Queue } from 'effect';
 import type { Layer } from 'effect';
+import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import { Runtime } from '@kestack/kabuki';
 import { about } from './about.ts';
 import { metOf, Server } from './actor-server/index.ts';
@@ -13,13 +14,9 @@ export const running = (layer: Layer.Layer<Cloud | Launcher>) =>
     const told = new Set<string>();
     while (true) {
       const met = metOf((yield* Queue.take(queue)).root.model);
-      for (const { name, version } of met.filter(
-        ({ name }) => !told.has(name),
-      )) {
-        told.add(name);
-        yield* Effect.log(
-          `${about.name} ${about.version} reached ${name} ${version}`,
-        );
+      for (const provider of met.filter(({ name }) => !told.has(name))) {
+        told.add(provider.name);
+        yield* Effect.log(compatibilityMessage(about.name, provider));
       }
     }
   });
