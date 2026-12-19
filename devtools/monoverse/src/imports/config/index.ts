@@ -13,7 +13,7 @@ export const readConfig = (text: string): ConfigResult => {
   if (unknown !== undefined)
     return invalid(
       line(unknown),
-      `has "${unknown}", which is not one of its keys: ${keys.slice(1).join(', ')}.`,
+      `has "${unknown}", which is not one of its keys: ${keys.slice(1).join(', ')}.${replaced[unknown] ?? ''}`,
     );
   try {
     return {
@@ -59,6 +59,12 @@ export type ConfigResult =
   | { readonly ok: false; readonly line: number; readonly message: string };
 
 const keys = ['$schema', 'covers', 'exports', 'folders', 'exceptions'];
+
+const replaced: Readonly<Record<string, string>> = {
+  sourceRoots: ' Rename it to "covers".',
+  preset:
+    ' Presets are gone: list who may import each folder under "folders", and each export under "exports".',
+};
 
 class Invalid extends Error {
   readonly line: number;

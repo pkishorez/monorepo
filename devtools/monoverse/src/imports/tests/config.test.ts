@@ -24,6 +24,15 @@ describe('monoverse.json', () => {
     ]);
   });
 
+  it('names what replaced a key from before 0.0.1', () => {
+    expect(withConfig('{\n  "sourceRoots": ["src"]\n}')).toEqual([
+      'a/monoverse.json:2 monoverse.json has "sourceRoots", which is not one of its keys: covers, exports, folders, exceptions. Rename it to "covers".',
+    ]);
+    expect(withConfig('{\n  "preset": "default"\n}')).toEqual([
+      'a/monoverse.json:2 monoverse.json has "preset", which is not one of its keys: covers, exports, folders, exceptions. Presets are gone: list who may import each folder under "folders", and each export under "exports".',
+    ]);
+  });
+
   it('takes a door as "*", a list, or for and why', () => {
     expect(
       withConfig(
