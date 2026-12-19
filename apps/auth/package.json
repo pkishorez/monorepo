@@ -1,7 +1,7 @@
 {
   "name": "auth-worker",
   "description": "The one Auth Worker every kestack app signs in through, auth-toolkit deployed at auth.kishore.app, and at auth.kishore.computer for local development.",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,6 +1,6 @@
 {
   "name": "use-effect-ts",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "private": false,
   "description": "React hooks that run Effect programs inside a component's lifetime and cache Effect results with TanStack Query.",
   "license": "MIT",

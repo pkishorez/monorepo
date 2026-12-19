@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-location",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Where the device is, as an Effect service: asks the person first, then reads a position once or as it moves, through Core Location, Android's location services or the browser.",
   "keywords": [

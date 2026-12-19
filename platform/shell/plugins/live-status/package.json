@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-live-status",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Ongoing status outside the app: one Effect service over Dynamic Island and Lock Screen Live Activities on iOS (with local-notification fallback), Live Updates and ongoing notifications on Android, a floating pill on desktop, and a reactive stream on the web.",
   "keywords": [

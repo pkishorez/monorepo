@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-ui",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Shows your Computers and your apps, and each app inside it",
   "repository": {

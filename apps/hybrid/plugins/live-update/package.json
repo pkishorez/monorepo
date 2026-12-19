@@ -1,6 +1,6 @@
 {
   "name": "@hybrid/live-update",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Hybrid's own Android-only plugin: a timer as a Live Update, an ongoing notification Android counts down with the app in the background or closed.",
   "type": "module",

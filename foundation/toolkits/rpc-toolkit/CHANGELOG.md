@@ -1,5 +1,29 @@
 # @kestack/rpc-toolkit
 
+## 0.0.7
+
+### Patch Changes
+
+- [#130](https://github.com/pkishorez/monorepo/pull/130) [`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1) Thanks [@pkishorez](https://github.com/pkishorez)! - A snapshot of a contract says what a change to it breaks for an older client.
+
+  **Breaking**
+
+  - Install `effect` `^4.1.5`, and `alchemy` and `@alchemy.run/cloudflare` `2.0.0-beta.87`.
+
+  **Minor**
+
+  - `/snapshot` adds `captureContract`, which describes what each call of an `RpcGroup` sends over the wire, and `diffContract`, which calls each change `quiet` or `breaking` for an older client of a newer server.
+  - `/rpc/message-port` is a new Transport, over a `MessageChannel`, such as a sandboxed iframe's. Its `relay` passes calls on to another Transport unread.
+  - The websocket `client` takes `dial`, to open its sockets with something other than the global `WebSocket`.
+
+  **Patch**
+
+  - A websocket `client` still waiting for its URL can now close.
+  - A close with no code is reported to `watch` as 1006.
+
+- Updated dependencies [[`d774a67`](https://github.com/pkishorez/monorepo/commit/d774a67db4c615ce71bee70c6a7d24845f3ec1e1)]:
+  - @kestack/std-toolkit@0.0.7
+
 ## 0.0.6
 
 ### Patch Changes
