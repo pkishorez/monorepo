@@ -215,6 +215,14 @@ describe('a choice', () => {
     ]);
   });
 
+  it('is named by its value when it is a plain value', () => {
+    const fewer = call({ success: Schema.Literals(['on', 'off']) });
+    const more = call({ success: Schema.Literals(['on', 'off', 'away']) });
+    expect(impacts(fewer, more)).toEqual([
+      { impact: 'breaking', path: 'success."away"', reason: 'a new choice' },
+    ]);
+  });
+
   it('is the other way round in what a client sends', () => {
     const fewer = call({ payload: { event: two } });
     const more = call({ payload: { event: three } });

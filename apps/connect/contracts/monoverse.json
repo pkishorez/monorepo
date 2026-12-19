@@ -1,62 +1,38 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src"],
+  "covers": ["src", "generate"],
   "exports": {
     "./cloud/for-launcher": {
-      "for": [
-        "@kestack/connect-cloud",
-        "@kestack/connect-launcher",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-cloud", "@kestack/connect-launcher"],
       "why": "Cloud answers it and the Launcher asks."
     },
     "./cloud/for-connect-server": {
-      "for": [
-        "@kestack/connect-cloud",
-        "@kestack/connect-server",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-cloud", "@kestack/connect-server"],
       "why": "Cloud answers it and the Connect server asks."
     },
     "./cloud/for-connect-ui": {
-      "for": [
-        "@kestack/connect-cloud",
-        "@kestack/connect-ui",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-cloud", "@kestack/connect-ui"],
       "why": "Cloud answers it and the Connect UI asks."
     },
     "./launcher/for-connect-server": {
-      "for": [
-        "@kestack/connect-launcher",
-        "@kestack/connect-server",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-launcher", "@kestack/connect-server"],
       "why": "The Launcher answers it and the Connect server asks."
     },
     "./connect-server/for-connect-ui": {
-      "for": [
-        "@kestack/connect-server",
-        "@kestack/connect-ui",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-server", "@kestack/connect-ui"],
       "why": "The Connect server answers it and the Connect UI asks."
     },
     "./connect-server/for-app-server": {
-      "for": [
-        "@kestack/connect-server",
-        "@kestack/connect-app-*/server",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-server", "@kestack/connect-app-*/server"],
       "why": "The Connect server answers it and an app's server asks."
     },
     "./connect-ui/for-app-ui": {
-      "for": [
-        "@kestack/connect-ui",
-        "@kestack/connect-app-*/ui",
-        "@kestack/connect-release"
-      ],
+      "for": ["@kestack/connect-ui", "@kestack/connect-app-*/ui"],
       "why": "The Connect UI answers it and an app's UI asks."
+    },
+    "./contracts.json": {
+      "for": ["@kestack/connect-cloud"],
+      "why": "Cloud publishes it, and the next version is counted from it."
     }
   }
 }

@@ -5,6 +5,6 @@
     "target": "ESNext",
     "rootDir": "."
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "generate/**/*"],
   "exclude": ["node_modules", "dist"]
 }

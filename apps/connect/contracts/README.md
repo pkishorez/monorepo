@@ -1,12 +1,23 @@
 # @kestack/connect-contracts
 
-Every contract between the parts of Connect, each open only to the part that answers it and the part that asks
+Every contract between the parts of Connect, and the versions of each
 
 ## Big picture
 
-Each file is one connection, named for both ends: `cloud/for-launcher` is what
-the Launcher may ask Cloud. Every contract holds `About` for now, which tells
-the name, the version and the description of the part that answers.
+```
+src/<who answers>/for-<who asks>/
+├── contract.ts      the calls, written by hand
+└── versions.json    its history, newest first, generated
+generate/            works out each new version, and checks it
+```
+
+Each folder in `src/` is one connection: `cloud/for-launcher` is what the
+Launcher may ask Cloud. Every contract holds `About` for now, which tells the
+name, the version and the description of the part that answers.
+
+Production publishes every contract and its versions at `/contracts.json`, and
+the next version is always counted from there. That file is made from this
+folder when [Cloud](../cloud/README.md) is built, and is never in Git.
 
 [monoverse.json](monoverse.json) lists who may import each one, so a part that
 reaches for a contract that is not its own fails lint. The words are in
@@ -70,6 +81,13 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `ConnectUiForAppUi` | What an app's UI may ask the Connect UI: `About`.            |
 | `HELLO`             | The message an app's frame sends with the port to answer on. |
 
+### `@kestack/connect-contracts/contracts.json`
+
+Every contract as it is now, with its versions. Only Cloud reads it, to publish
+it. `pnpm -F @kestack/connect-contracts bundle` makes it, and dates each version
+that has no date with the time of the build. A deploy to production runs `generate` just before
+it, so a version that is already live keeps its date.
+
 ## Usage
 
 ### Ask another part what it is
@@ -85,5 +103,55 @@ export const aboutCloud = (url: string) =>
 
 - `client` is from
   [`@kestack/rpc-toolkit/rpc/http`](../../../foundation/toolkits/rpc-toolkit/README.md).
-- After a change, write its release, as in
-  [`release/`](../release/README.md), or CI fails.
+
+### Change a contract
+
+Change its `contract.ts`, then:
+
+```sh
+CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts generate
+```
+
+1. It downloads `/contracts.json` from production.
+2. It reads every contract in `src/`.
+3. It compares the two, contract by contract.
+4. It writes each `versions.json`: production's history, and one new entry on
+   top if the calls changed. A break is a major, anything else a minor.
+
+Then say why in the new entry, in place of `Missing notes`:
+
+```json
+{
+  "version": "1.1",
+  "date": null,
+  "why": "A safer way to join",
+  "changes": ["SafeJoin: a new call"],
+  "breaks": []
+}
+```
+
+- `breaks` lists what stops an older caller, and `changes` what does not. Each
+  says where first: `Join.payload.code: a new required field`.
+- `why` is the only thing to edit, on any entry and at any time. It is never
+  overwritten. Anything else edited is put back.
+- `date` is when the version was deployed to production, in UTC. It is `null` until
+  then, and is copied from production after that.
+- Run it as often as you like: there is only ever one new entry, and it goes
+  away when the change is undone.
+- In a merge conflict, keep production's side and generate again.
+- If production does not answer it stops, unless every contract is still at its
+  first version.
+
+### Add a contract
+
+- Add its folder with a `contract.ts` that exports one `RpcGroup`, its export in
+  `package.json` and its guest list in `monoverse.json`. Then generate.
+
+### Check the versions
+
+```sh
+CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts check
+```
+
+- It writes nothing, and fails when a `versions.json` differs in anything but
+  `why` and `date`. CI runs it on every pull request and on `main`.

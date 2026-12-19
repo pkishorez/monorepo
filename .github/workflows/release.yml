@@ -119,6 +119,11 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/preview-packages.yml
 
+  connect-contracts:
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
+    uses: ./.github/workflows/connect-contracts.yml
+
   lint:
     name: Lint
     needs: scope
@@ -216,6 +221,7 @@ jobs:
       - scope
       - lint
       - test
+      - connect-contracts
       - docs-preview
       - hybrid-preview
       - auth-staging
@@ -235,6 +241,16 @@ jobs:
             success/true/success/success) ;;
             success/false/skipped/skipped) echo "Only changesets and changelogs changed." ;;
             *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
+          esac
+
+      - name: Connect's contracts have the right versions
+        env:
+          CONTRACTS: ${{ needs.connect-contracts.result }}
+        run: |
+          echo "connect contracts: $CONTRACTS"
+          case "$CONTRACTS" in
+            success|skipped) ;;
+            *) echo "::error::A contract's versions.json is not right." >&2; exit 1 ;;
           esac
 
       # A deploy is skipped when its app is not affected, and on a fork.

@@ -1,0 +1,31 @@
+name: 🤝 connect:contracts
+
+# Generates every versions.json of Connect's contracts from what production
+# publishes, and fails when one in Git differs in anything but its
+# messages and dates.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CONNECT_PRODUCTION_URL: https://connect.kishore.app
+
+jobs:
+  check:
+    name: Contract versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter @kestack/connect-contracts...
+
+      - name: Check the versions against production
+        run: pnpm -F @kestack/connect-contracts check

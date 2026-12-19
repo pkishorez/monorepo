@@ -56,6 +56,8 @@ const leaf = (shape: SnapshotType) => {
 };
 
 const tagOf = (member: SnapshotType): string => {
+  if (member.type === 'literal' && checksOf(member).length === 0)
+    return JSON.stringify(member.value);
   if (member.type === 'struct') {
     const tag = member.fields.find(({ name }) => name === '_tag')?.type;
     if (tag?.type === 'literal') return String(tag.value);

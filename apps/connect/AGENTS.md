@@ -24,7 +24,7 @@ directly. The Launcher downloads the Connect server and keeps it running. Apps
 run on both.
 
 ```
-contracts/         everything one part may ask another, one file for each pair
+contracts/src/     everything one part may ask another, one folder for each pair
 ├── cloud/
 │   ├── for-launcher          (never breaks)
 │   ├── for-connect-server
@@ -36,6 +36,7 @@ contracts/         everything one part may ask another, one file for each pair
 │   └── for-app-server
 └── connect-ui/
     └── for-app-ui
+contracts/generate/  works out each contract's versions, and checks them
 cloud/             on Cloudflare: introduces everyone, keeps the User's choices
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
 connect/
@@ -45,14 +46,13 @@ apps/<name>/
 ├── contract/      what its UI may ask its server
 ├── server/        runs inside connect/server
 └── ui/            shows inside connect/ui
-release/           each contract's version, why it changed, and the check
 ```
 
 - **The names are fixed**: `cloud`, `launcher`, `connect-server`,
   `connect-ui`, `app-server`, `app-ui`. Never "the Server" or "the UI" alone,
   as each could be two things.
-- `contracts/<who answers>/for-<who asks>`. Each contract is for exactly those
-  two.
+- `contracts/src/<who answers>/for-<who asks>/`. Each contract is for exactly
+  those two, and holds its `contract.ts` and its `versions.json`.
 - An app's own contract stays in the app: nobody else may ask its server.
 
 ### Inside a part
@@ -81,14 +81,12 @@ src/services/<part>/    I ask this part
 | `connect-ui/for-app-ui`         | the Connect UI     | an app's UI        |
 | an app's `contract/`            | the app's server   | its own UI         |
 
-- Only those two may import a contract, and `release/`, which gives each its
-  version. Monoverse refuses anyone else, from the guest lists in
-  [contracts/monoverse.json](contracts/monoverse.json). A new contract gets its
-  guest list with it: one without a list is open to everyone.
+- Only those two may import a contract. Monoverse refuses anyone else, from the
+  guest lists in [contracts/monoverse.json](contracts/monoverse.json). A new
+  contract gets its guest list with it: one without a list is open to everyone.
 - A contract imports nothing of Connect. Two contracts may repeat a shape:
   sharing it would tie their versions together.
-- An app never imports another. `release/` is for CI and Cloud only, as Cloud
-  serves the newest versions.
+- An app never imports another.
 
 ## What each contract holds
 
@@ -164,9 +162,8 @@ Nothing is ever called the other way.
 Connect and an app have none here: the version in a `package.json` is only a
 label for a download.
 
-- **Each contract has its own**, in `release/releases/` under the same name as
-  in `contracts/`. A break in `cloud/for-launcher` changes nothing for the
-  Connect server or the Connect UI.
+- **Each contract has its own**, in the `versions.json` beside it. A break in
+  `cloud/for-launcher` changes nothing for the Connect server or the Connect UI.
 - **A break is a major, an addition a minor.** Nothing else moves it, so there
   is no patch: what else changed in the code is not known, and stops nobody
   from talking.
@@ -178,22 +175,29 @@ label for a download.
 - So add a new call and leave the old one. Remove the old one later, once
   nobody needs it: that removal is the major.
 - An app's own contract has no version: its two halves always ship together.
-- **Write only `why`**, with
-  `pnpm -F @kestack/connect-release release <contract> --why "The reason"`. It
-  works out the version and what changed. Never edit a file by hand.
-- **Compared with production, always**, also on a pull request: never with a
-  preview, staging or `main`. However many changes merge between two
-  deploys, they are one new version.
-- **Cloud serves `/releases.json`**, the newest version of each contract, made
-  from these files. Production's is at `https://connect.kishore.app`. A preview
-  serves its own, which is only a proposal.
+- **Write only `why`.** `pnpm -F @kestack/connect-contracts generate` writes the
+  rest of a `versions.json`, as in [its README](contracts/README.md). `why` may
+  be edited at any time, and nothing overwrites it.
+- **`date` is when a version reached production, in UTC.** It is `null` until then.
+  The deploy sets it, and `generate` copies it from production after that.
+- **A `versions.json` is production's history and at most one new entry**,
+  newest first.
+  However many changes merge between two deploys, they are one new version. It
+  is never counted from a preview, staging or `main`.
+- **Cloud publishes `/contracts.json`**: every contract as it is, with its
+  versions. It is made when Cloud is built and is never in Git. A preview
+  publishes its own, which is only a proposal.
+- **CI generates every `versions.json` again** and fails when one differs in
+  anything but `why` and `date`. Production's address is `CONNECT_PRODUCTION_URL`.
 - **If production does not answer, the check fails**, unless every contract is
   still at its first version.
-- All of this lives in `release/`. Never write a second version check.
+- All of this lives in `contracts/generate/`. Never write a second version
+  check.
 
 To build with the first production deploy:
 
-- The same check runs again just before it.
+- The same check runs again just before it, then `generate`, so that what is
+  live keeps its date, and then the build, which dates what is new.
 - A major runs freely in previews, and reaches production only once the user
   approves it on GitHub.
 - The old Connect's stack on Cloudflare was named `Connect`. Never reuse that
