@@ -36,8 +36,12 @@ const open = Flag.Boolean('open').pipe(
 const whoAnswers = (url: string) =>
   Effect.promise(() =>
     fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then(
-      async (response) =>
-        ((await response.json()) as { readonly name?: string }).name ?? 'other',
+      (response) =>
+        response.json().then(
+          (health: { readonly name?: string } | null) =>
+            health?.name ?? 'other',
+          () => 'other',
+        ),
       () => null,
     ),
   );
