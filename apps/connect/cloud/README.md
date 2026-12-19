@@ -20,4 +20,4 @@ pnpm -F @kestack/connect-cloud dev
 ```
 
 - It listens on `localhost:14500`, with a real Worker and nothing deployed.
-- `/releases.json` is the newest version of each contract.
+- `/contracts.json` is every contract, with its versions.

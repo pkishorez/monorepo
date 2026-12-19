@@ -6,7 +6,8 @@ this file so the publishing workflow keeps its identity.
 
 ```text
 Plan ─┬─ Previews on a PR, staging and package test builds on main
-      ├─ Lint ─────┐
+      ├─ Contracts ┐
+      ├─ Lint ─────┤
       └─ Test ─────┴─ Checks ─── Packages to npm, or the release PR ─── Production apps
                                  (on main)                              (on a release)
 ```
@@ -16,9 +17,14 @@ tests run alongside previews. A failure blocks merging through the required
 check and leaves the preview available for debugging. A failed preview or
 staging deploy fails `Checks` too. Package releases require passing checks.
 
+**Contracts** compares the versions of Connect's contracts with what
+production publishes, and is in
+[`connect-contracts.yml`](../.github/workflows/connect-contracts.yml). What it
+checks is in [their README](../apps/connect/contracts/README.md).
+
 ## Paused while Connect is built
 
-Only lint and tests run by themselves. No preview, staging or production
+Only lint, tests and the contracts check run by themselves. No preview, staging or production
 deploy starts, no package goes to pkg.pr.new or npm, and **Deploy to
 production** is not kept up to date: never merge it while paused. A manual run
 still deploys the app it names. To resume, set `DEPLOYS_PAUSED` to `false` in

@@ -13,7 +13,7 @@ import {
   CloudForLauncher,
   PATH as FOR_LAUNCHER,
 } from '@kestack/connect-contracts/cloud/for-launcher';
-import { latest } from '@kestack/connect-release';
+import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
 import worker from '../worker.ts';
@@ -67,8 +67,7 @@ it('answers nothing else', async () => {
   expect((await fetch(`${CLOUD}/rpc/for-anyone`)).status).toBe(404);
 });
 
-it('serves the newest version of each contract', async () => {
-  const served = await (await fetch(`${CLOUD}/releases.json`)).json();
-  expect(served).toEqual(latest);
-  expect(served).toHaveProperty(['cloud/for-launcher', 'version']);
+it('publishes every contract and its versions', async () => {
+  const served = await (await fetch(`${CLOUD}/contracts.json`)).json();
+  expect(served).toEqual(contracts);
 });

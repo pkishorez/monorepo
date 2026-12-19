@@ -2,7 +2,7 @@
   "name": "@kestack/connect-contracts",
   "version": "0.0.0",
   "private": true,
-  "description": "Every contract between the parts of Connect, each open only to the part that answers it and the part that asks",
+  "description": "Every contract between the parts of Connect, and the versions of each",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -12,56 +12,64 @@
   "type": "module",
   "exports": {
     "./cloud/for-launcher": {
-      "@kestack/source": "./src/cloud/for-launcher.ts",
-      "types": "./dist/cloud/for-launcher.d.ts",
-      "default": "./dist/cloud/for-launcher.js"
+      "@kestack/source": "./src/cloud/for-launcher/contract.ts",
+      "types": "./dist/cloud/for-launcher/contract.d.ts",
+      "default": "./dist/cloud/for-launcher/contract.js"
     },
     "./cloud/for-connect-server": {
-      "@kestack/source": "./src/cloud/for-connect-server.ts",
-      "types": "./dist/cloud/for-connect-server.d.ts",
-      "default": "./dist/cloud/for-connect-server.js"
+      "@kestack/source": "./src/cloud/for-connect-server/contract.ts",
+      "types": "./dist/cloud/for-connect-server/contract.d.ts",
+      "default": "./dist/cloud/for-connect-server/contract.js"
     },
     "./cloud/for-connect-ui": {
-      "@kestack/source": "./src/cloud/for-connect-ui.ts",
-      "types": "./dist/cloud/for-connect-ui.d.ts",
-      "default": "./dist/cloud/for-connect-ui.js"
+      "@kestack/source": "./src/cloud/for-connect-ui/contract.ts",
+      "types": "./dist/cloud/for-connect-ui/contract.d.ts",
+      "default": "./dist/cloud/for-connect-ui/contract.js"
     },
     "./launcher/for-connect-server": {
-      "@kestack/source": "./src/launcher/for-connect-server.ts",
-      "types": "./dist/launcher/for-connect-server.d.ts",
-      "default": "./dist/launcher/for-connect-server.js"
+      "@kestack/source": "./src/launcher/for-connect-server/contract.ts",
+      "types": "./dist/launcher/for-connect-server/contract.d.ts",
+      "default": "./dist/launcher/for-connect-server/contract.js"
     },
     "./connect-server/for-connect-ui": {
-      "@kestack/source": "./src/connect-server/for-connect-ui.ts",
-      "types": "./dist/connect-server/for-connect-ui.d.ts",
-      "default": "./dist/connect-server/for-connect-ui.js"
+      "@kestack/source": "./src/connect-server/for-connect-ui/contract.ts",
+      "types": "./dist/connect-server/for-connect-ui/contract.d.ts",
+      "default": "./dist/connect-server/for-connect-ui/contract.js"
     },
     "./connect-server/for-app-server": {
-      "@kestack/source": "./src/connect-server/for-app-server.ts",
-      "types": "./dist/connect-server/for-app-server.d.ts",
-      "default": "./dist/connect-server/for-app-server.js"
+      "@kestack/source": "./src/connect-server/for-app-server/contract.ts",
+      "types": "./dist/connect-server/for-app-server/contract.d.ts",
+      "default": "./dist/connect-server/for-app-server/contract.js"
     },
     "./connect-ui/for-app-ui": {
-      "@kestack/source": "./src/connect-ui/for-app-ui.ts",
-      "types": "./dist/connect-ui/for-app-ui.d.ts",
-      "default": "./dist/connect-ui/for-app-ui.js"
+      "@kestack/source": "./src/connect-ui/for-app-ui/contract.ts",
+      "types": "./dist/connect-ui/for-app-ui/contract.d.ts",
+      "default": "./dist/connect-ui/for-app-ui/contract.js"
     },
+    "./contracts.json": "./dist/contracts.json",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && pnpm bundle",
+    "bundle": "tsx --conditions=@kestack/source generate/bundle.ts",
+    "check": "tsx --conditions=@kestack/source generate/main.ts --check",
     "fmt": "vp fmt",
+    "generate": "tsx --conditions=@kestack/source generate/main.ts",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
-    "lint:tsc": "tsc --noEmit"
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "effect": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24"

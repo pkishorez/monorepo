@@ -52,8 +52,9 @@ A part provides the contracts it answers, and depends on the contracts it asks b
 The version the User picked, kept by Cloud. Every Computer moves to it.
 _Avoid_: target, desired, pinned
 
-**Release**:
-One version of one contract, with what changed and why.
+**Version** of a contract:
+One entry in its `versions.json`: what it changes, what it breaks, and why. A minor breaks nobody, a major does.
+_Avoid_: release
 
 **Live**:
-What production's Cloud serves. Every new version is counted from it.
+What production's Cloud publishes at `/contracts.json`. Every new version is counted from it.

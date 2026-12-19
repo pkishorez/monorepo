@@ -3,7 +3,6 @@
 '@kestack/connect-cloud': patch
 '@kestack/connect-contracts': patch
 '@kestack/connect-launcher': patch
-'@kestack/connect-release': patch
 '@kestack/connect-server': patch
 '@kestack/connect-ui': patch
 ---
