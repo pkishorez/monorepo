@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-cloud",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Introduces your Computers to the Connect UI, and keeps what you chose",
   "repository": {

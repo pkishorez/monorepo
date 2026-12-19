@@ -1,5 +1,20 @@
 # @kestack/ui-toolkit
 
+## 0.0.8
+
+### Patch Changes
+
+- [#176](https://github.com/pkishorez/monorepo/pull/176) [`5a496ed`](https://github.com/pkishorez/monorepo/commit/5a496edcace3a30d21c427fb9418f5d67eaac8e5) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Patch**
+
+  - Its tests are no longer in the package, only the source beside `dist`.
+  - The `@tailwindcss/vite` and `@vitejs/plugin-react` peers take any release from 4.3.3 and 6.1.2 on, not only those.
+
+- Updated dependencies [[`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`3abe2ee`](https://github.com/pkishorez/monorepo/commit/3abe2ee7ffb5c31eadef47475eb1f6be20ef4ea4), [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760)]:
+  - @kestack/auth-toolkit@0.0.8
+  - @kestack/kabuki@0.0.7
+  - @kestack/std-toolkit@0.0.8
+  - @kestack/use-gesture@0.0.4
+
 ## 0.0.7
 
 ### Patch Changes

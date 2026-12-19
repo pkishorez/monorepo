@@ -1,6 +1,6 @@
 {
   "name": "@kestack/std-toolkit",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": false,
   "description": "Describe your app's data once, change its shape safely, and keep it in DynamoDB, SQLite, IndexedDB or memory",
   "keywords": [

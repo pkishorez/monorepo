@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-app-todos",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Keeps a list of what there is to do, as the first Connect app",
   "repository": {
