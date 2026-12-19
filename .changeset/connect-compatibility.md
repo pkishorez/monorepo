@@ -2,7 +2,7 @@
 '@kestack/connect-app-todos': patch
 '@kestack/connect-cloud': patch
 '@kestack/connect-contracts': patch
-'@kestack/connect-launcher': patch
+'@kestack/connect': patch
 '@kestack/connect-server': patch
 '@kestack/connect-ui': patch
 ---

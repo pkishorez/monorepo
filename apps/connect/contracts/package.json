@@ -65,6 +65,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

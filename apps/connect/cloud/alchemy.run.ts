@@ -1,7 +1,15 @@
+import { readFile } from 'node:fs/promises';
 import { localState, Stack, Stage } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
+import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { backend } from '@kestack/web-platform/app/alchemy';
+import { connectTable } from './src/db/index.ts';
+
+export const Database = Cloudflare.D1.Database(
+  'Database',
+  Effect.map(Stage, (stage) => ({ name: `connect-users-${stage}` })),
+);
 
 export const CloudWorker = Cloudflare.Worker(
   'Worker',
@@ -10,18 +18,35 @@ export const CloudWorker = Cloudflare.Worker(
       return yield* Effect.die(
         new Error('Connect runs only on this machine for now'),
       );
+    const database = yield* Database;
+    yield* D1.table('ConnectTable', {
+      table: connectTable,
+      database,
+      mode: 'persistent',
+    });
     return {
       main: './src/worker.ts',
       ...backend({ dev: true }),
+      assets: './dist/site',
       workersDev: false,
       dev: { port: Number(process.env['PORT']) },
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
+      env: {
+        AUTH_URL: 'https://auth.kishore.computer',
+        DB: database,
+        RELEASES: yield* Effect.promise(() =>
+          readFile('./dist/releases.json', 'utf8'),
+        ),
+      },
     };
   }),
 );
 
 export default Stack(
   'ConnectCloud',
-  { providers: Cloudflare.providers(), state: localState() },
+  {
+    providers: Layer.provideMerge(providers(), Cloudflare.providers()),
+    state: localState(),
+  },
   CloudWorker,
 );

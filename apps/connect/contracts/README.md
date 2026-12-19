@@ -15,9 +15,8 @@ generate/            works out each new version, and checks it
 ```
 
 Each folder in `src/` is one connection: `cloud/for-launcher` is what the
-Launcher may ask Cloud. Every contract holds only `About` for now, which tells
-the name and the description of the part that answers, and the contract's
-version.
+Launcher may ask Cloud. Every contract holds `About`, which tells the name and
+the description of the part that answers, and the contract's version.
 
 Production publishes every contract and its versions at `/contracts.json`, and
 the next version is always counted from there. That file is made from this
@@ -33,16 +32,18 @@ reaches for a contract that is not its own fails lint. The words are in
 Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 - `effect`: a contract is an Effect RPC group.
+- `@kestack/auth-toolkit` says which calls need a signed-in User.
 
 ## Exports
 
 ### `@kestack/connect-contracts/cloud/for-launcher`
 
-| Export             | What it does                                |
-| ------------------ | ------------------------------------------- |
-| `CloudForLauncher` | What the Launcher may ask Cloud: `About`.   |
-| `PATH`             | Where it is answered.                       |
-| `VERSION`          | The contract's version when this was built. |
+| Export             | What it does                                                                    |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `CloudForLauncher` | What the Launcher may ask: `About`, `GetExpectedVersions` and `ReportComputer`. |
+| `PATH`             | Where it is answered.                                                           |
+| `Refused`          | Why Cloud said no, in words for a person.                                       |
+| `VERSION`          | The contract's version when this was built.                                     |
 
 ### `@kestack/connect-contracts/cloud/for-connect-server`
 
@@ -62,11 +63,11 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
-| Export                     | What it does                                           |
-| -------------------------- | ------------------------------------------------------ |
-| `LauncherForConnectServer` | What the Connect server may ask the Launcher: `About`. |
-| `PATH`                     | Where it is answered.                                  |
-| `VERSION`                  | The contract's version when this was built.            |
+| Export                     | What it does                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `LauncherForConnectServer` | What the Connect server may ask: `About`, `ReportReady` and `CheckForUpdate`. |
+| `PATH`                     | Where it is answered.                                                         |
+| `VERSION`                  | The contract's version when this was built.                                   |
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 

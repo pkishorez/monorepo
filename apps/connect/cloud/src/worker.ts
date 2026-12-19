@@ -1,17 +1,30 @@
-import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
-import { forConnectServer } from './rpc/for-connect-server/index.ts';
-import { forConnectUi } from './rpc/for-connect-ui/index.ts';
-import { forLauncher } from './rpc/for-launcher/index.ts';
+import { Layer } from 'effect';
+import { auth } from '@kestack/auth-toolkit/server';
+import { SQLite } from '@kestack/std-toolkit/db/sqlite';
+import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
+import { connectTable } from './db/index.ts';
+import { answering } from './rpc/index.ts';
+import { readReleaseList, releasesFrom } from './services/releases/index.ts';
 
-const routes = [forLauncher, forConnectServer, forConnectUi];
+interface Env {
+  readonly AUTH_URL: string;
+  readonly DB: D1Database;
+  readonly RELEASES: string;
+}
 
 export default {
-  async fetch(request: Request): Promise<Response> {
-    const asked = new URL(request.url).pathname.replace(/\/$/, '');
-    if (asked === '/contracts.json') return Response.json(contracts);
-    const route = routes.find(({ path }) => path === asked);
-    return route === undefined
-      ? new Response('Not found', { status: 404 })
-      : route.answer(request);
+  fetch(request: Request, env: Env): Promise<Response> {
+    const table = SQLite.bind(connectTable, {
+      database: makeD1SQLite({ database: env.DB }),
+      mode: 'persistent',
+    }).layer;
+    const releases = releasesFrom(
+      readReleaseList(env.RELEASES),
+      new URL(request.url).origin,
+    );
+    return answering(
+      auth.rpc({ url: env.AUTH_URL }),
+      Layer.merge(table, releases),
+    )(request);
   },
 };

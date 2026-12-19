@@ -4,5 +4,5 @@ import type { ServerShape } from './shape.ts';
 export const metOf = ({
   cloud,
   launcher,
-}: InstanceOf<typeof ServerShape>['model']) =>
+}: Pick<InstanceOf<typeof ServerShape>['model'], 'cloud' | 'launcher'>) =>
   [cloud, launcher].filter((part) => part !== null);

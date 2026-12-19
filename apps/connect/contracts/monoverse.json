@@ -3,7 +3,7 @@
   "covers": ["src", "about", "compatibility", "generate"],
   "exports": {
     "./cloud/for-launcher": {
-      "for": ["@kestack/connect-cloud", "@kestack/connect-launcher"],
+      "for": ["@kestack/connect-cloud", "@kestack/connect"],
       "why": "Cloud answers it and the Launcher asks."
     },
     "./cloud/for-connect-server": {
@@ -15,7 +15,7 @@
       "why": "Cloud answers it and the Connect UI asks."
     },
     "./launcher/for-connect-server": {
-      "for": ["@kestack/connect-launcher", "@kestack/connect-server"],
+      "for": ["@kestack/connect", "@kestack/connect-server"],
       "why": "The Launcher answers it and the Connect server asks."
     },
     "./connect-server/for-connect-ui": {
@@ -31,7 +31,7 @@
       "why": "The Connect UI answers it and an app's UI asks."
     },
     "./compatibility": {
-      "for": ["@kestack/connect-*"],
+      "for": ["@kestack/connect", "@kestack/connect-*"],
       "why": "Every part checks whether the parts it asks still fit it."
     },
     "./contracts.json": {

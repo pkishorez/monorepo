@@ -11,6 +11,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "bundle": "tsx --conditions=@kestack/source scripts/bundle.ts",
     "dev": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/fake.ts",
     "dev:real": "PORT=14502 CLOUD_URL=http://localhost:14500 LAUNCHER_URL=http://localhost:14501 TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/main.ts",
     "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
@@ -29,6 +30,7 @@
     "@types/node": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

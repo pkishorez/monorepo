@@ -8,10 +8,21 @@ import { running } from './running.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { launcherLayer } from './services/launcher/real/index.ts';
 
+const takeToken = Effect.gen(function* () {
+  const token = yield* Config.Redacted('CONNECT_TOKEN').pipe(
+    Config.withDefault(null),
+  );
+  delete process.env['CONNECT_TOKEN'];
+  return token;
+});
+
 const program = Effect.gen(function* () {
-  const port = yield* Config.Number('PORT');
+  const port = yield* Config.Number('PORT').pipe(Config.withDefault(0));
   const services = Layer.merge(
-    cloudLayer(yield* Config.String('CLOUD_URL')),
+    cloudLayer({
+      url: yield* Config.String('CLOUD_URL'),
+      token: yield* takeToken,
+    }),
     launcherLayer(yield* Config.String('LAUNCHER_URL')),
   );
   yield* Layer.build(

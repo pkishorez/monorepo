@@ -16,6 +16,9 @@ export const launcherLayer = (url: string) =>
         Effect.map(checkAbout(VERSION)),
         Effect.mapError(() => new LauncherUnreachable()),
       ),
+      reportReady: answerer
+        .ReportReady()
+        .pipe(Effect.mapError(() => new LauncherUnreachable())),
     })),
   ).pipe(
     Layer.provide(client(LauncherForConnectServer, { url: `${url}${PATH}` })),

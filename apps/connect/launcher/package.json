@@ -1,7 +1,7 @@
 {
-  "name": "@kestack/connect-launcher",
-  "version": "0.0.2",
-  "private": true,
+  "name": "@kestack/connect",
+  "version": "0.0.6",
+  "private": false,
   "description": "Signs a Computer in, and keeps the Connect server on it up to date",
   "repository": {
     "type": "git",
@@ -10,23 +10,43 @@
   },
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "connect": "dist/connect.mjs"
+  },
+  "files": [
+    "dist/connect.mjs",
+    "README.md"
+  ],
   "scripts": {
-    "dev": "PORT=14501 CLOUD_URL=http://localhost:14500 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/main.ts",
+    "build": "tsx --conditions=@kestack/source scripts/bundle.ts",
+    "dev": "PORT=14501 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx watch src/fake.ts",
+    "dev:real": "PORT=14501 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/main.ts --env local --foreground",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "@effect/platform-node": "catalog:",
-    "@kestack/connect-contracts": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
-    "effect": "catalog:"
+    "test": "vitest run --exclude \"**/*.e2e.test.ts\"",
+    "test:e2e": "pnpm build && pnpm -F @kestack/connect-cloud bundle && vitest run .e2e.test.ts",
+    "test:linux": "bash scripts/linux/test.sh"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/cli-platform": "workspace:*",
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "@types/node": "catalog:",
+    "effect": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

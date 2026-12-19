@@ -8,5 +8,8 @@ export class LauncherUnreachable extends Data.TaggedError(
 
 export class Launcher extends Context.Service<
   Launcher,
-  { readonly about: Effect.Effect<CheckedAbout, LauncherUnreachable> }
+  {
+    readonly about: Effect.Effect<CheckedAbout, LauncherUnreachable>;
+    readonly reportReady: Effect.Effect<void, LauncherUnreachable>;
+  }
 >()('Server/service/Launcher') {}

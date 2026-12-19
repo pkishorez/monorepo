@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { RpcClient } from 'effect/rpc';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import {
   CloudForConnectServer,
   PATH as FOR_CONNECT_SERVER,
@@ -11,35 +11,19 @@ import {
   PATH as FOR_CONNECT_UI,
   VERSION as FOR_CONNECT_UI_VERSION,
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
-import {
-  CloudForLauncher,
-  PATH as FOR_LAUNCHER,
-  VERSION as FOR_LAUNCHER_VERSION,
-} from '@kestack/connect-contracts/cloud/for-launcher';
+import { VERSION as FOR_LAUNCHER_VERSION } from '@kestack/connect-contracts/cloud/for-launcher';
 import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
-import worker from '../worker.ts';
+import { CLOUD, launcherOf, startCloud } from './fixtures/cloud.ts';
 
-const CLOUD = 'https://cloud.test';
+beforeEach(() => void startCloud('1.0.0'));
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-    worker.fetch(new Request(input, init)),
-  );
-});
-afterEach(() => vi.unstubAllGlobals());
-
-it('tells the Launcher about itself', async () => {
-  const told = await RpcClient.make(CloudForLauncher).pipe(
-    Effect.flatMap((cloud) => cloud.About()),
-    Effect.scoped,
-    Effect.provide(
-      client(CloudForLauncher, { url: `${CLOUD}${FOR_LAUNCHER}` }),
-    ),
-    Effect.runPromise,
-  );
-  expect(told).toEqual({ ...about, version: FOR_LAUNCHER_VERSION });
+it('tells the Launcher about itself, even signed out', async () => {
+  const told = await launcherOf(null).ask((cloud) => cloud.About());
+  expect(told).toMatchObject({
+    success: { ...about, version: FOR_LAUNCHER_VERSION },
+  });
 });
 
 it('tells the Connect server about itself', async () => {

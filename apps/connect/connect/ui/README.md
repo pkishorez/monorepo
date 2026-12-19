@@ -27,7 +27,7 @@ pnpm -F @kestack/connect-ui dev
 
 ```sh
 pnpm -F @kestack/connect-cloud dev
-pnpm -F @kestack/connect-launcher dev
+pnpm -F @kestack/connect dev
 pnpm -F @kestack/connect-server dev:real
 pnpm -F @kestack/connect-app-todos dev:server
 pnpm -F @kestack/connect-app-todos dev:real

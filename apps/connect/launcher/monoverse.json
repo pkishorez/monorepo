@@ -5,6 +5,29 @@
     "src/about.ts": {
       "for": ["src/rpc"],
       "why": "What this part says about itself, in every contract it answers."
+    },
+    "src/services/*/contract": {
+      "for": ["src"],
+      "why": "How the Actors, the commands and the program reach the world."
+    },
+    "src/services/computer/shared": {
+      "for": ["src/services/computer"],
+      "why": "What the real service and its fake must do alike."
+    },
+    "src/actor-launcher/logic/shared": {
+      "for": ["src/actor-launcher"],
+      "why": "The Shape, and the words the Launcher and its Connect share."
+    },
+    "src/actor-launcher": {
+      "for": ["src/commands"],
+      "why": "A command tells what the Launcher last said about its Connect."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/stories/**",
+      "to": "src/actor-launcher",
+      "why": "A Story plays the Actor it is kept beside, and its Child's."
+    }
+  ]
 }

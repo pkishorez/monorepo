@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { Story } from '@kestack/kabuki/fake';
 import { metOf, Server } from '../index.ts';
 
@@ -17,8 +18,19 @@ const mustUpdateFor = (name: string) => ({
     ),
 });
 
+const launcherIn = Schema.decodeUnknownSync(
+  Schema.Struct({ connectIsReady: Schema.Boolean }),
+);
+
 export const stories = [
-  story('Starts while every part answers', reached('Cloud', 'Launcher')),
+  story('Starts while every part answers', {
+    ...reached('Cloud', 'Launcher'),
+    next: [
+      story('it tells the Launcher that it is ready', {
+        expect: (_, { launcher }) => launcherIn(launcher).connectIsReady,
+      }),
+    ],
+  }),
   story('Starts while Cloud is away', {
     steps: [Story.control('cloud', 'StopAnswering', {})],
     ...reached('Launcher'),

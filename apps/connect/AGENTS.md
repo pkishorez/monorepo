@@ -50,6 +50,11 @@ apps/<name>/
 └── ui/            shows inside connect/ui
 ```
 
+- **Only `@kestack/connect` is published**: the Launcher, as one file with nothing
+  to install beside it. Every other package here is private.
+- **A changeset for anything the Launcher bundles also names
+  `@kestack/connect`**, such as a fix in `cli-platform`. Without it, the fix
+  never reaches a User.
 - **The names are fixed**: `cloud`, `launcher`, `connect-server`,
   `connect-ui`, `app-server`, `app-ui`. Never "the Server" or "the UI" alone,
   as each could be two things.
@@ -65,10 +70,12 @@ src/rpc/for-<part>/     I answer my contract for this part
 src/services/<part>/    I ask this part
 ```
 
-- The Connect server and the Connect UI are Kabuki apps, and so is every app's
-  UI, so each of their services has a `contract/`, a `real/` and a `fake/`.
-  Only `real/` and `rpc/` import a contract.
-- Cloud, the Launcher and an app's server are not Kabuki: they have no `fake/`.
+- The Launcher, the Connect server and the Connect UI are Kabuki apps, and so is
+  every app's UI, so each of their services has a `contract/`, a `real/` and a
+  `fake/`. Only `real/`, `rpc/` and a service's `contract/` import a contract.
+- Cloud and an app's server are not Kabuki. Cloud's
+  `src/test-cloud.ts` is no fake: it is the real Cloud without Cloudflare, for
+  the Launcher's end-to-end tests.
 
 ## Who may ask whom
 
@@ -92,33 +99,60 @@ src/services/<part>/    I ask this part
 
 ## What each contract holds
 
-**Today every contract holds one call, `About`**: the name and the description
-of the part that answers, and `version`, the version of that contract. Every
-part answers it and asks it, so every connection is already there to build on.
+**Every contract holds `About`**: the name and the description of the part that
+answers, and `version`, the version of that contract. Every part answers it and
+asks it, so every connection is already there to build on.
 
 **`About` never changes**, not even in a major or by an optional field. It is
 how a very old part and a very new one find out that they do not fit. It is
 written once, in `contracts/about/`, and `generate` refuses any change to it.
 
-These calls are planned. Each comes when its part is built:
+These calls are built:
+
+| Contract                      | Calls                                   |
+| ----------------------------- | --------------------------------------- |
+| `cloud/for-launcher`          | `GetExpectedVersions`, `ReportComputer` |
+| `launcher/for-connect-server` | `ReportReady`, `CheckForUpdate`         |
+
+These are planned. Each comes when its part is built:
 
 | Contract                        | Planned calls                                                                              |
 | ------------------------------- | ------------------------------------------------------------------------------------------ |
-| `cloud/for-launcher`            | `Latest`                                                                                   |
 | `cloud/for-connect-server`      | `Join`, `Tunnel`, `SetAddress`, `Apps`                                                     |
 | `cloud/for-connect-ui`          | `Overview`, `Pass`, `ChooseConnect`, `ChooseApp`, `TurnApp`, `RemoveApp`, `RemoveComputer` |
-| `launcher/for-connect-server`   | `Token`, `Place`, `Check`                                                                  |
 | `connect-server/for-app-server` | `Place`, `SetStatus`                                                                       |
 | `connect-server/for-connect-ui` | `Status`, `Check`                                                                          |
 | `connect-ui/for-app-ui`         | `Look`, `Computers`, `Reach`                                                               |
 
 - **Nobody keeps a line open to Cloud.** The Launcher and the Connect server
   ask when they start, once an hour, and when told to check.
-- **`Check` is safe to call any number of times.** It names no version: the
-  Launcher always asks Cloud what to run.
+- **`CheckForUpdate` is safe to call any number of times.** It names no version:
+  the Launcher always asks Cloud what to run.
 - **Connect never carries an app's calls.** `Reach` gives an app's UI the
   address of its own server on one Computer, and a short-lived pass. They then
   talk directly, in their own way, large files included.
+
+## How the Launcher keeps Connect running
+
+- **It never goes back to an older Connect by itself.** A Connect that does not
+  start is started again, ever more slowly, and Cloud hears why. The fix is a
+  newer Connect. A slow start is never killed: it may be moving its data.
+- **The new Connect is downloaded before the old one stops.** A download that
+  fails changes nothing.
+- **The Launcher never calls Connect.** Connect gets what it needs as it starts:
+  Cloud's address, the Launcher's address, the environment, and the sign-in
+  token as `CONNECT_TOKEN`, which it takes out of its environment at once.
+- **It starts the last Connect it installed at once**, then asks Cloud which one
+  to run. So Connect comes up without Cloud, or when a newer one does not
+  download.
+- **A new sign-in starts Connect anew.** A person signs in from a terminal, and
+  the Launcher in the background notices within seconds.
+- **A Worker tries once, and says how it went in a Message**, a crash included.
+  The Launcher decides when to try again.
+- **A Launcher too old for the Connect chosen keeps the old one running**, and
+  says how to update.
+- **Connect never outlives the Launcher.** The system ends both together, on
+  macOS and on Linux, even when the Launcher crashes.
 
 ## The two contracts to keep stable
 

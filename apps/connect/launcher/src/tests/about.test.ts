@@ -29,7 +29,12 @@ it('tells the Connect server about itself', async () => {
     ),
   ).pipe(
     Effect.provide(
-      HttpRouter.serve(forConnectServer).pipe(Layer.provideMerge(listening)),
+      HttpRouter.serve(
+        forConnectServer({
+          connectIsReady: Effect.void,
+          checkForUpdate: Effect.void,
+        }),
+      ).pipe(Layer.provideMerge(listening)),
     ),
     Effect.runPromise,
   );
