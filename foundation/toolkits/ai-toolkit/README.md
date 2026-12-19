@@ -22,6 +22,18 @@ pnpm add @kestack/ai-toolkit effect
 
 Install and sign in to the harnesses you use: `claude`, `codex`, `agy`, or any other ACP agent. OpenCode runs in-process through `@opencode/sdk`. Node 24 or newer.
 
+With npm, OpenCode also needs one copy of Effect, or some of its calls fail: its SDK pins an older one. Add this to your `package.json`, at the `effect` version you install. pnpm needs nothing.
+
+```json
+{
+  "overrides": {
+    "effect": "4.1.5",
+    "@effect/platform-node": "4.1.5",
+    "@effect/platform-node-shared": "4.1.5"
+  }
+}
+```
+
 ## Exports
 
 Each harness is one Service in three subpaths: the Service and its errors, `/real` for `make<Name>` and `layer` over the real harness, and `/fake` for the same over recordings. ACP gives the Service's type instead of a tag, so an app declares one tag per ACP agent and makes its Layer with `layer(tag, options)`. Their tables are in each harness's README.

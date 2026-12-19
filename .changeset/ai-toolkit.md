@@ -10,6 +10,7 @@
 - Import `/harness/claude`, `/codex`, `/opencode`, `/antigravity` or `/acp`, each with a `/real` and a `/fake`. `/contract`, `/harness` and `/harness/fake` are gone.
 - `Harnesses`, `HarnessAccount`, `OneShotPrompt`, `Models`, `projectRaw` and the Raw and Message entity schemas are gone. The package keeps nothing on disk: store the records each Service streams.
 - `/speech` and `/speech/fake` are gone, with no replacement.
+- With npm, OpenCode needs one copy of Effect: add the `overrides` in the README. pnpm needs nothing.
 
 **Minor**
 
