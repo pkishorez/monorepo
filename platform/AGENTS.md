@@ -9,6 +9,9 @@ every kestack app without asking. An author who wants none of it uses
 - `web-platform/`: the Web Platform, `@kestack/web-platform`. A PWA on
   Kabuki Start from one config, with its APIs, Backends, Accounts and
   Session, its Theme, and the UI to build screens with.
+- `cli-platform/`: the CLI Platform, `@kestack/cli-platform`. What a program
+  on a computer needs: its folder, downloads, a database, running in the
+  background, and one instance at a time.
 - `shell/`: the native side of a kestack app. The desktop and mobile Shells,
   and the Shell Plugins they carry. Read [shell/AGENTS.md](shell/AGENTS.md).
 - `brand/`: every kestack logo, and the command that draws each app's
@@ -23,6 +26,7 @@ to `foundation/`. Code only one app needs stays in that app.
 
 - May import `foundation/`. Never `apps/` or `devtools/`.
 - `shell/` and `brand/` use `web-platform/`. `web-platform/` uses neither.
+- `cli-platform/` uses none of them, and none of them uses it.
 
 ## Rules
 

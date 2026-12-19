@@ -1,0 +1,29 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/shared": {
+      "for": ["src/services"],
+      "why": "How any service runs a command of the system."
+    },
+    "src/services/*/contract": {
+      "for": ["src/services"],
+      "why": "How one service uses another, real or fake."
+    },
+    "src/services/*/shared": {
+      "for": "*",
+      "why": "What the real service and its fake must do alike."
+    },
+    "src/services/network/fake": {
+      "for": ["src/services/*/fake"],
+      "why": "Every fake that needs the internet asks the one fake network."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "name": "@kestack/cli-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What every kestack program on a computer needs: its folder, downloads, a database, running in the background, and one instance at a time",
+  "keywords": [
+    "cli",
+    "effect",
+    "launchd",
+    "systemd",
+    "downloads"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/cli-platform"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "README.md",
+    "dist/"
+  ],
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fake": {
+      "@kestack/source": "./src/fake.ts",
+      "types": "./dist/fake.d.ts",
+      "default": "./dist/fake.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run --exclude \"**/*.e2e.test.ts\"",
+    "test:e2e": "vitest run .e2e.test.ts",
+    "test:linux": "bash scripts/linux/test.sh"
+  },
+  "peerDependencies": {
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "^4.1.5"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/kabuki": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
