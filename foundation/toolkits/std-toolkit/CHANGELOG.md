@@ -1,5 +1,14 @@
 # @kestack/std-toolkit
 
+## 0.0.8
+
+### Patch Changes
+
+- [#176](https://github.com/pkishorez/monorepo/pull/176) [`3abe2ee`](https://github.com/pkishorez/monorepo/commit/3abe2ee7ffb5c31eadef47475eb1f6be20ef4ea4) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Patch**
+
+  - Every file in `dist` has a source map and every `.d.ts` a declaration map, so go-to-definition lands in the source it ships. Its tests are no longer in the package.
+  - `better-sqlite3` is an optional peer: `/db/sqlite/better-sqlite3` imports it.
+
 ## 0.0.7
 
 ### Patch Changes

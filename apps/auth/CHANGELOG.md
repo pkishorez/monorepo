@@ -1,5 +1,12 @@
 # auth-worker
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760)]:
+  - @kestack/auth-toolkit@0.0.8
+
 ## 0.0.1
 
 ### Patch Changes

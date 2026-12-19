@@ -1,5 +1,14 @@
 # @kestack/monoverse
 
+## 0.0.2
+
+### Patch Changes
+
+- [#176](https://github.com/pkishorez/monorepo/pull/176) [`1dfcab2`](https://github.com/pkishorez/monorepo/commit/1dfcab257b73f114a8da7eb7e101635355f9a39e) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Patch**
+
+  - It ships its TypeScript source in `src`, with a source map for every file in `dist` and a declaration map for every `.d.ts`. Go-to-definition lands in the source, and the `@kestack/source` condition, which the Web Platform's `app()` turns on under `vite dev`, now resolves outside this monorepo: an app needs no plugin to strip it.
+  - A `monoverse.json` with `sourceRoots` or `preset`, from before 0.0.1, is told what replaced it: `covers`, and `folders` and `exports`.
+
 ## 0.0.1
 
 ### Patch Changes

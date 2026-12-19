@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-local-pages",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Web pages an app downloads, keeps on disk and serves itself, as an Effect service: each bundle on its own secure origin, the Hub at Capacitor's own origin, and a reason everywhere else.",
   "keywords": [

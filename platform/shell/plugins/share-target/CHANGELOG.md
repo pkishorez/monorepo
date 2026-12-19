@@ -1,5 +1,12 @@
 # @kestack/plugin-share-target
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`5a496ed`](https://github.com/pkishorez/monorepo/commit/5a496edcace3a30d21c427fb9418f5d67eaac8e5)]:
+  - @kestack/web-platform@0.0.8
+
 ## 0.0.1
 
 ### Patch Changes

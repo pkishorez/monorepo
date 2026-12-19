@@ -1,5 +1,15 @@
 # @kestack/plugin-background-download
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`5a496ed`](https://github.com/pkishorez/monorepo/commit/5a496edcace3a30d21c427fb9418f5d67eaac8e5)]:
+  - @kestack/web-platform@0.0.8
+  - @kestack/opfs-files@0.0.0
+  - @kestack/desktop-shell@0.0.2
+  - @kestack/plugin-live-status@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes

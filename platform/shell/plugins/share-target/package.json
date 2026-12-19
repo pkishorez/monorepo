@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-share-target",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Links other apps share to yours as an Effect service: a share extension on iOS, a SEND intent on Android, each link kept until the app takes it, and a reason everywhere else.",
   "keywords": [

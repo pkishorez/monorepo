@@ -1,5 +1,17 @@
 # @kestack/connect-ui
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [[`b7d0b76`](https://github.com/pkishorez/monorepo/commit/b7d0b7610a1f878f279ab0aa79be0ede095c3c0d), [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`5a496ed`](https://github.com/pkishorez/monorepo/commit/5a496edcace3a30d21c427fb9418f5d67eaac8e5)]:
+  - @kestack/devtools-kabuki@0.0.19
+  - @kestack/kabuki@0.0.7
+  - @kestack/replica-toolkit@0.0.8
+  - @kestack/rpc-toolkit@0.0.8
+  - @kestack/web-platform@0.0.8
+  - @kestack/connect-contracts@0.0.1
+
 ## 0.0.1
 
 ### Patch Changes

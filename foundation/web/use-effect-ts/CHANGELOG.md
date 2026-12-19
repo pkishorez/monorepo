@@ -1,5 +1,13 @@
 # use-effect-ts
 
+## 0.0.14
+
+### Patch Changes
+
+- [#176](https://github.com/pkishorez/monorepo/pull/176) [`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Patch**
+
+  - Every file in `dist` has a source map and every `.d.ts` a declaration map, so go-to-definition lands in the source it ships. Its tests are no longer in the package.
+
 ## 0.0.13
 
 ### Patch Changes

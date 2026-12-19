@@ -1,5 +1,18 @@
 # @kestack/devtools-kabuki
 
+## 0.0.19
+
+### Patch Changes
+
+- [#176](https://github.com/pkishorez/monorepo/pull/176) [`b7d0b76`](https://github.com/pkishorez/monorepo/commit/b7d0b7610a1f878f279ab0aa79be0ede095c3c0d) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Patch**
+
+  - It ships its TypeScript source in `src`, with a source map for every file in `dist` and a declaration map for every `.d.ts`. Go-to-definition lands in the source, and the `@kestack/source` condition, which the Web Platform's `app()` turns on under `vite dev`, now resolves outside this monorepo: an app needs no plugin to strip it.
+  - It is marked free of side effects, CSS aside, so a production build drops it when `connect` is only called under `import.meta.env.DEV`: about 38 KB gzipped less in Bexify.
+
+- Updated dependencies [[`35411c5`](https://github.com/pkishorez/monorepo/commit/35411c52b2e348acf913e607740e6c5e9f265760), [`5a496ed`](https://github.com/pkishorez/monorepo/commit/5a496edcace3a30d21c427fb9418f5d67eaac8e5)]:
+  - @kestack/kabuki@0.0.7
+  - @kestack/web-platform@0.0.8
+
 ## 0.0.18
 
 ### Patch Changes
