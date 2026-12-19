@@ -175,6 +175,7 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "alchemy": "2.0.0-beta.87",
+    "better-sqlite3": "13.0.3",
     "effect": "^4.1.5",
     "vitest": "^5.0.0"
   },
@@ -192,6 +193,9 @@
       "optional": true
     },
     "@sqlite.org/sqlite-wasm": {
+      "optional": true
+    },
+    "better-sqlite3": {
       "optional": true
     }
   },
