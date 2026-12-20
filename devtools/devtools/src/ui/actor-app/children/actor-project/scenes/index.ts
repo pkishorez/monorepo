@@ -1,4 +1,10 @@
 import { Scene } from '@kestack/kabuki/fake';
+import {
+  changedSinceScenes,
+  failedReviewScenes,
+  loadingReviewScenes,
+  reviewScenes,
+} from '../children/actor-review/scenes/index.js';
 import { Project } from '../index.js';
 import {
   accountOf,
@@ -11,6 +17,14 @@ import {
 } from '../shared/index.js';
 
 const scene = Scene.for(Project);
+
+const PULL_REQUEST = { _tag: 'PullRequest', number: 214 } as const;
+
+const reviews = (name: string, next: ReturnType<typeof scene.route>) =>
+  scene(name, {
+    steps: [scene.send({ _tag: 'ReviewAsked', source: PULL_REQUEST })],
+    next: [next],
+  });
 
 const count = (one: Parameters<typeof shownPullRequestsOf>[0]) =>
   shownPullRequestsOf(one)[0]?.pullRequests.length ?? 0;
@@ -34,6 +48,7 @@ const pullRequestScenes = [
     steps: [scene.send({ _tag: 'FilterChosen', filter: 'mine' })],
     expect: (one) => count(one) === 1,
   }),
+  reviews('reviews one', scene.route('Review', reviewScenes)),
 ];
 
 const compareScenes = [
@@ -68,6 +83,7 @@ const compareScenes = [
         },
       }),
     ],
+    next: [scene.route('Review', reviewScenes)],
   }),
 ];
 
@@ -163,6 +179,12 @@ export const cleanScenes = [
 export const loadingScenes = [
   scene('waits for git and GitHub', {
     expect: (one) => readOf(one, 'pullRequests')._tag === 'Pending',
+    next: [
+      reviews(
+        'reviews a pull request',
+        scene.route('Review', loadingReviewScenes),
+      ),
+    ],
   }),
 ];
 
@@ -171,6 +193,17 @@ export const failedScenes = [
     steps: [scene.send({ _tag: 'TabChosen', tab: 'branches' })],
     expect: (one) => readOf(one, 'branches')._tag === 'Failure',
   }),
+  reviews(
+    'reviews a pull request git can’t read',
+    scene.route('Review', failedReviewScenes),
+  ),
+];
+
+export const changedSinceProjectScenes = [
+  reviews(
+    'reviews the pull request again',
+    scene.route('Review', changedSinceScenes),
+  ),
 ];
 
 export const signedOutScenes = [

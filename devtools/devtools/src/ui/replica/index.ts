@@ -200,6 +200,15 @@ export const ReviewMarks = Replica.collection('review-marks', {
     }),
 });
 
+export const ReviewedFiles = Replica.query('ReviewedFiles', {
+  requires: { marks: ReviewMarks },
+  args: Schema.Struct({ project: Schema.String, source: Schema.String }),
+  query:
+    ({ project, source }, { marks }) =>
+    (q) =>
+      q.from({ mark: marks.at({ project, source }) }),
+});
+
 export const SetReviewed = Replica.mutation('SetReviewed', {
   requires: { marks: ReviewMarks },
   args: Schema.Struct({

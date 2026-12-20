@@ -1,4 +1,5 @@
 import { View } from '@kestack/kabuki/react';
+import { Router as Routing } from '@kestack/kabuki/react/routing';
 import { Router } from '@kestack/kabuki/routing';
 import {
   Branches,
@@ -9,7 +10,7 @@ import {
   PullRequests,
   Uncommitted,
 } from '../../../replica/index.js';
-import { reviewOf, routes } from '../../../routes.js';
+import { reviewOf } from '../../../routes.js';
 import { ProjectShape } from './shape.js';
 import { baseOf, branchOf, compareSourceOf } from './shared/index.js';
 import { Body } from './view/index.js';
@@ -78,9 +79,6 @@ export const Project = ProjectShape.build({
     ReviewAsked: ({ source }, { props }) => ({
       command: Router.push(reviewOf(props.id, source)),
     }),
-    ReviewClosed: (_, { props }) => ({
-      command: Router.push(routes.Project({ id: props.id })),
-    }),
   },
   data: {
     known: KnownFakeApps.read(() => ({})),
@@ -110,4 +108,6 @@ export const Project = ProjectShape.build({
   },
 });
 
-export const ProjectView = View.make(Project, (self) => <Body {...self} />);
+export const ProjectView = View.make(Project, (self) => (
+  <Routing.Outlet fallback={<Body {...self} />} />
+));

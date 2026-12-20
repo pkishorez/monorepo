@@ -43,4 +43,20 @@ describe('Reviews', () => {
         expect(yield* reviews.list('other', 'pull/7')).toEqual([]);
       }),
     ));
+
+  it('lists every mark of a review, however many files it has', () =>
+    using((reviews) =>
+      Effect.gen(function* () {
+        yield* reviews.set(
+          'shop',
+          'pull/7',
+          Array.from({ length: 250 }, (_, at) => ({
+            path: `src/${at}.ts`,
+            hash: 'h1',
+            reviewed: at === 0,
+          })),
+        );
+        expect(yield* reviews.list('shop', 'pull/7')).toHaveLength(250);
+      }),
+    ));
 });

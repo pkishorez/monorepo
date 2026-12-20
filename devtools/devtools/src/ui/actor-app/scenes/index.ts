@@ -21,6 +21,7 @@ import {
 } from '../children/actor-fake-apps/index.js';
 import {
   branchesScenes,
+  changedSinceProjectScenes,
   cleanScenes,
   failedScenes,
   loadingScenes,
@@ -134,6 +135,12 @@ export const scenes = [
     expect: (app) =>
       pullRequestsOf(app.children.projects)[0]?.pullRequests[0]
         ?.changedSince === 1,
+    next: [
+      scene('opens the Project', {
+        steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],
+        next: [scene.route('Project', changedSinceProjectScenes)],
+      }),
+    ],
   }),
   scene.opens('Opens DevTools with apps it keeps', {
     steps: [

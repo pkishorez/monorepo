@@ -5,6 +5,7 @@ import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { devtoolsTable, markIdOf } from '../../../db/index.js';
 import { ReviewsFailed } from '../../../rpc/contract/index.js';
 import { Reviews } from '../contract/index.js';
+import type { Marked } from '../contract/index.js';
 
 const FILE = 'devtools.db';
 
@@ -27,10 +28,25 @@ export const reviewsLayer = Layer.effect(Reviews)(
       >,
     ) => effect.pipe(Effect.provide(sqlite.layer), Effect.mapError(failed));
     return {
-      list: (project, source) =>
-        on(
-          marks.query('primary', { pk: { project, source }, '>=': null }),
-        ).pipe(Effect.map(({ items }) => items)),
+      list: (project, source) => {
+        const from = (
+          after: Marked | undefined,
+        ): Effect.Effect<ReadonlyArray<Marked>, ReviewsFailed> =>
+          on(
+            marks.query(
+              'primary',
+              { pk: { project, source }, '>=': null },
+              after === undefined ? {} : { after },
+            ),
+          ).pipe(
+            Effect.flatMap(({ items, hasMore }) =>
+              hasMore
+                ? Effect.map(from(items.at(-1)), (rest) => [...items, ...rest])
+                : Effect.succeed(items),
+            ),
+          );
+        return from(undefined);
+      },
       set: (project, source, given) =>
         on(
           Effect.forEach(given, ({ path, hash, reviewed }) => {

@@ -289,9 +289,6 @@ export const changedFilesOf = (
   context: CONTEXT,
 });
 
-export const hashOf = (path: string, changed: ReadonlyArray<string>) =>
-  `${changed.includes(path) ? 'h2' : 'h1'}:${path}`;
-
 export const hasFile = (path: string) => FILES.some((one) => one.path === path);
 
 export const patchOf = (path: string) => `diff --git a/${path} b/${path}

@@ -129,9 +129,5 @@ export const ProjectShape = Actor.define('Project', {
       description:
         'Opens the review of a pull request, a worktree’s changes, or two points compared',
     }),
-    ReviewClosed: Schema.Struct({}).annotate({
-      title: 'Close the review',
-      description: 'Goes back to the Project',
-    }),
   },
 });

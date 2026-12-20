@@ -3,9 +3,10 @@ import {
   AppView,
   FakeAppView,
   ProjectView,
+  ReviewView,
   TabView,
 } from './actor-app/index.js';
-import { routes } from './routes.js';
+import { routes, sourceOf } from './routes.js';
 import { NotFound } from './view.js';
 
 export const Routed = Router.mount(routes, {
@@ -22,7 +23,15 @@ export const Routed = Router.mount(routes, {
     Project: {
       view: ProjectView,
       props: ({ params }) => ({ id: params.id }),
-      routes: { Review: {} },
+      routes: {
+        Review: {
+          view: ReviewView,
+          props: ({ params, query }) => ({
+            project: params.id,
+            source: sourceOf(query),
+          }),
+        },
+      },
     },
   },
 });

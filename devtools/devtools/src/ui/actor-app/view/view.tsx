@@ -45,6 +45,7 @@ export function Body({
   const tabs = openOf({ data });
   const shown = route?._tag === 'Tab' ? route.params.name : null;
   const project = route?._tag === 'Project' ? route.params.id : null;
+  const reviewing = route?._tag === 'Project' && route.child !== null;
   const kept = projectsIn({ data });
   const title =
     at === null
@@ -130,7 +131,7 @@ export function Body({
                 </SidebarPanel>
                 <SidebarContent className="flex-1">
                   <Page
-                    scroll={at !== 'Tab'}
+                    scroll={at !== 'Tab' && !reviewing}
                     dock={
                       (at === 'FakeApps' && start) ||
                       (at === 'Home' && addProject)
