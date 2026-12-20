@@ -5,4 +5,5 @@ export type {
   MiddlewareClient,
   MiddlewareServer,
   MiddlewareServerOptions,
+  MiddlewareTag,
 } from './rpc.ts';

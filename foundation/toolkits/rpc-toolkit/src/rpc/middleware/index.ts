@@ -4,4 +4,5 @@ export type {
   Middleware,
   ServerImpl,
   ServerOptions,
+  Tag,
 } from './middleware.ts';

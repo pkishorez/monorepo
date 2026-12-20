@@ -8,4 +8,5 @@ export type {
   Middleware,
   ServerImpl as MiddlewareServer,
   ServerOptions as MiddlewareServerOptions,
+  Tag as MiddlewareTag,
 } from './middleware/index.ts';

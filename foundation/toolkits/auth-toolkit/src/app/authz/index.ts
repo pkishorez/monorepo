@@ -4,6 +4,7 @@ export {
   Forbidden,
   Unauthenticated,
   Unavailable,
+  User,
 } from '../guard/index.js';
 
 export type { Guard, Guarded, PolicyGuard, Principal } from './authz.js';

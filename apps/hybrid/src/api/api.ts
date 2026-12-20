@@ -26,7 +26,7 @@ const call = <A>(path: string, init?: RequestInit) =>
   });
 
 const made = Effect.map(
-  HttpApiClient.make(MeApi, { baseUrl: base() }),
+  Effect.suspend(() => HttpApiClient.make(MeApi, { baseUrl: base() })),
   (client) => ({
     me: client.me.whoami().pipe(
       Effect.catchTag('Unauthenticated', () => Effect.succeed(null)),

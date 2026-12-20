@@ -79,12 +79,13 @@ const lacking = ({ url }: AccountsOptions): AccountsLayer =>
   );
 
 export class Accounts extends SignedIn {
-  static readonly layer = (options: AccountsOptions): AccountsLayer => {
-    const { _tag } = platform();
-    if (_tag === 'Browser' || _tag === 'Pwa') return onWeb(options);
-    return Option.match(nativePlugin<AccountsPlugin>(PLUGIN_NAME), {
-      onNone: () => lacking(options),
-      onSome: (plugin) => inApp(plugin, options),
+  static readonly layer = (options: AccountsOptions): AccountsLayer =>
+    Layer.suspend(() => {
+      const { _tag } = platform();
+      if (_tag === 'Browser' || _tag === 'Pwa') return onWeb(options);
+      return Option.match(nativePlugin<AccountsPlugin>(PLUGIN_NAME), {
+        onNone: () => lacking(options),
+        onSome: (plugin) => inApp(plugin, options),
+      });
     });
-  };
 }
