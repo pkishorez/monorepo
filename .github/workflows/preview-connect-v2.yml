@@ -1,0 +1,19 @@
+name: 🚧 preview:connect-v2
+
+# While Connect is built, every push to feat/connect-v2 deploys Hybrid, and
+# only Hybrid, to the stage demo. Remove this file when the branch merges.
+on:
+  push:
+    branches: [feat/connect-v2]
+
+jobs:
+  hybrid:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-hybrid.yml
+    with:
+      stage: demo
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

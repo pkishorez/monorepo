@@ -10,7 +10,7 @@ case "$STAGE" in
     [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
     exit ;;
   demo)
-    [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+    [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF" == refs/heads/feat/connect-v2 ]]
     exit ;;
 esac
 

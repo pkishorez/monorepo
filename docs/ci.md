@@ -29,6 +29,11 @@ are released as usual: test builds go to pkg.pr.new, **Deploy to production** is
 kept up to date, and merging it publishes the packages to npm and deploys no
 app. A manual run still deploys the app it names.
 
+One exception: every push to `feat/connect-v2` deploys Hybrid, and only
+Hybrid, to the stage `demo` at <https://demo-hybrid.kestack.dev>,
+from [`preview-connect-v2.yml`](../.github/workflows/preview-connect-v2.yml).
+Delete that file, and the branch in `preview.sh`, when the branch merges.
+
 To resume, set `DEPLOYS_PAUSED` to `false` in
 [`pipeline.mjs`](../.github/scripts/pipeline.mjs); that change deploys every
 app to staging once. Production gets the apps at the next release after that.

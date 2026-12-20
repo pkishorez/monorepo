@@ -102,6 +102,7 @@ package and every app has the same high bar.
 
 **App deploys are paused while Connect is built**: merging deploys no app.
 Packages still go to npm when **Deploy to production** merges.
+Pushes to `feat/connect-v2` deploy Hybrid alone to the stage `demo`.
 Never unpause it unless the user asks. See
 [docs/ci.md](docs/ci.md#paused-while-connect-is-built). When not paused:
 
