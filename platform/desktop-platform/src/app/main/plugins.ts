@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { DesktopAnswer } from '@kestack/web-platform/plugins';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { DesktopAppConfig } from '../../config/index.ts';
 import type {
   DesktopContext,
   DesktopOs,
@@ -50,7 +50,7 @@ export const isPermissionAllowed = (
 ): boolean => allowed.includes(permission);
 
 export interface PluginHostOptions {
-  readonly shell: ShellConfig;
+  readonly shell: DesktopAppConfig;
   readonly os: DesktopOs;
   readonly origin: string;
   readonly dataRoot: string;

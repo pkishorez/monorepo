@@ -1,7 +1,7 @@
 # The story of the mobile shell
 
 The mobile shell has one job: keep an app's iOS and Android projects in step
-with its one `shell.config.ts`. You raise `build` there, run one command, and
+with its one `app.config.ts`. You raise `mobile.build` there, run one command, and
 both projects are ready to open in Xcode and Android Studio.
 
 ## The parts
@@ -16,7 +16,7 @@ cli                  the `init`, `patch` and `sync` commands
 
 `cli` runs from the app's folder:
 
-1. It reads `shell.config.ts` and discovers installed plugins (direct and transitive) via `pluginPackages`.
+1. It reads `app.config.ts` and discovers installed plugins (direct and transitive) via `pluginPackages`.
 2. `native` verifies that `@capacitor/app` and every plugin's required native Capacitor packages are direct dependencies of the app (since `cap sync` only links direct dependencies).
 3. `capacitor` turns the config into `capacitor.config.json` and the shell's own pages, and `cli` writes them.
 4. `init` runs `cap add` for missing platforms and `patch` idempotently inserts the Android sign-in scheme, iOS `WKAppBoundDomains`, and plugin-declared permissions / `Info.plist` keys.

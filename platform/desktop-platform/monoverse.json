@@ -9,6 +9,10 @@
     "src/plugin": {
       "for": "*",
       "why": "Plugin packages write their desktop half with it, and app runs those halves: how one is written belongs to neither."
+    },
+    "src/config": {
+      "for": "*",
+      "why": "What the app's app.config.ts says of this platform: the CLI, the main process and the plugins read it."
     }
   }
 }

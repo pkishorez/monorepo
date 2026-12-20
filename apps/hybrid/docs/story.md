@@ -24,7 +24,7 @@ api                  a small server to test against, and how a browser calls it
 infra                puts the app and its server on Cloudflare
 ```
 
-Outside `src`, `shell.config.ts` describes the Android, iOS and desktop apps,
+Outside `src`, `app.config.ts` describes the Android, iOS and desktop apps,
 and `plugins/` holds the three features that only one of them has.
 
 ## How they work together
@@ -63,7 +63,7 @@ are used from beside, so each is a door, named in
 
 One import is let through, as an exception:
 
-- **the sidebar's layout uses `shell.config.ts`**: every page says when the
+- **the sidebar's layout uses `app.config.ts`**: every page says when the
   installed app is too old. The tools that build the apps read the same file
   at the root of the package, so it cannot move.
 
@@ -79,7 +79,7 @@ One import is let through, as an exception:
 | A feature's service                   | the plugin, in `platform/plugins/`                                                                                  |
 | The app uses one more plugin          | `package.json` and `app.tsx`                                                                                        |
 | The test server answers something new | `api`                                                                                                               |
-| An installed app must update          | `shell.config.ts`                                                                                                   |
+| An installed app must update          | `app.config.ts`                                                                                                     |
 | A new URL                             | `infra`                                                                                                             |
 
 ## What the code cannot say

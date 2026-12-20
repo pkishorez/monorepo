@@ -1,14 +1,14 @@
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { MobileAppConfig } from '../../config/index.ts';
 
 export const WEB_DIR = '.shell/mobile';
 
 export const OWN_HOSTNAME = 'kestack-page.invalid';
 
-export const ownPages = (shell: ShellConfig): boolean =>
-  shell.mobile?.pages !== undefined;
+export const ownPages = (shell: MobileAppConfig): boolean =>
+  shell.mobile.pages !== undefined;
 
-const allowNavigation = (shell: ShellConfig, url: string) => {
-  const hosts = shell.mobile?.allowNavigation ?? [];
+const allowNavigation = (shell: MobileAppConfig, url: string) => {
+  const hosts = shell.mobile.allowNavigation ?? [];
   if (!ownPages(shell))
     return hosts.length > 0 ? { allowNavigation: hosts } : {};
   return { allowNavigation: [new URL(url).hostname, ...hosts] };
@@ -16,7 +16,7 @@ const allowNavigation = (shell: ShellConfig, url: string) => {
 
 const KEYBOARD = { Keyboard: { resize: 'none', resizeOnFullScreen: true } };
 
-export const capacitorConfig = (shell: ShellConfig, url: string) =>
+export const capacitorConfig = (shell: MobileAppConfig, url: string) =>
   ownPages(shell)
     ? {
         appId: shell.id,
@@ -38,8 +38,8 @@ export const capacitorConfig = (shell: ShellConfig, url: string) =>
         plugins: KEYBOARD,
       };
 
-export const shellJson = (shell: ShellConfig, url: string) =>
-  `${JSON.stringify({ id: shell.id, name: shell.name, url, build: shell.build }, null, 2)}\n`;
+export const shellJson = (shell: MobileAppConfig, url: string) =>
+  `${JSON.stringify({ id: shell.id, name: shell.name, url, build: shell.mobile.build }, null, 2)}\n`;
 
 const escape = (text: string) =>
   text.replace(
@@ -50,7 +50,10 @@ const escape = (text: string) =>
       ]!,
   );
 
-export const offlinePage = (shell: ShellConfig, url: string) => `<!doctype html>
+export const offlinePage = (
+  shell: MobileAppConfig,
+  url: string,
+) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -80,7 +83,7 @@ export const offlinePage = (shell: ShellConfig, url: string) => `<!doctype html>
 </html>
 `;
 
-export const indexPage = (shell: ShellConfig) => `<!doctype html>
+export const indexPage = (shell: MobileAppConfig) => `<!doctype html>
 <meta charset="utf-8" />
 <title>${escape(shell.name)}</title>
 <!-- Never shown: the shells load the live site (server.url). Capacitor needs a web folder with an index.html. -->

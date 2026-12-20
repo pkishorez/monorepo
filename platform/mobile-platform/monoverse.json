@@ -1,6 +1,12 @@
 {
   "$schema": "../../devtools/monoverse/schema.json",
   "covers": ["src"],
+  "folders": {
+    "src/config": {
+      "for": "*",
+      "why": "What the app's app.config.ts says of this platform: the CLI read it."
+    }
+  },
   "exceptions": [
     {
       "from": "**/tests/**",

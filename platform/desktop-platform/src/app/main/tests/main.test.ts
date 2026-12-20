@@ -16,8 +16,7 @@ const shell = {
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 1,
-  minBuild: 1,
+  desktop: { build: 1, minBuild: 1 },
 };
 
 interface Greeter {

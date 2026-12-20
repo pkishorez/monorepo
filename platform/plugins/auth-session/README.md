@@ -83,11 +83,11 @@ inside any shell it goes through the sheet and completes in place.
 
 ```ts
 import { accounts } from '@kestack/plugin-auth-session';
-import shell from '../../shell.config.ts';
+import config from '../../app.config.ts';
 
 const layer = Layer.mergeAll(
   Api.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 );
 ```
 

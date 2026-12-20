@@ -1,33 +1,57 @@
 import { Effect } from 'effect';
 import { useEffect, useState } from 'react';
-import type { ShellConfig } from './config.ts';
+import { platform } from '../plugins/index.ts';
 import { shellBehind } from './installed.ts';
 
-/** A line asking to update the app, shown only in a shell older than `shell.minBuild`. */
-export function ShellUpdate({ shell }: { readonly shell: ShellConfig }) {
+/** What a native app says of its build: the oldest one the web code works with, and where to get a newer one. */
+export interface NativeBuild {
+  readonly minBuild: number;
+  readonly updateUrl?: string;
+}
+
+/** The app as the update banner reads it: its name, and each native app's build. */
+export interface ShellUpdateApp {
+  readonly name: string;
+  readonly mobile?: NativeBuild;
+  readonly desktop?: NativeBuild;
+}
+
+const buildHere = (app: ShellUpdateApp): NativeBuild | undefined => {
+  const { shell } = platform();
+  if (shell === 'desktop') return app.desktop;
+  if (shell === 'ios' || shell === 'android') return app.mobile;
+  return undefined;
+};
+
+/** A line asking to update the app, shown only in a native app older than its `minBuild`. */
+export function ShellUpdate({ app }: { readonly app: ShellUpdateApp }) {
   const [behind, setBehind] = useState(false);
+  const native = buildHere(app);
+  const minBuild = native?.minBuild;
   useEffect(() => {
+    if (minBuild === undefined) return;
     let live = true;
-    void Effect.runPromise(shellBehind(shell.minBuild)).then((value) => {
+    void Effect.runPromise(shellBehind(minBuild)).then((value) => {
       if (live) setBehind(value);
     });
     return () => {
       live = false;
     };
-  }, [shell.minBuild]);
-  if (!behind) return null;
+  }, [minBuild]);
+  if (!behind || native === undefined) return null;
+  const updateUrl = native.updateUrl;
   return (
     <p
       role="status"
       className="bg-primary px-4 py-2 text-center text-sm text-primary-foreground"
     >
-      This version of {shell.name} is out of date.{' '}
-      {shell.updateUrl === undefined ? (
+      This version of {app.name} is out of date.{' '}
+      {updateUrl === undefined ? (
         'Update it to keep everything working.'
       ) : (
         <>
           <a
-            href={shell.updateUrl}
+            href={updateUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-4"

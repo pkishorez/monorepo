@@ -47,7 +47,7 @@ a D1 database for what it received:
 | `POST /reports`, `GET /reports`     | A self-test run `{ runId, platform, userAgent, results }`; the latest 50.                                               |
 | `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
 
-The shells are described once, in `shell.config.ts`: the Android and iOS
+The shells are described once, in `app.config.ts`: the Android and iOS
 apps in `android/` and `ios/` ([`@kestack/mobile-platform`](../../platform/mobile-platform))
 and the desktop app ([`@kestack/desktop-platform`](../../platform/desktop-platform)). Each
 loads the live site, as a browser does
@@ -77,8 +77,8 @@ src/
       shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of each feature
   api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
-shell.config.ts        the shells: id, name, live URL, build and minBuild
-android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with shell.config.ts
+app.config.ts          what the app is: id, name, URL, and each native app's build and minBuild
+android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with app.config.ts
 ```
 
 The PWA's worker starts each plugin's worker half on its own: the
@@ -135,7 +135,7 @@ shares the Mac's network; trust Portless's certificate in it once:
 xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
 ```
 
-A native change ships in a new build: raise `build` in `shell.config.ts`
+A native change ships in a new build: raise `build` in `app.config.ts`'s `mobile` or `desktop` part
 (`pnpm mobile` stamps it on both projects, and the desktop build carries
 it), then raise `minBuild` once that build is out, so older apps say to
 update. Sign-in in a shell needs the Auth Worker to list the shells'

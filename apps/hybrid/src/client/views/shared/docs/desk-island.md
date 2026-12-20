@@ -13,7 +13,7 @@ desktop app's main process runs.
 - One click brings Hybrid back, opening its window again if it was
   closed.
 - It's how an app adds something only one platform can do, without a
-  shared package and without touching `shell.config.ts`: a folder in the
+  shared package and without touching `app.config.ts`: a folder in the
   app's `plugins/`, and a line in its `package.json`.
 
 ## What it can do

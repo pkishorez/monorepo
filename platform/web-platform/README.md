@@ -202,17 +202,17 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
 ### `@kestack/web-platform/shell`
 
-| Export           | What it does                                                                  |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `ShellUpdate`    | A line asking to update the app, shown only in a shell older than `minBuild`. |
-| `installedBuild` | The installed shell's build, or none in a browser.                            |
-| `shellBehind`    | Whether the shell around the page is older than a given build.                |
+| Export           | What it does                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `ShellUpdate`    | A line asking to update the app, shown only in a native app older than its `minBuild`. |
+| `installedBuild` | The installed shell's build, or none in a browser.                                     |
+| `shellBehind`    | Whether the shell around the page is older than a given build.                         |
 
-### `@kestack/web-platform/shell/config`
+### `@kestack/web-platform/config`
 
-| Export        | What it does                                                                       |
-| ------------- | ---------------------------------------------------------------------------------- |
-| `defineShell` | Checks and hands back an app's shells: id, name, live URL, `build` and `minBuild`. |
+| Export      | What it does                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| `defineApp` | Checks and hands back what an app is, in its `app.config.ts`: id, name, url, and its `mobile` and `desktop` parts. |
 
 ### `@kestack/web-platform/pwa`
 

@@ -21,7 +21,7 @@ What a kestack program on a computer is built on, `@kestack/cli-platform`: its f
 _Avoid_: cli-toolkit, daemon (that is the background program), platform (alone)
 
 **Shell**:
-A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-platform`, through Capacitor) and the desktop app (`@kestack/desktop-platform`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
+A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-platform`, through Capacitor) and the desktop app (`@kestack/desktop-platform`, through Electron). An app describes all of them once, in its `app.config.ts`. A browser has none.
 _Avoid_: wrapper, native app (for the shell itself), container, host
 
 **Shell Plugin**:

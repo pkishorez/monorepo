@@ -13,18 +13,20 @@ and [ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md).
 ## What an app writes
 
 Pages, APIs, a list of plugins (its dependencies) and, to ship shells,
-one `shell.config.ts`:
+one `app.config.ts`:
 
 ```ts
-// shell.config.ts
-import { defineShell } from '@kestack/web-platform/shell/config';
+// app.config.ts
+import { defineDesktop } from '@kestack/desktop-platform/config';
+import { defineMobile } from '@kestack/mobile-platform/config';
+import { defineApp } from '@kestack/web-platform/config';
 
-export default defineShell({
+export default defineApp({
   id: 'app.example.notes', // bundle id, application id, desktop id, and the sign-in scheme
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 3, // the build the next shells are made with
-  minBuild: 2, // the oldest shell the live site works with
+  mobile: defineMobile({ build: 3, minBuild: 2 }), // the build the next apps are made with, and the oldest the web code works with
+  desktop: defineDesktop({ build: 1, minBuild: 1 }),
 });
 ```
 
@@ -33,11 +35,11 @@ export default defineShell({
 layer: Layer.mergeAll(
   Api.layer,
   BackgroundDownload.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 ),
 
 // the layout: says when an installed shell is older than minBuild
-<ShellUpdate shell={shell} />
+<ShellUpdate app={config} />
 ```
 
 ```sh
@@ -218,7 +220,7 @@ platform lacks: that is `support`'s to say.
 
 A plugin only one app uses, often for one platform only, lives in that
 app: a private package in its `plugins/` folder, added to its
-`package.json` as `workspace:*`. Nothing goes in `shell.config.ts`.
+`package.json` as `workspace:*`. Nothing goes in `app.config.ts`.
 Hybrid has three, one per platform:
 
 ```

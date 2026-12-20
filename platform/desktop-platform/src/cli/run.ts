@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Options as PackagerOptions } from '@electron/packager';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { AppConfig } from '@kestack/web-platform/config';
+import { desktopAppOf, type DesktopAppConfig } from '../config/index.ts';
 import { bundleDesktop, OUT_DIR, packagerOptions } from './bundle.ts';
 
 const USAGE =
@@ -27,7 +28,10 @@ const flagValue = (
   return value;
 };
 
-const urlFrom = (args: ReadonlyArray<string>, shell: ShellConfig): string => {
+const urlFrom = (
+  args: ReadonlyArray<string>,
+  shell: DesktopAppConfig,
+): string => {
   const given = flagValue(args, '--url') ?? process.env['SHELL_URL'];
   const url = given === undefined || given === '' ? shell.url : given;
   if (!url.startsWith('https://'))
@@ -35,16 +39,19 @@ const urlFrom = (args: ReadonlyArray<string>, shell: ShellConfig): string => {
   return url;
 };
 
-const loadShell = async (root: string): Promise<ShellConfig> => {
-  const file = join(root, 'shell.config.ts');
+const loadShell = async (root: string): Promise<DesktopAppConfig> => {
+  const file = join(root, 'app.config.ts');
   if (!existsSync(file))
-    fail(
-      `no shell.config.ts in ${root}. Describe the app's shells there with defineShell.`,
-    );
+    fail(`no app.config.ts in ${root}. Describe the app there with defineApp.`);
   const module = (await import(pathToFileURL(file).href)) as {
-    default?: ShellConfig;
+    default?: AppConfig;
   };
-  return module.default ?? fail('shell.config.ts has no default export.');
+  const app = module.default ?? fail('app.config.ts has no default export.');
+  try {
+    return desktopAppOf(app);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
 };
 
 const runsFromSource = () =>
@@ -61,7 +68,7 @@ const build = async (args: ReadonlyArray<string>) => {
     fromSource: runsFromSource(),
   });
   console.log(
-    `kestack-desktop: ${shell.name} ${shell.build} loads ${url}, with ${
+    `kestack-desktop: ${shell.name} ${shell.desktop.build} loads ${url}, with ${
       built.halves.length === 0 ? 'no desktop plugins' : built.halves.join(', ')
     }`,
   );

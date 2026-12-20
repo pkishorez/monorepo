@@ -23,19 +23,22 @@ Because the WebView loads the same HTTPS origin as the browser:
 
 ## End-to-end: turn a web-platform app into iOS and Android apps
 
-### 1. Describe the app's shells once in `shell.config.ts`
+### 1. Describe the app once in `app.config.ts`
 
 ```ts
-// shell.config.ts
-import { defineShell } from '@kestack/web-platform/shell/config';
+// app.config.ts
+import { defineMobile } from '@kestack/mobile-platform/config';
+import { defineApp } from '@kestack/web-platform/config';
 
-export default defineShell({
+export default defineApp({
   id: 'app.example.notes', // iOS bundle id, Android applicationId, and OAuth callback scheme
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 1, // stamped onto CFBundleVersion and versionCode
-  minBuild: 1, // oldest native build the live site supports
-  updateUrl: 'https://notes.example.app/download', // optional link in <ShellUpdate />
+  mobile: defineMobile({
+    build: 1, // stamped onto CFBundleVersion and versionCode
+    minBuild: 1, // oldest native build the live site supports
+    updateUrl: 'https://notes.example.app/download', // optional link in <ShellUpdate />
+  }),
 });
 ```
 
@@ -69,25 +72,25 @@ pnpm add -D @kestack/mobile-platform @capacitor/cli @capacitor/ios @capacitor/an
 import { Layer } from 'effect';
 import { accounts } from '@kestack/plugin-auth-session';
 import { Haptics } from '@kestack/plugin-haptics';
-import shell from '../../shell.config.ts';
+import config from '../../app.config.ts';
 
 const layer = Layer.mergeAll(
   Api.layer,
   Haptics.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 );
 ```
 
 ```tsx
 // In your root layout
 import { ShellUpdate } from '@kestack/web-platform/shell';
-import shell from '../../shell.config.ts';
+import config from '../../app.config.ts';
 
-<ShellUpdate shell={shell} />;
+<ShellUpdate app={config} />;
 ```
 
 If the app signs in with Google or another OAuth provider that blocks WebViews,
-list `shell.id` (e.g. `app.example.notes`) in the Auth Worker's `nativeSchemes`
+list the app's `id` (e.g. `app.example.notes`) in the Auth Worker's `nativeSchemes`
 so `@kestack/plugin-auth-session` can return from `ASWebAuthenticationSession`
 (iOS) or Chrome Custom Tabs (Android).
 
@@ -133,7 +136,7 @@ pnpm kestack-mobile sync                # validate everything, stamp build, and 
 ```
 
 An app that serves its own pages (with `@kestack/plugin-local-pages`) sets
-`mobile: { pages: 'web' }` in `shell.config.ts`: the shells then start from
+`pages: 'web'` in `defineMobile`: the shells then start from
 `web/index.html` (with `web/shell.json` naming the site), with no
 `server.url` and no App-Bound Domains, at the hostname `kestack-page.invalid`,
 which the Auth Worker's `deviceOrigins` and the app's backend must list. Run `kestack-mobile patch` once to
@@ -215,8 +218,8 @@ Three native steps still live in the app's own `ios/` or `android/` project:
 
 ## Shipping a native change
 
-1. Make the native or plugin change and raise `build` in `shell.config.ts`.
+1. Make the native or plugin change and raise `mobile.build` in `app.config.ts`.
 2. Run `pnpm kestack-mobile sync`, build, and submit to App Store / Play Store.
-3. Only **after** the new build is live in the stores, raise `minBuild` in
-   `shell.config.ts` and deploy the web app so older installed shells show
+3. Only **after** the new build is live in the stores, raise `mobile.minBuild` in
+   `app.config.ts` and deploy the web app so older installed shells show
    `<ShellUpdate />`.

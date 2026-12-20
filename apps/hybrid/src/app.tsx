@@ -12,7 +12,7 @@ import { Notifications } from '@kestack/plugin-notifications';
 import { Share } from '@kestack/plugin-share';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
-import shell from '../shell.config.ts';
+import config from '../app.config.ts';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
 import { Devtools, Loading, Theme } from './client/views/shared/index.ts';
@@ -30,7 +30,7 @@ const layer = Layer.mergeAll(
   DeskIsland.layer,
   LiveActivity.layer,
   LiveUpdate.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 );
 
 export default Start.app({

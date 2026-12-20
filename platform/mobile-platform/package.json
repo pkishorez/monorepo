@@ -32,6 +32,11 @@
       "@kestack/source": "./src/cli/capacitor/index.ts",
       "types": "./dist/cli/capacitor/index.d.ts",
       "default": "./dist/cli/capacitor/index.js"
+    },
+    "./config": {
+      "@kestack/source": "./src/config/index.ts",
+      "types": "./dist/config/index.d.ts",
+      "default": "./dist/config/index.js"
     }
   },
   "scripts": {

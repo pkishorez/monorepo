@@ -7,11 +7,12 @@ import { mainSource, packagerOptions } from '../bundle.ts';
 describe('the main script', () => {
   it("starts the shell with the app's config, URL and every desktop half", () => {
     const source = mainSource(
-      '/app/shell.config.ts',
+      '/app/app.config.ts',
       'https://notes.example.app',
       ['@x/download/desktop', '@x/tray/desktop'],
     );
-    expect(source).toContain('import shell from "/app/shell.config.ts";');
+    expect(source).toContain('import app from "/app/app.config.ts";');
+    expect(source).toContain('shell: desktopAppOf(app)');
     expect(source).toContain('import plugin0 from "@x/download/desktop";');
     expect(source).toContain('import plugin1 from "@x/tray/desktop";');
     expect(source).toContain('plugins: [plugin0, plugin1]');
@@ -24,8 +25,7 @@ describe('packagerOptions', () => {
     id: 'app.example.notes',
     name: 'Notes',
     url: 'https://notes.example.app',
-    build: 4,
-    minBuild: 2,
+    desktop: { build: 4, minBuild: 2 },
   };
 
   it('resolves icon, category, platform, arch, signing, and notarization', () => {
@@ -35,8 +35,11 @@ describe('packagerOptions', () => {
       root,
       shell: {
         ...baseShell,
-        icon: 'icon.icns',
-        desktop: { category: 'public.app-category.productivity' },
+        desktop: {
+          ...baseShell.desktop,
+          icon: 'icon.icns',
+          category: 'public.app-category.productivity',
+        },
       },
       outDir: join(root, '.shell/desktop'),
       out: join(root, '.shell/desktop-app'),
@@ -70,7 +73,10 @@ describe('packagerOptions', () => {
     expect(() =>
       packagerOptions({
         root,
-        shell: { ...baseShell, icon: 'missing.icns' },
+        shell: {
+          ...baseShell,
+          desktop: { ...baseShell.desktop, icon: 'missing.icns' },
+        },
         outDir: join(root, '.shell/desktop'),
         out: join(root, '.shell/desktop-app'),
         electronVersion: '45.6.1',

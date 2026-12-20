@@ -16,8 +16,7 @@ const shell = {
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 7,
-  minBuild: 5,
+  mobile: { build: 7, minBuild: 5 },
 };
 
 describe('Capacitor dependencies', () => {

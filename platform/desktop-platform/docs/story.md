@@ -17,7 +17,7 @@ cli                  builds, runs and packages the app
 
 ## How they work together
 
-`cli` reads the app's `shell.config.ts`. It finds the desktop half of every
+`cli` reads the app's `app.config.ts`. It finds the desktop half of every
 plugin the app depends on, and bundles two scripts with them: one from `main`
 and one from `preload`. It names those two by their package subpath, so it
 imports neither.

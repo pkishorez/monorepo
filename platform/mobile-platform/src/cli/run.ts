@@ -14,7 +14,8 @@ import {
   pluginPackages,
   type PluginPackageInfo,
 } from '@kestack/web-platform/plugins/node';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { AppConfig } from '@kestack/web-platform/config';
+import { mobileAppOf, type MobileAppConfig } from '../config/index.ts';
 import {
   capacitorConfig,
   indexPage,
@@ -43,7 +44,10 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-const urlFrom = (args: ReadonlyArray<string>, shell: ShellConfig): string => {
+const urlFrom = (
+  args: ReadonlyArray<string>,
+  shell: MobileAppConfig,
+): string => {
   const at = args.indexOf('--url');
   const given = at === -1 ? process.env['SHELL_URL'] : args[at + 1];
   const url = given === undefined || given === '' ? shell.url : given;
@@ -73,16 +77,19 @@ const targetsFrom = (
   return positional.length === 0 ? ['ios', 'android'] : positional;
 };
 
-const loadShell = async (root: string): Promise<ShellConfig> => {
-  const file = join(root, 'shell.config.ts');
+const loadShell = async (root: string): Promise<MobileAppConfig> => {
+  const file = join(root, 'app.config.ts');
   if (!existsSync(file))
-    fail(
-      `no shell.config.ts in ${root}. Describe the app's shells there with defineShell.`,
-    );
+    fail(`no app.config.ts in ${root}. Describe the app there with defineApp.`);
   const module = (await import(pathToFileURL(file).href)) as {
-    default?: ShellConfig;
+    default?: AppConfig;
   };
-  return module.default ?? fail('shell.config.ts has no default export.');
+  const app = module.default ?? fail('app.config.ts has no default export.');
+  try {
+    return mobileAppOf(app);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
 };
 
 const readDirectDependencies = (root: string): ReadonlySet<string> => {
@@ -110,15 +117,19 @@ const updateIfPresent = (path: string, change: (text: string) => string) => {
   return false;
 };
 
-const iosPages = (shell: ShellConfig) => (ownPages(shell) ? 'own' : 'live');
+const iosPages = (shell: MobileAppConfig) => (ownPages(shell) ? 'own' : 'live');
 
-const writeCapacitorFiles = (root: string, shell: ShellConfig, url: string) => {
+const writeCapacitorFiles = (
+  root: string,
+  shell: MobileAppConfig,
+  url: string,
+) => {
   write(
     join(root, 'capacitor.config.json'),
     `${JSON.stringify(capacitorConfig(shell, url), null, 2)}\n`,
   );
   const web = join(root, WEB_DIR);
-  const pages = shell.mobile?.pages;
+  const pages = shell.mobile.pages;
   if (pages === undefined) {
     write(join(web, 'index.html'), indexPage(shell));
     write(join(web, 'offline.html'), offlinePage(shell, url));
@@ -142,7 +153,7 @@ const verifyDeps = (root: string): ReadonlyArray<PluginPackageInfo> => {
 
 const patchProjects = (
   root: string,
-  shell: ShellConfig,
+  shell: MobileAppConfig,
   url: string,
   plugins: ReadonlyArray<PluginPackageInfo>,
 ): ReadonlyArray<string> => {
@@ -192,7 +203,7 @@ const patchProjects = (
 
 const stampAndCheck = (
   root: string,
-  shell: ShellConfig,
+  shell: MobileAppConfig,
   url: string,
   plugins: ReadonlyArray<PluginPackageInfo>,
 ) => {
@@ -269,7 +280,7 @@ const init = async (args: ReadonlyArray<string>) => {
   );
   handleNativeError(() => stampAndCheck(root, shell, url, plugins));
   console.log(
-    `kestack-mobile: initialized ${targets.join(' and ')} for ${shell.name} ${shell.build} (${url})${
+    `kestack-mobile: initialized ${targets.join(' and ')} for ${shell.name} ${shell.mobile.build} (${url})${
       changed.length > 0 ? `; patched ${changed.join(', ')}` : ''
     }`,
   );
@@ -286,7 +297,7 @@ const patch = async (args: ReadonlyArray<string>) => {
   );
   console.log(
     changed.length === 0
-      ? `kestack-mobile: native projects already match ${shell.name} ${shell.build} (${url})`
+      ? `kestack-mobile: native projects already match ${shell.name} ${shell.mobile.build} (${url})`
       : `kestack-mobile: patched ${changed.join(', ')}`,
   );
 };
@@ -300,8 +311,8 @@ const sync = async (args: ReadonlyArray<string>) => {
   handleNativeError(() => stampAndCheck(root, shell, url, plugins));
   console.log(
     ownPages(shell)
-      ? `kestack-mobile: ${shell.name} ${shell.build} starts from ${shell.mobile?.pages}/ for ${url}`
-      : `kestack-mobile: ${shell.name} ${shell.build} loads ${url}`,
+      ? `kestack-mobile: ${shell.name} ${shell.mobile.build} starts from ${shell.mobile.pages}/ for ${url}`
+      : `kestack-mobile: ${shell.name} ${shell.mobile.build} loads ${url}`,
   );
   capacitor(root, ['sync']);
 };

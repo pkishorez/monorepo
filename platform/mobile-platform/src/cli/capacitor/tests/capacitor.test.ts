@@ -5,8 +5,7 @@ const shell = {
   id: 'app.example.notes',
   name: 'Notes <beta>',
   url: 'https://notes.example.app',
-  build: 3,
-  minBuild: 2,
+  mobile: { build: 3, minBuild: 2 },
 };
 
 describe('capacitorConfig', () => {
@@ -29,7 +28,11 @@ describe('capacitorConfig', () => {
   it('starts from the app’s own pages, with no live site and no App-Bound Domains', () => {
     const own = {
       ...shell,
-      mobile: { pages: 'web', allowNavigation: ['auth.example.app'] },
+      mobile: {
+        ...shell.mobile,
+        pages: 'web',
+        allowNavigation: ['auth.example.app'],
+      },
     };
     expect(capacitorConfig(own, 'https://pr1-notes.example.app')).toEqual({
       appId: 'app.example.notes',
@@ -47,7 +50,10 @@ describe('capacitorConfig', () => {
 
   it('lets a live shell go to the hosts it lists', () => {
     const config = capacitorConfig(
-      { ...shell, mobile: { allowNavigation: ['auth.example.app'] } },
+      {
+        ...shell,
+        mobile: { ...shell.mobile, allowNavigation: ['auth.example.app'] },
+      },
       shell.url,
     );
     expect(config.server).toEqual({

@@ -1,6 +1,6 @@
 # @kestack/mobile-platform
 
-The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one shell.config.ts.
+The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one app.config.ts.
 
 ## Big picture
 
@@ -9,8 +9,9 @@ that load that live site, as a browser does, so the origin, cookies and
 service worker are the same everywhere
 ([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)). What
 differs between apps is a handful of facts (an id, a name, a URL, a build
-number), and the app writes those once in its `shell.config.ts` with
-`defineShell` from `@kestack/web-platform/shell/config`.
+number), and the app writes those once in its `app.config.ts`: `defineApp`
+from `@kestack/web-platform/config`, with its `mobile` part made by
+`defineMobile` from `@kestack/mobile-platform/config`.
 
 `kestack-mobile` turns that file into everything Capacitor needs and keeps the
 app's iOS and Android projects in step with it: `init` scaffolds the projects
@@ -35,7 +36,7 @@ pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 ```
 
 - `@capacitor/cli`: `cap sync` adds each plugin's native half to the projects.
-- `@kestack/web-platform`: `defineShell`, which `shell.config.ts` is written with.
+- `@kestack/web-platform`: `defineApp`, which `app.config.ts` is written with.
 - `@capacitor/app`: its native half tells the page the installed build, for `ShellUpdate`.
 - `@capacitor/keyboard`: tells the page, as the keyboard starts to move, how
   much of it the keyboard will cover. The web view itself never resizes, on
@@ -65,15 +66,15 @@ Describe the shells once, add the projects with Capacitor, then sync
 whenever the config, a plugin or the native code changes:
 
 ```ts
-// shell.config.ts
-import { defineShell } from '@kestack/web-platform/shell/config';
+// app.config.ts
+import { defineMobile } from '@kestack/mobile-platform/config';
+import { defineApp } from '@kestack/web-platform/config';
 
-export default defineShell({
+export default defineApp({
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 1,
-  minBuild: 1,
+  mobile: defineMobile({ build: 1, minBuild: 1 }),
 });
 ```
 
@@ -95,13 +96,16 @@ An app that downloads its pages and serves them itself, such as with
 loading the live site:
 
 ```ts
-export default defineShell({
+export default defineApp({
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 1,
-  minBuild: 1,
-  mobile: { pages: 'web', allowNavigation: ['auth.example.app'] },
+  mobile: defineMobile({
+    build: 1,
+    minBuild: 1,
+    pages: 'web',
+    allowNavigation: ['auth.example.app'],
+  }),
 });
 ```
 

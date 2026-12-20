@@ -7,7 +7,7 @@ import {
   shell as system,
 } from 'electron';
 import type { WebContents } from 'electron';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { DesktopAppConfig } from '../../config/index.ts';
 import type { DesktopPlugin } from '../../plugin/index.ts';
 import { ARGUMENT, CALL, EVENT } from '../contract/index.ts';
 import type { ShellArgument } from '../contract/index.ts';
@@ -16,7 +16,7 @@ import { offlinePage } from './offline.ts';
 import { desktopOs, isPermissionAllowed, pluginHost } from './plugins.ts';
 
 export interface StartOptions {
-  readonly shell: ShellConfig;
+  readonly shell: DesktopAppConfig;
   readonly url: string;
   readonly plugins: ReadonlyArray<DesktopPlugin>;
   readonly preload: string;
@@ -60,7 +60,7 @@ const siteAt = (url: string): Site => {
   };
 };
 
-const keepDataUnderId = (shell: ShellConfig) => {
+const keepDataUnderId = (shell: DesktopAppConfig) => {
   app.setName(shell.name);
   app.setPath('userData', join(app.getPath('appData'), shell.id));
 };
@@ -167,15 +167,15 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
   const open = () => {
     const argument: ShellArgument = {
       os,
-      build: shell.build,
+      build: shell.desktop.build,
       plugins: host?.names ?? [],
     };
     const created = new BrowserWindow({
       title: shell.name,
-      width: shell.desktop?.width ?? 1200,
-      height: shell.desktop?.height ?? 820,
-      minWidth: shell.desktop?.minWidth ?? 360,
-      minHeight: shell.desktop?.minHeight ?? 480,
+      width: shell.desktop.width ?? 1200,
+      height: shell.desktop.height ?? 820,
+      minWidth: shell.desktop.minWidth ?? 360,
+      minHeight: shell.desktop.minHeight ?? 480,
       show: false,
       webPreferences: {
         preload,
@@ -212,7 +212,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
   });
 
   void app.whenReady().then(() => {
-    grantPermissionsOnlyTo(site, shell.desktop?.permissions);
+    grantPermissionsOnlyTo(site, shell.desktop.permissions);
     host = pluginHost({
       shell,
       os,

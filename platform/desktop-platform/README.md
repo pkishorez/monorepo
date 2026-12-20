@@ -1,6 +1,6 @@
 # @kestack/desktop-platform
 
-The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one shell.config.ts.
+The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one app.config.ts.
 
 ## Big picture
 
@@ -23,7 +23,7 @@ The window stays on the site: other links open in the system browser, only
 the site's page may call the shell and only an allowlist of permissions is
 granted to the site. The app is registered for its scheme (its id), so the
 system browser's sign-in comes back to it. It is made from the same
-`shell.config.ts` as [`@kestack/mobile-platform`](../mobile-platform); how plugins,
+`app.config.ts` as [`@kestack/mobile-platform`](../mobile-platform); how plugins,
 platforms and shells fit together is in
 [docs/plugins.md](../../docs/plugins.md), and end-to-end setup is in
 [SKILL.md](./SKILL.md). How this one is split, and where a change goes, is in
@@ -38,7 +38,7 @@ pnpm add @kestack/web-platform
 
 - `electron`: what the desktop app runs on, and the binary `dev` starts.
 - `vite`: bundles the main process and the preload script.
-- `@kestack/web-platform`: `defineShell`, and finding each plugin's desktop half.
+- `@kestack/web-platform`: `defineApp`, and finding each plugin's desktop half.
 
 ## Exports
 
@@ -64,7 +64,7 @@ The preload script the CLI bundles. It exports nothing: it puts
 
 ### Run and package an app's desktop app
 
-With a `shell.config.ts` (see [`@kestack/mobile-platform`](../mobile-platform)), the
+With a `app.config.ts` (see [`@kestack/mobile-platform`](../mobile-platform)), the
 CLI does the rest, in the app's folder:
 
 ```sh
@@ -77,7 +77,7 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-desktop dev
 
 - The app loads `--url`, else `SHELL_URL`, else the config's `url`.
 - Each plugin's desktop half is found in the app's direct and transitive `dependencies`; none is listed.
-- Optional `icon`, `updateUrl`, and `desktop` (window size, permissions allowlist, macOS category) live in `shell.config.ts`.
+- `defineDesktop` in `app.config.ts` holds `build` and `minBuild`, and optionally `icon`, `updateUrl`, the window's size, the permissions allowlist and the macOS category.
 - Keep `.shell/` out of git.
 
 ### Write a plugin's desktop version
@@ -101,7 +101,7 @@ export default desktopPlugin<GreeterPlugin>('Greeter', ({ dataDir, emit }) => ({
 - A thrown value's `code` reaches the page's service with its message.
 - `emit` reaches the page's `addListener` on that event.
 - `dataDir` is the plugin's own folder, kept across launches, and `shell` the
-  app's `shell.config.ts`.
+  app's `app.config.ts`.
 - `onOpenUrl` hears the URLs the app is opened with on its scheme, such as where
   the system browser's sign-in ends. Call what it returns to stop.
 - `onQuit` registers cleanup (closing child windows, timers or handles) run

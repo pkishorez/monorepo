@@ -4,19 +4,16 @@ import {
   type BrowserOptions,
 } from '@kestack/auth-toolkit/client/browser';
 import type { AccountsLayer } from '@kestack/auth-toolkit/client';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { AppConfig } from '@kestack/web-platform/config';
 import { AuthSession } from './service.ts';
 
 export interface AccountsOptions extends Omit<BrowserOptions, 'sheet'> {
-  readonly shell: Pick<ShellConfig, 'id'>;
+  readonly app: Pick<AppConfig, 'id'>;
 }
 
-export const accounts = ({
-  shell,
-  ...options
-}: AccountsOptions): AccountsLayer =>
+export const accounts = ({ app, ...options }: AccountsOptions): AccountsLayer =>
   Layer.unwrap(
-    Effect.map(AuthSession.signInSheet(shell.id), (sheet) =>
+    Effect.map(AuthSession.signInSheet(app.id), (sheet) =>
       browser({ ...options, sheet }),
     ),
   ).pipe(Layer.provide(AuthSession.layer));

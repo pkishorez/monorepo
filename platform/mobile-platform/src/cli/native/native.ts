@@ -1,5 +1,5 @@
 import type { PluginPackageInfo } from '@kestack/web-platform/plugins/node';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { MobileAppConfig } from '../../config/index.ts';
 
 export class NativeProjectError extends Error {
   override readonly name = 'NativeProjectError';
@@ -81,7 +81,10 @@ export const checkCapacitorDeps = (
   );
 };
 
-export const stampAndroid = (gradle: string, shell: ShellConfig): string => {
+export const stampAndroid = (
+  gradle: string,
+  shell: MobileAppConfig,
+): string => {
   const id = /applicationId\s+"([^"]+)"/.exec(gradle)?.[1];
   if (id !== shell.id)
     throw new NativeProjectError(
@@ -91,12 +94,15 @@ export const stampAndroid = (gradle: string, shell: ShellConfig): string => {
     throw new NativeProjectError(
       'android/app/build.gradle: no versionCode to set.',
     );
-  return gradle.replace(/versionCode\s+\d+/, `versionCode ${shell.build}`);
+  return gradle.replace(
+    /versionCode\s+\d+/,
+    `versionCode ${shell.mobile.build}`,
+  );
 };
 
 export const checkAndroidManifest = (
   manifest: string,
-  shell: ShellConfig,
+  shell: MobileAppConfig,
   permissions: ReadonlyArray<RequiredPermission> = [],
 ): void => {
   if (!manifest.includes(`android:scheme="${shell.id}"`))
@@ -130,7 +136,7 @@ const KEEPS_SIZE = 'android:windowSoftInputMode="adjustNothing"';
 
 export const patchAndroidManifest = (
   manifest: string,
-  shell: ShellConfig,
+  shell: MobileAppConfig,
   permissions: ReadonlyArray<string> = [],
 ): string => {
   let result = manifest;
@@ -186,7 +192,7 @@ export const patchAndroidManifest = (
   return result;
 };
 
-export const stampIos = (project: string, shell: ShellConfig): string => {
+export const stampIos = (project: string, shell: MobileAppConfig): string => {
   const ids = [
     ...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g),
   ].map((match) => (match[1] ?? '').replace(/\$\(\w+\)/g, ''));
@@ -203,7 +209,7 @@ export const stampIos = (project: string, shell: ShellConfig): string => {
     );
   return project.replace(
     /CURRENT_PROJECT_VERSION = \d+;/g,
-    `CURRENT_PROJECT_VERSION = ${shell.build};`,
+    `CURRENT_PROJECT_VERSION = ${shell.mobile.build};`,
   );
 };
 
@@ -280,7 +286,7 @@ export const checkIosPlist = (
 export const patchIosPlist = (
   plist: string,
   url: string,
-  shell: ShellConfig,
+  shell: MobileAppConfig,
   plistKeys: ReadonlyArray<string> = [],
   pages: IosPages = 'live',
 ): string => {

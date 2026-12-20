@@ -54,7 +54,7 @@ The desktop shell's main process runs `src/desktop`. `open` hands the URL
 to the person's default browser with `shell.openExternal`, where Google
 accepts the sign-in and the person may be signed in already. The sign-in
 ends on a redirect to `<id>://signed-in?...`, the scheme the desktop
-shell registers for the app (its `shell.config.ts` id): macOS hands it to
+shell registers for the app (its `app.config.ts` id): macOS hands it to
 the running app (`open-url`), Windows and Linux start the app again with
 it, which the running one receives (`second-instance`). `open` succeeds
 with that URL and the window comes to the front.

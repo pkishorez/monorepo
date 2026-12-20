@@ -1,9 +1,9 @@
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { DesktopAppConfig } from '../config/index.ts';
 
 export type DesktopOs = 'macos' | 'windows' | 'linux';
 
 export interface DesktopContext {
-  readonly shell: ShellConfig;
+  readonly shell: DesktopAppConfig;
   readonly dataDir: string;
   readonly emit: (event: string, data: unknown) => void;
   readonly onOpenUrl: (listener: (url: string) => void) => () => void;

@@ -1,6 +1,6 @@
 ---
 name: desktop-platform
-description: Turn a @kestack/web-platform web app into a macOS, Windows, and Linux desktop app with @kestack/desktop-platform (the kestack-desktop CLI). Use when adding a desktop shell to an existing web-platform app, configuring window size/icon/permissions in shell.config.ts, writing a plugin's desktop half with desktopPlugin, running Electron locally with kestack-desktop dev, or packaging, signing, and notarizing a release with kestack-desktop package.
+description: Turn a @kestack/web-platform web app into a macOS, Windows, and Linux desktop app with @kestack/desktop-platform (the kestack-desktop CLI). Use when adding a desktop shell to an existing web-platform app, configuring window size/icon/permissions in app.config.ts, writing a plugin's desktop half with desktopPlugin, running Electron locally with kestack-desktop dev, or packaging, signing, and notarizing a release with kestack-desktop package.
 ---
 
 # desktop-platform (`@kestack/desktop-platform`)
@@ -27,21 +27,22 @@ copy):
 
 ## End-to-end: turn a web-platform app into a desktop app
 
-### 1. Describe the app's shells once in `shell.config.ts`
+### 1. Describe the app once in `app.config.ts`
 
 ```ts
-// shell.config.ts
-import { defineShell } from '@kestack/web-platform/shell/config';
+// app.config.ts
+import { defineDesktop } from '@kestack/desktop-platform/config';
+import { defineApp } from '@kestack/web-platform/config';
 
-export default defineShell({
+export default defineApp({
   id: 'app.example.notes', // app bundle id, userData folder name, single-instance lock, and OAuth scheme
   name: 'Notes',
   url: 'https://notes.example.app',
-  build: 1, // packaged as 1.0.<build> and exposed to <ShellUpdate />
-  minBuild: 1, // oldest desktop build the live site supports
-  icon: 'public/icon.icns', // optional; resolved relative to the app root for packaging
-  updateUrl: 'https://notes.example.app/download', // optional link shown in <ShellUpdate />
-  desktop: {
+  desktop: defineDesktop({
+    build: 1, // packaged as 1.0.<build> and exposed to <ShellUpdate />
+    minBuild: 1, // oldest desktop build the live site supports
+    icon: 'public/icon.icns', // optional; resolved relative to the app root for packaging
+    updateUrl: 'https://notes.example.app/download', // optional link shown in <ShellUpdate />
     width: 1200,
     height: 820,
     minWidth: 360,
@@ -55,7 +56,7 @@ export default defineShell({
       'clipboard-read',
       'clipboard-sanitized-write',
     ],
-  },
+  }),
 });
 ```
 
@@ -75,24 +76,24 @@ pnpm add -D @kestack/desktop-platform electron vite
 import { Layer } from 'effect';
 import { accounts } from '@kestack/plugin-auth-session';
 import { Share } from '@kestack/plugin-share';
-import shell from '../../shell.config.ts';
+import config from '../../app.config.ts';
 
 const layer = Layer.mergeAll(
   Api.layer,
   Share.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, shell }),
+  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 );
 ```
 
 ```tsx
 // In your root layout
 import { ShellUpdate } from '@kestack/web-platform/shell';
-import shell from '../../shell.config.ts';
+import config from '../../app.config.ts';
 
-<ShellUpdate shell={shell} />;
+<ShellUpdate app={config} />;
 ```
 
-If the app signs in through the Auth Worker, add `shell.id` (e.g.
+If the app signs in through the Auth Worker, add the app's `id` (e.g.
 `app.example.notes`) to `nativeSchemes` so the system browser can hand the
 sign-in callback back to the desktop app on `app.example.notes://signed-in`.
 
@@ -116,7 +117,7 @@ pnpm kestack-desktop package
 ```
 
 Every command loads `--url`, else `SHELL_URL`, else `shell.url` from
-`shell.config.ts`.
+`app.config.ts`.
 
 ## Production packaging, signing, and notarization
 
@@ -143,9 +144,9 @@ APPLE_TEAM_ID="TEAMID1234" \
 
 When a desktop plugin changes:
 
-1. Raise `build` in `shell.config.ts` and publish the new packaged build at
+1. Raise `desktop.build` in `app.config.ts` and publish the new packaged build at
    `updateUrl`.
-2. Raise `minBuild` in `shell.config.ts` and deploy the web app so older
+2. Raise `desktop.minBuild` in `app.config.ts` and deploy the web app so older
    installed desktop builds show `<ShellUpdate />` with the update link.
 
 ## How a plugin call reaches Electron's main process

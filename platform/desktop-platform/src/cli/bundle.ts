@@ -5,7 +5,7 @@ import type { Options as PackagerOptions } from '@electron/packager';
 import { build } from 'vite';
 import type { Plugin } from 'vite';
 import { pluginHalves } from '@kestack/web-platform/plugins/node';
-import type { ShellConfig } from '@kestack/web-platform/shell/config';
+import type { DesktopAppConfig } from '../config/index.ts';
 
 export const OUT_DIR = '.shell/desktop';
 
@@ -23,11 +23,12 @@ export const mainSource = (
   const names = halves.map((_, at) => `plugin${at}`).join(', ');
   return `import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { desktopAppOf } from '@kestack/desktop-platform/config';
 import { start } from '@kestack/desktop-platform/main';
-import shell from ${JSON.stringify(configFile)};
+import app from ${JSON.stringify(configFile)};
 ${imports.join('')}
 start({
-  shell,
+  shell: desktopAppOf(app),
   url: ${JSON.stringify(url)},
   plugins: [${names}],
   preload: join(fileURLToPath(new URL('.', import.meta.url)), 'preload.cjs'),
@@ -89,7 +90,7 @@ const bundle = (input: {
 
 export interface BundleOptions {
   readonly root: string;
-  readonly shell: ShellConfig;
+  readonly shell: DesktopAppConfig;
   readonly url: string;
   readonly fromSource: boolean;
 }
@@ -118,7 +119,7 @@ export const bundleDesktop = async ({
     format: 'es',
     conditions,
     plugins: [
-      virtualMain(mainSource(join(root, 'shell.config.ts'), url, halves)),
+      virtualMain(mainSource(join(root, 'app.config.ts'), url, halves)),
     ],
   });
   await bundle({
@@ -136,7 +137,7 @@ export const bundleDesktop = async ({
       {
         name: shell.id,
         productName: shell.name,
-        version: `1.0.${shell.build}`,
+        version: `1.0.${shell.desktop.build}`,
         main: 'main.mjs',
         private: true,
       },
@@ -149,7 +150,7 @@ export const bundleDesktop = async ({
 
 export interface PackageConfigInput {
   readonly root: string;
-  readonly shell: ShellConfig;
+  readonly shell: DesktopAppConfig;
   readonly outDir: string;
   readonly out: string;
   readonly electronVersion: string;
@@ -170,10 +171,13 @@ export const packagerOptions = ({
   sign = false,
   env = process.env,
 }: PackageConfigInput): PackagerOptions => {
-  const icon = shell.icon === undefined ? undefined : resolve(root, shell.icon);
+  const icon =
+    shell.desktop.icon === undefined
+      ? undefined
+      : resolve(root, shell.desktop.icon);
   if (icon !== undefined && !existsSync(icon))
     throw new Error(
-      `shell.config.ts: icon "${shell.icon}" not found at ${icon}.`,
+      `app.config.ts: desktop.icon "${shell.desktop.icon}" not found at ${icon}.`,
     );
 
   const identity = env['APPLE_IDENTITY'];
@@ -199,15 +203,15 @@ export const packagerOptions = ({
     out,
     name: shell.name,
     appBundleId: shell.id,
-    appVersion: `1.0.${shell.build}`,
-    buildVersion: String(shell.build),
+    appVersion: `1.0.${shell.desktop.build}`,
+    buildVersion: String(shell.desktop.build),
     electronVersion,
     protocols: [{ name: shell.name, schemes: [shell.id] }],
     overwrite: true,
     asar: true,
     quiet: true,
     ...(icon !== undefined ? { icon } : {}),
-    ...(shell.desktop?.category !== undefined
+    ...(shell.desktop.category !== undefined
       ? { appCategoryType: shell.desktop.category }
       : {}),
     ...(platform !== undefined ? { platform } : {}),

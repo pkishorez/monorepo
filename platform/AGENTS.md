@@ -33,7 +33,7 @@ to `foundation/`. Code only one app needs stays in that app.
 
 - May import `foundation/`. Never `apps/` or `devtools/`.
 - `mobile-platform/`, `desktop-platform/`, `plugins/` and `brand/` use
-  `web-platform/`, which holds the `shell.config.ts` contract and
+  `web-platform/`, which holds `defineApp`, what `app.config.ts` is written with, and
   `plugin()`. `web-platform/` uses none of them.
 - A plugin with a desktop half imports `desktopPlugin` from
   `@kestack/desktop-platform`: the only import of a Shell a plugin makes. A

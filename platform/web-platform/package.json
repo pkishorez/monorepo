@@ -72,10 +72,10 @@
       "types": "./dist/native/shell/index.d.ts",
       "default": "./dist/native/shell/index.js"
     },
-    "./shell/config": {
-      "@kestack/source": "./src/native/shell/config.ts",
-      "types": "./dist/native/shell/config.d.ts",
-      "default": "./dist/native/shell/config.js"
+    "./config": {
+      "@kestack/source": "./src/app/config/index.ts",
+      "types": "./dist/app/config/index.d.ts",
+      "default": "./dist/app/config/index.js"
     },
     "./pwa": {
       "@kestack/source": "./src/app/pwa/page/index.ts",
