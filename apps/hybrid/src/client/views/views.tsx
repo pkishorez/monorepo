@@ -16,6 +16,7 @@ import { OverviewView } from './overview.tsx';
 import { SelfTestView } from './self-test.tsx';
 import { ShareView } from './share.tsx';
 import { SyncView } from './sync.tsx';
+import { UpdatesView } from './updates.tsx';
 
 const AppView = View.make(Pages.AppLive, ({ root, children }) => (
   <div {...root} className="contents">
@@ -63,6 +64,7 @@ export const App = Router.mount(routes, {
     DeskIsland: { view: DeskIslandView },
     LiveActivity: { view: LiveActivityView },
     LiveUpdate: { view: LiveUpdateView },
+    Updates: { view: UpdatesView },
     Auth: { view: AuthView },
   },
 });

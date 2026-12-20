@@ -22,6 +22,7 @@ import { OverviewLive } from './overview.ts';
 import { SelfTestLive } from './self-test/index.ts';
 import { ShareLive } from './share.ts';
 import { SyncLive } from './sync.ts';
+import { UpdatesLive } from './updates.ts';
 
 const AUTH_WORKER_MAX_ACCOUNTS = 5;
 
@@ -91,4 +92,5 @@ export const Pages = {
   DeskIslandLive,
   LiveActivityLive,
   LiveUpdateLive,
+  UpdatesLive,
 };

@@ -3,6 +3,7 @@ import {
   AppWindowIcon,
   BellIcon,
   BellRingIcon,
+  CloudDownloadIcon,
   DownloadIcon,
   KeyRoundIcon,
   LayoutGridIcon,
@@ -29,5 +30,6 @@ export const ICONS: Record<Place, LucideIcon> = {
   DeskIsland: AppWindowIcon,
   LiveActivity: TimerIcon,
   LiveUpdate: BellRingIcon,
+  Updates: CloudDownloadIcon,
   Auth: KeyRoundIcon,
 };

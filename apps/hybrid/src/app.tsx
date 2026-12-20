@@ -12,6 +12,7 @@ import { Notifications } from '@kestack/plugin-notifications';
 import { Share } from '@kestack/plugin-share';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
+import { webUpdates } from '@kestack/web-platform/updates';
 import config from '../app.config.ts';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
@@ -30,6 +31,7 @@ const layer = Layer.mergeAll(
   DeskIsland.layer,
   LiveActivity.layer,
   LiveUpdate.layer,
+  webUpdates,
   accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
 );
 

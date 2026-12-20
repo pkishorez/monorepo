@@ -118,6 +118,14 @@ export const routes = Router.define(
         'A timer as an ongoing notification Android counts down: the Android app’s own.',
       ),
     ),
+    Updates: Route.at(
+      '/updates',
+      about(
+        '/updates',
+        'Updates',
+        'The version this app runs, the files it keeps for offline, and a newer version as it downloads and takes over.',
+      ),
+    ),
     Auth: Route.at(
       '/auth',
       about(

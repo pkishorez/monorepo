@@ -124,6 +124,11 @@ export const GROUPS: ReadonlyArray<Group> = [
     label: 'Account',
     items: [
       {
+        place: 'Updates',
+        label: 'Updates',
+        to: routes.Updates(),
+      },
+      {
         place: 'Auth',
         label: 'Sign-in',
         to: routes.Auth(),
