@@ -17,6 +17,7 @@ export default {
       deviceOrigins: [
         'capacitor://kestack-page.invalid',
         'https://kestack-page.invalid',
+        'app://app.kishore.hybrid',
       ],
       brand: {
         name: 'kishore-app',

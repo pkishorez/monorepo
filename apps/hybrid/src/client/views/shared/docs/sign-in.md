@@ -11,8 +11,8 @@ closes.
   in a shell needs the system's sheet.
 - The sheet shares the browser's cookies, so someone already signed in to
   Google taps once.
-- After signing in, every page on the domain is signed in, iframes on
-  other origins included.
+- Each app keeps its own sign-in and sends it with every call to the API,
+  so the API sees the same person on the web and in every app.
 
 ## What it can do
 
@@ -22,6 +22,9 @@ closes.
 - **Cancel** cleanly when the person closes the sheet.
 - **Switch** between several accounts from the avatar at the foot of the
   sidebar.
+- **Stay signed in** across restarts: the apps keep their accounts on the
+  device.
+- **Sign every call** to the API: "What the API sees" asks it who is calling.
 
 ## Limits
 
@@ -31,3 +34,6 @@ closes.
   is cancelled after ten minutes, or when another one starts.
 - A browser has no sheet and needs none: sign-in leaves the page and comes
   back.
+- Signing in on the phone does not sign in the browser, or the other way
+  round: each keeps its own accounts.
+- An app built before signing in was added says to update it.

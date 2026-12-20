@@ -23,7 +23,7 @@ export const ApiWorker = Cloudflare.Worker(
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
       ...(domain === undefined ? {} : { domain }),
       ...(at.dev ? { dev: { port: 4591, strictPort: true } } : {}),
-      env: { DB: ApiDatabase, AUTH_URL: at.auth },
+      env: { DB: ApiDatabase, AUTH_URL: at.auth, SITE_URL: at.url() ?? '' },
     };
   }),
 );

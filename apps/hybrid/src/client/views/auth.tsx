@@ -1,20 +1,24 @@
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import {
-  IFrame,
-  KestackLoading,
-} from '@kestack/web-platform/ui/components/iframe';
-import { LogInIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
-import { Pages } from '../../pages/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { LogInIcon, LogOutIcon, ServerIcon, UserRoundIcon } from 'lucide-react';
+import { Pages, type SeenShown } from '../../pages/index.ts';
 import { DOCS } from './shared/docs/index.ts';
 import { Card, Feature, Section } from './shared/index.ts';
 
-const FRAME = 'h-28 w-full rounded-2xl bg-card shadow-card';
+const said = (seen: SeenShown) =>
+  seen._tag === 'Asking'
+    ? 'Asking…'
+    : seen._tag === 'Failed'
+      ? `Couldn't ask. ${seen.why}`
+      : seen.person === null
+        ? 'Nobody: the call carried no sign-in'
+        : `${seen.person.name} · ${seen.person.email}`;
 
 export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
   <Feature
     title="Sign-in"
-    subtitle="One sign-in for every page on the domain."
+    subtitle="The same sign-in on the web and in every app, and every call to the API carries it."
     doc={DOCS.signIn}
   >
     <div {...root} className="space-y-8">
@@ -49,19 +53,28 @@ export const AuthView = View.make(Pages.AuthLive, ({ root, model, send }) => (
           )}
         </Card>
       </Section>
-      <Section title="Another origin, in a frame">
-        {model.whoami === null || model.checking ? (
-          <div className={`grid place-items-center ${FRAME}`}>
-            <KestackLoading />
-          </div>
-        ) : (
-          <IFrame
-            key={model.person?.email ?? 'nobody'}
-            title="Who the API Worker sees"
-            src={model.whoami}
-            className={FRAME}
-          />
-        )}
+      <Section title="What the API sees">
+        <Card className="flex flex-wrap items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+            <ServerIcon aria-hidden className="size-5" strokeWidth={1.75} />
+          </span>
+          <p
+            role="status"
+            className={cn(
+              'min-w-0 flex-1 truncate text-control',
+              model.seen._tag === 'Failed' && 'text-destructive',
+            )}
+          >
+            {said(model.seen)}
+          </p>
+          <Button
+            variant="secondary"
+            disabled={model.seen._tag === 'Asking'}
+            onClick={() => send({ _tag: 'AskPressed' })}
+          >
+            Ask again
+          </Button>
+        </Card>
       </Section>
     </div>
   </Feature>

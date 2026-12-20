@@ -19,7 +19,7 @@ every kestack app without asking. An author who wants none of it uses
   Electron and the `kestack-desktop` CLI. Its skill is
   [desktop-platform/SKILL.md](desktop-platform/SKILL.md).
 - `plugins/`: the Shell Plugins more than one app uses, such as
-  `background-download`, `haptics` and `share`. Read
+  `accounts`, `haptics` and `web-update`. Read
   [plugins/AGENTS.md](plugins/AGENTS.md).
 - `brand/`: every kestack logo, and the command that draws each app's
   favicons and icons from them.

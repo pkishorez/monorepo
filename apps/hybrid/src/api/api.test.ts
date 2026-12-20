@@ -5,6 +5,7 @@ import { serve } from './worker.server.ts';
 const env = {
   DB: null as unknown as D1Database,
   AUTH_URL: 'https://auth.test',
+  SITE_URL: 'https://hybrid.test',
 };
 
 afterEach(() => {
@@ -71,17 +72,45 @@ describe('the API Worker', () => {
     expect((await get('/files/abc')).status).toBe(400);
   });
 
-  it('says who the cookie is for, and that it cannot tell when the Auth Worker is down', async () => {
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
-    const response = await get('/whoami', { cookie: 'session=x' });
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toContain('text/html');
-    expect(await response.text()).toContain('could not be reached');
+  it('answers who is calling only to a signed-in caller', async () => {
+    const response = await get('/me');
+    expect(response.status).toBe(401);
   });
 
-  it('shows the theme of the page it is framed in', async () => {
+  it('says the Auth Worker cannot be asked when it is down', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
-    const page = await (await get('/whoami')).text();
-    expect(page).toContain('ui-theme:ask');
+    const response = await get('/me', { authorization: 'Bearer token' });
+    expect(response.status).toBe(503);
+  });
+
+  it('lets the site and the apps send their sign-in, and anyone else only read', async () => {
+    const from = async (origin: string) =>
+      (await get('/files/10', { origin })).headers;
+    for (const origin of [
+      'https://hybrid.test',
+      'capacitor://kestack-page.invalid',
+      'https://kestack-page.invalid',
+      'app://app.kishore.hybrid',
+    ]) {
+      const headers = await from(origin);
+      expect(headers.get('access-control-allow-origin')).toBe(origin);
+      expect(headers.get('access-control-allow-credentials')).toBe('true');
+    }
+    const elsewhere = await from('https://x.test');
+    expect(elsewhere.get('access-control-allow-origin')).toBe('*');
+    expect(elsewhere.get('access-control-allow-credentials')).toBeNull();
+  });
+
+  it('lets a call carry the token and the expected User', async () => {
+    const response = await serve(
+      new Request('https://api.test/me', {
+        method: 'OPTIONS',
+        headers: { origin: 'capacitor://kestack-page.invalid' },
+      }),
+      env,
+    );
+    const allowed = response.headers.get('access-control-allow-headers');
+    expect(allowed).toContain('Authorization');
+    expect(allowed).toContain('Expect-User');
   });
 });

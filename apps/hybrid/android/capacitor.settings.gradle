@@ -9,6 +9,9 @@ project(':capacitor-app').projectDir = new File('../../../node_modules/.pnpm/@ca
 include ':capacitor-keyboard'
 project(':capacitor-keyboard').projectDir = new File('../../../node_modules/.pnpm/@capacitor+keyboard@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/keyboard/android')
 
+include ':kestack-plugin-accounts'
+project(':kestack-plugin-accounts').projectDir = new File('../node_modules/@kestack/plugin-accounts/android')
+
 include ':kestack-plugin-app-update'
 project(':kestack-plugin-app-update').projectDir = new File('../node_modules/@kestack/plugin-app-update/android')
 

@@ -73,14 +73,11 @@ pnpm add -D @kestack/desktop-platform electron vite
 ```tsx
 // src/client/app.tsx
 import { Layer } from 'effect';
-import { accounts } from '@kestack/plugin-auth-session';
+import { Accounts } from '@kestack/plugin-accounts';
 import { Share } from '@kestack/plugin-share';
-import config from '../../app.config.ts';
 
-const layer = Layer.mergeAll(
-  Api.layer,
-  Share.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
+const layer = Layer.mergeAll(Api.layer, Share.layer).pipe(
+  Layer.provideMerge(Accounts.layer({ url: import.meta.env.VITE_AUTH_URL })),
 );
 ```
 

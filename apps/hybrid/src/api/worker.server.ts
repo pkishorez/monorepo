@@ -1,20 +1,43 @@
 import { MAX_BYTES, rangeOf, sha256, stream } from './files/index.ts';
 import { OUTBOX_TABLE, attempt, received, reset } from './outbox/index.ts';
 import { REPORTS_TABLE, latest, readReport, save } from './reports/index.ts';
-import { whoami } from './whoami/index.ts';
+import { me } from './me/me.server.ts';
 
 interface Env {
   readonly DB: D1Database;
   readonly AUTH_URL: string;
+  readonly SITE_URL: string;
 }
 
+const APP_ORIGINS = [
+  'capacitor://kestack-page.invalid',
+  'https://kestack-page.invalid',
+  'app://app.kishore.hybrid',
+];
+
 const CORS = {
-  'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'Content-Type, Idempotency-Key, Range',
+  'access-control-allow-headers':
+    'Content-Type, Idempotency-Key, Range, Authorization, Expect-User',
   'access-control-expose-headers': 'Content-Length, Content-Range, ETag',
   'access-control-max-age': '600',
+  vary: 'Origin',
 } as const;
+
+const corsFor = (request: Request, site: string) => {
+  const origin = request.headers.get('origin');
+  const known =
+    origin !== null &&
+    ((site !== '' && origin === new URL(site).origin) ||
+      APP_ORIGINS.includes(origin));
+  return known
+    ? {
+        ...CORS,
+        'access-control-allow-origin': origin,
+        'access-control-allow-credentials': 'true',
+      }
+    : { ...CORS, 'access-control-allow-origin': '*' };
+};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -144,18 +167,19 @@ export const answer = async (
   }
   if (first === 'sync' && parts.length === 1) return sync(request, url, db);
   if (first === 'reports' && parts.length === 1) return reports(request, db);
-  if (first === 'whoami' && parts.length === 1 && request.method === 'GET')
-    return whoami(request, AUTH_URL);
+  if (first === 'me' && parts.length === 1) return me(AUTH_URL)(request);
   return refuse(404, 'No such endpoint');
 };
 
 export const serve = async (request: Request, env: Env) => {
+  const cors = corsFor(request, env.SITE_URL);
   if (request.method === 'OPTIONS')
-    return new Response(null, { status: 204, headers: CORS });
-  const response = await answer(request, env).catch((error: unknown) =>
+    return new Response(null, { status: 204, headers: cors });
+  const answered = await answer(request, env).catch((error: unknown) =>
     refuse(500, error instanceof Error ? error.message : String(error)),
   );
-  for (const [name, value] of Object.entries(CORS))
+  const response = new Response(answered.body, answered);
+  for (const [name, value] of Object.entries(cors))
     response.headers.set(name, value);
   return response;
 };

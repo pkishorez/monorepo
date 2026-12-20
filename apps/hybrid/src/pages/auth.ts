@@ -1,9 +1,31 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
 import { CurrentAccount } from '@kestack/web-platform/ui/blocks/account-switcher';
-import { whoamiUrl } from '../api/index.ts';
+import { Api, Person } from '../api/index.ts';
 
-const Person = Schema.Struct({ name: Schema.String, email: Schema.String });
+const Seen = Schema.TaggedUnion({
+  Asking: {},
+  Seen: { person: Schema.NullOr(Person) },
+  Failed: { why: Schema.String },
+});
+
+export type SeenShown = typeof Seen.Type;
+
+const ask = Command.make('ask', {
+  run: () =>
+    Effect.flatMap(Api, (api) => api.me).pipe(
+      Effect.map((person) => ({
+        _tag: 'ApiAnswered' as const,
+        seen: { _tag: 'Seen' as const, person },
+      })),
+      Effect.catch((error) =>
+        Effect.succeed({
+          _tag: 'ApiAnswered' as const,
+          seen: { _tag: 'Failed' as const, why: error.message },
+        }),
+      ),
+    ),
+});
 
 const asked = <F extends Schema.Struct.Fields>(
   fields: F,
@@ -25,45 +47,42 @@ const signOut = Command.make('signOut', {
 });
 
 export const Auth = Actor.define('Auth', {
-  requires: [CurrentAccount],
+  requires: [CurrentAccount, Api],
   model: {
     checking: Schema.Boolean,
     person: Schema.NullOr(Person),
-    whoami: Schema.NullOr(Schema.String),
+    seen: Seen,
   },
   message: {
     SignInPressed: asked({}, 'Sign in with Google, adding an Account'),
     SignOutPressed: asked({}, 'Sign the active Account out'),
-    Opened: { whoami: Schema.String },
     AccountShown: { checking: Schema.Boolean, person: Schema.NullOr(Person) },
+    AskPressed: asked({}, 'Ask the API again who is calling'),
+    ApiAnswered: { seen: Seen },
     Settled: {},
   },
 });
 
 export const AuthLive = Auth.build({
   init: () => ({
-    model: { checking: true, person: null, whoami: null },
+    model: { checking: true, person: null, seen: { _tag: 'Asking' } },
   }),
   workers: {
     account: {
       run: (self) =>
-        self.send({ _tag: 'Opened', whoami: whoamiUrl() }).pipe(
-          Effect.andThen(
-            CurrentAccount.use(({ state }) =>
-              Stream.runForEach(state, ({ account }) =>
-                self.send({
-                  _tag: 'AccountShown',
-                  checking: account._tag === 'Checking',
-                  person:
-                    account._tag === 'SignedIn'
-                      ? {
-                          name: account.active.name,
-                          email: account.active.email,
-                        }
-                      : null,
-                }),
-              ),
-            ),
+        CurrentAccount.use(({ state }) =>
+          Stream.runForEach(state, ({ account }) =>
+            self.send({
+              _tag: 'AccountShown',
+              checking: account._tag === 'Checking',
+              person:
+                account._tag === 'SignedIn'
+                  ? {
+                      name: account.active.name,
+                      email: account.active.email,
+                    }
+                  : null,
+            }),
           ),
         ),
     },
@@ -71,8 +90,15 @@ export const AuthLive = Auth.build({
   on: {
     SignInPressed: () => ({ command: signIn() }),
     SignOutPressed: () => ({ command: signOut() }),
-    Opened: ({ whoami }) => ({ model: { whoami } }),
-    AccountShown: ({ checking, person }) => ({ model: { checking, person } }),
+    AccountShown: ({ checking, person }) =>
+      checking
+        ? { model: { checking, person } }
+        : {
+            model: { checking, person, seen: { _tag: 'Asking' } },
+            command: ask(),
+          },
+    AskPressed: () => ({ model: { seen: { _tag: 'Asking' } }, command: ask() }),
+    ApiAnswered: ({ seen }) => ({ model: { seen } }),
     Settled: () => ({}),
   },
 });

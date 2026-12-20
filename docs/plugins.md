@@ -7,12 +7,12 @@ carries a copy of that website and keeps it up to date
 iOS and Android through Capacitor
 ([`@kestack/mobile-platform`](../platform/mobile-platform)), the desktop through Electron
 ([`@kestack/desktop-platform`](../platform/desktop-platform)). A **plugin** is an
-Effect service, such as `BackgroundDownload` or `AuthSession`, that works
+Effect service, such as `BackgroundDownload` or `Accounts`, that works
 everywhere and that a shell can do better. Why it is built this way is
 [ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
 and [ADR 0027](./adr/0027-a-native-app-carries-its-own-bundle.md).
 
-Every plugin named here except Haptics, AppUpdate and WebUpdate is parked in [deprecated/](../deprecated/README.md)
+Every plugin named here except Accounts, Haptics, AppUpdate and WebUpdate is parked in [deprecated/](../deprecated/README.md)
 while it is rewritten, one at a time; the paths below are where each
 returns.
 
@@ -165,19 +165,12 @@ type DownloadSupport =
     };
 
 // A method that works only somewhere lives on the variant where it does.
-type AuthSessionSupport =
+type HapticsService =
+  | { _tag: 'Available'; play: (pattern: Pattern) => Effect<void> }
   | {
-      _tag: 'Sheet';
-      via: SheetVia;
-      open: (url, scheme) => Effect<string, AuthSessionError>;
-    }
-  | Unavailable<'Browser' | 'AppLacksPlugin'>;
-```
-
-```ts
-const support = yield * (yield * AuthSession).support;
-if (support._tag === 'Sheet') yield * support.open(url, scheme);
-else redirectTo(url); // support.reason says why
+      _tag: 'Unavailable';
+      reason: 'AppLacksPlugin' | 'IphoneBrowser' | 'NothingToFeel';
+    };
 ```
 
 When writing one:

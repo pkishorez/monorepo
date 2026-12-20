@@ -1,7 +1,7 @@
 import { Layer } from 'effect';
-import { browser } from '@kestack/auth-toolkit/client/browser';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
+import { Accounts } from '@kestack/plugin-accounts';
 import { AppUpdate } from '@kestack/plugin-app-update';
 import { Haptics } from '@kestack/plugin-haptics';
 import { WebUpdate } from '@kestack/plugin-web-update';
@@ -15,7 +15,8 @@ const layer = Layer.mergeAll(
   WebUpdate.layer,
   AppUpdate.layer,
   Haptics.layer,
-  browser({ url: import.meta.env.VITE_AUTH_URL }),
+).pipe(
+  Layer.provideMerge(Accounts.layer({ url: import.meta.env.VITE_AUTH_URL })),
 );
 
 export default Start.app({

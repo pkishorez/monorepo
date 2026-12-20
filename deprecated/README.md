@@ -13,7 +13,6 @@ the last version each one published.
 
 | Folder                 | Was                                   | Plan                                                |
 | ---------------------- | ------------------------------------- | --------------------------------------------------- |
-| `auth-session`         | `@kestack/plugin-auth-session`        | becomes the built-in Accounts                       |
 | `background-download`  | `@kestack/plugin-background-download` | reviewed                                            |
 | `background-sync`      | `@kestack/plugin-background-sync`     | reviewed                                            |
 | `live-status`          | `@kestack/plugin-live-status`         | kept                                                |

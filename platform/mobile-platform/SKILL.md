@@ -66,14 +66,11 @@ pnpm add -D @kestack/mobile-platform @capacitor/cli @capacitor/ios @capacitor/an
 ```tsx
 // src/client/app.tsx
 import { Layer } from 'effect';
-import { accounts } from '@kestack/plugin-auth-session';
+import { Accounts } from '@kestack/plugin-accounts';
 import { Haptics } from '@kestack/plugin-haptics';
-import config from '../../app.config.ts';
 
-const layer = Layer.mergeAll(
-  Api.layer,
-  Haptics.layer,
-  accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
+const layer = Layer.mergeAll(Api.layer, Haptics.layer).pipe(
+  Layer.provideMerge(Accounts.layer({ url: import.meta.env.VITE_AUTH_URL })),
 );
 ```
 
@@ -85,10 +82,11 @@ import { WebUpdate } from '@kestack/plugin-web-update';
 const updates = Layer.mergeAll(WebUpdate.layer, AppUpdate.layer);
 ```
 
-If the app signs in with Google or another OAuth provider that blocks WebViews,
-list the app's `id` (e.g. `app.example.notes`) in the Auth Worker's `nativeSchemes`
-so `@kestack/plugin-auth-session` can return from `ASWebAuthenticationSession`
-(iOS) or Chrome Custom Tabs (Android).
+To sign in, list the app's `id` (e.g. `app.example.notes`) in the Auth Worker's
+`nativeSchemes`, and its pages' origins (`capacitor://kestack-page.invalid`,
+`https://kestack-page.invalid`) in `deviceOrigins`, so `@kestack/plugin-accounts`
+can return from `ASWebAuthenticationSession` (iOS) or a Custom Tab (Android)
+and redeem its token.
 
 ### 4. Ignore generated files in `.gitignore`
 

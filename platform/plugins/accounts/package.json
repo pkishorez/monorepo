@@ -1,0 +1,97 @@
+{
+  "name": "@kestack/plugin-accounts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The accounts signed in on an app, the same on the web and in its iOS, Android and desktop shells: one Effect Layer that signs in with the Auth Worker's cookie on the web and through the system's sign-in window in the apps, and signs every guarded call.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "auth",
+    "accounts",
+    "sign-in",
+    "custom-tabs",
+    "ASWebAuthenticationSession"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/plugins/accounts"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/",
+    "Package.swift",
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "kestack": {
+    "plugin": {
+      "desktop": "./desktop"
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./desktop": {
+      "@kestack/source": "./src/desktop/index.ts",
+      "types": "./dist/desktop/index.d.ts",
+      "default": "./dist/desktop/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
+    "fmt": "vp fmt",
+    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/desktop-platform": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.1.5",
+    "electron": ">=45.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/desktop-platform": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "electron": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/desktop-platform": {
+      "optional": true
+    },
+    "electron": {
+      "optional": true
+    }
+  }
+}
