@@ -3,20 +3,35 @@ import { RpcClient } from 'effect/rpc';
 import {
   ConnectServerForConnectUi,
   PATH,
-  VERSION,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import { checkAbout } from '@kestack/connect-contracts/compatibility';
-import { client } from '@kestack/rpc-toolkit/rpc/http';
+import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import { ConnectServer, ConnectServerUnreachable } from '../contract/index.ts';
 
-export const connectServerLayer = (url: string) =>
-  Layer.effect(ConnectServer)(
-    Effect.map(RpcClient.make(ConnectServerForConnectUi), (answerer) => ({
-      about: answerer.About().pipe(
-        Effect.map(checkAbout(VERSION)),
-        Effect.mapError(() => new ConnectServerUnreachable()),
+const PATIENCE = '10 seconds';
+
+const unreachable = (message: string) =>
+  Effect.fail(new ConnectServerUnreachable({ message }));
+
+export const connectServerLayer = Layer.succeed(ConnectServer)({
+  hello: ({ address, key }) =>
+    Effect.flatMap(RpcClient.make(ConnectServerForConnectUi), (server) =>
+      server.Hello(),
+    ).pipe(
+      Effect.provide(
+        client(ConnectServerForConnectUi, {
+          url: `${address}${PATH}`,
+          key,
+          retryTransientErrors: false,
+        }),
       ),
-    })),
-  ).pipe(
-    Layer.provide(client(ConnectServerForConnectUi, { url: `${url}${PATH}` })),
-  );
+      Effect.scoped,
+      Effect.catchTag('RpcClientError', () =>
+        unreachable(`Could not open a connection to ${address}`),
+      ),
+      Effect.catchDefect((defect) => unreachable(`${defect}`)),
+      Effect.timeoutOrElse({
+        duration: PATIENCE,
+        orElse: () => unreachable(`No answer from ${address} in ${PATIENCE}`),
+      }),
+    ),
+});

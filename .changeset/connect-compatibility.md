@@ -1,5 +1,4 @@
 ---
-'@kestack/connect-app-todos': patch
 '@kestack/connect-cloud': patch
 '@kestack/connect-contracts': patch
 '@kestack/connect': patch

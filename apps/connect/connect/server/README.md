@@ -48,7 +48,7 @@ pnpm -F @kestack/connect-server dev:real
 - Only the Launcher can start it, as only the Launcher holds its setup, so
   `dev:real` runs the real Launcher. It downloads this Connect from the test
   Cloud, which built it, and runs it.
-- It opens a real free tunnel, and says its address once it is connected.
+- It opens no tunnel: locally its address is its own `http://127.0.0.1:<port>`.
 
 ### Build the file the Launcher downloads
 

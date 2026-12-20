@@ -2,7 +2,12 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Plugin, Rolldown, ViteDevServer } from 'vite';
+import type {
+  Plugin,
+  Rolldown,
+  RunnableDevEnvironment,
+  ViteDevServer,
+} from 'vite';
 import { fnv1a64 } from '../../pwa/build/index.ts';
 import type { PwaOptions } from '../../pwa/build/index.ts';
 import { noPwa, type PwaWritten, pwa } from '../../pwa/vite.ts';
@@ -126,30 +131,63 @@ const isPage = (url: string) => {
   );
 };
 
+const STYLE = /\.(?:css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:$|\?)/;
+const NOT_A_SHEET = /[?&](?:inline|url|raw)(?:&|$)/;
+
+const isSheet = (url: string) => STYLE.test(url) && !NOT_A_SHEET.test(url);
+
+const devStyles = async (server: ViteDevServer, base: string) => {
+  const client = server.environments.client;
+  const seen = new Set<string>();
+  const styles = new Set<string>();
+  const visit = async (url: string): Promise<void> => {
+    if (seen.has(url)) return;
+    seen.add(url);
+    await client.transformRequest(url);
+    const module = await client.moduleGraph.getModuleByUrl(url);
+    await Promise.all(
+      [...(module?.importedModules ?? [])].map((imported) => {
+        if (isSheet(imported.url)) styles.add(imported.url);
+        else if (!imported.url.includes('/node_modules/'))
+          return visit(imported.url);
+        return undefined;
+      }),
+    );
+  };
+  const walked = await visit(CLIENT).then(
+    () => true,
+    () => false,
+  );
+  return walked
+    ? [...styles].map((url) => `${base}${url.replace(/^\//, '')}`)
+    : [];
+};
+
 const devMiddleware = (
   server: ViteDevServer,
   files: () => Files,
   base: () => string,
 ) => {
-  const made = new WeakMap<MakeRenderer, Renderer>();
-  const renderer = async () => {
-    const loaded = (await server.ssrLoadModule(RENDER)) as {
+  const made = new WeakMap<MakeRenderer, Map<string, Renderer>>();
+  const renderer = async (styles: ReadonlyArray<string> = []) => {
+    const environment = server.environments[RENDERER] as RunnableDevEnvironment;
+    const loaded = (await environment.runner.import(RENDER)) as {
       readonly default: MakeRenderer;
     };
-    let drawing = made.get(loaded.default);
-    if (!drawing)
-      made.set(
-        loaded.default,
-        (drawing = loaded.default({
-          base: base(),
-          entry: {
-            script: `${base()}@id/__x00__${CLIENT}`,
-            styles: [],
-            preloads: [],
-          },
-          views: {},
-        })),
-      );
+    const drawn = made.get(loaded.default) ?? new Map<string, Renderer>();
+    made.set(loaded.default, drawn);
+    const known = drawn.get(styles.join('\n'));
+    if (known) return known;
+    const drawing = loaded.default({
+      base: base(),
+      entry: {
+        script: `${base()}@id/__x00__${CLIENT}`,
+        styles,
+        preloads: [],
+      },
+      views: {},
+    });
+    drawn.set(styles.join('\n'), drawing);
     return drawing;
   };
   return async (
@@ -174,7 +212,9 @@ const devMiddleware = (
       }
       if (!request.headers.accept?.includes('text/html') || !isPage(url))
         return next();
-      const shell = await (await renderer()).shell();
+      const shell = await (
+        await renderer(await devStyles(server, base()))
+      ).shell();
       const html = await server.transformIndexHtml(url, shell);
       response.statusCode = 200;
       response.setHeader('content-type', 'text/html; charset=utf-8');
@@ -247,7 +287,7 @@ export const startWith =
                       },
                     },
                   }
-                : {}),
+                : { [RENDERER]: { consumer: 'server' as const } }),
             },
             builder: {},
           };

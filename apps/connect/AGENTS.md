@@ -31,11 +31,8 @@ contracts/src/     everything one part may ask another, one folder for each pair
 │   └── for-connect-ui
 ├── launcher/
 │   └── for-connect-server    (never breaks)
-├── connect-server/
-│   ├── for-connect-ui
-│   └── for-app-server
-└── connect-ui/
-    └── for-app-ui
+└── connect-server/
+    └── for-connect-ui
 contracts/about/   the one call they all share, which never changes
 contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
@@ -43,11 +40,7 @@ cloud/             on Cloudflare: introduces everyone, keeps the User's choices
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
 connect/
 ├── server/        on each Computer, downloaded by the Launcher
-└── ui/            what the User sees, and where apps are managed
-apps/<name>/
-├── contract/      what its UI may ask its server
-├── server/        runs inside connect/server
-└── ui/            shows inside connect/ui
+└── ui/            what the User sees
 ```
 
 - **Only `@kestack/connect` is published**: the Launcher, as one file with nothing
@@ -86,9 +79,6 @@ src/services/<part>/    I ask this part
 | `cloud/for-connect-ui`          | Cloud              | the Connect UI     |
 | `launcher/for-connect-server`   | the Launcher       | the Connect server |
 | `connect-server/for-connect-ui` | the Connect server | the Connect UI     |
-| `connect-server/for-app-server` | the Connect server | an app's server    |
-| `connect-ui/for-app-ui`         | the Connect UI     | an app's UI        |
-| an app's `contract/`            | the app's server   | its own UI         |
 
 - Only those two may import a contract. Monoverse refuses anyone else, from the
   guest lists in [contracts/monoverse.json](contracts/monoverse.json). A new
@@ -109,11 +99,13 @@ written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are built:
 
-| Contract                      | Calls                        |
-| ----------------------------- | ---------------------------- |
-| `cloud/for-launcher`          | `CheckIn`                    |
-| `cloud/for-connect-server`    | `UpdateComputer`             |
-| `launcher/for-connect-server` | `GetSetup`, `CheckWithCloud` |
+| Contract                        | Calls                        |
+| ------------------------------- | ---------------------------- |
+| `cloud/for-launcher`            | `CheckIn`                    |
+| `cloud/for-connect-server`      | `UpdateComputer`             |
+| `cloud/for-connect-ui`          | `Computers`                  |
+| `launcher/for-connect-server`   | `GetSetup`, `CheckWithCloud` |
+| `connect-server/for-connect-ui` | `Hello`                      |
 
 These are planned. Each comes when its part is built:
 
@@ -121,9 +113,7 @@ These are planned. Each comes when its part is built:
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
 | `cloud/for-connect-server`      | `Apps`                                                                                   |
 | `cloud/for-connect-ui`          | `Overview`, `Pass`, `ChooseConnect`, `ChooseApp`, `TurnApp`, `RemoveApp`, `StopComputer` |
-| `connect-server/for-app-server` | `Place`, `SetStatus`                                                                     |
 | `connect-server/for-connect-ui` | `Status`, `Check`                                                                        |
-| `connect-ui/for-app-ui`         | `Look`, `Computers`, `Reach`                                                             |
 
 - **Nobody keeps a line open to Cloud.** The Launcher checks in when it starts,
   once an hour, when its problem changes, and when Connect tells it to. The

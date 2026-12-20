@@ -12,7 +12,7 @@ const Running = View.app(AppView, {
     Layer.provideMerge(world.layer),
     Layer.provideMerge(ReplicaMemory.layer()),
   ),
-  input: () => ({ app: null }),
+  input: () => ({}),
   name: 'Connect (fake)',
   attach: [connect({ world })],
 });

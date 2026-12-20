@@ -6,12 +6,11 @@ import { Config, Context, Effect, Layer, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { CliPlatform } from '@kestack/cli-platform';
 import manifest from '../package.json' with { type: 'json' };
-import { forAppServer } from './rpc/for-app-server/index.ts';
 import { forConnectUi } from './rpc/for-connect-ui/index.ts';
 import { running } from './running.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { launcherLayer, setupFrom } from './services/launcher/real/index.ts';
-import { tunnelLayer } from './services/tunnel/real/index.ts';
+import { localTunnelLayer, tunnelLayer } from './services/tunnel/real/index.ts';
 
 const pace = {
   again: 5_000,
@@ -27,9 +26,11 @@ const takeKey = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   const launcher = yield* Config.String('LAUNCHER_URL');
   const setup = yield* setupFrom({ url: launcher, key: yield* takeKey });
+  const name = hostname().replace(/\.local$/, '');
+  const key = randomBytes(32).toString('base64url');
   const port = yield* Config.Number('PORT').pipe(Config.withDefault(0));
   const served = yield* Layer.build(
-    HttpRouter.serve(Layer.merge(forConnectUi, forAppServer)).pipe(
+    HttpRouter.serve(forConnectUi({ name, key })).pipe(
       Layer.provideMerge(
         NodeHttpServer.layer(createServer, { host: '127.0.0.1', port }),
       ),
@@ -42,18 +43,23 @@ const program = Effect.gen(function* () {
     cloudLayer({
       url: setup.cloud,
       token: Redacted.make(setup.token),
-      key: Redacted.make(randomBytes(32).toString('base64url')),
+      key: Redacted.make(key),
     }),
     launcherLayer(launcher),
-    tunnelLayer(local).pipe(
-      Layer.provide(
-        CliPlatform.layer({ app: 'connect', environment: setup.environment }),
-      ),
-    ),
+    setup.environment === 'local'
+      ? localTunnelLayer(local)
+      : tunnelLayer(local).pipe(
+          Layer.provide(
+            CliPlatform.layer({
+              app: 'connect',
+              environment: setup.environment,
+            }),
+          ),
+        ),
   );
   yield* running(services, {
     computerId: setup.computerId,
-    name: hostname().replace(/\.local$/, ''),
+    name,
     version: manifest.version,
     pace,
   });

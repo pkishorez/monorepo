@@ -7,6 +7,7 @@ export {
   InvocationKind,
   keepSubscribed,
   RESUME_LOST,
+  route,
   server,
   sqliteStreamStore,
   status,

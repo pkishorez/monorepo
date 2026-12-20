@@ -1,21 +1,24 @@
-import { Effect, Layer } from 'effect';
-import { RpcSerialization, RpcServer } from 'effect/rpc';
+import { Effect } from 'effect';
 import {
   ConnectServerForConnectUi,
   PATH,
   VERSION,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { route } from '@kestack/rpc-toolkit/rpc/websocket';
 import { about } from '../../about.ts';
 
-export const forConnectUi = RpcServer.layerHttp({
-  group: ConnectServerForConnectUi,
-  path: PATH,
-  protocol: 'http',
-}).pipe(
-  Layer.provide(
+export const forConnectUi = ({
+  name,
+  key,
+}: {
+  readonly name: string;
+  readonly key: string;
+}) =>
+  route(
+    ConnectServerForConnectUi,
     ConnectServerForConnectUi.toLayer({
       About: () => Effect.succeed({ ...about, version: VERSION }),
+      Hello: () => Effect.succeed(`Hello from ${name}`),
     }),
-  ),
-  Layer.provide(RpcSerialization.layerNdjson),
-);
+    { path: PATH, key },
+  );

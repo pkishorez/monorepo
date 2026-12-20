@@ -8,9 +8,9 @@ import { cloud } from '../fake/index.ts';
 type Control =
   | 'StopAnswering'
   | 'AnswerAgain'
-  | 'ReleaseMajor'
   | 'HoldAnswers'
-  | 'LetAnswersGo';
+  | 'LetAnswersGo'
+  | 'ForgetComputers';
 
 interface Subject {
   readonly layer: Layer.Layer<Cloud>;
@@ -21,53 +21,45 @@ const keepsTheContract = ({ layer, control }: Subject) => {
   const run = <A, E>(checks: Effect.Effect<A, E, Cloud>) =>
     Effect.runPromise(Effect.provide(checks, layer));
 
-  it('says it is compatible', () =>
+  it('lists the Computers of the User signed in', () =>
     run(
       Effect.gen(function* () {
-        const { compatibility } = yield* (yield* Cloud).about;
-        expect(compatibility).toBe('compatible');
+        const computers = yield* (yield* Cloud).computers;
+        expect(computers.length).toBeGreaterThan(0);
       }),
     ));
 
-  it('fails with CloudUnreachable while it does not answer', () =>
+  it('lists none for a User who never ran Connect', () =>
     run(
       Effect.gen(function* () {
-        const { about } = yield* Cloud;
-        yield* control('StopAnswering');
-        expect(yield* Effect.flip(about)).toBeInstanceOf(CloudUnreachable);
+        const { computers } = yield* Cloud;
+        yield* control('ForgetComputers');
+        expect(yield* computers).toEqual([]);
       }),
     ));
 
-  it('answers again once it answers again', () =>
+  it('fails with CloudUnreachable while it does not answer, and answers again', () =>
     run(
       Effect.gen(function* () {
-        const { about } = yield* Cloud;
+        const { computers } = yield* Cloud;
         yield* control('StopAnswering');
+        expect(yield* Effect.flip(computers)).toBeInstanceOf(CloudUnreachable);
         yield* control('AnswerAgain');
-        expect((yield* about).compatibility).toBe('compatible');
-      }),
-    ));
-
-  it('says the Connect UI is too old once a major is released', () =>
-    run(
-      Effect.gen(function* () {
-        const { about } = yield* Cloud;
-        yield* control('ReleaseMajor');
-        expect((yield* about).compatibility).toBe('caller-too-old');
+        expect((yield* computers).length).toBeGreaterThan(0);
       }),
     ));
 
   it('holds its answer back until it lets it go', () =>
     run(
       Effect.gen(function* () {
-        const { about } = yield* Cloud;
+        const { computers } = yield* Cloud;
         yield* control('HoldAnswers');
-        const held = yield* Effect.forkChild(about);
+        const held = yield* Effect.forkChild(computers);
         expect(
           yield* Effect.timeoutOption(Fiber.join(held), '50 millis'),
         ).toEqual(Option.none());
         yield* control('LetAnswersGo');
-        expect((yield* Fiber.join(held)).compatibility).toBe('compatible');
+        expect((yield* Fiber.join(held)).length).toBeGreaterThan(0);
       }),
     ));
 };

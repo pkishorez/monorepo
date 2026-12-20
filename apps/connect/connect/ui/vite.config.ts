@@ -29,16 +29,13 @@ export default defineConfig(({ mode }) => ({
     conditions: ['@kestack/source', ...defaultClientConditions],
   },
   server: {
-    port: 14503,
+    port: Number(process.env['PORT'] ?? 14503),
     strictPort: true,
+    allowedHosts: ['.kishore.computer'],
     proxy: {
       '/cloud': {
         target: 'http://localhost:14500',
         rewrite: (path) => path.replace(/^\/cloud/, ''),
-      },
-      '/connect-server': {
-        target: 'http://localhost:14502',
-        rewrite: (path) => path.replace(/^\/connect-server/, ''),
       },
     },
   },

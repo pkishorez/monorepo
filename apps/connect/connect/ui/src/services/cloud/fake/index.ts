@@ -1,12 +1,23 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
-import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { Fake } from '@kestack/kabuki/fake';
 import { Cloud, CloudUnreachable } from '../contract/index.ts';
 
+const Computer = Schema.Struct({
+  computerId: Schema.String,
+  name: Schema.String,
+  status: Schema.Union([
+    Schema.TaggedStruct('Online', {
+      address: Schema.String,
+      key: Schema.String,
+    }),
+    Schema.TaggedStruct('Offline', { why: Schema.String }),
+  ]),
+});
+
 const State = Schema.Struct({
   answering: Schema.Boolean,
-  version: Schema.String,
   held: Schema.Boolean,
+  computers: Schema.Array(Computer),
 });
 
 type State = typeof State.Type;
@@ -19,17 +30,28 @@ const change = (to: Partial<State>, description: string) =>
 export const cloud = Fake.make({
   name: 'cloud',
   state: State,
-  initial: { answering: true, version: '1.0', held: false },
+  initial: {
+    answering: true,
+    held: false,
+    computers: [
+      {
+        computerId: 'ada-macbook',
+        name: 'Ada-MacBook',
+        status: { _tag: 'Online', address: 'http://fake', key: 'fake' },
+      },
+      {
+        computerId: 'grace-mini',
+        name: 'Grace-Mini',
+        status: { _tag: 'Offline', why: 'It was stopped' },
+      },
+    ],
+  },
   controls: {
     StopAnswering: change(
       { answering: false },
       'Stops answering, as a Cloud that is down.',
     ),
     AnswerAgain: change({ answering: true }, 'Answers again.'),
-    ReleaseMajor: change(
-      { version: '2.0' },
-      'Releases a Cloud this Connect UI is too old for.',
-    ),
     HoldAnswers: change(
       { held: true },
       'Keeps every answer back, until it lets them go.',
@@ -38,21 +60,19 @@ export const cloud = Fake.make({
       { held: false },
       'Gives the answers held back, and answers at once again.',
     ),
+    ForgetComputers: change(
+      { computers: [] },
+      'Knows no Computer, as for a User who never ran Connect.',
+    ),
   },
   layer: (state) =>
     Layer.succeed(Cloud)({
-      about: Effect.flatMap(
+      computers: Effect.flatMap(
         Fake.until(state, ({ held }) => !held),
-        ({ answering, version }) =>
+        ({ answering, computers }) =>
           answering
-            ? Effect.succeed(
-                checkAbout('1.0')({
-                  name: 'Cloud',
-                  version,
-                  description: 'A fake one, in this process',
-                }),
-              )
-            : Effect.fail(new CloudUnreachable()),
+            ? Effect.succeed(computers)
+            : Effect.fail(new CloudUnreachable({ message: 'Cloud is down' })),
       ),
     }),
 });

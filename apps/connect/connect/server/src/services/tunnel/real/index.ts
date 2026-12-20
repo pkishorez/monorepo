@@ -19,3 +19,5 @@ export const tunnelLayer = (local: string) =>
       ),
     })),
   );
+
+export { localTunnelLayer } from './local.ts';

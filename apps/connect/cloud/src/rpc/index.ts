@@ -7,7 +7,7 @@ export const answering = (...given: Parameters<typeof forLauncher>) => {
   const routes = [
     forLauncher(...given),
     forConnectServer(...given),
-    forConnectUi,
+    forConnectUi(...given),
   ];
   return async (request: Request): Promise<Response> => {
     const asked = new URL(request.url).pathname.replace(/\/$/, '');

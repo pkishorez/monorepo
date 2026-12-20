@@ -56,11 +56,11 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud/for-connect-ui`
 
-| Export              | What it does                                |
-| ------------------- | ------------------------------------------- |
-| `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`. |
-| `PATH`              | Where it is answered.                       |
-| `VERSION`           | The contract's version when this was built. |
+| Export              | What it does                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`, and `Computers`, the signed-in User's Computers with how to reach each. |
+| `PATH`              | Where it is answered.                                                                                               |
+| `VERSION`           | The contract's version when this was built.                                                                         |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
@@ -73,27 +73,11 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
-| Export                      | What it does                                             |
-| --------------------------- | -------------------------------------------------------- |
-| `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server: `About`. |
-| `PATH`                      | Where it is answered.                                    |
-| `VERSION`                   | The contract's version when this was built.              |
-
-### `@kestack/connect-contracts/connect-server/for-app-server`
-
-| Export                      | What it does                                              |
-| --------------------------- | --------------------------------------------------------- |
-| `ConnectServerForAppServer` | What an app's server may ask the Connect server: `About`. |
-| `PATH`                      | Where it is answered.                                     |
-| `VERSION`                   | The contract's version when this was built.               |
-
-### `@kestack/connect-contracts/connect-ui/for-app-ui`
-
-| Export              | What it does                                                 |
-| ------------------- | ------------------------------------------------------------ |
-| `ConnectUiForAppUi` | What an app's UI may ask the Connect UI: `About`.            |
-| `HELLO`             | The message an app's frame sends with the port to answer on. |
-| `VERSION`           | The contract's version when this was built.                  |
+| Export                      | What it does                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server, over a WebSocket opened with its key: `About`, and `Hello`. |
+| `PATH`                      | Where it is answered.                                                                                       |
+| `VERSION`                   | The contract's version when this was built.                                                                 |
 
 ### `@kestack/connect-contracts/compatibility`
 

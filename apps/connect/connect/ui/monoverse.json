@@ -2,10 +2,6 @@
   "$schema": "../../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/about.ts": {
-      "for": ["src/actor-app", "src/rpc"],
-      "why": "What this part says about itself."
-    },
     "src/replica": {
       "for": ["src/actor-app"],
       "why": "What the other parts answered, read by any Actor."

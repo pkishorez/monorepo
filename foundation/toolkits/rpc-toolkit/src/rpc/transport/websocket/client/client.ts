@@ -9,6 +9,7 @@ import { Socket } from 'effect/socket';
 import { makeRpcConnection, type RpcConnectionService } from './connection.ts';
 import { withExitObservers } from '../../on-exit/index.ts';
 import { resolveUrl } from './url.ts';
+import { offeringKey } from '../key/index.ts';
 
 export type { ConnectionStatus } from './connection.ts';
 
@@ -131,6 +132,26 @@ const socketLayer = (
   );
 };
 
+/** What a socket offers in `Sec-WebSocket-Protocol`, the one header a browser lets a WebSocket set. */
+type Offer =
+  | {
+      /**
+       * Subprotocols offered.
+       *
+       * An Effect is run before every connect, as `url` is.
+       */
+      readonly protocols?:
+        | ReadonlyArray<string>
+        | Effect.Effect<ReadonlyArray<string>>
+        | undefined;
+      readonly key?: undefined;
+    }
+  | {
+      /** The key a `route` with the same `key` opens a socket for. */
+      readonly key: string;
+      readonly protocols?: undefined;
+    };
+
 /**
  * The `RpcClient.Protocol` for `group` over a WebSocket speaking JSON, with the
  * connection tracked.
@@ -149,23 +170,13 @@ export const client = <Rpcs extends Rpc.Any>(
      * what has changed since, such as a fresh token.
      */
     readonly url: string | Effect.Effect<string>;
-    /**
-     * Subprotocols offered in `Sec-WebSocket-Protocol`, the one header a browser
-     * lets a WebSocket set.
-     *
-     * An Effect is run before every connect, as `url` is.
-     */
-    readonly protocols?:
-      | ReadonlyArray<string>
-      | Effect.Effect<ReadonlyArray<string>>
-      | undefined;
     /** Rides out drops instead of failing the client, `true` by default. */
     readonly retryTransientErrors?: boolean | undefined;
     /** Told of each socket's first frame in, and how it closed. */
     readonly watch?: SocketWatch | undefined;
     /** Opens each socket; the global `WebSocket` unless given. */
     readonly dial?: Dial | undefined;
-  },
+  } & Offer,
 ): Layer.Layer<
   RpcClient.Protocol | RpcConnection | RpcClient.ConnectionHooks
 > =>
@@ -178,7 +189,9 @@ export const client = <Rpcs extends Rpc.Any>(
           Layer.mergeAll(
             socketLayer(
               options.url,
-              options.protocols,
+              options.key === undefined
+                ? options.protocols
+                : offeringKey(options.key),
               options.watch,
               options.dial ?? globalDial,
             ),
