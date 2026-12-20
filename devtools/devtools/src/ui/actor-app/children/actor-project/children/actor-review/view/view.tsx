@@ -35,7 +35,7 @@ export function Body(self: Self) {
         over={model.opened !== null && <DiffScreen {...self} />}
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-8 md:px-8">
+          <div className="flex w-full max-w-4xl flex-col gap-3 px-4 pb-8 md:px-6 md:pt-3">
             <Head {...self} />
             <Files {...self} />
           </div>

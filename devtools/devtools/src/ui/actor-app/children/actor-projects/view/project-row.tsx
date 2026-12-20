@@ -17,6 +17,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@kestack/web-platform/ui/components/tooltip';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { Router } from '@kestack/kabuki/react/routing';
 import { routes } from '../../../../routes.js';
@@ -81,22 +86,26 @@ export function ProjectRow({
           <ListText>
             <ListTitle>
               {found ? (
-                <Router.Link
-                  to={routes.Project({ id })}
-                  className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                >
-                  {name}
-                </Router.Link>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Router.Link
+                        to={routes.Project({ id })}
+                        className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                      />
+                    }
+                  >
+                    {name}
+                  </TooltipTrigger>
+                  <TooltipContent>{project.path}</TooltipContent>
+                </Tooltip>
               ) : (
                 name
               )}
             </ListTitle>
             <span className="flex min-w-0 text-caption text-muted-foreground">
               {found ? (
-                <>
-                  <span className="min-w-0 truncate">{project.path}</span>
-                  <span className="shrink-0 whitespace-pre"> · {caption}</span>
-                </>
+                <span className="truncate">{caption}</span>
               ) : (
                 <span className="truncate text-destructive">{caption}</span>
               )}

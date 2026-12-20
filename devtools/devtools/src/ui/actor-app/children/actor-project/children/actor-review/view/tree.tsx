@@ -8,9 +8,15 @@ import { Lines } from '../../../../../view/shared/index.js';
 import { checkOf, doneOf, rowsIn } from '../shared/index.js';
 import type { FileRow, FolderRow } from '../shared/index.js';
 import type { Self } from './self.js';
+import { CHECK } from './styles.js';
 import { Tag } from './tag.js';
 
 const indent = (depth: number) => ({ paddingInlineStart: `${depth}rem` });
+
+const ROW =
+  'transition-colors duration-150 ease-out hover:bg-foreground/5 has-focus-visible:bg-foreground/5';
+
+const UNCHANGED = 'min-h-8 py-1 opacity-50 pointer-fine:py-1';
 
 export function Tree(self: Self) {
   return (
@@ -33,10 +39,13 @@ function Folder(self: Self & { readonly row: FolderRow }) {
   const changed = row.paths.length > 0;
   return (
     <ListItem divider="none">
-      <div className={cn(rowClass({ press: false }), !changed && 'opacity-50')}>
+      <div
+        className={cn(rowClass({ press: false }), changed ? ROW : UNCHANGED)}
+      >
         <span style={indent(row.depth)} className="flex shrink-0">
           {changed ? (
             <Checkbox
+              className={CHECK}
               aria-label={`Reviewed every file in ${row.folder.name}`}
               checked={check === 'some' ? 'indeterminate' : check === 'all'}
               onCheckedChange={() =>
@@ -76,7 +85,7 @@ function Folder(self: Self & { readonly row: FolderRow }) {
           )}
         </button>
         {done !== '' && (
-          <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+          <span className="min-w-14 shrink-0 text-right text-caption text-muted-foreground tabular-nums">
             {done}
           </span>
         )}
@@ -109,7 +118,7 @@ function File(self: Self & { readonly row: FileRow }) {
   if (file === null)
     return (
       <ListItem divider="none">
-        <div className={cn(rowClass({ press: false }), 'opacity-50')}>
+        <div className={cn(rowClass({ press: false }), UNCHANGED)}>
           <span style={indent(row.depth)} className="flex shrink-0">
             <span className="size-4" />
           </span>
@@ -124,11 +133,13 @@ function File(self: Self & { readonly row: FileRow }) {
       <div
         className={cn(
           rowClass({ press: false }),
-          model.opened === leaf.path && 'bg-foreground/5',
+          ROW,
+          model.opened === leaf.path && 'bg-foreground/8',
         )}
       >
         <span style={indent(row.depth)} className="flex shrink-0">
           <Checkbox
+            className={CHECK}
             aria-label={`Reviewed ${leaf.path}`}
             checked={state === 'reviewed'}
             onCheckedChange={(checked) =>

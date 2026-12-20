@@ -43,7 +43,7 @@ export function Body(self: Self & { readonly picker: ReactNode }) {
   const { root, state, send, picker } = self;
   const read = readOf(self);
   return (
-    <div {...root} className="flex flex-col gap-7 pt-2">
+    <div {...root} className="flex flex-col pt-2">
       {read._tag === 'Failure' && projectsOf(self).length > 0 && (
         <StaleBanner variant="failed">
           {read.error.message} This is what it said last.
@@ -70,14 +70,16 @@ function PullRequests(self: Self) {
   const { model, send } = self;
   const read = pullRequestsReadOf(self);
   return (
-    <section aria-label="Pull requests" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-caption text-muted-foreground">Pull requests</h2>
+    <ListSection
+      title="Pull requests"
+      className="mt-0"
+      end={
         <FilterChoice
           value={model.filter}
           onChange={(filter) => send({ _tag: 'FilterChosen', filter })}
         />
-      </div>
+      }
+    >
       {read._tag === 'Pending' ? (
         <PullRequestsLoading />
       ) : (
@@ -94,7 +96,7 @@ function PullRequests(self: Self) {
           }
         />
       )}
-    </section>
+    </ListSection>
   );
 }
 

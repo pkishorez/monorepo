@@ -68,11 +68,13 @@ export function Lines({
   readonly removed: number;
 }) {
   return (
-    <span className="shrink-0 font-mono text-caption tabular-nums">
-      <span className="text-(--code-tag)">+{linesOf(added)}</span>{' '}
-      {removed > 0 && (
-        <span className="text-destructive">−{linesOf(removed)}</span>
-      )}
+    <span className="flex shrink-0 font-mono text-caption tabular-nums">
+      <span className="w-[6ch] text-right text-(--code-tag)">
+        +{linesOf(added)}
+      </span>
+      <span className="w-[6ch] text-right text-destructive">
+        {removed > 0 && `−${linesOf(removed)}`}
+      </span>
     </span>
   );
 }
@@ -150,10 +152,11 @@ export function PullRequestList({
   );
   if (shown.length === 0) return <>{empty}</>;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {shown.map((project) => (
         <ListSection
           key={project.project}
+          className="mt-0"
           title={
             grouped
               ? `${project.name} · ${project.pullRequests.length}`

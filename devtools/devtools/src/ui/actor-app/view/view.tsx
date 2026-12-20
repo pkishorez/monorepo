@@ -137,7 +137,7 @@ export function Body({
                       (at === 'Home' && addProject)
                     }
                     header={
-                      <Header>
+                      <Header className={reviewing ? 'md:hidden' : undefined}>
                         <SidebarTrigger
                           aria-label="Open the sidebar"
                           className="md:hidden"

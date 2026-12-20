@@ -27,6 +27,7 @@ import {
 } from '../shared/index.js';
 import type { FolderRow } from '../shared/index.js';
 import type { Self } from './self.js';
+import { CHECK } from './styles.js';
 import { Tag } from './tag.js';
 
 const languageOf = (path: string) => path.split('.').at(-1);
@@ -212,6 +213,10 @@ function FolderDiff(self: Self & { readonly folder: FolderRow }) {
   );
 }
 
+const folderOfPath = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
+
+const nameOfPath = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
 function Section({
   file,
   state,
@@ -232,7 +237,7 @@ function Section({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-ring"
+          className="-my-px flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-control px-1 text-left outline-none transition-colors duration-150 ease-out hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {open ? (
             <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
@@ -242,17 +247,21 @@ function Section({
           <span className="flex min-w-0 flex-col">
             <span
               className={cn(
-                'truncate font-mono text-label',
+                'flex min-w-0 font-mono text-label',
                 file.status === 'deleted' && 'line-through',
               )}
             >
-              {relative}
+              <span className="truncate text-muted-foreground">
+                {folderOfPath(relative)}
+              </span>
+              <span className="shrink-0">{nameOfPath(relative)}</span>
             </span>
             <Tag state={state} />
           </span>
         </button>
         <Lines added={file.added} removed={file.removed} />
         <Checkbox
+          className={CHECK}
           aria-label={`Reviewed ${file.path}`}
           checked={state === 'reviewed'}
           onCheckedChange={(checked) => onMarked(checked === true)}
