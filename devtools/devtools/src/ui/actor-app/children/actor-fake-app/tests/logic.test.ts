@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { branchesOf, openingsOf } from '../logic/shared/index.js';
-import type { PicturedStory } from '../logic/shared/index.js';
+import { branchesOf, openingsOf } from '../shared/index.js';
+import type { PicturedScene } from '../shared/index.js';
 
-const at = (id: string): PicturedStory => ({
+const at = (id: string): PicturedScene => ({
   id,
   name: id.split('/').at(-1)!,
   depth: id.split('/').length - 1,
@@ -10,7 +10,7 @@ const at = (id: string): PicturedStory => ({
   desktop: { _tag: 'Absent' },
 });
 
-const STORIES = [
+const SCENES = [
   'opens',
   'opens/goes',
   'opens/goes/asks',
@@ -24,32 +24,44 @@ const STORIES = [
   'opens-offline/comes-back',
 ].map(at);
 
-const said = (stories: ReadonlyArray<PicturedStory>) =>
-  branchesOf(stories).map(({ after, stories: own }) => ({
+const ALONE = ['Cart:full', 'Cart:full/empties'].map((id): PicturedScene => ({
+  ...at(id),
+  kind: 'isolated',
+}));
+
+const said = (scenes: ReadonlyArray<PicturedScene>) =>
+  branchesOf(scenes).map(({ after, scenes: own }) => ({
     after: after?.name ?? null,
-    stories: own.map(({ name }) => name),
+    scenes: own.map(({ name }) => name),
   }));
 
 describe('the screens of an app', () => {
-  it('are kept by how the app opens', () => {
-    expect(
-      openingsOf({ taking: false, refused: null, stories: STORIES }).map(
-        ({ opening, stories }) => [opening.name, stories.length],
-      ),
-    ).toEqual([
+  it('are kept by how the app opens, and an Actor alone by its own Scene', () => {
+    const shots = {
+      taking: false,
+      refused: null,
+      scenes: [...SCENES, ...ALONE],
+    };
+    const counted = (kind: 'app' | 'isolated') =>
+      openingsOf(shots, kind).map(({ opening, scenes }) => [
+        opening.name,
+        scenes.length,
+      ]);
+    expect(counted('app')).toEqual([
       ['opens', 9],
       ['opens-offline', 2],
     ]);
+    expect(counted('isolated')).toEqual([['Cart:full', 2]]);
   });
 
   it('run on in a line, and branch where one of several ways goes on', () => {
-    expect(said(STORIES.slice(0, 9))).toEqual([
-      { after: null, stories: ['opens', 'goes', 'asks', 'closes'] },
-      { after: 'asks', stories: ['chooses', 'finishes', 'cancels'] },
-      { after: 'chooses', stories: ['fails', 'retries'] },
+    expect(said(SCENES.slice(0, 9))).toEqual([
+      { after: null, scenes: ['opens', 'goes', 'asks', 'closes'] },
+      { after: 'asks', scenes: ['chooses', 'finishes', 'cancels'] },
+      { after: 'chooses', scenes: ['fails', 'retries'] },
     ]);
-    expect(said(STORIES.slice(9))).toEqual([
-      { after: null, stories: ['opens-offline', 'comes-back'] },
+    expect(said(SCENES.slice(9))).toEqual([
+      { after: null, scenes: ['opens-offline', 'comes-back'] },
     ]);
   });
 });

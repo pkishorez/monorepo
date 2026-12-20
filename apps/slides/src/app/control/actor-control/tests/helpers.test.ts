@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rematch, stepped } from '../logic/updates.ts';
+import { rematch, stepped } from '../shared/index.ts';
 
 const source = (id: string, app: string, title: string) => ({
   id,

@@ -31,22 +31,22 @@ export const KabukiTools = Toolkit.make(
       'The Fake Apps running now: each with its URL, its folder and when it was built.',
     success: Schema.String,
   }),
-  Tool.make('kabuki_get_fake_app_stories', {
+  Tool.make('kabuki_get_fake_app_scenes', {
     description:
-      'The Stories of a running Fake App, as a tree: each its name and its id, which kabuki_take_shots takes.',
+      'The Scenes of a running Fake App, as a tree: each its name and its id, which kabuki_take_shots takes.',
     parameters: Schema.Struct({ folder: Folder }),
     success: Schema.String,
     failure: ShotsError,
   }),
   Tool.make('kabuki_take_shots', {
     description:
-      'Plays the Stories of a running Fake App and saves a picture of each as <saveTo>/<size>/<story>.png. Answers where they are, when the app was built, and each Story that gave none, with why.',
+      'Plays the Scenes of a running Fake App and saves a picture of each as <saveTo>/<size>/<scene>.png. Answers where they are, when the app was built, and each Scene that gave none, with why.',
     parameters: Schema.Struct({
       folder: Folder,
-      story: Schema.optionalKey(
+      scene: Schema.optionalKey(
         Schema.String.annotate({
           description:
-            'Only this Story and the ones after it, by its id or one part of it.',
+            'Only this Scene and the ones after it, by its id or one part of it.',
         }),
       ),
       sizes: Schema.optionalKey(

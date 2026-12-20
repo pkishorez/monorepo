@@ -1,5 +1,5 @@
 import { Effect, Layer, Queue, Schema, Stream } from 'effect';
-import { DeckEntry } from '../../../logic/shared/index.ts';
+import { DeckEntry } from '../../../shared/index.ts';
 import type { DecksUnreachable } from '../contract/index.ts';
 import { Decks } from '../contract/index.ts';
 

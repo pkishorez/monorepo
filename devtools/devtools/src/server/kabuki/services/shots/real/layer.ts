@@ -19,16 +19,21 @@ export const shotsLayer = ({ devtools }: { readonly devtools: string }) =>
       const tabsOf = yield* keepTabs(devtools);
       const oneRun = yield* Semaphore.make(1);
       return Shots.of({
-        stories: ({ url }) =>
+        scenes: ({ url }) =>
           tabsOf({ url, scale: undefined }).pipe(
             Effect.flatMap((tabs) => listedBy(tabs, 'mobile')),
             Effect.map((listed) =>
-              listed.map(({ id, name, depth }) => ({ id, name, depth })),
+              listed.map(({ id, name, depth, kind }) => ({
+                id,
+                name,
+                depth,
+                kind: kind ?? 'app',
+              })),
             ),
             Effect.scoped,
             oneRun.withPermit,
           ),
-        take: ({ url, folder, sizes, story, alone, atOnce, scale }) =>
+        take: ({ url, folder, sizes, scene, alone, atOnce, scale }) =>
           Stream.callback<ShotEvent, ShotsRefused>((queue) =>
             Effect.gen(function* () {
               const tabs = yield* tabsOf({ url, scale });
@@ -37,7 +42,7 @@ export const shotsLayer = ({ devtools }: { readonly devtools: string }) =>
                 atOnce: atOnce ?? AT_ONCE,
                 folder,
                 sizes,
-                story,
+                scene,
                 alone,
                 tell: (happened) =>
                   Effect.sync(() => Queue.offerUnsafe(queue, happened)),

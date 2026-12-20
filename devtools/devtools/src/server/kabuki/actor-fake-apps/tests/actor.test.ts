@@ -19,7 +19,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
 const PLAYED = { steps: [], failure: null };
-const STORIES = [
+const SCENES = [
   { id: 'opens', name: 'Opens', depth: 0 },
   { id: 'signs-in', name: 'signs in', depth: 1 },
 ];
@@ -32,15 +32,15 @@ const opened = Effect.gen(function* () {
   const recent = recentApps([{ folder: OTHER, name: 'other' }]);
   const shot: Array<string> = [];
   const events: { next: Stream.Stream<ShotEvent, ShotsRefused> } = {
-    next: Stream.make({ _tag: 'Listed', stories: [] }),
+    next: Stream.make({ _tag: 'Listed', scenes: [] }),
   };
   const shots = Layer.succeed(Shots)({
-    stories: ({ url }) =>
+    scenes: ({ url }) =>
       Effect.succeed([{ id: 'opens', name: `Opens ${url}`, depth: 0 }]),
-    take: ({ url, folder, story, alone }) =>
+    take: ({ url, folder, scene, alone }) =>
       Stream.unwrap(
         Effect.sync(() => {
-          shot.push(`${url} in ${folder}${alone ? `, ${story} alone` : ''}`);
+          shot.push(`${url} in ${folder}${alone ? `, ${scene} alone` : ''}`);
           return events.next;
         }),
       ),
@@ -157,13 +157,13 @@ describe('FakeApps', () => {
       }),
     ));
 
-  it('lists the Stories of an app and takes its pictures, beside it unless told', () =>
+  it('lists the Scenes of an app and takes its pictures, beside it unless told', () =>
     run(
       Effect.gen(function* () {
         const { only, start, shot } = yield* opened;
         yield* start(HYBRID);
         const app = only();
-        expect(yield* app.operations.getStories({})).toEqual([
+        expect(yield* app.operations.getScenes({})).toEqual([
           {
             id: 'opens',
             name: 'Opens http://devtools/fakes/kestack-hybrid/',
@@ -245,30 +245,30 @@ describe('FakeApps', () => {
         yield* start(HYBRID);
         const app = only();
         events.next = Stream.make(
-          { _tag: 'Listed', stories: STORIES },
+          { _tag: 'Listed', scenes: SCENES },
           {
             _tag: 'Taken',
-            story: 'opens',
+            scene: 'opens',
             size: 'mobile',
             picture: '/pictures/opens.png',
             run: PLAYED,
           },
           {
             _tag: 'Missed',
-            story: 'opens',
+            scene: 'opens',
             size: 'desktop',
             run: { steps: [], failure: 'It stopped early.' },
           },
         );
-        yield* app.operations.beginShots({ story: null, alone: false });
+        yield* app.operations.beginShots({ scene: null, alone: false });
         yield* app.until(
           ({ state, model }) =>
-            state._tag === 'Resting' && model.stories.length === 2,
+            state._tag === 'Resting' && model.scenes.length === 2,
         );
         expect(shotsOf(app)).toMatchObject({
           taking: false,
           refused: null,
-          stories: [
+          scenes: [
             {
               id: 'opens',
               mobile: {
@@ -289,20 +289,20 @@ describe('FakeApps', () => {
       }),
     ));
 
-  it('knows its Stories before any picture, and takes one alone', () =>
+  it('knows its Scenes before any picture, and takes one alone', () =>
     run(
       Effect.gen(function* () {
         const { events, only, shot, start } = yield* opened;
         yield* start(HYBRID);
         const app = only();
-        yield* app.until(({ model }) => model.stories.length === 1);
+        yield* app.until(({ model }) => model.scenes.length === 1);
         expect(shotsOf(app)).toMatchObject({
           taking: false,
-          stories: [{ id: 'opens', mobile: { _tag: 'Absent' } }],
+          scenes: [{ id: 'opens', mobile: { _tag: 'Absent' } }],
         });
-        events.next = Stream.make({ _tag: 'Listed', stories: STORIES });
-        yield* app.operations.beginShots({ story: 'signs-in', alone: true });
-        yield* app.until(({ model }) => model.stories.length === 2);
+        events.next = Stream.make({ _tag: 'Listed', scenes: SCENES });
+        yield* app.operations.beginShots({ scene: 'signs-in', alone: true });
+        yield* app.until(({ model }) => model.scenes.length === 2);
         expect(shot.at(-1)).toContain(', signs-in alone');
       }),
     ));
@@ -314,16 +314,16 @@ describe('FakeApps', () => {
         yield* start(HYBRID);
         const app = only();
         events.next = Stream.concat(
-          Stream.make({ _tag: 'Listed', stories: STORIES }),
+          Stream.make({ _tag: 'Listed', scenes: SCENES }),
           Stream.never,
         );
-        yield* app.operations.beginShots({ story: null, alone: false });
-        yield* app.until(({ model }) => model.stories.length === 2);
+        yield* app.operations.beginShots({ scene: null, alone: false });
+        yield* app.until(({ model }) => model.scenes.length === 2);
         expect(shotsOf(app).taking).toBe(true);
         yield* app.operations.endShots({});
         expect(shotsOf(app)).toMatchObject({
           taking: false,
-          stories: [{ mobile: { _tag: 'Absent' } }, {}],
+          scenes: [{ mobile: { _tag: 'Absent' } }, {}],
         });
       }),
     ));
@@ -335,35 +335,35 @@ describe('FakeApps', () => {
         yield* start(HYBRID);
         const app = only();
         const taken = Stream.make(
-          { _tag: 'Listed' as const, stories: STORIES },
+          { _tag: 'Listed' as const, scenes: SCENES },
           {
             _tag: 'Taken' as const,
-            story: 'opens',
+            scene: 'opens',
             size: 'mobile' as const,
             picture: '/pictures/opens.png',
             run: PLAYED,
           },
         );
         events.next = taken;
-        yield* app.operations.beginShots({ story: null, alone: false });
+        yield* app.operations.beginShots({ scene: null, alone: false });
         yield* app.until(
           ({ state, model }) =>
-            state._tag === 'Resting' && model.stories.length === 2,
+            state._tag === 'Resting' && model.scenes.length === 2,
         );
         events.next = Stream.concat(
-          Stream.make({ _tag: 'Listed', stories: STORIES }),
+          Stream.make({ _tag: 'Listed', scenes: SCENES }),
           Stream.never,
         );
-        yield* app.operations.beginShots({ story: null, alone: false });
+        yield* app.operations.beginShots({ scene: null, alone: false });
         yield* app.until(({ model }) =>
-          model.stories.some(({ mobile }) => mobile._tag === 'Waiting'),
+          model.scenes.some(({ mobile }) => mobile._tag === 'Waiting'),
         );
-        expect(shotsOf(app).stories[0]?.mobile).toMatchObject({
+        expect(shotsOf(app).scenes[0]?.mobile).toMatchObject({
           _tag: 'Waiting',
           before: expect.stringContaining('/mobile/opens.png'),
         });
         yield* app.operations.endShots({});
-        expect(shotsOf(app).stories[0]?.mobile._tag).toBe('Taken');
+        expect(shotsOf(app).scenes[0]?.mobile._tag).toBe('Taken');
       }),
     ));
 
@@ -376,7 +376,7 @@ describe('FakeApps', () => {
         events.next = Stream.fail(
           new ShotsRefused({ message: 'Chrome is missing.' }),
         );
-        yield* app.operations.beginShots({ story: null, alone: false });
+        yield* app.operations.beginShots({ scene: null, alone: false });
         yield* app.until(({ model }) => model.refused !== null);
         expect(shotsOf(app)).toMatchObject({
           taking: false,

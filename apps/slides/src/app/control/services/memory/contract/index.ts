@@ -1,6 +1,6 @@
 import { Context } from 'effect';
 import type { Effect } from 'effect';
-import type { StageSize, Watched } from '../../../../logic/shared/index.ts';
+import type { StageSize, Watched } from '../../../../shared/index.ts';
 
 export class Memory extends Context.Service<Memory, MemoryService>()(
   'Control/service/Memory',

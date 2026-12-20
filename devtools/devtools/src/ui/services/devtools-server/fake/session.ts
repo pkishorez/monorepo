@@ -72,7 +72,7 @@ export const shopSession = Layer.effect(KabukiSession)(
     control: () => Effect.succeed('done' as const),
     startOver: () => Effect.void,
     link: () => Stream.never,
-    stories: () => Effect.succeed([]),
+    scenes: () => Effect.succeed([]),
     play: () => Effect.never,
   })),
 );

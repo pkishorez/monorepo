@@ -35,7 +35,7 @@ export const appOf = <A extends AnyActor>(
     const drawing = useSyncExternalStore(subscribe, read, read);
     const drawn = (
       <Suspense fallback={fallback}>
-        <Drawn drawing={drawing} view={view as ViewOf<any>} />
+        <Drawn drawing={drawing} view={(drawing.view ?? view) as ViewOf<any>} />
       </Suspense>
     );
     return onLazyView ? (

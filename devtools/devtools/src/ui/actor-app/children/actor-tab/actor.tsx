@@ -7,7 +7,7 @@ import {
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { OpenTabs } from '../../../replica/index.js';
-import { TabShape } from './logic/shared/index.js';
+import { TabShape } from './shape.js';
 import { sessionOf } from './capabilities/session/real/index.js';
 import { Body } from './view/index.js';
 

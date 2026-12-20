@@ -12,7 +12,7 @@ _Avoid_: Tool suite, admin panel, portal.
 
 **devtools**:
 The command-line program that starts the DevTools Server, and takes
-pictures of a Kabuki app's Stories through it. It is the binary of the
+pictures of a Kabuki app's Scenes through it. It is the binary of the
 `@kestack/devtools` package.
 _Avoid_: DevTools CLI.
 
@@ -58,7 +58,7 @@ for a minute.
 _Avoid_: remote, device, client.
 
 **Shots**:
-A picture of every Story of a Kabuki app, taken by the DevTools Server in
+A picture of every Scene of a Kabuki app, taken by the DevTools Server in
 hidden browser tabs: `kabuki_take_shots` for an agent, of a Fake App, `devtools kabuki <url> --shots`
 for a person, and **Take all screenshots** on a Fake App's page. Those of a Fake App
 are kept until it is built again or stops.

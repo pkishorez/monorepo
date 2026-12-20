@@ -3,7 +3,7 @@ import type { Report } from '@kestack/devtools-kabuki/devtools';
 
 import {
   ShotsRefused,
-  type NamedStory,
+  type NamedScene,
   type Run,
   type ShotEvent,
   type ShotSize,
@@ -18,13 +18,13 @@ export interface TakeOptions {
   readonly atOnce: number;
   readonly folder: string;
   readonly sizes: ReadonlyArray<ShotSize>;
-  readonly story: string | undefined;
+  readonly scene: string | undefined;
   readonly alone: boolean;
   readonly tell: (happened: ShotEvent) => Effect.Effect<void>;
 }
 
 export const listedBy = (tabs: Tabs, size: ShotSize) =>
-  Effect.flatMap(tabs.open(size), (tab) => tab.stories).pipe(
+  Effect.flatMap(tabs.open(size), (tab) => tab.scenes).pipe(
     Effect.scoped,
     Effect.catchTag('TabLost', ({ message }) =>
       Effect.fail(new ShotsRefused({ message })),
@@ -32,19 +32,19 @@ export const listedBy = (tabs: Tabs, size: ShotSize) =>
   );
 
 const chosen = (
-  listed: ReadonlyArray<NamedStory>,
-  { story, alone }: Pick<TakeOptions, 'story' | 'alone'>,
+  listed: ReadonlyArray<NamedScene>,
+  { scene, alone }: Pick<TakeOptions, 'scene' | 'alone'>,
 ) =>
   listed.filter(({ id }) =>
     alone
-      ? id === story
-      : story === undefined || `/${id}/`.includes(`/${story}/`),
+      ? id === scene
+      : scene === undefined || `/${id}/`.includes(`/${scene}/`),
   );
 
-const runOf = ({ stories, failure }: Report): Run => ({
-  steps: stories.flatMap(({ name, steps, expect }) => [
+const runOf = ({ scenes, failure }: Report): Run => ({
+  steps: scenes.flatMap(({ name, steps, expect }) => [
     ...steps.map(({ label, ok, reason }) => ({
-      story: name,
+      scene: name,
       label,
       ok,
       reason: reason ?? null,
@@ -53,14 +53,14 @@ const runOf = ({ stories, failure }: Report): Run => ({
       ? []
       : [
           {
-            story: name,
+            scene: name,
             label: 'expect',
             ok: expect === 'held',
             reason: expect === 'held' ? null : expect,
           },
         ]),
   ]),
-  failure: failure === null ? null : `${failure.reason} (at ${failure.story})`,
+  failure: failure === null ? null : `${failure.reason} (at ${failure.scene})`,
 });
 
 const sizesOf = (
@@ -77,7 +77,7 @@ export const takeShots = ({
   atOnce,
   folder,
   sizes,
-  story,
+  scene,
   alone,
   tell,
 }: TakeOptions) =>
@@ -85,17 +85,22 @@ export const takeShots = ({
     const files = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const listed = yield* listedBy(tabs, sizes[0] ?? 'mobile');
-    const stories = chosen(listed, { story, alone });
-    if (stories.length === 0)
+    const scenes = chosen(listed, { scene, alone });
+    if (scenes.length === 0)
       return yield* new ShotsRefused({
         message:
           listed.length === 0
-            ? 'The app has no Stories: it must run in fake mode.'
-            : `No Story is named ${story}.`,
+            ? 'The app has no Scenes: it must run in fake mode.'
+            : `No Scene is named ${scene}.`,
       });
     yield* tell({
       _tag: 'Listed',
-      stories: stories.map(({ id, name, depth }) => ({ id, name, depth })),
+      scenes: scenes.map(({ id, name, depth, kind }) => ({
+        id,
+        name,
+        depth,
+        kind: kind ?? 'app',
+      })),
     });
 
     const take = (tab: Tab, size: ShotSize, id: string) => {
@@ -105,7 +110,7 @@ export const takeShots = ({
           .remove(file, { force: true })
           .pipe(
             Effect.ignore,
-            Effect.andThen(tell({ _tag: 'Missed', story: id, size, run })),
+            Effect.andThen(tell({ _tag: 'Missed', scene: id, size, run })),
           );
       const never = (failure: string) => missed({ steps: [], failure });
       return Effect.gen(function* () {
@@ -117,7 +122,7 @@ export const takeShots = ({
         yield* files.writeFile(file, picture);
         yield* tell({
           _tag: 'Taken',
-          story: id,
+          scene: id,
           size,
           picture: file,
           run,
@@ -130,7 +135,7 @@ export const takeShots = ({
               new TabLost({ message: `not done within ${ONE_WITHIN}` }),
             ),
         }),
-        Effect.catchTag('StoryRefused', ({ reason }) => never(reason)),
+        Effect.catchTag('SceneRefused', ({ reason }) => never(reason)),
         Effect.catchTag('PlatformError', ({ message }) => never(message)),
         Effect.catchTag('TabLost', (lost) =>
           never(lost.message).pipe(
@@ -152,9 +157,9 @@ export const takeShots = ({
       );
 
     const left = new Map(
-      sizes.map((size) => [size, stories.map(({ id }) => id)]),
+      sizes.map((size) => [size, scenes.map(({ id }) => id)]),
     );
-    const workers = Math.min(atOnce, stories.length * sizes.length);
+    const workers = Math.min(atOnce, scenes.length * sizes.length);
     yield* Effect.forEach(
       Array.from({ length: workers }, (_, at) => sizesOf(at, workers, sizes)),
       (some) =>

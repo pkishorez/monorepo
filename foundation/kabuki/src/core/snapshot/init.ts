@@ -4,16 +4,25 @@ import type { Path, Snapshot } from './instance/index.ts';
 
 const inits = new WeakMap<
   ActorDefinition,
-  { readonly input: unknown; readonly snapshot: Snapshot }
+  {
+    readonly input: unknown;
+    readonly props: unknown;
+    readonly snapshot: Snapshot;
+  }
 >();
 
-export const initial = (root: ActorDefinition, input: unknown): Snapshot => {
+export const initial = (
+  root: ActorDefinition,
+  input: unknown,
+  props?: unknown,
+): Snapshot => {
   const found = inits.get(root);
-  if (found && Object.is(found.input, input)) return found.snapshot;
+  if (found && Object.is(found.input, input) && Object.is(found.props, props))
+    return found.snapshot;
   const snapshot: Snapshot = {
-    root: create(root, root.name as Path, { input }),
+    root: create(root, root.name as Path, { input, props }),
     at: 0,
   };
-  inits.set(root, { input, snapshot });
+  inits.set(root, { input, props, snapshot });
   return snapshot;
 };

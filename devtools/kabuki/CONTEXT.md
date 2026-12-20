@@ -5,7 +5,7 @@ Session and answers its calls, and DevTools, its CLI and a panel in
 the page ask it only through them. Kabuki's own words (Snapshot,
 History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
-Settled, Fake, FakeWorld, Story) are defined in the
+Settled, Fake, FakeWorld, Scene) are defined in the
 [Kabuki context](../../foundation/kabuki/CONTEXT.md); DevTools' in the
 [DevTools context](../devtools/CONTEXT.md).
 
@@ -20,7 +20,7 @@ Where a Kabuki Session runs, as DevTools lists it: the one `connect` is given, e
 _Avoid_: host, origin, stage
 
 **The calls**:
-Everything a panel asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark` and `send`; `world`, `control`, `startOver`, `stories` and `play`; `link`; and, for an agent, `history`, `step` and `look`. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the panel and to an agent alike, by one printer, as indented `key: value` lines.
+Everything a panel asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark` and `send`; `world`, `control`, `startOver`, `scenes` and `play`; `link`; and, for an agent, `history`, `step` and `look`. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the panel and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
@@ -39,8 +39,8 @@ _Avoid_: snapshot (that is Kabuki's whole value), frame
 One Instance at one Step, whole, as `look` answers it: its State's data and Model as its Actor's Schemas encode them, not trimmed, its Props, its Actor's description and States, the Workers it wants, live only at the Head, what it Provides, and the Messages it takes, from its State or always, each with its payload's Shape.
 _Avoid_: graph, node, detail
 
-**Story**:
-Kabuki's Story, as `stories` lists it, from each of the app's openings: its id, the path of slugs from its opening's, a Child's slot between; its name; its depth; its parent's id; and the Actor it is played on, depth first. `play` plays the path to one by its id: the app opened anew, as a page load would, on a world built again, its opening's controls run first, then each Story's steps run and its `expect` checked, and answers the Report, each Story on the path with each step and whether its `expect` held, and the first failure, or `StoryRefused` when the app runs no FakeWorld, has no Stories or no Story has the id. The app is then whoever's to drive. Stories exist only in fake mode.
+**Scene**:
+Kabuki's Scene, as `scenes` lists it, from each of the app's openings: its id, the path of slugs from its opening's, a Child's slot between; its name; its depth; its parent's id; and the Actor it is played on, depth first. `play` plays the path to one by its id: the app opened anew, as a page load would, on a world built again, its opening's controls run first, then each Scene's steps run and its `expect` checked, and answers the Report, each Scene on the path with each step and whether its `expect` held, and the first failure, or `SceneRefused` when the app runs no FakeWorld, has no Scenes or no Scene has the id. The app is then whoever's to drive. Scenes exist only in fake mode.
 _Avoid_: scenario, fixture, preset
 
 **Shape**:
@@ -68,8 +68,8 @@ The outline drawn on the page around one Instance, with its name, where its View
 _Avoid_: highlight, overlay, marker
 
 **Fake world**:
-The tab with the two ways to change what the app lives in: its Stories, each a moment to run the app to, starting it over, in a drawer of their own; and its Fakes, shown as Fake services, each with its state now and its controls, which change the world under the app as it is.
-_Avoid_: World tab, stories panel, fake panel
+The tab with the two ways to change what the app lives in: its Scenes, each a moment to run the app to, starting it over, in a drawer of their own; and its Fakes, shown as Fake services, each with its state now and its controls, which change the world under the app as it is.
+_Avoid_: World tab, scenes panel, fake panel
 
 **Remote**:
 The tab that says whether DevTools sees the app: connected, with its name and its page there, looking, or off.

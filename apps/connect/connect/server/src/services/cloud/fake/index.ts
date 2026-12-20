@@ -15,6 +15,7 @@ const State = Schema.Struct({
   answering: Schema.Boolean,
   version: Schema.String,
   stopped: Schema.Boolean,
+  held: Schema.Boolean,
   computer: Schema.NullOr(Computer),
 });
 
@@ -31,7 +32,13 @@ const STOPPED =
 export const cloud = Fake.make({
   name: 'cloud',
   state: State,
-  initial: { answering: true, version: '1.0', stopped: false, computer: null },
+  initial: {
+    answering: true,
+    version: '1.0',
+    stopped: false,
+    held: false,
+    computer: null,
+  },
   controls: {
     StopAnswering: change('Stops answering, as a Cloud that is down.', {
       answering: false,
@@ -43,9 +50,19 @@ export const cloud = Fake.make({
     StopComputer: change('Stops this Computer, as its User would.', {
       stopped: true,
     }),
+    HoldAnswers: change('Keeps every answer back, until it lets them go.', {
+      held: true,
+    }),
+    LetAnswersGo: change(
+      'Gives the answers held back, and answers at once again.',
+      {
+        held: false,
+      },
+    ),
   },
   layer: (state) => {
-    const reached = Effect.flatMap(SubscriptionRef.get(state), (now) =>
+    const letGo = Fake.until(state, ({ held }) => !held);
+    const reached = Effect.flatMap(letGo, (now) =>
       now.answering
         ? Effect.succeed(now)
         : Effect.fail(

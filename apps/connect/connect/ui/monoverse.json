@@ -14,16 +14,17 @@
       "for": ["../../.."],
       "why": "How the screens reach the other parts."
     },
-    "src/**/logic/shared": {
-      "for": ["../.."],
-      "why": "What an Actor's logic shares with the rest of the Actor."
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": {
+      "for": [".."],
+      "why": "What an Actor's View reads of its data."
     }
   },
   "exceptions": [
     {
-      "from": "**/stories/**",
+      "from": "**/scenes/**",
       "to": "src/actor-app",
-      "why": "A Story plays the Actor it is kept beside."
+      "why": "A Scene plays the Actor it is kept beside."
     }
   ]
 }

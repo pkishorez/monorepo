@@ -42,7 +42,7 @@ export const appOf = <A extends AnyActor>(
     if (onLazyView) part.provide(ON_LAZY, onLazyView);
     part.once('mounted', () => made.mount(saved));
     part.watch(subscribe, () => made.drawing(saved) !== drawing);
-    return drawnAs(drawing, view as ViewOf<any>);
+    return drawnAs(drawing, (drawing.view ?? view) as ViewOf<any>);
   };
 
   const name = `kabuki-app-${count++}` as const;

@@ -39,7 +39,7 @@ routing    gives each screen a URL, and loads its Static Data
 app        holds the app's one running copy, and what a view draws from
 core       runs the app: parts, messages, snapshots
 
-fake       pretend worlds, for stories and tests
+fake       pretend worlds, for scenes and tests
 ```
 
 Each uses only the ones below it:
@@ -89,7 +89,7 @@ core
   runtime              runs the parts, and reads or replays a snapshot
     instance           one live part: its data, its children, its messages
       effects          the work of one part
-fake                   a pretend service, a world of them, and stories
+fake                   a pretend service, a world of them, and scenes
 ```
 
 ## Two front doors
@@ -159,7 +159,7 @@ Inside pwa:
 | How a page or the App Shell is drawn          | `shared/start/render`           |
 | What is built, or how `vite dev` runs         | `shared/start/vite`             |
 | What the Service Worker keeps                 | `shared/pwa/worker`             |
-| A story can do or expect something new        | `fake`                          |
+| A Scene can do or expect something new        | `fake`                          |
 
 ## Why the code is as it is
 
@@ -173,6 +173,6 @@ the page of the layer:
 - **routing**: [routing.md](routing.md#inside-routing).
 - **start**: [start.md](start.md#inside-start).
 - **pwa**: [pwa.md](pwa.md).
-- **fake**: [stories.md](stories.md#inside-fake).
+- **fake**: [scenes.md](scenes.md#inside-fake).
 
 The larger decisions are in [adr/](adr/).

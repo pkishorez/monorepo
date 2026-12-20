@@ -19,13 +19,37 @@ export interface Parsed {
 
 const SEGMENT = /^(?:([^/:[\]]+):)?([^/:[\]]+)(?:\[([^/[\]]*)\])?$/;
 
+const LONE_SURROGATE =
+  /([\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/;
+const WRITTEN_LONE_SURROGATE = /%u(D[89A-F][0-9A-F]{2})/;
+
+const encodeKey = (key: string): string =>
+  key
+    .split(LONE_SURROGATE)
+    .map((part, at) =>
+      at % 2 === 0
+        ? encodeURIComponent(part)
+        : `%u${part.charCodeAt(0).toString(16).toUpperCase()}`,
+    )
+    .join('');
+
+const decodeKey = (text: string): string =>
+  text
+    .split(WRITTEN_LONE_SURROGATE)
+    .map((part, at) =>
+      at % 2 === 0
+        ? decodeURIComponent(part)
+        : String.fromCharCode(Number.parseInt(part, 16)),
+    )
+    .join('');
+
 export const childPath = (
   parent: string,
   state: string | undefined,
   slot: string,
   key: string | undefined,
 ): Path =>
-  `${parent}/${state === undefined ? '' : `${state}:`}${slot}${key === undefined ? '' : `[${encodeURIComponent(key)}]`}` as Path;
+  `${parent}/${state === undefined ? '' : `${state}:`}${slot}${key === undefined ? '' : `[${encodeKey(key)}]`}` as Path;
 
 export const segmentOf = (text: string): Segment | undefined => {
   const found = SEGMENT.exec(text);
@@ -33,7 +57,7 @@ export const segmentOf = (text: string): Segment | undefined => {
   const [, state, slot, key] = found;
   let decoded: string | undefined;
   try {
-    decoded = key === undefined ? undefined : decodeURIComponent(key);
+    decoded = key === undefined ? undefined : decodeKey(key);
   } catch {
     return undefined;
   }

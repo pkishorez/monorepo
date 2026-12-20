@@ -8,7 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@kestack/web-platform/ui/components/tooltip';
-import type { PicturedStory } from '../logic/shared/index.js';
+import type { PicturedScene } from '../shared/index.js';
 import { CALM_CLASS } from './progress.js';
 
 const SIZES = {
@@ -17,18 +17,18 @@ const SIZES = {
 } as const;
 
 export function Screen({
-  story,
+  scene,
   size,
   isTaking,
   onTake,
 }: {
-  readonly story: PicturedStory;
+  readonly scene: PicturedScene;
   readonly size: keyof typeof SIZES;
   readonly isTaking: boolean;
   readonly onTake: () => void;
 }) {
   const { width, height } = SIZES[size];
-  const { [size]: shot, name } = story;
+  const { [size]: shot, name } = scene;
   const isWaiting = shot._tag === 'Waiting';
   const picture = isWaiting
     ? shot.before

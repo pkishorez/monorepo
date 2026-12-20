@@ -6,7 +6,7 @@ import {
   MessageRefused,
   Previewing,
   StepNotFound,
-  StoryRefused,
+  SceneRefused,
 } from '../../../rpc/session/contract/index.ts';
 import { KabukiSessionNotFound } from '../../../rpc/sessions/contract/index.ts';
 
@@ -93,18 +93,18 @@ export const SessionsTools = Toolkit.make(
     success: Text,
     failure: Schema.Union([KabukiSessionNotFound, ControlRefused]),
   }),
-  Tool.make('kabuki_stories', {
+  Tool.make('kabuki_scenes', {
     description:
-      'In fake mode, read first: the app’s named moments as a tree. Play the nearest with kabuki_play rather than walking there by hand.',
+      'In fake mode, read first: the app’s named moments as a tree, each of its kind: app, played in the app, or isolated, one Actor mounted alone. Play the nearest with kabuki_play rather than walking there by hand.',
     parameters: Schema.Struct({ session: Schema.String }),
     success: Text,
     failure: KabukiSessionNotFound,
   }).annotate(Tool.Readonly, true),
   Tool.make('kabuki_play', {
     description:
-      'Plays a kabuki_stories Story by id or last part: the app opens anew on fresh Fakes, then the path plays. Answers each Story ✓/✗, then the look.',
+      'Plays a kabuki_scenes Scene of either kind by id or last part: the app, or an isolated Scene’s Actor alone, opens anew on fresh Fakes, then the path plays. Answers each Scene ✓/✗, then the look.',
     parameters: Schema.Struct({ session: Schema.String, id: Schema.String }),
     success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, StoryRefused]),
+    failure: Schema.Union([KabukiSessionNotFound, SceneRefused]),
   }),
 );

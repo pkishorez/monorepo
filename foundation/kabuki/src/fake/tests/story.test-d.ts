@@ -1,104 +1,106 @@
 import type { Effect, Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { FakeWorld, Story } from '../index.ts';
-import type {
-  ControlStep,
-  Report,
-  SendStep,
-  Stage,
-  Story as StoryType,
-} from '../types.ts';
-import {
-  DeviceLive,
-  accountStories,
-  computerStories,
-  device,
-  worldOf,
-  accounts,
-} from './app.ts';
-import { computers } from './fakes.ts';
+import { Story } from '../index.ts';
+import type { Explored, Steps } from '../types.ts';
+import { Account, Door, mounted } from './story-actors.ts';
 
-expectTypeOf(device('opens')).toEqualTypeOf<
-  StoryType<typeof DeviceLive, never>
+expectTypeOf(Story.make(Account, mounted)).toEqualTypeOf<
+  Effect.Effect<Steps<typeof Account>, never, Scope.Scope>
 >();
-expectTypeOf(
-  device('adds', { steps: [device.send({ _tag: 'Added', name: 'mac' })] }),
-).toEqualTypeOf<StoryType<typeof DeviceLive, SendStep>>();
-expectTypeOf(
-  device.send({ _tag: 'Added', name: 'mac' }),
-).toEqualTypeOf<SendStep>();
-expectTypeOf(
-  Story.control('accounts', 'SignInAs', {}),
-).toEqualTypeOf<ControlStep>();
-expectTypeOf(Story.play).returns.toEqualTypeOf<Effect.Effect<Report>>();
-expectTypeOf(Story.headless(DeviceLive, worldOf())).toEqualTypeOf<
-  Effect.Effect<Stage, never, Scope.Scope>
+expectTypeOf(Story.start(Door)).toEqualTypeOf<Steps<typeof Door>>();
+expectTypeOf(Story.explore(Door, {}, { depth: 1 })).toEqualTypeOf<Explored>();
+expectTypeOf(Story.check(Door, {})).toEqualTypeOf<Effect.Effect<void>>();
+
+// @ts-expect-error the Account needs its Input and Props
+Story.start(Account);
+// @ts-expect-error the Account's Props are a struct
+Story.start(Account, { input: { email: 'a' }, props: { verified: 'yes' } });
+
+const s = Story.start(Account, mounted);
+
+expectTypeOf(s.state).toEqualTypeOf<
+  | { readonly _tag: 'Idle' }
+  | { readonly _tag: 'Removing'; readonly name: string }
+>();
+expectTypeOf(s.model.notices).toEqualTypeOf<number>();
+expectTypeOf(s.current.props).toEqualTypeOf<{ readonly verified: boolean }>();
+expectTypeOf(s.children.computers).toEqualTypeOf<
+  | ReadonlyArray<
+      {
+        readonly key?: string;
+        readonly input: { readonly name: string };
+        readonly props: { readonly locked: boolean };
+      } & { readonly key: string }
+    >
+  | undefined
+>();
+expectTypeOf(s.send({ _tag: 'RemoveAsked', name: 'Mac' })).toEqualTypeOf<
+  Steps<typeof Account>
 >();
 
-device.send('account', { _tag: 'Nicknamed', nickname: 'Countess' });
-device.send('computers', 'mac', { _tag: 'Locked' });
-// @ts-expect-error the Device has no Message `Nope`
-device.send({ _tag: 'Nope' });
-// @ts-expect-error `Added` needs its name
-device.send({ _tag: 'Added' });
-// @ts-expect-error `Locked` is a Computer's, not an Account's
-device.send('account', { _tag: 'Locked' });
+s.resolve('remove', { _tag: 'Removed', name: 'Mac' }).resolve('notify');
+s.resolve('remove', 'Mac', { _tag: 'Removed', name: 'Mac' });
+s.props({ verified: false });
+s.childEmit('computers', 'Mac', { _tag: 'RemoveClicked' });
+s.childEmit('profile', { _tag: 'SignOutClicked' });
+s.expectRunning('upload', 'a').emitted({ _tag: 'SignedOut' });
 
-// @ts-expect-error the Device has no Child `printer`
-device.send('printer', { _tag: 'Locked' });
-// @ts-expect-error the Device has no Child `printer`
-device.child('printer', computerStories);
-
+// @ts-expect-error the Account has no Message `Nope`
+s.send({ _tag: 'Nope' });
+// @ts-expect-error `RemoveAsked` needs its name
+s.send({ _tag: 'RemoveAsked' });
+// @ts-expect-error a Worker reports one of the Account's Messages
+s.resolve('remove', { _tag: 'RemoveClicked' });
+// @ts-expect-error with a key, a Worker reports a Message
+s.resolve('remove', 'Mac');
+// @ts-expect-error the Props are `{ verified }`
+s.props({ locked: true });
 // @ts-expect-error `computers` is an `each`: name the key
-device.send('computers', { _tag: 'Locked' });
-// @ts-expect-error `computers` is an `each`: name the key
-device.child('computers', computerStories);
-// @ts-expect-error `account` is one Child: it takes no key
-device.send('account', 'ada', { _tag: 'Nicknamed', nickname: 'Countess' });
-// @ts-expect-error `account` is one Child: it takes no key
-device.child('account', 'ada', accountStories);
+s.childEmit('computers', { _tag: 'RemoveClicked' });
+// @ts-expect-error `profile` is one Child: it takes no key
+s.childEmit('profile', 'me', { _tag: 'SignOutClicked' });
+// @ts-expect-error a Computer does not Emit `SignOutClicked`
+s.childEmit('computers', 'Mac', { _tag: 'SignOutClicked' });
+// @ts-expect-error the Account has no Child `printer`
+s.childEmit('printer', { _tag: 'SignOutClicked' });
+// @ts-expect-error the Account Emits only `SignedOut`
+s.emitted({ _tag: 'Removed' });
 
-device.child('account', accountStories);
-device.child('computers', 'mac', computerStories);
-// @ts-expect-error a Computer's Stories are not an Account's
-device.child('account', computerStories);
-
-device('signs in', {
-  expect: (one) =>
-    one._tag === 'SignedIn' &&
-    one.state.user === 'Ada' &&
-    one.children.account.model.nickname === 'Ada' &&
-    one.children.computers.every(({ key }) => key !== ''),
-});
-device('signs out', {
-  // @ts-expect-error SignedOut has no user
-  expect: (one) => one._tag === 'SignedOut' && one.state.user === 'Ada',
-});
-device('signs out', {
-  // @ts-expect-error SignedOut holds no Children
-  expect: (one) => one._tag === 'SignedOut' && one.children.account,
-});
-device('checks', {
-  // @ts-expect-error the Model has no `name`
-  expect: (one) => one.model.name === 'mac',
+Story.explore(Account, mounted, {
+  messages: (model) =>
+    model.computers.map((name) => ({
+      _tag: 'RemoveAsked',
+      name,
+    })),
+  props: [{ verified: false }],
+  workers: { remove: [{ _tag: 'Removed', name: 'Mac' }] },
+  commands: { notify: [{ _tag: 'Noticed' }] },
+  invariant: ({ state, model, props, running }) =>
+    state._tag !== 'Removing' ||
+    (props.verified &&
+      model.computers.includes(state.name) &&
+      running.length > 0),
+  transition: ({ before, message, after }) =>
+    message._tag !== 'Removed' || before._tag !== after._tag,
+  depth: 2,
 });
 
-device('opens', {
-  // @ts-expect-error an Account's Stories are placed with `child`
-  next: accountStories,
+Story.explore(Account, mounted, {
+  // @ts-expect-error a listed Message must be the Account's
+  messages: [{ _tag: 'Nope' }],
+  depth: 1,
 });
 
-// @ts-expect-error a world of the computers Fake alone does not serve Accounts
-Story.headless(DeviceLive, FakeWorld.make([computers]));
-
-FakeWorld.make([accounts], {
-  stories: [
-    device('opens', { steps: [Story.control('accounts', 'EndSignIn', {})] }),
-  ],
+Story.check(Account, mounted, {
+  workers: { remove: (key) => [{ _tag: 'Removed', name: key ?? 'Mac' }] },
+  commands: { notify: () => [{ _tag: 'Noticed' }] },
 });
-FakeWorld.make([accounts], {
-  stories: [
-    // @ts-expect-error an opening cannot Send: the app has not started
-    device('opens', { steps: [device.send({ _tag: 'Added', name: 'mac' })] }),
-  ],
+Story.explore(Account, mounted, {
+  workers: { remove: (key) => [{ _tag: 'Removed', name: key ?? 'Mac' }] },
+  commands: { notify: (args) => (args ? [{ _tag: 'Noticed' }] : []) },
+  depth: 1,
+});
+Story.check(Account, mounted, {
+  // @ts-expect-error a Worker reports one of the Account's Messages
+  workers: { remove: () => [{ _tag: 'Nope' }] },
 });

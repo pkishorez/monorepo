@@ -5,7 +5,7 @@ import type {
   SlideMeta,
   Showing,
   Signal,
-} from '../../../logic/shared/index.ts';
+} from '../../../shared/index.ts';
 
 export class ShowLink extends Context.Service<ShowLink, ShowLinkService>()(
   'Slides/service/ShowLink',

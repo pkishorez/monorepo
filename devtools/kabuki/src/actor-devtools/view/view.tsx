@@ -10,8 +10,8 @@ import {
 } from '@kestack/web-platform/ui/components/tabs';
 import { Tray } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { DEVTOOLS_BUTTON } from '../logic/shared/index.ts';
-import type { DevtoolsShape } from '../logic/shared/index.ts';
+import { DEVTOOLS_BUTTON } from '../shape.ts';
+import type { DevtoolsShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof DevtoolsShape> & {
   readonly marked: string | null;

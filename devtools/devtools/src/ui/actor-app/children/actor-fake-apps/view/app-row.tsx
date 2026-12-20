@@ -21,7 +21,7 @@ import {
   copyFolder,
   shortFolder,
 } from '../../../view/shared/index.js';
-import type { recentOf, runningOf } from '../logic/shared/index.js';
+import type { recentOf, runningOf } from '../shared/index.js';
 
 const WHOLE_ROW =
   'text-left outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring';

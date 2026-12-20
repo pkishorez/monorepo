@@ -1,4 +1,4 @@
-export { Actor, Command } from './actor/index.ts';
+export { Actor, Command, heldFor } from './actor/index.ts';
 export { Path, actorFor, canonical, heldOf } from './snapshot/index.ts';
 export { Runtime, Snapshot, Stopped } from './runtime/index.ts';
 

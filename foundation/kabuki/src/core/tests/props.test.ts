@@ -196,6 +196,93 @@ describe('Props', () => {
   });
 });
 
+describe('Props of the root', () => {
+  const given = { input: { text: 'a' }, props: { selected: false } };
+
+  it('are given beside its Input, and handed down as a parent hands them', () => {
+    const { root } = RuntimeOf.make(Row, given);
+    expect(root.props).toEqual({ selected: false });
+    expect(root.children.cell.props).toEqual({ lit: false });
+    expect(root.workers).toEqual([]);
+  });
+
+  it('change from outside as a parent changes a Child’s, running none of its rules', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(Row, given);
+        const before = app.root.model;
+        app.setProps({ selected: true });
+        expect(app.root.props).toEqual({ selected: true });
+        expect(app.root.model).toBe(before);
+        expect(app.root.children.cell.props).toEqual({ lit: true });
+        expect(app.root.workers.map(({ name }) => name)).toEqual(['poll']);
+        send(app, 'Row', { _tag: 'Edited' });
+        expect(app.root.model).toMatchObject({ edits: 1 });
+        yield* TestClock.adjust('25 millis');
+        expect(app.root.model).toMatchObject({ ticks: 2 });
+        app.setProps({ selected: false });
+        expect(app.root.workers).toEqual([]);
+        expect(line(app).map((entry) => tagOf(entry))).toEqual([
+          'Edited',
+          'Ticked',
+          'Ticked',
+        ]);
+      }),
+    ));
+
+  it('keep the Instance while they say the same, and tell whoever subscribes when they change', () => {
+    const runtime = RuntimeOf.make(Row, given);
+    const told: Array<number> = [];
+    runtime.subscribe((entries) => told.push(entries.length));
+    const first = runtime.snapshot;
+    runtime.setProps({ selected: false });
+    expect(runtime.snapshot).toBe(first);
+    runtime.setProps({ selected: true });
+    expect(runtime.snapshot.root.props).toEqual({ selected: true });
+    expect(told).toEqual([0, 0]);
+  });
+
+  it('are given and changed in mode snapshot, as the same Instance code plays them', () => {
+    const runtime = RuntimeOf.make(Row, { ...given, mode: 'snapshot' });
+    const edited: Entry = {
+      to: 'Row' as Path,
+      message: { _tag: 'Edited' },
+      from: { kind: 'outside' },
+      at: 0,
+    };
+    runtime.apply(edited);
+    expect(runtime.root.model).toMatchObject({ edits: 0 });
+    runtime.setProps({ selected: true });
+    expect(Snapshot.at(runtime.snapshot, 'Row/cell' as Path)!.props).toEqual({
+      lit: true,
+    });
+    expect(Snapshot.workers(Row, runtime.snapshot, 'Row' as Path)).toEqual([
+      { name: 'poll' },
+    ]);
+    runtime.apply(edited);
+    expect(runtime.root.model).toMatchObject({ edits: 1 });
+  });
+
+  it('are checked against their Schema, changing nothing', () => {
+    const runtime = RuntimeOf.make(Row, given);
+    const before = runtime.snapshot;
+    expect(() => runtime.setProps({ selected: 'yes' as never })).toThrow(
+      /Row: the Props of Row does not match its Schema/,
+    );
+    expect(runtime.snapshot).toBe(before);
+    expect(() =>
+      RuntimeOf.make(Row, { input: { text: 'a' } } as never),
+    ).toThrow(/the Props of Row/);
+  });
+
+  it('change nothing once the Runtime is let go', async () => {
+    const runtime = RuntimeOf.make(Row, given);
+    await runtime.dispose();
+    runtime.setProps({ selected: true });
+    expect(runtime.root.props).toEqual({ selected: false });
+  });
+});
+
 describe('the log', () => {
   it('holds only the entry, from outside the tree unless a View says so', () =>
     run(
@@ -279,6 +366,25 @@ describe('the log', () => {
 });
 
 export const types = () => [
+  // @ts-expect-error a root that declares Props must be given them
+  RuntimeOf.make(Row, { input: { text: 'a' } }),
+  // @ts-expect-error its Props must be the ones its Actor declares
+  RuntimeOf.make(Row, { input: { text: 'a' }, props: { selected: 'yes' } }),
+  // @ts-expect-error in mode snapshot too
+  RuntimeOf.make(Row, { input: { text: 'a' }, mode: 'snapshot' }),
+  RuntimeOf.make(Row, {
+    snapshot: RuntimeOf.make(Row, {
+      input: { text: 'a' },
+      props: { selected: true },
+    }).snapshot,
+  }),
+  // @ts-expect-error a root with no Props takes none
+  RuntimeOf.make(List, { props: { selected: true } }),
+  (runtime: Runtime<typeof Row>) => {
+    runtime.setProps({ selected: true });
+    // @ts-expect-error Props are changed whole, as their Actor declares them
+    runtime.setProps({ lit: true });
+  },
   Actor.define('NeedsProps', {}).build({
     children: {
       rows: Actor.child(Row, {

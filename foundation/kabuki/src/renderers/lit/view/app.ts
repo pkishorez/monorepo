@@ -45,7 +45,10 @@ class AppDirective extends Placed {
     }
     this.follow(this.#mounting);
     const drawing = this.read([made.app.subscribe], () => made.drawing(saved));
-    return drawRoot(view, drawing, { fallback, onLazyView });
+    return drawRoot((drawing.view ?? view) as ViewOf<any>, drawing, {
+      fallback,
+      onLazyView,
+    });
   }
 }
 

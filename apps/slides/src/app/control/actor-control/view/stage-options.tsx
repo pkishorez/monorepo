@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { Button, Switch } from '../../../view/shared/index.ts';
-import { FRAME_SIZES } from '../../../logic/shared/index.ts';
-import type { StageSize } from '../../../logic/shared/index.ts';
+import { FRAME_SIZES } from '../../../shared/index.ts';
+import type { StageSize } from '../../../shared/index.ts';
 
 export function StageOptions({
   follow,

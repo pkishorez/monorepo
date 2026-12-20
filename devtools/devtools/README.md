@@ -1,6 +1,6 @@
 # @kestack/devtools
 
-Local DevTools: run any app in fake mode, play its Stories and take pictures of it, from a screen or over MCP
+Local DevTools: run any app in fake mode, play its Scenes and take pictures of it, from a screen or over MCP
 
 ## Big picture
 
@@ -9,7 +9,7 @@ and serves it, and has a browser app to start and stop them, the RPC the app
 calls, and MCP at `/mcp` for an AI agent. Running Kabuki apps connect to it as Kabuki
 Sessions, through [@kestack/devtools-kabuki](../kabuki/README.md), and an
 agent reads and drives them with the `kabuki_*` MCP tools. The same server
-takes a picture of every Story of a Kabuki app
+takes a picture of every Scene of a Kabuki app
 ([ADR 0017](./docs/adr/0017-a-kabuki-core-runs-fake-apps.md)).
 
 How the parts fit together, and where a change goes, is in
@@ -37,7 +37,7 @@ The package has no library subpaths: it ships the `devtools` binary only.
 | Command                                                                                 | What it does                                                                                               |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `devtools [--port] [--open]`                                                            | Runs the DevTools Server on loopback, or says one already runs on that port.                               |
-| `devtools kabuki <url> --shots[=folder] [--story] [--size] [--scale] [--tabs] [--port]` | Plays every Story of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
+| `devtools kabuki <url> --shots[=folder] [--scene] [--size] [--scale] [--tabs] [--port]` | Plays every Scene of the Kabuki app running at `url`, and saves a picture of each, in `.shots` by default. |
 
 The server reads `DEVTOOLS_PORT` when the flag is absent; it listens on
 `127.0.0.1:14400` by default.
@@ -74,8 +74,9 @@ it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or stops it and deletes t
 build. An agent does the same over MCP.
 
 Open one for its page: the tabs it is open in, each to see and control from
-here, and its screens, one for each of its Stories, on a phone and a desktop.
-They are folded by how the app opens. **Take all screenshots** takes every one,
+here, and its screens, one for each of its Scenes, on a phone and a desktop.
+They are folded by how the app opens, and those of an Actor alone by its
+isolated Scene, under **Actors** after the app's. **Take all screenshots** takes every one,
 **Take all** those of one fold, and the camera under a screen that one alone.
 An open tab that stops answering is dimmed, and leaves the list after a minute. **Rebuild**, behind the "⋯", builds it again after you change its code,
 at the same address.
@@ -93,7 +94,7 @@ DevTools adds, `--base` and `--outDir`:
 - The build ends when you cancel it or close the tab. One that fails says why
   and leaves nothing behind.
 - The app must put Vite's base, `import.meta.env.BASE_URL`, before its own
-  paths, its Router's too. Its Stories and pictures also need `connect` with
+  paths, its Router's too. Its Scenes and pictures also need `connect` with
   no `url`, from [@kestack/devtools-kabuki](../kabuki/README.md).
 - Nothing runs when DevTools starts again. The last eight folders are kept, in
   `~/.kestack/devtools/recent-fake-apps.json`, and listed under **Recent**.
@@ -111,45 +112,45 @@ opens this page, `/tabs/<name>`.
 - What the panel shows is in
   [@kestack/devtools-kabuki](../kabuki/docs/drawer.md).
 
-### Take a picture of every Story
+### Take a picture of every Scene
 
 With the server running, and a Kabuki app on its dev server in fake mode,
 one command plays each of the app's
-[Stories](../../foundation/kabuki/docs/stories.md) and saves what it shows.
+[Scenes](../../foundation/kabuki/docs/scenes.md) and saves what it shows.
 
 ```sh
 npx playwright-core install chromium-headless-shell # once per machine
 
 devtools kabuki http://localhost:5173 --shots
-devtools kabuki http://localhost:5173 --shots --story signs-in --size mobile
+devtools kabuki http://localhost:5173 --shots --scene signs-in --size mobile
 # 12 pictures in /app/.shots, 3.1s
 ```
 
 How it works:
 
-- A picture is `<folder>/<size>/<Story id>.png`, where a size is `mobile`,
+- A picture is `<folder>/<size>/<Scene id>.png`, where a size is `mobile`,
   390×844 with touch, or `desktop`, 1440×900, in the dark theme with
   reduced motion. One already there is replaced; one of
-  a Story that is gone stays until you delete it.
+  a Scene that is gone stays until you delete it.
 - `--scale 2` gives twice the pixels each way, `--scale 1` the size itself.
   When absent, mobile is at 2, and desktop at 1, which takes a third less
-  time over many Stories.
-- `--story` takes an id or any whole part of one, and takes the Stories
+  time over many Scenes.
+- `--scene` takes an id or any whole part of one, and takes the Scenes
   after it too.
 - The DevTools Server takes the pictures, in several hidden browser tabs at
   once, or as many as `--tabs` says, each a Kabuki Session with storage of
-  its own. A tab plays one Story after another, and pictures each once the
+  its own. A tab plays one Scene after another, and pictures each once the
   page has stopped changing.
 - The tabs stay open for five minutes after a run, so the next one starts at
   once; they are Kabuki Sessions named `shots-…`, and the screens leave them out.
   They open again when a file the app loaded has changed. One run goes at a
   time.
 - Every run takes its pictures again, even when nothing has changed.
-- A Story that fails has no picture: it is listed with its reason, and the
+- A Scene that fails has no picture: it is listed with its reason, and the
   command exits with 1. One not done in 10 seconds fails too, and the rest
   go on in a new tab.
-- A picture shows the app as the Story's `expect` left it. When two runs
-  differ, the Story ends while something is still loading: have its `expect`
+- A picture shows the app as the Scene's `expect` left it. When two runs
+  differ, the Scene ends while something is still loading: have its `expect`
   wait for it. Images on the screen are waited for, up to 5 seconds.
 
 ### Give an AI agent Kabuki over MCP
@@ -174,17 +175,19 @@ kabuki_send       a Message sent to an Instance, answered once Settled with
                   the Chain it began, the Chains after and new failures
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
-kabuki_stories    in fake mode, the app's Stories as a tree, one line each:
-                  where an agent starts instead of walking the app by hand
-kabuki_play       one Story played, by its id or its last part: each Story
-                  on the path ✓ or ✗ with its steps, then the look
+kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each,
+                  under its kind: app, or isolated, one Actor alone; where
+                  an agent starts instead of walking the app by hand
+kabuki_play       one Scene of either kind played, by its id or its last
+                  part: each Scene on the path ✓ or ✗ with its steps, then
+                  the look
 kabuki_start_fake_app        builds the app of a folder and runs it
 kabuki_stop_fake_app         stops it and deletes its build
 kabuki_get_fake_apps         those running, each with its URL
-kabuki_get_fake_app_stories  one's Stories as a tree, each with its id
-kabuki_take_shots            a picture of every Story of one, or of the
-                             Stories asked for: where each is, and each
-                             Story that gave none
+kabuki_get_fake_app_scenes  one's Scenes as a tree, each with its id
+kabuki_take_shots            a picture of every Scene of one, or of the
+                             Scenes asked for: where each is, and each
+                             Scene that gave none
 ```
 
 How it works:
@@ -224,8 +227,11 @@ How it works:
   Step has changed anything for 250 ms, at most 5 s, or until a new failure
   comes; a Worker that keeps Sending what changes nothing does not hold
   them up.
-- `kabuki_play` has the app's tab play the Story: the app opens anew, as a
-  page load would, on a world built again, and the path to the Story plays. The
+- `kabuki_play` has the app's tab play the Scene: the app opens anew, as a
+  page load would, on a world built again, and the path to the Scene plays.
+  An isolated Scene, `Account:signed-in/removes-it`, opens its Actor alone
+  in the app's place, drawn with the View its Scenes gave
+  `Scene.for(Account, { view })`; the next app Scene draws the app again. The
   tool then waits until it is Settled, as `kabuki_send` does, and answers
   the report and the look; the app is then the agent's to drive.
 - `kabuki_fakes` answers with what its stream says first, as a tool answers

@@ -7,8 +7,8 @@ import {
 } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { Actions, Note, Row } from '../../../view/shared/index.ts';
-import { actionsOf, headingOf, rowsOf } from '../logic/shared/index.ts';
-import type { Entry, Offered, OutlineShape } from '../logic/shared/index.ts';
+import { actionsOf, headingOf, rowsOf } from '../shared/index.ts';
+import type { Entry, Offered, OutlineShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof OutlineShape>;
 

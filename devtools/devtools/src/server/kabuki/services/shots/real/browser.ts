@@ -214,7 +214,7 @@ export const keepTabs = (
           KabukiSession,
         );
         const tab: OpenTab = {
-          stories: onLost(session.stories()),
+          scenes: onLost(session.scenes()),
           play: (id) =>
             session
               .play({ id })
@@ -268,7 +268,7 @@ export const keepTabs = (
           const answering = Effect.gen(function* () {
             const tab = yield* Pool.get(tabs);
             const drop = Pool.invalidate(tabs, tab);
-            yield* tab.stories.pipe(
+            yield* tab.scenes.pipe(
               Effect.timeout(ANSWERS_WITHIN),
               Effect.tapError(() => drop),
             );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampCrop, inPoints, placed } from '../logic/shared/index.ts';
+import { clampCrop, inPoints, placed } from '../shared/index.ts';
 
 const window = { width: 1200, height: 800 };
 

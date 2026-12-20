@@ -2,12 +2,8 @@ import { useState } from 'react';
 import { AppWindow, Bot, Copy, FolderOpen } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '../../../view/shared/index.ts';
-import {
-  countDecks,
-  filterDecks,
-  type DeckFilter,
-  type LibraryShape,
-} from '../logic/shared/index.ts';
+import type { LibraryShape } from '../shape.ts';
+import { countDecks, filterDecks, type DeckFilter } from '../shared/index.ts';
 import { DeckCard } from './deck-card.tsx';
 
 const shortPath = (path: string) => path.replace(/^\/Users\/[^/]+/, '~');

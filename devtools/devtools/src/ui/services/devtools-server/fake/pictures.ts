@@ -1,7 +1,7 @@
 import type { AskedShots } from '../../../../server/rpc/contract/index.js';
 import type { AppShots } from '../contract/index.js';
 
-type Pictured = AppShots['stories'][number];
+type Pictured = AppShots['scenes'][number];
 type Shot = Pictured['mobile'];
 
 const SIZES = { mobile: [390, 844], desktop: [1440, 900] } as const;
@@ -25,7 +25,7 @@ const waiting = (shot: Shot): Shot => ({
   before: shot._tag === 'Taken' ? shot.url : null,
 });
 
-const STORIES = [
+const SCENES = [
   { id: 'opens-the-shop', name: 'Opens the shop', depth: 0 },
   { id: 'opens-the-shop/searches', name: 'searches', depth: 1 },
   { id: 'opens-the-shop/adds-a-mug', name: 'adds a mug', depth: 1 },
@@ -40,6 +40,18 @@ const STORIES = [
     name: 'comes back online',
     depth: 1,
   },
+  {
+    id: 'Cart:with-a-mug',
+    name: 'With a mug',
+    depth: 0,
+    kind: 'isolated' as const,
+  },
+  {
+    id: 'Cart:with-a-mug/empties-it',
+    name: 'empties it',
+    depth: 1,
+    kind: 'isolated' as const,
+  },
 ];
 
 const ABSENT: Shot = { _tag: 'Absent' };
@@ -47,22 +59,22 @@ const ABSENT: Shot = { _tag: 'Absent' };
 export const NO_SHOTS: AppShots = {
   taking: false,
   refused: null,
-  stories: STORIES.map((story) => ({
-    ...story,
+  scenes: SCENES.map((scene) => ({
+    ...scene,
     mobile: ABSENT,
     desktop: ABSENT,
   })),
 };
 
-const isAsked = (id: string, { story, alone }: AskedShots) =>
-  story === null || id === story || (!alone && id.startsWith(`${story}/`));
+const isAsked = (id: string, { scene, alone }: AskedShots) =>
+  scene === null || id === scene || (!alone && id.startsWith(`${scene}/`));
 
-export const asked = ({ stories }: AppShots, wanted: AskedShots): AppShots => ({
+export const asked = ({ scenes }: AppShots, wanted: AskedShots): AppShots => ({
   taking: true,
   refused: null,
-  stories: stories.map((each, at) => {
+  scenes: scenes.map((each, at) => {
     if (!isAsked(each.id, wanted)) return each;
-    return at === 0 && wanted.story === null
+    return at === 0 && wanted.scene === null
       ? {
           ...each,
           mobile: taken(each.name, 'mobile'),
@@ -77,20 +89,20 @@ export const asked = ({ stories }: AppShots, wanted: AskedShots): AppShots => ({
 });
 
 const settledWith =
-  (settle: (story: Pictured, size: keyof typeof SIZES) => Shot) =>
+  (settle: (scene: Pictured, size: keyof typeof SIZES) => Shot) =>
   (shots: AppShots): AppShots => ({
     ...shots,
     taking: false,
-    stories: shots.stories.map((story) => ({
-      ...story,
+    scenes: shots.scenes.map((scene) => ({
+      ...scene,
       mobile:
-        story.mobile._tag === 'Waiting'
-          ? settle(story, 'mobile')
-          : story.mobile,
+        scene.mobile._tag === 'Waiting'
+          ? settle(scene, 'mobile')
+          : scene.mobile,
       desktop:
-        story.desktop._tag === 'Waiting'
-          ? settle(story, 'desktop')
-          : story.desktop,
+        scene.desktop._tag === 'Waiting'
+          ? settle(scene, 'desktop')
+          : scene.desktop,
     })),
   });
 

@@ -19,10 +19,10 @@ export const shotsLive = HttpRouter.use((router) =>
       `${SHOTS_PATH}/*`,
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
-        const [, id = '', size = '', story = ''] =
+        const [, id = '', size = '', scene = ''] =
           PICTURE.exec(request.url) ?? [];
         const app = fakeApp(id);
-        const file = app && pictureAt(app.model, size, story);
+        const file = app && pictureAt(app.model, size, scene);
         if (!file) return nothing;
         return yield* HttpServerResponse.file(file, {
           headers: { 'cache-control': 'private, max-age=31536000, immutable' },

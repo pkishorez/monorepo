@@ -1,4 +1,4 @@
-import type { Placed } from '../../../logic/shared/index.ts';
+import type { Placed } from '../../../shared/index.ts';
 import { useCapture } from '../../../view/shared/index.ts';
 
 const percent = (value: number) => `${value * 100}%`;

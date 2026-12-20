@@ -1,6 +1,6 @@
 import { Context, Schema } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type { DeckEntry } from '../../../logic/shared/index.ts';
+import type { DeckEntry } from '../../../shared/index.ts';
 
 export class DecksUnreachable extends Schema.TaggedError<DecksUnreachable>()(
   'DecksUnreachable',

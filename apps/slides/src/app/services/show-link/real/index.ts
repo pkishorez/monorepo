@@ -1,5 +1,5 @@
 import { Effect, Layer, Queue, Schema, Stream } from 'effect';
-import { Signal } from '../../../logic/shared/index.ts';
+import { Signal } from '../../../shared/index.ts';
 import { ShowLink } from '../contract/index.ts';
 
 const encode = Schema.encodeSync(Signal);

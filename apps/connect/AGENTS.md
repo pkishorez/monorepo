@@ -303,6 +303,25 @@ To build with the first production deploy:
 - The old Connect's stack on Cloudflare was named `Connect`. Never reuse that
   name, or remove what it left, without the user.
 
+## Tests
+
+Connect is tested with Kabuki's tools, on fakes only: the real Services cannot
+run in a test yet.
+
+- **An Actor's logic**: `tests/logic.test.ts` beside it, with `Story`. A few
+  Stories for the paths that matter, `check` for what always holds, and
+  `explore` for the order of events.
+- **What happens on the Fake World**: the Scene tree, which
+  `src/tests/scenes.test.ts` plays.
+- **A Service with a `fake/`**: `tests/contract.test.ts`, checks written
+  against its `contract/` and run on the Fake. A real run is added once it can
+  run. A Fake that disagrees with its real Service is fixed, with the check
+  that shows it.
+- **An answer that guards something**, such as `GetSetup`'s key: a test in its
+  `src/rpc/for-<part>/tests/`.
+- **Cloud** is not Kabuki and has one test: `src/db/tests/`, that its table is
+  safe to ship.
+
 ## Never without the user
 
 - Ship a change that breaks a contract.

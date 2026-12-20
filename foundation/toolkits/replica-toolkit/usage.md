@@ -752,7 +752,7 @@ apps/<app>/src/
 
 - Every Actor below that root may import it. It may read
   `services/*/contract`, and never React, an Actor or a storage door.
-- A Query only one Actor reads stays in that Actor's `logic/shared/shape.ts`.
+- A Query only one Actor reads stays in that Actor's `shape.ts`.
 - Monoverse's `kabuki` preset checks this.
 
 ## 10. Inspection

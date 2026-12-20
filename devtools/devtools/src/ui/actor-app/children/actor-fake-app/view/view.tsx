@@ -30,8 +30,8 @@ import {
   BuildRow,
   folderName,
 } from '../../../view/shared/index.js';
-import { appOf, isStale, statusOf } from '../logic/shared/index.js';
-import type { FakeAppShape } from '../logic/shared/index.js';
+import { appOf, isStale, statusOf } from '../shared/index.js';
+import type { FakeAppShape } from '../shape.js';
 import { OpenTabs } from './open-tabs.js';
 import { Screens } from './screens.js';
 

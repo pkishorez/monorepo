@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { HomeShape } from './logic/shared/index.js';
+import { HomeShape } from './shape.js';
 import { Body } from './view/index.js';
 
 export const Home = HomeShape.build({});

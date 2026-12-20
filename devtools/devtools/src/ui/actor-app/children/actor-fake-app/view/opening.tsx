@@ -8,12 +8,9 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from '@kestack/web-platform/ui/components/collapsible';
-import { branchesOf, progressOf, shotsOf } from '../logic/shared/index.js';
-import type {
-  Branch,
-  FakeAppShape,
-  PicturedStory,
-} from '../logic/shared/index.js';
+import { branchesOf, progressOf, shotsOf } from '../shared/index.js';
+import type { FakeAppShape } from '../shape.js';
+import type { Branch, PicturedScene } from '../shared/index.js';
 import { CALM_CLASS, saidOf } from './progress.js';
 import { Screen } from './screen.js';
 
@@ -28,18 +25,17 @@ const GRID = {
 export function Opening({
   self,
   opening,
-  stories,
+  scenes,
 }: {
   readonly self: Self;
-  readonly opening: PicturedStory;
-  readonly stories: ReadonlyArray<PicturedStory>;
+  readonly opening: PicturedScene;
+  readonly scenes: ReadonlyArray<PicturedScene>;
 }) {
   const { model, send } = self;
   const section = useRef<HTMLElement>(null);
   const isTaking = shotsOf(self)?.taking === true;
   const isOpen = model.unfolded.includes(opening.id);
-  const screens =
-    stories.length === 1 ? '1 screen' : `${stories.length} screens`;
+  const screens = scenes.length === 1 ? '1 screen' : `${scenes.length} screens`;
 
   const fold = (next: boolean) => {
     send({ _tag: 'OpeningFolded', opening: opening.id, isOpen: next });
@@ -59,7 +55,7 @@ export function Opening({
                 {opening.name}
               </span>
               <span className="text-caption font-normal text-muted-foreground tabular-nums">
-                {screens} · {saidOf(progressOf(stories))}
+                {screens} · {saidOf(progressOf(scenes))}
               </span>
             </span>
           </CollapsibleTrigger>
@@ -70,7 +66,7 @@ export function Opening({
             disabled={isTaking}
             className={CALM_CLASS}
             onClick={() =>
-              send({ _tag: 'ShotsAsked', story: opening.id, alone: false })
+              send({ _tag: 'ShotsAsked', scene: opening.id, alone: false })
             }
           >
             <CameraIcon aria-hidden />
@@ -83,9 +79,9 @@ export function Opening({
         <CollapsiblePanel className="pt-2 pb-10 @2xl/page:pl-7">
           <Gallery>
             <div className="flex flex-col gap-10">
-              {branchesOf(stories).map((branch) => (
+              {branchesOf(scenes).map((branch) => (
                 <Steps
-                  key={branch.stories[0]!.id}
+                  key={branch.scenes[0]!.id}
                   self={self}
                   branch={branch}
                   isTaking={isTaking}
@@ -101,7 +97,7 @@ export function Opening({
 
 function Steps({
   self: { model, send },
-  branch: { after, stories },
+  branch: { after, scenes },
   isTaking,
 }: {
   readonly self: Self;
@@ -120,7 +116,7 @@ function Steps({
             id={heading}
             className="text-label font-semibold text-pretty first-letter:uppercase"
           >
-            {stories[0]!.name}
+            {scenes[0]!.name}
           </h3>
           <p className="text-caption text-pretty text-muted-foreground">
             After “{after.name}”
@@ -128,14 +124,14 @@ function Steps({
         </header>
       )}
       <ul className={`grid gap-x-4 gap-y-6 ${GRID[model.size]}`}>
-        {stories.map((story) => (
-          <li key={story.id}>
+        {scenes.map((scene) => (
+          <li key={scene.id}>
             <Screen
-              story={story}
+              scene={scene}
               size={model.size}
               isTaking={isTaking}
               onTake={() =>
-                send({ _tag: 'ShotsAsked', story: story.id, alone: true })
+                send({ _tag: 'ShotsAsked', scene: scene.id, alone: true })
               }
             />
           </li>

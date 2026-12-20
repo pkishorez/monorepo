@@ -21,13 +21,8 @@ import {
   BuildRow,
   folderName,
 } from '../../../view/shared/index.js';
-import {
-  readOf,
-  recentOf,
-  runningOf,
-  unstoppedOf,
-} from '../logic/shared/index.js';
-import type { FakeAppsShape } from '../logic/shared/index.js';
+import { readOf, recentOf, runningOf, unstoppedOf } from '../shared/index.js';
+import type { FakeAppsShape } from '../shape.js';
 import { RecentRow, RunningRow } from './app-row.js';
 import { StartDialog } from './start-dialog.js';
 

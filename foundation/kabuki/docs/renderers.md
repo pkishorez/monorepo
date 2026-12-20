@@ -3,7 +3,7 @@
 A renderer draws a Kabuki app with one view library. Everything that is not drawing is in `src/shared/`, which imports no view library, and a renderer is a thin folder over it: `src/renderers/<name>/`. React's is the one to read beside this page.
 
 ```
-src/core, src/fake      Actors, the Runtime, stories
+src/core, src/fake      Actors, the Runtime, scenes
 src/shared/app          an app's Runtime, its names, what a View reads
 src/shared/routing      the URL tree, the Router, what a mounted tree shows
 src/shared/start        the build, the pages, booting
@@ -44,8 +44,8 @@ Each library is an optional peer dependency, and its folder is the only one that
 - `childReader()` reads Children for one place in a View. `one(handle, select)` and `all(handles, select)` give the same answer until what is picked changes, so compare with the last and draw again only when it is another. `follow(handles)` is the `subscribe` for it. Keep one reader for each place, for as long as it is drawn.
 - `codeOf(load)` loads a lazy View's module once. `asLazy(View, actor, code, options)` makes the View findable by its id. Tell `onLazyView` each time a lazy View is drawn. `preload` is shared as it is.
 - `placed(instance, place)` says where an Instance is drawn. Call it as a View's drawing appears, and what it returns as it goes. A `Place` is `boxes()`, where it is now as plain `{ x, y, width, height }` in the surface's own unit, px on a page and cells in a terminal, and `reveal()`, which brings it into sight. `placesOf(instance)` reads them back, so DevTools can point at an Instance whatever draws it, and knows no library. React's is a `ref` on a Fragment around what the View draws, which adds no element: a View of many rows has a box for each, and one that draws nothing has none. It needs React 19.3; before it, no View says where it is. A renderer that leaves it out still works: DevTools then shows its Instances with nothing to point at.
-- `drawingOf(actor, of)` gives `{ runtime, live }` for a Runtime or a Snapshot, for `Kabuki`. `live` is false at a past Snapshot: nothing may touch the page around the app then.
-- `createApp(view, setup)` is all of `View.app` but the drawing. `mount(saved)` counts one drawing on the page and returns how to let it go: call it after the first draw, never on a server. `drawing(saved)` is what to draw now; `app.subscribe` says when to look again. `version()` is a new object after each change, for a View that reads `app`.
+- `drawingOf(actor, of, view?)` gives `{ runtime, live, view }` for a Runtime or a Snapshot, for `Kabuki`. `live` is false at a past Snapshot: nothing may touch the page around the app then. `view` is there only for an Actor opened alone.
+- `createApp(view, setup)` is all of `View.app` but the drawing. `mount(saved)` counts one drawing on the page and returns how to let it go: call it after the first draw, never on a server. `drawing(saved)` is what to draw now, its root with `drawing.view` when there is one, else the app's View: an Actor a Scene opened alone; `app.subscribe` says when to look again. `version()` is a new object after each change, for a View that reads `app`.
 
 ## Routes
 

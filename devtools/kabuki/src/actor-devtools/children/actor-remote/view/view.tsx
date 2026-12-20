@@ -5,7 +5,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { TrayScroll } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { RemoteShape } from '../logic/shared/index.ts';
+import type { RemoteShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof RemoteShape>;
 

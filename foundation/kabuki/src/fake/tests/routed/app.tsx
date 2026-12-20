@@ -7,7 +7,7 @@ import {
   Route,
   Router as Move,
 } from '../../../shared/routing/public.ts';
-import { FakeWorld, Story } from '../../index.ts';
+import { FakeWorld, Scene } from '../../index.ts';
 import { Accounts, AccountLive, accounts } from '../app.ts';
 
 const routes = Router.define({
@@ -109,15 +109,15 @@ export const RoutedApp = Router.mount(routes, {
   },
 });
 
-const device = Story.for(DeviceLive);
-const account = Story.for(AccountLive);
-const house = Story.for(House);
-const desk = Story.for(Desk);
-const drawer = Story.for(Drawer);
+const device = Scene.for(DeviceLive);
+const account = Scene.for(AccountLive);
+const house = Scene.for(House);
+const desk = Scene.for(Desk);
+const drawer = Scene.for(Drawer);
 
-export const stories = [
-  device('The user opens the app as Ada', {
-    steps: [Story.control('accounts', 'SignInAs', { name: 'Ada' })],
+export const scenes = [
+  device.opens('The user opens the app as Ada', {
+    steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
     expect: (one) => one._tag !== 'Checking',
     next: [
       device('is signed in', {
@@ -135,7 +135,7 @@ export const stories = [
       }),
     ],
   }),
-  house('The user walks in', {
+  house.opens('The user walks in', {
     next: [
       house('goes to the oak desk', {
         steps: [house.send({ _tag: 'DeskChosen', name: 'oak' })],
@@ -161,4 +161,4 @@ export const stories = [
   }),
 ];
 
-export const world = FakeWorld.make([accounts], { stories });
+export const world = FakeWorld.make([accounts], { scenes });

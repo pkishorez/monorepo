@@ -6,8 +6,8 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { openingsOf, progressOf, shotsOf } from '../logic/shared/index.js';
-import type { FakeAppShape } from '../logic/shared/index.js';
+import { openingsOf, progressOf, shotsOf } from '../shared/index.js';
+import type { FakeAppShape } from '../shape.js';
 import { Opening } from './opening.js';
 import { ProgressBar, saidOf } from './progress.js';
 
@@ -18,8 +18,9 @@ export function Screens(self: ViewPropsOf<typeof FakeAppShape>) {
   const shots = shotsOf(self);
   if (shots === undefined) return null;
   const refused = model.untaken ?? shots.refused;
-  const isKnown = shots.stories.length > 0;
-  const progress = progressOf(shots.stories);
+  const isKnown = shots.scenes.length > 0;
+  const progress = progressOf(shots.scenes);
+  const actors = openingsOf(shots, 'isolated');
 
   return (
     <section aria-labelledby="screens" className="mt-8">
@@ -49,7 +50,7 @@ export function Screens(self: ViewPropsOf<typeof FakeAppShape>) {
             <Button
               className="min-w-44 shrink-0"
               onClick={() =>
-                send({ _tag: 'ShotsAsked', story: null, alone: false })
+                send({ _tag: 'ShotsAsked', scene: null, alone: false })
               }
             >
               Take all screenshots
@@ -84,12 +85,12 @@ export function Screens(self: ViewPropsOf<typeof FakeAppShape>) {
       )}
       <div className="mt-3 divide-y divide-border">
         {isKnown
-          ? openingsOf(shots).map(({ opening, stories }) => (
+          ? openingsOf(shots, 'app').map(({ opening, scenes }) => (
               <Opening
                 key={opening.id}
                 self={self}
                 opening={opening}
-                stories={stories}
+                scenes={scenes}
               />
             ))
           : refused === null &&
@@ -100,6 +101,21 @@ export function Screens(self: ViewPropsOf<typeof FakeAppShape>) {
               </div>
             ))}
       </div>
+      {actors.length > 0 && (
+        <>
+          <h3 className="mt-6 text-control font-semibold">Actors</h3>
+          <div className="mt-1 divide-y divide-border">
+            {actors.map(({ opening, scenes }) => (
+              <Opening
+                key={opening.id}
+                self={self}
+                opening={opening}
+                scenes={scenes}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -12,11 +12,11 @@ cli                     `devtools`: start the server
 server                  the one process on loopback
   kabuki                the core: a Kabuki app with no screen
     actor-fake-apps     what runs and what ran; starting one and stopping it
-      actor-fake-app    one Fake App: its Stories and its pictures
+      actor-fake-app    one Fake App: its Scenes and its pictures
     services
       recent-apps       keeps the folders of those that ran, on disk
       fake-builds       finds an app and runs its `build:fake`
-      shots             plays Stories in hidden tabs and pictures each
+      shots             plays Scenes in hidden tabs and pictures each
   rpc                   DevtoolsRpc at /rpc
     contract            Fake Apps and shots, merged into one group
   mcp                   the MCP server at /mcp
@@ -26,7 +26,7 @@ ui                      the browser app
   actor-app             the Sidebar and the page beside it
     actor-home          Home, empty until projects are designed
     actor-fake-apps     the Fake Apps running and recent, starting and stopping one
-    actor-fake-app      one Fake App: its open tabs, and its pictures by Story
+    actor-fake-app      one Fake App: its open tabs, and its pictures by Scene
     actor-tab           one app open in a browser, with the DevTools drawer's Actor
   replica               what the server says is running, kept as it changes
   services              how the screens reach the server, real and fake
@@ -46,13 +46,13 @@ Starting a Fake App, from the screen or over MCP, calls `startFakeApp` on the
 core. It picks the id, runs the app's build for `/fakes/<id>/`, and passes each
 line of its output on. Once built, the app is in `FakeApps`, `web` serves its
 folder, and every open screen lists it. Its page dials DevTools as a Kabuki
-Session, which is how `shots` plays its Stories.
+Session, which is how `shots` plays its Scenes.
 
 Rebuilding one is `startFakeApp` with `again`: the old build serves until the
 new one is done, then the new `FakeApp` takes its place and the old one deletes
 its files. Each `FakeApp` holds its own pictures and how far taking them has
 come, so every open screen shows the same, and `web` serves each at
-`/shots/<id>/<size>/<story>.png`.
+`/shots/<id>/<size>/<scene>.png`.
 
 The page of an open tab places the drawer's Actor from
 `@kestack/devtools-kabuki` and Provides it the `KabukiSession` of that name, so
@@ -65,7 +65,7 @@ browser cannot call DevTools. Only `/kabuki/connect` lets every origin in,
 since any running app dials it.
 
 DevTools is a Fake App too: `ui/fake.tsx` starts the same screens on a fake
-server, with Stories.
+server, with Scenes.
 
 What the code cannot say for itself is in
 [implementation-notes.md](./implementation-notes.md).
@@ -79,6 +79,6 @@ What the code cannot say for itself is in
 | A new RPC                      | `server/rpc/contract`, then `rpc/<topic>` |
 | A new MCP tool                 | `server/mcp/<topic>`                      |
 | How an app is built            | `server/kabuki/services/fake-builds`      |
-| How a Story's picture is taken | `server/kabuki/services/shots`            |
+| How a Scene's picture is taken | `server/kabuki/services/shots`            |
 | Who may call the server        | `server/web/guard.ts`                     |
-| What a screen shows            | `ui/actor-app`, and a Story for it        |
+| What a screen shows            | `ui/actor-app`, and a Scene for it        |

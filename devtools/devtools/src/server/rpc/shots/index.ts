@@ -23,12 +23,12 @@ export const shotsRpcLive = ShotsRpc.toLayer(
       );
 
     return {
-      SaveShots: ({ story, atOnce, scale, ...wanted }) =>
+      SaveShots: ({ scene, atOnce, scale, ...wanted }) =>
         isAbsolute(wanted.folder)
           ? shots
               .take({
                 ...wanted,
-                story: story ?? undefined,
+                scene: scene ?? undefined,
                 alone: false,
                 atOnce: atOnce ?? undefined,
                 scale: scale ?? undefined,

@@ -1,4 +1,4 @@
-import type { progressOf } from '../logic/shared/index.js';
+import type { progressOf } from '../shared/index.js';
 
 export const CALM_CLASS =
   'transition-[color,background-color,scale,opacity] duration-200 data-disabled:delay-500';

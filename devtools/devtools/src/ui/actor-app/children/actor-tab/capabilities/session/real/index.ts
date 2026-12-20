@@ -2,7 +2,7 @@ import { Effect, Layer } from 'effect';
 import { Page } from '@kestack/devtools-kabuki/devtools';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { DevtoolsServer } from '../../../../../../services/devtools-server/contract/index.js';
-import type { TabShape } from '../../../logic/shared/index.js';
+import type { TabShape } from '../../../shape.js';
 
 export const sessionOf = (self: SelfOf<typeof TabShape>) =>
   Layer.merge(

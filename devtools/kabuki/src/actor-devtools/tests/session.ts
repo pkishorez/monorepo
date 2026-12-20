@@ -6,7 +6,7 @@ import type {
   Branch,
   ControlAsked,
   FakeNow,
-  ListedStory,
+  ListedScene,
   Report,
   SendAsked,
 } from '../../services/kabuki-session/contract/index.ts';
@@ -82,26 +82,29 @@ export const CLOCK: FakeNow = {
   ],
 };
 
-const story = (id: string, parent: string | null): ListedStory => ({
+const scene = (id: string, parent: string | null): ListedScene => ({
   id,
-  name: id.split('/').at(-1)!.replaceAll('-', ' '),
+  name: id.split('/').at(-1)!.split(':').at(-1)!.replaceAll('-', ' '),
   depth: id.split('/').length - 1,
   parent,
-  actor: 'App',
+  actor: id.includes(':') ? id.split(':')[0]! : 'App',
+  kind: id.includes(':') ? 'isolated' : 'app',
 });
 
-const STORIES = [
-  story('opens', null),
-  story('opens/signs-in', 'opens'),
-  story('opens/breaks', 'opens'),
+const SCENES = [
+  scene('opens', null),
+  scene('opens/signs-in', 'opens'),
+  scene('opens/breaks', 'opens'),
+  scene('Account:signed-in', null),
+  scene('Account:signed-in/breaks', 'Account:signed-in'),
 ];
 
 const reportOf = (id: string): Report => ({
   id,
   ok: !id.endsWith('breaks'),
-  stories: [],
+  scenes: [],
   failure: id.endsWith('breaks')
-    ? { story: id, step: 0, reason: 'it never broke', address: null }
+    ? { scene: id, step: 0, reason: 'it never broke', address: null }
     : null,
 });
 
@@ -167,7 +170,7 @@ export const devtools = (
         }),
       startOver: () => Effect.sync(() => void count.startedOver++),
       link: () => Stream.never,
-      stories: () => Effect.succeed(fakes.length === 0 ? [] : STORIES),
+      scenes: () => Effect.succeed(fakes.length === 0 ? [] : SCENES),
       play: ({ id }) =>
         Effect.sync(() => {
           played.push(id);

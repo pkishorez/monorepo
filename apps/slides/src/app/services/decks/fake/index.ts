@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { DeckEntry } from '../../../logic/shared/index.ts';
+import { DeckEntry } from '../../../shared/index.ts';
 import { Decks } from '../contract/index.ts';
 
 const FolderState = Schema.Struct({ decks: Schema.Array(DeckEntry) });

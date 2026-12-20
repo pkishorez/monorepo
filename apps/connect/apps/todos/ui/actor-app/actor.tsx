@@ -1,6 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import { AboutConnectUi, AboutTodosServer } from '../replica/index.ts';
-import { AppShape } from './logic/shared/index.ts';
+import { AppShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
 export const App = AppShape.build({

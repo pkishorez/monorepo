@@ -1,10 +1,10 @@
 import { Effect, Layer, Option, Schema } from 'effect';
-import type { Watched } from '../../../../logic/shared/index.ts';
+import type { Watched } from '../../../../shared/index.ts';
 import {
   FIRST_STAGE_SIZE,
   Frame,
   StageSize,
-} from '../../../../logic/shared/index.ts';
+} from '../../../../shared/index.ts';
 import { Memory } from '../contract/index.ts';
 
 const isFrame = Schema.is(Frame);

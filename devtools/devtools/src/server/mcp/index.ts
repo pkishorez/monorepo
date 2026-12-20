@@ -6,7 +6,7 @@ import { kabukiTools } from './kabuki-tools/index.js';
 export const MCP_PATH = '/mcp';
 
 const INSTRUCTIONS =
-  'DevTools for local development. To see a Kabuki app, kabuki_start_fake_app builds and runs it in fake mode, and kabuki_take_shots saves a picture of each of its Stories. The other kabuki_* tools read and drive an app open in a browser.';
+  'DevTools for local development. To see a Kabuki app, kabuki_start_fake_app builds and runs it in fake mode, and kabuki_take_shots saves a picture of each of its Scenes. The other kabuki_* tools read and drive an app open in a browser.';
 
 export function mcpLive({
   version,

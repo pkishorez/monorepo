@@ -7,8 +7,8 @@ import {
   TrayScroll,
 } from '@kestack/web-platform/ui/components/tray';
 import { Actions, Note, Row } from '../../../view/shared/index.ts';
-import { fakesOf, playingOf, storiesOf } from '../logic/shared/index.ts';
-import type { Fake, WorldShape } from '../logic/shared/index.ts';
+import { fakesOf, playingOf, scenesOf } from '../shared/index.ts';
+import type { Fake, Told, WorldShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof WorldShape>;
 
@@ -39,13 +39,83 @@ function Problem({ children }: { readonly children: string }) {
   );
 }
 
-function Stories(self: BodyProps) {
+const GUIDE = 18;
+
+const START = 24;
+
+function Result({ ok }: { readonly ok: boolean | null }) {
+  if (ok === null) return null;
+  return (
+    <Note tone={ok ? null : 'failed'}>
+      <span aria-hidden>{ok ? '✓' : '✗'}</span>
+      <span className="sr-only">{ok ? 'Played' : 'Failed'}</span>
+    </Note>
+  );
+}
+
+function SceneRows({
+  label,
+  scenes,
+  self: { model, send },
+}: {
+  readonly label: string;
+  readonly scenes: ReadonlyArray<Told>;
+  readonly self: BodyProps;
+}) {
+  return (
+    <ul aria-label={label}>
+      {scenes.map((scene) => (
+        <Fragment key={scene.id}>
+          <Row
+            guides={scene.guides}
+            last={scene.last}
+            open={scene.open}
+            name={scene.name}
+            lit={scene.playing || scene.played}
+            note={<Result ok={scene.ok} />}
+            end={
+              <span className="flex shrink-0 items-center pr-1">
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  aria-label={`Execute ${scene.name}`}
+                  disabled={model.playing !== null}
+                  onClick={() => send({ _tag: 'Jumped', id: scene.id })}
+                >
+                  Execute
+                </Button>
+              </span>
+            }
+            onTurn={() => send({ _tag: 'Turned', id: scene.id })}
+          />
+          {scene.reason !== null && (
+            <li
+              className="truncate pr-2 pb-1 text-caption text-destructive"
+              style={{
+                paddingInlineStart:
+                  START + GUIDE * ((scene.guides?.length ?? -1) + 1),
+              }}
+              title={scene.reason}
+            >
+              {scene.reason}
+            </li>
+          )}
+        </Fragment>
+      ))}
+    </ul>
+  );
+}
+
+const HEADING = 'px-2 pt-3 text-label font-semibold';
+
+function Scenes(self: BodyProps) {
   const { model, send } = self;
+  const { app, actors } = scenesOf(self);
   return (
     <TrayDrawer
-      title="Stories"
+      title="Scenes"
       open={model.telling}
-      onClose={() => send({ _tag: 'StoriesClosed' })}
+      onClose={() => send({ _tag: 'ScenesClosed' })}
     >
       <TrayScroll className="px-2 pb-[calc(var(--tray-under)+1rem)]">
         <p className="px-2 pb-2 text-caption text-muted-foreground">
@@ -54,32 +124,29 @@ function Stories(self: BodyProps) {
         {model.at === null && model.problem !== null && (
           <Problem>{model.problem}</Problem>
         )}
-        <ul aria-label="Stories">
-          {storiesOf(self).map((story) => (
-            <Row
-              key={story.id}
-              guides={story.guides}
-              last={story.last}
-              open={story.open}
-              name={story.name}
-              lit={story.playing || story.played}
-              end={
-                <span className="flex shrink-0 items-center pr-1">
-                  <Button
-                    size="xs"
-                    variant="secondary"
-                    aria-label={`Execute ${story.name}`}
-                    disabled={model.playing !== null}
-                    onClick={() => send({ _tag: 'Jumped', id: story.id })}
-                  >
-                    Execute
-                  </Button>
-                </span>
-              }
-              onTurn={() => send({ _tag: 'Turned', id: story.id })}
-            />
-          ))}
-        </ul>
+        {app.length > 0 && (
+          <>
+            <h3 className={HEADING}>App</h3>
+            <SceneRows label="App Scenes" scenes={app} self={self} />
+          </>
+        )}
+        {actors.length > 0 && (
+          <>
+            <h3 className={HEADING}>Actors</h3>
+            {actors.map(({ actor, scenes }) => (
+              <Fragment key={actor}>
+                <h4 className="px-2 pt-2 text-caption text-muted-foreground">
+                  {actor}
+                </h4>
+                <SceneRows
+                  label={`${actor} Scenes`}
+                  scenes={scenes}
+                  self={self}
+                />
+              </Fragment>
+            ))}
+          </>
+        )}
       </TrayScroll>
     </TrayDrawer>
   );
@@ -91,15 +158,15 @@ export function Body(self: BodyProps) {
     <>
       <TrayScroll className="px-2 pb-[calc(var(--tray-under)+0.5rem)]">
         <div className="flex gap-1 px-2 pb-3">
-          {model.stories.length > 0 && (
+          {model.scenes.length > 0 && (
             <button
               type="button"
-              onClick={() => send({ _tag: 'StoriesOpened' })}
+              onClick={() => send({ _tag: 'ScenesOpened' })}
               className="flex h-control min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-control bg-secondary px-3 text-left text-control outline-offset-2 transition-[background-color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring motion-safe:active:scale-[0.99] pointer-fine:hover:bg-secondary/80"
             >
-              <span className="shrink-0">Stories</span>
+              <span className="shrink-0">Scenes</span>
               <span className="min-w-0 flex-1 truncate text-right text-caption text-muted-foreground">
-                {playingOf(self) ?? `${model.stories.length} moments`}
+                {playingOf(self) ?? `${model.scenes.length} moments`}
               </span>
               <ChevronRightIcon
                 aria-hidden
@@ -154,7 +221,7 @@ export function Body(self: BodyProps) {
           ))}
         </ul>
       </TrayScroll>
-      <Stories {...self} />
+      <Scenes {...self} />
     </>
   );
 }

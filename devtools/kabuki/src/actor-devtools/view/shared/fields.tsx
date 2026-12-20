@@ -12,13 +12,8 @@ import {
 } from '@kestack/web-platform/ui/components/select';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { fieldDraft, sentenceOf } from '../../logic/shared/index.ts';
-import type {
-  Draft,
-  FormField,
-  Input,
-  Problem,
-} from '../../logic/shared/index.ts';
+import { fieldDraft, sentenceOf } from '../../shared/index.ts';
+import type { Draft, FormField, Input, Problem } from '../../shared/index.ts';
 
 function Control({
   id,

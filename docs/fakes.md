@@ -63,6 +63,8 @@ export const newBuild = Fake.make({
 - `layer` gets the state as a `SubscriptionRef`: it reads it and watches it
   change. A control fails with a string a person can read.
 - A Fake holds no state itself; its FakeWorld makes it.
+- A reply that must wait for a control, held back until `LetAnswersGo`, waits with
+  `Fake.until(state, ({ held }) => !held)`: it gives the state once it holds.
 
 ## Where the Fakes live
 
@@ -107,6 +109,16 @@ its Layer writes). The Web Platform's `noFake`
 whose chunks carries the mark, a lazy one too. It cannot be turned off, so
 an app imports its fake wiring only behind `import.meta.env.DEV` and its
 fake mode flag, and a production build drops it.
+
+## Proving a Fake
+
+A test on a Fake is only as true as the Fake. So every Service with a
+`fake/` beside its `real/` has `services/<name>/tests/contract.test.ts`:
+checks written once against its `contract/`, of success, each failure the
+contract declares and what each control changes, run on the Fake, and on
+`real/` once it has somewhere to run. When the two disagree, the Fake is
+fixed, not the test. How one is written is in
+[Kabuki's testing.md](../foundation/kabuki/docs/testing.md#contract-tests).
 
 ## Running Code
 

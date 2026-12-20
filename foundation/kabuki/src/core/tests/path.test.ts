@@ -181,3 +181,54 @@ describe('Sending to a Path', () => {
       }),
     ));
 });
+
+describe('a key', () => {
+  const keys = [
+    '%',
+    'a%zz',
+    '\uD800',
+    'x\uDC00y',
+    '\uDBFF\uDFFF',
+    '%u0041',
+    '[/:]',
+  ];
+
+  it('of any string round-trips through its Path, and the Runtime finds it there', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(App);
+        const inside = app.root.children;
+        if (!('downloads' in inside)) throw new Error('not Inside');
+        expect(inside.downloads.send({ _tag: 'Set', ids: keys })).toBe(
+          'handled',
+        );
+        const files = inside.downloads.children.files;
+        expect(files.map((file) => file.key)).toEqual(keys);
+        for (const file of files) {
+          const path = Path.check(App, file.path)!;
+          expect(path).toBe(file.path);
+          expect(Path.parse(path).path.at(-1)).toEqual({
+            slot: 'files',
+            key: file.key,
+          });
+          expect(app.at(path)).toBe(file);
+        }
+      }),
+    ));
+
+  it('is written as `encodeURIComponent` writes it when it is well formed, as saved Paths are', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(App);
+        const inside = app.root.children;
+        if (!('downloads' in inside)) throw new Error('not Inside');
+        const ordinary = ['3', 'a b', '%', 'é', '😀', "it's", '[/:]'];
+        inside.downloads.send({ _tag: 'Set', ids: ordinary });
+        expect(inside.downloads.children.files.map(({ path }) => path)).toEqual(
+          ordinary.map(
+            (key) => `App/Inside:downloads/files[${encodeURIComponent(key)}]`,
+          ),
+        );
+      }),
+    ));
+});

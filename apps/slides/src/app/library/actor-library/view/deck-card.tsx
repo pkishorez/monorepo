@@ -1,7 +1,7 @@
 import { Copy, FolderOpen, Play } from 'lucide-react';
 import { DeckFrame } from '../../../view/shared/index.ts';
 import type { DeckEntry } from '../../../services/decks/contract/index.ts';
-import { deckState, type DeckState } from '../logic/shared/index.ts';
+import { deckState, type DeckState } from '../shared/index.ts';
 
 const ago = (at: number) => {
   const seconds = Math.max(0, (Date.now() - at) / 1000);

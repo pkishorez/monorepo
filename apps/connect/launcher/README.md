@@ -55,7 +55,7 @@ pnpm -F @kestack/connect dev
 ```
 
 - Cloud, the sign-in, the downloads and Connect itself are fakes inside it.
-- Its Stories, in DevTools, play everything that can go wrong, a User
+- Its Scenes, in DevTools, play everything that can go wrong, a User
   stopping the Computer included. No real Connect runs.
 
 ### Run it for real

@@ -47,9 +47,13 @@ tree as it was.
 
 There only when the app runs in a FakeWorld.
 
-- **Stories** opens a second drawer with the moments the app can be taken to.
-  Tap a row to see what may follow it. **Execute** starts the app over, sets
-  up its world and does each step. The list stays still as it runs.
+- **Scenes** opens a second drawer with the moments the app can be taken to,
+  in two groups: **App**, the ways the app opens and what follows, and
+  **Actors**, each Actor's isolated Scenes under its name. Tap a row to see
+  what may follow it. **Execute** starts the app over, or the Actor alone in
+  its place, sets up its world and does each step. The list stays still as
+  it runs. A row played is marked ✓ or ✗, and a ✗ says why on the line under
+  it.
 - **Fake services** are the app's Fakes. Opened, one shows what it holds now
   and its controls. Running one changes the world under the app as it is, and
   starts nothing over. A Fake not as it began is marked in amber.

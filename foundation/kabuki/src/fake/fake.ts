@@ -1,4 +1,5 @@
-import type { Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Effect, Stream, SubscriptionRef } from 'effect';
+import type { Layer, Schema } from 'effect';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -77,11 +78,24 @@ const control = <S, P>(
   ) => Effect.Effect<void, string>,
 ): Control<S, P> => ({ payload, run });
 
+const until = <S>(
+  state: SubscriptionRef.SubscriptionRef<S>,
+  holds: (now: S) => boolean,
+): Effect.Effect<S> =>
+  SubscriptionRef.changes(state).pipe(
+    Stream.filter(holds),
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption),
+    Effect.orDie,
+  );
+
 /**
  * A Fake.
  *
  * `make` takes its name, the Schema of its state and where it starts, its
  * controls and its Layer; `control` makes one control from the Schema of the
- * state it changes, which types it, the Schema of its payload and what it does.
+ * state it changes, which types it, the Schema of its payload and what it does;
+ * `until` waits, in a Layer, for the state to hold, and gives it: a reply held
+ * back until a control lets it go, or a tunnel open until one drops it.
  */
-export const Fake = { make, control };
+export const Fake = { make, control, until };

@@ -1,7 +1,12 @@
 import { Cause, Effect, Exit, Layer, Scope } from 'effect';
 import type { Context } from 'effect';
 import { Runtime, Snapshot } from '../../core/index.ts';
-import type { AnyActor, Needs, SavedSnapshot } from '../../core/index.ts';
+import type {
+  AnyActor,
+  Needs,
+  SavedSnapshot,
+  Tagged,
+} from '../../core/index.ts';
 import { registry } from './registry.ts';
 import { drawingOf } from './view/index.ts';
 import type { Drawing } from './view/index.ts';
@@ -61,7 +66,8 @@ export interface AppRuntime<A = AnyActor> {
    * new one after each `reopen`: `null` until the app is first mounted, and on
    * a server.
    *
-   * Reach any Instance from its `root`, or straight `at` its Path.
+   * Reach any Instance from its `root`, or straight `at` its Path. After a
+   * `reopen` with `alone`, it is that Actor's, until a `reopen` without.
    */
   readonly runtime: Runtime<A> | null;
   /** The Snapshot the Views draw instead of the Runtime, or `null` while they draw the Runtime. */
@@ -80,9 +86,12 @@ export interface AppRuntime<A = AnyActor> {
    *
    * `before` runs once the Layer is built, before the app starts. The
    * Attachments stay; every service starts anew, where `startOver` keeps them.
-   * Gives the new Runtime. It fails as `before` does, or when the app is not
-   * mounted or its Layer cannot be built.
+   * Gives the new Runtime, of the Actor `alone` names when given. It fails as
+   * `before` does, or when the app is not mounted or its Layer cannot be built.
    */
+  reopen(
+    options: ReopenOptions & { readonly alone: Alone },
+  ): Promise<Runtime<AnyActor>>;
   reopen(options?: ReopenOptions): Promise<Runtime<A>>;
   /** Draws the Runtime as it is now, and on, after a `reopen` that left it undrawn. */
   draw(): void;
@@ -96,9 +105,26 @@ export interface AppRuntime<A = AnyActor> {
   subscribe(listener: () => void): () => void;
 }
 
+/**
+ * One Actor opened alone in place of the app's root, as the root of a Runtime
+ * of its own, given what its parent would give it.
+ */
+export interface Alone {
+  readonly actor: AnyActor;
+  /** The View it is drawn with, made by the renderer that draws the app. */
+  readonly view: unknown;
+  readonly input?: unknown;
+  readonly props?: unknown;
+  /** Told each thing it Emits, in place of a parent. */
+  readonly emitted?: (emit: Tagged) => void;
+}
+
 /** How `reopen` opens the app again. */
 export interface ReopenOptions {
-  /** Run once the app's Layer is built again, before the app starts: a test's setup, say. */
+  /**
+   * Run once the app's Layer is built again, on its services, before the app
+   * starts: a test's setup, say.
+   */
   readonly before?: Effect.Effect<void, unknown>;
   /**
    * Services the app's Layer is built with, beside what it needs: read as it is
@@ -114,6 +140,11 @@ export interface ReopenOptions {
    * until `draw`: what it passes through on its way is never drawn.
    */
   readonly drawn?: boolean;
+  /**
+   * An Actor to open in place of the app's root, drawn with its own View; the
+   * next `reopen` without it opens the app again.
+   */
+  readonly alone?: Alone;
 }
 
 export interface Failure {
@@ -123,6 +154,12 @@ export interface Failure {
 }
 
 const closingNow = new Map<AppRuntime, () => void>();
+
+interface Shown {
+  readonly actor: AnyActor;
+  readonly view: unknown;
+  readonly first: Snapshot<any>;
+}
 
 /** What every View says of itself, whatever draws it. */
 export interface AnyView<A> {
@@ -183,6 +220,9 @@ export const createApp = <A extends AnyActor>(
   let stillDrawn: Runtime<A> | undefined;
   let past: Runtime<A> | undefined;
   let failure: Failure | null = null;
+  let alone: Shown | undefined;
+  const views = new WeakMap<Runtime<any>, unknown>();
+  const actorNow = (): AnyActor => alone?.actor ?? actor;
 
   const listeners = new Set<() => void>();
   let seen: object | undefined;
@@ -219,8 +259,10 @@ export const createApp = <A extends AnyActor>(
   };
 
   let unfollow = () => {};
-  const take = (next: Runtime<A> | null, drawn = true) => {
+  const take = (next: Runtime<A> | null, drawn = true, shown?: Shown) => {
     unfollow();
+    if (shown?.actor !== alone?.actor) past = undefined;
+    alone = next ? shown : undefined;
     stillDrawn = drawn ? undefined : (stillDrawn ?? mine);
     runtime = next;
     if (next) mine = next;
@@ -298,7 +340,10 @@ export const createApp = <A extends AnyActor>(
       return fail('start', error);
     }
     take(made);
-    if (!shared) registry.claim(name, anyApp, actor, () => mineOf().snapshot);
+    if (!shared)
+      registry.claim(name, anyApp, actor, () =>
+        alone ? fresh() : mineOf().snapshot,
+      );
     void made.start().catch((error: unknown) => fail('start', error));
     detach = attach();
   };
@@ -325,12 +370,13 @@ export const createApp = <A extends AnyActor>(
 
   const seek = (snapshot: Snapshot<A>) => {
     try {
-      if (!past)
-        past = Runtime.make(actor as AnyActor, {
+      if (!past) {
+        past = Runtime.make(actorNow(), {
           snapshot: snapshot as Snapshot,
           mode: 'snapshot',
         }) as Runtime<A>;
-      else
+        if (alone) views.set(past, alone.view);
+      } else
         void past.restore(snapshot).catch((error: unknown) => {
           if (seeking !== snapshot) return;
           seeking = null;
@@ -360,11 +406,11 @@ export const createApp = <A extends AnyActor>(
     control('start over', () => {
       if (!runtime) return undefined;
       toHead();
-      return runtime.restore(fresh());
+      return runtime.restore(alone ? alone.first : fresh());
     });
 
   let reopens: Promise<unknown> = Promise.resolve();
-  const reopen = (reopening: ReopenOptions = {}): Promise<Runtime<A>> => {
+  const reopen = (reopening: ReopenOptions = {}): Promise<Runtime<any>> => {
     const turn = reopens.then(() => reopenNow(reopening));
     reopens = turn.catch(() => {});
     return turn;
@@ -381,7 +427,7 @@ export const createApp = <A extends AnyActor>(
       );
     }
   };
-  const reopenNow = async (reopening: ReopenOptions): Promise<Runtime<A>> => {
+  const reopenNow = async (reopening: ReopenOptions): Promise<Runtime<any>> => {
     const at = mounting;
     let scope: Scope.Closeable | undefined;
     let ended: Runtime<A> | undefined;
@@ -413,17 +459,33 @@ export const createApp = <A extends AnyActor>(
         ),
       );
       const ran = reopening.before
-        ? await Effect.runPromiseExit(reopening.before)
+        ? await Effect.runPromiseExit(
+            Effect.provideContext(reopening.before, context),
+          )
         : Exit.void;
       unmounted();
-      const made: Runtime<A> = Runtime.make(actor, {
-        snapshot: fresh(),
-        layer: Layer.succeedContext(context),
-        running: false,
-      } as never);
+      const shown = reopening.alone;
+      const made = shown
+        ? (Runtime.make(shown.actor, {
+            input: shown.input,
+            props: shown.props,
+            emitted: shown.emitted,
+            layer: Layer.succeedContext(context),
+            running: false,
+          } as never) as unknown as Runtime<A>)
+        : Runtime.make(actor, {
+            snapshot: fresh(),
+            layer: Layer.succeedContext(context),
+            running: false,
+          } as never);
       reopened = scope;
       scope = undefined;
-      take(made, reopening.drawn);
+      if (shown) views.set(made, shown.view);
+      take(
+        made,
+        reopening.drawn,
+        shown && { actor: shown.actor, view: shown.view, first: made.snapshot },
+      );
       if (reopening.running !== false) await made.start();
       unmounted();
       if (Exit.isFailure(ran)) throw Cause.squash(ran.cause);
@@ -495,15 +557,15 @@ export const createApp = <A extends AnyActor>(
   return {
     app: live,
     mount,
-    drawing: (saved) =>
-      drawingOf(
-        actor,
+    drawing: (saved) => {
+      const drawn =
         seeking !== null && past
           ? past
           : takesGiven(saved)
             ? givenOf(saved)
-            : (stillDrawn ?? mineOf()),
-      ),
+            : (stillDrawn ?? mineOf());
+      return drawingOf(actor, drawn, views.get(drawn));
+    },
     version: () => (seen ??= {}),
   };
 };

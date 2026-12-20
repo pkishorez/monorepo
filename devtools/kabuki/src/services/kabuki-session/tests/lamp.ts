@@ -7,7 +7,8 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Fake, FakeWorld, Story } from '@kestack/kabuki/fake';
+import { View } from '@kestack/kabuki/react';
+import { Fake, FakeWorld, Scene } from '@kestack/kabuki/fake';
 
 export class Lights extends Context.Service<
   Lights,
@@ -59,14 +60,14 @@ export const Lamp = Actor.define('Lamp', {
   },
 });
 
-const lamp = Story.for(Lamp);
+const lamp = Scene.for(Lamp);
 
-export const lampStories = [
-  lamp('The lamp is plugged in', {
+export const lampScenes = [
+  lamp.opens('The lamp is plugged in', {
     expect: (one) => !one.model.on,
     next: [
       lamp('is switched on', {
-        steps: [Story.control('lights', 'Switched', { on: true })],
+        steps: [Scene.control('lights', 'Switched', { on: true })],
         expect: (one) => one.model.on,
         next: [
           lamp('is dimmed', {
@@ -75,19 +76,47 @@ export const lampStories = [
           }),
         ],
       }),
-      lamp('is broken', { steps: [Story.control('lights', 'Broke', {})] }),
+      lamp('is broken', { steps: [Scene.control('lights', 'Broke', {})] }),
     ],
   }),
-  lamp('The lamp is plugged in while lit', {
-    steps: [Story.control('lights', 'Switched', { on: true })],
+  lamp.opens('The lamp is plugged in while lit', {
+    steps: [Scene.control('lights', 'Switched', { on: true })],
     expect: (one) => one.model.on,
   }),
 ];
 
-export const lampWorld = () =>
-  FakeWorld.make([lights], { stories: lampStories });
+export const lampWorld = () => FakeWorld.make([lights], { scenes: lampScenes });
 
 export const SWITCHED_ON = 'the-lamp-is-plugged-in/is-switched-on';
 export const DIMMED = `${SWITCHED_ON}/is-dimmed`;
 export const BROKEN = 'the-lamp-is-plugged-in/is-broken';
 export const LIT = 'the-lamp-is-plugged-in-while-lit';
+
+export const Room = Actor.define('Room', {}).build({
+  children: { lamp: Actor.child(Lamp) },
+});
+
+const room = Scene.for(Room);
+
+const alone = Scene.for(Lamp, { view: View.make(Lamp, () => null) });
+
+export const roomWorld = () =>
+  FakeWorld.make([lights], {
+    scenes: [
+      room.opens('The room opens', {
+        next: [
+          room.child('lamp', [
+            alone.isolated('Plugged in alone', {
+              expect: (one) => !one.model.on,
+              next: [
+                alone('is dimmed', {
+                  steps: [alone.send({ _tag: 'Dimmed' })],
+                  expect: (one) => one.model.dimmed,
+                }),
+              ],
+            }),
+          ]),
+        ],
+      }),
+    ],
+  });

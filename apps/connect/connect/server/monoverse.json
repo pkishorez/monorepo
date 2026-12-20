@@ -9,13 +9,14 @@
     "src/services/*/contract": {
       "for": ["../../.."],
       "why": "How the Actors reach the other parts."
-    }
+    },
+    "src/**/actor-*/shape.ts": "*"
   },
   "exceptions": [
     {
-      "from": "**/stories/**",
+      "from": "**/scenes/**",
       "to": "src/actor-server",
-      "why": "A Story plays the Actor it is kept beside."
+      "why": "A Scene plays the Actor it is kept beside."
     }
   ]
 }

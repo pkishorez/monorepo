@@ -8,8 +8,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import { draftOf, isBare, valueOf } from '../../logic/shared/index.ts';
-import type { Input, Problem } from '../../logic/shared/index.ts';
+import { draftOf, isBare, valueOf } from '../../shared/index.ts';
+import type { Input, Problem } from '../../shared/index.ts';
 import { Fields } from './fields.tsx';
 
 interface Runnable {

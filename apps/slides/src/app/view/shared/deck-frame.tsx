@@ -14,10 +14,8 @@ export interface FrameReady {
 const WIDTH = 1920;
 const HEIGHT = 1080;
 
-const deckOrigin = window.slides?.deckOrigin || __DECK_ORIGIN__;
-
 const urlOf = (deck: string, mode: string, slide: number, step: number) =>
-  `${deckOrigin}/deck/${encodeURIComponent(deck)}/?mode=${mode}&slide=${slide}&step=${step}`;
+  `${window.slides?.deckOrigin || __DECK_ORIGIN__}/deck/${encodeURIComponent(deck)}/?mode=${mode}&slide=${slide}&step=${step}`;
 
 export function DeckFrame({
   deck,

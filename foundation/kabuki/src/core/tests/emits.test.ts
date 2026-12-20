@@ -246,6 +246,31 @@ describe('Emits', () => {
       }),
     ));
 
+  it('of the root go to whoever the Runtime was made with, and nowhere without one', () =>
+    run(
+      Effect.gen(function* () {
+        const heard: Array<unknown> = [];
+        const app = yield* scoped(LoginLive, {
+          emitted: (emit) => void heard.push(emit),
+        });
+        send(app, 'Login', { _tag: 'Typed', name: 'ada' });
+        send(app, 'Login', { _tag: 'Submitted' });
+        send(app, 'Login', { _tag: 'Cancelled' });
+        expect(heard).toEqual([
+          { _tag: 'SignedIn', user: 'ada' },
+          { _tag: 'Closed' },
+        ]);
+        expect(line(app).map((entry) => tagOf(entry))).toEqual([
+          'Typed',
+          'Submitted',
+          'Cancelled',
+        ]);
+        const alone = yield* scoped(LoginLive);
+        send(alone, 'Login', { _tag: 'Submitted' });
+        expect(line(alone)).toHaveLength(1);
+      }),
+    ));
+
   it('are checked against their Schema', () => {
     const Bad = Login.build({
       init: () => ({ model: { name: '' } }),

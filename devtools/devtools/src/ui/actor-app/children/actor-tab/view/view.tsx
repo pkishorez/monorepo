@@ -7,8 +7,8 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { statusOf } from '../logic/shared/index.js';
-import type { TabShape } from '../logic/shared/index.js';
+import { statusOf } from '../shared/index.js';
+import type { TabShape } from '../shape.js';
 
 export function Body({
   root,

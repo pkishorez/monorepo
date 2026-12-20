@@ -1,6 +1,7 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { DeckFrame } from '../../../view/shared/index.ts';
-import { placedOf, liveId, type StageShape } from '../logic/shared/index.ts';
+import type { StageShape } from '../shape.ts';
+import { placedOf, liveId } from '../shared/index.ts';
 import { LiveVideo } from './live-video.tsx';
 import { Mover } from './mover.tsx';
 

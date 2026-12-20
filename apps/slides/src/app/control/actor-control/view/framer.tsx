@@ -8,8 +8,8 @@ import {
   clampCrop,
   inPoints,
   placed,
-} from '../../../logic/shared/index.ts';
-import type { Frame, Rect, Size } from '../../../logic/shared/index.ts';
+} from '../../../shared/index.ts';
+import type { Frame, Rect, Size } from '../../../shared/index.ts';
 import { Button, Pill, useCapture } from '../../../view/shared/index.ts';
 
 type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';

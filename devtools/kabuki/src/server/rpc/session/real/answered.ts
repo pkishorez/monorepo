@@ -23,8 +23,8 @@ export const answered = KabukiSessionRpcs.toLayer(
           .pipe(Effect.catchTag('RpcClientError', Effect.die)),
       startOver: () => Effect.orDie(session.startOver()),
       link: () => Stream.orDie(session.link()),
-      stories: () =>
-        session.stories().pipe(Effect.catchTag('RpcClientError', Effect.die)),
+      scenes: () =>
+        session.scenes().pipe(Effect.catchTag('RpcClientError', Effect.die)),
       play: (asked) =>
         session.play(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
     };

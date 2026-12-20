@@ -137,7 +137,7 @@ const lights = Fake.make({
 
 describe('the full path: an app connected through a DevTools Server, called through remote', () => {
   it(
-    'answers the ten calls of a live Kabuki Session by its name, Sends, runs controls and lists Stories',
+    'answers the ten calls of a live Kabuki Session by its name, Sends, runs controls and lists Scenes',
     () =>
       run(
         Effect.gen(function* () {
@@ -250,12 +250,12 @@ describe('the full path: an app connected through a DevTools Server, called thro
             _tag: 'ControlRefused',
             reason: 'lights has no control Broke',
           });
-          expect(yield* session.stories()).toEqual([]);
+          expect(yield* session.scenes()).toEqual([]);
           const untold = yield* Effect.flip(session.play({ id: 'opens' }));
           expect(untold).toMatchObject({
-            _tag: 'StoryRefused',
+            _tag: 'SceneRefused',
             id: 'opens',
-            reason: 'This app has no Stories: its FakeWorld was given none',
+            reason: 'This app has no Scenes: its FakeWorld was given none',
           });
         }),
       ),

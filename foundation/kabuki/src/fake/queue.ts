@@ -1,11 +1,11 @@
 import { Effect, Scheduler } from 'effect';
 
 /**
- * The work of an app playing a Story, run by whoever plays it.
+ * The work of an app playing a Scene, run by whoever plays it.
  *
  * Effect's own Scheduler runs a fiber's next task on a timer, at least 4ms
  * each in a browser. Here tasks wait in one line until `run` runs them all. One
- * nobody runs goes in a microtask, so the app lives on after its Story.
+ * nobody runs goes in a microtask, so the app lives on after its Scene.
  */
 export interface Queue {
   readonly scheduler: Scheduler.Scheduler;

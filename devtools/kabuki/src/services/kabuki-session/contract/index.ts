@@ -11,7 +11,7 @@ import type {
   FakeNow,
   HistoryAsked,
   InstanceNotFound,
-  ListedStory,
+  ListedScene,
   LookAsked,
   Looked,
   MessageRefused,
@@ -23,7 +23,7 @@ import type {
   StepAsked,
   StepNotFound,
   Stepped,
-  StoryRefused,
+  SceneRefused,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
 
@@ -58,13 +58,10 @@ export interface KabukiSessionCalls {
   ) => Effect.Effect<'done', ControlRefused | Unreachable>;
   readonly startOver: () => Effect.Effect<void, Unreachable>;
   readonly link: () => Stream.Stream<Link, Unreachable>;
-  readonly stories: () => Effect.Effect<
-    ReadonlyArray<ListedStory>,
-    Unreachable
-  >;
+  readonly scenes: () => Effect.Effect<ReadonlyArray<ListedScene>, Unreachable>;
   readonly play: (
     asked: PlayAsked,
-  ) => Effect.Effect<Report, StoryRefused | Unreachable>;
+  ) => Effect.Effect<Report, SceneRefused | Unreachable>;
 }
 
 export type {
@@ -85,7 +82,7 @@ export type {
   From,
   HistoryAsked,
   InstanceNotFound,
-  ListedStory,
+  ListedScene,
   LookAsked,
   Looked,
   MessageRefused,
@@ -106,7 +103,7 @@ export type {
   StepAsked,
   StepNotFound,
   Stepped,
-  StoryRefused,
+  SceneRefused,
   Tagged,
   Takes,
   Told,

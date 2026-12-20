@@ -54,7 +54,7 @@ on nothing here and version on their own. See [ADR 0009](./docs/adr/0009-two-ver
 
 | Workspace                                  | Package                                                                | Purpose                                                                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| [`devtools/devtools`](./devtools/devtools) | [`@kestack/devtools`](https://www.npmjs.com/package/@kestack/devtools) | Local DevTools server: any app in fake mode, control of the apps open in a browser, its MCP tools, and pictures of every Story. |
+| [`devtools/devtools`](./devtools/devtools) | [`@kestack/devtools`](https://www.npmjs.com/package/@kestack/devtools) | Local DevTools server: any app in fake mode, control of the apps open in a browser, its MCP tools, and pictures of every Scene. |
 
 ## Stand-alone packages
 

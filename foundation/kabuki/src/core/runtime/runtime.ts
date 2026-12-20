@@ -22,6 +22,7 @@ import {
   following,
   forkIn,
   halt as haltTree,
+  handProps,
   keep,
   listOf,
   receive,
@@ -66,34 +67,49 @@ export type MessageOf<A> = [Types<A>] extends [never]
 
 type InputOf<A> = Types<A>['input'];
 
-type NeedsInput<A> = 0 extends 1 & InputOf<A>
+type PropsOf<A> = Types<A>['props'];
+
+type Owed<T> = 0 extends 1 & T
   ? false
-  : [InputOf<A>] extends [void]
+  : [T] extends [void]
     ? false
-    : undefined extends InputOf<A>
+    : undefined extends T
       ? false
       : true;
 
-type Starting<A> =
-  NeedsInput<A> extends true
-    ? | {
-          /** The Snapshot to run: the app carries on from it. */
-          readonly snapshot: Snapshot<A>;
-          /** The root's Input, for init: read only when no Snapshot is given. */
-          readonly input?: InputOf<A>;
-        }
-      | {
-          /** The Snapshot to run: the app carries on from it. */
-          readonly snapshot?: undefined;
-          /** The root's Input, for init: read only when no Snapshot is given. */
-          readonly input: InputOf<A>;
-        }
-    : {
+type NeedsInput<A> = Owed<InputOf<A>>;
+
+type NeedsProps<A> = Owed<PropsOf<A>>;
+
+type Given<A> = {
+  /** The root's Input, for init: read only when no Snapshot is given. */
+  readonly input?: InputOf<A>;
+  /**
+   * The root's Props, as a parent hands a Child its own: read only when no
+   * Snapshot is given.
+   */
+  readonly props?: PropsOf<A>;
+};
+
+type Owing<A> = (NeedsInput<A> extends true
+  ? { readonly input: InputOf<A> }
+  : {}) &
+  (NeedsProps<A> extends true ? { readonly props: PropsOf<A> } : {});
+
+type Starting<A> = true extends NeedsInput<A> | NeedsProps<A>
+  ? | ({
         /** The Snapshot to run: the app carries on from it. */
-        readonly snapshot?: Snapshot<A>;
-        /** The root's Input, for init: read only when no Snapshot is given. */
-        readonly input?: InputOf<A>;
-      };
+        readonly snapshot: Snapshot<A>;
+      } & Given<A>)
+    | ({
+        /** The Snapshot to run: the app carries on from it. */
+        readonly snapshot?: undefined;
+      } & Given<A> &
+        Owing<A>)
+  : {
+      /** The Snapshot to run: the app carries on from it. */
+      readonly snapshot?: Snapshot<A>;
+    } & Given<A>;
 
 /** How a Runtime runs: `live`, its work running, or as a `snapshot`, with no work and nothing Sent. */
 export type Mode = 'live' | 'snapshot';
@@ -109,6 +125,11 @@ export type RuntimeOptions<A> = Starting<A> &
         readonly mode?: 'live';
         /** Whether it runs from the moment it is made, as by default. */
         readonly running?: boolean;
+        /**
+         * Told each thing the root Emits, as a parent would hear it: a root
+         * has no parent, so without this its Emits go nowhere.
+         */
+        readonly emitted?: (emit: Types<A>['emits']) => void;
       } & ([Needs<A>] extends [never]
         ? { readonly layer?: Layer.Layer<never> }
         : { readonly layer: Layer.Layer<Needs<A>> }))
@@ -121,7 +142,7 @@ export type RuntimeOptions<A> = Starting<A> &
   );
 
 export type OptionsFor<A> = [Needs<A>] extends [never]
-  ? NeedsInput<A> extends true
+  ? true extends NeedsInput<A> | NeedsProps<A>
     ? [options: RuntimeOptions<A>]
     : [options?: RuntimeOptions<A>]
   : [options: RuntimeOptions<A>];
@@ -192,6 +213,17 @@ export interface Runtime<A = AnyActor> {
    */
   apply(entry: Entry): Played;
   /**
+   * Hand the root new Props, as a parent hands a Child new ones after its Update.
+   *
+   * The root writes them, brings its Children in line and starts or stops
+   * the Workers that read them; none of its rules runs, and Props the same
+   * by value change nothing. Live or in `mode: 'snapshot'`, and never in the
+   * log.
+   *
+   * Throws, changing nothing, when they do not match their Schema.
+   */
+  setProps(props: PropsOf<A>): void;
+  /**
    * Called once the Mailbox is empty, with the entries played since the last
    * call, oldest first; and on every start, stop and restore, and when it is
    * let go, with none.
@@ -244,9 +276,11 @@ const KEPT_FAILURES = 20;
 type Made = {
   readonly snapshot?: Snapshot<any>;
   readonly input?: unknown;
+  readonly props?: unknown;
   readonly running?: boolean;
   readonly mode?: Mode;
   readonly layer?: Layer.Layer<any>;
+  readonly emitted?: (emit: Tagged) => void;
 };
 
 const open = <A extends AnyActor>(
@@ -260,7 +294,7 @@ const open = <A extends AnyActor>(
   const layer = options.layer;
   const first = checked(
     actor,
-    options.snapshot ?? initial(definition, options.input),
+    options.snapshot ?? initial(definition, options.input, options.props),
   );
 
   const clock = Context.get(environment, Clock.Clock);
@@ -311,6 +345,8 @@ const open = <A extends AnyActor>(
     at = entry.at;
     played.push(entry);
     to.effects?.command(result.commands);
+    if (!to.parent && options.emitted)
+      for (const emit of result.emits) options.emitted(emit);
     for (const { message, from } of result.emitted)
       post(to.parent!, message, from, entry.at);
     return result.outcome;
@@ -519,6 +555,11 @@ const open = <A extends AnyActor>(
     return result;
   };
 
+  const setProps = (props: unknown): void => {
+    if (disposing) return;
+    mailbox.hold(() => handProps(root, props));
+  };
+
   const work = (): Work => {
     const instances: Record<string, InstanceWork> = {};
     const gather = (node: Live) => {
@@ -566,6 +607,7 @@ const open = <A extends AnyActor>(
       return restores;
     },
     apply,
+    setProps,
     subscribe,
     changes: following(
       Queue.sliding<Snapshot<A>>(1),

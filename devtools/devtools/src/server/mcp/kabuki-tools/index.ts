@@ -72,13 +72,13 @@ const handlers = KabukiTools.toLayer(
           ),
           Effect.catchTag('Stopped', Effect.die),
         ),
-      kabuki_get_fake_app_stories: ({ folder }) =>
+      kabuki_get_fake_app_scenes: ({ folder }) =>
         Effect.gen(function* () {
           const instance = yield* runningIn(folder);
-          const stories = yield* instance.operations.getStories({});
-          return stories.length === 0
-            ? 'The app has no Stories.'
-            : stories
+          const scenes = yield* instance.operations.getScenes({});
+          return scenes.length === 0
+            ? 'The app has no Scenes.'
+            : scenes
                 .map(
                   ({ id, name, depth }) =>
                     `${'  '.repeat(depth)}${name}  [${id}]`,
@@ -104,7 +104,7 @@ const handlers = KabukiTools.toLayer(
               if (event._tag === 'Taken') pictures.push(event.picture);
               if (event._tag === 'Missed')
                 missed.push(
-                  `✗ ${event.size} ${event.story}: ${event.run.failure ?? 'no picture'}`,
+                  `✗ ${event.size} ${event.scene}: ${event.run.failure ?? 'no picture'}`,
                 );
             }),
           );
@@ -128,7 +128,7 @@ export const kabukiTools = McpServer.toolkit(KabukiTools, {
     kabuki_start_fake_app: text,
     kabuki_stop_fake_app: text,
     kabuki_get_fake_apps: text,
-    kabuki_get_fake_app_stories: text,
+    kabuki_get_fake_app_scenes: text,
     kabuki_take_shots: text,
   },
 }).pipe(Layer.provide(handlers));

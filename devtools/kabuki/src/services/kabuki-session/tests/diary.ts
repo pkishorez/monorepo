@@ -89,7 +89,7 @@ export const running = <A extends AnyActor>(
         void runtime.restore(Snapshot.init(actor as AnyActor) as Snapshot<A>);
       },
       draw: () => {},
-      reopen: async ({ before, provide, running: runs } = {}) => {
+      reopen: async ({ before, provide, running: runs, alone } = {}) => {
         seeking = null;
         await letGo();
         const scope = Effect.runSync(Scope.make());
@@ -101,14 +101,16 @@ export const running = <A extends AnyActor>(
             scope,
           ),
         );
-        const ran = before ? await Effect.runPromiseExit(before) : Exit.void;
-        runtime = Runtime.make(
-          actor as AnyActor,
-          {
-            layer: Layer.succeedContext(context),
-            running: false,
-          } as RuntimeOptions<AnyActor>,
-        ) as Runtime<A>;
+        const ran = before
+          ? await Effect.runPromiseExit(Effect.provideContext(before, context))
+          : Exit.void;
+        runtime = Runtime.make(alone?.actor ?? (actor as AnyActor), {
+          input: alone?.input,
+          props: alone?.props,
+          emitted: alone?.emitted,
+          layer: Layer.succeedContext(context),
+          running: false,
+        } as RuntimeOptions<AnyActor>) as Runtime<A>;
         unfollow = runtime.subscribe(changed);
         changed();
         if (runs !== false) await runtime.start();

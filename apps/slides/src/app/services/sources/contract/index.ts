@@ -1,10 +1,6 @@
 import { Context } from 'effect';
 import type { Effect, Stream } from 'effect';
-import type {
-  SourceInfo,
-  Focus,
-  Permission,
-} from '../../../logic/shared/index.ts';
+import type { SourceInfo, Focus, Permission } from '../../../shared/index.ts';
 
 export class Sources extends Context.Service<Sources, SourcesService>()(
   'Slides/service/Sources',

@@ -2,10 +2,9 @@
   "$schema": "../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/**/logic/shared": {
-      "for": ["../.."],
-      "why": "What an Actor's logic shares with the rest of the Actor."
-    },
+    "src/app/shared": "*",
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": "*",
     "src/**/services/*/contract": {
       "for": ["../../.."],
       "why": "How the code beside the services calls one."

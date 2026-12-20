@@ -12,7 +12,7 @@ app.tsx               what an app imports: connect, and the drawer
 devtools.ts           what DevTools imports: the drawer's Actor, the routes, remote
 actor-devtools        the drawer: its size, its tabs, and who is in each
   actor-outline       the app's Actors as a tree, how much each can do now, the box
-  actor-world         the Fakes and their controls, the Stories to run
+  actor-world         the Fakes and their controls, the Scenes to run
   actor-remote        whether DevTools sees the app
 services
   kabuki-session      the calls, answered in the page or through the server
@@ -52,19 +52,19 @@ preset opens:
 - **`server/rpc/contract`** and each group's `contract/`: what the tab, the
   server and the DevTools page agree on, such as the path and how a value is
   printed.
-- **`logic/shared`**, **`view/shared`**: the drawer's Shape, selectors and
-  drawing pieces, read by its Children.
+- **`shape.ts`**, **`shared`**, **`view/shared`**: the drawer's Shape,
+  selectors and drawing pieces, read by its Children.
 
 `monoverse.json` names no other door and no exception. It adds one
 restriction: the server and the services never import React.
 
 ## Where a change goes
 
-| A change like this                    | goes here                                                       |
-| ------------------------------------- | --------------------------------------------------------------- |
-| Another call                          | `services/kabuki-session`, `server/rpc/session`                 |
-| A row shows one more thing            | `actor-devtools/children/actor-outline`                         |
-| A form takes a new kind of field      | `actor-devtools/logic/shared/form.ts`, `view/shared/fields.tsx` |
-| The Fake world shows one more thing   | `actor-devtools/children/actor-world`                           |
-| A new MCP tool                        | `server/mcp/sessions`                                           |
-| Kabuki Sessions are named another way | `server/http/connect`                                           |
+| A change like this                    | goes here                                                 |
+| ------------------------------------- | --------------------------------------------------------- |
+| Another call                          | `services/kabuki-session`, `server/rpc/session`           |
+| A row shows one more thing            | `actor-devtools/children/actor-outline`                   |
+| A form takes a new kind of field      | `actor-devtools/shared/form.ts`, `view/shared/fields.tsx` |
+| The Fake world shows one more thing   | `actor-devtools/children/actor-world`                     |
+| A new MCP tool                        | `server/mcp/sessions`                                     |
+| Kabuki Sessions are named another way | `server/http/connect`                                     |

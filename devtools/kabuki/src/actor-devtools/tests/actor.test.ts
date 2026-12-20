@@ -5,13 +5,13 @@ import {
   actionsOf,
   headingOf,
   rowsOf,
-} from '../children/actor-outline/logic/shared/index.ts';
+} from '../children/actor-outline/shared/index.ts';
 import {
   fakesOf,
   hasWorld,
   playingOf,
-  storiesOf,
-} from '../children/actor-world/logic/shared/index.ts';
+  scenesOf,
+} from '../children/actor-world/shared/index.ts';
 import { TREE, branch, devtools, run, settle } from './session.ts';
 
 describe('the drawer', () => {
@@ -175,7 +175,7 @@ describe('the outline', () => {
 });
 
 describe('the fake world', () => {
-  it('is not there for an app with no fakes and no Stories', () =>
+  it('is not there for an app with no fakes and no Scenes', () =>
     run(
       Effect.gen(function* () {
         const real = yield* devtools({}, []);
@@ -226,31 +226,63 @@ describe('the fake world', () => {
       }),
     ));
 
-  it('runs a Story, leaves the list as it was, and says where it stopped', () =>
+  it('runs a Scene, leaves the list as it was, and marks how it went', () =>
     run(
       Effect.gen(function* () {
         const { played, toWorld, world } = yield* devtools();
-        expect(storiesOf(world()).map(({ name }) => name)).toEqual(['Opens']);
+        const app = () => scenesOf(world()).app;
+        expect(app().map(({ name }) => name)).toEqual(['Opens']);
         yield* toWorld({ _tag: 'Jumped', id: 'opens' });
-        expect(playingOf(world())).toBe('Opens');
+        expect(playingOf(world())).toBe('✓ Opens');
         expect(
-          storiesOf(world()).map(({ name, open, played: here }) => [
+          app().map(({ name, open, played: here, ok }) => [
             name,
             open,
             here,
+            ok,
           ]),
-        ).toEqual([['Opens', false, true]]);
+        ).toEqual([['Opens', false, true, true]]);
         yield* toWorld({ _tag: 'Turned', id: 'opens' });
-        expect(storiesOf(world()).map(({ name }) => name)).toEqual([
+        expect(app().map(({ name }) => name)).toEqual([
           'Opens',
           'Signs in',
           'Breaks',
         ]);
         yield* toWorld({ _tag: 'Jumped', id: 'opens/breaks' });
-        expect(world().model.problem).toBe(
-          'It stopped on the way: it never broke',
+        expect(world().model.problem).toBeNull();
+        expect(playingOf(world())).toBe('✗ Breaks');
+        expect(app().map(({ name, ok, reason }) => [name, ok, reason])).toEqual(
+          [
+            ['Opens', true, null],
+            ['Signs in', null, null],
+            ['Breaks', false, 'it never broke'],
+          ],
         );
         expect(played).toEqual(['opens', 'opens/breaks']);
+      }),
+    ));
+
+  it('groups the Scenes of each Actor alone under its name, after the app’s', () =>
+    run(
+      Effect.gen(function* () {
+        const { toWorld, world } = yield* devtools();
+        const actors = () =>
+          scenesOf(world()).actors.map(({ actor, scenes }) => [
+            actor,
+            scenes.map(({ name, ok, reason }) => [name, ok, reason]),
+          ]);
+        expect(actors()).toEqual([['Account', [['Signed in', null, null]]]]);
+        yield* toWorld({ _tag: 'Turned', id: 'Account:signed-in' });
+        yield* toWorld({ _tag: 'Jumped', id: 'Account:signed-in/breaks' });
+        expect(actors()).toEqual([
+          [
+            'Account',
+            [
+              ['Signed in', null, null],
+              ['Breaks', false, 'it never broke'],
+            ],
+          ],
+        ]);
       }),
     ));
 

@@ -405,22 +405,25 @@ export const FakeNow = Schema.Struct({
 });
 export type FakeNow = typeof FakeNow.Type;
 
-export const ListedStory = Schema.Struct({
+export const ListedScene = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   depth: Schema.Number,
   parent: Schema.NullOr(Schema.String),
   actor: Schema.String,
+  kind: Schema.optionalKey(Schema.Literals(['app', 'isolated'])),
 });
-export type ListedStory = typeof ListedStory.Type;
+export type ListedScene = typeof ListedScene.Type;
 
 export const Report = Schema.Struct({
   id: Schema.String,
+  kind: Schema.optionalKey(Schema.Literals(['app', 'isolated'])),
   ok: Schema.Boolean,
-  stories: Schema.Array(
+  scenes: Schema.Array(
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
+      kind: Schema.optionalKey(Schema.Literals(['app', 'isolated'])),
       steps: Schema.Array(
         Schema.Struct({
           label: Schema.String,
@@ -433,7 +436,7 @@ export const Report = Schema.Struct({
   ),
   failure: Schema.NullOr(
     Schema.Struct({
-      story: Schema.String,
+      scene: Schema.String,
       step: Schema.NullOr(Schema.Number),
       reason: Schema.String,
       address: Schema.NullOr(Schema.String),
@@ -474,8 +477,8 @@ export class ControlRefused extends Schema.TaggedError<ControlRefused>()(
   { fake: Schema.String, control: Schema.String, reason: Schema.String },
 ) {}
 
-export class StoryRefused extends Schema.TaggedError<StoryRefused>()(
-  'StoryRefused',
+export class SceneRefused extends Schema.TaggedError<SceneRefused>()(
+  'SceneRefused',
   { id: Schema.String, reason: Schema.String },
 ) {}
 
@@ -539,10 +542,10 @@ export const KabukiSessionRpcs = RpcGroup.make(
   }),
   Rpc.make('startOver'),
   Rpc.make('link', { success: Link, stream: true }),
-  Rpc.make('stories', { success: Schema.Array(ListedStory) }),
+  Rpc.make('scenes', { success: Schema.Array(ListedScene) }),
   Rpc.make('play', {
     payload: PlayAsked,
     success: Report,
-    error: StoryRefused,
+    error: SceneRefused,
   }),
 );

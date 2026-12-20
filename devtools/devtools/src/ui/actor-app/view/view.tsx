@@ -17,8 +17,8 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { PanelLeftIcon } from 'lucide-react';
 import { routes } from '../../routes.js';
-import { aloneOf, openOf } from '../logic/shared/index.js';
-import type { AppShape } from '../logic/shared/index.js';
+import { aloneOf, openOf } from '../shared/index.js';
+import type { AppShape } from '../shape.js';
 import { ThemeToggle } from './theme-toggle.js';
 
 const TITLES = { Home: 'Home', FakeApps: 'Fake Apps' } as const;

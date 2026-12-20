@@ -16,7 +16,7 @@ export {
 export {
   AppShotsSchema,
   AskedShotsSchema,
-  NamedStorySchema,
+  NamedSceneSchema,
   ShotEventSchema,
   ShotSizeSchema,
   ShotsError,
@@ -35,7 +35,7 @@ export type {
 export type {
   AppShots,
   AskedShots,
-  NamedStory,
+  NamedScene,
   Run,
   Shot,
   ShotEvent,

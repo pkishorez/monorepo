@@ -3,13 +3,13 @@ import { LayoutGrid, Play, Square } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 
 import { Button, Pill } from '../../../view/shared/index.ts';
+import type { ControlShape } from '../shape.ts';
 import {
   isWatched,
-  type ControlShape,
   type unwatchedSources,
   type selectedWindow,
   type watchedSources,
-} from '../logic/shared/index.ts';
+} from '../shared/index.ts';
 import { Console } from './console.tsx';
 import { Framer } from './framer.tsx';
 import { DeckSwitcher } from './deck-switcher.tsx';

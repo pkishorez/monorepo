@@ -12,7 +12,7 @@ import { outlineOf } from './outline.ts';
 import { recorderOf } from './recorder/index.ts';
 import { sendTo } from './send.ts';
 import { stepAt } from './step.ts';
-import { playOf, storiesOf } from './stories.ts';
+import { playOf, scenesOf } from './scenes.ts';
 
 export const inPage = (
   app: AppRuntime,
@@ -42,7 +42,7 @@ export const inPage = (
 
     link: () => linkOf(app).changes,
 
-    stories: () => storiesOf(world),
+    scenes: () => scenesOf(world),
 
     play: (asked) => playOf(app, world, asked),
   });

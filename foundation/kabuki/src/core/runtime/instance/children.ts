@@ -120,12 +120,19 @@ const hand = (
   kid: Live,
   child: SlotDefinition,
   held: AnyHeld,
-): Plan | undefined => {
-  const props = child.props(held, keyIn(kid));
-  if (sameProps(kid.props, props)) return undefined;
-  child.definition.check.props(props, `the Props of ${kid.path}`, kid.props);
-  const { model, state, kept } = kid;
-  return plan(kid, { model, state, props, kept }, false);
+): Plan | undefined => handed(kid, child.props(held, keyIn(kid)));
+
+const handed = (live: Live, props: unknown): Plan | undefined => {
+  if (sameProps(live.props, props)) return undefined;
+  live.definition.check.props(props, `the Props of ${live.path}`, live.props);
+  const { model, state, kept } = live;
+  return plan(live, { model, state, props, kept }, false);
+};
+
+export const handProps = (live: Live, props: unknown): void => {
+  if (live.stopped) return;
+  const written = handed(live, props);
+  if (written) commit(written);
 };
 
 export const commit = (plan: Plan): void => {

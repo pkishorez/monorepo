@@ -10,7 +10,7 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { routes } from '../../../../routes.js';
-import type { HomeShape } from '../logic/shared/index.js';
+import type { HomeShape } from '../shape.js';
 
 export function Body({ root }: ViewPropsOf<typeof HomeShape>) {
   return (

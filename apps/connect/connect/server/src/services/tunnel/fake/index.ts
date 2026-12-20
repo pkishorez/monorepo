@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { Tunnel, TunnelFailed } from '../contract/index.ts';
 
@@ -6,13 +6,14 @@ const State = Schema.Struct({
   address: Schema.NullOr(Schema.String),
   opened: Schema.Finite,
   breaks: Schema.Boolean,
+  held: Schema.Boolean,
 });
 
 type State = typeof State.Type;
 
-const breaking = (breaks: boolean, description: string) =>
+const change = (to: Partial<State>, description: string) =>
   Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
-    SubscriptionRef.update(state, (now) => ({ ...now, breaks })),
+    SubscriptionRef.update(state, (now) => ({ ...now, ...to })),
   );
 
 const DROPPED = 'cloudflared stopped (1): the connection to Cloudflare broke';
@@ -20,7 +21,7 @@ const DROPPED = 'cloudflared stopped (1): the connection to Cloudflare broke';
 export const tunnel = Fake.make({
   name: 'tunnel',
   state: State,
-  initial: { address: null, opened: 0, breaks: false },
+  initial: { address: null, opened: 0, breaks: false, held: false },
   controls: {
     Drop: Fake.control(
       State,
@@ -35,16 +36,24 @@ export const tunnel = Fake.make({
             : Effect.succeed({ ...now, address: null }),
         ),
     ),
-    BreakOpening: breaking(
-      true,
+    BreakOpening: change(
+      { breaks: true },
       'Makes every tunnel fail to open, from now on.',
     ),
-    OpenWell: breaking(false, 'Lets tunnels open well again.'),
+    OpenWell: change({ breaks: false }, 'Lets tunnels open well again.'),
+    HoldAnswers: change(
+      { held: true },
+      'Keeps every tunnel opening, until it lets them go.',
+    ),
+    LetAnswersGo: change(
+      { held: false },
+      'Finishes opening the tunnels held, and opens at once again.',
+    ),
   },
   layer: (state) =>
     Layer.succeed(Tunnel)({
       open: Effect.gen(function* () {
-        const now: State = yield* SubscriptionRef.get(state);
+        const now: State = yield* Fake.until(state, ({ held }) => !held);
         if (now.breaks)
           return yield* new TunnelFailed({
             message: 'cloudflared could not reach Cloudflare',
@@ -63,9 +72,7 @@ export const tunnel = Fake.make({
         );
         return {
           address,
-          closed: SubscriptionRef.changes(state).pipe(
-            Stream.filter((was) => was.address !== address),
-            Stream.runHead,
+          closed: Fake.until(state, (was) => was.address !== address).pipe(
             Effect.as(DROPPED),
           ),
         };

@@ -11,8 +11,9 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { about } from '../../about.ts';
-import { partsOf } from '../logic/shared/index.ts';
-import type { AppShape, Part } from '../logic/shared/index.ts';
+import type { AppShape } from '../shape.ts';
+import { partsOf } from '../shared/index.ts';
+import type { Part } from '../shared/index.ts';
 
 const captionOf = ({ name, status, description, provider }: Part) => {
   if (status === 'Failure') return `Can’t reach ${name}. Trying again.`;

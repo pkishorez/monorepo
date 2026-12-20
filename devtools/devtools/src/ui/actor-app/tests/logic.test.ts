@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aloneOf, fakeAppAt } from '../logic/shared/index.js';
+import { aloneOf, fakeAppAt } from '../shared/index.js';
 
 const tab = (name: string, url: string) => ({
   name,

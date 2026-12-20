@@ -37,7 +37,8 @@ few named folders, the **doors**. A file may import:
 
 | Door                                             | Holds                                           |
 | ------------------------------------------------ | ----------------------------------------------- |
-| `logic/shared/`                                  | the Shape, and pure logic shared down           |
+| `shape.ts`                                       | the Shape                                       |
+| `shared/`                                        | pure logic shared down                          |
 | `view/shared/`                                   | pure components shared down                     |
 | `children/shared/`                               | Actors that several Actors below place          |
 | `capabilities/*/contract/`                       | a Context.Service the Actor provides            |
@@ -49,8 +50,8 @@ few named folders, the **doors**. A file may import:
 | `http/*/contract/`                               | a server's non-RPC routes, for that server only |
 
 A door is open to everything inside the folder that holds it:
-`actor-tree/logic/shared/` is open to all of `actor-tree/`, its `view/`
-and its Children alike. `monoverse lint` from
+`actor-tree/shared/` is open to all of `actor-tree/`, its `view/` and its
+Children alike. `monoverse lint` from
 [@kestack/monoverse](../../../devtools/monoverse/README.md) checks all of
 this, from the doors each Kabuki app writes out in its `monoverse.json`;
 an exception there lets tests reach into what they test.
@@ -88,30 +89,36 @@ real.
   `dev:real`: its one `pnpm dev` runs it for real on this machine. The
   Kabuki app that calls it has it as a Service with a `fake/`.
 
-### Stories
+### Scenes
 
-A Story is one moment of the app in fake mode: what happens, as `send`s
-to Actors and Controls run on Fakes, and what must then be true. Stories
+A Scene is one moment of the app in fake mode: what happens, as `send`s
+to Actors and Controls run on Fakes, and what must then be true. Scenes
 form a tree that follows the Actor tree; DevTools, its MCP tools and a
 test play any of them. How they are written and played is in
-[docs/stories.md](../../../foundation/kabuki/docs/stories.md).
+[docs/scenes.md](../../../foundation/kabuki/docs/scenes.md).
 
-- Each Actor has its Stories in `stories/index.ts`: one for every State it
-  can be in and every way things can go wrong, reached from its parent's.
+- Each Actor has its Scenes in `scenes/index.ts`, reached from its
+  parent's: what a person sees in each State and each way things go wrong.
+  Its logic is tested by a Story: see [Tests](#tests).
+- The root Actor's list is its openings, the ways the app is opened, each
+  written with `scene.opens`. Nothing else is: `scene.opens` below the
+  top, or a plain `scene` at the top, fails when the FakeWorld is made.
 - An opening's name starts with how the app is opened, "Opens Connect
-  while offline"; every other Story's name is one thing that happens next,
+  while offline"; every other Scene's name is one thing that happens next,
   in the present tense, so a path reads "…, then chooses Google, then signs
   in as Ada". The user is the subject a name leaves out; anything else is
   named: "the sign-in service slows down".
-- Depth before breadth: a Story has at most three next Stories. When more
+- Depth before breadth: a Scene has at most three next Scenes. When more
   may follow, group them under the change in the world they share.
-- A Story never sets a Fake's state. A situation no Control reaches gets
+- An Actor with isolated Scenes writes `Scene.for(Account, { view: AccountView })`,
+  its View from its own `index.ts`, so DevTools can draw it alone.
+- A Scene never sets a Fake's state. A situation no Control reaches gets
   a new Control that stands for something that really happens.
 - A State worth seeing that holds only for a moment is held by a Fake,
   until a Control lets it go.
-- `src/fake.ts` gives the root Actor's Stories to its FakeWorld, so they
-  never reach a production build. The root Actor's `tests/stories.test.ts`
-  plays every one.
+- `src/fake.ts` gives the root Actor's Scenes to its FakeWorld, so they
+  never reach a production build. `src/tests/scenes.test.ts` plays every
+  one.
 
 ## A feature
 
@@ -206,137 +213,174 @@ what crosses the network, and the handlers behind it; so is `mcp/`. Never mix th
 
 ## One Actor
 
+An Actor reads top to bottom: `shape.ts` says what it is, `actor.tsx` says
+everything it does. Open those two and nothing else to know it.
+
 ```
 actor-folder-viewer/
-├── index.ts         FolderViewer, FolderViewerView, the selectors its parent reads, and a few types
-├── actor.tsx        wires the parts together; decides nothing
-├── logic/
-│   ├── index.ts       what actor.tsx needs: the Shape, init, updates, workers, operations
-│   ├── shared/        door: what view/, capabilities/ and the Children read
-│   │   ├── index.ts
-│   │   ├── shape.ts     Actor.define, every Schema, the type aliases other files name (required)
-│   │   └── selectors.ts pure reads of its data
-│   ├── updates.ts     init, and one pure function per Message, with their private helpers
-│   ├── commands.ts    Commands
-│   ├── workers.ts     Workers
-│   └── operations.ts  answers to its Operations
+├── index.ts        FolderViewer, FolderViewerView, what its parent reads, and a few types
+├── shape.ts        door: Actor.define, every Schema, the types other files name
+├── actor.tsx       init, every Update, when each Worker runs, Children, build, and the View
+├── effects.ts      the Effects its Workers, Commands and Operations run
+├── shared/         door: pure logic that a second file reads
+│   ├── index.ts
+│   └── …             free-form, such as selectors.ts
 ├── view/
-│   ├── index.ts       exports the body, nothing else
-│   ├── view.tsx       the body: one pure component that lays out the Actor and its Children's slots
-│   ├── shared/        door: pure components its descendants may use
-│   └── …              free-form, one component per file
+│   ├── index.ts      exports the body, nothing else
+│   ├── view.tsx      the body: one pure component that lays out the Actor and its Children's slots
+│   ├── shared/       door: pure components its descendants may use
+│   └── …             free-form, one component per file
 ├── capabilities/
-│   └── selection/     one folder per contract it Provides
-│       ├── contract/    door: one Context.Service, Selection; absent when a package owns it
-│       ├── real/        the Layer built from the Actor's self
-│       └── …            fake/ and any other implementation, free-form, all optional
+│   └── selection/    one folder per contract it Provides
+│       ├── contract/   door: one Context.Service, Selection; absent when a package owns it
+│       ├── real/       the Layer built from the Actor's self
+│       └── …           fake/ and any other implementation, free-form, all optional
 ├── children/
 │   ├── actor-file-viewer/   a Child only this Actor places, in the same shape
 │   └── shared/              door: Actors that several Actors below this one place
-├── stories/         index.ts: its Stories, and its Children's placed with story.child
-└── tests/           named for what they test: logic.test.ts, view.test.tsx, actor.test.ts
+├── scenes/         index.ts: its Scenes, and its Children's placed with scene.child
+└── tests/          named for what they test: logic.test.ts (its Stories), view.test.tsx
 ```
 
-Only `index.ts`, `actor.tsx` and `logic/shared/shape.ts` are required. The
-rest appear when needed; `logic/index.ts` only when `logic/` holds more
-than `shared/`. `services/` has the same shape as `capabilities/`, in the
-app and in a feature alike.
+Only `index.ts`, `shape.ts` and `actor.ts` (`actor.tsx` with a View) are
+required. The rest appear when needed. `services/` has the same shape as
+`capabilities/`, in the app and in a feature alike.
 
-### Where a thing goes
+`shape.ts` is its own file because `view/`, `capabilities/` and
+`effects.ts` name the Shape's types, and `actor.tsx` imports them: a Shape
+inside `actor.tsx` would close an import cycle.
 
-| Thing                                       | Place                                                                 |
-| ------------------------------------------- | --------------------------------------------------------------------- |
-| A sub-Schema, a type                        | `logic/shared/shape.ts`                                               |
-| A constant                                  | the one file that uses it; used by two, `logic/shared/shape.ts`       |
-| An error                                    | a contract; inside an Actor a failure becomes a Message               |
-| A Child's input, props, emits               | a one-liner in `actor.tsx`; one that computes calls a selector        |
-| What `view/` reads of the data              | `logic/shared/`                                                       |
-| A Capability's implementation               | `capabilities/<name>/real/`                                           |
-| Pure logic or a component used further down | `logic/shared/` or `view/shared/` of the lowest Actor above its users |
-| An Actor several Actors place               | `children/shared/` of the lowest Actor above all of them              |
-| A Message or Worker that acts in one State  | that State's block in `build`, never a top-level rule that checks it  |
-| What a feature's browser and server share   | the RPC group's `contract/`, or `server/rpc/contract/`                |
-| The app's component library                 | the root Actor's `view/shared/`                                       |
+### `actor.tsx`
 
-Put a thing in a door only when it has a second user, never in case one
-turns up. Put it in the door of the lowest folder above all its users, and
-move it down again when a user goes. A door item is small and generic: if
-it speaks one user's words, it belongs to that user.
+Everything the Actor does is written inline in `build`, in this order:
 
-A file keeps its own private helpers. Never split one out only to make a
-file smaller, and never make a file for one line: a pass-through one-liner
-is written where it is used. A file that grows too big becomes a folder of
-the same name: its `index.ts` exports exactly what the file did, and its
-inside is free-form. Example: `updates.ts` → `updates/index.ts`. When
-`logic/shared/selectors.ts` becomes a folder, `shape.ts` beside it becomes
-`shape/index.ts`: the selectors are then a child of `logic/shared/`, and a
-child imports `../shape/index.ts`, never its parent's `../index.ts`.
+```tsx
+export const Server = ServerShape.build({
+  init: (input) => ({
+    model: { ...input, tries: 0 },
+    state: { _tag: 'Starting' },
+  }),
+  on: {
+    Told: ({ told }, { model }) => ({ model: { told, tries: 0 } }),
+  },
+  workers: {
+    tunnel: {
+      each: ({ model, state }) =>
+        state._tag === 'Connecting' || state._tag === 'Online'
+          ? [`${model.tunnel}`]
+          : [],
+      run: openTunnel,
+    },
+  },
+  states: {
+    Starting: {
+      on: {
+        CloudReached: ({ part }, { model }) => ({
+          model: { cloud: part },
+          state: { _tag: 'Connecting' },
+        }),
+        CloudNotReached: (_, { model }) => ({
+          model: { tries: model.tries + 1 },
+        }),
+      },
+      workers: {
+        cloud: { each: ({ model }) => [`${model.tries}`], run: meetCloud },
+      },
+    },
+    Connecting: {
+      on: {
+        TunnelOpened: ({ address }) => ({ state: { _tag: 'Online', address } }),
+      },
+    },
+    Online: {},
+  },
+});
 
-### Types
+export const ServerView = View.make(Server, (self) => <Body {...self} />);
+```
 
-Type every part written outside `build` from the Shape. Never write these
-types by hand:
+- **Each Message is written once, where it acts.** A Message that does the
+  same in every State goes in the top-level `on`. Any other is written out
+  in full in each State's block that handles it, even when that repeats a
+  line. Never spread a set of handlers into a block (`...toldCloud`), and
+  never write a top-level handler that checks the State. "Every State"
+  includes the ones it should never arrive in: Connect's `StopAsked` moves
+  to Stopping only once the Server has started, so it is written in each
+  State after Starting, and `Story.check` fails it at the top.
+- **Each Worker is written where it runs.** A Worker that runs in one State
+  goes in that State's block. One that runs in more than one State goes at
+  the top, once, and its `each` names those States.
+- **`each` is inline; `run` is a name.** When a Worker runs is logic and
+  stays in `build`. What it does, the Effect that waits and calls a
+  Service and sends a Message, is in `effects.ts`, unless it is one line.
+  Commands and Operations follow the same split.
+- **No helper for one use.** Inline what is used once, and any one-liner.
+  When two handlers share a real decision, first ask whether they are one
+  Message with a field. If they truly differ, write one small named
+  function above `build`, never in another file.
+- **Inline parts need no types.** `build` types everything written inside
+  it. Type only what lives outside it, from the Shape:
 
-| Part                         | Type                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------- |
-| `init`                       | `InitOf<typeof FolderViewerShape>`                                                     |
-| `updates`                    | `UpdatesOf<typeof FolderViewerShape>`, or `UpdatesOf<…, 'Open'>` for one State's block |
-| `workers`                    | `WorkersOf<typeof FolderViewerShape>`, or `WorkersOf<…, 'Open'>` for one State's block |
-| `operations`                 | `{ … } satisfies OperationsOf<typeof FolderViewerShape>`                               |
-| a selector's argument        | `InstanceOf<typeof FolderViewerShape>`, or `InstanceOf<…, 'Open'>` for one State       |
-| a Capability's `real/` Layer | `(self: SelfOf<typeof FolderViewerShape>) => Layer`                                    |
-| the body's props             | `ViewPropsOf<typeof FolderViewerShape> & { fileViewer: ReactNode }`                    |
+| Part outside `build`         | Type                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| a Worker's or Command's run  | `(self: SelfOf<typeof FolderViewerShape>) => Effect`                             |
+| an Operation's answer        | `{ … } satisfies OperationsOf<typeof FolderViewerShape>`                         |
+| a function in `shared/`      | `InstanceOf<typeof FolderViewerShape>`, or `InstanceOf<…, 'Open'>` for one State |
+| a Capability's `real/` Layer | `(self: SelfOf<typeof FolderViewerShape>) => Layer`                              |
+| the body's props             | `ViewPropsOf<typeof FolderViewerShape> & { fileViewer: ReactNode }`              |
 
 `ViewPropsOf` comes from `@kestack/kabuki/react/types`; the others come
 from `@kestack/kabuki/types`. `shape.ts` names a type only when another
 file needs it, such as the State union or a literal. A Child never names
 its parent's Shape: what it needs from its parent comes as Input or Props.
 
-### `actor.tsx`
+The View only passes data through: anything it computes or branches on,
+other than the `self._tag === '…'` check that gives a Child's slot or
+`null`, is a function in `shared/`. The View gives the body each Child's
+View as a slot; the body in
+`view/view.tsx` does the orchestration, what shows where and when, and
+never imports a Child. A figure the parent shows from a Child's data is
+read with `useChild(self.children.feed, listedCount)`: the selector belongs
+to the Child, exported from its `index.ts`, and returns a plain value so
+the View redraws only when it changes.
 
-```tsx
-export const FolderViewer = FolderViewerShape.build({
-  init,
-  on: updates,
-  workers,
-  children: { fileViewer: Actor.child(FileViewer, { … }) },
-});
+When `actor.tsx` passes about 400 lines, the Actor does too much: give a
+part of it to a Child. `effects.ts` that grows becomes `effects/`, whose
+`index.ts` exports what the file did.
 
-export const FolderViewerView = View.make(FolderViewer, (self) => (
-  <Body {...self} fileViewer={<FileViewerView instance={self.children.fileViewer} />} />
-));
-```
+### Where a thing goes
 
-The body in `view/view.tsx` gets each Child's View as a slot, and it does
-the orchestration: what shows where, and when. It never imports a Child.
+| Thing                                       | Place                                                           |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| A sub-Schema, a type, a query only it reads | `shape.ts`                                                      |
+| A constant                                  | the one file that uses it; used by two, `shape.ts`              |
+| An error                                    | a contract; inside an Actor a failure becomes a Message         |
+| An Update, `init`, a Worker's `each`        | inline in `build`                                               |
+| A Worker's, Command's or Operation's Effect | `effects.ts`, or inline when it is one line                     |
+| What `view/` reads of the data              | `shared/`                                                       |
+| A Capability's implementation               | `capabilities/<name>/real/`                                     |
+| Pure logic or a component used further down | `shared/` or `view/shared/` of the lowest Actor above its users |
+| An Actor several Actors place               | `children/shared/` of the lowest Actor above all of them        |
+| What a feature's browser and server share   | the RPC group's `contract/`, or `server/rpc/contract/`          |
+| The app's component library                 | the root Actor's `view/shared/`                                 |
 
-`actor.tsx` decides nothing. It may hold only wiring:
-
-- one-liners that pass data through unchanged, such as an `init` that
-  copies its Input, or a Child's input that picks fields;
-- for a Child that exists in only one State, the `self._tag === '…'` check
-  that gives its slot, or `null`;
-- a figure the parent shows from a Child's data, read in the View with
-  `useChild(self.children.feed, listedCount)` and handed to the body as a
-  prop. The selector belongs to the Child, which exports it from its
-  `index.ts` and types it with its own Shape. It returns a plain value,
-  such as a number or a string, so the View redraws only when that value
-  changes. The parent never writes a type for a Child's data.
-
-Anything that branches on data or computes belongs in `logic/`.
+Put a thing in a door only when it has a second user, never in case one
+turns up, and move it back when a user goes. A door item is small and
+generic: if it speaks one user's words, it belongs to that user. Never
+split a file only to make it smaller, and never make a file for one line.
 
 ## Rules
 
 `monoverse lint` checks rules 2 and 3. `vp lint` checks the first half of
-4, refusing `react` in `logic/`, and rule 8 with `monoverse/no-comments`.
+4, refusing `react` in `shape.ts`, `effects.ts` and `shared/`, and rule 8 with `monoverse/no-comments`.
 The rest are for review.
 
 1. **Closed folders.** Each folder holds only its listed names. Only the
-   inside of `view/` and the implementations beside a `contract/` are
-   free-form.
+   inside of `view/` and `shared/`, and the implementations beside a
+   `contract/`, are free-form.
 2. **Every folder is private.** Imports follow the three cases at the top:
-   own module, any barrel below, a door beside or above. `stories/` may
-   also import its own Actor's `index.ts` and the `stories/index.ts` of
+   own module, any barrel below, a door beside or above. `scenes/` may
+   also import its own Actor's `index.ts` and the `scenes/index.ts` of
    any Actor below it, and beside or above it only a door, as for any file.
 3. **Contracts are contexts.** A `capabilities/*/contract/` or
    `services/*/contract/` exports one `Context.Service` as a value, named
@@ -346,8 +390,9 @@ The rest are for review.
    `'FolderViewer/capability/Selection'`; a Service `'<Root>/service/<Name>'`,
    where `<Root>` is the root Actor beside its `services/`:
    `'Kabuki/service/Sessions'`.
-4. **Pure stays pure.** `logic/` imports no React. `view/` reads data only
-   through `logic/shared/`.
+4. **Pure stays pure.** `shape.ts`, `effects.ts` and `shared/` import no
+   React, and `actor.tsx` imports it only for its View. `view/` reads data
+   only through `shape.ts` and `shared/`.
 5. **Names follow the folder.** `actor-folder-viewer` →
    `Actor.define('FolderViewer')` → `FolderViewerShape`, `FolderViewer`,
    `FolderViewerView`. Messages and Emits are past tense, States are
@@ -365,7 +410,7 @@ The rest are for review.
    by its `actor.tsx`; a Service's only by the app's Layer, or a server
    Service's by `server/index.ts`; a group's or a Toolkit's `real/`
    only by `server/index.ts`. Other implementations are imported only by tests.
-   A Story names a Fake and its Controls as text, so `stories/` imports no `fake/`.
+   A Scene names a Fake and its Controls as text, so `scenes/` imports no `fake/`.
 8. **No comments.** If code needs a comment to be understood, change the
    code: a name, a type, a function, a test. A limit the code cannot show,
    one set by a browser, a library or a protocol, goes in the package's
@@ -402,7 +447,7 @@ here; lint does not.
    from `current`.
 6. **Say how it comes back.** An Actor whose state outlives the process
    has a `Recovering` State that loads its rows and sends `Recovered`,
-   with Stories for "crashed while Running" and "a message arrives while
+   with Scenes for "crashed while Running" and "a message arrives while
    Ending".
 7. **Reads are cached.** What was shown once shows at once next time, and
    is refreshed behind it:
@@ -423,7 +468,7 @@ here; lint does not.
      Actors use are defined in `replica/`, at the app's or the feature's
      root. It may read `services/*/contract`, never React, an Actor or a
      storage: the entry file picks the storage. A query one Actor reads
-     stays in that Actor's `logic/shared/shape.ts`.
+     stays in that Actor's `shape.ts`.
    - What every visitor sees the same until the next deploy is a Route's
      Static Data, made by `static.server.ts` and handed to the Route's
      Actor as Props: see [start.md](../../../foundation/kabuki/docs/start.md).
@@ -450,23 +495,77 @@ The review checks, one per rule:
 5. A `get` then `set` on storage with an `await` or `yield*` between,
    outside the owning Actor; an atomic update that ignores `current`.
 6. An Actor with stored state and no `Recovering` State, or without the
-   two Stories.
+   two Scenes.
 7. A fetch in a Worker or Command whose answer is put in the Model for a
    View to show; table rows read by a request instead of a Replica; a
    spinner or `Loading…` drawn for anything but `Pending`.
+
+## Tests
+
+Every test fits one slot, by the kind of code it tests. How each is
+written is in
+[testing.md](../../../foundation/kabuki/docs/testing.md). Review checks
+every rule here.
+
+| What is tested          | Tool                     | File                                                    |
+| ----------------------- | ------------------------ | ------------------------------------------------------- |
+| An Actor's logic        | `Story`                  | `actor-*/tests/logic.test.ts`                           |
+| What a person sees      | app and isolated Scenes  | `scenes/index.ts`, played by `src/tests/scenes.test.ts` |
+| A Service's Fake        | a contract test          | `services/<name>/tests/contract.test.ts`                |
+| A server's RPC handlers | a real client and server | `rpc/<group>/tests/`, beside the group                  |
+| The whole real program  | a few end-to-end tests   |                                                         |
+
+An RPC group's tests live beside it, in `rpc/<group>/tests/`: under
+`server/` in a feature with a server half, and at `src/rpc/` in a server
+package, such as Connect's launcher.
+
+1. **Every Actor with more than one State has `tests/logic.test.ts`**:
+   a `Story.make` test for each State and each failure, an `invariant`
+   run with `Story.check`, and `Story.explore` with the rules for the
+   order of events. Aim for `closed: true`; when it cannot close, the
+   test's name says why.
+2. **A Message field the code decides on carries `examples`** on its
+   Schema, unless it is a Literal or a boolean, so `explore` can try it.
+3. **A Scene acts as a person does.** It clicks and types what a person
+   would, with `scene.click` and `scene.type`, and checks the screen with
+   `see`. `scene.send` is only for what no button does.
+4. **Every Fake can succeed, fail, hold back a reply and let it go**, each
+   by a control.
+5. **Every Service with a `fake/` has a contract test**, written against
+   its `contract/` and run on the Fake. A Fake that disagrees with its
+   `real/` is fixed, not the test.
+6. **A bug found in production gets a Story or a Scene** that fails
+   without its fix.
+
+The review checks, one per rule:
+
+1. An Actor with more than one State and no `tests/logic.test.ts`; a
+   State or failure with no Story test; no `invariant` or no `explore`;
+   an `explore` that is not closed with no reason in the test's name.
+2. A non-Literal Message field an Update branches on, with no
+   `examples`.
+3. A Scene that `send`s what a button or field on the screen does, or
+   checks only its Instance where the screen shows the change.
+4. A Fake with no control to fail, or none to hold a reply and let it
+   go.
+5. A Service with a `fake/` and no `tests/contract.test.ts`; a check
+   changed to match the Fake when `real/` does otherwise.
+6. A fix for a production bug with no Story or Scene that fails without
+   it.
 
 ## The loop
 
 1. **Plan.** Place the work in the tree first: the Actor it extends, or
    the new `actor-*` folder it needs. Mark each piece as a Command, a
    Worker, or an Actor, the smallest that fits.
-2. **Build.** Follow this file. Give every new State and failure a Story.
+2. **Build.** Follow this file. Give every new State and failure a Story
+   test, and a Scene where a person sees it.
    Get lint, types and tests green before you stop. Never silence a check
    to pass it.
 3. **Review.** A fresh subagent, given this skill and the diff (not your
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
-4. **Verify.** Run the app in fake mode, play each new Story from
+4. **Verify.** Run the app in fake mode, play each new Scene from
    DevTools, and use the change as a user would. Write what
    you did and saw in the PR's `## Verification`.
 

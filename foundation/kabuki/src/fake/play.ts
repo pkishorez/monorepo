@@ -1,4 +1,14 @@
-import { Effect, Exit, Layer, Option, Scheduler, Scope, Stream } from 'effect';
+import {
+  Context,
+  Effect,
+  Equal,
+  Exit,
+  Layer,
+  Option,
+  Scheduler,
+  Scope,
+  Stream,
+} from 'effect';
 import type {
   ActorDefinition,
   AnyActor,
@@ -7,43 +17,67 @@ import type {
   Instance,
 } from '../core/index.ts';
 import { Runtime } from '../core/index.ts';
+import { clickOn, failing, typeInto, usable, written } from './locator.ts';
 import { makeQueue } from './queue.ts';
 import type { Queue } from './queue.ts';
-import { placed } from './story.ts';
+import { placed } from './scene.ts';
 import type {
+  ClickStep,
   ControlStep,
+  Mounting,
   Place,
   Placed,
+  PropsStep,
   SendStep,
   Step,
+  TypeStep,
   World,
-} from './story.ts';
+} from './scene.ts';
 import { FakeWorld } from './world.ts';
 import type { FakeNow } from './world.ts';
 
-/** What playing a Story needs from wherever the app runs: a browser, or a test. */
+/** One Actor to open alone, for an isolated Scene: the root of a Runtime of its own. */
+export interface Alone extends Mounting {
+  readonly actor: AnyActor;
+  /** Its View, as `Scene.for` was given it, for a browser to draw it with. */
+  readonly view?: unknown;
+  /** Told each thing it Emits, in place of a parent. */
+  readonly emitted: (emit: Tagged) => void;
+}
+
+/** What playing a Scene needs from wherever the app runs: a browser, or a test. */
 export interface Stage {
   readonly world: FakeWorld;
   /** The work of the app it opens: what `open` builds runs on its Scheduler. */
   readonly queue: Queue;
   /**
-   * Opens the app anew: lets the last Runtime and its build of the world go,
-   * builds the world again with `FakeWorld.Playing` true, runs `before` on it,
-   * and gives a new Runtime from init on it, made stopped, for `Story.play` to
-   * start.
+   * Opens the app anew, or, given `alone`, that Actor alone with its Input and Props.
    *
-   * Fails with `before`'s reason, or why the world could not be built.
+   * It lets the last Runtime and its build of the world go, builds the world
+   * again with `FakeWorld.Playing` true, runs `before` on it, and gives a new
+   * Runtime from init on it, made stopped, for `Scene.play` to start.
+   *
+   * Fails with `before`'s reason, why the world could not be built, or why the
+   * Actor cannot be opened alone, such as a Capability the world does not give.
    */
   readonly open: (
     before: Effect.Effect<void, string>,
+    alone?: Alone,
   ) => Effect.Effect<Runtime<any>, string>;
   /**
    * Draws the app `open` opened.
    *
-   * It is undrawn until a play ends, so nothing the play passes through is
-   * drawn. Absent where nothing is drawn.
+   * It is undrawn until a play ends, or until a step or `see` needs the
+   * screen, so nothing else the play passes through is drawn. Absent where
+   * nothing is drawn.
    */
   readonly draw?: () => void;
+  /**
+   * Where the app is drawn, where view steps and `see` look.
+   *
+   * Absent where nothing is drawn: they then fail, saying they need a screen.
+   */
+  readonly screen?: ParentNode;
 }
 
 /** One step as it was played. */
@@ -55,33 +89,40 @@ export interface ReportStep {
   readonly reason?: string;
 }
 
-/** One Story on the path, as it was played. */
-export interface ReportStory {
+/** One Scene on the path, as it was played. */
+export interface ReportScene {
   readonly id: string;
   readonly name: string;
+  /** Whether it is played in the app, or on an Actor mounted alone. */
+  readonly kind: 'app' | 'isolated';
   readonly steps: ReadonlyArray<ReportStep>;
-  /** Whether its `expect` held; `none` without one, `skipped` once an earlier step or Story failed. */
+  /**
+   * Whether its `expect`, `see` and `emitted` held; `none` without any,
+   * `skipped` once an earlier step or Scene failed.
+   */
   readonly expect: 'held' | 'failed' | 'none' | 'skipped';
 }
 
 /** The first thing on the path that failed. */
 export interface ReportFailure {
-  /** The id of the Story it failed in. */
-  readonly story: string;
-  /** The step that failed, by its place in the Story's steps; none when its `expect` never held, or the Story could not be played. */
+  /** The id of the Scene it failed in. */
+  readonly scene: string;
+  /** The step that failed, by its place in the Scene's steps; none when its checks never held, or the Scene could not be played. */
   readonly step: number | null;
   readonly reason: string;
   /** The Path of the Instance it failed at, or of the parent of a Child not there. */
   readonly address: string | null;
 }
 
-/** What playing a Story says, as plain JSON-safe data. */
+/** What playing a Scene says, as plain JSON-safe data. */
 export interface Report {
-  /** The id of the Story played. */
+  /** The id of the Scene played. */
   readonly id: string;
+  /** Whether it is played in the app, from an opening, or on an Actor mounted alone, from an isolated Scene. */
+  readonly kind: 'app' | 'isolated';
   readonly ok: boolean;
-  /** Each Story on the path, root first. */
-  readonly stories: ReadonlyArray<ReportStory>;
+  /** Each Scene on the path, root first. */
+  readonly scenes: ReadonlyArray<ReportScene>;
   readonly failure: ReportFailure | null;
 }
 
@@ -159,10 +200,18 @@ const later = (ms: number) =>
     return Effect.sync(() => clearTimeout(timer));
   });
 
-const labelOf = (step: Step, actor: string) =>
-  step._tag === 'Control'
-    ? `${step.fake}: ${step.control}`
-    : `send ${step.message._tag} to ${
+const labelOf = (step: Step, actor: string): string => {
+  switch (step._tag) {
+    case 'Control':
+      return `${step.fake}: ${step.control}`;
+    case 'Props':
+      return `props of ${actor}`;
+    case 'Click':
+      return `click ${written(step.locator)}`;
+    case 'Type':
+      return `type ${JSON.stringify(step.text)} into ${written(step.locator)}`;
+    case 'Send':
+      return `send ${step.message._tag} to ${
         step.slot === undefined
           ? actor
           : segmentOf(
@@ -171,6 +220,8 @@ const labelOf = (step: Step, actor: string) =>
                 : { slot: step.slot, key: step.key },
             )
       }`;
+  }
+};
 
 interface Live {
   send(message: Tagged): string;
@@ -228,23 +279,84 @@ const sendStep = (
 const statesOf = (fakes: ReadonlyArray<FakeNow>) =>
   Object.fromEntries(fakes.map(({ name, value }) => [name, value]));
 
+const NO_SCREEN = 'needs a screen: play it in the browser';
+
+const changedOn = (screen: ParentNode, test: () => boolean) =>
+  Effect.callback<void>((resume) => {
+    const observer = new MutationObserver(() => {
+      if (test()) resume(Effect.void);
+    });
+    observer.observe(screen, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    return Effect.sync(() => observer.disconnect());
+  });
+
+const addressAt = (locate: Locate, place: ReadonlyArray<Place>) => {
+  const found = locate(place);
+  return 'reason' in found ? found.near.path : found.instance.path;
+};
+
+const holdsIn = (
+  recorded: ReadonlyArray<Tagged>,
+  wanted: ReadonlyArray<unknown>,
+) => {
+  let next = 0;
+  for (const emit of recorded)
+    if (next < wanted.length && Equal.equals(emit, wanted[next])) next++;
+  return next === wanted.length;
+};
+
+type ScreenOf = () => ParentNode | undefined;
+
+interface Checking {
+  readonly runtime: Runtime<any>;
+  readonly stage: Stage;
+  readonly locate: Locate;
+  readonly screen: ScreenOf;
+  readonly recorded: ReadonlyArray<Tagged>;
+  readonly timeout: number;
+}
+
 const held = (
-  runtime: Runtime<any>,
-  { world, queue }: Stage,
-  locate: Locate,
-  { place, story }: Placed,
-  timeout: number,
+  {
+    runtime,
+    stage: { world, queue },
+    locate,
+    screen: screenOf,
+    recorded,
+    timeout,
+  }: Checking,
+  { place, scene }: Placed,
 ): Effect.Effect<Failed | undefined> =>
   Effect.gen(function* () {
-    const expect = story.expect!;
+    const { expect, see, emitted } = scene;
+    const screen = see.length > 0 ? screenOf() : undefined;
+    if (see.length > 0 && !screen)
+      return { reason: `see ${NO_SCREEN}`, address: addressAt(locate, place) };
     let last: Found = locate(place);
     let threw: { readonly error: unknown } | undefined;
     let states: World = {};
+    const whyNot = (instance: Instance): string | undefined => {
+      if (expect && expect(instance, states) !== true)
+        return `expect did not hold within ${timeout}ms: ${instance.actor} is in ${instance._tag}`;
+      for (const one of see) {
+        const reason = failing(screen!, one);
+        if (reason !== undefined)
+          return `see did not hold within ${timeout}ms: ${reason}`;
+      }
+      if (!holdsIn(recorded, emitted))
+        return `emitted did not hold within ${timeout}ms: ${instance.actor} Emitted ${JSON.stringify(recorded)}`;
+      return undefined;
+    };
     const test = () => {
       last = locate(place);
       if ('reason' in last) return false;
       try {
-        return expect(last.instance, states) === true;
+        return whyNot(last.instance) === undefined;
       } catch (error) {
         threw = { error };
         return true;
@@ -276,8 +388,12 @@ const held = (
         if (test()) return;
       }
     });
+    const screenChanged = screen ? changedOn(screen, test) : Effect.never;
     const outcome = yield* Effect.raceFirst(
-      Effect.raceFirst(appHeld, worldChanged).pipe(
+      Effect.raceFirst(
+        Effect.raceFirst(appHeld, worldChanged),
+        screenChanged,
+      ).pipe(
         Effect.map(() => 'held' as const),
         Effect.orElseSucceed(() => 'gone' as const),
       ),
@@ -294,16 +410,90 @@ const held = (
       reason:
         'reason' in found
           ? `expect did not hold within ${timeout}ms: ${found.reason}`
-          : `expect did not hold within ${timeout}ms: ${found.instance.actor} is in ${found.instance._tag}`,
+          : (whyNot(found.instance) ??
+            `expect did not hold within ${timeout}ms`),
       address,
     };
   });
 
+const viewStep = (
+  { locate, screen: screenOf, timeout }: Checking,
+  { place }: Placed,
+  step: ClickStep | TypeStep,
+): Effect.Effect<Failed | undefined> =>
+  Effect.gen(function* () {
+    const address = addressAt(locate, place);
+    const screen = screenOf();
+    if (!screen) return { reason: NO_SCREEN, address };
+    let found = usable(screen, step.locator);
+    if ('reason' in found)
+      yield* Effect.raceFirst(
+        changedOn(screen, () => {
+          found = usable(screen, step.locator);
+          return !('reason' in found);
+        }),
+        later(timeout),
+      );
+    if ('reason' in found) return { reason: found.reason, address };
+    if (step._tag === 'Click') {
+      clickOn(found.element);
+      return undefined;
+    }
+    const refused = typeInto(found.element, step.text);
+    return refused === undefined
+      ? undefined
+      : { reason: `${written(step.locator)}: ${refused}`, address };
+  });
+
+const propsStep = (
+  runtime: Runtime<any>,
+  alone: boolean,
+  { place, actor }: Placed,
+  step: PropsStep,
+): Failed | undefined => {
+  const root = runtime.snapshot.root;
+  if (!alone)
+    return {
+      reason:
+        'scene.props hands new Props to the Actor mounted alone, so it plays in an isolated Scene',
+      address: null,
+    };
+  if (place.length > 0)
+    return {
+      reason: `scene.props hands new Props to the Actor mounted alone, so it goes in a Scene of ${root.actor}, not of ${actor}`,
+      address: root.path,
+    };
+  try {
+    runtime.setProps(step.props as never);
+  } catch (error) {
+    return {
+      reason: `${root.actor} refused its Props: ${messageOf(error)}`,
+      address: root.path,
+    };
+  }
+  return undefined;
+};
+
+const emittedOutside = (
+  alone: boolean,
+  { place, actor }: Placed,
+): Failed | undefined =>
+  alone && place.length === 0
+    ? undefined
+    : {
+        reason: `emitted checks what the Actor mounted alone Emits, so it goes in an isolated Scene's path, in a Scene of that Actor, not of ${actor}`,
+        address: null,
+      };
+
+const kindOf = (id: string): Report['kind'] =>
+  id.split('/')[0]!.includes(':') ? 'isolated' : 'app';
+
 const failedReport = (id: string, reason: string): Report => ({
   id,
+  kind: kindOf(id),
   ok: false,
-  stories: [],
-  failure: { story: id, step: null, reason, address: null },
+  scenes: [],
+  failure: { scene: id, step: null, reason, address: null },
 });
 
 const controlled = (world: FakeWorld, step: ControlStep) =>
@@ -322,14 +512,14 @@ const play = (
   Effect.gen(function* () {
     const timeout = options.timeout ?? 1000;
     const { world, queue } = stage;
-    if (world.stories.length === 0)
+    if (world.scenes.length === 0)
       return failedReport(
         id,
-        'The Fake World has no Stories: give FakeWorld.make the openings',
+        'The Fake World has no Scenes: give FakeWorld.make the openings',
       );
-    const all = placed(world.stories);
+    const all = placed(world);
     const target = all.find((one) => one.id === id);
-    if (!target) return failedReport(id, `No Story has the id ${id}`);
+    if (!target) return failedReport(id, `No Scene has the id ${id}`);
     const path: Array<Placed> = [];
     let at: Placed | undefined = target;
     while (at) {
@@ -338,43 +528,51 @@ const play = (
       at = all.find((one) => one.id === parent);
     }
 
-    const stories = path.map(({ id, story }): ReportStory => ({
+    const { kind } = target;
+    const scenes = path.map(({ id, scene }): ReportScene => ({
       id,
-      name: story.name,
-      steps: story.steps.map((step): ReportStep => ({
-        label: labelOf(step, (story.actor as AnyActor).name),
+      name: scene.name,
+      kind,
+      steps: scene.steps.map((step): ReportStep => ({
+        label: labelOf(step, (scene.actor as AnyActor).name),
         ok: false,
         reason: 'not played',
       })),
-      expect: story.expect ? 'skipped' : 'none',
+      expect:
+        scene.expect || scene.see.length > 0 || scene.emitted.length > 0
+          ? 'skipped'
+          : 'none',
     }));
     const report = (failure: ReportFailure | null): Report => ({
       id,
+      kind,
       ok: failure === null,
-      stories,
+      scenes,
       failure,
     });
     const mark = (s: number, i: number, failed: Failed | undefined) => {
-      const steps = [...stories[s]!.steps];
+      const steps = [...scenes[s]!.steps];
       const { label } = steps[i]!;
       steps[i] = failed
         ? { label, ok: false, reason: failed.reason }
         : { label, ok: true };
-      stories[s] = { ...stories[s]!, steps };
+      scenes[s] = { ...scenes[s]!, steps };
     };
-    const expected = (s: number, expect: ReportStory['expect']) =>
-      void (stories[s] = { ...stories[s]!, expect });
+    const expected = (s: number, expect: ReportScene['expect']) =>
+      void (scenes[s] = { ...scenes[s]!, expect });
 
     const opening = path[0]!;
+    const mounting = opening.scene.isolated;
+    const alone = mounting !== undefined;
     const refused: Array<{ readonly step: number; readonly failed: Failed }> =
       [];
     const before = Effect.gen(function* () {
-      for (const [i, step] of opening.story.steps.entries()) {
+      for (const [i, step] of opening.scene.steps.entries()) {
         const failed: Failed | undefined =
           step._tag === 'Control'
             ? yield* controlled(world, step)
             : {
-                reason: `An opening's steps run before the app starts, so they are controls alone: ${labelOf(step, opening.actor)} goes in a Story under it`,
+                reason: `${alone ? "An isolated Scene's steps run before its Actor starts" : "An opening's steps run before the app starts"}, so they are controls alone: ${labelOf(step, opening.actor)} goes in a Scene under it`,
                 address: null,
               };
         mark(0, i, failed);
@@ -384,27 +582,40 @@ const play = (
         }
       }
     });
-    const opened = yield* stage.open(before).pipe(
-      Effect.match({
-        onFailure: (reason) => ({ reason }),
-        onSuccess: (runtime) => ({ runtime }),
-      }),
-    );
+    const recorded: Array<Tagged> = [];
+    const opened = yield* stage
+      .open(
+        before,
+        mounting && {
+          actor: opening.scene.actor as AnyActor,
+          view: opening.scene.view,
+          ...mounting,
+          emitted: (emit) => void recorded.push(emit),
+        },
+      )
+      .pipe(
+        Effect.match({
+          onFailure: (reason) => ({ reason }),
+          onSuccess: (runtime) => ({ runtime }),
+        }),
+      );
     if ('reason' in opened) {
       const at = refused[0];
       return report(
         at
-          ? { story: opening.id, step: at.step, ...at.failed }
+          ? { scene: opening.id, step: at.step, ...at.failed }
           : {
-              story: opening.id,
+              scene: opening.id,
               step: null,
-              reason: `The app could not be opened: ${opened.reason}`,
+              reason: alone
+                ? `${opening.actor} could not be mounted alone: ${opened.reason}`
+                : `The app could not be opened: ${opened.reason}`,
               address: null,
             },
       );
     }
     const { runtime } = opened;
-    const locate = locateIn(runtime, opening.story.actor as AnyActor);
+    const locate = locateIn(runtime, opening.scene.actor as AnyActor);
     const started = yield* Effect.tryPromise({
       try: () => runtime.start(),
       catch: messageOf,
@@ -413,30 +624,52 @@ const play = (
     );
     if (started !== null)
       return report({
-        story: opening.id,
+        scene: opening.id,
         step: null,
         reason: `The app could not start: ${started}`,
         address: null,
       });
 
+    let drawn = false;
+    const checking: Checking = {
+      runtime,
+      stage,
+      locate,
+      recorded,
+      timeout,
+      screen: () => {
+        if (stage.screen && !drawn) {
+          drawn = true;
+          stage.draw?.();
+        }
+        return stage.screen;
+      },
+    };
     for (const [s, one] of path.entries()) {
       if (s > 0)
-        for (const [i, step] of one.story.steps.entries()) {
+        for (const [i, step] of one.scene.steps.entries()) {
           yield* queue.settle(timeout);
           const failed: Failed | undefined =
             step._tag === 'Send'
               ? sendStep(runtime, locate, one, step)
-              : yield* controlled(world, step);
+              : step._tag === 'Control'
+                ? yield* controlled(world, step)
+                : step._tag === 'Props'
+                  ? propsStep(runtime, alone, one, step)
+                  : yield* viewStep(checking, one, step);
           mark(s, i, failed);
-          if (failed) return report({ story: one.id, step: i, ...failed });
+          if (failed) return report({ scene: one.id, step: i, ...failed });
         }
-      if (!one.story.expect) {
+      const { expect, see, emitted } = one.scene;
+      if (!expect && see.length === 0 && emitted.length === 0) {
         expected(s, 'none');
         continue;
       }
-      const failed = yield* held(runtime, stage, locate, one, timeout);
+      const failed =
+        (emitted.length > 0 ? emittedOutside(alone, one) : undefined) ??
+        (yield* held(checking, one));
       expected(s, failed ? 'failed' : 'held');
-      if (failed) return report({ story: one.id, step: null, ...failed });
+      if (failed) return report({ scene: one.id, step: null, ...failed });
     }
 
     return report(null);
@@ -452,6 +685,7 @@ export interface Reopens {
     readonly provide?: Layer.Layer<never, never, never>;
     readonly running?: boolean;
     readonly drawn?: boolean;
+    readonly alone?: Alone & { readonly view: unknown };
   }): Promise<Runtime<any>>;
   draw(): void;
 }
@@ -468,7 +702,9 @@ const playing = (queue: Queue) =>
  * and the FakeWorld its Layer serves.
  *
  * The app is opened all the same when the opening's controls fail, so it is
- * there to drive.
+ * there to drive. Its screen is the page's `document`. An Actor is opened
+ * alone in place of the app's root, drawn with the View `Scene.for` was
+ * given; without one, its isolated Scenes cannot play here.
  */
 const stage = (app: Reopens, world: FakeWorld): Stage => {
   const queue = makeQueue();
@@ -476,13 +712,21 @@ const stage = (app: Reopens, world: FakeWorld): Stage => {
     world,
     queue,
     draw: () => app.draw(),
-    open: (before) =>
+    ...(typeof document === 'undefined' ? {} : { screen: document }),
+    open: (before, alone) =>
       Effect.gen(function* () {
+        if (alone && alone.view === undefined)
+          return yield* Effect.fail(
+            `give Scene.for(${alone.actor.name}, { view }) to draw it alone`,
+          );
         let refused: string | undefined;
         const runtime = yield* Effect.tryPromise({
           try: () =>
             app.reopen({
-              before: before.pipe(
+              before: (alone
+                ? Effect.andThen(given(alone), before)
+                : before
+              ).pipe(
                 Effect.catch((reason) =>
                   Effect.sync(() => void (refused = reason)),
                 ),
@@ -490,6 +734,7 @@ const stage = (app: Reopens, world: FakeWorld): Stage => {
               provide: playing(queue),
               running: false,
               drawn: false,
+              ...(alone && { alone: { ...alone, view: alone.view } }),
             }),
           catch: messageOf,
         });
@@ -517,15 +762,66 @@ export interface HeadlessOptions<L = never> {
   readonly url?: string;
   /** Services the app needs beside the world's, as its real start gives them. */
   readonly layer?: Layer.Layer<L, never, never>;
+  /**
+   * A screen to draw on, as in a test with a DOM such as jsdom: the element
+   * view steps and `see` look in, and how to draw a Runtime into it, the
+   * app's or an Actor's opened alone, read from `runtime.actor`.
+   */
+  readonly screen?: {
+    readonly element: ParentNode;
+    readonly draw: (runtime: Runtime<any>) => void;
+  };
 }
 
+const needsOf = (
+  definition: ActorDefinition,
+  given: ReadonlySet<string>,
+  out: Map<string, Context.Key<any, any>>,
+  seen: Map<ActorDefinition, Set<string>>,
+) => {
+  const at = [...given].sort().join(' ');
+  const visits = seen.get(definition) ?? new Set<string>();
+  if (visits.has(at)) return;
+  seen.set(definition, visits.add(at));
+  for (const key of definition.requires)
+    if (!given.has(key.key)) out.set(key.key, key);
+  const keysOf = (provides: ActorDefinition['provides']) =>
+    (provides?.capabilities ?? []).map(({ key }) => key);
+  const top = new Set([...given, ...keysOf(definition.provides)]);
+  for (const state of definition.states) {
+    const here = new Set([...top, ...keysOf(definition.stateProvides[state])]);
+    for (const slot of Object.values(definition.children[state] ?? {}))
+      needsOf(slot.definition, here, out, seen);
+  }
+};
+
+const missingIn = (
+  context: Context.Context<never>,
+  actor: AnyActor,
+): ReadonlyArray<string> => {
+  const needs = new Map<string, Context.Key<any, any>>();
+  needsOf(actor.definition, new Set(), needs, new Map());
+  return [...needs]
+    .filter(([, key]) => Option.isNone(Context.getOption(context, key)))
+    .map(([name]) => name);
+};
+
+const given = (alone: Alone) =>
+  Effect.gen(function* () {
+    const missing = missingIn(yield* Effect.context<never>(), alone.actor);
+    if (missing.length > 0)
+      return yield* Effect.fail(
+        `${alone.actor.name} needs ${missing.join(', ')}, which the Fake World does not give: in the app a parent Provides it, so here a Fake must`,
+      );
+  });
+
 /**
- * A Stage with no browser, for tests: each opening builds the world anew in a
- * Scope of its own, inside the one given, and makes a new Runtime of the app on
- * it; the next lets both go.
+ * A Stage with no browser, for tests: each opening builds the world anew in a Scope of its own.
  *
- * The app is its root Actor, or what `Router.mount` gives, so a routed app runs from
- * its Router, as it starts in a browser, at `url`.
+ * It makes a new Runtime of the app on it; the next lets both go. The app is
+ * its root Actor, or what `Router.mount` gives, at `url`. An Actor opened
+ * alone gets each Capability its tree needs from the world, or `layer`, as a
+ * parent would Provide it. Without `screen`, view steps and `see` fail.
  */
 const headless = <A extends AnyActor, L = never>(
   app: A | AppRoot<A>,
@@ -539,14 +835,15 @@ const headless = <A extends AnyActor, L = never>(
         : (app as AppRoot<A>);
     if (options.url !== undefined && !root.startAt)
       throw new Error(
-        `[@kestack/kabuki] Story.headless: ${root.actor.name} is not routed, so it has no url: give what Router.mount makes`,
+        `[@kestack/kabuki] Scene.headless: ${root.actor.name} is not routed, so it has no url: give what Router.mount makes`,
       );
     const input =
       options.url !== undefined ? root.startAt!(options.url) : options.input;
     const queue = makeQueue();
     const outer = yield* Effect.scope;
     let last: Scope.Closeable | undefined;
-    const open = (before: Effect.Effect<void, string>) =>
+    let opened: Runtime<any> | undefined;
+    const open = (before: Effect.Effect<void, string>, alone?: Alone) =>
       Effect.gen(function* () {
         if (last) yield* Scope.close(last, Exit.void);
         const scope = yield* Scope.fork(outer, 'sequential');
@@ -556,19 +853,45 @@ const headless = <A extends AnyActor, L = never>(
           options.layer ? Layer.merge(built, options.layer) : built,
           scope,
         ).pipe(Effect.mapError(messageOf));
+        if (alone) yield* Effect.provideContext(given(alone), context);
         yield* before;
-        const made: Runtime<A> = yield* Runtime.scoped(root.actor, {
-          input,
-          layer: Layer.succeedContext(context),
-          running: false,
-        } as never).pipe(Scope.provide(scope));
-        return made as Runtime<any>;
+        const layer = Layer.succeedContext(context);
+        const made = yield* Effect.suspend(
+          (): Effect.Effect<Runtime<any>, never, Scope.Scope> =>
+            alone
+              ? Runtime.scoped(alone.actor, {
+                  input: alone.input,
+                  props: alone.props,
+                  emitted: alone.emitted,
+                  layer,
+                  running: false,
+                } as never)
+              : Runtime.scoped(root.actor, {
+                  input,
+                  layer,
+                  running: false,
+                } as never),
+        ).pipe(
+          Scope.provide(scope),
+          Effect.catchDefect((error) => Effect.fail(messageOf(error))),
+        );
+        opened = made;
+        return made;
       });
-    return { world: world as FakeWorld, queue, open };
+    const { screen } = options;
+    return {
+      world: world as FakeWorld,
+      queue,
+      open,
+      ...(screen && {
+        screen: screen.element,
+        draw: () => void (opened && screen.draw(opened)),
+      }),
+    };
   });
 
 /**
- * Playing Stories: `play` plays the path to one on a Stage; `stage` makes
+ * Playing Scenes: `play` plays the path to one on a Stage; `stage` makes
  * the Stage of an app in a browser, `headless` one for tests.
  */
 export const Played = { play, stage, headless };

@@ -6,10 +6,8 @@
       "for": ["../../.."],
       "why": "One HTTP group, for the code beside it."
     },
-    "src/**/logic/shared": {
-      "for": ["../.."],
-      "why": "What an Actor's logic shares with the rest of the Actor."
-    },
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": "*",
     "src/**/mcp/*/contract": {
       "for": ["../../.."],
       "why": "One MCP toolkit, for the code beside it."
@@ -32,6 +30,11 @@
     }
   },
   "exceptions": [
+    {
+      "from": "**/scenes/**",
+      "to": "src/actor-devtools/**",
+      "why": "A Scene plays the Actor it is kept beside, and goes on into its children's."
+    },
     {
       "from": "**/tests/**",
       "to": "*",

@@ -71,16 +71,23 @@ asks for one more argument, whose type names what is missing.
 
 ### Reopening
 
-`reopen` opens the app as if the page were loaded again, and a Story uses it
+`reopen` opens the app as if the page were loaded again, and a Scene uses it
 between plays. `startOver` keeps the services; `reopen` builds them anew.
 
 1. The Runtime is let go, and its Layer with it. The Attachments stay.
 2. The Layer is built again, with `provide`'s services beside what it needs.
    `reopen` builds it, not the new Runtime, so that `before` can run on it
    before the app starts.
-3. `before` runs.
+3. `before` runs, on the Layer's services.
 4. A new Runtime is made from init, with the root's Input read again. It
    runs, unless `running` is `false`.
+
+Given `alone`, step 4 makes a Runtime of that Actor instead, from the Input
+and Props it names, its Emits told to `emitted`, and the app draws it with
+the View it names where the root's was. `runtime`, Seeking and start over
+are that Actor's until a reopen without `alone` opens the app again. The
+renderer only picks the View: `Drawing.view`, when there is one, in place of
+the app's. A hot reload meanwhile leaves the app at init, not the Actor.
 
 It gives the new Runtime, and subscribers are told: whoever holds the last one
 reads `runtime` again. If `before` fails, so does the reopen, but the app is

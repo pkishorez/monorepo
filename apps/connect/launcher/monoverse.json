@@ -10,9 +10,10 @@
       "for": ["src"],
       "why": "How the Actors, the commands and the program reach the world."
     },
-    "src/actor-launcher/logic/shared": {
+    "src/**/actor-*/shape.ts": "*",
+    "src/actor-launcher/shared": {
       "for": ["src/actor-launcher"],
-      "why": "The Shape, and the words the Launcher and its Connect share."
+      "why": "The words the Launcher and its Connect share."
     },
     "src/actor-launcher": {
       "for": ["src/commands"],
@@ -21,9 +22,9 @@
   },
   "exceptions": [
     {
-      "from": "**/stories/**",
+      "from": "**/scenes/**",
       "to": "src/actor-launcher",
-      "why": "A Story plays the Actor it is kept beside, and its Child's."
+      "why": "A Scene plays the Actor it is kept beside, and its Child's."
     }
   ]
 }

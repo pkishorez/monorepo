@@ -180,8 +180,8 @@ export const ShopApp = View.app(App, {
 });
 ```
 
-Under Start, `Start.app({ routed: App })` does this. `Story.headless(App,
-world, { url })` plays Stories on it.
+Under Start, `Start.app({ routed: App })` does this. `Scene.headless(App,
+world, { url })` plays Scenes on it.
 
 ### The Outlet
 
@@ -237,7 +237,7 @@ page with its data and never touches the URL.
 ### Where the URL lives
 
 An **Adapter** in the app's Layer: none, the default, routes in memory, for
-tests and Stories; `Router.browser()` is the browser's history, and keeps a
+tests and Scenes; `Router.browser()` is the browser's history, and keeps a
 key and index in `history.state` so a blocked Back can be undone. Start
 gives `Router.browser()`.
 
@@ -267,7 +267,7 @@ not change keeps its own. The Route's Actor is made only once its data is
 there, decoded by the Route's Schema and handed to `props` as `data`.
 
 The files come from the **StaticData** service, `fetch` by default. Give
-your own in a test or a Story. Start's build writes them; see
+your own in a test or a Scene. Start's build writes them; see
 [start.md](start.md).
 
 Anything for one visitor is read in the browser, by the Actor that shows

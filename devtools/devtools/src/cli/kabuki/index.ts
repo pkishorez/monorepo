@@ -10,9 +10,9 @@ const shots = Flag.String('shots').pipe(
   Flag.withOptionalValue('.shots'),
 );
 
-const story = Flag.String('story').pipe(
+const scene = Flag.String('scene').pipe(
   Flag.withDescription(
-    'Only this Story and the ones after it, by its id or a part of it; every Story when absent',
+    'Only this Scene and the ones after it, by its id or a part of it; every Scene when absent',
   ),
   Flag.optional,
 );
@@ -52,9 +52,9 @@ const app = Argument.String('url').pipe(
 export const kabukiCommand = (port: Flag.Flag<number>) =>
   Command.make(
     'kabuki',
-    { app, shots, story, size, scale, atOnce, port },
+    { app, shots, scene, size, scale, atOnce, port },
     Effect.fn(
-      function* ({ app, shots, story, size, scale, atOnce, port }) {
+      function* ({ app, shots, scene, size, scale, atOnce, port }) {
         const started = Date.now();
         const folder = path.resolve(shots);
         let pictures = 0;
@@ -67,7 +67,7 @@ export const kabukiCommand = (port: Flag.Flag<number>) =>
             onNone: () => sizes,
             onSome: (one) => [one],
           }),
-          story: Option.getOrNull(story),
+          scene: Option.getOrNull(scene),
           scale: Option.getOrNull(scale),
         }).pipe(
           Stream.runForEach((happened) =>
@@ -75,8 +75,8 @@ export const kabukiCommand = (port: Flag.Flag<number>) =>
               if (happened._tag === 'Taken') pictures++;
               if (happened._tag !== 'Missed') return;
               missed++;
-              const { size, story, run } = happened;
-              console.error(`✗ ${size} ${story}\n  ${run.failure ?? ''}`);
+              const { size, scene, run } = happened;
+              console.error(`✗ ${size} ${scene}\n  ${run.failure ?? ''}`);
             }),
           ),
         );
@@ -93,6 +93,6 @@ export const kabukiCommand = (port: Flag.Flag<number>) =>
     ),
   ).pipe(
     Command.withDescription(
-      'Plays every Story of a running Kabuki app, through the DevTools Server, and saves a picture of each',
+      'Plays every Scene of a running Kabuki app, through the DevTools Server, and saves a picture of each',
     ),
   );

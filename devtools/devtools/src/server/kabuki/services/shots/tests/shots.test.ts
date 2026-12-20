@@ -38,14 +38,14 @@ const listed = (ids: ReadonlyArray<string>) =>
 type Play = Tab['play'];
 
 const played: Play = (id) =>
-  Effect.succeed({ id, ok: true, stories: [], failure: null });
+  Effect.succeed({ id, ok: true, scenes: [], failure: null });
 
 const failing = (id: string, reason: string) =>
   Effect.succeed({
     id,
     ok: false,
-    stories: [],
-    failure: { story: id, step: null, reason, address: null },
+    scenes: [],
+    failure: { scene: id, step: null, reason, address: null },
   });
 
 const opening = (play: Play = played, ids: ReadonlyArray<string> = IDS) => {
@@ -60,7 +60,7 @@ const opening = (play: Play = played, ids: ReadonlyArray<string> = IDS) => {
           opened.push(size);
           most = Math.max(most, ++open);
           return {
-            stories: Effect.succeed(listed(ids)),
+            scenes: Effect.succeed(listed(ids)),
             play: (id) => Effect.andThen(Effect.yieldNow, play(id)),
             settled: Effect.void,
             picture: Effect.succeed(new Uint8Array([1])),
@@ -93,19 +93,19 @@ describe('takeShots', () => {
         atOnce: 3,
         folder,
         sizes: ['mobile'],
-        story: undefined,
+        scene: undefined,
         alone: false,
         tell: (happened) => Effect.sync(() => void told.push(happened)),
         ...options,
       });
       return {
         listed: told.flatMap((one) =>
-          one._tag === 'Listed' ? one.stories.map(({ id }) => id) : [],
+          one._tag === 'Listed' ? one.scenes.map(({ id }) => id) : [],
         ),
         pictures: told.filter(({ _tag }) => _tag === 'Taken').length,
         missed: told.flatMap((one) =>
           one._tag === 'Missed'
-            ? [{ size: one.size, story: one.story, why: one.run.failure }]
+            ? [{ size: one.size, scene: one.scene, why: one.run.failure }]
             : [],
         ),
       };
@@ -116,7 +116,7 @@ describe('takeShots', () => {
       .filter((file) => file.endsWith('.png'))
       .sort();
 
-  it('saves every Story at every size, by its id', async () => {
+  it('saves every Scene at every size, by its id', async () => {
     const { tabs, most, open } = opening();
     const taken = await Effect.runPromise(
       take({ tabs, sizes: ['mobile', 'desktop'] }),
@@ -137,35 +137,35 @@ describe('takeShots', () => {
     expect(most()).toBe(2);
   });
 
-  it('takes one Story and the ones after it', async () => {
+  it('takes one Scene and the ones after it', async () => {
     const { tabs } = opening();
-    await Effect.runPromise(take({ tabs, story: 'signs-in' }));
+    await Effect.runPromise(take({ tabs, scene: 'signs-in' }));
     expect(files()).toEqual([
       'mobile/opens/signs-in.png',
       'mobile/opens/signs-in/signs-out.png',
     ]);
   });
 
-  it('takes one Story alone', async () => {
+  it('takes one Scene alone', async () => {
     const { tabs } = opening();
     await Effect.runPromise(
-      take({ tabs, story: 'opens/signs-in', alone: true }),
+      take({ tabs, scene: 'opens/signs-in', alone: true }),
     );
     expect(files()).toEqual(['mobile/opens/signs-in.png']);
   });
 
-  it('refuses a Story no id has, and an app with none', async () => {
+  it('refuses a Scene no id has, and an app with none', async () => {
     const refusal = (options: Parameters<typeof take>[0]) =>
       Effect.runPromise(Effect.flip(take(options)));
     expect(
-      (await refusal({ tabs: opening().tabs, story: 'sign' })).message,
-    ).toBe('No Story is named sign.');
+      (await refusal({ tabs: opening().tabs, scene: 'sign' })).message,
+    ).toBe('No Scene is named sign.');
     expect(
       (await refusal({ tabs: opening(played, []).tabs })).message,
-    ).toContain('no Stories');
+    ).toContain('no Scenes');
   });
 
-  it('says why a Story failed, saves no picture of it and goes on', async () => {
+  it('says why a Scene failed, saves no picture of it and goes on', async () => {
     const { tabs, dropped } = opening((id) =>
       id === 'opens/gives-up' ? failing(id, 'it did not hold') : played(id),
     );
@@ -177,7 +177,7 @@ describe('takeShots', () => {
     expect(missed).toEqual([
       {
         size: 'mobile',
-        story: 'opens/gives-up',
+        scene: 'opens/gives-up',
         why: 'it did not hold (at opens/gives-up)',
       },
     ]);
@@ -195,12 +195,12 @@ describe('takeShots', () => {
     );
     const { pictures, missed } = await Effect.runPromise(take({ tabs }));
     expect(pictures).toBe(4);
-    expect(missed).toEqual([{ size: 'mobile', story: 'opens', why: 'gone' }]);
+    expect(missed).toEqual([{ size: 'mobile', scene: 'opens', why: 'gone' }]);
     expect(dropped()).toBe(1);
     expect(open()).toBe(0);
   });
 
-  it('gives a Story that never ends 10 seconds', async () => {
+  it('gives a Scene that never ends 10 seconds', async () => {
     const { tabs } = opening(() => Effect.never, ['opens']);
     const { missed } = await Effect.runPromise(
       Effect.gen(function* () {

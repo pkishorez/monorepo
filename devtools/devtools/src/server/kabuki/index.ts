@@ -23,7 +23,7 @@ export class Kabuki extends Context.Service<
   }
 >()('Devtools/server/Kabuki') {}
 
-const NO_SHOTS: AppShots = { taking: false, refused: null, stories: [] };
+const NO_SHOTS: AppShots = { taking: false, refused: null, scenes: [] };
 
 const SHOWN_EVERY = '200 millis';
 

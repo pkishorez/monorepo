@@ -16,10 +16,10 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-it('serves the picture of a Story under another, and nothing it does not hold', async () => {
+it('serves the picture of a Scene under another, and nothing it does not hold', async () => {
   const file = join(folder, 'pays.png');
   writeFileSync(file, 'picture');
-  const story = {
+  const scene = {
     id: 'opens/pays',
     name: 'pays',
     depth: 1,
@@ -29,7 +29,7 @@ it('serves the picture of a Story under another, and nothing it does not hold', 
   const kabuki = Layer.succeed(Kabuki)({
     fakeApps: undefined as never,
     fakeApp: (id) =>
-      id === 'shop' ? ({ model: { stories: [story] } } as never) : undefined,
+      id === 'shop' ? ({ model: { scenes: [scene] } } as never) : undefined,
     known: Stream.empty,
     shots: () => Stream.empty,
   });

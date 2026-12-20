@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Schema, Semaphore, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { ConnectProcess } from '../contract/index.ts';
 
@@ -7,15 +7,16 @@ const State = Schema.Struct({
   env: Schema.NullOr(Schema.Record(Schema.String, Schema.String)),
   starts: Schema.Finite,
   breaks: Schema.Boolean,
+  held: Schema.Boolean,
 });
 
 type State = typeof State.Type;
 
 const CRASHED = 'Connect stopped by itself (1)\nit is broken on purpose';
 
-const breaking = (breaks: boolean, description: string) =>
+const change = (to: Partial<State>, description: string) =>
   Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
-    SubscriptionRef.update(state, (now) => ({ ...now, breaks })),
+    SubscriptionRef.update(state, (now) => ({ ...now, ...to })),
   );
 
 const stopped = (now: State): State => ({ ...now, running: null });
@@ -23,7 +24,7 @@ const stopped = (now: State): State => ({ ...now, running: null });
 export const connectProcess = Fake.make({
   name: 'connectProcess',
   state: State,
-  initial: { running: null, env: null, starts: 0, breaks: false },
+  initial: { running: null, env: null, starts: 0, breaks: false, held: false },
   controls: {
     Crash: Fake.control(
       State,
@@ -37,33 +38,45 @@ export const connectProcess = Fake.make({
             : Effect.succeed(stopped(now)),
         ),
     ),
-    BreakEveryStart: breaking(
-      true,
+    BreakEveryStart: change(
+      { breaks: true },
       'Ends every Connect as soon as it starts, from now on.',
     ),
-    StartWell: breaking(false, 'Lets every Connect start well again.'),
+    StartWell: change(
+      { breaks: false },
+      'Lets every Connect start well again.',
+    ),
+    HoldAnswers: change(
+      { held: true },
+      'Keeps every Connect starting, until it lets them go.',
+    ),
+    LetAnswersGo: change(
+      { held: false },
+      'Finishes starting the Connects held, and starts at once again.',
+    ),
   },
   layer: (state) =>
-    Layer.succeed(ConnectProcess)({
-      start: ({ file, env }) =>
-        Effect.as(
-          Effect.acquireRelease(
-            SubscriptionRef.update(state, (now) => ({
-              ...now,
-              starts: now.starts + 1,
-              running: now.breaks ? null : file,
-              env,
-            })),
-            () => SubscriptionRef.update(state, stopped),
-          ),
-          {
-            ended: SubscriptionRef.changes(state).pipe(
-              Stream.filter(({ running }) => running === null),
-              Stream.take(1),
-              Stream.runDrain,
-              Effect.as(CRASHED),
-            ),
-          },
-        ),
-    }),
+    Layer.effect(ConnectProcess)(
+      Effect.map(Semaphore.make(1), (oneAtATime) => ({
+        start: ({ file, env }) =>
+          Effect.gen(function* () {
+            yield* oneAtATime.takeScoped(1);
+            yield* Fake.until(state, ({ held }) => !held);
+            yield* Effect.acquireRelease(
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                starts: now.starts + 1,
+                running: now.breaks ? null : file,
+                env,
+              })),
+              () => SubscriptionRef.update(state, stopped),
+            );
+            return {
+              ended: Fake.until(state, ({ running }) => running === null).pipe(
+                Effect.as(CRASHED),
+              ),
+            };
+          }),
+      })),
+    ),
 });

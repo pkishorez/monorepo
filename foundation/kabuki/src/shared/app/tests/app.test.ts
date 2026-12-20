@@ -17,6 +17,19 @@ const Counter = Actor.define('Counter', {
 
 const BUMPED = { _tag: 'Bumped' } as const;
 
+const Lamp = Actor.define('Lamp', {
+  input: { color: Schema.String },
+  props: { lit: Schema.Boolean },
+  model: { color: Schema.String },
+  message: { Pressed: {} },
+  emits: { Pressed: {} },
+}).build({
+  init: ({ color }) => ({ model: { color } }),
+  on: { Pressed: () => ({ emit: { _tag: 'Pressed' } }) },
+});
+
+const LampView = { actor: Lamp };
+
 const at = (start: number) => Snapshot.init(Counter, { start });
 
 const tick = () => new Promise((done) => setTimeout(done, 0));
@@ -275,5 +288,80 @@ describe('reopen', () => {
     await failed;
     expect(app.runtime).toBe(null);
     await until(() => now.open === 0);
+  });
+});
+
+describe('reopen alone', () => {
+  it('opens and draws one Actor in place of the root, its Attachments kept, until a reopen without', async () => {
+    let stopped = 0;
+    const emitted: Array<unknown> = [];
+    const { app, running, drawing, bump, count } = await open({
+      attach: [() => () => void (stopped += 1)],
+    });
+    await running();
+    bump();
+    const alone = await app.reopen({
+      alone: {
+        actor: Lamp,
+        view: LampView,
+        input: { color: 'red' },
+        props: { lit: true },
+        emitted: (emit) => void emitted.push(emit),
+      },
+    });
+    expect(app.runtime).toBe(alone);
+    expect(drawing().runtime).toBe(alone);
+    expect(drawing().view).toBe(LampView);
+    expect(alone.root.model).toEqual({ color: 'red' });
+    expect(alone.root.props).toEqual({ lit: true });
+    alone.root.send({ _tag: 'Pressed' });
+    await until(() => emitted.length === 1);
+    expect(emitted).toEqual([{ _tag: 'Pressed' }]);
+
+    const back = await app.reopen();
+    expect(back.actor).toBe(Counter);
+    expect(drawing().view).toBeUndefined();
+    expect(count()).toBe(0);
+    expect(stopped).toBe(0);
+  });
+
+  it('starts over from the Actor alone, and seeks its own Snapshots', async () => {
+    const { app, running, drawing } = await open();
+    await running();
+    const alone = await app.reopen({
+      alone: {
+        actor: Lamp,
+        view: LampView,
+        input: { color: 'red' },
+        props: { lit: true },
+      },
+    });
+    const first = alone.snapshot;
+    app.seek(first as never);
+    expect(drawing().runtime.actor).toBe(Lamp);
+    expect(drawing().view).toBe(LampView);
+    app.toHead();
+    app.startOver();
+    await tick();
+    expect(app.failure).toBeNull();
+    expect(alone.snapshot.root).toBe(first.root);
+  });
+
+  it('leaves the app, not the Actor alone, for the next mount of its name', async () => {
+    const first = await open();
+    await first.running();
+    await first.app.reopen({
+      alone: {
+        actor: Lamp,
+        view: LampView,
+        input: { color: 'red' },
+        props: { lit: true },
+      },
+    });
+    first.stop();
+    await tick();
+    const second = await open();
+    expect(second.app.runtime?.actor).toBe(Counter);
+    expect(second.count()).toBe(0);
   });
 });

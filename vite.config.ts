@@ -46,13 +46,14 @@ const banned = (
 });
 
 const pureLogic = banned(
-  [
-    'apps/slides/src/**/logic/**',
-    'devtools/devtools/src/**/logic/**',
-    'devtools/kabuki/src/**/logic/**',
-  ],
+  ['apps', 'devtools'].flatMap((level) => [
+    `${level}/**/actor-*/shape.ts`,
+    `${level}/**/actor-*/effects.ts`,
+    `${level}/**/actor-*/effects/**`,
+    `${level}/**/actor-*/shared/**`,
+  ]),
   ['react'],
-  'logic/ is pure and imports no React; components go in view/.',
+  "An Actor's shape.ts, effects.ts and shared/ are pure and import no React; components go in view/.",
 );
 
 const kabukiOutsideReact = banned(

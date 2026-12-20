@@ -1,5 +1,5 @@
 export { Live, build, childrenOf, listOf } from './instance.ts';
-export { drop, halt, start } from './children.ts';
+export { drop, halt, handProps, start } from './children.ts';
 export { Committed, attempt, keep, receive } from './update.ts';
 export { Stopped, following, forkIn } from './effects/index.ts';
 

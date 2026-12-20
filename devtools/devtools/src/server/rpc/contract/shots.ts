@@ -9,7 +9,7 @@ export type ShotSize = typeof ShotSizeSchema.Type;
 export const RunSchema = Schema.Struct({
   steps: Schema.Array(
     Schema.Struct({
-      story: Schema.String,
+      scene: Schema.String,
       label: Schema.String,
       ok: Schema.Boolean,
       reason: Schema.NullOr(Schema.String),
@@ -19,34 +19,35 @@ export const RunSchema = Schema.Struct({
 }).annotate({
   title: 'Run',
   description:
-    'What playing one Story said: every step on the way to it and whether it worked, and why it failed, if it did.',
+    'What playing one Scene said: every step on the way to it and whether it worked, and why it failed, if it did.',
 });
 export type Run = typeof RunSchema.Type;
 
-export const NamedStorySchema = Schema.Struct({
+export const NamedSceneSchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   depth: Schema.Number,
+  kind: Schema.optionalKey(Schema.Literals(['app', 'isolated'])),
 });
-export type NamedStory = typeof NamedStorySchema.Type;
+export type NamedScene = typeof NamedSceneSchema.Type;
 
 export const ShotEventSchema = Schema.TaggedUnion({
-  Listed: { stories: Schema.Array(NamedStorySchema) },
+  Listed: { scenes: Schema.Array(NamedSceneSchema) },
   Taken: {
-    story: Schema.String,
+    scene: Schema.String,
     size: ShotSizeSchema,
     picture: Schema.String,
     run: RunSchema,
   },
   Missed: {
-    story: Schema.String,
+    scene: Schema.String,
     size: ShotSizeSchema,
     run: RunSchema,
   },
 }).annotate({
   title: 'Shot Event',
   description:
-    'What happens as pictures are taken: the Stories to play are known, a picture is saved, or a Story gave none.',
+    'What happens as pictures are taken: the Scenes to play are known, a picture is saved, or a Scene gave none.',
 });
 export type ShotEvent = typeof ShotEventSchema.Type;
 
@@ -58,16 +59,16 @@ export const ShotSchema = Schema.TaggedUnion({
 }).annotate({
   title: 'Shot',
   description:
-    'The picture of one Story at one size, as it stands now. One that waits to be taken again still has the one before.',
+    'The picture of one Scene at one size, as it stands now. One that waits to be taken again still has the one before.',
 });
 export type Shot = typeof ShotSchema.Type;
 
 export const AppShotsSchema = Schema.Struct({
   taking: Schema.Boolean,
   refused: Schema.NullOr(Schema.String),
-  stories: Schema.Array(
+  scenes: Schema.Array(
     Schema.Struct({
-      ...NamedStorySchema.fields,
+      ...NamedSceneSchema.fields,
       mobile: ShotSchema,
       desktop: ShotSchema,
     }),
@@ -75,17 +76,17 @@ export const AppShotsSchema = Schema.Struct({
 }).annotate({
   title: 'App Shots',
   description:
-    'The pictures of a Fake App as built now: whether more are being taken, why none could be, and each Story with what it has.',
+    'The pictures of a Fake App as built now: whether more are being taken, why none could be, and each Scene with what it has.',
 });
 export type AppShots = typeof AppShotsSchema.Type;
 
 export const AskedShotsSchema = Schema.Struct({
-  story: Schema.NullOr(Schema.String),
+  scene: Schema.NullOr(Schema.String),
   alone: Schema.Boolean,
 }).annotate({
   title: 'Asked Shots',
   description:
-    'Which pictures to take: of one Story, alone or with every Story after it, or of all of them.',
+    'Which pictures to take: of one Scene, alone or with every Scene after it, or of all of them.',
 });
 export type AskedShots = typeof AskedShotsSchema.Type;
 
@@ -106,7 +107,7 @@ export const ShotsRpc = RpcGroup.make(
       url: Schema.String,
       folder: Schema.String,
       sizes: Schema.Array(ShotSizeSchema),
-      story: Schema.NullOr(Schema.String),
+      scene: Schema.NullOr(Schema.String),
       atOnce: Schema.NullOr(Schema.Number),
       scale: Schema.NullOr(Schema.Number),
     },

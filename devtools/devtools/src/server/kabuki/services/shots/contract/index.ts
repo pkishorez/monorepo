@@ -2,7 +2,7 @@ import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
 
 import type {
-  NamedStory,
+  NamedScene,
   Run,
   ShotEvent,
   ShotSize,
@@ -20,17 +20,17 @@ export interface Wanted {
   readonly url: string;
   readonly folder: string;
   readonly sizes: ReadonlyArray<ShotSize>;
-  readonly story: string | undefined;
+  readonly scene: string | undefined;
   readonly alone: boolean;
   readonly atOnce: number | undefined;
   readonly scale: number | undefined;
 }
 
 export interface ShotsShape {
-  readonly stories: (app: {
+  readonly scenes: (app: {
     readonly url: string;
-  }) => Effect.Effect<ReadonlyArray<NamedStory>, ShotsRefused>;
+  }) => Effect.Effect<ReadonlyArray<NamedScene>, ShotsRefused>;
   readonly take: (wanted: Wanted) => Stream.Stream<ShotEvent, ShotsRefused>;
 }
 
-export type { NamedStory, Run, ShotEvent, ShotSize };
+export type { NamedScene, Run, ShotEvent, ShotSize };

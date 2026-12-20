@@ -27,7 +27,7 @@ import { type NameOf, addressOf, nameOf, namesOf } from './names.ts';
 import { settle } from './settle.ts';
 import { named } from './signature.ts';
 import { chainOf, stepOf } from './step.ts';
-import { reportText, storiesText, storyOf } from './stories.ts';
+import { reportText, scenesText, sceneOf } from './scenes.ts';
 import { field, seconds } from './text.ts';
 import { linesOf, timelineOf } from './timeline.ts';
 
@@ -405,14 +405,14 @@ const handlers = SessionsTools.toLayer(
             );
           }),
         ),
-      kabuki_stories: ({ session }) =>
-        on(session, (client) => Effect.map(client.stories(), storiesText)),
+      kabuki_scenes: ({ session }) =>
+        on(session, (client) => Effect.map(client.scenes(), scenesText)),
       kabuki_play: ({ session, id }) =>
         on(session, (client) =>
           Effect.gen(function* () {
-            const story = yield* storyOf(yield* client.stories(), id);
+            const scene = yield* sceneOf(yield* client.scenes(), id);
             const before = yield* stepNow(client);
-            const report = yield* client.play({ id: story.id });
+            const report = yield* client.play({ id: scene.id });
             const start = yield* historyOf(session, client);
             const { settling } = yield* settled(
               session,
@@ -448,7 +448,7 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     kabuki_send: text,
     kabuki_fakes: text,
     kabuki_control: text,
-    kabuki_stories: text,
+    kabuki_scenes: text,
     kabuki_play: text,
   },
 }).pipe(Layer.provide(handlers));

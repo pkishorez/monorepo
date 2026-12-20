@@ -7,7 +7,7 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Actor } from '../../core/index.ts';
-import { Fake, FakeWorld, Story } from '../index.ts';
+import { Fake, FakeWorld, Scene } from '../index.ts';
 import type { Opening } from '../types.ts';
 
 const Signed = Schema.Struct({
@@ -137,49 +137,49 @@ export const DeviceLive = Device.build({
   },
 });
 
-export const device = Story.for(DeviceLive);
-export const account = Story.for(AccountLive);
-export const computer = Story.for(ComputerLive);
+export const device = Scene.for(DeviceLive);
+export const account = Scene.for(AccountLive);
+export const computer = Scene.for(ComputerLive);
 
-export const accountStories = [
+export const accountScenes = [
   account('picks a nickname', {
     steps: [account.send({ _tag: 'Nicknamed', nickname: 'Countess' })],
     expect: (one) => one.model.nickname === 'Countess',
   }),
 ];
 
-export const computerStories = [
+export const computerScenes = [
   computer('locks it', {
     steps: [computer.send({ _tag: 'Locked' })],
     expect: (one) => one.model.locked,
   }),
 ];
 
-const firstTime = device('The user opens the app', {
+const firstTime = device.opens('The user opens the app', {
   expect: (one) => one._tag === 'Checking',
   next: [
     device('has never signed in', {
-      steps: [Story.control('accounts', 'EndSignIn', {})],
+      steps: [Scene.control('accounts', 'EndSignIn', {})],
       expect: (one) => one._tag === 'SignedOut',
     }),
     device('signs in as Ada', {
-      steps: [Story.control('accounts', 'SignInAs', { name: 'Ada' })],
+      steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
       expect: (one) => one._tag === 'SignedIn' && one.state.user === 'Ada',
       next: [
-        device.child('account', accountStories),
+        device.child('account', accountScenes),
         device('adds a Mac', {
           steps: [device.send({ _tag: 'Added', name: 'mac' })],
           expect: (one) =>
             one._tag === 'SignedIn' && one.children.computers.length === 1,
-          next: [device.child('computers', 'mac', computerStories)],
+          next: [device.child('computers', 'mac', computerScenes)],
         }),
       ],
     }),
   ],
 });
 
-const byAda = device('Ada opens the app', {
-  steps: [Story.control('accounts', 'SignInAs', { name: 'Ada' })],
+const byAda = device.opens('Ada opens the app', {
+  steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
   expect: (one) => one._tag === 'SignedIn' && one.state.user === 'Ada',
   next: [
     device('sees her account', {
@@ -190,7 +190,7 @@ const byAda = device('Ada opens the app', {
   ],
 });
 
-export const stories = [firstTime, byAda];
+export const scenes = [firstTime, byAda];
 
-export const worldOf = (openings: ReadonlyArray<Opening> = stories) =>
-  FakeWorld.make([accounts], { stories: openings });
+export const worldOf = (openings: ReadonlyArray<Opening> = scenes) =>
+  FakeWorld.make([accounts], { scenes: openings });

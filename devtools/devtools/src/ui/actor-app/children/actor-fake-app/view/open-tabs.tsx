@@ -14,8 +14,8 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { routes } from '../../../../routes.js';
-import { appOf, pathIn, tabsOf } from '../logic/shared/index.js';
-import type { FakeAppShape } from '../logic/shared/index.js';
+import { appOf, pathIn, tabsOf } from '../shared/index.js';
+import type { FakeAppShape } from '../shape.js';
 
 export function OpenTabs(self: ViewPropsOf<typeof FakeAppShape>) {
   const { props } = self;

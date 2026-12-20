@@ -1,8 +1,8 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Dock } from '@kestack/web-platform/ui/blocks/page';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { readOf } from '../logic/shared/index.js';
-import type { FakeAppsShape } from '../logic/shared/index.js';
+import { readOf } from '../shared/index.js';
+import type { FakeAppsShape } from '../shape.js';
 
 export function Start(self: ViewPropsOf<typeof FakeAppsShape>) {
   const { root, state, send } = self;

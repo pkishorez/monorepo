@@ -7,8 +7,8 @@ import {
   SubscriptionRef,
 } from 'effect';
 import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
-import { placed } from './story.ts';
-import type { Opening } from './story.ts';
+import { placed } from './scene.ts';
+import type { Opening } from './scene.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -54,8 +54,11 @@ export interface FakeWorld<Out = never, E = any, R = any> {
     control: string,
     payload: unknown,
   ): Effect.Effect<'done', string>;
-  /** The app's openings, the root Actor's Stories, as `make` was given them. */
-  readonly stories: ReadonlyArray<Opening>;
+  /**
+   * The app's openings, the root Actor's Scenes, as `make` was given them:
+   * the isolated Scenes are reached from them, through `scene.child`.
+   */
+  readonly scenes: ReadonlyArray<Opening>;
 }
 
 type Known<F> =
@@ -108,7 +111,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
   fakes: Fakes & Unique<Fakes>,
   options: {
     readonly start?: StartOf<Fakes>;
-    readonly stories?: ReadonlyArray<Opening>;
+    readonly scenes?: ReadonlyArray<Opening>;
   } = {},
 ): FakeWorld<
   OutOf<Fakes[number]>,
@@ -130,8 +133,8 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
-  const stories = options.stories ?? [];
-  placed(stories);
+  const scenes = options.scenes ?? [];
+  placed({ scenes });
 
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
 
@@ -204,12 +207,12 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
     layer: layer as Layer.Layer<any, any, any>,
     fakes: told,
     control,
-    stories,
+    scenes,
   };
 };
 
 /**
- * Whether the world is being built to play a Story: `true` in every Fake's
+ * Whether the world is being built to play a Scene: `true` in every Fake's
  * Layer of a build a Stage makes, `false` otherwise.
  *
  * A Fake that remembers its state across page loads reads it as its Layer is
@@ -225,6 +228,6 @@ const Playing = Context.Reference<boolean>('@kestack/kabuki/fake/Playing', {
  * `make` takes the list, each name once, where some of them start, and the
  * app's openings; its Layer serves them all, and `fakes` and `control` show and
  * drive the world it starts. `Playing` tells a Fake's Layer whether its build
- * is one made to play a Story.
+ * is one made to play a Scene.
  */
 export const FakeWorld = { make, Playing };

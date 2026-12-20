@@ -12,7 +12,7 @@ export {
   MessageRefused,
   Previewing,
   StepNotFound,
-  StoryRefused,
+  SceneRefused,
 } from './server/rpc/session/contract/index.ts';
 export {
   KabukiSessionNotFound,
@@ -40,7 +40,7 @@ export type {
   From,
   HistoryAsked,
   KabukiSessionCalls,
-  ListedStory,
+  ListedScene,
   LookAsked,
   Looked,
   Named,
