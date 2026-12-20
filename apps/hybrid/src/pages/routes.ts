@@ -31,7 +31,7 @@ export const routes = Router.define(
       about(
         '/haptics',
         'Haptics',
-        'Six patterns you feel, from a light tap to an error, played the same way on every phone.',
+        'Five patterns you feel, from a light tap to an error, played the same way on every phone.',
       ),
     ),
     Updates: Route.at(

@@ -1,7 +1,7 @@
 ## What it is
 
-Touch feedback, as six named patterns. Three are taps: light, medium and
-heavy. Three say how something went: success, warning and error. Every
+Touch feedback, as five named patterns. Three are taps: light, medium and
+heavy. Two say how something went: success and error. Every
 platform plays the same table, so a success feels like a success on any
 phone.
 
@@ -9,14 +9,14 @@ phone.
 
 - A button that taps back tells the person it worked without them looking.
 - An outcome felt in the hand needs no reading: two pulses for success,
-  three for an error.
+  three for an error, close enough together to feel as one.
 
 ## What it can do
 
 - **Taps.** Light for a toggle, medium for a step done, heavy for
   something big.
-- **Outcomes.** Success is two pulses, soft then firm. Warning is two
-  firm pulses, spaced out. Error is three quick strong pulses.
+- **Outcomes.** Success is a soft tap then a firm one. Error is three
+  strong taps. The taps are 70ms apart on every platform.
 - **Do nothing safely.** Where nothing can be felt, a pattern is simply
   not played, so a page never checks first.
 

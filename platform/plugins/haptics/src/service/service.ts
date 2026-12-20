@@ -6,7 +6,7 @@ import {
 } from '@kestack/web-platform/plugins';
 import { Context, Effect, Layer } from 'effect';
 import { PLUGIN_NAME, type HapticsPlugin } from '../contract/index.ts';
-import { TABLE, type Pattern } from './patterns.ts';
+import { GAP_MS, TABLE, buzzesOf, type Pattern } from './patterns.ts';
 
 export type Player =
   | { readonly _tag: 'Native'; readonly plugin: HapticsPlugin }
@@ -37,18 +37,24 @@ export const playerAt = (
 export const playOn =
   (player: Player) =>
   (pattern: Pattern): Effect.Effect<void> => {
-    const { native, web } = TABLE[pattern];
+    const pulses = TABLE[pattern];
     switch (player._tag) {
       case 'None':
         return Effect.void;
       case 'Vibrate':
-        return Effect.sync(() => player.vibrate([...web])).pipe(Effect.ignore);
+        return Effect.sync(() => player.vibrate(buzzesOf(pulses))).pipe(
+          Effect.ignore,
+        );
       case 'Native':
-        return Effect.tryPromise(() =>
-          'impact' in native
-            ? player.plugin.impact({ style: native.impact })
-            : player.plugin.notification({ type: native.notification }),
-        ).pipe(Effect.ignore);
+        return Effect.forEach(
+          pulses,
+          (style, index) =>
+            Effect.tryPromise(() => player.plugin.impact({ style })).pipe(
+              Effect.ignore,
+              Effect.delay(index === 0 ? 0 : GAP_MS),
+            ),
+          { discard: true },
+        );
     }
   };
 

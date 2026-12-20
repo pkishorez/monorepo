@@ -1,28 +1,34 @@
-import type { ImpactStyle, NotificationType } from '../contract/index.ts';
+import type { ImpactStyle } from '../contract/index.ts';
 
 export const PATTERNS = [
   'light',
   'medium',
   'heavy',
   'success',
-  'warning',
   'error',
 ] as const;
 
 export type Pattern = (typeof PATTERNS)[number];
 
-type Native =
-  | { readonly impact: ImpactStyle }
-  | { readonly notification: NotificationType };
+export const GAP_MS = 70;
 
-export const TABLE: Record<
-  Pattern,
-  { readonly native: Native; readonly web: ReadonlyArray<number> }
-> = {
-  light: { native: { impact: 'LIGHT' }, web: [10] },
-  medium: { native: { impact: 'MEDIUM' }, web: [20] },
-  heavy: { native: { impact: 'HEAVY' }, web: [40] },
-  success: { native: { notification: 'SUCCESS' }, web: [15, 60, 25] },
-  warning: { native: { notification: 'WARNING' }, web: [30, 120, 30] },
-  error: { native: { notification: 'ERROR' }, web: [40, 60, 40, 60, 40] },
+export const PULSE_MS: Record<ImpactStyle, number> = {
+  LIGHT: 10,
+  MEDIUM: 20,
+  HEAVY: 40,
 };
+
+export const TABLE: Record<Pattern, ReadonlyArray<ImpactStyle>> = {
+  light: ['LIGHT'],
+  medium: ['MEDIUM'],
+  heavy: ['HEAVY'],
+  success: ['LIGHT', 'MEDIUM'],
+  error: ['HEAVY', 'HEAVY', 'HEAVY'],
+};
+
+export const buzzesOf = (pulses: ReadonlyArray<ImpactStyle>): number[] =>
+  pulses.flatMap((pulse, index) =>
+    index === 0
+      ? [PULSE_MS[pulse]]
+      : [GAP_MS - PULSE_MS[pulses[index - 1]!], PULSE_MS[pulse]],
+  );

@@ -1,17 +1,19 @@
 # @kestack/plugin-haptics
 
-Touch feedback as an Effect service: six named patterns, light to error, played the same way by the iOS app, the Android app and Android browsers.
+Touch feedback as an Effect service: five named patterns, light to error, played the same way by the iOS app, the Android app and Android browsers.
 
 ## Big picture
 
 A button that taps back tells the person something happened without them
 looking. This package is one Effect service, `Haptics`, with one method:
 `play` a pattern by name. Three are single taps (`light`, `medium`,
-`heavy`) and three say how something went (`success`, `warning`, `error`).
+`heavy`) and two say how something went: `success`, a soft tap then a
+firm one, and `error`, three strong taps. An outcome's taps are 70ms
+apart, close enough to feel as one.
 
 Every platform plays the same table, in `src/service/patterns.ts`: the
-iOS app through the Taptic Engine, the Android app through the same shapes
-built from its vibrator, and an Android browser as buzzes of set lengths.
+iOS app through the Taptic Engine, the Android app through its vibrator,
+both one tap at a time, and an Android browser as buzzes of set lengths.
 Where nothing can be felt, the iPhone's browsers and every desktop,
 `available` is false and `play` does nothing, so a page never checks first.
 
@@ -40,7 +42,7 @@ pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 | --------------- | ------------------------------------------------------------------------------------ |
 | `Haptics`       | The service: `play(pattern)`, and `available`, whether it can be felt here.          |
 | `Haptics.layer` | Provides the service: the native plugin in the apps, the Vibration API in a browser. |
-| `PATTERNS`      | The six pattern names, lightest first.                                               |
+| `PATTERNS`      | The five pattern names, lightest first.                                              |
 | `Pattern`       | One of them, as a type.                                                              |
 
 ## Usage

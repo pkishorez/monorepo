@@ -12,10 +12,6 @@ const fake = () => {
       calls.push(['impact', options]);
       return Promise.resolve();
     },
-    notification: (options) => {
-      calls.push(['notification', options]);
-      return Promise.resolve();
-    },
   };
   return { plugin, calls };
 };
@@ -26,17 +22,34 @@ const playAll = async (player: Player) => {
 };
 
 describe('Haptics', () => {
-  it('plays each pattern as the system’s own feedback in the apps', async () => {
+  it('plays each pattern as taps of the system’s own feedback in the apps', async () => {
     const { plugin, calls } = fake();
     await playAll({ _tag: 'Native', plugin });
+    const tap = (style: string) => ['impact', { style }];
     expect(calls).toEqual([
-      ['impact', { style: 'LIGHT' }],
-      ['impact', { style: 'MEDIUM' }],
-      ['impact', { style: 'HEAVY' }],
-      ['notification', { type: 'SUCCESS' }],
-      ['notification', { type: 'WARNING' }],
-      ['notification', { type: 'ERROR' }],
+      tap('LIGHT'),
+      tap('MEDIUM'),
+      tap('HEAVY'),
+      tap('LIGHT'),
+      tap('MEDIUM'),
+      tap('HEAVY'),
+      tap('HEAVY'),
+      tap('HEAVY'),
     ]);
+  });
+
+  it('spaces the taps of an outcome 70ms apart', async () => {
+    const times: number[] = [];
+    const plugin: HapticsPlugin = {
+      impact: () => {
+        times.push(performance.now());
+        return Promise.resolve();
+      },
+    };
+    await Effect.runPromise(playOn({ _tag: 'Native', plugin })('error'));
+    const gaps = times.slice(1).map((time, index) => time - times[index]!);
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(65);
+    for (const gap of gaps) expect(gap).toBeLessThan(120);
   });
 
   it('plays each pattern as buzzes of set lengths in a browser', async () => {
@@ -46,16 +59,14 @@ describe('Haptics', () => {
       [10],
       [20],
       [40],
-      [15, 60, 25],
-      [30, 120, 30],
-      [40, 60, 40, 60, 40],
+      [10, 60, 20],
+      [40, 30, 40, 30, 40],
     ]);
   });
 
   it('drops a call the device refuses', async () => {
     const refusing: HapticsPlugin = {
       impact: () => Promise.reject(new Error('off')),
-      notification: () => Promise.reject(new Error('off')),
     };
     await expect(
       Effect.runPromise(playOn({ _tag: 'Native', plugin: refusing })('heavy')),
