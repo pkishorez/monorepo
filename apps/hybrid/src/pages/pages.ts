@@ -1,8 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation, Router } from '@kestack/kabuki/routing';
-import { LiveStatus } from '@kestack/plugin-live-status';
-import { Notifications } from '@kestack/plugin-notifications';
 import { parseShellPath, shellOpens } from '@kestack/web-platform/shell';
 import {
   AccountSwitcherLive,
@@ -10,18 +8,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
-import { DeskIslandLive } from './desk-island.ts';
-import { LiveActivityLive } from './live-activity.ts';
-import { LiveStatusLive } from './live-status.ts';
-import { LiveUpdateLive } from './live-update.ts';
-import { DownloadsLive } from './downloads.ts';
-import { HapticsLive } from './haptics.ts';
-import { LocationLive } from './location.ts';
-import { NotificationsLive } from './notifications.ts';
 import { OverviewLive } from './overview.ts';
-import { SelfTestLive } from './self-test/index.ts';
-import { ShareLive } from './share.ts';
-import { SyncLive } from './sync.ts';
 import { UpdatesLive } from './updates.ts';
 
 const AUTH_WORKER_MAX_ACCOUNTS = 5;
@@ -36,7 +23,7 @@ const placeFor = (path: string) => {
 };
 
 const AppLive = Actor.define('App', {
-  requires: [LiveStatus, Notifications, Navigation],
+  requires: [Navigation],
   message: {
     DeepLinked: { path: Schema.String },
   },
@@ -53,19 +40,11 @@ const AppLive = Actor.define('App', {
   workers: {
     deepLinks: {
       run: (self) =>
-        Effect.gen(function* () {
-          const liveStatus = yield* LiveStatus;
-          const notifications = yield* Notifications;
-          const incoming = Stream.mergeAll(
-            [shellOpens, liveStatus.opened, notifications.tapped],
-            { concurrency: 'unbounded' },
-          );
-          yield* Stream.runForEach(incoming, (raw) => {
-            const path = parseShellPath(raw);
-            return path === null
-              ? Effect.void
-              : self.send({ _tag: 'DeepLinked', path });
-          });
+        Stream.runForEach(shellOpens, (raw) => {
+          const path = parseShellPath(raw);
+          return path === null
+            ? Effect.void
+            : self.send({ _tag: 'DeepLinked', path });
         }),
     },
   },
@@ -80,17 +59,6 @@ const AppLive = Actor.define('App', {
 export const Pages = {
   AppLive,
   OverviewLive,
-  DownloadsLive,
-  LiveStatusLive,
-  SyncLive,
   AuthLive,
-  SelfTestLive,
-  HapticsLive,
-  LocationLive,
-  NotificationsLive,
-  ShareLive,
-  DeskIslandLive,
-  LiveActivityLive,
-  LiveUpdateLive,
   UpdatesLive,
 };

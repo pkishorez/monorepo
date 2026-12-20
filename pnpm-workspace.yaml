@@ -3,7 +3,6 @@ packages:
   - apps/connect/*
   - apps/connect/apps/*
   - apps/connect/connect/*
-  - apps/hybrid/plugins/*
   - devtools/*
   - foundation/*
   - foundation/toolkits/*

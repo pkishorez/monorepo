@@ -48,24 +48,12 @@ catalogs:
     '@capacitor/core':
       specifier: 9.1.0
       version: 9.1.0
-    '@capacitor/geolocation':
-      specifier: 9.0.0
-      version: 9.0.0
-    '@capacitor/haptics':
-      specifier: 9.0.0
-      version: 9.0.0
     '@capacitor/ios':
       specifier: 9.1.0
       version: 9.1.0
     '@capacitor/keyboard':
       specifier: 9.0.0
       version: 9.0.0
-    '@capacitor/local-notifications':
-      specifier: 9.0.0
-      version: 9.0.0
-    '@capacitor/share':
-      specifier: 9.0.2
-      version: 9.0.2
     '@changesets/changelog-github':
       specifier: 1.0.1
       version: 1.0.1
@@ -804,30 +792,9 @@ importers:
       '@capacitor/app':
         specifier: 'catalog:'
         version: 9.0.2(@capacitor/core@9.1.0)
-      '@capacitor/geolocation':
-        specifier: 'catalog:'
-        version: 9.0.0(@capacitor/core@9.1.0)
-      '@capacitor/haptics':
-        specifier: 'catalog:'
-        version: 9.0.0(@capacitor/core@9.1.0)
       '@capacitor/keyboard':
         specifier: 'catalog:'
         version: 9.0.0(@capacitor/core@9.1.0)
-      '@capacitor/local-notifications':
-        specifier: 'catalog:'
-        version: 9.0.0(@capacitor/core@9.1.0)
-      '@capacitor/share':
-        specifier: 'catalog:'
-        version: 9.0.2(@capacitor/core@9.1.0)
-      '@hybrid/desk-island':
-        specifier: workspace:*
-        version: link:plugins/desk-island
-      '@hybrid/live-activity':
-        specifier: workspace:*
-        version: link:plugins/live-activity
-      '@hybrid/live-update':
-        specifier: workspace:*
-        version: link:plugins/live-update
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../foundation/toolkits/auth-toolkit
@@ -837,30 +804,6 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../foundation/kabuki
-      '@kestack/plugin-auth-session':
-        specifier: workspace:*
-        version: link:../../platform/plugins/auth-session
-      '@kestack/plugin-background-download':
-        specifier: workspace:*
-        version: link:../../platform/plugins/background-download
-      '@kestack/plugin-background-sync':
-        specifier: workspace:*
-        version: link:../../platform/plugins/background-sync
-      '@kestack/plugin-haptics':
-        specifier: workspace:*
-        version: link:../../platform/plugins/haptics
-      '@kestack/plugin-live-status':
-        specifier: workspace:*
-        version: link:../../platform/plugins/live-status
-      '@kestack/plugin-location':
-        specifier: workspace:*
-        version: link:../../platform/plugins/location
-      '@kestack/plugin-notifications':
-        specifier: workspace:*
-        version: link:../../platform/plugins/notifications
-      '@kestack/plugin-share':
-        specifier: workspace:*
-        version: link:../../platform/plugins/share
       '@kestack/use-gesture':
         specifier: workspace:*
         version: link:../../foundation/web/use-gesture
@@ -931,78 +874,6 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  apps/hybrid/plugins/desk-island:
-    dependencies:
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-    devDependencies:
-      '@kestack/desktop-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/desktop-platform
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../../devtools/monoverse
-      electron:
-        specifier: 'catalog:'
-        version: 45.6.1(supports-color@10.2.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  apps/hybrid/plugins/live-activity:
-    dependencies:
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-    devDependencies:
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../../devtools/monoverse
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  apps/hybrid/plugins/live-update:
-    dependencies:
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-    devDependencies:
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../../devtools/monoverse
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1863,308 +1734,6 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  platform/plugins/auth-session:
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/auth-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/auth-toolkit
-      '@kestack/desktop-platform':
-        specifier: workspace:*
-        version: link:../../desktop-platform
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      electron:
-        specifier: 'catalog:'
-        version: 45.6.1(supports-color@10.2.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/background-download:
-    dependencies:
-      '@kestack/opfs-files':
-        specifier: workspace:*
-        version: link:../../../foundation/web/opfs-files
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/desktop-platform':
-        specifier: workspace:*
-        version: link:../../desktop-platform
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/plugin-live-status':
-        specifier: workspace:*
-        version: link:../live-status
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      electron:
-        specifier: 'catalog:'
-        version: 45.6.1(supports-color@10.2.2)
-      fake-indexeddb:
-        specifier: 'catalog:'
-        version: 6.2.6
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/background-sync:
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      fake-indexeddb:
-        specifier: 'catalog:'
-        version: 6.2.6
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/haptics:
-    dependencies:
-      '@capacitor/haptics':
-        specifier: ^9.0.0
-        version: 9.0.0(@capacitor/core@9.1.0)
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/live-status:
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/desktop-platform':
-        specifier: workspace:*
-        version: link:../../desktop-platform
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      electron:
-        specifier: 'catalog:'
-        version: 45.6.1(supports-color@10.2.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/local-pages:
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/location:
-    dependencies:
-      '@capacitor/geolocation':
-        specifier: ^9.0.0
-        version: 9.0.0(@capacitor/core@9.1.0)
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/notifications:
-    dependencies:
-      '@capacitor/local-notifications':
-        specifier: ^9.0.0
-        version: 9.0.0(@capacitor/core@9.1.0)
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/share:
-    dependencies:
-      '@capacitor/share':
-        specifier: ^9.0.0
-        version: 9.0.2(@capacitor/core@9.1.0)
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/desktop-platform':
-        specifier: workspace:*
-        version: link:../../desktop-platform
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      electron:
-        specifier: 'catalog:'
-        version: 45.6.1(supports-color@10.2.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
-  platform/plugins/share-target:
-    devDependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
   platform/web-platform:
     dependencies:
       '@capacitor/core':
@@ -2954,16 +2523,6 @@ packages:
   '@capacitor/core@9.1.0':
     resolution: {integrity: sha512-vX7+XBqmgvg3y2ouMonbKV22lix8+L0kVMKzKL/Hb/UZ+iM9Nsku3UuTc/acin2G2StFMD9Q38qWkFhCfn67cw==}
 
-  '@capacitor/geolocation@9.0.0':
-    resolution: {integrity: sha512-ii1GpUdW6FwmBjyHWhHmOm/lrt4F0k697WC0bcC1yAwM2V7uvvWhAHQfxHSDYxcs1xG7oreb2A8eGlJhtmbRHg==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
-
-  '@capacitor/haptics@9.0.0':
-    resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
-
   '@capacitor/ios@9.1.0':
     resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
     peerDependencies:
@@ -2973,19 +2532,6 @@ packages:
     resolution: {integrity: sha512-A/JPuJgqAlBVvcN6e/xVcblVMmzq7GWyPE3/bd4SrnpOs9w+M22MHPV0qMuv61+xQRLcm17bQDWh0rXShvnpTw==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
-
-  '@capacitor/local-notifications@9.0.0':
-    resolution: {integrity: sha512-yWewzHPjC/RK6Uw/plFL94p5mUCS9is3SdEhBXnqBnq7VPyzzTq+IhUR28iFeEWNpQFMuvuN0rQF4WKBuMTeNw==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
-
-  '@capacitor/share@9.0.2':
-    resolution: {integrity: sha512-xWbMyQNSSXX+FXGjJJoYClf86xFlVDjl40A6ucjJmK8h55eFwYA7DobuENOO2EGPYQwEHmPoMa/GFT1DlutAwg==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
-
-  '@capacitor/synapse@1.0.4':
-    resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
 
   '@changesets/apply-release-plan@8.1.1':
     resolution: {integrity: sha512-nk2Hbq3M9NeHMdaIRBDvawKrQJzXB9sGyBUE5yWnIKtvdcNCPj75zBekJYr0gTT2ecJH3eFeTrc8eisPImcv0Q==}
@@ -11958,15 +11504,6 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@capacitor/geolocation@9.0.0(@capacitor/core@9.1.0)':
-    dependencies:
-      '@capacitor/core': 9.1.0
-      '@capacitor/synapse': 1.0.4
-
-  '@capacitor/haptics@9.0.0(@capacitor/core@9.1.0)':
-    dependencies:
-      '@capacitor/core': 9.1.0
-
   '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
@@ -11974,16 +11511,6 @@ snapshots:
   '@capacitor/keyboard@9.0.0(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
-
-  '@capacitor/local-notifications@9.0.0(@capacitor/core@9.1.0)':
-    dependencies:
-      '@capacitor/core': 9.1.0
-
-  '@capacitor/share@9.0.2(@capacitor/core@9.1.0)':
-    dependencies:
-      '@capacitor/core': 9.1.0
-
-  '@capacitor/synapse@1.0.4': {}
 
   '@changesets/apply-release-plan@8.1.1':
     dependencies:

@@ -1,38 +1,24 @@
 # hybrid
 
-One app on the web and in three shells (Android, iOS and desktop) on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.
+One app on the web and in three shells (Android, iOS and desktop) on the same live site, published at hybrid.kishore.app.
 
 ## Big picture
 
 Hybrid is the proving ground for plugins and shells
-([docs/plugins.md](../../docs/plugins.md)):
-[`@kestack/plugin-background-download`](../../platform/plugins/background-download),
-[`@kestack/plugin-background-sync`](../../platform/plugins/background-sync)
-and [`@kestack/plugin-auth-session`](../../platform/plugins/auth-session).
-Each is one Effect service, and the platform picks the code that does the
-work: Background Fetch and Background Sync in the service worker of a PWA,
-`DownloadManager` and WorkManager on Android, background `URLSession`s on
-iOS, the Electron main process on desktop. The pages never ask which; they
-call `BackgroundDownload` and `BackgroundSync` and read their `changes`.
+([docs/plugins.md](../../docs/plugins.md)). Its plugins are parked in
+[deprecated/](../../deprecated/README.md) while each is rewritten; each
+comes back here, with its page, once its API is agreed.
 
-It is a Kabuki Start app on the Web Platform,
-signed in through the Auth Worker with the Account Switcher in its header.
-Five pages, in a sidebar laid out like the docs'.
-**Overview** (`/`) shows where the app runs (`web`, `ios`, `android` or
-`desktop`, and whether the PWA is installed), each service's `support`, and what runs
-where. **Downloads** (`/downloads`) starts a 5, 50 or 200 MB download, at
-full speed or throttled, shows its progress live, cancels or removes it,
-opens the finished file from its `src`, and checks its length and SHA-256
-against the server's. **Sync** (`/sync`) puts a note in the outbox as a
-POST; switches make the server refuse the first tries with 503 (retried)
-or 400 (given up), and beside the outbox is what the server received, by
-Idempotency-Key, with any duplicates it dropped. **Auth** (`/auth`) signs
-in with Google and shows the API Worker's `/whoami` in an iframe on its own
-origin, signed in by the same cookie with nothing passed to it. **Self-test**
-(`/self-test`) runs a scripted suite against the real services and posts
-its report to the API Worker; `/self-test?auto=1&run=<id>` starts it as
-the page opens, so a script can drive an emulator or a simulator and read
-the report back from `GET /reports`.
+It is a Kabuki Start app on the Web Platform, signed in through the Auth
+Worker with the Account Switcher in its header. Three pages, in a sidebar
+laid out like the docs'. **Overview** (`/`) shows where the app runs
+(`web`, `ios`, `android` or `desktop`, and whether the PWA is installed).
+**Updates** (`/updates`) shows the version running, when it was built and
+downloaded, and checks for, downloads and switches to a new one. **Auth**
+(`/auth`) signs in with Google and shows the API Worker's `/whoami` in an
+iframe on its own origin, signed in by the same cookie with nothing passed
+to it. Sign-in leaves the page and comes back, so it works in a browser;
+inside the shells it waits for the sign-in plugin to return.
 
 Beside the site is one API Worker, at `api-hybrid.kishore.app`
 (`pr<N>-api-hybrid.kestack.dev` on a PR's stage), open to any origin, with
@@ -56,9 +42,9 @@ same origin, so the same cookies and the same service worker, which keeps
 them working offline after the first launch and brings every deploy to
 them as to the PWA. Google refuses to sign in inside a web view, so in any
 shell sign-in opens the system's sign-in sheet or browser and hands the
-page a session of its own (auth-session's `accounts({ url, shell })`). When
-the site needs a newer app build than the one installed (`minBuild`), every
-page says to update it (web-platform's `ShellUpdate`).
+page a session of its own; that waits for the sign-in plugin to return.
+When the site needs a newer app build than the one installed (`minBuild`),
+every page says to update it (web-platform's `ShellUpdate`).
 
 How the code is split, which folder may use which, what the code cannot say,
 and where a change goes, is in [docs/story.md](./docs/story.md).
@@ -69,20 +55,17 @@ and where a change goes, is in [docs/story.md](./docs/story.md).
 
 ```
 src/
-  app.tsx              Start.app: the mounted Routes, the Document with devtools around it, and the browser's Layer (the API client, the plugins' services, the Accounts)
-  pages/               what each page does: one Actor per page (self-test/ a folder: the Actor and its suite); routes.ts every URL, title and description; pages.ts the root Actor
-    shared/            records/ the Schemas the pages keep of each service
+  app.tsx              Start.app: the mounted Routes, the Document with devtools around it, and the browser's Layer (the API client, Updates, the Accounts)
+  pages/               what each page does: one Actor per page; routes.ts every URL, title and description; pages.ts the root Actor
+    shared/            records/ the Schemas the pages keep
   client/
     views/             one View per page; views.tsx draws the root Actor and mounts every page on its Route
-      shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of each feature
+      shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of sign-in
   api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
 app.config.ts          what the app is: id, name, URL, and each native app's build and minBuild
 android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with app.config.ts
 ```
-
-The PWA's worker starts each plugin's worker half on its own: the
-plugins in `package.json` are all it takes.
 
 ### Run locally
 
@@ -96,10 +79,8 @@ pnpm --filter hybrid build   # every page, the App Shell, the assets and the PWA
 `pnpm dev` serves the site at `https://hybrid.kishore.computer`
 (`portless.json`; a worktree's branch is put in front, as
 `https://hybrid.hybrid.kishore.computer`) and the API Worker on port 4591, which the script names
-to Portless as `https://api-hybrid.kishore.computer`. Background Fetch
-and Background Sync need a secure origin and an installed service worker,
-which Portless's HTTPS gives; Chrome has both, Safari and Firefox fall back
-to work that runs only while the page is open, as Overview says.
+to Portless as `https://api-hybrid.kishore.computer`. The service worker
+needs a secure origin, which Portless's HTTPS gives.
 
 ### Build the desktop app
 
@@ -171,15 +152,6 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
 mkdir -p Payload && cp -R ios/build-device/Build/Products/Release-iphoneos/App.app Payload/
 zip -qr artifacts/hybrid-ios-unsigned.ipa Payload && rm -rf Payload
 ```
-
-Background downloads and uploads go on after the app is
-closed; to watch a background download finish, start a large throttled one
-and leave the app.
-
-To run the self-test on a device, open Self-test in the sidebar and tap
-Run, then read the report from the API Worker's `GET /reports`. How the
-self-test is driven on emulators and simulators without a tap is in
-[docs/plugins.md](../../docs/plugins.md#testing-on-devices).
 
 ### Deploy
 

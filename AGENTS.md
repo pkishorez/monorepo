@@ -16,6 +16,10 @@ foundation/    no opinions: usable in any project
 devtools/      tools for working on the code, beside the stack
 ```
 
+`deprecated/` holds code that is no longer built, kept to read while its
+replacement is written. Nothing imports it; see its
+[README](deprecated/README.md).
+
 Dependencies point down only: `apps → platform → foundation`.
 
 - `foundation/` never imports `platform/`, `apps/` or `devtools/`.
@@ -30,7 +34,7 @@ the thing it needs is. Move one of them down; never import upward.
 
 - Useful in a project that is not kestack: `foundation/`.
 - A choice every kestack app gets without asking: `platform/`.
-- Needed by one app only: inside that app, such as `apps/hybrid/plugins/`.
+- Needed by one app only: inside that app, such as `apps/<app>/plugins/`.
   When a second app needs it, it moves down a level as it is.
 - Helps write, check or inspect code, and never ships inside an app:
   `devtools/`.

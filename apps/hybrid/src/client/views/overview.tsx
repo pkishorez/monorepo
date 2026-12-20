@@ -1,39 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Pages } from '../../pages/index.ts';
 import { Card, Screen, Section } from './shared/index.ts';
-
-const WHERE = [
-  {
-    what: 'Downloads',
-    web: 'Background Fetch, or a streamed fetch while open',
-    android: 'DownloadManager',
-    ios: 'A background URLSession',
-    desktop: 'The main process, while the app runs',
-  },
-  {
-    what: 'Sync',
-    web: 'An IndexedDB outbox, sent by Background Sync',
-    android: 'WorkManager, waiting for a network',
-    ios: 'Background URLSession uploads',
-    desktop: 'The web’s outbox, while the window is open',
-  },
-  {
-    what: 'Sign-in',
-    web: 'Leaves for the Auth Worker and comes back',
-    android: 'A Custom Tab',
-    ios: 'ASWebAuthenticationSession',
-    desktop: 'The system browser',
-  },
-] as const;
-
-const PLATFORMS = [
-  ['web', 'Web'],
-  ['android', 'Android'],
-  ['ios', 'iOS'],
-  ['desktop', 'Desktop'],
-] as const;
 
 function Fact({
   label,
@@ -49,26 +17,6 @@ function Fact({
     </Card>
   );
 }
-
-const support = (
-  value:
-    | { readonly _tag: 'Background'; readonly via: string }
-    | { readonly _tag: 'WhileOpen'; readonly reason: string }
-    | null,
-) =>
-  value === null ? (
-    <span className="text-muted-foreground">Asking…</span>
-  ) : (
-    <span className="flex flex-col items-start gap-1.5">
-      <span className="flex items-center gap-2">
-        <StatusDot tone={value._tag === 'Background' ? 'ready' : 'idle'} />
-        {value._tag === 'Background' ? 'In the background' : 'While open'}
-      </span>
-      <span className="font-mono text-caption font-normal break-all text-muted-foreground">
-        {value._tag === 'Background' ? value.via : value.reason}
-      </span>
-    </span>
-  );
 
 export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
   <Screen
@@ -92,30 +40,7 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
                   ? 'As a PWA'
                   : 'No, a browser tab'}
           </Fact>
-          <Fact label="Downloads">{support(model.download)}</Fact>
-          <Fact label="Sync">{support(model.sync)}</Fact>
         </dl>
-      </Section>
-      <Section title="What runs where">
-        <div className="grid gap-3 @3xl/page:grid-cols-3">
-          {WHERE.map((row) => (
-            <Card key={row.what} className="space-y-3">
-              <h3 className="text-control font-semibold">{row.what}</h3>
-              <dl className="space-y-2.5">
-                {PLATFORMS.map(([key, name]) => (
-                  <div key={key} className="space-y-0.5">
-                    <dt className="text-caption text-muted-foreground">
-                      {name}
-                    </dt>
-                    <dd className="text-label text-pretty break-words">
-                      {row[key]}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          ))}
-        </div>
       </Section>
     </div>
   </Screen>

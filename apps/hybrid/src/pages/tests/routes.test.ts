@@ -1,33 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { NOTIFICATION_TARGETS } from '../notifications.ts';
 import { routes } from '../routes.ts';
 
 describe('routes', () => {
-  it('finds a page for every path a notification or a Live Status opens', () => {
-    for (const { path } of [
-      ...NOTIFICATION_TARGETS,
-      { path: '/live-status' },
-      { path: '/sync' },
-    ])
+  it('finds a page for each place in the app', () => {
+    for (const path of ['/', '/updates', '/auth'])
       expect(routes.read(path)._tag).toBe('Found');
   });
 
-  it('keeps the Self-test query a deep link carries', () => {
-    const read = routes.read('/self-test?auto=1&run=r1');
-    expect(read._tag === 'Found' && read.route).toMatchObject({
-      _tag: 'SelfTest',
-      query: { auto: '1', run: 'r1' },
-    });
-    expect(routes.path(routes.SelfTest({ auto: '1' }))).toBe(
-      '/self-test?auto=1',
-    );
-  });
-
   it('keeps a query field no Route reads, as written', () => {
-    const read = routes.read('/self-test?auto=1&other=x');
-    expect(read._tag === 'Found' && read.path).toBe(
-      '/self-test?auto=1&other=x',
-    );
+    const read = routes.read('/updates?other=x');
+    expect(read._tag === 'Found' && read.path).toBe('/updates?other=x');
   });
 
   it('finds no page at an unknown path', () => {

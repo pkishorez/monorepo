@@ -190,7 +190,7 @@
 				69BB440E7BF414457612E8AF /* Info.plist */,
 			);
 			name = LiveStatusWidgets;
-			path = "../../../../platform/plugins/live-status/ios";
+			path = "../../../../deprecated/plugins/live-status/ios";
 			sourceTree = "<group>";
 		};
 		F44835331A8F6CC3D67E9D84 /* HybridWidgets */ = {
@@ -201,7 +201,7 @@
 				F3D5B2FEEADED437130AC4D6 /* Info.plist */,
 			);
 			name = HybridWidgets;
-			path = "../../plugins/live-activity/ios";
+			path = "../../../../deprecated/plugins/hybrid-live-activity/ios";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -399,7 +399,7 @@
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../platform/plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../deprecated/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -579,7 +579,7 @@
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../../../platform/plugins/live-status/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../deprecated/plugins/live-status/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Live Status";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -605,7 +605,7 @@
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../plugins/live-activity/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../deprecated/plugins/hybrid-live-activity/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hybrid;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -632,7 +632,7 @@
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "../../plugins/live-activity/ios/Widget/Info.plist";
+				INFOPLIST_FILE = "../../../../deprecated/plugins/hybrid-live-activity/ios/Widget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Hybrid;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -10,6 +10,10 @@ everywhere and that a shell can do better. Why it is built this way is
 [ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
 and [ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md).
 
+Every plugin named here is parked in [deprecated/](../deprecated/README.md)
+while it is rewritten, one at a time; the paths below are where each
+returns.
+
 ## What an app writes
 
 Pages, APIs, a list of plugins (its dependencies) and, to ship shells,
