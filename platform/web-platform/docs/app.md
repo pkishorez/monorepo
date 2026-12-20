@@ -16,8 +16,9 @@ paint needs is in the head, in this order:
    `data-touch`, for the `keyboard:` and `touch:` variants.
 4. **Screen.** The viewport, below.
 5. **PWA.** The manifest and the Build ID in the head; around the app the
-   worker, the Update Prompt and the Install Prompt, unless `prompts` turns
-   them off. A build made with `app({ pwa: false })` has none of it.
+   worker and the Install Prompt, unless `prompts` turns it off. A new
+   version is said only where the app asks: `prompts.update` is `off` by
+   default, and `prompt` or `reload` opts in. A build made with `app({ pwa: false })` has none of it.
 
 Start's own parts sit where Start wants them: `<Start.Head />` first in the
 head, `<Start.Scripts />` last in the body.

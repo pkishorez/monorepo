@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PwaPrompts } from '../page.tsx';
 
 const applyUpdate = vi.fn(() => Promise.resolve());
 const seen = { status: { _tag: 'Ready' } as { _tag: string } };
@@ -33,13 +34,13 @@ afterEach(() => {
   seen.status = { _tag: 'Ready' };
 });
 
-const open = () => {
+const open = (prompts: PwaPrompts = { update: 'reload', install: 'off' }) => {
   const host = document.createElement('div');
   const root = createRoot(host);
   const render = () =>
     act(() =>
       root.render(
-        <Pwa prompts={{ update: 'reload', install: 'off' }}>
+        <Pwa prompts={prompts}>
           <p>app</p>
         </Pwa>,
       ),
@@ -75,5 +76,16 @@ describe("Pwa with prompts.update 'reload'", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     reloaded.close();
     warn.mockRestore();
+  });
+});
+
+describe('Pwa with no update prompt asked for', () => {
+  it('neither asks nor reloads when a new version is ready', () => {
+    const page = open({ install: 'off' });
+    seen.status = { _tag: 'UpdateReady' };
+    page.render();
+    expect(applyUpdate).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain('A new version');
+    page.close();
   });
 });

@@ -9,6 +9,10 @@ decisions from when the engine was built here are in [docs/adr/](./adr/).
 
 ## Prompts
 
+- An app opts in to being told of a new version: `prompts.update` is
+  `off` by default, so an app that shows updates on its own screen, over
+  `Updates`, gets no second notice. `prompt` asks in a toast; `reload`
+  takes it at once.
 - `prompts: { update: 'reload' }` takes each build once per tab session. A
   page that comes back still on the build it updated from keeps running, so
   an update that does not take never reloads the page again and again.

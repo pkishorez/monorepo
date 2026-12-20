@@ -15,9 +15,16 @@ describe('document()', () => {
     const { around } = document({
       theme,
       around: (app) => <main>{app}</main>,
+      prompts: { update: 'prompt' },
     });
     const html = renderToStaticMarkup(around(<p>app</p>));
     expect(html.startsWith('<main><p>app</p></main>')).toBe(true);
     expect(html).toContain('data-slot="toast-region"');
+  });
+
+  it('draws no update prompt unless the app asks for one', () => {
+    const { around } = document({ theme });
+    const html = renderToStaticMarkup(around(<p>app</p>));
+    expect(html).not.toContain('data-slot="toast-region"');
   });
 });

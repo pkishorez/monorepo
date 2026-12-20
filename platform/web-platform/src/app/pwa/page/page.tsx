@@ -6,8 +6,14 @@ import { UpdatePrompt } from './status/index.js';
 
 /** What the PWA asks of the reader: whether to take a new version, whether to install. */
 export type PwaPrompts = {
-  /** `prompt`, the default, asks before reloading; `reload` reloads as soon as a new version is ready. */
-  readonly update?: 'prompt' | 'reload';
+  /**
+   * What happens when a new version is ready.
+   *
+   * `off`, the default, draws nothing: the app says it where it chooses, as
+   * a settings screen over `Updates` does. `prompt` asks in a toast before
+   * reloading; `reload` reloads as soon as it is ready.
+   */
+  readonly update?: 'off' | 'prompt' | 'reload';
   /** `prompt`, the default, offers install once; `off` never does. */
   readonly install?: 'prompt' | 'off';
 };
@@ -29,11 +35,8 @@ function PwaOn(props: {
   return (
     <PwaProvider>
       {props.children}
-      {props.prompts.update === 'reload' ? (
-        <ReloadOnUpdate />
-      ) : (
-        <UpdatePrompt />
-      )}
+      {props.prompts.update === 'reload' && <ReloadOnUpdate />}
+      {props.prompts.update === 'prompt' && <UpdatePrompt />}
       {props.prompts.install !== 'off' && (
         <InstallPrompt title={`Install ${pwaName()}`} />
       )}
