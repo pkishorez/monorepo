@@ -24,7 +24,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@kestack/desktop-shell": "workspace:*",
+    "@kestack/desktop-platform": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "electron": "catalog:",
     "typescript": "catalog:",

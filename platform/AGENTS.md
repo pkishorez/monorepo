@@ -12,8 +12,15 @@ every kestack app without asking. An author who wants none of it uses
 - `cli-platform/`: the CLI Platform, `@kestack/cli-platform`. What a program
   on a computer needs: its folder, downloads, a database, running in the
   background, and one instance at a time.
-- `shell/`: the native side of a kestack app. The desktop and mobile Shells,
-  and the Shell Plugins they carry. Read [shell/AGENTS.md](shell/AGENTS.md).
+- `mobile-platform/`: `@kestack/mobile-platform`, the iOS and Android Shells on
+  Capacitor and the `kestack-mobile` CLI. Its skill is
+  [mobile-platform/SKILL.md](mobile-platform/SKILL.md).
+- `desktop-platform/`: `@kestack/desktop-platform`, the desktop Shell on
+  Electron and the `kestack-desktop` CLI. Its skill is
+  [desktop-platform/SKILL.md](desktop-platform/SKILL.md).
+- `plugins/`: the Shell Plugins more than one app uses, such as
+  `background-download`, `haptics` and `share`. Read
+  [plugins/AGENTS.md](plugins/AGENTS.md).
 - `brand/`: every kestack logo, and the command that draws each app's
   favicons and icons from them.
 
@@ -25,7 +32,13 @@ to `foundation/`. Code only one app needs stays in that app.
 ## Dependencies
 
 - May import `foundation/`. Never `apps/` or `devtools/`.
-- `shell/` and `brand/` use `web-platform/`. `web-platform/` uses neither.
+- `mobile-platform/`, `desktop-platform/`, `plugins/` and `brand/` use
+  `web-platform/`, which holds the `shell.config.ts` contract and
+  `plugin()`. `web-platform/` uses none of them.
+- A plugin with a desktop half imports `desktopPlugin` from
+  `@kestack/desktop-platform`: the only import of a Shell a plugin makes. A
+  Shell never imports a plugin; it finds the plugins in the app's
+  dependencies.
 - `cli-platform/` uses none of them, and none of them uses it.
 
 ## Rules
@@ -40,6 +53,9 @@ to `foundation/`. Code only one app needs stays in that app.
   [ADR 0019](../docs/adr/0019-a-native-app-loads-the-live-site.md). An app
   that frames many pages and must open offline installs its site instead
   ([ADR 0022](../docs/adr/0022-a-native-app-may-serve-the-site-it-installed.md)).
+- A Shell never has the app's screens; they live on its site.
+- Every package in `mobile-platform/`, `desktop-platform/` and `plugins/` is
+  private.
 - `web-platform` releases in one version with the Toolkits.
 - Before changing UI in `web-platform`, use the `web-platform-guidelines`
   skill. Its words are in [web-platform/CONTEXT.md](web-platform/CONTEXT.md).

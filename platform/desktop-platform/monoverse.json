@@ -1,0 +1,14 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/plugin": {
+      "for": "*",
+      "why": "Plugin packages write their desktop half with it, and app runs those halves: how one is written belongs to neither."
+    }
+  }
+}

@@ -1,4 +1,4 @@
-/** Optional settings for the desktop shell (`@kestack/desktop-shell`). */
+/** Optional settings for the desktop shell (`@kestack/desktop-platform`). */
 export interface DesktopShellConfig {
   /** Initial window width in pixels (default 1200). */
   readonly width?: number;
@@ -18,7 +18,7 @@ export interface DesktopShellConfig {
   readonly category?: string;
 }
 
-/** Optional settings for the mobile shells (`@kestack/mobile-shell`). */
+/** Optional settings for the mobile shells (`@kestack/mobile-platform`). */
 export interface MobileShellConfig {
   /**
    * A folder of the app's own pages that the mobile shells start from, in place of `url`.

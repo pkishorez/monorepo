@@ -1,5 +1,5 @@
 import { BrowserWindow, screen } from 'electron';
-import { desktopPlugin } from '@kestack/desktop-shell';
+import { desktopPlugin } from '@kestack/desktop-platform';
 import { PLUGIN_NAME, type DeskIslandPlugin, type Timer } from './plugin.ts';
 
 const WIDTH = 280;

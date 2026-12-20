@@ -76,7 +76,7 @@ One import is let through, as an exception:
 | What works on which device            | the table in `client/views/shared/docs/docs.ts`                                                                     |
 | A page remembers more of a download   | `pages/shared/records`                                                                                              |
 | A new check on a real device          | `pages/self-test/suite.ts`                                                                                          |
-| A feature's service                   | the plugin, in `platform/shell/plugins/`                                                                            |
+| A feature's service                   | the plugin, in `platform/plugins/`                                                                                  |
 | The app uses one more plugin          | `package.json` and `app.tsx`                                                                                        |
 | The test server answers something new | `api`                                                                                                               |
 | An installed app must update          | `shell.config.ts`                                                                                                   |

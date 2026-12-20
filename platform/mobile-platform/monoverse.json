@@ -1,0 +1,11 @@
+{
+  "$schema": "../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
+}

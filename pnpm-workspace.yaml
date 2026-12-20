@@ -9,8 +9,7 @@ packages:
   - foundation/toolkits/*
   - foundation/web/*
   - platform/*
-  - platform/shell/*
-  - platform/shell/plugins/*
+  - platform/plugins/*
 
 # Hold new releases for 24 hours (in minutes) so compromised versions have time to be reported.
 minimumReleaseAge: 1440

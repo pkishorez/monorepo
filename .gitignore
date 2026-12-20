@@ -16,4 +16,4 @@ dist
 .pnpm-store
 x.md
 /.claude/worktrees
-/platform/shell/plugins/*/android/build
+/platform/plugins/*/android/build

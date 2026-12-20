@@ -3,8 +3,8 @@
 A kestack app is one website at one URL. It works fully in a browser, and
 offline through its service worker. A **shell** is a native window that
 loads that same URL: iOS and Android through Capacitor
-([`@kestack/mobile-shell`](../platform/shell/mobile)), the desktop through Electron
-([`@kestack/desktop-shell`](../platform/shell/desktop)). A **plugin** is an
+([`@kestack/mobile-platform`](../platform/mobile-platform)), the desktop through Electron
+([`@kestack/desktop-platform`](../platform/desktop-platform)). A **plugin** is an
 Effect service, such as `BackgroundDownload` or `AuthSession`, that works
 everywhere and that a shell can do better. Why it is built this way is
 [ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
@@ -79,7 +79,7 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
 ## The shape of a package
 
 ```text
-platform/shell/plugins/<plugin>/
+platform/plugins/<plugin>/
 ├── src/
 │   ├── contract/           what every version must be able to do: types, errors, the plugin's name
 │   ├── service/            the Effect Service an app calls; picks the version                   → "."
@@ -117,7 +117,7 @@ Which part may use which, checked by [Monoverse](../devtools/monoverse):
 - `browser/background/` must not import `@capacitor/core` or touch
   `window`: it runs in the service worker.
 - `src/desktop` default-exports `desktopPlugin(name, (context) => methods)`
-  from `@kestack/desktop-shell`, with `{ os: ['macos'] }` when it runs on
+  from `@kestack/desktop-platform`, with `{ os: ['macos'] }` when it runs on
   some operating systems only. It is Node and Electron, never in the
   page. Native code (a `.node` addon, a helper) loads inside `make`,
   never at the top of the module, so it never loads where it cannot run. `context` has the app's `shell`, a `dataDir` of its own, `emit`
@@ -196,7 +196,7 @@ platform lacks: that is `support`'s to say.
 
 ## Adding a plugin
 
-1. Copy the shape above into `platform/shell/plugins/<plugin>` and add the
+1. Copy the shape above into `platform/plugins/<plugin>` and add the
    package to a changeset (`patch`).
 2. Write `src/contract` first: the JSON every version agrees on.
 3. Write the Service over `plugin()`, and its tests against a fake plugin.
@@ -240,7 +240,7 @@ apps/hybrid/plugins/
   as the one a Live Activity is drawn by, needs a target of its own in
   the Xcode project; `live-activity` adds it once with its
   `scripts/add-widget-target.rb`, and its code stays in the plugin.
-- A plugin a second app needs moves to `platform/shell/plugins/`, as it is.
+- A plugin a second app needs moves to `platform/plugins/`, as it is.
 
 ## Testing on devices
 

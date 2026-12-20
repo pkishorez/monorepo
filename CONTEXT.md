@@ -21,11 +21,11 @@ What a kestack program on a computer is built on, `@kestack/cli-platform`: its f
 _Avoid_: cli-toolkit, daemon (that is the background program), platform (alone)
 
 **Shell**:
-A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-shell`, through Capacitor) and the desktop app (`@kestack/desktop-shell`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
+A native window that loads an app's live site, as a browser does: the iOS and Android apps (`@kestack/mobile-platform`, through Capacitor) and the desktop app (`@kestack/desktop-platform`, through Electron). An app describes all of them once, in its `shell.config.ts`. A browser has none.
 _Avoid_: wrapper, native app (for the shell itself), container, host
 
 **Shell Plugin**:
-An Effect service that works on every platform and that a Shell can do better, such as `BackgroundDownload`, with one native contract and a version per platform. The page's **Platform** (`web`, `ios`, `android` or `desktop`) picks the version, and the web one stands in wherever a Shell has none. One that many apps use is a package in `platform/shell/plugins/`; one only an app uses is a package in that app's own `plugins/`, and may run on one platform only.
+An Effect service that works on every platform and that a Shell can do better, such as `BackgroundDownload`, with one native contract and a version per platform. The page's **Platform** (`web`, `ios`, `android` or `desktop`) picks the version, and the web one stands in wherever a Shell has none. One that many apps use is a package in `platform/plugins/`; one only an app uses is a package in that app's own `plugins/`, and may run on one platform only.
 _Avoid_: Plugin (alone: in Connect a Plugin is something else), capability (in Kabuki, a Capability is what an Actor provides), native module, bridge
 
 **Door**:
