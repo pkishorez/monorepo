@@ -32,9 +32,9 @@ export const devtoolsServerLayer = (origin: string) =>
         ),
         session: (name) => remote(origin, name),
         fakeApps: client.WatchFakeApps().pipe(
-          Stream.map(({ running, kept }) => ({
-            running: running.map(onThisOrigin),
-            kept,
+          Stream.map((known) => ({
+            ...known,
+            running: known.running.map(onThisOrigin),
           })),
           Stream.mapError(unreachable),
         ),
@@ -56,6 +56,40 @@ export const devtoolsServerLayer = (origin: string) =>
             ),
         removeFakeApp: (id) =>
           client.RemoveFakeApp({ id }).pipe(Effect.mapError(unreachable)),
+        listFolders: (path) =>
+          client
+            .ListFolders({ path })
+            .pipe(
+              Effect.catchTag('RpcClientError', () =>
+                Effect.fail(unreachable()),
+              ),
+            ),
+        addProject: (folder) =>
+          client
+            .AddProject({ folder })
+            .pipe(
+              Effect.catchTag('RpcClientError', () =>
+                Effect.fail(unreachable()),
+              ),
+            ),
+        removeProject: (id) =>
+          client.RemoveProject({ id }).pipe(Effect.mapError(unreachable)),
+        listWorktrees: (folder) =>
+          client
+            .ListWorktrees({ folder })
+            .pipe(
+              Effect.catchTag('RpcClientError', () =>
+                Effect.fail(unreachable()),
+              ),
+            ),
+        listPackages: (folder) =>
+          client
+            .ListPackages({ folder })
+            .pipe(
+              Effect.catchTag('RpcClientError', () =>
+                Effect.fail(unreachable()),
+              ),
+            ),
       });
     }),
   ).pipe(

@@ -7,10 +7,17 @@ import type {
 import type {
   FakeApp,
   FakeAppRefused,
+  FolderList,
+  FolderRefused,
   KeptFakeApp,
   KnownFakeApps,
+  Package,
+  Packages,
+  Project,
   StartEvent,
   Where,
+  Worktree,
+  Worktrees,
 } from '../../../../server/rpc/contract/index.js';
 
 export class ServerUnreachable extends Data.TaggedError('ServerUnreachable')<{
@@ -39,6 +46,31 @@ export interface DevtoolsServerShape {
   readonly removeFakeApp: (
     id: string,
   ) => Effect.Effect<void, ServerUnreachable>;
+  readonly listFolders: (
+    path: string,
+  ) => Effect.Effect<FolderList, FolderRefused | ServerUnreachable>;
+  readonly addProject: (
+    folder: string,
+  ) => Effect.Effect<Project, FolderRefused | ServerUnreachable>;
+  readonly removeProject: (
+    id: string,
+  ) => Effect.Effect<void, ServerUnreachable>;
+  readonly listWorktrees: (
+    folder: string,
+  ) => Effect.Effect<Worktrees, FolderRefused | ServerUnreachable>;
+  readonly listPackages: (
+    folder: string,
+  ) => Effect.Effect<Packages, FolderRefused | ServerUnreachable>;
 }
 
-export type { FakeApp, KeptFakeApp, KnownFakeApps, StartEvent, Where };
+export type {
+  FakeApp,
+  FolderList,
+  KeptFakeApp,
+  KnownFakeApps,
+  Package,
+  Project,
+  StartEvent,
+  Where,
+  Worktree,
+};

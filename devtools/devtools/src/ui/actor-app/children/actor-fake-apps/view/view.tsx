@@ -15,6 +15,10 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import {
+  Dialog,
+  DialogContent,
+} from '@kestack/web-platform/ui/components/dialog';
+import {
   Empty,
   EmptyDescription,
   EmptyIcon,
@@ -22,8 +26,10 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { routes } from '../../../../routes.js';
+import { whereLine } from '../../../view/shared/index.js';
 import {
   glyphOf,
+  groupsOf,
   keptOf,
   openOf,
   pathIn,
@@ -34,12 +40,11 @@ import {
 import type { FakeAppsShape } from '../shape.js';
 import { AppRow } from './app-row.js';
 import { RemoveDialog } from './remove-dialog.js';
-import { StartDialog } from './start-dialog.js';
 
 type Self = ViewPropsOf<typeof FakeAppsShape>;
 
-export function Body(self: Self) {
-  const { root, model, state, send } = self;
+export function Body(self: Self & { readonly addApp: ReactNode }) {
+  const { root, model, state, send, addApp } = self;
   const read = readOf(self);
   const kept = keptOf(self);
   const unbuilt = kept.find(({ id }) => id === model.unbuilt?.id);
@@ -66,13 +71,15 @@ export function Body(self: Self) {
       )}
       <Apps {...self} />
       <OpenNow {...self} />
-      <StartDialog
+      <Dialog
+        phone="top"
         open={state._tag !== 'Idle'}
-        adding={state._tag === 'Adding'}
-        refused={state._tag === 'Choosing' ? state.refused : null}
-        onDismiss={() => send({ _tag: 'Dismissed' })}
-        onChoose={(folder) => send({ _tag: 'FolderChosen', folder })}
-      />
+        onOpenChange={(next: boolean) => {
+          if (!next) send({ _tag: 'Dismissed' });
+        }}
+      >
+        <DialogContent>{addApp}</DialogContent>
+      </Dialog>
       <RemoveDialog
         app={removing ?? null}
         tabs={removing === undefined ? null : tabsOpenIn(self, removing.id)}
@@ -91,20 +98,41 @@ function Apps(self: Self) {
   if (read._tag === 'Pending') return <Loading />;
   if (kept.length > 0)
     return (
-      <List aria-label="Fake Apps">
-        {kept.map((app) => (
-          <AppRow
-            key={app.id}
-            app={app}
-            glyph={glyphOf(app.name)}
-            url={urlOf(self, app.id)}
-            tabs={tabsOpenIn(self, app.id)}
-            rebuilding={model.rebuilding.includes(app.id)}
-            onRebuild={() => send({ _tag: 'RebuildAsked', id: app.id })}
-            onRemove={() => send({ _tag: 'RemoveAsked', id: app.id })}
-          />
+      <div className="flex flex-col gap-2">
+        {groupsOf(self).map(({ key, title, branch, apps }) => (
+          <ListSection
+            key={key}
+            title={
+              <>
+                {title}
+                {branch !== null && (
+                  <span className="font-normal"> · {branch}</span>
+                )}
+              </>
+            }
+          >
+            <List aria-label={title}>
+              {apps.map((app) => (
+                <AppRow
+                  key={app.id}
+                  app={app}
+                  glyph={glyphOf(app.name)}
+                  caption={
+                    key === 'other' || !app.where.found
+                      ? whereLine(app.where)
+                      : app.where.path || 'Top folder'
+                  }
+                  url={urlOf(self, app.id)}
+                  tabs={tabsOpenIn(self, app.id)}
+                  rebuilding={model.rebuilding.includes(app.id)}
+                  onRebuild={() => send({ _tag: 'RebuildAsked', id: app.id })}
+                  onRemove={() => send({ _tag: 'RemoveAsked', id: app.id })}
+                />
+              ))}
+            </List>
+          </ListSection>
         ))}
-      </List>
+      </div>
     );
   if (read._tag === 'Failure')
     return (
@@ -114,7 +142,7 @@ function Apps(self: Self) {
     );
   return (
     <Nothing icon={<PlayIcon />} title="No apps yet">
-      Add an app from its folder to use it with made-up data.
+      Add an app from a Project to use it with made-up data.
     </Nothing>
   );
 }

@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
+import { ProjectSchema } from './projects.js';
+
 export const FakeAppSchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -16,6 +18,7 @@ export type FakeApp = typeof FakeAppSchema.Type;
 
 export const WhereSchema = Schema.Struct({
   found: Schema.Boolean,
+  repository: Schema.NullOr(Schema.String),
   repo: Schema.NullOr(Schema.String),
   worktree: Schema.NullOr(Schema.String),
   branch: Schema.NullOr(Schema.String),
@@ -23,7 +26,7 @@ export const WhereSchema = Schema.Struct({
 }).annotate({
   title: 'Where',
   description:
-    'Where an app’s folder is: whether it is still there; in git, the repository, the worktree when not the main one, the branch and the path inside; else the folder, shortened.',
+    'Where an app’s folder is: whether it is still there; in git, the folder of the main checkout and its name, the worktree when not the main one, the branch and the path inside; else the folder, shortened.',
 });
 export type Where = typeof WhereSchema.Type;
 
@@ -42,10 +45,11 @@ export type KeptFakeApp = typeof KeptFakeAppSchema.Type;
 export const KnownFakeAppsSchema = Schema.Struct({
   running: Schema.Array(FakeAppSchema),
   kept: Schema.Array(KeptFakeAppSchema),
+  projects: Schema.Array(ProjectSchema),
 }).annotate({
   title: 'Known Fake Apps',
   description:
-    'The apps DevTools keeps, the latest built first, and those of them it serves a build of now.',
+    'The apps DevTools keeps, the latest built first, those of them it serves a build of now, and the Projects it keeps.',
 });
 export type KnownFakeApps = typeof KnownFakeAppsSchema.Type;
 

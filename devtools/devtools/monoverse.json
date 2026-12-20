@@ -11,8 +11,12 @@
       "why": "The core: MCP and RPC call its Operations, and the web serves the builds it holds."
     },
     "src/server/kabuki/services/*/contract": {
-      "for": ["src/server/kabuki", "src/server/rpc/shots"],
-      "why": "What the core's Actors do to the machine. RPC takes the shots of a URL that is no Fake App, for the CLI."
+      "for": [
+        "src/server/kabuki",
+        "src/server/rpc/shots",
+        "src/server/rpc/projects"
+      ],
+      "why": "What the core's Actors do to the machine. RPC takes the shots of a URL that is no Fake App, for the CLI, and reads the folders, worktrees and packages on disk, which nothing owns."
     },
     "src/server/rpc/contract": {
       "for": ["src/server", "src/ui", "src/cli"],

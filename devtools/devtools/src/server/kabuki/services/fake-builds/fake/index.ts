@@ -8,7 +8,6 @@ export const fakeBuilds = (
   const discarded: Array<string> = [];
   const bases: Array<string> = [];
   const kept: Record<string, Kept> = {};
-  const gone: Array<string> = [];
   const world: {
     fails: string | null;
     held: Deferred.Deferred<void> | null;
@@ -22,7 +21,6 @@ export const fakeBuilds = (
     discarded,
     bases,
     kept,
-    gone,
     layer: Layer.succeed(FakeBuilds)({
       find: (at) => {
         const folder = folderOf(at);
@@ -31,14 +29,6 @@ export const fakeBuilds = (
           : Effect.succeed({ folder, name: apps[folder]! });
       },
       resolve: Effect.succeed,
-      where: (folder) =>
-        Effect.succeed({
-          found: !gone.includes(folder),
-          repo: folder.split('/')[2] ?? null,
-          worktree: null,
-          branch: 'main',
-          path: folder.split('/').slice(3).join('/'),
-        }),
       build: ({ id, base }) =>
         Stream.unwrap(
           Effect.gen(function* () {
@@ -72,6 +62,5 @@ export interface FakeFakeBuilds {
   readonly discarded: ReadonlyArray<string>;
   readonly bases: ReadonlyArray<string>;
   readonly kept: Readonly<Record<string, Kept>>;
-  readonly gone: Array<string>;
   readonly layer: Layer.Layer<FakeBuilds>;
 }

@@ -3,7 +3,9 @@
 **Status:** accepted; what is kept, and rebuilding one that runs, replaced by
 [0018](0018-a-fake-app-has-a-page-and-is-remembered.md); where builds go, and
 how long they are kept, replaced by
-[0020](0020-a-fake-app-build-is-kept-until-removed.md)
+[0020](0020-a-fake-app-build-is-kept-until-removed.md); Fake Apps outside any
+project, and an empty Home, replaced by
+[0021](0021-a-fake-app-is-added-from-a-projects-worktree.md)
 
 DevTools runs any app in fake mode, so a person can open it and an agent can
 read its Stories and take its pictures without starting a dev server.

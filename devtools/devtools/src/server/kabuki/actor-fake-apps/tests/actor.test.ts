@@ -5,6 +5,7 @@ import { Runtime } from '@kestack/kabuki';
 
 import { fakeBuilds } from '../../services/fake-builds/fake/index.js';
 import { keptApps } from '../../services/kept-apps/fake/index.js';
+import { repositories } from '../../services/repositories/fake/index.js';
 import type { ShotsRefused } from '../../services/shots/contract/index.js';
 import { Shots, type ShotEvent } from '../../services/shots/contract/index.js';
 import { FakeApps } from '../index.js';
@@ -21,9 +22,12 @@ const world = () => ({
     [OTHER]: '@kestack/hybrid',
   }),
   kept: keptApps(),
+  repositories: repositories(['/code/kestack', '/code/other']),
 });
 
-const opened = ({ builds, kept }: ReturnType<typeof world> = world()) =>
+const opened = (
+  { builds, kept, repositories }: ReturnType<typeof world> = world(),
+) =>
   Effect.gen(function* () {
     const shot: Array<string> = [];
     const events: { next: Stream.Stream<ShotEvent, ShotsRefused> } = {
@@ -42,7 +46,12 @@ const opened = ({ builds, kept }: ReturnType<typeof world> = world()) =>
     });
     const runtime = yield* Runtime.scoped(FakeApps, {
       input: { origin: 'http://devtools' },
-      layer: Layer.mergeAll(builds.layer, kept.layer, shots),
+      layer: Layer.mergeAll(
+        builds.layer,
+        kept.layer,
+        repositories.layer,
+        shots,
+      ),
     });
     yield* runtime.root.until(({ model }) => model.recalled);
     const { operations } = runtime.root;
@@ -141,7 +150,7 @@ describe('FakeApps', () => {
             Effect.andThen(start(HYBRID), start(OTHER)),
           ),
         );
-        before.builds.gone.push(OTHER);
+        before.repositories.gone.push(OTHER);
         const { ids, runtime } = yield* opened(before);
         expect(yield* ids).toEqual(['kestack-hybrid-2', 'kestack-hybrid']);
         expect(runtime.root.model.kept).toMatchObject([
@@ -155,7 +164,7 @@ describe('FakeApps', () => {
     run(
       Effect.gen(function* () {
         const before = {
-          builds: world().builds,
+          ...world(),
           kept: keptApps([
             { folder: HYBRID, name: '@kestack/hybrid' },
             { folder: OTHER, name: '@kestack/hybrid' },
@@ -168,6 +177,79 @@ describe('FakeApps', () => {
         ];
         expect(runtime.root.model.kept).toMatchObject(ids);
         expect(before.kept.disk.kept).toEqual(ids);
+      }),
+    ));
+
+  it('makes a Project of the repository of each app on its first start, and never again', () =>
+    run(
+      Effect.gen(function* () {
+        const before = {
+          ...world(),
+          kept: keptApps([
+            { folder: HYBRID, name: '@kestack/hybrid' },
+            { folder: OTHER, name: '@kestack/hybrid' },
+          ]),
+        };
+        yield* Effect.scoped(opened(before));
+        expect(before.kept.disk.projects).toEqual([
+          {
+            id: 'kestack',
+            folder: '/code/kestack',
+            path: '/code/kestack',
+            name: 'kestack',
+          },
+          {
+            id: 'other',
+            folder: '/code/other',
+            path: '/code/other',
+            name: 'other',
+          },
+        ]);
+        const { operations, runtime } = yield* opened(before);
+        yield* operations.removeProject({ id: 'other' });
+        expect(runtime.root.model.projects.map(({ id }) => id)).toEqual([
+          'kestack',
+        ]);
+        expect(runtime.root.model.kept).toHaveLength(2);
+      }),
+    ));
+
+  it('adds a Project once, by its top folder, and refuses any other folder', () =>
+    run(
+      Effect.gen(function* () {
+        const { operations, runtime, kept } = yield* opened();
+        const added = yield* operations.addProject({ folder: '/code/kestack' });
+        expect(added).toEqual({
+          id: 'kestack',
+          folder: '/code/kestack',
+          path: '/code/kestack',
+          name: 'kestack',
+          found: true,
+          worktrees: 1,
+        });
+        expect(
+          yield* operations.addProject({ folder: '/code/kestack' }),
+        ).toEqual(added);
+        expect(runtime.root.model.projects).toHaveLength(1);
+        expect(kept.disk.projects).toHaveLength(1);
+        const refused = yield* Effect.flip(
+          operations.addProject({ folder: HYBRID }),
+        );
+        expect(refused.message).toContain('not the top folder');
+      }),
+    ));
+
+  it('says when the folder of a Project is gone', () =>
+    run(
+      Effect.gen(function* () {
+        const before = world();
+        const { operations, runtime } = yield* opened(before);
+        yield* operations.addProject({ folder: '/code/other' });
+        before.repositories.gone.push('/code/other');
+        yield* operations.locate({});
+        expect(runtime.root.model.projects).toMatchObject([
+          { id: 'other', found: false },
+        ]);
       }),
     ));
 

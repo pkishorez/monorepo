@@ -16,7 +16,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { build } from '../real/build.js';
 import { find } from '../real/find.js';
-import { where } from '../real/where.js';
 
 const BUILDS = `
 import { writeFileSync } from 'node:fs';
@@ -122,58 +121,5 @@ setInterval(() => {}, 1000);
     await vi.waitFor(() =>
       expect(() => process.kill(Number(pid), 0)).toThrow(),
     );
-  });
-
-  const at = (path: string) => Effect.runPromise(where(path));
-  const made = (path: string, text?: string) => {
-    mkdirSync(text === undefined ? path : join(path, '..'), {
-      recursive: true,
-    });
-    if (text !== undefined) writeFileSync(path, text);
-  };
-
-  it('says where an app is in the main checkout of a repository', async () => {
-    made(join(folder, 'repo/.git/HEAD'), 'ref: refs/heads/main\n');
-    made(join(folder, 'repo/apps/shop'));
-    expect(await at(join(folder, 'repo/apps/shop'))).toEqual({
-      found: true,
-      repo: 'repo',
-      worktree: null,
-      branch: 'main',
-      path: 'apps/shop',
-    });
-  });
-
-  it('says which worktree and branch an app is on', async () => {
-    made(
-      join(folder, 'repo/.git/worktrees/second/HEAD'),
-      'ref: refs/heads/feat/second\n',
-    );
-    made(join(folder, 'repo/.git/worktrees/second/commondir'), '../..\n');
-    made(
-      join(folder, 'trees/second/.git'),
-      `gitdir: ${join(folder, 'repo/.git/worktrees/second')}\n`,
-    );
-    made(join(folder, 'trees/second/apps/shop'));
-    expect(await at(join(folder, 'trees/second/apps/shop'))).toEqual({
-      found: true,
-      repo: 'repo',
-      worktree: 'second',
-      branch: 'feat/second',
-      path: 'apps/shop',
-    });
-  });
-
-  it('gives the folder outside a repository, and says when it is gone', async () => {
-    expect(await at(folder)).toMatchObject({
-      found: true,
-      repo: null,
-      path: folder,
-    });
-    expect(await at(join(folder, 'gone'))).toMatchObject({
-      found: false,
-      repo: null,
-      path: join(folder, 'gone'),
-    });
   });
 });

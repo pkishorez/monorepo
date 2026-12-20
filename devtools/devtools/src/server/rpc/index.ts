@@ -3,10 +3,13 @@ import { RpcServer } from 'effect/rpc';
 
 import { DevtoolsRpc, RPC_PATH } from './contract/index.js';
 import { fakeAppsRpcLive } from './fake-apps/index.js';
+import { projectsRpcLive } from './projects/index.js';
 import { shotsRpcLive } from './shots/index.js';
 
 export const rpcLive = RpcServer.layerHttp({
   group: DevtoolsRpc,
   path: RPC_PATH,
   protocol: 'http',
-}).pipe(Layer.provide(Layer.mergeAll(fakeAppsRpcLive, shotsRpcLive)));
+}).pipe(
+  Layer.provide(Layer.mergeAll(fakeAppsRpcLive, projectsRpcLive, shotsRpcLive)),
+);

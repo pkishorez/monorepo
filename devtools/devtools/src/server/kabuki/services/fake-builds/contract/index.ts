@@ -1,8 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
 
-import type { Where } from '../../../../rpc/contract/index.js';
-
 export class BuildRefused extends Data.TaggedError('BuildRefused')<{
   readonly message: string;
 }> {}
@@ -28,7 +26,6 @@ export interface Kept {
 export interface FakeBuildsShape {
   readonly find: (folder: string) => Effect.Effect<Buildable, BuildRefused>;
   readonly resolve: (folder: string) => Effect.Effect<string>;
-  readonly where: (folder: string) => Effect.Effect<Where>;
   readonly build: (options: {
     readonly folder: string;
     readonly id: string;

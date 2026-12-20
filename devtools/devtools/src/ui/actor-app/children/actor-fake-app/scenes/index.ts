@@ -65,7 +65,9 @@ const trouble = scene('something goes wrong', {
   next: [
     scene('it is removed from another tab', {
       steps: [
-        server('RemoveElsewhere', { folder: '/code/kestack/apps/hybrid' }),
+        server('RemoveElsewhere', {
+          folder: '/Users/ada/code/kestack/apps/hybrid',
+        }),
       ],
       expect: (one) => statusOf(one) === 'gone',
     }),

@@ -34,19 +34,39 @@ describe('FakeApps', () => {
       s.resolve('remove', { _tag: 'Removed' });
     }));
 
-  it('opens the app it adds, and asks again when the folder is refused', () =>
+  it('adds the app picked, opens its page, and says why one was refused', () =>
     story((s) => {
-      s.send({ _tag: 'StartAsked' }).send({
-        _tag: 'FolderChosen',
-        folder: ' ',
-      });
+      s.send({ _tag: 'StartAsked' });
       expect(s.state).toEqual({ _tag: 'Choosing', refused: null });
-      s.send({ _tag: 'FolderChosen', folder: ' /code/shop ' });
+      expect(s.children.addApp).toEqual([
+        {
+          key: '1',
+          input: { project: null },
+          props: { adding: null, refused: null },
+        },
+      ]);
+      s.childEmit('addApp', '1', { _tag: 'Picked', folder: '/code/shop' });
       expect(s.state).toEqual({ _tag: 'Adding', folder: '/code/shop' });
-      s.send({ _tag: 'Refused', message: 'No package.json.' });
+      expect(s.children.addApp?.[0]?.props.adding).toBe('/code/shop');
+      s.resolve('add', { _tag: 'Refused', message: 'No package.json.' });
       expect(s.state).toEqual({
         _tag: 'Choosing',
         refused: 'No package.json.',
       });
+      s.childEmit('addApp', '1', {
+        _tag: 'Picked',
+        folder: '/code/shop',
+      }).resolve('add', { _tag: 'Added', id: 'shop' });
+      expect(s.state).toEqual({ _tag: 'Idle' });
+      expect(s.running).toMatchObject([{ kind: 'command' }]);
+      s.expectRunning(s.running[0]!.name);
+    }));
+
+  it('opens a fresh Add an app each time it is asked', () =>
+    story((s) => {
+      s.send({ _tag: 'StartAsked' })
+        .send({ _tag: 'Dismissed' })
+        .send({ _tag: 'StartAsked' });
+      expect(s.children.addApp?.map(({ key }) => key)).toEqual(['2']);
     }));
 });

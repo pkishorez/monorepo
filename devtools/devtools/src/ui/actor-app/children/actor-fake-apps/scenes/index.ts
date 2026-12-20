@@ -1,35 +1,78 @@
 import { Scene } from '@kestack/kabuki/fake';
-import { FakeApps, keptOf, readOf } from '../index.js';
+import { addAppScenes } from '../children/actor-add-app/scenes/index.js';
+import { FakeApps, groupsOf, keptOf, readOf } from '../index.js';
 
 const scene = Scene.for(FakeApps);
 const server = (control: string) =>
   Scene.control('devtoolsServer', control, {});
 
-const asks = scene('asks to add an app', {
-  steps: [scene.send({ _tag: 'StartAsked' })],
-  expect: (one) => one._tag === 'Choosing',
-  next: [
-    scene('chooses a folder that is not a path', {
-      steps: [scene.send({ _tag: 'FolderChosen', folder: 'hybrid' })],
-      expect: (one) => one._tag === 'Choosing' && one.state.refused !== null,
-    }),
-    scene('chooses a folder', {
-      steps: [
-        scene.send({
-          _tag: 'FolderChosen',
-          folder: '/code/kestack/apps/hybrid',
-        }),
-      ],
-      expect: (one) => one._tag === 'Idle' && keptOf(one).length === 1,
-    }),
-    scene('closes the question', {
-      steps: [scene.send({ _tag: 'Dismissed' })],
-      expect: (one) => one._tag === 'Idle',
-    }),
-  ],
+const KESTACK = '/Users/ada/code/kestack';
+const CONNECT = '/Users/ada/code/trees/connect-v2';
+
+const worktree = (name: string, folder: string, branch: string) => ({
+  name,
+  folder,
+  path: folder.replace('/Users/ada', '~'),
+  branch,
+  main: folder === KESTACK,
 });
 
-export const fakeAppsScenes = [asks];
+export const fakeAppsScenes = [
+  scene('asks to add an app', {
+    steps: [scene.send({ _tag: 'StartAsked' })],
+    expect: (one) =>
+      one._tag === 'Choosing' && one.children.addApp[0]?._tag === 'Projects',
+    next: [
+      scene('closes it', {
+        steps: [scene.send({ _tag: 'Dismissed' })],
+        expect: (one) => one._tag === 'Idle',
+      }),
+    ],
+  }),
+];
+
+export const projectScenes = [
+  scene('asks to add an app', {
+    steps: [scene.send({ _tag: 'StartAsked' })],
+    expect: (one) =>
+      one._tag === 'Choosing' && one.children.addApp[0]?._tag === 'Worktrees',
+    next: [
+      scene.child('addApp', '1', addAppScenes),
+      scene('picks an app it keeps', {
+        steps: [
+          scene.send('addApp', '1', {
+            _tag: 'WorktreeChosen',
+            worktree: worktree('connect-v2', CONNECT, 'feat/connect-v2'),
+          }),
+          scene.send('addApp', '1', {
+            _tag: 'PackageChosen',
+            folder: `${CONNECT}/apps/hybrid`,
+          }),
+        ],
+        expect: (one) => one._tag === 'Idle' && keptOf(one).length === 3,
+      }),
+      scene('picks a new app', {
+        steps: [
+          scene.send('addApp', '1', {
+            _tag: 'WorktreeChosen',
+            worktree: worktree('kestack', KESTACK, 'main'),
+          }),
+          scene.send('addApp', '1', {
+            _tag: 'PackageChosen',
+            folder: `${KESTACK}/devtools/devtools`,
+          }),
+        ],
+        expect: (one) => one._tag === 'Idle' && keptOf(one).length === 4,
+      }),
+    ],
+  }),
+  scene('sees its apps by Project and worktree', {
+    expect: (one) =>
+      groupsOf(one)
+        .map(({ title }) => title)
+        .join() === 'kestack › kestack,kestack › connect-v2,Other',
+  }),
+];
 
 export const keptScenes = [
   scene('rebuilds one where it is', {

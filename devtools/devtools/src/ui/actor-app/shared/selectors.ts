@@ -32,3 +32,6 @@ export const openOf = ({ data }: Seen) => {
 
 export const pathIn = (url: string) =>
   URL.canParse(url) ? new URL(url).pathname : url;
+
+export const glyphOf = (name: string) =>
+  (name.replace(/^@[^/]+\//, '').at(0) ?? '?').toUpperCase();

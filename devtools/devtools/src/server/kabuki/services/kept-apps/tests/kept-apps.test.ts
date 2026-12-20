@@ -41,6 +41,25 @@ describe('KeptApps', () => {
       expect(yield* using(state, ({ kept }) => kept)).toEqual(kept);
     }).pipe(Effect.runPromise));
 
+  it('keeps the Projects in a file of their own, and has none before it kept any', () =>
+    Effect.gen(function* () {
+      const state = yield* disk();
+      const projects = [
+        {
+          id: 'kestack',
+          folder: '/code/kestack',
+          path: '/code/kestack',
+          name: 'kestack',
+        },
+      ];
+      const kept = [{ id: 'shop', folder: '/code/shop', name: 'shop' }];
+      expect(yield* using(state, ({ projects }) => projects)).toBeNull();
+      yield* using(state, ({ keep }) => keep(kept));
+      yield* using(state, ({ keepProjects }) => keepProjects(projects));
+      expect(yield* using(state, ({ projects }) => projects)).toEqual(projects);
+      expect(yield* using(state, ({ kept }) => kept)).toEqual(kept);
+    }).pipe(Effect.runPromise));
+
   it('reads the list of the DevTools before, or none from a file it cannot read', () =>
     Effect.gen(function* () {
       const state = yield* disk();

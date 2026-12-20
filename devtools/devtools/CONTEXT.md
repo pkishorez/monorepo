@@ -31,23 +31,36 @@ group, `DevtoolsRpc`, merged from a group per topic. The UI and the CLI
 meet the server only here.
 _Avoid_: API, interface.
 
+**Project**:
+A git repository DevTools keeps, by the folder of its main checkout, until it is
+Removed: added on Home from that top folder. Its name is the root
+`package.json`'s, else the folder's. Removing one forgets only the Project; its
+Fake Apps stay.
+_Avoid_: repo (on its own), workspace, folder.
+
+**Worktree**:
+One checkout of a Project: the main checkout, or a linked worktree wherever it
+is on disk, with its branch. Fake Apps are added from one, and listed under it.
+_Avoid_: branch, checkout.
+
 **Fake App**:
 An app DevTools keeps, one for each folder, until it is Removed: built in fake
-mode from that folder, and served at `/fakes/<id>/`. The folder is any one whose
-`package.json` has a `build:fake` script; the same app in two worktrees is two
-Fake Apps. Its id is kept with its folder and never changes. Its build is kept
-across restarts; rebuilding one builds it again at the same address.
+mode from that folder, and served at `/fakes/<id>/`. The folder is a package of a
+Project's worktree whose `package.json` has a `build:fake` script; the same app
+in two worktrees is two Fake Apps. Its id is kept with its folder and never
+changes. Its build is kept across restarts; rebuilding one builds it again at
+the same address.
 _Avoid_: fake (on its own), preview, dev server, project, recent app, running app.
 
 **Where**:
-Where a Fake App's folder is: in git, its repository, its worktree when not the
-main one, its branch and the path inside; else the folder. A folder that is gone
-is **Folder not found**.
+Where a Fake App's folder is: in git, its repository and the folder of its main
+checkout, its worktree when not the main one, its branch and the path inside;
+else the folder. A folder that is gone is **Folder not found**.
 _Avoid_: location, origin.
 
 **Remove**:
-Forgetting a Fake App and deleting its build. It replaces stopping one: nothing
-stops a Fake App but Remove.
+Forgetting a Fake App and deleting its build, or forgetting a Project. It
+replaces stopping an app: nothing stops a Fake App but Remove.
 _Avoid_: stop, forget, delete.
 
 **Kabuki Session**:

@@ -4,12 +4,15 @@ import { Actor } from '@kestack/kabuki';
 import {
   FakeAppRefused,
   FakeAppSchema,
+  FolderRefused,
   KeptFakeAppSchema,
+  ProjectSchema,
   StartEventSchema,
   WhereSchema,
 } from '../../rpc/contract/index.js';
 import { FakeBuilds } from '../services/fake-builds/contract/index.js';
 import { KeptApps } from '../services/kept-apps/contract/index.js';
+import { Repositories } from '../services/repositories/contract/index.js';
 import { RunningSchema } from './children/actor-fake-app/index.js';
 
 const BuildingSchema = Schema.Struct({
@@ -25,18 +28,20 @@ const ServedSchema = Schema.Struct({
 
 export const FakeAppsShape = Actor.define('FakeApps', {
   description:
-    'The apps DevTools keeps, one for each folder, until each is Removed, and the builds of them it serves. Both outlive DevTools.',
-  requires: [FakeBuilds, KeptApps],
+    'The Projects and apps DevTools keeps, one for each folder, until each is Removed, and the builds of the apps it serves. All outlive DevTools.',
+  requires: [FakeBuilds, KeptApps, Repositories],
   input: Schema.Struct({ origin: Schema.String }),
   model: {
     origin: Schema.String,
     recalled: Schema.Boolean,
+    projects: Schema.Array(ProjectSchema),
     kept: Schema.Array(KeptFakeAppSchema),
     building: Schema.Array(BuildingSchema),
     running: Schema.Array(RunningSchema),
   },
   message: {
     Recalled: {
+      projects: Schema.Array(ProjectSchema),
       kept: Schema.Array(KeptFakeAppSchema),
       served: Schema.Array(ServedSchema),
     },
@@ -50,6 +55,18 @@ export const FakeAppsShape = Actor.define('FakeApps', {
       builtAt: Schema.Number,
     },
     Removed: { id: Schema.String },
+    ProjectAdded: {
+      folder: Schema.String,
+      path: Schema.String,
+      name: Schema.String,
+      worktrees: Schema.Number,
+    },
+    ProjectLocated: {
+      id: Schema.String,
+      found: Schema.Boolean,
+      worktrees: Schema.Number,
+    },
+    ProjectRemoved: { id: Schema.String },
     Remembered: {},
   },
   operations: {
@@ -76,6 +93,15 @@ export const FakeAppsShape = Actor.define('FakeApps', {
       error: FakeAppRefused,
     },
     removeFakeApp: {
+      args: { id: Schema.String },
+      result: Schema.Void,
+    },
+    addProject: {
+      args: { folder: Schema.String },
+      result: ProjectSchema,
+      error: FolderRefused,
+    },
+    removeProject: {
       args: { id: Schema.String },
       result: Schema.Void,
     },

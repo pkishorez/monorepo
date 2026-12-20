@@ -9,6 +9,8 @@ import { FakeBuilds } from './services/fake-builds/contract/index.js';
 import { fakeBuildsLayer } from './services/fake-builds/real/index.js';
 import { KeptApps } from './services/kept-apps/contract/index.js';
 import { keptAppsLayer } from './services/kept-apps/real/index.js';
+import { Repositories } from './services/repositories/contract/index.js';
+import { repositoriesLayer } from './services/repositories/real/index.js';
 import { Shots } from './services/shots/contract/index.js';
 import { shotsLayer } from './services/shots/real/index.js';
 
@@ -21,7 +23,7 @@ export class Kabuki extends Context.Service<
   }
 >()('Devtools/server/Kabuki') {}
 
-type Needed = FakeBuilds | KeptApps | Shots;
+type Needed = FakeBuilds | KeptApps | Repositories | Shots;
 
 const running = ({ origin }: { readonly origin: string }) =>
   Layer.effect(
@@ -31,7 +33,7 @@ const running = ({ origin }: { readonly origin: string }) =>
       const runtime = yield* Runtime.scoped(FakeApps, {
         input: { origin },
         layer: Layer.succeedContext(
-          Context.pick(FakeBuilds, KeptApps, Shots)(services),
+          Context.pick(FakeBuilds, KeptApps, Repositories, Shots)(services),
         ),
       });
       const { root } = runtime;
@@ -51,6 +53,7 @@ const running = ({ origin }: { readonly origin: string }) =>
           Stream.map((model) => ({
             running: model.running.map(({ app }) => app),
             kept: model.kept,
+            projects: model.projects,
           })),
         ),
       };
@@ -63,6 +66,7 @@ export const kabukiLive = ({ origin }: { readonly origin: string }) =>
       Layer.mergeAll(
         fakeBuildsLayer,
         keptAppsLayer(),
+        repositoriesLayer,
         shotsLayer({ devtools: origin }),
       ).pipe(
         Layer.provide(

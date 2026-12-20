@@ -7,7 +7,6 @@ import { Folder } from '@kestack/cli-platform';
 import { FakeBuilds } from '../contract/index.js';
 import { build } from './build.js';
 import { find } from './find.js';
-import { where } from './where.js';
 
 export const fakeBuildsLayer = Layer.effect(FakeBuilds)(
   Effect.map(Folder, (place) => {
@@ -16,7 +15,6 @@ export const fakeBuildsLayer = Layer.effect(FakeBuilds)(
       find,
       resolve: (folder) =>
         Effect.promise(() => realpath(folder).catch(() => folder)),
-      where,
       build: ({ folder, id, base }) =>
         Stream.unwrap(
           Effect.map(at(id), (into) => build({ folder, base, into })),

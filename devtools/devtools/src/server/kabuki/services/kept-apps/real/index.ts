@@ -9,7 +9,7 @@ import { KeptApps } from '../contract/index.js';
 
 const RECENT = join(homedir(), '.kestack', 'devtools', 'recent-fake-apps.json');
 
-const StoredAppSchema = Schema.Struct({
+const StoredSchema = Schema.Struct({
   id: Schema.String,
   folder: Schema.String,
   name: Schema.String,
@@ -24,7 +24,17 @@ export const keptAppsLayer = (recent = RECENT) =>
     Effect.map(Folder, (folder) => {
       const file = folder.json('fake-apps.json', {
         schema: Schema.Struct({
-          apps: Schema.optionalKey(Schema.Array(StoredAppSchema)),
+          apps: Schema.optionalKey(Schema.Array(StoredSchema)),
+        }),
+        default: {},
+      });
+      const projects = folder.json('projects.json', {
+        schema: Schema.Struct({
+          projects: Schema.optionalKey(
+            Schema.Array(
+              Schema.Struct({ ...StoredSchema.fields, path: Schema.String }),
+            ),
+          ),
         }),
         default: {},
       });
@@ -38,6 +48,12 @@ export const keptAppsLayer = (recent = RECENT) =>
           Effect.orElseSucceed(() => []),
         ),
         keep: (apps) => file.set({ apps }).pipe(Effect.ignore),
+        projects: projects.get.pipe(
+          Effect.map((read) => read.projects ?? null),
+          Effect.orElseSucceed(() => []),
+        ),
+        keepProjects: (kept) =>
+          projects.set({ projects: kept }).pipe(Effect.ignore),
       };
     }),
   );

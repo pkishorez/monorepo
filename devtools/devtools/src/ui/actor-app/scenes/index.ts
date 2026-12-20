@@ -7,12 +7,19 @@ import {
   fakeAppsScenes,
   keptScenes,
   lostScenes,
+  projectScenes,
 } from '../children/actor-fake-apps/scenes/index.js';
+import {
+  firstProjectScenes,
+  lostProjectScenes,
+  projectsScenes,
+} from '../children/actor-projects/scenes/index.js';
 import {
   keptOf,
   readOf,
   tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
+import { projectsOf } from '../children/actor-projects/index.js';
 import { App, openOf } from '../index.js';
 
 const scene = Scene.for(App);
@@ -20,9 +27,11 @@ const scene = Scene.for(App);
 const server = (control: string, payload: unknown = {}) =>
   Scene.control('devtoolsServer', control, payload);
 
-const HYBRID = '/code/kestack/apps/hybrid';
-const DOCS = '/code/kestack/apps/docs';
-const HYBRID_TOO = '/code/trees/connect-v2/apps/hybrid';
+const KESTACK = '/Users/ada/code/kestack';
+const HYBRID = `${KESTACK}/apps/hybrid`;
+const DOCS = `${KESTACK}/apps/docs`;
+const HYBRID_TOO = '/Users/ada/code/trees/connect-v2/apps/hybrid';
+const NOTES = '/Users/ada/code/notes/app';
 
 const SHOP = { name: 'swift-raven', app: 'shop' };
 const IN_HYBRID = {
@@ -39,13 +48,33 @@ export const scenes = [
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],
         next: [scene.child('fakeApps', fakeAppsScenes)],
       }),
+      scene.child('projects', firstProjectScenes),
+    ],
+  }),
+  scene.opens('Opens DevTools with a Project', {
+    steps: [
+      server('KeepProject', { folder: KESTACK }),
+      server('ServeApp', { folder: HYBRID }),
+      server('KeepApp', { folder: HYBRID_TOO }),
+      server('KeepApp', { folder: NOTES }),
+    ],
+    expect: (app) =>
+      projectsOf(app.children.projects).length === 1 &&
+      keptOf(app.children.fakeApps).length === 3,
+    next: [
+      scene.child('projects', projectsScenes),
+      scene('goes to Fake Apps', {
+        steps: [scene.send({ _tag: 'FakeAppsOpened' })],
+        next: [scene.child('fakeApps', projectScenes)],
+      }),
     ],
   }),
   scene.opens('Opens DevTools with apps it keeps', {
     steps: [
+      server('KeepProject', { folder: KESTACK }),
       server('KeepApp', { folder: DOCS }),
       server('ServeApp', { folder: HYBRID }),
-      server('ServeApp', { folder: HYBRID_TOO, worktree: 'connect-v2' }),
+      server('ServeApp', { folder: HYBRID_TOO }),
       server('OpenTab', IN_HYBRID),
     ],
     expect: (app) =>
@@ -71,13 +100,17 @@ export const scenes = [
   }),
   scene.opens('Opens DevTools with an app whose folder is gone', {
     steps: [
+      server('KeepProject', { folder: KESTACK }),
       server('KeepApp', { folder: DOCS }),
       server('ServeApp', { folder: HYBRID }),
       server('LoseFolder', { folder: HYBRID }),
+      server('LoseProjectFolder', { folder: KESTACK }),
     ],
     expect: (app) =>
-      keptOf(app.children.fakeApps).some(({ where }) => !where.found),
+      keptOf(app.children.fakeApps).some(({ where }) => !where.found) &&
+      projectsOf(app.children.projects).some(({ found }) => !found),
     next: [
+      scene.child('projects', lostProjectScenes),
       scene('goes to Fake Apps', {
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],
         next: [scene.child('fakeApps', lostScenes)],

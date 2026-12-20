@@ -66,21 +66,50 @@ How it works:
 - `/mcp` is one MCP server over Streamable HTTP, for an AI agent; see
   below.
 
+### Keep your Projects
+
+**Home** lists your Projects. A Project is a git repository, kept by the top
+folder of its main checkout. Each row shows its name, from the root
+`package.json` or else the folder, and under it the folder, how many worktrees
+it has and how many Fake Apps. Its "⋯" copies the folder or **Removes** it:
+DevTools forgets the Project, and its Fake Apps stay. A row whose folder is gone
+says **Folder not found** and has **Remove** on it.
+
+**Add a project** browses the folders of this computer, from your home folder.
+Tap a folder to go in, or a part of the path above the list to go back up; on a
+phone the path shows its last parts after "…". The filter keeps the folders
+here whose name holds what you type. `node_modules`, `.git` and `dist` are left
+out, and other folders that start with a dot are dimmed. **Open** is on only at
+the top folder of a git repository, which the line under the list names, such
+as **A git repository: kestack, 4 worktrees**. Opening a Project you have
+already added just highlights it.
+
+The first time DevTools starts with this, it makes a Project of the repository
+of each app it already keeps.
+
 ### Run an app in fake mode
 
-**Fake Apps** lists every app DevTools keeps, one row each: its name from
-its package.json, and under it where it lives, such as
-`monorepo · worktree connect-v2 · feat/connect-v2 · devtools/devtools`, or
-`monorepo · main · devtools/devtools` in the main checkout, or the folder
-outside git; then how many tabs it is open in. The same app from two worktrees
-is two rows. Tap a row to open its page. Its "⋯" rebuilds it where it is, with
-a small spinner beside its name, opens it in a tab when it has a build, copies
-its folder, or **Removes** it: DevTools forgets it and deletes its build,
-asking first only when a tab has it open. A row whose folder is gone says
+**Fake Apps** lists every app DevTools keeps, under its Project and worktree,
+such as `kestack › connect-v2 · feat/connect-v2`; apps outside any Project, or
+outside git, are under **Other**. Each row has its name from its package.json,
+its path in the repository, and how many tabs it is open in. The same app from
+two worktrees is two rows. Tap a row to open its page. Its "⋯" rebuilds it where
+it is, with a small spinner beside its name, opens it in a tab when it has a
+build, copies its folder, or **Removes** it: DevTools forgets it and deletes its
+build, asking first only when a tab has it open. A row whose folder is gone says
 **Folder not found** and has **Remove** on it, and opens nothing. Under the
-list is every tab open now. **Add an app** takes the folder of an app and opens
-its page, which builds it; it is served at `/fakes/<id>/`. An agent starts one
-over MCP.
+list is every tab open now.
+
+**Add an app** steps through a Project, one of its worktrees, then one of its
+packages; the path above the list goes back. With one Project it starts at its
+worktrees. The main checkout is first, then every linked worktree wherever it is
+on disk, each with its branch. The packages are the workspace's, from the globs
+of `pnpm-workspace.yaml`, else of `package.json`'s `workspaces`, else the
+repository is one package. Fake Apps, the packages with a `build:fake` script,
+are on top; the others are listed below and can't be picked. Tap a Fake App to
+add it and open its page, which builds it; one already added says **Added**,
+and opens its page. It is served at `/fakes/<id>/`. An agent starts one over
+MCP.
 
 Open one for its page, over the whole window. On a desktop the Panel is on the
 left, under ← and the app's name and where it lives, and the app fills the right in a browser
@@ -112,7 +141,7 @@ DevTools adds, `--base` and `--outDir`:
 { "scripts": { "build:fake": "vite build --mode fake" } }
 ```
 
-- Any folder inside the app works, from any repository.
+- Over MCP, any folder inside the app works, from any repository.
 - An app is its folder: two worktrees of one app are two apps, each with its
   own id, which never changes, and its own build. Rebuilding one never
   touches the other.
@@ -128,6 +157,10 @@ DevTools adds, `--base` and `--outDir`:
   `builds/<id>/`, in DevTools' folder,
   `~/.local/share/kestack/devtools/local/` (`$XDG_DATA_HOME` when set). The
   first time, it takes the apps of `~/.kestack/devtools/recent-fake-apps.json`.
+  The Projects are `projects.json` beside it.
+- DevTools reads worktrees, branches and packages from the files of `.git` and
+  of the workspace, with no `git` process. It reads only a full path to a
+  folder that is there, and the server listens on loopback only.
 
 ### Control an app open in a browser
 

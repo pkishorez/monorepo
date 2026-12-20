@@ -1,15 +1,17 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
 import { KnownFakeApps, OpenTabs } from '../../../replica/index.js';
 import { routes } from '../../../routes.js';
+import { AddApp, AddAppView } from './children/actor-add-app/index.js';
 import { add, rebuild, remove } from './effects.js';
-import { tabsOpenIn } from './shared/index.js';
+import { soleProjectOf, tabsOpenIn } from './shared/index.js';
 import { FakeAppsShape } from './shape.js';
 import { Body, Start } from './view/index.js';
 
 export const FakeApps = FakeAppsShape.build({
   init: () => ({
-    model: { rebuilding: [], unbuilt: null, removing: null },
+    model: { opened: 0, rebuilding: [], unbuilt: null, removing: null },
     state: { _tag: 'Idle' },
   }),
   on: {
@@ -62,18 +64,29 @@ export const FakeApps = FakeAppsShape.build({
   workers: {
     rebuild: { each: ({ model }) => model.rebuilding, run: rebuild },
   },
+  children: {
+    addApp: Actor.child(AddApp, {
+      each: ({ model }) => [`${model.opened}`],
+      input: (self) => ({ project: soleProjectOf(self) }),
+      props: ({ state }) => ({
+        adding: state._tag === 'Adding' ? state.folder : null,
+        refused: state._tag === 'Choosing' ? state.refused : null,
+      }),
+      emits: { Picked: ({ folder }) => ({ _tag: 'AppPicked', folder }) },
+    }),
+  },
   states: {
     Idle: {
       on: {
-        StartAsked: () => ({ state: { _tag: 'Choosing', refused: null } }),
+        StartAsked: (_, { model }) => ({
+          model: { opened: model.opened + 1 },
+          state: { _tag: 'Choosing', refused: null },
+        }),
       },
     },
     Choosing: {
       on: {
-        FolderChosen: ({ folder }) =>
-          folder.trim() === ''
-            ? {}
-            : { state: { _tag: 'Adding', folder: folder.trim() } },
+        AppPicked: ({ folder }) => ({ state: { _tag: 'Adding', folder } }),
         Dismissed: () => ({ state: { _tag: 'Idle' } }),
       },
     },
@@ -93,6 +106,13 @@ export const FakeApps = FakeAppsShape.build({
   },
 });
 
-export const FakeAppsView = View.make(FakeApps, (self) => <Body {...self} />);
+export const FakeAppsView = View.make(FakeApps, (self) => (
+  <Body
+    {...self}
+    addApp={self.children.addApp.map((one) => (
+      <AddAppView key={one.key} instance={one} />
+    ))}
+  />
+));
 
 export const StartDock = View.make(FakeApps, (self) => <Start {...self} />);

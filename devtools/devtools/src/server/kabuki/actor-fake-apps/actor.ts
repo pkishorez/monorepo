@@ -5,18 +5,27 @@ import { freeId } from './shared/index.js';
 import { FakeApp } from './children/actor-fake-app/index.js';
 import {
   addFakeApp,
+  addProject,
   forget,
   getFakeApp,
   locate,
   recall,
   remember,
+  rememberProjects,
   startFakeApp,
 } from './effects.js';
 import { FakeAppsShape } from './shape.js';
 
 export const FakeApps = FakeAppsShape.build({
   init: ({ origin }) => ({
-    model: { origin, recalled: false, kept: [], building: [], running: [] },
+    model: {
+      origin,
+      recalled: false,
+      projects: [],
+      kept: [],
+      building: [],
+      running: [],
+    },
   }),
   operations: {
     getFakeApps: (self) =>
@@ -26,12 +35,16 @@ export const FakeApps = FakeAppsShape.build({
     startFakeApp,
     removeFakeApp: (self, { id }) =>
       Effect.asVoid(self.send({ _tag: 'Removed', id })),
+    addProject,
+    removeProject: (self, { id }) =>
+      Effect.asVoid(self.send({ _tag: 'ProjectRemoved', id })),
     locate,
   },
   on: {
-    Recalled: ({ kept, served }, { model }) => ({
+    Recalled: ({ projects, kept, served }, { model }) => ({
       model: {
         recalled: true,
+        projects,
         kept,
         running: served.flatMap(({ id, files, builtAt }) => {
           const app = kept.find((one) => one.id === id);
@@ -116,6 +129,29 @@ export const FakeApps = FakeAppsShape.build({
           running: model.running.filter(({ app }) => app.id !== id),
         },
       };
+    },
+    ProjectAdded: ({ folder, path, name, worktrees }, { model }) => {
+      if (model.projects.some((one) => one.folder === folder)) return {};
+      const id = freeId(
+        name,
+        model.projects.map((one) => one.id),
+      );
+      const projects = [
+        { id, folder, path, name, found: true, worktrees },
+        ...model.projects,
+      ];
+      return { model: { projects }, command: rememberProjects({ projects }) };
+    },
+    ProjectLocated: ({ id, found, worktrees }, { model }) => ({
+      model: {
+        projects: model.projects.map((one) =>
+          one.id === id ? { ...one, found, worktrees } : one,
+        ),
+      },
+    }),
+    ProjectRemoved: ({ id }, { model }) => {
+      const projects = model.projects.filter((one) => one.id !== id);
+      return { model: { projects }, command: rememberProjects({ projects }) };
     },
     Remembered: () => ({}),
   },

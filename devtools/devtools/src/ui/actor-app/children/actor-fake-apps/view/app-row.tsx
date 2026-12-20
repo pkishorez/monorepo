@@ -24,7 +24,7 @@ import {
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../routes.js';
-import { copyFolder, whereLine } from '../../../view/shared/index.js';
+import { copyFolder } from '../../../view/shared/index.js';
 import type { keptOf } from '../shared/index.js';
 
 const STRETCHED =
@@ -33,6 +33,7 @@ const STRETCHED =
 export function AppRow({
   app,
   glyph,
+  caption,
   url,
   tabs,
   rebuilding,
@@ -41,6 +42,7 @@ export function AppRow({
 }: {
   readonly app: ReturnType<typeof keptOf>[number];
   readonly glyph: string;
+  readonly caption: string;
   readonly url: string | null;
   readonly tabs: string | null;
   readonly rebuilding: boolean;
@@ -103,9 +105,7 @@ export function AppRow({
               />
             </span>
             <ListCaption>
-              <span className={cn(lost && 'text-destructive')}>
-                {whereLine(where)}
-              </span>
+              <span className={cn(lost && 'text-destructive')}>{caption}</span>
               {tabs !== null && (
                 <span className="text-foreground"> · {tabs}</span>
               )}

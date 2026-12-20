@@ -24,7 +24,8 @@ import { ThemeToggle } from './theme-toggle.js';
 const TITLES = { Home: 'Home', FakeApps: 'Fake Apps' } as const;
 
 interface Slots {
-  readonly home: ReactNode;
+  readonly projects: ReactNode;
+  readonly addProject: ReactNode;
   readonly fakeApps: ReactNode;
   readonly start: ReactNode;
 }
@@ -33,7 +34,8 @@ export function Body({
   root,
   data,
   send,
-  home,
+  projects,
+  addProject,
   fakeApps,
   start,
 }: ViewPropsOf<typeof AppShape> & Slots) {
@@ -112,7 +114,10 @@ export function Body({
                 <SidebarContent className="flex-1">
                   <Page
                     scroll={at !== 'Tab'}
-                    dock={at === 'FakeApps' && start}
+                    dock={
+                      (at === 'FakeApps' && start) ||
+                      (at === 'Home' && addProject)
+                    }
                     header={
                       <Header>
                         <SidebarTrigger
@@ -126,7 +131,7 @@ export function Body({
                       </Header>
                     }
                   >
-                    {at === 'Home' && home}
+                    {at === 'Home' && projects}
                     {at === 'FakeApps' && fakeApps}
                     {!inFakeApp && <Router.Outlet />}
                   </Page>

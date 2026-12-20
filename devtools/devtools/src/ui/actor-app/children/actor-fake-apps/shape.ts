@@ -8,10 +8,11 @@ const Id = { id: Schema.String };
 
 export const FakeAppsShape = Actor.define('FakeApps', {
   description:
-    'Every app DevTools keeps, one for each folder: opening one, adding one from a folder, building one again in place and removing one; and every tab open now',
+    'Every app DevTools keeps, one for each folder, by Project and worktree: opening one, adding one from a Project, building one again in place and removing one; and every tab open now',
   requires: [DevtoolsServer, KnownFakeApps, OpenTabs, Navigation],
   data: { known: KnownFakeApps.data, open: OpenTabs.data },
   model: {
+    opened: Schema.Number,
     rebuilding: Schema.Array(Schema.String),
     unbuilt: Schema.NullOr(
       Schema.Struct({ id: Schema.String, message: Schema.String }),
@@ -26,16 +27,13 @@ export const FakeAppsShape = Actor.define('FakeApps', {
   message: {
     StartAsked: Schema.Struct({}).annotate({
       title: 'Add an app',
-      description: 'Asks which folder to add an app from',
-    }),
-    FolderChosen: Schema.Struct({ folder: Schema.String }).annotate({
-      title: 'Choose a folder',
       description:
-        'Adds the app of a folder, an absolute path, and opens it, where it is built',
+        'Lists the Projects, then the worktrees of one, then the packages in it, to add a Fake App from',
     }),
+    AppPicked: { folder: Schema.String },
     Dismissed: Schema.Struct({}).annotate({
-      title: 'Dismiss',
-      description: 'Closes the question of which folder',
+      title: 'Close',
+      description: 'Closes Add an app without adding one',
     }),
     Added: Id,
     Refused: { message: Schema.String },

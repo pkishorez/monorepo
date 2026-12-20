@@ -4,10 +4,21 @@ import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
   FakeAppRefused,
   FakeAppSchema,
+  FolderRefused,
   KeptFakeAppSchema,
+  ProjectSchema,
   type FakeApp,
 } from '../../../../server/rpc/contract/index.js';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
+import {
+  expanded,
+  foldersAt,
+  packagesIn,
+  repositoryAt,
+  shortened,
+  whereOf,
+  worktreesOf,
+} from './disk.js';
 import { shopSession } from './session.js';
 
 const State = Schema.Struct({
@@ -15,28 +26,19 @@ const State = Schema.Struct({
   builds: Schema.Literals(['finish', 'held', 'fail']),
   running: Schema.Array(FakeAppSchema),
   kept: Schema.Array(KeptFakeAppSchema),
+  projects: Schema.Array(ProjectSchema),
   tabs: Schema.Array(KabukiSessionSummary),
 });
 
 type Kept = typeof State.Type.kept;
+type Projects = typeof State.Type.projects;
 
-const Placed = Schema.Struct({
-  folder: Schema.String,
-  worktree: Schema.optionalKey(Schema.String),
-});
+const Placed = Schema.Struct({ folder: Schema.String });
 
 const lastOf = (folder: string) =>
   folder.split('/').findLast((part) => part !== '') ?? 'app';
 
-const whereOf = (folder: string, worktree?: string) => ({
-  found: true,
-  repo: 'kestack',
-  worktree: worktree ?? null,
-  branch: worktree === undefined ? 'main' : `feat/${worktree}`,
-  path: folder.split('/').slice(-2).join('/'),
-});
-
-const keeping = (kept: Kept, folder: string, worktree?: string): Kept =>
+const keeping = (kept: Kept, folder: string): Kept =>
   kept.some((one) => one.folder === folder)
     ? kept
     : [
@@ -48,10 +50,30 @@ const keeping = (kept: Kept, folder: string, worktree?: string): Kept =>
               : `${lastOf(folder)}-${kept.length + 1}`,
           folder,
           name: `@kestack/${lastOf(folder)}`,
-          where: whereOf(folder, worktree),
+          where: whereOf(folder),
         },
         ...kept,
       ];
+
+const projectAt = (projects: Projects, folder: string): Projects => {
+  const repository = repositoryAt(folder);
+  return repository === null || projects.some((one) => one.folder === folder)
+    ? projects
+    : [
+        {
+          id: repository.name,
+          folder,
+          path: shortened(folder),
+          name: repository.name,
+          found: true,
+          worktrees: repository.worktrees,
+        },
+        ...projects,
+      ];
+};
+
+const refused = (message: string) =>
+  Effect.fail(new FolderRefused({ message }));
 
 const appIn = (kept: Kept, folder: string, builtAt: number): FakeApp => {
   const { id, name } = kept.find((one) => one.folder === folder)!;
@@ -93,6 +115,7 @@ export const devtoolsServer = Fake.make({
     builds: 'finish',
     running: [],
     kept: [],
+    projects: [],
     tabs: [],
   },
   controls: {
@@ -104,10 +127,10 @@ export const devtoolsServer = Fake.make({
       Placed.annotate({
         description: 'An app DevTools keeps, with no build of it served',
       }),
-      ({ folder, worktree }, state) =>
+      ({ folder }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          kept: keeping(now.kept, folder, worktree),
+          kept: keeping(now.kept, folder),
         })),
     ),
     ServeApp: Fake.control(
@@ -115,9 +138,9 @@ export const devtoolsServer = Fake.make({
       Placed.annotate({
         description: 'An app DevTools keeps and serves a build of',
       }),
-      ({ folder, worktree }, state) =>
+      ({ folder }, state) =>
         SubscriptionRef.update(state, (now) => {
-          const kept = keeping(now.kept, folder, worktree);
+          const kept = keeping(now.kept, folder);
           return {
             ...now,
             kept,
@@ -135,8 +158,42 @@ export const devtoolsServer = Fake.make({
           ...now,
           kept: now.kept.map((one) =>
             one.folder === folder
-              ? { ...one, where: { ...one.where, found: false } }
+              ? {
+                  ...one,
+                  where: {
+                    found: false,
+                    repository: null,
+                    repo: null,
+                    worktree: null,
+                    branch: null,
+                    path: shortened(folder),
+                  },
+                }
               : one,
+          ),
+        })),
+    ),
+    KeepProject: Fake.control(
+      State,
+      Schema.Struct({ folder: Schema.String }).annotate({
+        description: 'A git repository DevTools keeps as a Project',
+      }),
+      ({ folder }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          projects: projectAt(now.projects, folder),
+        })),
+    ),
+    LoseProjectFolder: Fake.control(
+      State,
+      Schema.Struct({ folder: Schema.String }).annotate({
+        description: 'The folder of a Project is deleted',
+      }),
+      ({ folder }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          projects: now.projects.map((one) =>
+            one.folder === folder ? { ...one, found: false } : one,
           ),
         })),
     ),
@@ -196,9 +253,16 @@ export const devtoolsServer = Fake.make({
           now.answering ? Effect.succeed(now) : Effect.fail(gone()),
         ),
         Stream.changesWith(
-          (one, next) => one.running === next.running && one.kept === next.kept,
+          (one, next) =>
+            one.running === next.running &&
+            one.kept === next.kept &&
+            one.projects === next.projects,
         ),
-        Stream.map(({ running, kept }) => ({ running, kept })),
+        Stream.map(({ running, kept, projects }) => ({
+          running,
+          kept,
+          projects,
+        })),
       ),
       openTabs: SubscriptionRef.changes(state).pipe(
         Stream.mapEffect((now) =>
@@ -257,5 +321,40 @@ export const devtoolsServer = Fake.make({
           kept: now.kept.filter((one) => one.id !== id),
           running: now.running.filter((one) => one.id !== id),
         })),
+      listFolders: (path) => {
+        const list = foldersAt(path);
+        return list === null
+          ? refused(`${path} is not a full path.`)
+          : Effect.succeed(list);
+      },
+      addProject: (path) => {
+        const folder = expanded(path);
+        return repositoryAt(folder) === null
+          ? refused(`${path} is not the top folder of a git repository.`)
+          : SubscriptionRef.modify(state, (now) => {
+              const projects = projectAt(now.projects, folder);
+              return [
+                projects.find((one) => one.folder === folder)!,
+                { ...now, projects },
+              ];
+            });
+      },
+      removeProject: (id) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          projects: now.projects.filter((one) => one.id !== id),
+        })),
+      listWorktrees: (folder) => {
+        const worktrees = worktreesOf(folder);
+        return worktrees === null
+          ? refused(`${folder} is not the top folder of a git repository.`)
+          : Effect.succeed({ worktrees });
+      },
+      listPackages: (folder) => {
+        const packages = packagesIn(folder);
+        return packages === null
+          ? refused(`${folder} is not there.`)
+          : Effect.succeed({ packages });
+      },
     }),
 });

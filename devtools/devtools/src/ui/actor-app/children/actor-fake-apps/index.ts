@@ -1,5 +1,6 @@
 export { FakeApps, FakeAppsView, StartDock } from './actor.js';
 export {
+  groupsOf,
   keptOf,
   readOf,
   runningOf,

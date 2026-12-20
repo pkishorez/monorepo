@@ -1,9 +1,11 @@
 export {
-  glyphOf,
+  groupsOf,
   keptOf,
+  projectsOf,
   readOf,
   runningOf,
+  soleProjectOf,
   tabsOpenIn,
   urlOf,
 } from './selectors.js';
-export { openOf, pathIn } from '../../../shared/index.js';
+export { glyphOf, openOf, pathIn } from '../../../shared/index.js';

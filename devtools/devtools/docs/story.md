@@ -11,21 +11,25 @@ cli                     `devtools`: start the server
   kabuki                `devtools kabuki <url> --shots`, a client of the RPC
 server                  the one process on loopback
   kabuki                the core: a Kabuki app with no screen
-    actor-fake-apps     the apps it keeps and the builds it serves; adding, building, removing one
+    actor-fake-apps     the Projects and apps it keeps, and the builds it serves; adding, building, removing one
       actor-fake-app    one Fake App: its Scenes, and taking their pictures
     services
-      kept-apps         keeps the list of apps, with their ids, in DevTools' folder
-      fake-builds       finds an app, says where it lives, and keeps its build
+      kept-apps         keeps the lists of Projects and apps, with their ids, in DevTools' folder
+      repositories      reads the disk: folders, where a folder is in git, worktrees, packages
+      fake-builds       finds an app, and keeps its build
       shots             plays Scenes in hidden tabs and pictures each
   rpc                   DevtoolsRpc at /rpc
-    contract            Fake Apps and shots, merged into one group
+    contract            Fake Apps, Projects and shots, merged into one group
+    projects            reads the disk for the screens, and adds and removes a Project
   mcp                   the MCP server at /mcp
     kabuki-tools        the four tools about Fake Apps
   web                   the app's files, /fakes, and the guard on every request
 ui                      the browser app
   actor-app             the Sidebar and the page beside it
-    actor-home          Home, empty until projects are designed
-    actor-fake-apps     every Fake App kept, one row each: adding, rebuilding, removing one; and every open tab
+    actor-projects      Home: every Project kept; adding one from its top folder, removing one
+      actor-folder-picker  the folders of this computer, to open a repository at
+    actor-fake-apps     every Fake App kept, by Project and worktree: rebuilding, removing one; and every open tab
+      actor-add-app     adding one: a Project, then a worktree, then a package
     actor-fake-app      one Fake App: the app in a frame, beside its Panel, built first when it has no build
     actor-tab           one app open in a browser, with the Panel's Actor
   replica               what the server says is running, kept as it changes
@@ -42,8 +46,19 @@ Kabuki apps dial in, and its `kabuki_*` tools join DevTools' own on `/mcp`. In
 development, `scripts/dev.mts` runs the same server with Vite in front for the
 page.
 
-An app is its folder. Adding one, from the screen or as `startFakeApp` starts,
-finds the app around the folder, reads where it lives in git, and keeps it in
+A Project is a git repository, kept by the folder of its main checkout in
+`projects.json` beside the list of apps. Home lists them; adding one browses the
+folders of this computer through `ListFolders` and opens the top folder of a
+repository. On its first start `FakeApps` makes a Project of the repository of
+each app it keeps. `repositories` reads all of it from the files of `.git`, with
+no `git` process: the worktrees from `.git/worktrees/*/gitdir`, each branch from
+its `HEAD`, and the packages from the globs of `pnpm-workspace.yaml` or of
+`package.json`'s `workspaces`. It reads only a full path to a folder that is
+there.
+
+An app is its folder. Adding one, from a Project's worktree on the screen or as
+`startFakeApp` starts, finds the app around the folder, reads where it lives in
+git, and keeps it in
 `FakeApps` under an id that never changes, saved by `kept-apps` with the
 folder in `fake-apps.json`, in DevTools' folder of
 [@kestack/cli-platform](../../../platform/cli-platform/README.md).
@@ -88,6 +103,7 @@ What the code cannot say for itself is in
 | A new RPC                      | `server/rpc/contract`, then `rpc/<topic>` |
 | A new MCP tool                 | `server/mcp/<topic>`                      |
 | How an app is built            | `server/kabuki/services/fake-builds`      |
+| How the disk or `.git` is read | `server/kabuki/services/repositories`     |
 | How a Scene's picture is taken | `server/kabuki/services/shots`            |
 | Who may call the server        | `server/web/guard.ts`                     |
 | What a screen shows            | `ui/actor-app`, and a Scene for it        |

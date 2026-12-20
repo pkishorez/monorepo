@@ -1,9 +1,10 @@
 import { FakeAppsRpc } from './fake-apps.js';
+import { ProjectsRpc } from './projects.js';
 import { ShotsRpc } from './shots.js';
 
 export const RPC_PATH = '/rpc';
 
-export const DevtoolsRpc = FakeAppsRpc.merge(ShotsRpc);
+export const DevtoolsRpc = FakeAppsRpc.merge(ProjectsRpc, ShotsRpc);
 
 export {
   FakeAppRefused,
@@ -14,6 +15,17 @@ export {
   StartEventSchema,
   WhereSchema,
 } from './fake-apps.js';
+export {
+  FolderListSchema,
+  FolderRefused,
+  FolderSchema,
+  PackageSchema,
+  PackagesSchema,
+  ProjectSchema,
+  ProjectsRpc,
+  WorktreeSchema,
+  WorktreesSchema,
+} from './projects.js';
 export {
   NamedSceneSchema,
   ShotEventSchema,
@@ -32,4 +44,13 @@ export type {
   StartEvent,
   Where,
 } from './fake-apps.js';
+export type {
+  Folder,
+  FolderList,
+  Package,
+  Packages,
+  Project,
+  Worktree,
+  Worktrees,
+} from './projects.js';
 export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';
