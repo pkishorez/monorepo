@@ -6,8 +6,7 @@ The native app around the page as an Effect Layer: its version, where it came fr
 
 A website deploys in minutes; a native app reaches people only through its
 store. So the website has to know which app it is running in. This package
-gives `AppUpdate`, the service `@kestack/web-platform/app-update` declares,
-inside the iOS app, the Android app and the desktop app:
+gives `AppUpdate` inside the iOS app, the Android app and the desktop app:
 
 - `info`: the app's version and build, its `channel` (`Store`, `Testing` or
   `Development`), and the version of each native plugin it was built with.
@@ -17,9 +16,8 @@ inside the iOS app, the Android app and the desktop app:
 - `openStore`: the app's page in its store, or the desktop app's download
   page.
 
-Each app decides the order: ask the store with `AppUpdate`, ask for a newer
-website with `Updates`, and compare the two plugin lists with `pluginsFit`.
-In a browser the service is `Unavailable`, `Browser`; in an app built
+Each app decides the order: ask the store with `AppUpdate`, then ask for a
+newer website with `WebUpdate` from `@kestack/plugin-web-update`. In a browser the service is `Unavailable`, `Browser`; in an app built
 without it, `AppLacksPlugin`. What each platform does is in
 [docs/platforms.md](./docs/platforms.md).
 
@@ -30,7 +28,7 @@ pnpm add @kestack/plugin-app-update @kestack/web-platform @capacitor/core effect
 ```
 
 - `@capacitor/core`: reaches the native plugin in the apps.
-- `@kestack/web-platform`: declares `AppUpdate`.
+- `@kestack/web-platform`: finds the native plugin.
 - `effect`: the service and its methods are Effect values.
 
 `kestack-mobile sync` and `kestack-desktop` write the version of each
@@ -40,10 +38,13 @@ plugin the app carries into it; nothing else is set up.
 
 ### `@kestack/plugin-app-update`
 
-| Export           | What it does                                                          |
-| ---------------- | --------------------------------------------------------------------- |
-| `appUpdateLayer` | Provides `AppUpdate`: the native plugin in an app, nothing elsewhere. |
-| `appUpdateOver`  | `AppUpdate` over a native plugin of your own, as in a test.           |
+| Export            | What it does                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `AppUpdate`       | The service: `Available` with `info`, `check` and `openStore`, or `Unavailable` with `Browser` or `AppLacksPlugin`. |
+| `AppUpdate.layer` | Provides it: the native plugin in an app, `Unavailable` elsewhere.                                                  |
+| `appUpdateOver`   | `AppUpdate` over a native plugin of your own, as in a test.                                                         |
+| `StoreCheck`      | What the store says: `UpToDate`, `UpdateAvailable` with its version, or `NotFromStore`.                             |
+| `AppUpdateError`  | Why the app or its store could not answer.                                                                          |
 
 ### `@kestack/plugin-app-update/desktop`
 
@@ -59,10 +60,11 @@ if (app._tag === 'Available') {
   const store = yield * app.check;
   if (store._tag === 'UpdateAvailable') return yield * app.openStore;
 }
-yield * (yield * Updates).check;
+const web = yield * WebUpdate;
+if (web._tag === 'Available') yield * web.check;
 ```
 
-Provide both: `Layer.mergeAll(webUpdates, appUpdateLayer)`.
+Provide both: `Layer.mergeAll(WebUpdate.layer, AppUpdate.layer)`.
 
 ### Say where the app came from
 

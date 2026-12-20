@@ -1,7 +1,7 @@
 import { Effect, Option, Schema, Stream } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
-import { AppUpdate, pluginsFit } from '@kestack/web-platform/app-update';
-import { servedManifest, Updates } from '@kestack/web-platform/updates';
+import { AppUpdate } from '@kestack/plugin-app-update';
+import { WebUpdate } from '@kestack/plugin-web-update';
 
 const Status = Schema.TaggedUnion({
   Idle: {},
@@ -12,12 +12,13 @@ const Status = Schema.TaggedUnion({
     total: Schema.Number,
   },
   Downloaded: { version: Schema.String },
+  NeedsNewerApp: { version: Schema.String },
   Failed: { why: Schema.String },
+  AppLacksPlugin: {},
 });
 
 const Held = Schema.TaggedUnion({
   StoreUpdate: { version: Schema.String },
-  NeedsNewerApp: { version: Schema.String },
 });
 
 const App = Schema.Struct({
@@ -44,18 +45,9 @@ const held = Effect.gen(function* () {
   const app = yield* AppUpdate;
   if (app._tag === 'Unavailable') return null;
   const store = yield* Effect.option(app.check);
-  if (Option.isSome(store) && store.value._tag === 'UpdateAvailable')
-    return Held.cases.StoreUpdate.make({ version: store.value.version });
-  const served = yield* servedManifest;
-  const running = yield* Effect.flatMap(Updates, (updates) => updates.current);
-  if (Option.isNone(served) || served.value.version === running.id) return null;
-  const info = yield* Effect.option(app.info);
-  if (
-    Option.isNone(info) ||
-    pluginsFit(info.value.plugins, served.value.plugins)
-  )
-    return null;
-  return Held.cases.NeedsNewerApp.make({ version: served.value.version });
+  return Option.isSome(store) && store.value._tag === 'UpdateAvailable'
+    ? Held.cases.StoreUpdate.make({ version: store.value.version })
+    : null;
 });
 
 const check = Command.make('check', {
@@ -65,10 +57,10 @@ const check = Command.make('check', {
       const stop = yield* held;
       if (stop !== null)
         return { _tag: 'Checked' as const, note: null, held: stop };
-      const checked = yield* Effect.flatMap(
-        Updates,
-        (updates) => updates.check,
-      );
+      const web = yield* WebUpdate;
+      if (web._tag === 'Unavailable')
+        return { _tag: 'Checked' as const, note: null, held: null };
+      const checked = yield* web.check;
       return {
         _tag: 'Checked' as const,
         note: checked._tag === 'Latest' ? 'This is the newest version.' : null,
@@ -88,7 +80,9 @@ const check = Command.make('check', {
 const switchToNew = Command.make('switchToNew', {
   args: Schema.Struct({}),
   run: () =>
-    Effect.flatMap(Updates, (updates) => updates.switchToNew).pipe(
+    Effect.flatMap(WebUpdate, (web) =>
+      web._tag === 'Available' ? web.switchToNew : Effect.void,
+    ).pipe(
       Effect.as({ _tag: 'Answered' as const, note: null }),
       Effect.catch((error) =>
         Effect.succeed({ _tag: 'Answered' as const, note: error.why }),
@@ -110,7 +104,7 @@ const openStore = Command.make('openStore', {
 });
 
 export const UpdatesPage = Actor.define('Updates', {
-  requires: [Updates, AppUpdate],
+  requires: [WebUpdate, AppUpdate],
   model: {
     current: Schema.NullOr(Version),
     app: Schema.NullOr(App),
@@ -156,9 +150,12 @@ export const UpdatesLive = UpdatesPage.build({
   workers: {
     current: {
       run: (self) =>
-        Effect.flatMap(
-          Effect.flatMap(Updates, (updates) => updates.current),
-          (current) => self.send({ _tag: 'CurrentRead', current }),
+        Effect.flatMap(WebUpdate, (web) =>
+          web._tag === 'Available'
+            ? Effect.flatMap(web.current, (current) =>
+                self.send({ _tag: 'CurrentRead', current }),
+              )
+            : Effect.void,
         ),
     },
     app: {
@@ -179,10 +176,15 @@ export const UpdatesLive = UpdatesPage.build({
     },
     status: {
       run: (self) =>
-        Effect.flatMap(Updates, (updates) =>
-          Stream.runForEach(updates.status, (status) =>
-            self.send({ _tag: 'StatusChanged', status }),
-          ),
+        Effect.flatMap(WebUpdate, (web) =>
+          web._tag === 'Available'
+            ? Stream.runForEach(web.status, (status) =>
+                self.send({ _tag: 'StatusChanged', status }),
+              )
+            : self.send({
+                _tag: 'StatusChanged',
+                status: { _tag: 'AppLacksPlugin' },
+              }),
         ),
     },
   },

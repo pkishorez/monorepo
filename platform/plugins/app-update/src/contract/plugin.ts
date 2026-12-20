@@ -1,9 +1,7 @@
-import type { Channel } from '@kestack/web-platform/app-update';
-
 export interface NativeInfo {
   readonly version: string;
   readonly build: string;
-  readonly channel: Channel;
+  readonly channel: 'Store' | 'Testing' | 'Development';
   readonly plugins: Readonly<Record<string, string>>;
 }
 

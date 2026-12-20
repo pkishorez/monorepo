@@ -2,7 +2,6 @@ import type { AppConfig } from '@kestack/web-platform/config';
 
 export interface MobileConfig {
   readonly build: number;
-  readonly pages?: string;
   readonly allowNavigation?: ReadonlyArray<string>;
 }
 
@@ -15,16 +14,6 @@ const HOST = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/;
 export const defineMobile = (config: MobileConfig): MobileConfig => {
   if (!Number.isInteger(config.build) || config.build < 1)
     throw new Error('defineMobile: build must be a whole number from 1.');
-  const pages = config.pages;
-  if (
-    pages !== undefined &&
-    (pages === '' ||
-      pages.startsWith('/') ||
-      pages.split(/[\\/]/).includes('..'))
-  )
-    throw new Error(
-      `defineMobile: pages "${pages}" must be a folder inside the app, such as "web".`,
-    );
   for (const host of config.allowNavigation ?? [])
     if (!HOST.test(host))
       throw new Error(

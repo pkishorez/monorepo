@@ -8,6 +8,7 @@ import {
   pluginHalves,
   pluginPackages,
 } from '@kestack/web-platform/plugins/node';
+import { copyWebsite } from '@kestack/web-platform/app/website';
 import type { DesktopAppConfig } from '../config/index.ts';
 
 export const OUT_DIR = '.shell/desktop';
@@ -31,12 +32,14 @@ import { desktopAppOf } from '@kestack/desktop-platform/config';
 import { start } from '@kestack/desktop-platform/main';
 import app from ${JSON.stringify(configFile)};
 ${imports.join('')}
+const here = fileURLToPath(new URL('.', import.meta.url));
 start({
   shell: desktopAppOf(app),
   url: ${JSON.stringify(url)},
+  web: join(here, 'web'),
   plugins: [${names}],
   carried: ${JSON.stringify(carried)},
-  preload: join(fileURLToPath(new URL('.', import.meta.url)), 'preload.cjs'),
+  preload: join(here, 'preload.cjs'),
 });
 `;
 };
@@ -97,6 +100,7 @@ export interface BundleOptions {
   readonly root: string;
   readonly shell: DesktopAppConfig;
   readonly url: string;
+  readonly dist: string;
   readonly fromSource: boolean;
 }
 
@@ -104,10 +108,12 @@ export const bundleDesktop = async ({
   root,
   shell,
   url,
+  dist,
   fromSource,
 }: BundleOptions) => {
   const outDir = join(root, OUT_DIR);
   mkdirSync(outDir, { recursive: true });
+  const website = copyWebsite(dist, join(outDir, 'web'));
   const conditions = [
     ...(fromSource ? ['@kestack/source'] : []),
     'node',
@@ -157,7 +163,7 @@ export const bundleDesktop = async ({
       2,
     )}\n`,
   );
-  return { outDir, halves };
+  return { outDir, halves, website };
 };
 
 export interface PackageConfigInput {

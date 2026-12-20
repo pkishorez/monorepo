@@ -5,8 +5,8 @@ import type {
 } from '@kestack/kabuki/pwa/types';
 import { Effect, Fiber, Option, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { pluginsFit } from '../../app-update/index.ts';
-import { Checked, UpdateStatus, updatesFromPwa } from '../index.ts';
+import { Checked, UpdateStatus } from '../updates.ts';
+import { webUpdateOverPwa } from '../web.ts';
 
 const status = (tag: PwaStatus['_tag'], fields: object = {}): PwaStatus =>
   ({ _tag: tag, ...fields }) as PwaStatus;
@@ -59,12 +59,12 @@ const fakePwa = (
 const run = <A, E>(effect: Effect.Effect<A, E>) =>
   Effect.runPromise(Effect.result(effect));
 
-describe('Updates on the web', () => {
+describe('WebUpdate on the web', () => {
   it('reads the running version from the active worker: when it was built and downloaded, each file and its size', async () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa } = yield* fakePwa({ workers: { active: held('b1') } });
-        return yield* (yield* updatesFromPwa(pwa, 'b1')).current;
+        return yield* (yield* webUpdateOverPwa(pwa, 'b1')).current;
       }),
     );
     expect(result).toEqual(
@@ -90,7 +90,7 @@ describe('Updates on the web', () => {
           start: status('Installing'),
           workers: { active: held('b1') },
         });
-        const updates = yield* updatesFromPwa(pwa, 'b1');
+        const updates = yield* webUpdateOverPwa(pwa, 'b1');
         const reading = yield* Effect.forkChild(updates.current);
         yield* Effect.sleep('5 millis');
         const early = reading.pollUnsafe();
@@ -107,7 +107,7 @@ describe('Updates on the web', () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa } = yield* fakePwa({ start: status('Unsupported') });
-        return yield* (yield* updatesFromPwa(pwa, 'development')).current;
+        return yield* (yield* webUpdateOverPwa(pwa, 'development')).current;
       }),
     );
     expect(result).toEqual(
@@ -127,7 +127,7 @@ describe('Updates on the web', () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa, calls } = yield* fakePwa();
-        const checked = yield* (yield* updatesFromPwa(pwa, 'b1')).check;
+        const checked = yield* (yield* webUpdateOverPwa(pwa, 'b1')).check;
         return [checked, calls.check] as const;
       }),
     );
@@ -140,7 +140,7 @@ describe('Updates on the web', () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa } = yield* fakePwa({ workers: { installing: held('b2') } });
-        return yield* (yield* updatesFromPwa(pwa, 'b1')).check;
+        return yield* (yield* webUpdateOverPwa(pwa, 'b1')).check;
       }),
     );
     expect(result).toEqual(
@@ -157,7 +157,7 @@ describe('Updates on the web', () => {
           onCheck: status('UpdateReady'),
           workers: { waiting: held('b2') },
         });
-        return yield* (yield* updatesFromPwa(pwa, 'b1')).check;
+        return yield* (yield* webUpdateOverPwa(pwa, 'b1')).check;
       }),
     );
     expect(result).toEqual(
@@ -171,7 +171,7 @@ describe('Updates on the web', () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa } = yield* fakePwa({ onCheck: status('UpdateFailed') });
-        return yield* (yield* updatesFromPwa(pwa, 'b1')).check;
+        return yield* (yield* webUpdateOverPwa(pwa, 'b1')).check;
       }),
     );
     expect(result._tag).toBe('Failure');
@@ -184,7 +184,7 @@ describe('Updates on the web', () => {
           start: status('UpdateReady'),
           onApply: status('Updating'),
         });
-        yield* (yield* updatesFromPwa(pwa, 'b1')).switchToNew;
+        yield* (yield* webUpdateOverPwa(pwa, 'b1')).switchToNew;
         return calls.apply;
       }),
     );
@@ -196,13 +196,13 @@ describe('Updates on the web', () => {
       run(
         Effect.gen(function* () {
           const { pwa } = yield* fakePwa();
-          yield* (yield* updatesFromPwa(pwa, 'b1')).switchToNew;
+          yield* (yield* webUpdateOverPwa(pwa, 'b1')).switchToNew;
         }),
       ),
       run(
         Effect.gen(function* () {
           const { pwa } = yield* fakePwa({ start: status('UpdateReady') });
-          yield* (yield* updatesFromPwa(pwa, 'b1')).switchToNew;
+          yield* (yield* webUpdateOverPwa(pwa, 'b1')).switchToNew;
         }),
       ),
     ]);
@@ -216,7 +216,7 @@ describe('Updates on the web', () => {
         const { pwa, ref } = yield* fakePwa({
           workers: { waiting: held('b2') },
         });
-        const updates = yield* updatesFromPwa(pwa, 'b1');
+        const updates = yield* webUpdateOverPwa(pwa, 'b1');
         const seen: Array<UpdateStatus> = [];
         const heard = (count: number) =>
           Effect.gen(function* () {
@@ -252,18 +252,5 @@ describe('Updates on the web', () => {
         ],
       }),
     );
-  });
-});
-
-describe('pluginsFit', () => {
-  it('fits on the same major with the app’s minor at least the website’s', () => {
-    expect(pluginsFit({ a: '1.2.0' }, { a: '1.2.9' })).toBe(true);
-    expect(pluginsFit({ a: '1.3.0' }, { a: '1.2.0' })).toBe(true);
-    expect(pluginsFit({ a: '1.2.0' }, { a: '1.3.0' })).toBe(false);
-    expect(pluginsFit({ a: '2.0.0' }, { a: '1.0.0' })).toBe(false);
-  });
-
-  it('leaves out a plugin the app does not carry', () => {
-    expect(pluginsFit({}, { a: '1.0.0' })).toBe(true);
   });
 });

@@ -7,15 +7,14 @@ description: Turn a @kestack/web-platform web app into iOS and Android apps with
 
 `@kestack/mobile-platform` turns any deployed `@kestack/web-platform` web app into
 native iOS and Android apps without duplicating the app. Each mobile app is a
-Capacitor shell that loads the app's **live HTTPS site** (`server.url`), not a
-bundled copy of `dist/`.
+Capacitor shell that carries a copy of the built website (`dist/`) and keeps it
+up to date with `@kestack/plugin-web-update`.
 
-Because the WebView loads the same HTTPS origin as the browser:
-
-- **Cookies work identically** across the app, its APIs, and iframes.
-- **Deploys reach native apps immediately** through the app's PWA service
-  worker, which also keeps the app working offline after its first online launch
-  (launch #1 offline shows a small bundled `offline.html`).
+- **It opens at once, offline, from its first launch**, at its own origin,
+  `kestack-page.invalid`. No service worker runs in the app.
+- **Deploys reach it through `WebUpdate`**: the app checks the site at launch,
+  downloads a newer version, and opens it on the next launch or on
+  `switchToNew`. It refuses a version whose plugins do not fit its own.
 - **Native capabilities are Effect Services**: your web pages depend on Shell
   Plugins (`@kestack/plugin-haptics`, `@kestack/plugin-notifications`, etc.) and
   match on their `support` discriminated union. They never import Capacitor or
@@ -79,11 +78,11 @@ const layer = Layer.mergeAll(
 ```
 
 ```tsx
-import { appUpdateLayer } from '@kestack/plugin-app-update';
-import { webUpdates } from '@kestack/web-platform/updates';
+import { AppUpdate } from '@kestack/plugin-app-update';
+import { WebUpdate } from '@kestack/plugin-web-update';
 
 // the app asks the store, then the website, in the order it chooses
-const updates = Layer.mergeAll(webUpdates, appUpdateLayer);
+const updates = Layer.mergeAll(WebUpdate.layer, AppUpdate.layer);
 ```
 
 If the app signs in with Google or another OAuth provider that blocks WebViews,
@@ -113,15 +112,15 @@ pnpm kestack-mobile init ios            # or one platform at a time
 What `kestack-mobile init` does automatically:
 
 1. Verifies `@capacitor/app`, `@capacitor/keyboard` and every required Capacitor native dependency.
-2. Generates `capacitor.config.json` (with `server.url` and
-   `ios.limitsNavigationsToAppBoundDomains: true`) and `.shell/mobile/{index.html,offline.html}`.
+2. Generates `capacitor.config.json` (with `plugins.Kestack.url`, the site
+   updates come from) and copies the built website into `.shell/mobile/`.
 3. Runs `cap add ios` and/or `cap add android` (skipping folders that already exist).
 4. Patches `android/app/src/main/AndroidManifest.xml` with the `shell.id`
    sign-in `<intent-filter>`, `adjustNothing` on the main activity, and any
    plugin-declared Android permissions.
-5. Patches `ios/App/App/Info.plist` with `WKAppBoundDomains` (required for
-   service workers in `WKWebView`) and default entries for any plugin-declared
-   `plistKeys` (such as `NSLocationWhenInUseUsageDescription`).
+5. Patches `ios/App/App/Info.plist` with default entries for any
+   plugin-declared `plistKeys` (such as `NSLocationWhenInUseUsageDescription`),
+   and takes out `WKAppBoundDomains`, which stops the app opening its website.
 6. Stamps `shell.build` onto `versionCode` and `CURRENT_PROJECT_VERSION` and
    runs `cap sync`.
 
@@ -132,16 +131,14 @@ pnpm kestack-mobile patch               # idempotently add newly required manife
 pnpm kestack-mobile sync                # validate everything, stamp build, and run cap sync
 ```
 
-An app that serves its own pages (with `@kestack/plugin-local-pages`) sets
-`pages: 'web'` in `defineMobile`: the shells then start from
-`web/index.html` (with `web/shell.json` naming the site), with no
-`server.url` and no App-Bound Domains, at the hostname `kestack-page.invalid`,
-which the Auth Worker's `deviceOrigins` and the app's backend must list. Run `kestack-mobile patch` once to
-take `WKAppBoundDomains` out of `Info.plist`. `mobile.allowNavigation` lists
-other hosts the page may navigate to; anything else opens outside the app.
+Build the website before `sync`: it copies `dist/` (or `--dist <folder>`).
+The app serves it at `kestack-page.invalid`, which the Auth Worker's
+`deviceOrigins` and the app's backend must list. `mobile.allowNavigation`
+lists other hosts the page may navigate to; anything else opens outside the
+app.
 
-To point the shells at a PR preview or local HTTPS server instead of
-`shell.url`, pass `--url` or set `SHELL_URL`:
+To take updates from a PR preview instead of `shell.url`, pass `--url` or set
+`SHELL_URL`:
 
 ```sh
 SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync

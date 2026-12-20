@@ -33,11 +33,18 @@ const greeter = desktopPlugin<Greeter>('Greeter', ({ emit }) => ({
   },
 }));
 
+const website = {
+  url: 'https://notes.example.app',
+  builtIn: '/app/web',
+  serve: () => undefined,
+};
+
 const host = (emit = vi.fn()) =>
   pluginHost({
     shell,
     carried: {},
-    origin: 'https://notes.example.app',
+    website,
+    holds: (url: string) => url.startsWith('https://notes.example.app/'),
     dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
     os: 'linux',
     plugins: [greeter],
@@ -59,7 +66,8 @@ describe('the plugin host', () => {
         shell,
         carried: {},
         os,
-        origin: 'https://notes.example.app',
+        website,
+        holds: (url: string) => url.startsWith('https://notes.example.app/'),
         dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
         plugins: [macOnly, greeter],
         emit: vi.fn(),
@@ -133,7 +141,8 @@ describe('the plugin host', () => {
       shell,
       carried: {},
       os: 'macos',
-      origin: 'https://notes.example.app',
+      website,
+      holds: (url: string) => url.startsWith('https://notes.example.app/'),
       dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
       plugins: [cleaner],
       emit: vi.fn(),

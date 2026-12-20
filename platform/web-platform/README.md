@@ -213,75 +213,58 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | `defineApp` | Checks and hands back what an app is, in its `app.config.ts`: id, name, url, and its `mobile` and `desktop` parts. |
 
-### `@kestack/web-platform/updates`
+### `@kestack/web-platform/manifest`
 
-An app's updates, the same on every platform
-([ADR 0029](../../docs/adr/0029-one-manifest-and-one-updates-service-on-every-platform.md)).
-A newer version downloads by itself; the app switches to it when it
-chooses, or on its next start.
+What a build of the website is. An app's updates are
+`@kestack/plugin-web-update`'s `WebUpdate`, and the native app around it
+`@kestack/plugin-app-update`'s `AppUpdate`
+([ADR 0031](../../docs/adr/0031-a-native-app-updates-its-own-copy-of-the-website.md)).
 
-```ts
-const updates = yield * Updates;
-const checked = yield * updates.check;
-if (checked._tag === 'Downloaded') yield * updates.switchToNew;
-```
+| Export          | What it does                                                                                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppManifest`   | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, the `entry` that opens every page, and each native plugin's version. |
+| `MANIFEST_PATH` | `/__manifest.json`.                                                                                                                                                                                                               |
+| `ManifestFile`  | One file of the manifest: its path, sha256 and size.                                                                                                                                                                              |
 
-The store is another service, `AppUpdate`. An app asks the two in the
-order it chooses, and compares `servedManifest`'s `plugins` with the app's
-using `pluginsFit` before it offers to switch.
+### `@kestack/web-platform/app/website`
 
-| Export           | What it does                                                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`. A `Version` says when it was built and downloaded.                                                                                |
-| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.                                                                                            |
-| `Checked`        | What `check` found: `Latest`, `Downloading` or `Downloaded`.                                                                                                                                   |
-| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`.                                                                                       |
-| `servedManifest` | The manifest the site serves now, or none: what the newest website needs.                                                                                                                      |
-| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                                                                                                                   |
-| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                                                                                                         |
-| `AppManifest`    | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native plugin's version. |
+For the native builds, in Node.
 
-### `@kestack/web-platform/app-update`
-
-The native app around the page, which `Updates` asks when it is there. A
-door of its own so a plugin can give it without loading the PWA.
-
-| Export       | What it does                                                                                                                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AppUpdate`  | The native app around the page: `Available` with `info` (version, build, `Store`/`Testing`/`Development`, plugin versions), `check` against its store and `openStore`; or `Unavailable` with a `reason`: `Browser` or `AppLacksPlugin`. `@kestack/plugin-app-update` gives the Layer. |
-| `pluginsFit` | Whether an app's plugins can run a website's: same major, the app's minor at least the website's.                                                                                                                                                                                     |
+| Export        | What it does                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `copyWebsite` | Copies the website built in `dist` into a native app's folder: what the manifest lists, the manifest, and its `entry` again as `index.html`. Answers the manifest. |
 
 ### `@kestack/web-platform/pwa`
 
 The PWA on the page: the prompts drawn here, and Kabuki's headless PWA (`@kestack/kabuki/pwa` and `@kestack/kabuki/react/pwa`) given again beside them, so an app imports one path. The Service Worker is `@kestack/kabuki/pwa/worker`'s; how it works is in [Kabuki's docs/pwa.md](../../foundation/kabuki/docs/pwa.md).
 
-| Export                  | What it does                                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `PwaHead`               | The PWA's head tags for a Kabuki Start Document's `head`: the manifest link, the Apple icon and title, the Splash and the Build ID. |
-| `Pwa`                   | Around the app in the Document: registers the worker, shows the Update Prompt while a new version waits, and offers install once.   |
-| `PwaProvider`           | Registers the worker after mount and gives `usePwa` its Status; `Pwa` renders it.                                                   |
-| `pwaHead`               | Head tags: manifest link, Apple icon, and meta tags for the Build ID, build time and commit.                                        |
-| `pwaName`               | The app's name, as `pwa({ name })` gave it to the manifest.                                                                         |
-| `pwaIncluded`           | Whether this build is a PWA: `false` when it was built with `noPwa()`.                                                              |
-| `usePwa`                | The Status with `checkForUpdate` and `applyUpdate` (`Unsupported` before mount), and the page's `version`.                          |
-| `updateToNewest`        | Once per page load, from anywhere: checks for a newer build and applies it once downloaded, so every page reloads into it.          |
-| `clearRuntimeCache`     | Deletes every Runtime Cache; works outside `PwaProvider`, for example in sign-out.                                                  |
-| `UpdatePrompt`          | Persistent toast while an update is ready; accepting it reloads every page into it.                                                 |
-| `splashHead`            | The iOS startup image tags, one per screen iOS matches.                                                                             |
-| `splashScreens`         | Each splash image's size, its `/splash/<w>x<h>.png` path, and the screen it is for, for an app to draw them.                        |
-| `useInstall`            | Install state with `prompt` and `dismiss` (remembered 30 days); call it in the root to catch the browser's offer.                   |
-| `InstallPrompt`         | A Drawer from the bottom on small screens, a corner card on larger ones, manual steps on iOS Safari.                                |
-| `Install`               | The Effect service behind `useInstall`, with its `layer`.                                                                           |
-| `InstallState`          | Tagged enum `Unsupported`, `Available`, `ManualIos`, `Installed`, `Dismissed`.                                                      |
-| `IosSteps`              | The Share, then Add to Home Screen steps `InstallPrompt` shows on iOS Safari, for an app's own install screen.                      |
-| `isIosSafari`           | Whether a `navigator` is Safari on iOS or iPadOS, where install has no API and only those steps work.                               |
-| `useOnline`             | Whether the browser is online; `true` before mount.                                                                                 |
-| `OfflineIndicator`      | "You're offline" pill in a live region, stacked above sheets.                                                                       |
-| `Online`                | The Effect service behind `useOnline`, with its `layer`.                                                                            |
-| `useDisplayMode`        | The display mode, such as `browser` or `standalone`; `browser` before mount.                                                        |
-| `DisplayMode`           | The Effect service behind `useDisplayMode`, with its `layer`.                                                                       |
-| `useStoragePersistence` | Persisted flag with `persist` and `estimate`; `null` while unknown.                                                                 |
-| `StoragePersistence`    | The Effect service behind `useStoragePersistence`, with its `layer`.                                                                |
+| Export                  | What it does                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PwaHead`               | The PWA's head tags for a Kabuki Start Document's `head`: the manifest link, the Apple icon and title, the Splash and the Build ID.                          |
+| `Pwa`                   | Around the app in the Document, in a browser only: registers the worker, shows the Update Prompt, and offers install once. A native app registers no worker. |
+| `PwaProvider`           | Registers the worker after mount and gives `usePwa` its Status; `Pwa` renders it.                                                                            |
+| `pwaHead`               | Head tags: manifest link, Apple icon, and meta tags for the Build ID, build time and commit.                                                                 |
+| `pwaName`               | The app's name, as `pwa({ name })` gave it to the manifest.                                                                                                  |
+| `pwaIncluded`           | Whether this build is a PWA: `false` when it was built with `noPwa()`.                                                                                       |
+| `usePwa`                | The Status with `checkForUpdate` and `applyUpdate` (`Unsupported` before mount), and the page's `version`.                                                   |
+| `updateToNewest`        | Once per page load, from anywhere: checks for a newer build and applies it once downloaded, so every page reloads into it.                                   |
+| `clearRuntimeCache`     | Deletes every Runtime Cache; works outside `PwaProvider`, for example in sign-out.                                                                           |
+| `UpdatePrompt`          | Persistent toast while an update is ready; accepting it reloads every page into it.                                                                          |
+| `splashHead`            | The iOS startup image tags, one per screen iOS matches.                                                                                                      |
+| `splashScreens`         | Each splash image's size, its `/splash/<w>x<h>.png` path, and the screen it is for, for an app to draw them.                                                 |
+| `useInstall`            | Install state with `prompt` and `dismiss` (remembered 30 days); call it in the root to catch the browser's offer.                                            |
+| `InstallPrompt`         | A Drawer from the bottom on small screens, a corner card on larger ones, manual steps on iOS Safari.                                                         |
+| `Install`               | The Effect service behind `useInstall`, with its `layer`.                                                                                                    |
+| `InstallState`          | Tagged enum `Unsupported`, `Available`, `ManualIos`, `Installed`, `Dismissed`.                                                                               |
+| `IosSteps`              | The Share, then Add to Home Screen steps `InstallPrompt` shows on iOS Safari, for an app's own install screen.                                               |
+| `isIosSafari`           | Whether a `navigator` is Safari on iOS or iPadOS, where install has no API and only those steps work.                                                        |
+| `useOnline`             | Whether the browser is online; `true` before mount.                                                                                                          |
+| `OfflineIndicator`      | "You're offline" pill in a live region, stacked above sheets.                                                                                                |
+| `Online`                | The Effect service behind `useOnline`, with its `layer`.                                                                                                     |
+| `useDisplayMode`        | The display mode, such as `browser` or `standalone`; `browser` before mount.                                                                                 |
+| `DisplayMode`           | The Effect service behind `useDisplayMode`, with its `layer`.                                                                                                |
+| `useStoragePersistence` | Persisted flag with `persist` and `estimate`; `null` while unknown.                                                                                          |
+| `StoragePersistence`    | The Effect service behind `useStoragePersistence`, with its `layer`.                                                                                         |
 
 ### `@kestack/web-platform/pwa/fake`
 

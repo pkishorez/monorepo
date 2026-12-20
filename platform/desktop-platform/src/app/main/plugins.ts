@@ -7,6 +7,7 @@ import type {
   DesktopContext,
   DesktopOs,
   DesktopPlugin,
+  DesktopWebsite,
 } from '../../plugin/index.ts';
 
 type Method = (options: unknown) => unknown;
@@ -52,8 +53,9 @@ export const isPermissionAllowed = (
 export interface PluginHostOptions {
   readonly shell: DesktopAppConfig;
   readonly carried: Readonly<Record<string, string>>;
+  readonly website: DesktopWebsite;
   readonly os: DesktopOs;
-  readonly origin: string;
+  readonly holds: (url: string) => boolean;
   readonly dataRoot: string;
   readonly plugins: ReadonlyArray<DesktopPlugin>;
   readonly emit: (plugin: string, event: string, data: unknown) => void;
@@ -84,6 +86,7 @@ export const pluginHost = (options: PluginHostOptions) => {
       plugin.make({
         shell: options.shell,
         carried: options.carried,
+        website: options.website,
         dataDir,
         emit: (event, data) => options.emit(plugin.name, event, data),
         onOpenUrl: options.onOpenUrl,
@@ -95,12 +98,7 @@ export const pluginHost = (options: PluginHostOptions) => {
 
   const fromTheSitesPage = (event: Pick<IpcMainInvokeEvent, 'senderFrame'>) => {
     const frame = event.senderFrame;
-    if (frame === null || frame.parent !== null) return false;
-    try {
-      return new URL(frame.url).origin === options.origin;
-    } catch {
-      return false;
-    }
+    return frame !== null && frame.parent === null && options.holds(frame.url);
   };
 
   const call = async (

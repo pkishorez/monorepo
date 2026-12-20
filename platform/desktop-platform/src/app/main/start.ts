@@ -1,8 +1,11 @@
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   app,
   BrowserWindow,
   ipcMain,
+  net,
+  protocol,
   session,
   shell as system,
 } from 'electron';
@@ -12,54 +15,19 @@ import type { DesktopPlugin } from '../../plugin/index.ts';
 import { ARGUMENT, CALL, EVENT } from '../contract/index.ts';
 import type { ShellArgument } from '../contract/index.ts';
 import { appLinks } from './links.ts';
-import { offlinePage } from './offline.ts';
 import { desktopOs, isPermissionAllowed, pluginHost } from './plugins.ts';
+import { fileFor, SCHEME, type Site, siteOf } from './site.ts';
 
 export interface StartOptions {
   readonly shell: DesktopAppConfig;
   readonly url: string;
+  readonly web: string;
   readonly plugins: ReadonlyArray<DesktopPlugin>;
   readonly carried: Readonly<Record<string, string>>;
   readonly preload: string;
 }
 
-const netErrors = {
-  NETWORK_CHANGED: -21,
-  CONNECTION_CLOSED: -100,
-  CONNECTION_RESET: -101,
-  CONNECTION_REFUSED: -102,
-  CONNECTION_FAILED: -104,
-  NAME_NOT_RESOLVED: -105,
-  INTERNET_DISCONNECTED: -106,
-  ADDRESS_UNREACHABLE: -109,
-  CONNECTION_TIMED_OUT: -118,
-  NAME_RESOLUTION_FAILED: -137,
-};
-
-const siteUnreachable = new Set(Object.values(netErrors));
-
 const isWeb = (url: string) => /^https?:/i.test(url);
-
-interface Site {
-  readonly url: string;
-  readonly origin: string;
-  readonly holds: (target: string) => boolean;
-}
-
-const siteAt = (url: string): Site => {
-  const origin = new URL(url).origin;
-  return {
-    url,
-    origin,
-    holds: (target) => {
-      try {
-        return new URL(target).origin === origin;
-      } catch {
-        return false;
-      }
-    },
-  };
-};
 
 const keepDataUnderId = (shell: DesktopAppConfig) => {
   app.setName(shell.name);
@@ -98,19 +66,15 @@ const keepWindowOnSite = (contents: WebContents, site: Site) => {
   });
 };
 
-const showOfflinePageWhenUnreachable = (
-  contents: WebContents,
-  site: Site,
-  name: string,
-) => {
-  contents.on(
-    'did-fail-load',
-    (_event, code, _description, failed, isMainFrame) => {
-      if (isMainFrame && site.holds(failed) && siteUnreachable.has(code))
-        void contents.loadURL(offlinePage(name, site.url));
-    },
-  );
-};
+const serveWebsite = (site: Site, folder: () => string) =>
+  protocol.handle(SCHEME, (request) => {
+    const file = site.holds(request.url)
+      ? fileFor(folder(), decodeURIComponent(new URL(request.url).pathname))
+      : undefined;
+    return file === undefined
+      ? new Response(null, { status: 404 })
+      : net.fetch(pathToFileURL(file).href);
+  });
 
 const grantPermissionsOnlyTo = (
   site: Site,
@@ -132,11 +96,24 @@ const grantPermissionsOnlyTo = (
 export const start = ({
   shell,
   url,
+  web,
   plugins,
   carried,
   preload,
 }: StartOptions) => {
-  const site = siteAt(url);
+  const site = siteOf(shell.id);
+  let serving = web;
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: SCHEME,
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+      },
+    },
+  ]);
 
   keepDataUnderId(shell);
   if (!app.requestSingleInstanceLock()) {
@@ -198,8 +175,7 @@ export const start = ({
       if (window === created) window = undefined;
     });
     keepWindowOnSite(created.webContents, site);
-    showOfflinePageWhenUnreachable(created.webContents, site, shell.name);
-    void created.loadURL(url);
+    void created.loadURL(site.url);
     return created;
   };
 
@@ -220,11 +196,20 @@ export const start = ({
 
   void app.whenReady().then(() => {
     grantPermissionsOnlyTo(site, shell.desktop.permissions);
+    serveWebsite(site, () => serving);
     host = pluginHost({
       shell,
       carried,
+      website: {
+        url,
+        builtIn: web,
+        serve: (folder) => {
+          serving = folder;
+          for (const page of pagesOnSite()) page.reload();
+        },
+      },
       os,
-      origin: site.origin,
+      holds: site.holds,
       dataRoot: join(app.getPath('userData'), 'plugins'),
       plugins,
       emit: (plugin, event, data) => {

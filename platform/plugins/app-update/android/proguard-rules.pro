@@ -1,1 +1,1 @@
--keep class app.kestack.capacitor.haptics.** { *; }
+-keep class app.kestack.capacitor.appupdate.** { *; }

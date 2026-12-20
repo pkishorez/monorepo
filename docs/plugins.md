@@ -2,15 +2,17 @@
 
 A kestack app is one website at one URL. It works fully in a browser, and
 offline through its service worker. A **shell** is a native window that
-loads that same URL: iOS and Android through Capacitor
+carries a copy of that website and keeps it up to date
+([ADR 0031](./adr/0031-a-native-app-updates-its-own-copy-of-the-website.md)):
+iOS and Android through Capacitor
 ([`@kestack/mobile-platform`](../platform/mobile-platform)), the desktop through Electron
 ([`@kestack/desktop-platform`](../platform/desktop-platform)). A **plugin** is an
 Effect service, such as `BackgroundDownload` or `AuthSession`, that works
 everywhere and that a shell can do better. Why it is built this way is
 [ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
-and [ADR 0019](./adr/0019-a-native-app-loads-the-live-site.md).
+and [ADR 0027](./adr/0027-a-native-app-carries-its-own-bundle.md).
 
-Every plugin named here is parked in [deprecated/](../deprecated/README.md)
+Every plugin named here except Haptics, AppUpdate and WebUpdate is parked in [deprecated/](../deprecated/README.md)
 while it is rewritten, one at a time; the paths below are where each
 returns.
 
@@ -40,15 +42,15 @@ layer: Layer.mergeAll(
   Api.layer,
   BackgroundDownload.layer,
   accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
-  webUpdates,
-  appUpdateLayer, // the app asks the store and the website in its own order
+  WebUpdate.layer,
+  AppUpdate.layer, // the app asks the store and the website in its own order
 ),
 ```
 
 ```sh
 pnpm kestack-mobile init     # first time: cap add ios/android, patch native files, sync
-pnpm kestack-mobile patch    # idempotently add sign-in scheme, App-Bound Domains & permissions
-pnpm kestack-mobile sync     # validate deps & native files, stamp build, run cap sync
+pnpm kestack-mobile patch    # idempotently add sign-in scheme & permissions
+pnpm kestack-mobile sync     # copy the built website, validate, stamp build, run cap sync
 pnpm kestack-desktop dev     # the desktop app, run with Electron
 pnpm kestack-desktop package # the desktop app a person installs
 ```
@@ -244,9 +246,9 @@ manifest names the version of each native plugin it uses, and each app is
 built with its own (written into `capacitor.config.json` by
 `kestack-mobile sync`, and into the desktop app by `kestack-desktop`). An
 app fits a website when, for each plugin both name, the majors match and
-the app's minor is at least the website's (`pluginsFit`). Each app decides
-what to do when they do not fit, such as offering the store's newer app
-instead of switching.
+the app's minor is at least the website's. An app refuses a website that
+does not fit: `WebUpdate` says `NeedsNewerApp`, and the app offers the
+store's newer app instead.
 
 ## An app's own plugins
 

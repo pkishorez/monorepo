@@ -19,7 +19,7 @@ import { Progress } from '@kestack/web-platform/ui/components/progress';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { Version } from '@kestack/web-platform/updates';
+import type { Version } from '@kestack/plugin-web-update';
 import { type AppShown, Pages, type UpdateShown } from '../../pages/index.ts';
 import { Card, Screen, Section } from './shared/index.ts';
 
@@ -86,6 +86,13 @@ const said = (status: UpdateShown, note: string | null): Said => {
         line:
           note ??
           `${short(status.version)} uses plugins this app was built without. Update the app first.`,
+      };
+    case 'AppLacksPlugin':
+      return {
+        icon: CircleAlertIcon,
+        tone: 'muted',
+        title: 'This app cannot update itself',
+        line: note ?? 'Update the app from its store to get new versions.',
       };
     case 'Idle':
       return {
@@ -204,8 +211,11 @@ export const UpdatesView = View.make(
           ? { _tag: 'Checking' }
           : (model.held ?? model.status);
     const toStore =
-      (status._tag === 'StoreUpdate' || status._tag === 'NeedsNewerApp') &&
+      (status._tag === 'StoreUpdate' ||
+        status._tag === 'NeedsNewerApp' ||
+        status._tag === 'AppLacksPlugin') &&
       app?.channel === 'Store';
+    const lacks = status._tag === 'AppLacksPlugin';
     const now = said(status, note);
     return (
       <Screen
@@ -265,7 +275,7 @@ export const UpdatesView = View.make(
                   >
                     Switch to new version
                   </Button>
-                ) : (
+                ) : lacks ? null : (
                   <Button
                     variant="secondary"
                     className="w-full sm:ml-auto sm:w-auto"
@@ -280,47 +290,49 @@ export const UpdatesView = View.make(
               </div>
             </Card>
           </Section>
-          <Section title="This version">
-            <Card
-              aria-busy={current === null}
-              className="flex flex-col py-1 sm:py-1"
-            >
-              <dl className="divide-y divide-border">
-                {app !== null && <Row label="App">{appLine(app)}</Row>}
-                <Row label="Version">
-                  {current === null ? (
-                    <Placeholder />
-                  ) : (
-                    <span className="font-mono">{short(current.id)}</span>
-                  )}
-                </Row>
-                <Row label="Built">
-                  {current === null ? (
-                    <Placeholder />
-                  ) : (
-                    <When at={current.builtAt} />
-                  )}
-                </Row>
-                <Row label="Downloaded">
-                  {current === null ? (
-                    <Placeholder />
-                  ) : (
-                    <When at={current.downloadedAt} />
-                  )}
-                </Row>
-                <Row label="Size">
-                  {current === null ? (
-                    <Placeholder />
-                  ) : (
-                    `${size(current.bytes)} · ${current.files.length} files`
-                  )}
-                </Row>
-              </dl>
-              <div className="border-t border-border">
-                <Files version={current} />
-              </div>
-            </Card>
-          </Section>
+          {!lacks && (
+            <Section title="This version">
+              <Card
+                aria-busy={current === null}
+                className="flex flex-col py-1 sm:py-1"
+              >
+                <dl className="divide-y divide-border">
+                  {app !== null && <Row label="App">{appLine(app)}</Row>}
+                  <Row label="Version">
+                    {current === null ? (
+                      <Placeholder />
+                    ) : (
+                      <span className="font-mono">{short(current.id)}</span>
+                    )}
+                  </Row>
+                  <Row label="Built">
+                    {current === null ? (
+                      <Placeholder />
+                    ) : (
+                      <When at={current.builtAt} />
+                    )}
+                  </Row>
+                  <Row label="Downloaded">
+                    {current === null ? (
+                      <Placeholder />
+                    ) : (
+                      <When at={current.downloadedAt} />
+                    )}
+                  </Row>
+                  <Row label="Size">
+                    {current === null ? (
+                      <Placeholder />
+                    ) : (
+                      `${size(current.bytes)} · ${current.files.length} files`
+                    )}
+                  </Row>
+                </dl>
+                <div className="border-t border-border">
+                  <Files version={current} />
+                </div>
+              </Card>
+            </Section>
+          )}
         </div>
       </Screen>
     );

@@ -19,6 +19,7 @@ describe('the main script', () => {
     expect(source).toContain('import plugin1 from "@x/tray/desktop";');
     expect(source).toContain('plugins: [plugin0, plugin1]');
     expect(source).toContain('url: "https://notes.example.app"');
+    expect(source).toContain("web: join(here, 'web')");
   });
 });
 

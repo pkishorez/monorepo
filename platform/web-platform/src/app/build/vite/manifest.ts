@@ -11,7 +11,7 @@ import {
   AppManifest,
   MANIFEST_PATH,
   type ManifestFile,
-} from '../../updates/manifest.ts';
+} from '../../manifest/manifest.ts';
 
 const fileOf = async (pwa: PwaWritten, path: string): Promise<ManifestFile> => {
   const bytes = await readFile(join(pwa.outDir, path.slice(pwa.base.length)));
@@ -20,6 +20,15 @@ const fileOf = async (pwa: PwaWritten, path: string): Promise<ManifestFile> => {
     sha256: createHash('sha256').update(bytes).digest('hex'),
     bytes: bytes.byteLength,
   };
+};
+
+const SHELL = '_shell.html';
+
+const entryOf = (pwa: PwaWritten): string => {
+  const shell = `${pwa.base}${SHELL}`;
+  if (!pwa.precache.some(({ url }) => url === shell))
+    throw new Error(`web-platform: the build has no ${shell} to open pages.`);
+  return shell;
 };
 
 export const manifestOf = async (
@@ -31,6 +40,7 @@ export const manifestOf = async (
     version: pwa.buildId,
     builtAt: pwa.builtAt,
     files: await Promise.all(pwa.precache.map(({ url }) => fileOf(pwa, url))),
+    entry: entryOf(pwa),
     plugins: nativePluginVersions(pwa.root),
   });
 

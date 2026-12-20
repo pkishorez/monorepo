@@ -1,17 +1,15 @@
-import { pwaClient, pwaVersion } from '@kestack/kabuki/pwa';
 import type {
   PwaService,
   PwaStatus,
   WorkerVersion,
 } from '@kestack/kabuki/pwa/types';
-import { Effect, Layer, Option, Schema, Stream, SubscriptionRef } from 'effect';
-import { AppManifest, MANIFEST_PATH } from './manifest.ts';
+import { Effect, Option, Stream, SubscriptionRef } from 'effect';
 import {
   Checked,
   UpdateError,
-  Updates,
   UpdateStatus,
   type Version,
+  type WebUpdateAvailable,
 } from './updates.ts';
 
 const versionFrom = (held: WorkerVersion): Version => ({
@@ -24,27 +22,10 @@ const versionFrom = (held: WorkerVersion): Version => ({
 
 const STOPPED = 'The new version stopped downloading.';
 
-/**
- * The manifest the site serves now, or none when it cannot be read.
- *
- * Its `plugins` say what the newest website needs, for an app to compare
- * with what it was built with before it offers to switch.
- */
-export const servedManifest: Effect.Effect<Option.Option<AppManifest>> =
-  Effect.tryPromise(() =>
-    fetch(MANIFEST_PATH, { cache: 'no-store' }).then((response) =>
-      response.json(),
-    ),
-  ).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(AppManifest)),
-    Effect.option,
-  );
-
-/** `Updates` over a page's PWA client: the service worker does the work, and this reports on it. */
-export const updatesFromPwa = (
+export const webUpdateOverPwa = (
   pwa: PwaService,
   running: string,
-): Effect.Effect<Updates['Service']> =>
+): Effect.Effect<WebUpdateAvailable> =>
   Effect.gen(function* () {
     const checking = yield* SubscriptionRef.make(false);
 
@@ -158,6 +139,7 @@ export const updatesFromPwa = (
     );
 
     return {
+      _tag: 'Available' as const,
       current,
       check,
       switchToNew,
@@ -170,15 +152,3 @@ export const updatesFromPwa = (
       ),
     };
   });
-
-/**
- * `Updates` on the web, from the page's one PWA client.
- *
- * Without a service worker, as in development, the app is always `Latest`.
- */
-export const webUpdates: Layer.Layer<Updates> = Layer.effect(
-  Updates,
-  Effect.flatMap(pwaClient, (pwa) =>
-    updatesFromPwa(pwa, pwaVersion().buildId ?? 'development'),
-  ),
-);

@@ -1,9 +1,6 @@
 export {
   capacitorConfig,
   carried,
-  indexPage,
-  offlinePage,
-  ownPages,
-  shellJson,
+  OWN_HOSTNAME,
   WEB_DIR,
 } from './capacitor.ts';

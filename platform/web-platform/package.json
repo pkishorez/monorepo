@@ -72,15 +72,10 @@
       "types": "./dist/native/shell/index.d.ts",
       "default": "./dist/native/shell/index.js"
     },
-    "./app-update": {
-      "@kestack/source": "./src/app/app-update/index.ts",
-      "types": "./dist/app/app-update/index.d.ts",
-      "default": "./dist/app/app-update/index.js"
-    },
-    "./updates": {
-      "@kestack/source": "./src/app/updates/index.ts",
-      "types": "./dist/app/updates/index.d.ts",
-      "default": "./dist/app/updates/index.js"
+    "./manifest": {
+      "@kestack/source": "./src/app/manifest/index.ts",
+      "types": "./dist/app/manifest/index.d.ts",
+      "default": "./dist/app/manifest/index.js"
     },
     "./config": {
       "@kestack/source": "./src/app/config/index.ts",
@@ -106,6 +101,11 @@
       "@kestack/source": "./src/app/build/vite/index.ts",
       "types": "./dist/app/build/vite/index.d.ts",
       "default": "./dist/app/build/vite/index.js"
+    },
+    "./app/website": {
+      "@kestack/source": "./src/app/build/website/index.ts",
+      "types": "./dist/app/build/website/index.d.ts",
+      "default": "./dist/app/build/website/index.js"
     },
     "./app/alchemy": {
       "@kestack/source": "./src/app/build/alchemy/index.ts",

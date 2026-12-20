@@ -9,7 +9,5 @@ ios/          the bundle, StoreKit, and the App Store's lookup
 android/      PackageInfo, the installer, and Google Play's In-App Updates
 ```
 
-The service is a thin shape over the native plugin: `@kestack/web-platform`
-declares `AppUpdate`, because `Updates` lives there and asks it, and this
-package gives it. The plugins the app carries are never read by this
+The service is a thin shape over the native plugin. The plugins the app carries are never read by this
 package's own code: the platform builds write them into the app.

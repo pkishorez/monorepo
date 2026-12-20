@@ -2,9 +2,16 @@ import type { DesktopAppConfig } from '../config/index.ts';
 
 export type DesktopOs = 'macos' | 'windows' | 'linux';
 
+export interface DesktopWebsite {
+  readonly url: string;
+  readonly builtIn: string;
+  readonly serve: (folder: string) => void;
+}
+
 export interface DesktopContext {
   readonly shell: DesktopAppConfig;
   readonly carried: Readonly<Record<string, string>>;
+  readonly website: DesktopWebsite;
   readonly dataDir: string;
   readonly emit: (event: string, data: unknown) => void;
   readonly onOpenUrl: (listener: (url: string) => void) => () => void;

@@ -1,15 +1,15 @@
 # @kestack/desktop-platform
 
-The desktop shell of a kestack app: an Electron window on its live site, with the desktop half of every plugin it depends on, made from its one app.config.ts.
+The desktop shell of a kestack app: an Electron window on the website it carries, with the desktop half of every plugin it depends on, made from its one app.config.ts.
 
 ## Big picture
 
-A kestack app is one website. Its desktop app is an Electron window on
-that live site, as a browser tab would be: the same origin, cookies and
-service worker as the PWA and the mobile shells
-([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)).
-Nothing of the site is bundled, so every deploy reaches the desktop app as
-it reaches the PWA, and it works offline after its first launch.
+A kestack app is one website. Its desktop app is an Electron window on a
+copy of that website, built with it and served at `app://<id>/`, so it
+opens at once and offline. `@kestack/plugin-web-update` keeps the copy up to
+date: its desktop half downloads a newer version and asks the shell to serve
+it
+([ADR 0031](../../docs/adr/0031-a-native-app-updates-its-own-copy-of-the-website.md)).
 
 What the web cannot do, the shell's main process does: each plugin the
 app depends on may have a desktop version (`./desktop`, named under
@@ -75,10 +75,12 @@ pnpm kestack-desktop package --platform darwin --arch arm64 --sign
 SHELL_URL=https://pr12-notes.example.app pnpm kestack-desktop dev
 ```
 
-- The app loads `--url`, else `SHELL_URL`, else the config's `url`.
+- Build the website first: the app carries `dist/`, or `--dist`.
+- Its updates come from `--url`, else `SHELL_URL`, else the config's `url`.
 - Each plugin's desktop half is found in the app's direct and transitive `dependencies`; none is listed.
 - `defineDesktop` in `app.config.ts` holds `build`, and optionally `icon`, `updateUrl` (the download page `AppUpdate.openStore` opens), the window's size, the permissions allowlist and the macOS category.
 - Each desktop half gets `carried` in its context: the version of every plugin with a desktop half the app is built with.
+- Each desktop half gets `website` too: the site's `url`, the `builtIn` folder the app carries, and `serve(folder)`, which serves another folder and reloads every window.
 - Keep `.shell/` out of git.
 
 ### Write a plugin's desktop version

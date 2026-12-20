@@ -9,7 +9,7 @@ import { desktopAppOf, type DesktopAppConfig } from '../config/index.ts';
 import { bundleDesktop, OUT_DIR, packagerOptions } from './bundle.ts';
 
 const USAGE =
-  'Usage: kestack-desktop <build|dev|package> [--url <https://...>] [--platform <darwin|win32|linux>] [--arch <arm64|x64|universal>] [--sign]';
+  'Usage: kestack-desktop <build|dev|package> [--url <https://...>] [--dist <folder>] [--platform <darwin|win32|linux>] [--arch <arm64|x64|universal>] [--sign]';
 
 const fail = (message: string): never => {
   console.error(`kestack-desktop: ${message}`);
@@ -35,7 +35,7 @@ const urlFrom = (
   const given = flagValue(args, '--url') ?? process.env['SHELL_URL'];
   const url = given === undefined || given === '' ? shell.url : given;
   if (!url.startsWith('https://'))
-    fail(`the desktop app loads the site over https, not ${url}.`);
+    fail(`the desktop app updates its website over https, not from ${url}.`);
   return url;
 };
 
@@ -61,14 +61,20 @@ const build = async (args: ReadonlyArray<string>) => {
   const root = process.cwd();
   const shell = await loadShell(root);
   const url = urlFrom(args, shell);
-  const built = await bundleDesktop({
-    root,
-    shell,
-    url,
-    fromSource: runsFromSource(),
-  });
+  let built: Awaited<ReturnType<typeof bundleDesktop>>;
+  try {
+    built = await bundleDesktop({
+      root,
+      shell,
+      url,
+      dist: join(root, flagValue(args, '--dist') ?? 'dist'),
+      fromSource: runsFromSource(),
+    });
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
   console.log(
-    `kestack-desktop: ${shell.name} ${shell.desktop.build} loads ${url}, with ${
+    `kestack-desktop: ${shell.name} ${shell.desktop.build} carries website ${built.website.version}, updated from ${url}, with ${
       built.halves.length === 0 ? 'no desktop plugins' : built.halves.join(', ')
     }`,
   );

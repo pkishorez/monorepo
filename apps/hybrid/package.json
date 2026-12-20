@@ -27,6 +27,7 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-app-update": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-web-update": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",

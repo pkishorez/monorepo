@@ -1,15 +1,15 @@
 import { nativePlugin, platform } from '@kestack/web-platform/plugins';
-import {
-  AppUpdate,
-  AppUpdateError,
-  StoreCheck,
-} from '@kestack/web-platform/app-update';
-import { Effect, Layer, Option } from 'effect';
+import { Context, Effect, Layer, Option } from 'effect';
 import {
   type AppUpdatePlugin,
   type NativeCheck,
   PLUGIN_NAME,
 } from '../contract/index.ts';
+import {
+  AppUpdateError,
+  type AppUpdateService,
+  StoreCheck,
+} from './app-update.ts';
 
 const asked = <A>(why: string, run: () => Promise<A>) =>
   Effect.tryPromise({
@@ -34,7 +34,7 @@ const storeCheckOf = (answer: NativeCheck): StoreCheck => {
 
 export const appUpdateOver = (
   native: Option.Option<AppUpdatePlugin>,
-): AppUpdate['Service'] =>
+): AppUpdateService =>
   Option.match(native, {
     onNone: () => {
       const { _tag } = platform();
@@ -57,7 +57,10 @@ export const appUpdateOver = (
     }),
   });
 
-export const appUpdateLayer: Layer.Layer<AppUpdate> = Layer.sync(
-  AppUpdate,
-  () => appUpdateOver(nativePlugin<AppUpdatePlugin>(PLUGIN_NAME)),
-);
+export class AppUpdate extends Context.Service<AppUpdate, AppUpdateService>()(
+  '@kestack/plugin-app-update/AppUpdate',
+) {
+  static readonly layer: Layer.Layer<AppUpdate> = Layer.sync(AppUpdate, () =>
+    appUpdateOver(nativePlugin<AppUpdatePlugin>(PLUGIN_NAME)),
+  );
+}

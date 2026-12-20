@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { PwaWritten } from '@kestack/kabuki/start/types';
 import { Schema } from 'effect';
 import { afterAll, describe, expect, it } from 'vitest';
-import { AppManifest } from '../../../updates/manifest.ts';
+import { AppManifest } from '../../../manifest/manifest.ts';
 import { manifestOf, writeManifest } from '../manifest.ts';
 
 const temp = await mkdtemp(join(tmpdir(), 'web-platform-manifest-'));
@@ -50,6 +50,7 @@ describe('manifestOf', () => {
         { path: '/_shell.html', sha256: sha256('<html></html>'), bytes: 13 },
         { path: '/assets/app.js', sha256: sha256('run()'), bytes: 5 },
       ],
+      entry: '/_shell.html',
       plugins: {},
     });
   });

@@ -1,13 +1,13 @@
 # @kestack/mobile-platform
 
-The iOS and Android shells of a kestack app: Capacitor's config, the shell's own offline page and its build number, made from the app's one app.config.ts.
+The iOS and Android apps of a kestack app: Capacitor's config, the website they carry and their build number, made from the app's one app.config.ts.
 
 ## Big picture
 
 A kestack app is one website. Its iOS and Android apps are Capacitor shells
-that load that live site, as a browser does, so the origin, cookies and
-service worker are the same everywhere
-([ADR 0019](../../docs/adr/0019-a-native-app-loads-the-live-site.md)). What
+that carry a copy of that website, built with it, and keep it up to date
+through `@kestack/plugin-web-update`
+([ADR 0031](../../docs/adr/0031-a-native-app-updates-its-own-copy-of-the-website.md)). What
 differs between apps is a handful of facts (an id, a name, a URL, a build
 number), and the app writes those once in its `app.config.ts`: `defineApp`
 from `@kestack/web-platform/config`, with its `mobile` part made by
@@ -16,11 +16,12 @@ from `@kestack/web-platform/config`, with its `mobile` part made by
 `kestack-mobile` turns that file into everything Capacitor needs and keeps the
 app's iOS and Android projects in step with it: `init` scaffolds the projects
 and patches `Info.plist` and `AndroidManifest.xml`, `patch` idempotently adds
-any missing sign-in scheme, App-Bound Domains or plugin permissions, and `sync`
+any missing sign-in scheme or plugin permissions, and `sync`
 verifies every direct Capacitor plugin dependency (including `@capacitor/app`,
 `@capacitor/keyboard` and packages required by installed `@kestack/plugin-*` packages), writes
-`capacitor.config.json` (with the version of each plugin the app carries, under
-`plugins.Kestack`) and the offline page, stamps `build` on both projects,
+`capacitor.config.json` (with the site its updates come from and the version
+of each plugin the app carries, under `plugins.Kestack`), copies the built
+website into the app, stamps `build` on both projects,
 validates each one against the config and plugin requirements, and runs
 `cap sync`. The desktop shell, [`@kestack/desktop-platform`](../desktop-platform), is made
 from the same file. End-to-end instructions are in [SKILL.md](./SKILL.md).
@@ -50,12 +51,9 @@ pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 
 | Export            | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
-| `capacitorConfig` | Capacitor's config for a shell config and the URL its shells load.        |
-| `offlinePage`     | The page a shell shows when its first launch finds no network.            |
-| `indexPage`       | The `index.html` Capacitor requires in its web folder, never shown.       |
-| `WEB_DIR`         | Where the shell's own pages are written, beside the app's `package.json`. |
-| `ownPages`        | Whether the shells start from the app's own pages (`mobile.pages`).       |
-| `shellJson`       | The `shell.json` written beside those pages, naming the site.             |
+| `capacitorConfig` | Capacitor's config for a shell config and the site its updates come from. |
+| `WEB_DIR`         | Where the website the app carries is copied, beside its `package.json`.   |
+| `OWN_HOSTNAME`    | The host the app serves its website at: `kestack-page.invalid`.           |
 | `carried`         | The version of each Capacitor plugin the app is built with.               |
 
 The `kestack-mobile` command is the usual way in; these are what it writes.
@@ -82,45 +80,17 @@ export default defineApp({
 
 ```sh
 pnpm kestack-mobile init          # first time: cap add ios/android, patch native files, sync
-pnpm kestack-mobile patch         # idempotently add sign-in scheme, App-Bound Domains & plugin permissions
-pnpm kestack-mobile sync          # validate deps & native files, stamp build, run cap sync
+pnpm kestack-mobile patch         # idempotently add sign-in scheme & plugin permissions
+pnpm kestack-mobile sync          # copy the built website, validate, stamp build, run cap sync
 SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 ```
 
-- The shells load `--url`, else `SHELL_URL`, else the config's `url`.
-- `capacitor.config.json` and `.shell/` are written each time; keep them out of git.
-- Raise `build` with every native change. A website that needs newer plugins
-  than an installed app has asks for an update from the store: see `AppUpdate`
-  in [`@kestack/web-platform/app-update`](../web-platform/README.md).
-
-### Start from the app's own pages
-
-An app that downloads its pages and serves them itself, such as with
-`@kestack/plugin-local-pages`, names a folder of its own pages instead of
-loading the live site:
-
-```ts
-export default defineApp({
-  id: 'app.example.notes',
-  name: 'Notes',
-  url: 'https://notes.example.app',
-  mobile: defineMobile({
-    build: 1,
-    pages: 'web',
-    allowNavigation: ['auth.example.app'],
-  }),
-});
-```
-
-```sh
-pnpm kestack-mobile patch         # once: takes WKAppBoundDomains out of Info.plist
-pnpm kestack-mobile sync          # copies web/ and writes web/shell.json beside it
-```
-
-- `sync` copies the folder into `.shell/mobile/` and writes `shell.json`
-  with the URL (`--url`, `SHELL_URL` or `url`), so the page knows the site.
-- The config gets no `server.url` and no `limitsNavigationsToAppBoundDomains`,
-  and `sync` refuses an `Info.plist` with `WKAppBoundDomains`: either stops
-  WebKit loading custom schemes. iOS then runs no service worker.
-- The page may navigate to the site's host and `allowNavigation`'s; anywhere
+- Build the website first: `sync` copies it from `dist/`, or `--dist`.
+- Its updates come from `--url`, else `SHELL_URL`, else the config's `url`.
+- The app serves the website at `kestack-page.invalid`, which the Auth
+  Worker's `deviceOrigins` and the app's backend must list.
+  `mobile.allowNavigation` lists other hosts the page may go to; anywhere
   else opens outside the app.
+- `capacitor.config.json` and `.shell/` are written each time; keep them out of git.
+- Raise `build` with every native change. An installed app refuses a website
+  that needs newer plugins than it has, until it is updated from the store.

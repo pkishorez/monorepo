@@ -6,4 +6,5 @@ export type {
   DesktopOs,
   DesktopPlugin,
   DesktopPluginOptions,
+  DesktopWebsite,
 } from './plugin.ts';

@@ -1,6 +1,7 @@
 import { claimUpdate, pwaIncluded, pwaName } from '@kestack/kabuki/pwa';
 import { PwaProvider, useInstall, usePwa } from '@kestack/kabuki/react/pwa';
 import { type ReactNode, useEffect } from 'react';
+import { platform } from '../../../native/plugins/index.ts';
 import { InstallPrompt } from './extras/index.js';
 import { UpdatePrompt } from './status/index.js';
 
@@ -18,12 +19,22 @@ export type PwaPrompts = {
   readonly install?: 'prompt' | 'off';
 };
 
-/** Around the app: the worker, the Update Prompt and the Install Prompt, titled with the manifest's name. */
+const inBrowser = () => {
+  const { _tag } = platform();
+  return _tag === 'Browser' || _tag === 'Pwa';
+};
+
+/**
+ * Around the app: the worker, the Update Prompt and the Install Prompt, titled with the manifest's name.
+ *
+ * Only in a browser: a native app carries its website and updates it itself,
+ * so no service worker is registered there.
+ */
 export function Pwa(props: {
   readonly children: ReactNode;
   readonly prompts?: PwaPrompts;
 }) {
-  if (!pwaIncluded()) return props.children;
+  if (!pwaIncluded() || !inBrowser()) return props.children;
   return <PwaOn prompts={props.prompts ?? {}}>{props.children}</PwaOn>;
 }
 

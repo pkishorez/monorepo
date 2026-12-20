@@ -12,6 +12,7 @@ dependencies {
     implementation project(':capacitor-keyboard')
     implementation project(':kestack-plugin-app-update')
     implementation project(':kestack-plugin-haptics')
+    implementation project(':kestack-plugin-web-update')
 
 }
 

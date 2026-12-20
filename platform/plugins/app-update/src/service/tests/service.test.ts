@@ -1,7 +1,7 @@
-import { StoreCheck, type AppUpdate } from '@kestack/web-platform/app-update';
 import { Effect, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { AppUpdatePlugin, NativeCheck } from '../../contract/index.ts';
+import { StoreCheck, type AppUpdateService } from '../app-update.ts';
 import { appUpdateOver } from '../service.ts';
 
 const native = (check: NativeCheck): AppUpdatePlugin => ({
@@ -17,7 +17,7 @@ const native = (check: NativeCheck): AppUpdatePlugin => ({
 });
 
 const available = (check: NativeCheck) => {
-  const app: AppUpdate['Service'] = appUpdateOver(Option.some(native(check)));
+  const app: AppUpdateService = appUpdateOver(Option.some(native(check)));
   if (app._tag !== 'Available') throw new Error(app.reason);
   return app;
 };

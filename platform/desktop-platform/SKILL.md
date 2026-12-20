@@ -85,11 +85,11 @@ const layer = Layer.mergeAll(
 ```
 
 ```tsx
-import { appUpdateLayer } from '@kestack/plugin-app-update';
-import { webUpdates } from '@kestack/web-platform/updates';
+import { AppUpdate } from '@kestack/plugin-app-update';
+import { WebUpdate } from '@kestack/plugin-web-update';
 
 // the app asks the store, then the website, in the order it chooses
-const updates = Layer.mergeAll(webUpdates, appUpdateLayer);
+const updates = Layer.mergeAll(WebUpdate.layer, AppUpdate.layer);
 ```
 
 If the app signs in through the Auth Worker, add the app's `id` (e.g.

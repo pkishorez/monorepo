@@ -214,20 +214,9 @@ describe('iOS', () => {
     );
   });
 
-  it("wants the site's domain, or a parent, among the App-Bound Domains and required plist keys", () => {
-    const plist = (domain: string) =>
-      `<key>WKAppBoundDomains</key>\n<array>\n<string>${domain}</string>\n</array>`;
+  it('wants every plist key its plugins need', () => {
     expect(() =>
-      checkIosPlist(plist('example.app'), 'https://pr1-notes.example.app'),
-    ).not.toThrow();
-    expect(() =>
-      checkIosPlist(plist('notes.example.app'), 'https://notes.example.app'),
-    ).not.toThrow();
-    expect(() =>
-      checkIosPlist(plist('other.app'), 'https://notes.example.app'),
-    ).toThrow(/does not cover notes.example.app/);
-    expect(() =>
-      checkIosPlist(plist('example.app'), 'https://notes.example.app', [
+      checkIosPlist('<dict></dict>', [
         {
           key: 'NSLocationWhenInUseUsageDescription',
           by: '@kestack/plugin-location',
@@ -236,40 +225,28 @@ describe('iOS', () => {
     ).toThrow(/NSLocationWhenInUseUsageDescription/);
   });
 
-  it('patches Info.plist idempotently with WKAppBoundDomains and required keys', () => {
+  it('patches Info.plist idempotently with the required keys', () => {
     const raw = `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>Notes</string>\n</dict>\n</plist>\n`;
     const keys = ['NSLocationWhenInUseUsageDescription'];
-    const once = patchIosPlist(raw, shell.url, shell, keys);
+    const once = patchIosPlist(raw, shell, keys);
     expect(() =>
       checkIosPlist(
         once,
-        shell.url,
         keys.map((key) => ({ key, by: '@kestack/plugin-location' })),
       ),
     ).not.toThrow();
-    expect(patchIosPlist(once, shell.url, shell, keys)).toBe(once);
-
-    const withOtherDomain = raw.replace(
-      '</dict>',
-      '\t<key>WKAppBoundDomains</key>\n\t<array>\n\t\t<string>other.app</string>\n\t</array>\n</dict>',
-    );
-    const appended = patchIosPlist(withOtherDomain, shell.url, shell, []);
-    expect(appended).toContain('<string>other.app</string>');
-    expect(appended).toContain('<string>example.app</string>');
-    expect(patchIosPlist(appended, shell.url, shell, [])).toBe(appended);
+    expect(patchIosPlist(once, shell, keys)).toBe(once);
   });
 
-  it('takes App-Bound Domains out of Info.plist when the shell starts from its own pages', () => {
+  it('takes App-Bound Domains out of Info.plist, which stop the app opening its own website', () => {
     const raw = `<plist version="1.0">\n<dict>\n\t<key>CFBundleName</key>\n\t<string>Notes</string>\n\t<key>WKAppBoundDomains</key>\n\t<array>\n\t\t<string>example.app</string>\n\t</array>\n\t<key>UILaunchStoryboardName</key>\n\t<string>LaunchScreen</string>\n</dict>\n</plist>\n`;
-    expect(() => checkIosPlist(raw, shell.url, [], 'own')).toThrow(
-      /custom schemes/,
-    );
-    const patched = patchIosPlist(raw, shell.url, shell, [], 'own');
+    expect(() => checkIosPlist(raw)).toThrow(/custom schemes/);
+    const patched = patchIosPlist(raw, shell);
     expect(patched).not.toContain('WKAppBoundDomains');
     expect(patched).toContain(
       '<string>Notes</string>\n\t<key>UILaunchStoryboardName</key>',
     );
-    expect(() => checkIosPlist(patched, shell.url, [], 'own')).not.toThrow();
-    expect(patchIosPlist(patched, shell.url, shell, [], 'own')).toBe(patched);
+    expect(() => checkIosPlist(patched)).not.toThrow();
+    expect(patchIosPlist(patched, shell)).toBe(patched);
   });
 });

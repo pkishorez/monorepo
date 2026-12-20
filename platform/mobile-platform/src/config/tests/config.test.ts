@@ -11,17 +11,14 @@ describe('defineMobile', () => {
 
   it.each([
     [{ build: 0 }, /build/],
-    [{ pages: '../web' }, /pages/],
-    [{ pages: '/srv/web' }, /pages/],
     [{ allowNavigation: ['https://auth.example.app'] }, /host/],
   ])('refuses %o', (change, message) => {
     expect(() => defineMobile({ ...valid, ...change })).toThrow(message);
   });
 
-  it('accepts its own pages and the hosts it may go to', () => {
+  it('accepts the hosts it may go to', () => {
     const own = {
       ...valid,
-      pages: 'web',
       allowNavigation: ['auth.example.app', '*.example.app'],
     };
     expect(defineMobile(own)).toEqual(own);

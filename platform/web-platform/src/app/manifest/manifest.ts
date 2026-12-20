@@ -17,16 +17,17 @@ export type ManifestFile = typeof ManifestFile.Type;
  * `/__manifest.json`, which the build writes: the version the site serves.
  *
  * `app` is the app's id, `version` the Build ID the service worker carries,
- * `builtAt` when it was built (ISO 8601), and `files` every file the version
- * needs offline. `plugins` names each native plugin the version uses, with
- * its version: a native app built with plugins that do not fit it needs an
- * update from the store first.
+ * `builtAt` when it was built (ISO 8601), `files` every file the version
+ * needs offline, and `entry` the one that opens every page. `plugins` names
+ * each native plugin the version uses, with its version: a native app whose
+ * plugins do not fit refuses the version until it is updated from its store.
  */
 export const AppManifest = Schema.Struct({
   app: Schema.String,
   version: Schema.NonEmptyString,
   builtAt: Schema.String,
   files: Schema.Array(ManifestFile),
+  entry: Schema.String.check(Schema.isStartingWith('/')),
   plugins: Schema.Record(Schema.String, Schema.String),
 });
 export type AppManifest = typeof AppManifest.Type;

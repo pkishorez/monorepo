@@ -1,6 +1,8 @@
 # One manifest, and one Updates service on every platform
 
-Status: accepted. Narrows how
+Status: accepted, refined by
+[ADR 0031](0031-a-native-app-updates-its-own-copy-of-the-website.md) for
+native apps. Narrows how
 [ADR 0027](0027-a-native-app-carries-its-own-bundle.md) installs an update;
 the rest of it stands. Builds on
 [ADR 0028](0028-an-app-starts-once-per-platform-and-a-plugin-gives-a-layer-for-each.md).
