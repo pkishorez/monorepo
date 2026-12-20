@@ -341,6 +341,16 @@ export const net = Fake.make({
     ),
 });
 
+/**
+ * What a program on the fake network is given, as a computer gives a
+ * process its network: serving, fetching and opening a WebSocket.
+ */
+export const netServices = [
+  Net,
+  FetchHttpClient.Fetch,
+  Socket.WebSocketConstructor,
+] as const;
+
 export const netHttpServerLayer = (
   ip: string,
 ): Layer.Layer<HttpServer.HttpServer, never, Net> =>

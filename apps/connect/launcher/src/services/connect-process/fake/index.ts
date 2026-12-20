@@ -1,5 +1,6 @@
 import {
   Cause,
+  Context,
   Effect,
   Fiber,
   Layer,
@@ -7,6 +8,7 @@ import {
   Semaphore,
   SubscriptionRef,
 } from 'effect';
+import type { Scope } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { ConnectProcess } from '../contract/index.ts';
 import type { ConnectProgram } from '../contract/index.ts';
@@ -30,9 +32,21 @@ const change = (to: Partial<State>, description: string) =>
 
 const stopped = (now: State): State => ({ ...now, running: null });
 
-export const connectProcess = <R = never>(
-  run: (program: ConnectProgram) => Effect.Effect<unknown, unknown, R>,
-) =>
+export const connectProcess = <
+  const Gives extends ReadonlyArray<Context.Key<any, any>> = [],
+>({
+  gives,
+  run,
+}: {
+  readonly gives?: Gives;
+  readonly run: (
+    program: ConnectProgram,
+  ) => Effect.Effect<
+    unknown,
+    unknown,
+    Context.Service.Identifier<Gives[number]> | Scope.Scope
+  >;
+}) =>
   Fake.make({
     name: 'connectProcess',
     state: State,
@@ -76,7 +90,9 @@ export const connectProcess = <R = never>(
     layer: (state) =>
       Layer.effect(ConnectProcess)(
         Effect.gen(function* () {
-          const world = yield* Effect.context<R>();
+          const given = Context.pick(...(gives ?? []))(
+            yield* Effect.context<Context.Service.Identifier<Gives[number]>>(),
+          );
           const oneAtATime = yield* Semaphore.make(1);
           return {
             start: (program) =>
@@ -100,7 +116,7 @@ export const connectProcess = <R = never>(
                 const alone: Effect.Effect<unknown, unknown> =
                   Effect.updateContext(
                     Effect.scoped(run(program)),
-                    () => world,
+                    () => given,
                   );
                 const running = yield* Effect.forkScoped(alone);
                 const endedByItself = Effect.map(

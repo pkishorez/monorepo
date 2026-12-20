@@ -1,6 +1,7 @@
 import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { expectTypeOf } from 'vitest';
 import { Fake, FakeWorld } from '../index.ts';
+import type { FakeMachines } from '../index.ts';
 import type { StateOf } from '../types.ts';
 import type { Computers } from './fakes.ts';
 import { OnOutdated, computers, newBuild } from './fakes.ts';
@@ -135,3 +136,15 @@ Fake.make({
 
 // @ts-expect-error two Fakes are named newBuild
 FakeWorld.make([newBuild, computers, newBuild]);
+
+const withMachines = FakeWorld.make([newBuild], {
+  machines: { ada: [computers] },
+});
+expectTypeOf(withMachines.layer).toEqualTypeOf<
+  Layer.Layer<OnOutdated | FakeMachines, never, never>
+>();
+expectTypeOf(withMachines.machine('ada')).toEqualTypeOf<
+  Layer.Layer<Computers, never, FakeMachines>
+>();
+// @ts-expect-error the world holds no Machine named grace
+withMachines.machine('grace');

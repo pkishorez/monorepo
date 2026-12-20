@@ -15,6 +15,10 @@ const ada = { email: 'ada@kestack.test', name: 'Ada' };
 
 const signInButton = Locator.role('button', { name: 'Sign in' });
 
+const onBoth = (world: { readonly [fake: string]: unknown }) =>
+  connectProcess(world, 'ada-macbook').running !== null &&
+  connectProcess(world, 'ada-mini').running !== null;
+
 const signingIn = [
   scene.click(signInButton),
   Scene.control('signIn', 'SignInAs', ada),
@@ -26,8 +30,9 @@ export const scenes = [
     see: [signInButton],
     next: [
       scene('Ada signs in on her Computer, and the Launcher starts Connect', {
-        steps: [Scene.control('signIn', 'SignInElsewhere', ada)],
-        expect: (_, world) => connectProcess(world).running !== null,
+        steps: [Scene.control('ada-macbook.signIn', 'SignInElsewhere', ada)],
+        expect: (_, world) =>
+          connectProcess(world, 'ada-macbook').running !== null,
         next: [
           scene('signs in as Ada', {
             steps: signingIn,
@@ -77,17 +82,54 @@ export const scenes = [
         ],
       }),
       scene('every Connect start breaks', {
-        steps: [Scene.control('connectProcess', 'BreakEveryStart', {})],
+        steps: [
+          Scene.control('ada-macbook.connectProcess', 'BreakEveryStart', {}),
+        ],
         next: [
           scene('Ada signs in on her Computer', {
-            steps: [Scene.control('signIn', 'SignInElsewhere', ada)],
-            expect: (_, world) => connectProcess(world).starts >= 2,
+            steps: [
+              Scene.control('ada-macbook.signIn', 'SignInElsewhere', ada),
+            ],
+            expect: (_, world) =>
+              connectProcess(world, 'ada-macbook').starts >= 2,
             next: [
               scene('signs in as Ada', {
                 steps: signingIn,
                 expect: (app) => app._tag === 'SignedIn',
                 see: [Locator.text('Connect has not started on it yet')],
               }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  scene.opens('Opens Connect signed out, with Ada signed in on two Computers', {
+    steps: [
+      Scene.control('ada-macbook.signIn', 'SignInElsewhere', ada),
+      Scene.control('ada-mini.signIn', 'SignInElsewhere', ada),
+    ],
+    expect: (app, world) => app._tag === 'SignedOut' && onBoth(world),
+    next: [
+      scene('signs in as Ada', {
+        steps: signingIn,
+        expect: (app) => app._tag === 'SignedIn',
+        see: [
+          Locator.text('Hello from Ada-MacBook'),
+          Locator.text('Hello from Ada-Mini'),
+        ],
+      }),
+      scene('her Mac mini drops off the network', {
+        steps: [Scene.control('net', 'Cut', { host: '10.0.0.5' })],
+        next: [
+          scene('signs in as Ada', {
+            steps: signingIn,
+            expect: (app) => app._tag === 'SignedIn',
+            see: [
+              Locator.text('Hello from Ada-MacBook'),
+              Locator.text(
+                'Can’t reach it: Could not open a connection to http://10.0.0.5',
+              ),
             ],
           }),
         ],
