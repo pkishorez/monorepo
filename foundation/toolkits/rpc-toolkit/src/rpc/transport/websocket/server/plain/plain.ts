@@ -20,7 +20,9 @@ const sameKey = (given: string, key: string) => {
  * `HttpRouter`, as `client` asks.
  *
  * With `key`, a socket opens only for a client that offers the same `key`;
- * any other is refused with a 401 before it opens. Unlike `server`, it holds
+ * any other is refused with a 401 before it opens. An Effect is read for each
+ * socket, so a key that changes refuses new sockets on the old key, and keeps
+ * the sockets already open. Unlike `server`, it holds
  * its sockets itself, so it runs anywhere an `HttpRouter` does, Node included.
  */
 export const route = <Rpcs extends Rpc.Any, E, R>(
@@ -32,7 +34,7 @@ export const route = <Rpcs extends Rpc.Any, E, R>(
   >,
   options: {
     readonly path: HttpRouter.PathInput;
-    readonly key?: string | undefined;
+    readonly key?: string | Effect.Effect<string> | undefined;
   },
 ): Layer.Layer<never, E, R | HttpRouter.HttpRouter> => {
   const { path, key } = options;
@@ -47,7 +49,12 @@ export const route = <Rpcs extends Rpc.Any, E, R>(
         Effect.gen(function* () {
           const { headers } = yield* HttpServerRequest.HttpServerRequest;
           const offered = keyOffered(headers['sec-websocket-protocol']);
-          if (key !== undefined && (offered === null || !sameKey(offered, key)))
+          const current =
+            key === undefined || typeof key === 'string' ? key : yield* key;
+          if (
+            current !== undefined &&
+            (offered === null || !sameKey(offered, current))
+          )
             return HttpServerResponse.empty({ status: 401 });
           return yield* httpEffect;
         }),

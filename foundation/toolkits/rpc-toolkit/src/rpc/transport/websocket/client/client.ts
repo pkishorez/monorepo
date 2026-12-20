@@ -147,8 +147,13 @@ type Offer =
       readonly key?: undefined;
     }
   | {
-      /** The key a `route` with the same `key` opens a socket for. */
-      readonly key: string;
+      /**
+       * The key a `route` with the same `key` opens a socket for.
+       *
+       * An Effect is run before every connect, as `url` is, so a reconnect
+       * offers the key the server holds now.
+       */
+      readonly key: string | Effect.Effect<string>;
       readonly protocols?: undefined;
     };
 
@@ -191,7 +196,9 @@ export const client = <Rpcs extends Rpc.Any>(
               options.url,
               options.key === undefined
                 ? options.protocols
-                : offeringKey(options.key),
+                : typeof options.key === 'string'
+                  ? offeringKey(options.key)
+                  : Effect.map(options.key, offeringKey),
               options.watch,
               options.dial ??
                 (given._tag === 'Some'

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/replica": {
+      "for": ["src/actor-app"],
+      "why": "The todos the server holds, read and changed by any Actor."
+    },
+    "src/services/*/contract": {
+      "for": ["src"],
+      "why": "How the screens reach the app's own server."
+    },
+    "src/server/rpc/*/contract": {
+      "for": ["src"],
+      "why": "What the screens and the server agree on."
+    },
+    "src/server/db": {
+      "for": ["src/server"],
+      "why": "The server's one table, for its handlers."
+    },
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": {
+      "for": [".."],
+      "why": "What an Actor's View reads of its data."
+    }
+  }
+}

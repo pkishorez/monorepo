@@ -1,0 +1,53 @@
+{
+  "name": "@kestack/connect-app-todos",
+  "version": "0.0.1",
+  "private": true,
+  "description": "What to do, kept on your own Computer: the first app for Connect",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/apps/todos"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts"
+    }
+  },
+  "connect": {
+    "id": "todos",
+    "name": "Todos",
+    "icon": "check",
+    "description": "What to do, kept on your own Computer"
+  },
+  "scripts": {
+    "build": "connect-app build",
+    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/connect-sdk": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

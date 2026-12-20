@@ -36,6 +36,16 @@
       "types": "./dist/src/connect-server/for-connect-ui/index.d.ts",
       "default": "./dist/src/connect-server/for-connect-ui/index.js"
     },
+    "./connect-server/for-app-server": {
+      "@kestack/source": "./src/connect-server/for-app-server/index.ts",
+      "types": "./dist/src/connect-server/for-app-server/index.d.ts",
+      "default": "./dist/src/connect-server/for-app-server/index.js"
+    },
+    "./connect-ui/for-app-ui": {
+      "@kestack/source": "./src/connect-ui/for-app-ui/index.ts",
+      "types": "./dist/src/connect-ui/for-app-ui/index.d.ts",
+      "default": "./dist/src/connect-ui/for-app-ui/index.js"
+    },
     "./compatibility": {
       "@kestack/source": "./compatibility/index.ts",
       "types": "./dist/compatibility/index.d.ts",
