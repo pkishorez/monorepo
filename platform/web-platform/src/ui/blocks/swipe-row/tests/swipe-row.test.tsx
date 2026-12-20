@@ -151,6 +151,20 @@ describe('SwipeRow', () => {
     expect(onSwipe).toHaveBeenCalledTimes(1);
   });
 
+  it('springs back to rest after its action when it returns, and swipes again', async () => {
+    const onSwipe = vi.fn();
+    render({ direction: 'left', onSwipe, returns: true, tone: 'quiet' });
+    const row = host.querySelector('[data-testid="row"]')!;
+    const zone = row.parentElement!.parentElement as HTMLElement;
+    swipe(-200, { steps: 20 });
+    await settle();
+    swipe(-200, { steps: 20 });
+    await settle();
+    expect(onSwipe).toHaveBeenCalledTimes(2);
+    expect(zone.style.height).toBe('');
+    expect((row.parentElement as HTMLElement).style.transform).toBe('none');
+  });
+
   it('leaves a swipe the other way, or down, to what is around it', async () => {
     const onSwipe = vi.fn();
     render({ direction: 'right', onSwipe });

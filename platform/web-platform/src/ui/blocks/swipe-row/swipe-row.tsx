@@ -25,6 +25,11 @@ const SPRING_HOME = {
   visualDuration: 0.3,
   bounce: 0.15,
 } as const;
+const SPRING_BACK = {
+  type: 'spring',
+  visualDuration: 0.3,
+  bounce: 0,
+} as const;
 const SPRING_OUT = {
   type: 'spring',
   visualDuration: 0.22,
@@ -48,6 +53,11 @@ export type SwipeRowProps = {
    * when what it did was refused, draw it with a new `key`.
    */
   readonly onSwipe: () => void;
+  /**
+   * Whether it springs back to rest after `onSwipe`, for what is not a
+   * delete, such as marking it: false by default, when it slides out.
+   */
+  readonly returns?: boolean;
   /** Which way the finger goes: left by default. */
   readonly direction?: 'left' | 'right';
   /** What shows behind the row as it goes: a trash can and "Delete" by default. */
@@ -112,6 +122,12 @@ function Swiped(
 
   const home = () =>
     reducedMotionNow() ? x.jump(0) : void animate(x, 0, SPRING_HOME);
+  const back = (velocity: number) => {
+    const { props, sign } = latest.current;
+    props.onSwipe();
+    if (reducedMotionNow()) x.jump(0);
+    else void animate(x, 0, { ...SPRING_BACK, velocity: sign * velocity });
+  };
   const leave = async (velocity: number) => {
     const { props, sign } = latest.current;
     const element = props.zone.current;
@@ -139,7 +155,10 @@ function Swiped(
       distance: width * COMMIT_SHARE_OF_WIDTH,
       velocity: FLICK_PX_PER_S,
     },
-    onCommit: ({ velocity }) => void leave(velocity),
+    onCommit: ({ velocity }) =>
+      latest.current.props.returns === true
+        ? back(velocity)
+        : void leave(velocity),
     onCancel: home,
   });
 
