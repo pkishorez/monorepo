@@ -1,9 +1,9 @@
 # A native app loads the live site; the plugin bridge is its only seam
 
-Status: accepted. Narrows [ADR 0007](0007-web-is-the-only-platform.md)'s
+Status: replaced by [ADR 0027](0027-a-native-app-carries-its-own-bundle.md). Narrowed [ADR 0007](0007-web-is-the-only-platform.md)'s
 "a native app is the web app in a native shell" to how the shell gets the
 web app, and builds on [ADR 0018](0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md).
-Narrowed by [ADR 0022](0022-a-native-app-may-serve-the-site-it-installed.md):
+It was narrowed by [ADR 0022](0022-a-native-app-may-serve-the-site-it-installed.md):
 an app that sets `mobile.pages` installs its site instead.
 
 A Capacitor shell can carry a copy of the built site (`webDir`, served

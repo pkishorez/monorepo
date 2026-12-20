@@ -1,5 +1,9 @@
 # A device capability is one Effect Service; the platform picks the code that runs it
 
+Status: how the code is picked is replaced by
+[ADR 0028](0028-an-app-starts-once-per-platform-and-a-plugin-gives-a-layer-for-each.md);
+the rules for each package stand.
+
 The same app runs as a PWA in a browser and inside a shell on Android, iOS
 and the desktop. Work that must go on after the page closes (a large
 download, a request sent when the network comes back) is done differently

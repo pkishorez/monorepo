@@ -47,13 +47,15 @@ to `foundation/`. Code only one app needs stays in that app.
   sign-in service, the wire contract) belongs to the Toolkits and changes
   only through their doors. See
   [ADR 0006](../docs/adr/0006-platforms-may-break-toolkits-keep-what-persists.md).
-- The web is the only platform. A Shell loads the app's live site; the
-  app's screens never move into a Shell. See
-  [ADR 0007](../docs/adr/0007-web-is-the-only-platform.md) and
-  [ADR 0019](../docs/adr/0019-a-native-app-loads-the-live-site.md). An app
-  that frames many pages and must open offline installs its site instead
-  ([ADR 0022](../docs/adr/0022-a-native-app-may-serve-the-site-it-installed.md)).
-- A Shell never has the app's screens; they live on its site.
+- The app's screens are web code, written once
+  ([ADR 0007](../docs/adr/0007-web-is-the-only-platform.md)). Each platform
+  starts them from its own entry, with the Layers that entry picks, and a
+  plugin gives one Layer per platform
+  ([ADR 0028](../docs/adr/0028-an-app-starts-once-per-platform-and-a-plugin-gives-a-layer-for-each.md)).
+- A native app carries its own bundle, and updates install on top of it
+  ([ADR 0027](../docs/adr/0027-a-native-app-carries-its-own-bundle.md)).
+  The code is moving to this; until a part has moved,
+  [docs/plugins.md](../docs/plugins.md) says how it works today.
 - Every package in `mobile-platform/`, `desktop-platform/` and `plugins/` is
   private.
 - `web-platform` releases in one version with the Toolkits.

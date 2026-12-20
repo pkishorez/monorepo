@@ -1,6 +1,6 @@
 # A native app may serve the site it installed
 
-Status: accepted; its addresses are replaced by
+Status: replaced by [ADR 0027](0027-a-native-app-carries-its-own-bundle.md); before that, its addresses were replaced by
 [ADR 0023](0023-an-app-and-the-pages-it-serves-are-one-site.md). Narrows [ADR 0019](0019-a-native-app-loads-the-live-site.md)
 for a native app whose site frames pages on other origins and must open
 offline, such as Connect.
