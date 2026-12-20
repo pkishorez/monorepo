@@ -1,98 +1,121 @@
 import { Effect } from 'effect';
 import { Actor } from '@kestack/kabuki';
 
+import { freeId } from './shared/index.js';
 import { FakeApp } from './children/actor-fake-app/index.js';
 import {
+  addFakeApp,
+  forget,
   getFakeApp,
+  locate,
   recall,
   remember,
   startFakeApp,
-  stopFakeApp,
 } from './effects.js';
 import { FakeAppsShape } from './shape.js';
 
-const KEPT = 8;
-
 export const FakeApps = FakeAppsShape.build({
   init: ({ origin }) => ({
-    model: { origin, building: [], running: [], recent: [] },
+    model: { origin, recalled: false, kept: [], building: [], running: [] },
   }),
   operations: {
     getFakeApps: (self) =>
       Effect.map(self.get, ({ model }) => model.running.map(({ app }) => app)),
     getFakeApp,
+    addFakeApp,
     startFakeApp,
-    stopFakeApp,
-    forgetRecent: (self, { folder }) =>
-      Effect.asVoid(self.send({ _tag: 'Forgotten', folder })),
+    removeFakeApp: (self, { id }) =>
+      Effect.asVoid(self.send({ _tag: 'Removed', id })),
+    locate,
   },
   on: {
-    BuildBegan: ({ build, folder, name, again }, { model }) => {
-      const running = model.running.find(({ app }) => app.folder === folder);
-      if (
-        model.building.some((one) => one.folder === folder) ||
-        (running !== undefined && !again)
-      )
-        return {};
-      const taken = new Set([
-        ...model.building.map(({ id }) => id),
-        ...model.running.map(({ app }) => app.id),
-      ]);
-      const slug =
-        name
-          .toLowerCase()
-          .replaceAll(/[^a-z0-9]+/g, '-')
-          .replaceAll(/^-|-$/g, '') || 'app';
-      let id = running?.app.id ?? slug;
-      for (let next = 2; running === undefined && taken.has(id); next++)
-        id = `${slug}-${next}`;
-      return {
-        model: { building: [...model.building, { build, folder, id }] },
-      };
+    Recalled: ({ kept, served }, { model }) => ({
+      model: {
+        recalled: true,
+        kept,
+        running: served.flatMap(({ id, files, builtAt }) => {
+          const app = kept.find((one) => one.id === id);
+          return app === undefined
+            ? []
+            : [
+                {
+                  build: crypto.randomUUID(),
+                  app: {
+                    id,
+                    name: app.name,
+                    folder: app.folder,
+                    url: `${model.origin}/fakes/${id}/`,
+                    builtAt,
+                  },
+                  files,
+                },
+              ];
+        }),
+      },
+    }),
+    Added: ({ folder, name, where }, { model }) => {
+      const there = model.kept.some((one) => one.folder === folder);
+      const kept = there
+        ? model.kept.map((one) =>
+            one.folder === folder ? { ...one, name, where } : one,
+          )
+        : [
+            {
+              id: freeId(
+                name,
+                model.kept.map(({ id }) => id),
+              ),
+              folder,
+              name,
+              where,
+            },
+            ...model.kept,
+          ];
+      return { model: { kept }, command: remember({ kept }) };
     },
+    Located: ({ id, where }, { model }) => ({
+      model: {
+        kept: model.kept.map((one) =>
+          one.id === id ? { ...one, where } : one,
+        ),
+      },
+    }),
+    BuildBegan: ({ build, id }, { model }) =>
+      model.building.some((one) => one.id === id)
+        ? {}
+        : { model: { building: [...model.building, { build, id }] } },
     BuildEnded: ({ build }, { model }) => ({
       model: { building: model.building.filter((one) => one.build !== build) },
     }),
-    Built: ({ build, name, files, builtAt }, { model }) => {
+    Built: ({ build, files, builtAt }, { model }) => {
       const done = model.building.find((one) => one.build === build);
-      if (done === undefined) return {};
-      const { id, folder } = done;
+      const app = model.kept.find((one) => one.id === done?.id);
+      if (done === undefined || app === undefined) return {};
+      const { id, name, folder } = app;
       const url = `${model.origin}/fakes/${id}/`;
       const started = { build, app: { id, name, folder, url, builtAt }, files };
-      const recent = [
-        { folder, name },
-        ...model.recent.filter((one) => one.folder !== folder),
-      ].slice(0, KEPT);
+      const kept = [app, ...model.kept.filter((one) => one !== app)];
       return {
-        command: remember({ recent }),
+        command: remember({ kept }),
         model: {
-          recent,
+          kept,
           building: model.building.filter((one) => one !== done),
-          running: model.running.some(({ app }) => app.id === id)
+          running: model.running.some((one) => one.app.id === id)
             ? model.running.map((one) => (one.app.id === id ? started : one))
             : [...model.running, started],
         },
       };
     },
-    Stopped: ({ id }, { model }) => ({
-      model: {
-        building: model.building.filter((one) => one.id !== id),
-        running: model.running.filter(({ app }) => app.id !== id),
-      },
-    }),
-    Recalled: ({ recent }, { model }) => ({
-      model: {
-        recent: [
-          ...model.recent,
-          ...recent.filter(
-            ({ folder }) => !model.recent.some((one) => one.folder === folder),
-          ),
-        ].slice(0, KEPT),
-      },
-    }),
-    Forgotten: ({ folder }, { model }) => {
-      const recent = model.recent.filter((one) => one.folder !== folder);
-      return { model: { recent }, command: remember({ recent }) };
+    Removed: ({ id }, { model }) => {
+      const kept = model.kept.filter((one) => one.id !== id);
+      return {
+        command: forget({ kept, id }),
+        model: {
+          kept,
+          building: model.building.filter((one) => one.id !== id),
+          running: model.running.filter(({ app }) => app.id !== id),
+        },
+      };
     },
     Remembered: () => ({}),
   },

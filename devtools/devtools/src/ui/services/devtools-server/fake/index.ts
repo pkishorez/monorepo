@@ -4,7 +4,7 @@ import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
   FakeAppRefused,
   FakeAppSchema,
-  RecentFakeAppSchema,
+  KeptFakeAppSchema,
   type FakeApp,
 } from '../../../../server/rpc/contract/index.js';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
@@ -13,16 +13,55 @@ import { shopSession } from './session.js';
 const State = Schema.Struct({
   answering: Schema.Boolean,
   builds: Schema.Literals(['finish', 'held', 'fail']),
-  stops: Schema.Literals(['finish', 'held', 'refuse']),
   running: Schema.Array(FakeAppSchema),
-  recent: Schema.Array(RecentFakeAppSchema),
+  kept: Schema.Array(KeptFakeAppSchema),
   tabs: Schema.Array(KabukiSessionSummary),
 });
 
-const appIn = (folder: string, builtAt: number): FakeApp => {
-  const name = folder.split('/').findLast((part) => part !== '') ?? 'app';
-  return { id: name, name, folder, url: `/fakes/${name}/`, builtAt };
+type Kept = typeof State.Type.kept;
+
+const Placed = Schema.Struct({
+  folder: Schema.String,
+  worktree: Schema.optionalKey(Schema.String),
+});
+
+const lastOf = (folder: string) =>
+  folder.split('/').findLast((part) => part !== '') ?? 'app';
+
+const whereOf = (folder: string, worktree?: string) => ({
+  found: true,
+  repo: 'kestack',
+  worktree: worktree ?? null,
+  branch: worktree === undefined ? 'main' : `feat/${worktree}`,
+  path: folder.split('/').slice(-2).join('/'),
+});
+
+const keeping = (kept: Kept, folder: string, worktree?: string): Kept =>
+  kept.some((one) => one.folder === folder)
+    ? kept
+    : [
+        {
+          id:
+            kept.filter((one) => lastOf(one.folder) === lastOf(folder))
+              .length === 0
+              ? lastOf(folder)
+              : `${lastOf(folder)}-${kept.length + 1}`,
+          folder,
+          name: `@kestack/${lastOf(folder)}`,
+          where: whereOf(folder, worktree),
+        },
+        ...kept,
+      ];
+
+const appIn = (kept: Kept, folder: string, builtAt: number): FakeApp => {
+  const { id, name } = kept.find((one) => one.folder === folder)!;
+  return { id, name, folder, url: `/fakes/${id}/`, builtAt };
 };
+
+const served = (running: ReadonlyArray<FakeApp>, app: FakeApp) =>
+  running.some((one) => one.id === app.id)
+    ? running.map((one) => (one.id === app.id ? app : one))
+    : [...running, app];
 
 const tabOf = (
   name: string,
@@ -38,11 +77,6 @@ const tabOf = (
   leftAt: null,
 });
 
-const ranLast = (recent: typeof State.Type.recent, folder: string) => [
-  { folder, name: appIn(folder, 0).name },
-  ...recent.filter((one) => one.folder !== folder),
-];
-
 const gone = () =>
   new ServerUnreachable({ message: 'DevTools isn’t running.' });
 
@@ -51,55 +85,71 @@ const builds = (how: typeof State.Type.builds) =>
     SubscriptionRef.update(state, (now) => ({ ...now, builds: how })),
   );
 
-const stops = (how: typeof State.Type.stops) =>
-  Fake.control(State, Schema.Struct({}), (_, state) =>
-    SubscriptionRef.update(state, (now) => ({ ...now, stops: how })),
-  );
-
 export const devtoolsServer = Fake.make({
   name: 'devtoolsServer',
   state: State,
   initial: {
     answering: true,
     builds: 'finish',
-    stops: 'finish',
     running: [],
-    recent: [],
+    kept: [],
     tabs: [],
   },
   controls: {
     HoldBuilds: builds('held'),
     FinishBuilds: builds('finish'),
     FailBuilds: builds('fail'),
-    HoldStops: stops('held'),
-    FinishStops: stops('finish'),
-    RefuseStops: stops('refuse'),
-    RunBefore: Fake.control(
+    KeepApp: Fake.control(
       State,
-      Schema.Struct({ folder: Schema.String }),
-      ({ folder }, state) =>
+      Placed.annotate({
+        description: 'An app DevTools keeps, with no build of it served',
+      }),
+      ({ folder, worktree }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          recent: ranLast(now.recent, folder),
+          kept: keeping(now.kept, folder, worktree),
         })),
     ),
-    StopElsewhere: Fake.control(
+    ServeApp: Fake.control(
       State,
-      Schema.Struct({ folder: Schema.String }),
+      Placed.annotate({
+        description: 'An app DevTools keeps and serves a build of',
+      }),
+      ({ folder, worktree }, state) =>
+        SubscriptionRef.update(state, (now) => {
+          const kept = keeping(now.kept, folder, worktree);
+          return {
+            ...now,
+            kept,
+            running: served(now.running, appIn(kept, folder, Date.now())),
+          };
+        }),
+    ),
+    LoseFolder: Fake.control(
+      State,
+      Schema.Struct({ folder: Schema.String }).annotate({
+        description: 'The folder of a kept app is deleted',
+      }),
       ({ folder }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
+          kept: now.kept.map((one) =>
+            one.folder === folder
+              ? { ...one, where: { ...one.where, found: false } }
+              : one,
+          ),
+        })),
+    ),
+    RemoveElsewhere: Fake.control(
+      State,
+      Schema.Struct({ folder: Schema.String }).annotate({
+        description: 'A kept app is Removed from another tab',
+      }),
+      ({ folder }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          kept: now.kept.filter((one) => one.folder !== folder),
           running: now.running.filter((one) => one.folder !== folder),
-        })),
-    ),
-    StartElsewhere: Fake.control(
-      State,
-      Schema.Struct({ folder: Schema.String }),
-      ({ folder }, state) =>
-        SubscriptionRef.update(state, (now) => ({
-          ...now,
-          running: [...now.running, appIn(folder, Date.now())],
-          recent: ranLast(now.recent, folder),
         })),
     ),
     OpenTab: Fake.control(
@@ -146,10 +196,9 @@ export const devtoolsServer = Fake.make({
           now.answering ? Effect.succeed(now) : Effect.fail(gone()),
         ),
         Stream.changesWith(
-          (one, next) =>
-            one.running === next.running && one.recent === next.recent,
+          (one, next) => one.running === next.running && one.kept === next.kept,
         ),
-        Stream.map(({ running, recent }) => ({ running, recent })),
+        Stream.map(({ running, kept }) => ({ running, kept })),
       ),
       openTabs: SubscriptionRef.changes(state).pipe(
         Stream.mapEffect((now) =>
@@ -172,46 +221,41 @@ export const devtoolsServer = Fake.make({
                 Effect.flatMap(Effect.fromOption),
                 Effect.orDie,
               );
+              const kept = keeping(settled.kept, folder);
+              yield* SubscriptionRef.update(state, (now) => ({ ...now, kept }));
               if (settled.builds === 'fail')
                 return yield* new FakeAppRefused({
                   message:
                     'The build failed.\nsrc/app.tsx: Could not resolve "./missing"',
                 });
-              const app = appIn(folder, Date.now());
+              const app = appIn(kept, folder, Date.now());
               yield* SubscriptionRef.update(state, (now) => ({
                 ...now,
-                recent: ranLast(now.recent, folder),
-                running: now.running.some((one) => one.folder === folder)
-                  ? now.running.map((one) =>
-                      one.folder === folder ? app : one,
-                    )
-                  : [...now.running, app],
+                running: served(now.running, app),
               }));
               return { _tag: 'Started' as const, app, built: true };
             }),
           ),
         ),
-      stopFakeApp: (folder) =>
-        Effect.gen(function* () {
-          const settled = yield* SubscriptionRef.changes(state).pipe(
-            Stream.filter((now) => now.stops !== 'held'),
-            Stream.runHead,
-            Effect.flatMap(Effect.fromOption),
-            Effect.orDie,
-          );
-          if (settled.stops === 'refuse')
-            return yield* new FakeAppRefused({
-              message: 'Its build could not be deleted.',
-            });
-          yield* SubscriptionRef.update(state, (now) => ({
-            ...now,
-            running: now.running.filter((one) => one.folder !== folder),
-          }));
-        }),
-      forgetFakeApp: (folder) =>
+      addFakeApp: (folder) =>
+        folder.startsWith('/')
+          ? SubscriptionRef.modify(state, (now) => {
+              const kept = keeping(now.kept, folder);
+              return [
+                kept.find((one) => one.folder === folder)!,
+                { ...now, kept },
+              ];
+            })
+          : Effect.fail(
+              new FakeAppRefused({
+                message: 'The folder must be an absolute path.',
+              }),
+            ),
+      removeFakeApp: (id) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          recent: now.recent.filter((one) => one.folder !== folder),
+          kept: now.kept.filter((one) => one.id !== id),
+          running: now.running.filter((one) => one.id !== id),
         })),
     }),
 });

@@ -26,12 +26,6 @@ them is in [composition.md](../src/ui/composition.md#tabs).
   a thumb, with an invisible band that makes the target 44px, and 32px under
   a mouse, where the band goes. The row holds 2px of room above and below
   for the band, or it would clip it and scroll up and down.
-- `line` is a row on a hairline that runs the full width, for tabs that are
-  the top edge of the content under them. The hairline is an inset shadow, so
-  the mark paints over it. The mark is a soft muted tint standing on an
-  underline: the tint says which tab at a glance, the underline ties it to
-  the content. Both are square, so they read as one block. A tab is 44px tall
-  under a thumb and 36px under a mouse.
 - `highlight` has no track: the selected tab is lit by a pill of the primary
   color, its label in the primary's own text color. It is sized as `pill`.
 
@@ -102,11 +96,14 @@ them is in [composition.md](../src/ui/composition.md#tabs).
 
 ## Scrubbing a row that fits
 
-- A row that fits is scrubbed: pressed anywhere, the mark comes to the finger
-  or the mouse, and follows it sideways, between two tabs as much as on one.
+- A row that fits is scrubbed by a finger or a pen: pressed anywhere, the
+  mark comes to it and follows it sideways, between two tabs as much as on one.
   The panels show the tab the mark is nearest, never in between. Let go, the
   mark settles on the nearest tab, or the next on a flick, and it is
   selected. A row too long to fit scrolls under the finger instead.
+- A mouse never scrubs: a press leaves the mark where it is, and a click
+  selects the tab, the mark sliding to it once in 150ms. A drag that follows
+  a mouse reads as the tab moving under the hand, and a mouse has the click.
 - A press becomes a drag after 8px sideways; less is a tap. A flick is judged
   by the speed of the last move, carried 120ms ahead. A pointer held still for
   60ms before it lifts has stopped, so it is no flick.
@@ -133,5 +130,4 @@ them is in [composition.md](../src/ui/composition.md#tabs).
   nothing is seen to move. Once they land, the panel in view gives its place
   back to the scroll. Each panel opens at its own place.
 - With `fill`, each panel scrolls on its own and never hands a scroll on.
-  Once the panel in view has scrolled under the row, a hairline parts them,
-  unless the row is a `line`, which has its own.
+  Once the panel in view has scrolled under the row, a hairline parts them.

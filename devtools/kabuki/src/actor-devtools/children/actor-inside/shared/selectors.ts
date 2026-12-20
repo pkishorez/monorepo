@@ -164,3 +164,5 @@ export const actionsOf = ({ model }: Data): ReadonlyArray<Offer> | null => {
     })) ?? null
   );
 };
+
+export const insideHeard = ({ model }: Data): boolean => model.root !== null;

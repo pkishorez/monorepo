@@ -8,11 +8,11 @@ import { KabukiSession } from '../../../services/kabuki-session/contract/index.t
 
 export const ScenesShape = Actor.define('Scenes', {
   description:
-    'The app’s Scenes, each a moment to take it to, and which one it is at or has moved on from',
+    'The app’s Scenes, each a moment to take it to, and which one it was last taken to',
   requires: [KabukiSession],
   props: { awake: Schema.Boolean },
   model: {
-    scenes: Schema.Array(ListedScene),
+    scenes: Schema.NullOr(Schema.Array(ListedScene)),
     failures: Schema.Record(Schema.String, Schema.String),
     problem: Schema.NullOr(Schema.String),
   },
@@ -20,7 +20,6 @@ export const ScenesShape = Actor.define('Scenes', {
     Fresh: {},
     Playing: { id: Schema.String },
     At: { id: Schema.String },
-    MovedOn: { id: Schema.String },
   },
   message: {
     Listed: { scenes: Schema.Array(ListedScene) },
@@ -31,15 +30,8 @@ export const ScenesShape = Actor.define('Scenes', {
       description:
         'Starts the app and its fakes over, and plays the path to one Scene',
     }),
-    StartedOver: Schema.Struct({}).annotate({
-      title: 'Start over',
-      description:
-        'Plays the Scene the app was taken to again; before any, opens the app again with every Fake as it started',
-    }),
     Reported: { report: Report },
     Refused: { problem: Schema.String },
-    Unanswered: { problem: Schema.String },
-    MovedOn: {},
   },
 });
 
@@ -56,10 +48,4 @@ export interface Card {
   readonly head: Told;
   readonly name: string;
   readonly rows: ReadonlyArray<Told>;
-}
-
-export interface Where {
-  readonly said: string | null;
-  readonly name: string | null;
-  readonly playing: boolean;
 }

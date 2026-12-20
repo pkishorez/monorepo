@@ -1,1 +1,1 @@
-export { hasScenes, scenesOf, whereOf } from './selectors.ts';
+export { hasScenes, isPlaying, scenesHeard, scenesOf } from './selectors.ts';

@@ -8,7 +8,6 @@ import {
   ShotSizeSchema,
   ShotsError,
 } from '../../../../rpc/contract/index.js';
-import { FakeBuilds } from '../../../services/fake-builds/contract/index.js';
 import { Shots } from '../../../services/shots/contract/index.js';
 
 export const RunningSchema = Schema.Struct({
@@ -20,8 +19,8 @@ export type Running = typeof RunningSchema.Type;
 
 export const FakeAppShape = Actor.define('FakeApp', {
   description:
-    'One app running in fake mode, from a build of its own that is deleted when it stops',
-  requires: [FakeBuilds, Shots],
+    'One app DevTools serves a build of, kept until the app is Removed',
+  requires: [Shots],
   input: RunningSchema,
   model: RunningSchema.fields,
   message: {},

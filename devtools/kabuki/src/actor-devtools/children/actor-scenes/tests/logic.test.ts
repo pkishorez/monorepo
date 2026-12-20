@@ -30,20 +30,9 @@ const atOpens = (s: Steps<typeof Scenes>) =>
     .resolve('play', reportOf('opens'));
 
 describe('Fresh', () => {
-  it('starts at no Scene, and starts the app over in place', () =>
+  it('starts at no Scene', () =>
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Fresh' });
-      s.send({ _tag: 'StartedOver' }).expectRunning('startOver');
-      expect(s.state).toEqual({ _tag: 'Fresh' });
-      s.resolve('startOver');
-    }));
-
-  it('says why the app could not start over', () =>
-    story((s) => {
-      s.send({ _tag: 'StartedOver' })
-        .expectRunning('startOver')
-        .resolve('startOver', { _tag: 'Unanswered', problem: 'Away' });
-      expect(s.model.problem).toBe('Away');
     }));
 });
 
@@ -82,29 +71,11 @@ describe('Playing', () => {
 });
 
 describe('At', () => {
-  it('watches for the app to move on, and says so once it does', () =>
+  it('plays another Scene, or the same one again', () =>
     story((s) => {
-      atOpens(s).expectRunning('moves');
-      s.resolve('moves', { _tag: 'MovedOn' });
-      expect(s.state).toEqual({ _tag: 'MovedOn', id: 'opens' });
-      expect(s.running.map(({ name }) => name)).not.toContain('moves');
-    }));
-
-  it('plays the same Scene again on Start over', () =>
-    story((s) => {
-      atOpens(s).send({ _tag: 'StartedOver' }).expectRunning('play');
+      atOpens(s).send({ _tag: 'Played', id: 'opens' }).expectRunning('play');
       expect(s.state).toEqual({ _tag: 'Playing', id: 'opens' });
       s.resolve('play', reportOf('opens'));
-    }));
-});
-
-describe('MovedOn', () => {
-  it('plays the Scene it moved on from again on Start over', () =>
-    story((s) => {
-      atOpens(s).resolve('moves', { _tag: 'MovedOn' });
-      s.send({ _tag: 'StartedOver' })
-        .expectRunning('play')
-        .resolve('play', reportOf('opens'));
       expect(s.state).toEqual({ _tag: 'At', id: 'opens' });
     }));
 });
@@ -115,20 +86,15 @@ const plays = {
     reportOf('opens', 'it broke'),
     { _tag: 'Refused', problem: 'Away' },
   ] as const,
-  startOver: [{ _tag: 'Unanswered', problem: 'Away' }] as const,
 };
 
 describe('its rules', () => {
   it('never plays two Scenes at once', () =>
     Effect.runPromise(
       Story.check(Scenes, mounted, {
-        messages: Schema.Union([
-          Schema.TaggedStruct('Played', {
-            id: Schema.Literals(['opens', 'opens/breaks']),
-          }),
-          Schema.TaggedStruct('StartedOver', {}),
-        ]),
-        workers: { moves: [{ _tag: 'MovedOn' }] },
+        messages: Schema.TaggedStruct('Played', {
+          id: Schema.Literals(['opens', 'opens/breaks']),
+        }),
         commands: plays,
         invariant: ({ running }) =>
           running.filter(({ name }) => name === 'play').length <= 1,
@@ -136,16 +102,15 @@ describe('its rules', () => {
       }),
     ));
 
-  it('keeps them in every Story, which never runs out: Start over before any Scene may be asked again while the app starts over', () => {
+  it('keeps them in every Story', () => {
     expect(
       Story.explore(Scenes, mounted, {
-        messages: [{ _tag: 'Played', id: 'opens' }, { _tag: 'StartedOver' }],
-        workers: { moves: [{ _tag: 'MovedOn' }] },
+        messages: [{ _tag: 'Played', id: 'opens' }],
         commands: plays,
         invariant: ({ running }) =>
           running.filter(({ name }) => name === 'play').length <= 1,
         depth: 12,
       }).closed,
-    ).toBe(false);
+    ).toBe(true);
   });
 });

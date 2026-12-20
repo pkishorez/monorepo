@@ -4,47 +4,52 @@ import { Actor } from '@kestack/kabuki';
 import {
   FakeAppRefused,
   FakeAppSchema,
-  RecentFakeAppSchema,
+  KeptFakeAppSchema,
   StartEventSchema,
+  WhereSchema,
 } from '../../rpc/contract/index.js';
 import { FakeBuilds } from '../services/fake-builds/contract/index.js';
-import { RecentApps } from '../services/recent-apps/contract/index.js';
+import { KeptApps } from '../services/kept-apps/contract/index.js';
 import { RunningSchema } from './children/actor-fake-app/index.js';
 
 const BuildingSchema = Schema.Struct({
   build: Schema.String,
-  folder: Schema.String,
   id: Schema.String,
+});
+
+const ServedSchema = Schema.Struct({
+  id: Schema.String,
+  files: Schema.String,
+  builtAt: Schema.Number,
 });
 
 export const FakeAppsShape = Actor.define('FakeApps', {
   description:
-    'The apps running in fake mode, at most one for each folder, and those that ran before. Only the folders of those outlive DevTools.',
-  requires: [FakeBuilds, RecentApps],
+    'The apps DevTools keeps, one for each folder, until each is Removed, and the builds of them it serves. Both outlive DevTools.',
+  requires: [FakeBuilds, KeptApps],
   input: Schema.Struct({ origin: Schema.String }),
   model: {
     origin: Schema.String,
+    recalled: Schema.Boolean,
+    kept: Schema.Array(KeptFakeAppSchema),
     building: Schema.Array(BuildingSchema),
     running: Schema.Array(RunningSchema),
-    recent: Schema.Array(RecentFakeAppSchema),
   },
   message: {
-    BuildBegan: {
-      build: Schema.String,
-      folder: Schema.String,
-      name: Schema.String,
-      again: Schema.Boolean,
+    Recalled: {
+      kept: Schema.Array(KeptFakeAppSchema),
+      served: Schema.Array(ServedSchema),
     },
+    Added: { folder: Schema.String, name: Schema.String, where: WhereSchema },
+    Located: { id: Schema.String, where: WhereSchema },
+    BuildBegan: { build: Schema.String, id: Schema.String },
     BuildEnded: { build: Schema.String },
     Built: {
       build: Schema.String,
-      name: Schema.String,
       files: Schema.String,
       builtAt: Schema.Number,
     },
-    Stopped: { id: Schema.String },
-    Recalled: { recent: Schema.Array(RecentFakeAppSchema) },
-    Forgotten: { folder: Schema.String },
+    Removed: { id: Schema.String },
     Remembered: {},
   },
   operations: {
@@ -57,6 +62,11 @@ export const FakeAppsShape = Actor.define('FakeApps', {
       result: FakeAppSchema,
       error: FakeAppRefused,
     },
+    addFakeApp: {
+      args: { folder: Schema.String },
+      result: KeptFakeAppSchema,
+      error: FakeAppRefused,
+    },
     startFakeApp: {
       args: {
         folder: Schema.String,
@@ -65,13 +75,12 @@ export const FakeAppsShape = Actor.define('FakeApps', {
       stream: StartEventSchema,
       error: FakeAppRefused,
     },
-    stopFakeApp: {
-      args: { folder: Schema.String },
-      result: FakeAppSchema,
-      error: FakeAppRefused,
+    removeFakeApp: {
+      args: { id: Schema.String },
+      result: Schema.Void,
     },
-    forgetRecent: {
-      args: { folder: Schema.String },
+    locate: {
+      args: {},
       result: Schema.Void,
     },
   },

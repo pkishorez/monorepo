@@ -5,7 +5,7 @@ Local DevTools: run any app in fake mode, play its Scenes and take pictures of i
 ## Big picture
 
 `devtools` starts one loopback server. It builds any app in fake mode
-and serves it, and has a browser app to start and stop them, the RPC the app
+and serves it, and has a browser app to add, build and remove them, the RPC the app
 calls, and MCP at `/mcp` for an AI agent. Running Kabuki apps connect to it as Kabuki
 Sessions, through [@kestack/devtools-kabuki](../kabuki/README.md), and an
 agent reads and drives them with the `kabuki_*` MCP tools. The same server
@@ -26,7 +26,7 @@ npm i -g @kestack/devtools
 
 Or run it without installing: `npx @kestack/devtools`.
 
-It has no peer dependencies.
+It needs Node 24 or later, and has no peer dependencies.
 
 ## Exports
 
@@ -68,22 +68,42 @@ How it works:
 
 ### Run an app in fake mode
 
-**Fake Apps** lists what is running, each a card with its folder, how many tabs
-it is open in, and **Open**; under it, what ran before, one tap from running
-again, and every tab open now. **Start an app** takes the folder of an app,
-builds it and serves it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or
-stops it and deletes the build. An agent does the same over MCP.
+**Fake Apps** lists every app DevTools keeps, one row each: its name from
+its package.json, and under it where it lives, such as
+`monorepo · worktree connect-v2 · feat/connect-v2 · devtools/devtools`, or
+`monorepo · main · devtools/devtools` in the main checkout, or the folder
+outside git; then how many tabs it is open in. The same app from two worktrees
+is two rows. Tap a row to open its page. Its "⋯" rebuilds it where it is, with
+a small spinner beside its name, opens it in a tab when it has a build, copies
+its folder, or **Removes** it: DevTools forgets it and deletes its build,
+asking first only when a tab has it open. A row whose folder is gone says
+**Folder not found** and has **Remove** on it, and opens nothing. Under the
+list is every tab open now. **Add an app** takes the folder of an app and opens
+its page, which builds it; it is served at `/fakes/<id>/`. An agent starts one
+over MCP.
 
 Open one for its page, over the whole window. On a desktop the Panel is on the
-left and the app on the right, in a browser window; drag the line between
-them to resize it. The window's bar has **Reload**, the path the app is at now,
-its size, and **Open in a tab**. On a phone the app fills the screen, and **Panel** opens the Panel as a
-sheet; drag it down or press × to close it. The Panel is the one
+left, under ← and the app's name and where it lives, and the app fills the right in a browser
+window; drag the line between them to resize it. The window's bar has
+**Reload**, the path the app is at now, its size and **Rebuild**; Open in a
+tab and Copy folder are behind the "⋯". The size menu sets the window to a Phone,
+Tablet or Laptop, centred in the column, or back to Fit it; a size that does
+not fit is made smaller. Drag any edge or corner to size it by hand. On a phone
+a slim bar holds ←, the app's name, Rebuild, "⋯" and **Panel**, and the app fills the
+screen under it; **Panel** opens the Panel as a sheet, closed by a drag down
+or ×. The Panel is the one
 [@kestack/devtools-kabuki](../kabuki/docs/drawer.md) draws over an app, open
-at Scenes: play one, change the fake world, look inside. The app in the frame is
-asked for a Kabuki Session named `beside-<id>`, and draws no Panel of its own.
-**Rebuild**, behind the "⋯", builds it again after you change its code, at the
-same address, and the frame loads the new build.
+at Scenes: play one, change the fake world, look inside. Until it hears from
+the app it shows a spinner where its tabs go. The app in the frame is asked for
+a Kabuki Session named `beside-<id>`, and draws no Panel of its own.
+An app with no build yet is built as its page opens: the bar shows the build
+as Rebuild does, and the window says **Building <name>…** until the app fades
+in. **Rebuild** builds it again after you change its code, at the same address.
+Nothing moves while it builds: the button keeps its width with a spinner for
+its icon, a line along the bar's bottom shows the build, and the old build
+stays, dimmed, until the new one fades in. Cancel is behind the "⋯". A
+failed build turns the line red and the button to **Try again**, with the
+reason behind the ⓘ beside it.
 
 The app needs one script, which builds it in fake mode and passes on the flags
 DevTools adds, `--base` and `--outDir`:
@@ -93,15 +113,21 @@ DevTools adds, `--base` and `--outDir`:
 ```
 
 - Any folder inside the app works, from any repository.
-- Starting one that runs changes nothing. Rebuilding one keeps the old build
-  until the new one is done.
-- The build ends when you cancel it or close the tab. One that fails says why
-  and leaves nothing behind.
+- An app is its folder: two worktrees of one app are two apps, each with its
+  own id, which never changes, and its own build. Rebuilding one never
+  touches the other.
+- Rebuilding builds next to the old build and swaps it in only when the new
+  one is done; until then the old one serves.
+- The build ends when you cancel it or close the tab. One that fails says why;
+  the app stays in the list, to try again or remove.
 - The app must put Vite's base, `import.meta.env.BASE_URL`, before its own
   paths, its Router's too. Its Scenes and pictures also need `connect` with
   no `url`, from [@kestack/devtools-kabuki](../kabuki/README.md).
-- Nothing runs when DevTools starts again. The last eight folders are kept, in
-  `~/.kestack/devtools/recent-fake-apps.json`, and listed under **Recent**.
+- Builds are kept until the app is Removed, and DevTools serves each again
+  when it starts. The list is `fake-apps.json`, and each build is
+  `builds/<id>/`, in DevTools' folder,
+  `~/.local/share/kestack/devtools/local/` (`$XDG_DATA_HOME` when set). The
+  first time, it takes the apps of `~/.kestack/devtools/recent-fake-apps.json`.
 
 ### Control an app open in a browser
 
@@ -183,9 +209,9 @@ kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each;
                   where an agent starts instead of walking the app by hand
 kabuki_play       one Scene played, by its id or its last part: each Scene
                   on the path ✓ or ✗ with its steps, then the look
-kabuki_start_fake_app        builds the app of a folder and runs it
-kabuki_stop_fake_app         stops it and deletes its build
-kabuki_get_fake_apps         those running, each with its URL
+kabuki_start_fake_app        builds the app of a folder and serves it; with
+                             again, builds it again from its code now
+kabuki_get_fake_apps         those served, each with its URL
 kabuki_get_fake_app_scenes  one's Scenes as a tree, each with its id
 kabuki_take_shots            a picture of every Scene of one, or of the
                              Scenes asked for: where each is, and each

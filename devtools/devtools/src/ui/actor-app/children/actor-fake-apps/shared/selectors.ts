@@ -24,24 +24,10 @@ const knownOf = (seen: Seen) => {
 
 export const runningOf = (seen: Seen) => knownOf(seen)?.running ?? NONE;
 
-export const recentOf = (seen: Seen & { readonly state: FakeApps['state'] }) =>
-  (knownOf(seen)?.recent ?? NONE).filter(
-    ({ folder }) =>
-      !(seen.state._tag === 'Building' && seen.state.folder === folder) &&
-      !runningOf(seen).some((app) => app.folder === folder),
-  );
+export const keptOf = (seen: Seen) => knownOf(seen)?.kept ?? NONE;
 
-export const unstoppedOf = (
-  seen: Seen & { readonly model: FakeApps['model'] },
-) => {
-  const { unstopped } = seen.model;
-  const app = runningOf(seen).find(
-    ({ folder }) => folder === unstopped?.folder,
-  );
-  return unstopped === null || app === undefined
-    ? null
-    : { ...unstopped, name: app.name };
-};
+export const urlOf = (seen: Seen, id: string) =>
+  runningOf(seen).find((app) => app.id === id)?.url ?? null;
 
 export const tabsOpenIn = (seen: Seen, id: string) => {
   const count = openOf(seen).filter(

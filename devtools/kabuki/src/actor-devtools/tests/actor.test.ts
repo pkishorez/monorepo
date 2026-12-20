@@ -6,14 +6,10 @@ import {
   headingOf,
   rowsOf,
 } from '../children/actor-inside/shared/index.ts';
-import {
-  hasScenes,
-  scenesOf,
-  whereOf,
-} from '../children/actor-scenes/shared/index.ts';
+import { hasScenes, scenesOf } from '../children/actor-scenes/shared/index.ts';
 import { fakesOf, hasFakes } from '../children/actor-world/shared/index.ts';
 import { inputOf, quickOf, shownOf, tabsOf } from '../shared/index.ts';
-import { CLOCK, TOLD, TREE, branch, devtools, run, settle } from './session.ts';
+import { TREE, branch, devtools, run, settle } from './session.ts';
 
 describe('the Panel', () => {
   it('keeps its size and tab each time one changes', () =>
@@ -196,37 +192,46 @@ describe('Inside', () => {
 
 describe('the tabs', () => {
   it('are Scenes, World and Inside in a FakeWorld, with Remote only in the page', () => {
-    expect(tabsOf({ scenes: true, fakes: true, inline: false })).toEqual([
-      'scenes',
-      'world',
-      'inside',
-      'remote',
-    ]);
-    expect(tabsOf({ scenes: true, fakes: true, inline: true })).toEqual([
-      'scenes',
-      'world',
-      'inside',
-    ]);
-    expect(tabsOf({ scenes: false, fakes: false, inline: true })).toEqual([
-      'inside',
-    ]);
+    expect(
+      tabsOf({ scenes: true, fakes: true, inline: false, heard: [true] }),
+    ).toEqual(['scenes', 'world', 'inside', 'remote']);
+    expect(
+      tabsOf({ scenes: true, fakes: true, inline: true, heard: [true] }),
+    ).toEqual(['scenes', 'world', 'inside']);
+    expect(
+      tabsOf({ scenes: false, fakes: false, inline: true, heard: [true] }),
+    ).toEqual(['inside']);
   });
 
   it('have Scenes only when there are Scenes, and World only when there are Fakes', () => {
-    expect(tabsOf({ scenes: true, fakes: false, inline: true })).toEqual([
-      'scenes',
-      'inside',
-    ]);
-    expect(tabsOf({ scenes: false, fakes: true, inline: true })).toEqual([
-      'world',
-      'inside',
-    ]);
+    expect(
+      tabsOf({ scenes: true, fakes: false, inline: true, heard: [true] }),
+    ).toEqual(['scenes', 'inside']);
+    expect(
+      tabsOf({ scenes: false, fakes: true, inline: true, heard: [true] }),
+    ).toEqual(['world', 'inside']);
   });
 
   it('show the first one there is in place of one that is not', () => {
-    const real = tabsOf({ scenes: false, fakes: false, inline: false });
+    const real = tabsOf({
+      scenes: false,
+      fakes: false,
+      inline: false,
+      heard: [true],
+    });
     expect(shownOf('scenes', real)).toBe('inside');
     expect(shownOf('remote', real)).toBe('remote');
+  });
+
+  it('are none, and none is shown, until the Panel has heard the app', () => {
+    const waiting = tabsOf({
+      scenes: true,
+      fakes: true,
+      inline: true,
+      heard: [true, false, true],
+    });
+    expect(waiting).toEqual([]);
+    expect(shownOf('scenes', waiting)).toBeNull();
   });
 });
 
@@ -349,22 +354,17 @@ describe('the World', () => {
 });
 
 describe('the Scenes', () => {
-  it('play one, say where the app is, and mark a failure on its row', () =>
+  it('play one, mark where the app is, and mark a failure on its row', () =>
     run(
       Effect.gen(function* () {
         const { played, scenes, toScenes } = yield* devtools();
         const opening = () => scenesOf(scenes())[0]!;
-        expect(whereOf(scenes()).said).toBeNull();
+        expect(opening().head?.here).toBe(false);
         expect(opening().rows.map(({ name, depth }) => [name, depth])).toEqual([
           ['Signs in', 0],
           ['Breaks', 0],
         ]);
         yield* toScenes({ _tag: 'Played', id: 'opens' });
-        expect(whereOf(scenes())).toEqual({
-          said: 'At',
-          name: 'Opens',
-          playing: false,
-        });
         expect(opening().head?.here).toBe(true);
         yield* toScenes({ _tag: 'Played', id: 'opens/breaks' });
         expect(
@@ -374,55 +374,6 @@ describe('the Scenes', () => {
           [true, 'it never broke'],
         ]);
         expect(played).toEqual(['opens', 'opens/breaks']);
-      }),
-    ));
-
-  it('say the app moved on once anything changes it or its world, and Start over plays the Scene again', () =>
-    run(
-      Effect.gen(function* () {
-        const { fakes, history, played, scenes, toScenes } = yield* devtools();
-        yield* toScenes({ _tag: 'Played', id: 'opens' });
-        yield* SubscriptionRef.set(history, { ...TOLD, now: TOLD.now });
-        yield* settle;
-        expect(whereOf(scenes()).said).toBe('At');
-        yield* SubscriptionRef.set(history, {
-          ...TOLD,
-          entries: [
-            {
-              id: 2,
-              parent: 1,
-              to: 'App',
-              tag: 'SignedOut',
-              from: { kind: 'outside', name: 'devtools' },
-              at: 0,
-              outcome: 'handled',
-              changed: true,
-            },
-          ],
-        });
-        yield* settle;
-        expect(whereOf(scenes())).toEqual({
-          said: 'Moved on from',
-          name: 'Opens',
-          playing: false,
-        });
-        yield* toScenes({ _tag: 'StartedOver' });
-        expect(whereOf(scenes()).said).toBe('At');
-        yield* SubscriptionRef.set(fakes, [
-          { ...CLOCK, value: { hour: 10, notes: [] } },
-        ]);
-        yield* settle;
-        expect(whereOf(scenes()).said).toBe('Moved on from');
-        expect(played).toEqual(['opens', 'opens']);
-      }),
-    ));
-
-  it('start everything over before any Scene is played', () =>
-    run(
-      Effect.gen(function* () {
-        const { count, toScenes } = yield* devtools();
-        yield* toScenes({ _tag: 'StartedOver' });
-        expect(count).toEqual({ startedOver: 1 });
       }),
     ));
 });

@@ -1,14 +1,25 @@
 import { Actor } from '@kestack/kabuki';
 import { View, useChild } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { Inside, InsideView, markedOf } from './children/actor-inside/index.ts';
+import {
+  Inside,
+  InsideView,
+  insideHeard,
+  markedOf,
+} from './children/actor-inside/index.ts';
 import { Remote, RemoteView } from './children/actor-remote/index.ts';
 import {
   Scenes,
   ScenesView,
   hasScenes,
+  scenesHeard,
 } from './children/actor-scenes/index.ts';
-import { World, WorldView, hasFakes } from './children/actor-world/index.ts';
+import {
+  World,
+  WorldView,
+  fakesHeard,
+  hasFakes,
+} from './children/actor-world/index.ts';
 import { keep, toggleOnShortcut } from './effects.ts';
 import { DevtoolsShape } from './shape.ts';
 import { Body } from './view/index.ts';
@@ -63,6 +74,11 @@ export const DevtoolsView = View.make(Devtools, (self) => (
     marked={useChild(self.children.inside, markedOf) ?? null}
     hasScenes={useChild(self.children.scenes, hasScenes) ?? false}
     hasFakes={useChild(self.children.world, hasFakes) ?? false}
+    heard={[
+      useChild(self.children.scenes, scenesHeard) ?? false,
+      useChild(self.children.world, fakesHeard) ?? false,
+      useChild(self.children.inside, insideHeard) ?? false,
+    ]}
     onClear={() => self.children.inside.send({ _tag: 'Cleared' })}
     scenes={<ScenesView instance={self.children.scenes} />}
     world={<WorldView instance={self.children.world} />}

@@ -12,10 +12,14 @@ import { Input } from '@kestack/web-platform/ui/components/input';
 
 export function StartDialog({
   open,
+  adding,
+  refused,
   onDismiss,
   onChoose,
 }: {
   readonly open: boolean;
+  readonly adding: boolean;
+  readonly refused: string | null;
   readonly onDismiss: () => void;
   readonly onChoose: (folder: string) => void;
 }) {
@@ -33,18 +37,22 @@ export function StartDialog({
           className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
-            onChoose(folder);
+            if (!adding) onChoose(folder);
           }}
         >
           <DialogBar>
-            <DialogTitle>Start an app</DialogTitle>
-            <Button type="submit" disabled={folder.trim() === ''}>
-              Start
+            <DialogTitle>Add an app</DialogTitle>
+            <Button
+              type="submit"
+              disabled={folder.trim() === ''}
+              aria-disabled={adding || undefined}
+            >
+              Add
             </Button>
           </DialogBar>
           <DialogDescription>
             It is built in fake mode, with the build:fake script in its
-            package.json.
+            package.json, and kept until you remove it.
           </DialogDescription>
           <Field>
             <FieldLabel>Folder of the app</FieldLabel>
@@ -57,6 +65,14 @@ export function StartDialog({
               enterKeyHint="go"
               onValueChange={(value: string) => setFolder(value)}
             />
+            {refused !== null && (
+              <p
+                role="alert"
+                className="text-label font-normal text-destructive"
+              >
+                {refused}
+              </p>
+            )}
           </Field>
         </form>
       </DialogContent>

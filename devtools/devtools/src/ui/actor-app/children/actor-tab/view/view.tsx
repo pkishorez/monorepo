@@ -7,6 +7,7 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { statusOf } from '../shared/index.js';
 import type { TabShape } from '../shape.js';
 
@@ -19,6 +20,11 @@ export function Body({
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       {status === 'open' && devtools}
+      {status === 'connecting' && (
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <Spinner label="Connecting to the app" />
+        </div>
+      )}
       {status === 'closed' && (
         <Empty>
           <EmptyIcon>

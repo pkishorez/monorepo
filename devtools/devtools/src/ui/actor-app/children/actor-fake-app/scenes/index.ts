@@ -23,7 +23,8 @@ const leftAtIn = (
 const connects = scene('the app beside the Panel connects', {
   steps: [server('OpenTab', BESIDE)],
   expect: (one) =>
-    statusOf(one) === 'running' &&
+    one._tag === 'Running' &&
+    !!appOf(one) &&
     leftAtIn(one.children.tab?.data?.open?.value) === null,
   next: [
     scene('the app stops answering', {
@@ -62,26 +63,39 @@ const rebuild = scene('rebuilds it', {
 
 const trouble = scene('something goes wrong', {
   next: [
-    scene('the DevTools Server can’t stop it', {
-      steps: [server('RefuseStops'), scene.send({ _tag: 'StopAsked' })],
-      expect: (one) => one._tag === 'Running' && one.model.unstopped !== null,
-    }),
-    scene('it stops by itself', {
-      steps: [server('StopElsewhere', { folder: '/code/kestack/apps/hybrid' })],
+    scene('it is removed from another tab', {
+      steps: [
+        server('RemoveElsewhere', { folder: '/code/kestack/apps/hybrid' }),
+      ],
       expect: (one) => statusOf(one) === 'gone',
     }),
     scene('the DevTools Server stops answering', {
       steps: [server('StopAnswering')],
       expect: (one) =>
-        statusOf(one) === 'running' &&
-        one.data?.known?.value._tag === 'Failure',
+        statusOf(one) === 'kept' && one.data?.known?.value._tag === 'Failure',
     }),
   ],
 });
 
-const stopping = scene('stops it', {
-  steps: [server('HoldStops'), scene.send({ _tag: 'StopAsked' })],
-  expect: (one) => one._tag === 'Stopping',
-});
+export const fakeAppScenes = [connects, rebuild, trouble];
 
-export const fakeAppScenes = [connects, rebuild, stopping, trouble];
+export const unbuiltScenes = [
+  scene('the first build finishes', {
+    steps: [server('FinishBuilds')],
+    expect: (one) => one._tag === 'Running' && !!appOf(one),
+  }),
+  scene('the first build fails', {
+    steps: [server('FailBuilds')],
+    expect: (one) => one._tag === 'Failed' && !appOf(one),
+    next: [
+      scene('tries again and the build finishes', {
+        steps: [server('FinishBuilds'), scene.send({ _tag: 'RebuildAsked' })],
+        expect: (one) => one._tag === 'Running' && !!appOf(one),
+      }),
+    ],
+  }),
+  scene('cancels the first build', {
+    steps: [scene.send({ _tag: 'RebuildCancelled' })],
+    expect: (one) => one._tag === 'Running' && !appOf(one),
+  }),
+];

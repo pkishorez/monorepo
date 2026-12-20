@@ -11,22 +11,22 @@ cli                     `devtools`: start the server
   kabuki                `devtools kabuki <url> --shots`, a client of the RPC
 server                  the one process on loopback
   kabuki                the core: a Kabuki app with no screen
-    actor-fake-apps     what runs and what ran; starting one and stopping it
+    actor-fake-apps     the apps it keeps and the builds it serves; adding, building, removing one
       actor-fake-app    one Fake App: its Scenes, and taking their pictures
     services
-      recent-apps       keeps the folders of those that ran, on disk
-      fake-builds       finds an app and runs its `build:fake`
+      kept-apps         keeps the list of apps, with their ids, in DevTools' folder
+      fake-builds       finds an app, says where it lives, and keeps its build
       shots             plays Scenes in hidden tabs and pictures each
   rpc                   DevtoolsRpc at /rpc
     contract            Fake Apps and shots, merged into one group
   mcp                   the MCP server at /mcp
-    kabuki-tools        the five tools about Fake Apps
+    kabuki-tools        the four tools about Fake Apps
   web                   the app's files, /fakes, and the guard on every request
 ui                      the browser app
   actor-app             the Sidebar and the page beside it
     actor-home          Home, empty until projects are designed
-    actor-fake-apps     the Fake Apps running and recent, starting and stopping one, and every open tab
-    actor-fake-app      one Fake App: the app in a frame, beside its Panel
+    actor-fake-apps     every Fake App kept, one row each: adding, rebuilding, removing one; and every open tab
+    actor-fake-app      one Fake App: the app in a frame, beside its Panel, built first when it has no build
     actor-tab           one app open in a browser, with the Panel's Actor
   replica               what the server says is running, kept as it changes
   services              how the screens reach the server, real and fake
@@ -42,16 +42,23 @@ Kabuki apps dial in, and its `kabuki_*` tools join DevTools' own on `/mcp`. In
 development, `scripts/dev.mts` runs the same server with Vite in front for the
 page.
 
-Starting a Fake App, from the screen or over MCP, calls `startFakeApp` on the
-core. It picks the id, runs the app's build for `/fakes/<id>/`, and passes each
-line of its output on. Once built, the app is in `FakeApps`, `web` serves its
-folder, and every open screen lists it. Its page dials DevTools as a Kabuki
+An app is its folder. Adding one, from the screen or as `startFakeApp` starts,
+finds the app around the folder, reads where it lives in git, and keeps it in
+`FakeApps` under an id that never changes, saved by `kept-apps` with the
+folder in `fake-apps.json`, in DevTools' folder of
+[@kestack/cli-platform](../../../platform/cli-platform/README.md).
+`startFakeApp` then runs the app's build for `/fakes/<id>/` into `builds/<id>/`
+there, and passes each line of its output on. Once built, `web` serves that
+folder, and every open screen shows it. Its page dials DevTools as a Kabuki
 Session, which is how `shots` plays its Scenes.
 
-Rebuilding one is `startFakeApp` with `again`: the old build serves until the
-new one is done, then the new `FakeApp` takes its place and the old one deletes
-its files. A `FakeApp` takes the pictures of its Scenes for MCP and the CLI,
-which save them in a folder; the server keeps none.
+Rebuilding one is `startFakeApp` with `again`: the build goes into a folder
+beside the old one, which serves until the new one is done and is then swapped
+out and deleted. Builds are kept until the app is Removed: when DevTools starts,
+`FakeApps` reads the list and serves every build there is. Watching the list
+reads again where each app lives, so a deleted worktree shows as a folder not
+found. A `FakeApp` takes the pictures of its Scenes for MCP and the CLI, which
+save them in a folder; the server keeps none.
 
 The page of an open tab places the Panel's Actor from
 `@kestack/devtools-kabuki` and Provides it the `KabukiSession` of that name, so

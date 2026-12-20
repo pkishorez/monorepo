@@ -32,16 +32,23 @@ meet the server only here.
 _Avoid_: API, interface.
 
 **Fake App**:
-An app DevTools built in fake mode from its folder, and serves at
-`/fakes/<id>/` until it is stopped. The folder is any one whose
-`package.json` has a `build:fake` script. `FakeApps` holds those running. Rebuilding
-one builds it again at the same address.
-_Avoid_: fake (on its own), preview, dev server, project.
+An app DevTools keeps, one for each folder, until it is Removed: built in fake
+mode from that folder, and served at `/fakes/<id>/`. The folder is any one whose
+`package.json` has a `build:fake` script; the same app in two worktrees is two
+Fake Apps. Its id is kept with its folder and never changes. Its build is kept
+across restarts; rebuilding one builds it again at the same address.
+_Avoid_: fake (on its own), preview, dev server, project, recent app, running app.
 
-**Recent app**:
-A Fake App that ran before and isn't running, by its folder and name, to start
-again. The last eight are kept on this machine, across restarts.
-_Avoid_: history, favourite.
+**Where**:
+Where a Fake App's folder is: in git, its repository, its worktree when not the
+main one, its branch and the path inside; else the folder. A folder that is gone
+is **Folder not found**.
+_Avoid_: location, origin.
+
+**Remove**:
+Forgetting a Fake App and deleting its build. It replaces stopping one: nothing
+stops a Fake App but Remove.
+_Avoid_: stop, forget, delete.
 
 **Kabuki Session**:
 One running Kabuki app connected to a DevTools Server under a unique name,

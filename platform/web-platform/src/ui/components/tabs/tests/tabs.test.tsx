@@ -102,7 +102,7 @@ const Swiping = ({
   variant,
 }: {
   onValueChange?: () => void;
-  variant?: 'line';
+  variant?: 'highlight';
 }) => (
   <Tabs defaultValue="one" onValueChange={onValueChange}>
     <TabsList aria-label="Project" {...(variant && { variant })}>
@@ -140,16 +140,14 @@ describe('Tabs', () => {
     expect(tabsOf()[0]!.className.split(' ')).toContain('rounded-full');
   });
 
-  it('tints and underlines the selected tab as a line, with tabs 44px tall under a thumb', () => {
-    draw(<Swiping variant="line" />);
+  it('lights the selected tab with a round pill of the primary color as a highlight', () => {
+    draw(<Swiping variant="highlight" />);
     const list = host.querySelector('[role="tablist"]')!;
-    expect(list.getAttribute('data-variant')).toBe('line');
+    expect(list.getAttribute('data-variant')).toBe('highlight');
     expect(indicator().getAttribute('aria-hidden')).toBe('true');
-    const mark = indicator().className.split(' ');
-    for (const name of ['bg-muted', 'after:h-0.5', 'after:bg-foreground'])
-      expect(mark).toContain(name);
+    expect(indicator().className.split(' ')).toContain('bg-primary');
     const classes = tabsOf()[0]!.className.split(' ');
-    for (const name of ['h-control', 'pointer-fine:px-3'])
+    for (const name of ['h-control-sm', 'rounded-full'])
       expect(classes).toContain(name);
   });
 
@@ -566,7 +564,7 @@ describe('Tabs', () => {
   });
 
   it('scrolls the row of tabs sideways only, never up and down', () => {
-    for (const variant of ['line', 'pill', 'highlight'] as const) {
+    for (const variant of ['pill', 'highlight'] as const) {
       draw(
         <Tabs defaultValue="one">
           <TabsList aria-label="View" variant={variant}>
@@ -620,12 +618,18 @@ describe('Tabs', () => {
     const row = () => host.querySelector('[role="tablist"]') as HTMLElement;
 
     let clock = 0;
-    const pointer = (type: string, x: number, y = 20, wait = 0) =>
+    const pointer = (
+      type: string,
+      x: number,
+      y = 20,
+      wait = 0,
+      pointerType = 'touch',
+    ) =>
       act(() => {
         clock += 16 + wait;
         const event = Object.assign(
           new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }),
-          { pointerId: 1, isPrimary: true },
+          { pointerId: 1, isPrimary: true, pointerType },
         );
         Object.defineProperty(event, 'timeStamp', { value: clock });
         row().dispatchEvent(event);
@@ -660,7 +664,22 @@ describe('Tabs', () => {
         sized(tab, { offsetLeft: index * 100, offsetWidth: 100 }),
       );
 
-    it('carries the mark with the pointer the whole way, between tabs too', () => {
+    it('never moves the mark under a mouse press, and selects the tab only when it is clicked', () => {
+      draw(<View />);
+      place();
+      pointer('pointerdown', 250, 20, 0, 'mouse');
+      expect(mark()).toBeCloseTo(0);
+      expect(selected()).toBe(0);
+      pointer('pointermove', 230, 20, 0, 'mouse');
+      expect(mark()).toBeCloseTo(0);
+      pointer('pointerup', 230, 20, 200, 'mouse');
+      expect(selected()).toBe(0);
+      act(() => tabsOf()[2]!.click());
+      expect(selected()).toBe(2);
+      expect(mark()).toBeCloseTo(200);
+    });
+
+    it('carries the mark with a finger the whole way, between tabs too', () => {
       draw(<View />);
       place();
       pointer('pointerdown', 50);

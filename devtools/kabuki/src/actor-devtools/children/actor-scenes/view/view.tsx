@@ -1,10 +1,9 @@
-import { PlayIcon, RotateCcwIcon } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { TrayScroll } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { scenesOf, whereOf } from '../shared/index.ts';
+import { isPlaying, scenesOf } from '../shared/index.ts';
 import type { Card, ScenesShape, Told } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof ScenesShape>;
@@ -146,37 +145,12 @@ function Opening({
 
 export function Body(self: BodyProps) {
   const { model, send } = self;
-  const where = whereOf(self);
+  const playing = isPlaying(self);
   const openings = scenesOf(self);
   const onPlay = (id: string) => send({ _tag: 'Played', id });
-  const startOver = (
-    <Button
-      size="sm"
-      variant={where.said === null ? 'ghost' : 'secondary'}
-      disabled={where.playing}
-      onClick={() => send({ _tag: 'StartedOver' })}
-    >
-      <RotateCcwIcon aria-hidden />
-      Start over
-    </Button>
-  );
   return (
     <TrayScroll className="px-3 pt-1 pb-[calc(var(--tray-under)+0.75rem)]">
-      <div className="flex flex-col gap-4">
-        {where.said === null ? (
-          <div className="flex justify-end">{startOver}</div>
-        ) : (
-          <div
-            role="status"
-            className="flex min-h-14 items-center gap-3 rounded-card py-2 pr-2 pl-4 ring-1 ring-border"
-          >
-            <p className="min-w-0 flex-1 text-control text-pretty">
-              <span className="text-muted-foreground">{where.said}: </span>
-              {where.name}
-            </p>
-            {startOver}
-          </div>
-        )}
+      <div className="flex flex-col gap-3">
         {model.problem !== null && (
           <p role="alert" className="px-1 text-caption text-destructive">
             {model.problem}
@@ -186,7 +160,7 @@ export function Body(self: BodyProps) {
           <Opening
             key={card.id}
             card={card}
-            playing={where.playing}
+            playing={playing}
             onPlay={onPlay}
           />
         ))}

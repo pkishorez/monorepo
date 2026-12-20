@@ -1,2 +1,2 @@
 export { World, WorldView } from './actor.tsx';
-export { hasFakes } from './shared/index.ts';
+export { fakesHeard, hasFakes } from './shared/index.ts';

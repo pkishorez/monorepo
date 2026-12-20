@@ -36,15 +36,15 @@ const handlers = KabukiTools.toLayer(
         ),
         Effect.flatMap(({ id }) => Effect.fromNullishOr(fakeApp(id))),
         Effect.catchTag('NoSuchElementError', () =>
-          Effect.fail(refused('The Fake App stopped.')),
+          Effect.fail(refused('The Fake App is no longer served.')),
         ),
       );
 
     return {
-      kabuki_start_fake_app: ({ folder }) =>
+      kabuki_start_fake_app: (given) =>
         Effect.gen(function* () {
           const started = Date.now();
-          const events = yield* fakeApps.operations.startFakeApp({ folder });
+          const events = yield* fakeApps.operations.startFakeApp(given);
           const last = yield* Stream.fromQueue(events).pipe(
             Stream.filter((event) => event._tag === 'Started'),
             Stream.runHead,
@@ -53,15 +53,10 @@ const handlers = KabukiTools.toLayer(
           const { app, built } = last;
           return built
             ? `${app.name} runs at ${app.url}, built in ${secondsSince(started)}s`
-            : `${app.name} already runs at ${app.url}, built ${ago(app.builtAt)}. To run newer code, stop it and start it again.`;
+            : `${app.name} already runs at ${app.url}, built ${ago(app.builtAt)}. To run newer code, start it again with again: true.`;
         }).pipe(
           Effect.scoped,
           Effect.catchTag(['Stopped', 'NoSuchElementError'], Effect.die),
-        ),
-      kabuki_stop_fake_app: ({ folder }) =>
-        fakeApps.operations.stopFakeApp({ folder }).pipe(
-          Effect.map(({ name }) => `${name} stopped.`),
-          Effect.catchTag('Stopped', Effect.die),
         ),
       kabuki_get_fake_apps: () =>
         fakeApps.operations.getFakeApps({}).pipe(
@@ -86,7 +81,7 @@ const handlers = KabukiTools.toLayer(
                 .join('\n');
         }).pipe(
           Effect.catchTag('Stopped', () =>
-            Effect.fail(refused('The Fake App stopped.')),
+            Effect.fail(refused('The Fake App is no longer served.')),
           ),
         ),
       kabuki_take_shots: ({ folder, ...wanted }) =>
@@ -116,7 +111,7 @@ const handlers = KabukiTools.toLayer(
         }).pipe(
           Effect.scoped,
           Effect.catchTag('Stopped', () =>
-            Effect.fail(refused('The Fake App stopped.')),
+            Effect.fail(refused('The Fake App is no longer served.')),
           ),
         ),
     };
@@ -126,7 +121,6 @@ const handlers = KabukiTools.toLayer(
 export const kabukiTools = McpServer.toolkit(KabukiTools, {
   content: {
     kabuki_start_fake_app: text,
-    kabuki_stop_fake_app: text,
     kabuki_get_fake_apps: text,
     kabuki_get_fake_app_scenes: text,
     kabuki_take_shots: text,

@@ -10,7 +10,7 @@ export const WorldShape = Actor.define('World', {
   requires: [KabukiSession],
   props: { awake: Schema.Boolean },
   model: {
-    fakes: Schema.Array(FakeNow),
+    fakes: Schema.NullOr(Schema.Array(FakeNow)),
     open: Schema.Array(Schema.String),
     at: Schema.NullOr(Schema.String),
     problem: Schema.NullOr(Schema.String),

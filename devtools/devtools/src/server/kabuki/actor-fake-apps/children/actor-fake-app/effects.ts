@@ -6,7 +6,6 @@ import {
   sizes,
   type ShotSize,
 } from '../../../../rpc/contract/index.js';
-import { FakeBuilds } from '../../../services/fake-builds/contract/index.js';
 import { Shots } from '../../../services/shots/contract/index.js';
 import type { FakeAppShape } from './shape.js';
 
@@ -56,10 +55,3 @@ export const takeShots = (
       });
     }),
   ).pipe(Stream.mapError(refused), Stream.toQueue({ capacity: 'unbounded' }));
-
-export const keepFiles = (self: Self) =>
-  Effect.gen(function* () {
-    const builds = yield* FakeBuilds;
-    const { model } = yield* self.get;
-    yield* Effect.never.pipe(Effect.ensuring(builds.discard(model.files)));
-  });

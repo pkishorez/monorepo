@@ -463,7 +463,13 @@ export function createTabsMotion(): TabsMotion {
   } | null = null;
 
   const onDragDown = (event: PointerEvent) => {
-    if (!event.isPrimary || event.button !== 0 || !draggable()) return;
+    if (
+      event.pointerType === 'mouse' ||
+      !event.isPrimary ||
+      event.button !== 0 ||
+      !draggable()
+    )
+      return;
     gliding?.();
     clearTimeout(released);
     releasing = false;

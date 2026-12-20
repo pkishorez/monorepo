@@ -15,20 +15,22 @@ const Folder = Schema.String.annotate({
 export const KabukiTools = Toolkit.make(
   Tool.make('kabuki_start_fake_app', {
     description:
-      'Runs a Kabuki app in fake mode: builds it with its package.json’s build:fake script and serves it here, so it needs no dev server. Answers its URL once it runs, or why the build failed. One already running stays as it was built: after changing its code, stop it and start it again.',
-    parameters: Schema.Struct({ folder: Folder }),
-    success: Schema.String,
-    failure: FakeAppRefused,
-  }),
-  Tool.make('kabuki_stop_fake_app', {
-    description: 'Stops the Fake App of a folder and deletes its build.',
-    parameters: Schema.Struct({ folder: Folder }),
+      'Runs a Kabuki app in fake mode: builds it with its package.json’s build:fake script and serves it here, so it needs no dev server. Answers its URL once it runs, or why the build failed. DevTools keeps each build, across restarts, until the app is Removed in DevTools: one already running stays as it was built unless again is true.',
+    parameters: Schema.Struct({
+      folder: Folder,
+      again: Schema.optionalKey(
+        Schema.Boolean.annotate({
+          description:
+            'Build it again from its code now, even when it runs: the old build serves until the new one is done.',
+        }),
+      ),
+    }),
     success: Schema.String,
     failure: FakeAppRefused,
   }),
   Tool.make('kabuki_get_fake_apps', {
     description:
-      'The Fake Apps running now: each with its URL, its folder and when it was built.',
+      'The Fake Apps DevTools serves now: each with its URL, its folder and when it was built.',
     success: Schema.String,
   }),
   Tool.make('kabuki_get_fake_app_scenes', {

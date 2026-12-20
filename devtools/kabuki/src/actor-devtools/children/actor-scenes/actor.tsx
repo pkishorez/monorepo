@@ -1,16 +1,15 @@
 import { View } from '@kestack/kabuki/react';
-import { listScenes, play, startOver, watchMoves } from './effects.ts';
+import { listScenes, play } from './effects.ts';
 import { ScenesShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
 export const Scenes = ScenesShape.build({
   init: () => ({
-    model: { scenes: [], failures: {}, problem: null },
+    model: { scenes: null, failures: {}, problem: null },
     state: { _tag: 'Fresh' },
   }),
   on: {
     Listed: ({ scenes }) => ({ model: { scenes } }),
-    Unanswered: ({ problem }) => ({ model: { problem } }),
   },
   workers: {
     scenes: { while: ({ props }) => props.awake, run: listScenes },
@@ -22,10 +21,6 @@ export const Scenes = ScenesShape.build({
           state: { _tag: 'Playing', id },
           model: { problem: null },
           command: play({ id }),
-        }),
-        StartedOver: () => ({
-          model: { problem: null },
-          command: startOver({}),
         }),
       },
     },
@@ -54,29 +49,6 @@ export const Scenes = ScenesShape.build({
           state: { _tag: 'Playing', id },
           model: { problem: null },
           command: play({ id }),
-        }),
-        StartedOver: (_, { state }) => ({
-          state: { _tag: 'Playing', id: state.id },
-          model: { problem: null },
-          command: play({ id: state.id }),
-        }),
-        MovedOn: (_, { state }) => ({
-          state: { _tag: 'MovedOn', id: state.id },
-        }),
-      },
-      workers: { moves: { run: watchMoves } },
-    },
-    MovedOn: {
-      on: {
-        Played: ({ id }) => ({
-          state: { _tag: 'Playing', id },
-          model: { problem: null },
-          command: play({ id }),
-        }),
-        StartedOver: (_, { state }) => ({
-          state: { _tag: 'Playing', id: state.id },
-          model: { problem: null },
-          command: play({ id: state.id }),
         }),
       },
     },

@@ -49,14 +49,11 @@ Tabs is built on UI SDK's Tabs, which handles the behavior: arrow keys,
 Home and End, one tab stop, and pairing each tab with its panel for
 screen readers. This adds the look and the swipe.
 
-## Three looks
+## Two looks
 
 The default, `pill`, sits the tabs in a round muted track and marks the
 selected one with a round pill, as wide as its labels: right for a few
-views of one thing, with panels under it or none. `variant="line"` sets
-the selected tab on a soft muted tint and underlines it, on a hairline
-that runs the full width, for a long row of tabs that are the top edge
-of the content under them. `variant="highlight"` lights the selected tab
+views of one thing, with panels under it or none. `variant="highlight"` lights the selected tab
 with a pill of the primary color, for a row that should stand out, such
 as the feeds at the top of a screen.
 
@@ -135,8 +132,7 @@ whatever is around them, such as the sidebar.
 
 ## Touch and mouse
 
-A `line` tab is 44px tall under a thumb and 36px under a mouse
-(`h-control`). A `pill` tab is 40px, with an invisible band that makes
+A tab is 40px tall under a thumb, with an invisible band that makes
 the target 44px, and 32px under a mouse (`h-control-sm`). The tabs share the row; when there are more than fit, it
 scrolls sideways and keeps the selected tab in its middle.
 

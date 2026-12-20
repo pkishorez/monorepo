@@ -1,19 +1,21 @@
-import { Effect, Schema, Stream } from 'effect';
-import { Command } from '@kestack/kabuki';
+import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
+import { appOf, keptAppOf, statusOf } from './shared/index.js';
 import type { FakeAppShape } from './shape.js';
 
-export const stop = Command.make('stop', {
-  args: Schema.Struct({ folder: Schema.String }),
-  run: ({ folder }) =>
-    Effect.flatMap(DevtoolsServer, (server) => server.stopFakeApp(folder)).pipe(
-      Effect.as({ _tag: 'Stopped' as const }),
-      Effect.catch(({ message }) =>
-        Effect.succeed({ _tag: 'StopRefused' as const, message }),
-      ),
-    ),
-});
+export const open = (self: SelfOf<typeof FakeAppShape, 'Opening'>) =>
+  Effect.gen(function* () {
+    const held = yield* self.until((now) => statusOf(now) !== 'finding');
+    const kept = keptAppOf(held);
+    yield* self.send({
+      _tag: 'Opened',
+      folder:
+        kept !== undefined && kept.where.found && appOf(held) === undefined
+          ? kept.folder
+          : null,
+    });
+  });
 
 export const build = (self: SelfOf<typeof FakeAppShape, 'Rebuilding'>) =>
   Effect.gen(function* () {

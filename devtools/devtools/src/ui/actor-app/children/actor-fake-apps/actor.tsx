@@ -1,48 +1,71 @@
 import { View } from '@kestack/kabuki/react';
+import { Router } from '@kestack/kabuki/routing';
 import { KnownFakeApps, OpenTabs } from '../../../replica/index.js';
-import { build, forget, stop } from './effects.js';
+import { routes } from '../../../routes.js';
+import { add, rebuild, remove } from './effects.js';
+import { tabsOpenIn } from './shared/index.js';
 import { FakeAppsShape } from './shape.js';
 import { Body, Start } from './view/index.js';
 
 export const FakeApps = FakeAppsShape.build({
   init: () => ({
-    model: { stopping: [], unstopped: null },
+    model: { rebuilding: [], unbuilt: null, removing: null },
     state: { _tag: 'Idle' },
   }),
   on: {
-    ForgetAsked: ({ folder }) => ({ command: forget({ folder }) }),
-    Forgotten: () => ({}),
-    Stopped: ({ folder }, { model }) => ({
-      model: { stopping: model.stopping.filter((one) => one !== folder) },
+    RebuildAsked: ({ id }, { model }) =>
+      model.rebuilding.includes(id)
+        ? {}
+        : {
+            model: {
+              rebuilding: [...model.rebuilding, id],
+              unbuilt: model.unbuilt?.id === id ? null : model.unbuilt,
+            },
+          },
+    Rebuilt: ({ id }, { model }) => ({
+      model: { rebuilding: model.rebuilding.filter((one) => one !== id) },
     }),
-    StopRefused: ({ folder, message }, { model }) => ({
+    RebuildRefused: ({ id, message }, { model }) => ({
       model: {
-        stopping: model.stopping.filter((one) => one !== folder),
-        unstopped: { folder, message },
+        rebuilding: model.rebuilding.filter((one) => one !== id),
+        unbuilt: { id, message },
       },
     }),
+    RemoveAsked: ({ id }, self) =>
+      tabsOpenIn(self, id) === null
+        ? {
+            model: {
+              unbuilt:
+                self.model.unbuilt?.id === id ? null : self.model.unbuilt,
+            },
+            command: remove({ id }),
+          }
+        : { model: { removing: id } },
+    RemoveConfirmed: (_, { model }) =>
+      model.removing === null
+        ? {}
+        : {
+            model: {
+              removing: null,
+              unbuilt:
+                model.unbuilt?.id === model.removing ? null : model.unbuilt,
+            },
+            command: remove({ id: model.removing }),
+          },
+    RemoveCancelled: () => ({ model: { removing: null } }),
+    Removed: () => ({}),
   },
   data: {
     known: KnownFakeApps.read(() => ({})),
     open: OpenTabs.read(() => ({})),
   },
+  workers: {
+    rebuild: { each: ({ model }) => model.rebuilding, run: rebuild },
+  },
   states: {
     Idle: {
       on: {
-        StartAsked: () => ({ state: { _tag: 'Choosing' } }),
-        RecentChosen: ({ folder }) => ({
-          state: { _tag: 'Building', folder, line: '' },
-        }),
-        StopAsked: ({ folder }, { model }) =>
-          model.stopping.includes(folder)
-            ? {}
-            : {
-                model: {
-                  stopping: [...model.stopping, folder],
-                  unstopped: null,
-                },
-                command: stop({ folder }),
-              },
+        StartAsked: () => ({ state: { _tag: 'Choosing', refused: null } }),
       },
     },
     Choosing: {
@@ -50,52 +73,22 @@ export const FakeApps = FakeAppsShape.build({
         FolderChosen: ({ folder }) =>
           folder.trim() === ''
             ? {}
-            : { state: { _tag: 'Building', folder: folder.trim(), line: '' } },
+            : { state: { _tag: 'Adding', folder: folder.trim() } },
         Dismissed: () => ({ state: { _tag: 'Idle' } }),
       },
     },
-    Building: {
+    Adding: {
       on: {
-        Progressed: ({ line }, { state }) => ({ state: { ...state, line } }),
-        Started: () => ({ state: { _tag: 'Idle' } }),
-        Refused: ({ message }, { state }) => ({
-          state: { _tag: 'Failed', folder: state.folder, message },
+        Added: ({ id }) => ({
+          state: { _tag: 'Idle' },
+          command: Router.push(routes.FakeApp({ id })),
         }),
-        BuildCancelled: () => ({ state: { _tag: 'Idle' } }),
-        StopAsked: ({ folder }, { model }) =>
-          model.stopping.includes(folder)
-            ? {}
-            : {
-                model: {
-                  stopping: [...model.stopping, folder],
-                  unstopped: null,
-                },
-                command: stop({ folder }),
-              },
-      },
-      workers: { build: { run: build } },
-    },
-    Failed: {
-      on: {
-        RetryAsked: (_, { state }) => ({
-          state: { _tag: 'Building', folder: state.folder, line: '' },
+        Refused: ({ message }) => ({
+          state: { _tag: 'Choosing', refused: message },
         }),
         Dismissed: () => ({ state: { _tag: 'Idle' } }),
-        StartAsked: () => ({ state: { _tag: 'Choosing' } }),
-        RecentChosen: ({ folder }) => ({
-          state: { _tag: 'Building', folder, line: '' },
-        }),
-        StopAsked: ({ folder }, { model }) =>
-          model.stopping.includes(folder)
-            ? {}
-            : {
-                model: {
-                  stopping: [...model.stopping, folder],
-                  unstopped: null,
-                },
-                command: stop({ folder }),
-              },
       },
+      workers: { add: { run: add } },
     },
   },
 });

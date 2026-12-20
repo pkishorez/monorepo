@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { access, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { stripVTControlCharacters } from 'node:util';
@@ -73,18 +72,26 @@ const run = (
     });
   }).pipe(Effect.scoped);
 
+const swap = async (fresh: string, into: string) => {
+  const old = `${into}.${crypto.randomUUID()}`;
+  await rename(into, old).catch(() => undefined);
+  await rename(fresh, into);
+  await rm(old, { recursive: true, force: true });
+};
+
 export const build = ({
   folder,
   base,
+  into,
 }: {
   readonly folder: string;
   readonly base: string;
+  readonly into: string;
 }): Stream.Stream<BuildEvent, BuildRefused> =>
   Stream.callback((queue) =>
     Effect.gen(function* () {
-      const files = yield* Effect.promise(() =>
-        mkdtemp(join(tmpdir(), 'devtools-fake-app-')),
-      );
+      const files = `${into}.${crypto.randomUUID()}`;
+      yield* Effect.promise(() => mkdir(files, { recursive: true }));
       yield* run(
         folder,
         ['--base', base, '--outDir', files, '--emptyOutDir'],
@@ -108,7 +115,8 @@ export const build = ({
           Effect.promise(() => rm(files, { recursive: true, force: true })),
         ),
       );
-      Queue.offerUnsafe(queue, { _tag: 'Built', files });
+      yield* Effect.promise(() => swap(files, into));
+      Queue.offerUnsafe(queue, { _tag: 'Built', files: into });
       Queue.endUnsafe(queue);
     }).pipe(Effect.catch((error) => Queue.fail(queue, error))),
   );

@@ -24,7 +24,7 @@ export const AppShape = Actor.define('App', {
     FakeAppsOpened: Schema.Struct({}).annotate({
       title: 'Go to Fake Apps',
       description:
-        'Goes to Fake Apps: those running and those that ran, starting one, stopping it',
+        'Goes to Fake Apps: every app DevTools keeps, adding one, building one again, removing one',
     }),
   },
 });

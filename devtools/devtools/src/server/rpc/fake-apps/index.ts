@@ -7,18 +7,21 @@ export const fakeAppsRpcLive = FakeAppsRpc.toLayer(
   Effect.gen(function* () {
     const { fakeApps, known } = yield* Kabuki;
     return {
-      WatchFakeApps: () => known,
+      WatchFakeApps: () =>
+        Stream.unwrap(Effect.as(fakeApps.operations.locate({}), known)).pipe(
+          Stream.catchTag('Stopped', Stream.die),
+        ),
       StartFakeApp: (given) =>
         Stream.unwrap(
           Effect.map(fakeApps.operations.startFakeApp(given), Stream.fromQueue),
         ).pipe(Stream.catchTag('Stopped', Stream.die)),
-      StopFakeApp: ({ folder }) =>
+      AddFakeApp: ({ folder }) =>
         fakeApps.operations
-          .stopFakeApp({ folder })
+          .addFakeApp({ folder })
           .pipe(Effect.catchTag('Stopped', Effect.die)),
-      ForgetRecentFakeApp: ({ folder }) =>
+      RemoveFakeApp: ({ id }) =>
         fakeApps.operations
-          .forgetRecent({ folder })
+          .removeFakeApp({ id })
           .pipe(Effect.catchTag('Stopped', Effect.die)),
     };
   }),

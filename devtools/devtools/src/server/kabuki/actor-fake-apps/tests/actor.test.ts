@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 
 import { fakeBuilds } from '../../services/fake-builds/fake/index.js';
-import { recentApps } from '../../services/recent-apps/fake/index.js';
+import { keptApps } from '../../services/kept-apps/fake/index.js';
 import type { ShotsRefused } from '../../services/shots/contract/index.js';
 import { Shots, type ShotEvent } from '../../services/shots/contract/index.js';
 import { FakeApps } from '../index.js';
@@ -15,59 +15,64 @@ const OTHER = '/code/other/apps/hybrid';
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
 
-const opened = Effect.gen(function* () {
-  const builds = fakeBuilds({
+const world = () => ({
+  builds: fakeBuilds({
     [HYBRID]: '@kestack/hybrid',
     [OTHER]: '@kestack/hybrid',
-  });
-  const recent = recentApps([{ folder: OTHER, name: 'other' }]);
-  const shot: Array<string> = [];
-  const events: { next: Stream.Stream<ShotEvent, ShotsRefused> } = {
-    next: Stream.make({ _tag: 'Listed', scenes: [] }),
-  };
-  const shots = Layer.succeed(Shots)({
-    scenes: ({ url }) =>
-      Effect.succeed([{ id: 'opens', name: `Opens ${url}`, depth: 0 }]),
-    take: ({ url, folder, scene, alone }) =>
-      Stream.unwrap(
-        Effect.sync(() => {
-          shot.push(`${url} in ${folder}${alone ? `, ${scene} alone` : ''}`);
-          return events.next;
-        }),
-      ),
-  });
-  const runtime = yield* Runtime.scoped(FakeApps, {
-    input: { origin: 'http://devtools' },
-    layer: Layer.mergeAll(builds.layer, recent.layer, shots),
-  });
-  const { operations } = runtime.root;
-  const start = (folder: string, how: { readonly again?: boolean } = {}) =>
-    Effect.flatMap(operations.startFakeApp({ folder, ...how }), (all) =>
-      Stream.runCollect(Stream.fromQueue(all)),
-    ).pipe(Effect.scoped);
-  const only = () =>
-    runtime.root.child('apps', runtime.root.model.running[0]!.build)!;
-  const ids = Effect.map(operations.getFakeApps({}), (all) =>
-    all.map(({ id }) => id),
-  );
-  return {
-    builds,
-    recent,
-    runtime,
-    operations,
-    start,
-    only,
-    ids,
-    shot,
-    events,
-  };
+  }),
+  kept: keptApps(),
 });
+
+const opened = ({ builds, kept }: ReturnType<typeof world> = world()) =>
+  Effect.gen(function* () {
+    const shot: Array<string> = [];
+    const events: { next: Stream.Stream<ShotEvent, ShotsRefused> } = {
+      next: Stream.make({ _tag: 'Listed', scenes: [] }),
+    };
+    const shots = Layer.succeed(Shots)({
+      scenes: ({ url }) =>
+        Effect.succeed([{ id: 'opens', name: `Opens ${url}`, depth: 0 }]),
+      take: ({ url, folder, scene, alone }) =>
+        Stream.unwrap(
+          Effect.sync(() => {
+            shot.push(`${url} in ${folder}${alone ? `, ${scene} alone` : ''}`);
+            return events.next;
+          }),
+        ),
+    });
+    const runtime = yield* Runtime.scoped(FakeApps, {
+      input: { origin: 'http://devtools' },
+      layer: Layer.mergeAll(builds.layer, kept.layer, shots),
+    });
+    yield* runtime.root.until(({ model }) => model.recalled);
+    const { operations } = runtime.root;
+    const start = (folder: string, how: { readonly again?: boolean } = {}) =>
+      Effect.flatMap(operations.startFakeApp({ folder, ...how }), (all) =>
+        Stream.runCollect(Stream.fromQueue(all)),
+      ).pipe(Effect.scoped);
+    const only = () =>
+      runtime.root.child('apps', runtime.root.model.running[0]!.build)!;
+    const ids = Effect.map(operations.getFakeApps({}), (all) =>
+      all.map(({ id }) => id),
+    );
+    return {
+      builds,
+      kept,
+      runtime,
+      operations,
+      start,
+      only,
+      ids,
+      shot,
+      events,
+    };
+  });
 
 describe('FakeApps', () => {
   it('builds an app for the path it is served at, from any folder inside it', () =>
     run(
       Effect.gen(function* () {
-        const { builds, operations, start } = yield* opened;
+        const { builds, operations, start } = yield* opened();
         const events = yield* start(`${HYBRID}/src`);
         expect(events.map(({ _tag }) => _tag)).toEqual(['Output', 'Started']);
         expect(builds.bases).toEqual(['/fakes/kestack-hybrid/']);
@@ -85,7 +90,7 @@ describe('FakeApps', () => {
   it('leaves a running app as it was built, and gives a second of its name its own path', () =>
     run(
       Effect.gen(function* () {
-        const { builds, start, ids } = yield* opened;
+        const { builds, start, ids } = yield* opened();
         yield* start(HYBRID);
         expect(yield* start(HYBRID)).toMatchObject([
           { _tag: 'Started', built: false },
@@ -99,33 +104,104 @@ describe('FakeApps', () => {
       }),
     ));
 
-  it('deletes the build of an app that stops, and can start it again', () =>
+  it('keeps each folder as its own app, with an id that never changes, and builds of its own', () =>
     run(
       Effect.gen(function* () {
-        const { builds, operations, start, ids } = yield* opened;
+        const { builds, runtime, start, operations } = yield* opened();
+        yield* start(OTHER);
         yield* start(HYBRID);
-        yield* operations.stopFakeApp({ folder: `${HYBRID}/src` });
-        expect(yield* ids).toEqual([]);
-        yield* Effect.sleep('20 millis');
-        expect(builds.discarded).toEqual(['/built/fakes/kestack-hybrid/']);
         expect(
-          (yield* Effect.flip(operations.stopFakeApp({ folder: HYBRID })))
-            .message,
-        ).toBe(`No Fake App runs from ${HYBRID}.`);
-        yield* start(HYBRID);
-        expect(yield* ids).toEqual(['kestack-hybrid']);
+          runtime.root.model.kept.map(({ id, folder }) => [id, folder]),
+        ).toEqual([
+          ['kestack-hybrid-2', HYBRID],
+          ['kestack-hybrid', OTHER],
+        ]);
+        yield* start(HYBRID, { again: true });
+        expect(builds.bases).toEqual([
+          '/fakes/kestack-hybrid/',
+          '/fakes/kestack-hybrid-2/',
+          '/fakes/kestack-hybrid-2/',
+        ]);
+        expect(builds.kept['kestack-hybrid']).toEqual({
+          files: '/builds/kestack-hybrid',
+          builtAt: 1,
+        });
+        expect(
+          (yield* operations.addFakeApp({ folder: `${OTHER}/src` })).id,
+        ).toBe('kestack-hybrid');
       }),
     ));
 
-  it('leaves nothing behind when a build fails, so starting tries again', () =>
+  it('serves every kept build again when DevTools starts again', () =>
     run(
       Effect.gen(function* () {
-        const { builds, runtime, start, ids } = yield* opened;
+        const before = world();
+        yield* Effect.scoped(
+          Effect.flatMap(opened(before), ({ start }) =>
+            Effect.andThen(start(HYBRID), start(OTHER)),
+          ),
+        );
+        before.builds.gone.push(OTHER);
+        const { ids, runtime } = yield* opened(before);
+        expect(yield* ids).toEqual(['kestack-hybrid-2', 'kestack-hybrid']);
+        expect(runtime.root.model.kept).toMatchObject([
+          { id: 'kestack-hybrid-2', where: { found: false } },
+          { id: 'kestack-hybrid', where: { found: true } },
+        ]);
+      }),
+    ));
+
+  it('takes the list of the DevTools before once, giving each app an id', () =>
+    run(
+      Effect.gen(function* () {
+        const before = {
+          builds: world().builds,
+          kept: keptApps([
+            { folder: HYBRID, name: '@kestack/hybrid' },
+            { folder: OTHER, name: '@kestack/hybrid' },
+          ]),
+        };
+        const { runtime } = yield* opened(before);
+        const ids = [
+          { id: 'kestack-hybrid', folder: HYBRID, name: '@kestack/hybrid' },
+          { id: 'kestack-hybrid-2', folder: OTHER, name: '@kestack/hybrid' },
+        ];
+        expect(runtime.root.model.kept).toMatchObject(ids);
+        expect(before.kept.disk.kept).toEqual(ids);
+      }),
+    ));
+
+  it('forgets an app it is told to Remove, and deletes its build', () =>
+    run(
+      Effect.gen(function* () {
+        const { builds, kept, operations, runtime, start, ids } =
+          yield* opened();
+        yield* start(HYBRID);
+        yield* start(OTHER);
+        yield* operations.removeFakeApp({ id: 'kestack-hybrid' });
+        expect(yield* ids).toEqual(['kestack-hybrid-2']);
+        yield* runtime.root.until(() => builds.discarded.length === 1);
+        expect(builds.discarded).toEqual(['kestack-hybrid']);
+        expect(kept.disk.kept).toEqual([
+          { id: 'kestack-hybrid-2', folder: OTHER, name: '@kestack/hybrid' },
+        ]);
+        expect(builds.kept['kestack-hybrid-2']).toBeDefined();
+      }),
+    ));
+
+  it('keeps an app whose first build failed, to try again', () =>
+    run(
+      Effect.gen(function* () {
+        const { builds, runtime, start, ids } = yield* opened();
         builds.world.fails = 'The build failed.';
         expect((yield* Effect.flip(start(HYBRID))).message).toBe(
           'The build failed.',
         );
-        expect(runtime.root.model).toMatchObject({ building: [], running: [] });
+        expect(runtime.root.model).toMatchObject({
+          building: [],
+          running: [],
+          kept: [{ id: 'kestack-hybrid', folder: HYBRID }],
+        });
         builds.world.fails = null;
         yield* start(HYBRID);
         expect(yield* ids).toEqual(['kestack-hybrid']);
@@ -135,7 +211,7 @@ describe('FakeApps', () => {
   it('refuses a folder already being built, and forgets a build its asker left', () =>
     run(
       Effect.gen(function* () {
-        const { builds, runtime, start } = yield* opened;
+        const { builds, runtime, start } = yield* opened();
         builds.world.held = yield* Deferred.make<void>();
         const building = yield* Effect.forkChild(start(HYBRID));
         yield* runtime.root.until(({ model }) => model.building.length === 1);
@@ -151,7 +227,7 @@ describe('FakeApps', () => {
   it('lists the Scenes of an app and takes its pictures, beside it unless told', () =>
     run(
       Effect.gen(function* () {
-        const { only, start, shot } = yield* opened;
+        const { only, start, shot } = yield* opened();
         yield* start(HYBRID);
         const app = only();
         expect(yield* app.operations.getScenes({})).toEqual([
@@ -172,10 +248,10 @@ describe('FakeApps', () => {
       }),
     ));
 
-  it('builds a running app again at the same address, and deletes the old build once the new one serves', () =>
+  it('builds a running app again at the same address, serving the old build until the new one is done', () =>
     run(
       Effect.gen(function* () {
-        const { builds, only, runtime, start, ids } = yield* opened;
+        const { builds, only, runtime, start, ids } = yield* opened();
         yield* start(HYBRID);
         const before = only();
         builds.world.held = yield* Deferred.make<void>();
@@ -191,8 +267,7 @@ describe('FakeApps', () => {
           built: true,
           app: { id: 'kestack-hybrid' },
         });
-        yield* Effect.sleep('20 millis');
-        expect(builds.discarded).toEqual(['/built/fakes/kestack-hybrid/']);
+        expect(builds.discarded).toEqual([]);
         expect(only()).not.toBe(before);
         expect(yield* ids).toEqual(['kestack-hybrid']);
       }),
@@ -201,31 +276,12 @@ describe('FakeApps', () => {
   it('leaves the old build running when building again fails', () =>
     run(
       Effect.gen(function* () {
-        const { builds, start, ids } = yield* opened;
+        const { builds, start, ids } = yield* opened();
         yield* start(HYBRID);
         builds.world.fails = 'The build failed.';
         yield* Effect.flip(start(HYBRID, { again: true }));
         expect(yield* ids).toEqual(['kestack-hybrid']);
         expect(builds.discarded).toEqual([]);
-      }),
-    ));
-
-  it('remembers what ran, the latest first, and forgets one when asked', () =>
-    run(
-      Effect.gen(function* () {
-        const { operations, recent, runtime, start } = yield* opened;
-        yield* runtime.root.until(({ model }) => model.recent.length === 1);
-        yield* start(HYBRID);
-        yield* operations.stopFakeApp({ folder: HYBRID });
-        expect(runtime.root.model.recent.map(({ folder }) => folder)).toEqual([
-          HYBRID,
-          OTHER,
-        ]);
-        yield* operations.forgetRecent({ folder: OTHER });
-        yield* Effect.sleep('20 millis');
-        expect(recent.disk.recent).toEqual([
-          { folder: HYBRID, name: '@kestack/hybrid' },
-        ]);
       }),
     ));
 });

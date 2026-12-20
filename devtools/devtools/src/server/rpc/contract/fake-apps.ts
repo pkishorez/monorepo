@@ -14,22 +14,38 @@ export const FakeAppSchema = Schema.Struct({
 });
 export type FakeApp = typeof FakeAppSchema.Type;
 
-export const RecentFakeAppSchema = Schema.Struct({
+export const WhereSchema = Schema.Struct({
+  found: Schema.Boolean,
+  repo: Schema.NullOr(Schema.String),
+  worktree: Schema.NullOr(Schema.String),
+  branch: Schema.NullOr(Schema.String),
+  path: Schema.String,
+}).annotate({
+  title: 'Where',
+  description:
+    'Where an app’s folder is: whether it is still there; in git, the repository, the worktree when not the main one, the branch and the path inside; else the folder, shortened.',
+});
+export type Where = typeof WhereSchema.Type;
+
+export const KeptFakeAppSchema = Schema.Struct({
+  id: Schema.String,
   folder: Schema.String,
   name: Schema.String,
+  where: WhereSchema,
 }).annotate({
-  title: 'Recent Fake App',
-  description: 'An app that ran in fake mode before, to start again.',
+  title: 'Kept Fake App',
+  description:
+    'An app DevTools keeps until it is Removed: its folder, and the id its build is served at, which never changes.',
 });
-export type RecentFakeApp = typeof RecentFakeAppSchema.Type;
+export type KeptFakeApp = typeof KeptFakeAppSchema.Type;
 
 export const KnownFakeAppsSchema = Schema.Struct({
   running: Schema.Array(FakeAppSchema),
-  recent: Schema.Array(RecentFakeAppSchema),
+  kept: Schema.Array(KeptFakeAppSchema),
 }).annotate({
   title: 'Known Fake Apps',
   description:
-    'The apps running in fake mode, and those that ran, the latest first. One may be in both.',
+    'The apps DevTools keeps, the latest built first, and those of them it serves a build of now.',
 });
 export type KnownFakeApps = typeof KnownFakeAppsSchema.Type;
 
@@ -61,12 +77,12 @@ export const FakeAppsRpc = RpcGroup.make(
     error: FakeAppRefused,
     stream: true,
   }),
-  Rpc.make('StopFakeApp', {
+  Rpc.make('AddFakeApp', {
     payload: { folder: Schema.String },
-    success: FakeAppSchema,
+    success: KeptFakeAppSchema,
     error: FakeAppRefused,
   }),
-  Rpc.make('ForgetRecentFakeApp', {
-    payload: { folder: Schema.String },
+  Rpc.make('RemoveFakeApp', {
+    payload: { id: Schema.String },
   }),
 );

@@ -1,12 +1,14 @@
 import { Deferred, Effect, Layer, Stream } from 'effect';
 
-import { BuildRefused, FakeBuilds } from '../contract/index.js';
+import { BuildRefused, FakeBuilds, type Kept } from '../contract/index.js';
 
 export const fakeBuilds = (
   apps: Readonly<Record<string, string>>,
 ): FakeFakeBuilds => {
   const discarded: Array<string> = [];
   const bases: Array<string> = [];
+  const kept: Record<string, Kept> = {};
+  const gone: Array<string> = [];
   const world: {
     fails: string | null;
     held: Deferred.Deferred<void> | null;
@@ -19,6 +21,8 @@ export const fakeBuilds = (
     world,
     discarded,
     bases,
+    kept,
+    gone,
     layer: Layer.succeed(FakeBuilds)({
       find: (at) => {
         const folder = folderOf(at);
@@ -27,20 +31,35 @@ export const fakeBuilds = (
           : Effect.succeed({ folder, name: apps[folder]! });
       },
       resolve: Effect.succeed,
-      build: ({ base }) =>
+      where: (folder) =>
+        Effect.succeed({
+          found: !gone.includes(folder),
+          repo: folder.split('/')[2] ?? null,
+          worktree: null,
+          branch: 'main',
+          path: folder.split('/').slice(3).join('/'),
+        }),
+      build: ({ id, base }) =>
         Stream.unwrap(
           Effect.gen(function* () {
             bases.push(base);
             if (world.held !== null) yield* Deferred.await(world.held);
             if (world.fails !== null)
               return yield* new BuildRefused({ message: world.fails });
+            const files = `/builds/${id}`;
+            kept[id] = { files, builtAt: bases.length };
             return Stream.make(
               { _tag: 'Output' as const, line: 'building' },
-              { _tag: 'Built' as const, files: `/built${base}` },
+              { _tag: 'Built' as const, files },
             );
           }),
         ),
-      discard: (files) => Effect.sync(() => void discarded.push(files)),
+      built: (id) => Effect.sync(() => kept[id]),
+      discard: (id) =>
+        Effect.sync(() => {
+          discarded.push(id);
+          delete kept[id];
+        }),
     }),
   };
 };
@@ -52,5 +71,7 @@ export interface FakeFakeBuilds {
   };
   readonly discarded: ReadonlyArray<string>;
   readonly bases: ReadonlyArray<string>;
+  readonly kept: Readonly<Record<string, Kept>>;
+  readonly gone: Array<string>;
   readonly layer: Layer.Layer<FakeBuilds>;
 }

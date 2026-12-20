@@ -32,9 +32,9 @@ export const devtoolsServerLayer = (origin: string) =>
         ),
         session: (name) => remote(origin, name),
         fakeApps: client.WatchFakeApps().pipe(
-          Stream.map(({ running, recent }) => ({
+          Stream.map(({ running, kept }) => ({
             running: running.map(onThisOrigin),
-            recent,
+            kept,
           })),
           Stream.mapError(unreachable),
         ),
@@ -46,15 +46,16 @@ export const devtoolsServerLayer = (origin: string) =>
                 Stream.fail(unreachable()),
               ),
             ),
-        stopFakeApp: (folder) =>
-          client.StopFakeApp({ folder }).pipe(
-            Effect.catchTag('RpcClientError', () => Effect.fail(unreachable())),
-            Effect.asVoid,
-          ),
-        forgetFakeApp: (folder) =>
+        addFakeApp: (folder) =>
           client
-            .ForgetRecentFakeApp({ folder })
-            .pipe(Effect.mapError(unreachable)),
+            .AddFakeApp({ folder })
+            .pipe(
+              Effect.catchTag('RpcClientError', () =>
+                Effect.fail(unreachable()),
+              ),
+            ),
+        removeFakeApp: (id) =>
+          client.RemoveFakeApp({ id }).pipe(Effect.mapError(unreachable)),
       });
     }),
   ).pipe(

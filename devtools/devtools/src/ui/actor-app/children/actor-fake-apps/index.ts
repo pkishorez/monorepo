@@ -1,2 +1,8 @@
 export { FakeApps, FakeAppsView, StartDock } from './actor.js';
-export { readOf, recentOf, runningOf, tabsOpenIn } from './shared/index.js';
+export {
+  keptOf,
+  readOf,
+  runningOf,
+  tabsOpenIn,
+  urlOf,
+} from './shared/index.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { urlOf } from '../shared/index.js';
+import { statusOf, urlOf } from '../shared/index.js';
 
 const tab = (name: string, url: string, leftAt: number | null = null) => ({
   name,
@@ -42,5 +42,24 @@ describe('urlOf', () => {
       urlOf(seen([tab('beside-hybrid', 'http://x/fakes/hybrid/', 1)])),
     ).toBeNull();
     expect(urlOf(seen([]))).toBeNull();
+  });
+});
+
+describe('statusOf', () => {
+  it('is connecting until DevTools has heard the tab', () => {
+    expect(
+      statusOf({
+        props: { name: 'beside-hybrid' },
+        data: { open: { value: { _tag: 'Pending' as const } } },
+      }),
+    ).toBe('connecting');
+    expect(statusOf(seen([tab('calm-otter', 'http://x/')]))).toBe('connecting');
+  });
+
+  it('is open while the tab is there, and closed once it has left', () => {
+    expect(statusOf(seen([tab('beside-hybrid', 'http://x/')]))).toBe('open');
+    expect(statusOf(seen([tab('beside-hybrid', 'http://x/', 1)]))).toBe(
+      'closed',
+    );
   });
 });

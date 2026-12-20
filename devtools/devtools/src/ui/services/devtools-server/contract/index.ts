@@ -7,8 +7,10 @@ import type {
 import type {
   FakeApp,
   FakeAppRefused,
+  KeptFakeApp,
   KnownFakeApps,
   StartEvent,
+  Where,
 } from '../../../../server/rpc/contract/index.js';
 
 export class ServerUnreachable extends Data.TaggedError('ServerUnreachable')<{
@@ -31,12 +33,12 @@ export interface DevtoolsServerShape {
     folder: string,
     how?: { readonly again: boolean },
   ) => Stream.Stream<StartEvent, FakeAppRefused | ServerUnreachable>;
-  readonly stopFakeApp: (
+  readonly addFakeApp: (
     folder: string,
-  ) => Effect.Effect<void, FakeAppRefused | ServerUnreachable>;
-  readonly forgetFakeApp: (
-    folder: string,
+  ) => Effect.Effect<KeptFakeApp, FakeAppRefused | ServerUnreachable>;
+  readonly removeFakeApp: (
+    id: string,
   ) => Effect.Effect<void, ServerUnreachable>;
 }
 
-export type { FakeApp, KnownFakeApps, StartEvent };
+export type { FakeApp, KeptFakeApp, KnownFakeApps, StartEvent, Where };

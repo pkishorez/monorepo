@@ -294,10 +294,9 @@ Apps compose web-platform's components; they never restyle them.
 - **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
   with the screen, with no border or background of their own, so the
   content moves rather than a box.
-- **Underline for content, pill for a view.** Tabs with panels keep the
-  default `line`. A switcher between views of the same thing, such as
-  Day, Week and Month, is `variant="pill"`. `variant="highlight"` is for
-  the one row on a screen that should stand out; never two on a screen.
+- **Pill by default, highlight to stand out.** Tabs keep the default
+  `pill`, with panels or without. `variant="highlight"` is for the one row
+  on a screen that should stand out; never two on a screen.
 - **An empty tab stays.** Leave its panel empty and it says so; don't
   hide the tab, or the others shift.
 - **Nothing in a panel swipes sideways.** A carousel or a row that

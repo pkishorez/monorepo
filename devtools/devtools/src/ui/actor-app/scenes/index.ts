@@ -1,14 +1,16 @@
 import { Scene } from '@kestack/kabuki/fake';
-import { fakeAppScenes } from '../children/actor-fake-app/scenes/index.js';
+import {
+  fakeAppScenes,
+  unbuiltScenes,
+} from '../children/actor-fake-app/scenes/index.js';
 import {
   fakeAppsScenes,
-  recentScenes,
-  runningScenes,
+  keptScenes,
+  lostScenes,
 } from '../children/actor-fake-apps/scenes/index.js';
 import {
+  keptOf,
   readOf,
-  recentOf,
-  runningOf,
   tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
 import { App, openOf } from '../index.js';
@@ -20,6 +22,7 @@ const server = (control: string, payload: unknown = {}) =>
 
 const HYBRID = '/code/kestack/apps/hybrid';
 const DOCS = '/code/kestack/apps/docs';
+const HYBRID_TOO = '/code/trees/connect-v2/apps/hybrid';
 
 const SHOP = { name: 'swift-raven', app: 'shop' };
 const IN_HYBRID = {
@@ -29,7 +32,7 @@ const IN_HYBRID = {
 };
 
 export const scenes = [
-  scene.opens('Opens DevTools with nothing running', {
+  scene.opens('Opens DevTools keeping no app', {
     expect: (app) => readOf(app.children.fakeApps)._tag === 'Success',
     next: [
       scene('goes to Fake Apps', {
@@ -38,39 +41,46 @@ export const scenes = [
       }),
     ],
   }),
-  scene.opens('Opens DevTools while two Fake Apps run', {
+  scene.opens('Opens DevTools with apps it keeps', {
     steps: [
-      server('StartElsewhere', { folder: HYBRID }),
-      server('StartElsewhere', { folder: DOCS }),
+      server('KeepApp', { folder: DOCS }),
+      server('ServeApp', { folder: HYBRID }),
+      server('ServeApp', { folder: HYBRID_TOO, worktree: 'connect-v2' }),
       server('OpenTab', IN_HYBRID),
     ],
     expect: (app) =>
-      runningOf(app.children.fakeApps).length === 2 &&
+      keptOf(app.children.fakeApps).length === 3 &&
       tabsOpenIn(app.children.fakeApps, 'hybrid') === '1 tab open',
     next: [
       scene('goes to Fake Apps', {
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],
-        next: [scene.child('fakeApps', runningScenes)],
+        next: [scene.child('fakeApps', keptScenes)],
       }),
-      scene('opens one of them', {
+      scene('opens one with a build', {
         steps: [scene.send({ _tag: 'FakeAppOpened', id: 'hybrid' })],
         next: [scene.route('FakeApp', fakeAppScenes)],
       }),
+      scene('opens one with no build yet', {
+        steps: [
+          server('HoldBuilds'),
+          scene.send({ _tag: 'FakeAppOpened', id: 'docs' }),
+        ],
+        next: [scene.route('FakeApp', unbuiltScenes)],
+      }),
     ],
   }),
-  scene.opens('Opens DevTools with apps that ran before', {
+  scene.opens('Opens DevTools with an app whose folder is gone', {
     steps: [
-      server('RunBefore', { folder: DOCS }),
-      server('RunBefore', { folder: HYBRID }),
+      server('KeepApp', { folder: DOCS }),
+      server('ServeApp', { folder: HYBRID }),
+      server('LoseFolder', { folder: HYBRID }),
     ],
-    expect: (app) => recentOf(app.children.fakeApps).length === 2,
+    expect: (app) =>
+      keptOf(app.children.fakeApps).some(({ where }) => !where.found),
     next: [
       scene('goes to Fake Apps', {
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],
-        next: [scene.child('fakeApps', recentScenes)],
-      }),
-      scene('opens one that isn’t running', {
-        steps: [scene.send({ _tag: 'FakeAppOpened', id: 'hybrid' })],
+        next: [scene.child('fakeApps', lostScenes)],
       }),
     ],
   }),

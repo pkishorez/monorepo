@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
 import { Effect, Fiber, Stream } from 'effect';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Kabuki, kabukiLive } from '../index.js';
 
@@ -19,6 +19,7 @@ describe('Kabuki', () => {
 
   beforeEach(() => {
     folder = realpathSync(mkdtempSync(join(tmpdir(), 'kabuki-core-')));
+    vi.stubEnv('XDG_DATA_HOME', join(folder, 'data'));
     writeFileSync(
       join(folder, 'package.json'),
       JSON.stringify({ name: 'slow', scripts: { 'build:fake': 'node b.cjs' } }),
@@ -29,7 +30,10 @@ describe('Kabuki', () => {
     );
   });
 
-  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(folder, { recursive: true, force: true });
+  });
 
   it('kills a build when the one who asked for it leaves', () =>
     Effect.gen(function* () {

@@ -5,13 +5,9 @@ import { readOf } from '../shared/index.js';
 import type { FakeAppsShape } from '../shape.js';
 
 export function Start(self: ViewPropsOf<typeof FakeAppsShape>) {
-  const { root, state, send } = self;
+  const { root, send } = self;
   const reason =
-    readOf(self)._tag === 'Failure'
-      ? 'Can’t reach DevTools'
-      : state._tag === 'Building'
-        ? 'One build at a time'
-        : null;
+    readOf(self)._tag === 'Failure' ? 'Can’t reach DevTools' : null;
   return (
     <Dock bar shortcut="n" reason={reason}>
       <Button
@@ -19,7 +15,7 @@ export function Start(self: ViewPropsOf<typeof FakeAppsShape>) {
         disabled={reason !== null}
         onClick={() => send({ _tag: 'StartAsked' })}
       >
-        Start an app
+        Add an app
       </Button>
     </Dock>
   );

@@ -1,40 +1,6 @@
 import { CircleAlertIcon } from 'lucide-react';
 import { Code } from '@kestack/web-platform/ui/blocks/code';
-import {
-  ListCaption,
-  ListItem,
-  ListText,
-  ListTitle,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { folderName, shortFolder } from './place.js';
-
-export function BuildRow({
-  folder,
-  line,
-  onCancel,
-}: {
-  readonly folder: string;
-  readonly line: string;
-  readonly onCancel: () => void;
-}) {
-  return (
-    <ListItem>
-      <div className={rowClass({ lines: 2, press: false })}>
-        <ListText>
-          <ListTitle>
-            <span role="status">Building {folderName(folder)}…</span>
-          </ListTitle>
-          <ListCaption>{line || shortFolder(folder)}</ListCaption>
-        </ListText>
-        <Button size="sm" variant="quiet" className="-mr-2" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </ListItem>
-  );
-}
 
 export function BuildFailure({
   title,

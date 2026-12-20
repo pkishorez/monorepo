@@ -30,17 +30,14 @@ same over the app and in DevTools, for an app open on another device.
 
 **Scenes**, **World** and **Inside**. Scenes and World are there only when the
 app runs in a FakeWorld; with none, Inside is the only one. Over the app in
-its page there is **Remote** too; in DevTools there is not.
+its page there is **Remote** too; in DevTools there is not. Until the Panel has
+heard all three from the app, it shows a spinner where the tabs go, so no tab
+appears late.
 
 ## Scenes
 
 The moments the app can be taken to.
 
-- At the top, one line in a box says where the app is: **At:** a Scene, once
-  one is played, or **Moved on from:** it, once anything else changed the app
-  or its world: an action Sent, a control run, or the app's own work. Its
-  **Start over** plays that Scene again. Before any Scene is played there is
-  only **Start over**, which begins the app and every Fake again.
 - Each way the app opens is a card. Its head, with ▶, plays it; the Scenes
   that follow it are rows in the card, each indented under the one before,
   and a row plays its Scene. A Scene played starts the app over and does each

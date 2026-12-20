@@ -37,6 +37,7 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/cli-platform": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
@@ -59,6 +60,9 @@
     "typescript": "catalog:typescript6",
     "vite": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "publishConfig": {
     "access": "public"

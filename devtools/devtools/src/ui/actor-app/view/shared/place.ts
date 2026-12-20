@@ -1,9 +1,9 @@
-const partsOf = (folder: string) =>
-  folder.split('/').filter((part) => part !== '');
+import type { Where } from '../../../services/devtools-server/contract/index.js';
 
-export const folderName = (folder: string) => partsOf(folder).at(-1) ?? folder;
-
-export const shortFolder = (folder: string) => {
-  const parts = partsOf(folder);
-  return parts.length > 3 ? `…/${parts.slice(-3).join('/')}` : folder;
+export const whereLine = ({ found, repo, worktree, branch, path }: Where) => {
+  if (!found) return 'Folder not found';
+  if (repo === null) return path;
+  return [repo, worktree === null ? null : `worktree ${worktree}`, branch, path]
+    .filter((part) => part !== null && part !== '')
+    .join(' · ');
 };

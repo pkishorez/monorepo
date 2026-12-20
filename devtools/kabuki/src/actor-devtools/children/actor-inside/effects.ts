@@ -1,12 +1,11 @@
-import { Effect, Schedule, Schema, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
 import type { InsideShape } from './shape.ts';
+import { AGAIN } from '../../../server/rpc/contract/index.ts';
 
 type Self = SelfOf<typeof InsideShape>;
-
-const AGAIN = Schedule.spaced('2 seconds');
 
 const refused = (problem: string) =>
   Effect.succeed({ _tag: 'Refused' as const, problem });

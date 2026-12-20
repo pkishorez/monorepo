@@ -1,8 +1,9 @@
-import { Effect, Schedule, Schema, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
 import type { WorldShape } from './shape.ts';
+import { AGAIN } from '../../../server/rpc/contract/index.ts';
 
 const refused = (problem: string) =>
   Effect.succeed({ _tag: 'Refused' as const, problem });
@@ -28,4 +29,4 @@ export const hearFakes = (self: SelfOf<typeof WorldShape>) =>
     Stream.runForEach(session.world(), (fakes) =>
       self.send({ _tag: 'Heard', fakes }),
     ),
-  ).pipe(Effect.retry(Schedule.spaced('2 seconds')), Effect.ignore);
+  ).pipe(Effect.retry(AGAIN), Effect.ignore);

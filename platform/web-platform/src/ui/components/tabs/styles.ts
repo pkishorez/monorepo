@@ -8,7 +8,7 @@ export type TabsLook = {
   readonly selected: string;
 };
 
-export type TabsVariant = 'line' | 'pill' | 'highlight';
+export type TabsVariant = 'pill' | 'highlight';
 
 const LIST = cn(
   'group/tabs-list relative flex min-w-0 grow overflow-x-auto overflow-y-hidden overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
@@ -16,7 +16,7 @@ const LIST = cn(
 );
 
 const MOVES =
-  'duration-200 ease-in-out group-data-tracking/tabs-list:transition-none motion-reduce:transition-none';
+  'duration-150 ease-out group-data-tracking/tabs-list:transition-none motion-reduce:transition-none';
 
 const INDICATOR = cn(
   'pointer-events-none absolute left-0 w-0 opacity-0 data-visible:opacity-100',
@@ -41,17 +41,6 @@ const SELECTED = cn(
 );
 
 export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
-  line: {
-    frame: 'flex shadow-[inset_0_-1px_0_var(--border)]',
-    list: LIST,
-    indicator: cn(
-      INDICATOR,
-      'inset-y-0 bg-muted',
-      'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground',
-    ),
-    tab: cn(TAB, 'h-control rounded-control px-4 pointer-fine:px-3'),
-    selected: cn(SELECTED, 'text-foreground'),
-  },
   pill: {
     frame: 'inline-flex max-w-full rounded-full bg-muted px-1 py-0.5',
     list: cn(LIST, 'gap-1 py-0.5'),
@@ -92,7 +81,7 @@ export const PANELS_CLASS =
 export const FILL_CLASS = 'group/tabs min-h-0 flex-1';
 
 export const FILL_PANELS_CLASS =
-  'min-h-0 flex-1 items-stretch border-t-(length:--hairline) border-transparent transition-[border-color] duration-150 data-under:border-border group-has-data-[variant=line]/tabs:border-transparent';
+  'min-h-0 flex-1 items-stretch border-t-(length:--hairline) border-transparent transition-[border-color] duration-150 data-under:border-border';
 
 export const FILL_PANEL_CLASS =
   'min-h-0 overflow-y-auto overscroll-y-contain [-webkit-overflow-scrolling:touch]';

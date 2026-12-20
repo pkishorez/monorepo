@@ -5,10 +5,13 @@ import type { Fake, WorldShape } from '../shape.ts';
 
 type Data = InstanceOf<typeof WorldShape>;
 
-export const hasFakes = ({ model }: Data): boolean => model.fakes.length > 0;
+export const hasFakes = ({ model }: Data): boolean =>
+  (model.fakes ?? []).length > 0;
+
+export const fakesHeard = ({ model }: Data): boolean => model.fakes !== null;
 
 export const fakesOf = ({ model }: Data): ReadonlyArray<Fake> =>
-  model.fakes.map(({ name, value, controls }) => ({
+  (model.fakes ?? []).map(({ name, value, controls }) => ({
     name,
     label: sentenceOf(name),
     open: model.open.includes(name),

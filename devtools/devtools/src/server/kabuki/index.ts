@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Stream } from 'effect';
+import { CliPlatform } from '@kestack/cli-platform';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 
@@ -6,8 +7,8 @@ import type { KnownFakeApps } from '../rpc/contract/index.js';
 import { FakeApps, type FakeApp } from './actor-fake-apps/index.js';
 import { FakeBuilds } from './services/fake-builds/contract/index.js';
 import { fakeBuildsLayer } from './services/fake-builds/real/index.js';
-import { RecentApps } from './services/recent-apps/contract/index.js';
-import { recentAppsLayer } from './services/recent-apps/real/index.js';
+import { KeptApps } from './services/kept-apps/contract/index.js';
+import { keptAppsLayer } from './services/kept-apps/real/index.js';
 import { Shots } from './services/shots/contract/index.js';
 import { shotsLayer } from './services/shots/real/index.js';
 
@@ -20,7 +21,7 @@ export class Kabuki extends Context.Service<
   }
 >()('Devtools/server/Kabuki') {}
 
-type Needed = FakeBuilds | RecentApps | Shots;
+type Needed = FakeBuilds | KeptApps | Shots;
 
 const running = ({ origin }: { readonly origin: string }) =>
   Layer.effect(
@@ -30,7 +31,7 @@ const running = ({ origin }: { readonly origin: string }) =>
       const runtime = yield* Runtime.scoped(FakeApps, {
         input: { origin },
         layer: Layer.succeedContext(
-          Context.pick(FakeBuilds, RecentApps, Shots)(services),
+          Context.pick(FakeBuilds, KeptApps, Shots)(services),
         ),
       });
       const { root } = runtime;
@@ -45,10 +46,11 @@ const running = ({ origin }: { readonly origin: string }) =>
         },
         known: snapshots.pipe(
           Stream.map((now) => now.root.model),
+          Stream.filter(({ recalled }) => recalled),
           Stream.changes,
           Stream.map((model) => ({
             running: model.running.map(({ app }) => app),
-            recent: model.recent,
+            kept: model.kept,
           })),
         ),
       };
@@ -60,8 +62,12 @@ export const kabukiLive = ({ origin }: { readonly origin: string }) =>
     Layer.provideMerge(
       Layer.mergeAll(
         fakeBuildsLayer,
-        recentAppsLayer(),
+        keptAppsLayer(),
         shotsLayer({ devtools: origin }),
+      ).pipe(
+        Layer.provide(
+          CliPlatform.layer({ app: 'devtools', environment: 'local' }),
+        ),
       ),
     ),
   );

@@ -1,9 +1,9 @@
 export {
   glyphOf,
+  keptOf,
   readOf,
-  recentOf,
   runningOf,
   tabsOpenIn,
-  unstoppedOf,
+  urlOf,
 } from './selectors.js';
 export { openOf, pathIn } from '../../../shared/index.js';

@@ -4,6 +4,11 @@ import type { RpcClientError } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import { KabukiSessionRpcs } from '../session/contract/index.ts';
 
+export const AGAIN = Schedule.min([
+  Schedule.exponential('100 millis'),
+  Schedule.spaced('2 seconds'),
+]);
+
 export const CONNECT_PATH = '/kabuki/connect';
 
 export const SESSIONS_PATH = '/kabuki/sessions';
@@ -44,7 +49,7 @@ export const protocolTo = (origin: string, path: string) =>
     const socket = yield* Socket.makeWebSocket(socketUrl(origin, path));
     return yield* RpcClient.makeProtocolSocket({
       retryTransientErrors: false,
-      retryPolicy: Schedule.spaced('2 seconds'),
+      retryPolicy: AGAIN,
     }).pipe(
       Effect.provideService(Socket.Socket, socket),
       Effect.provide(serialization),

@@ -86,7 +86,6 @@ const MAIL = {
 
 const LOOKS: ReadonlyArray<{ value: TabsVariant; label: string }> = [
   { value: 'pill', label: 'Pill' },
-  { value: 'line', label: 'Line' },
   { value: 'highlight', label: 'Highlight' },
 ];
 
@@ -109,11 +108,7 @@ function Mailbox() {
       </RadioGroup>
       <Phone>
         <Tabs defaultValue="inbox" className="gap-0">
-          <div
-            className={
-              look === 'line' ? undefined : 'flex justify-center px-4 pt-3 pb-1'
-            }
-          >
+          <div className="flex justify-center px-4 pt-3 pb-1">
             <TabsList aria-label="Mailbox" variant={look}>
               <TabsTab value="inbox">Inbox</TabsTab>
               <TabsTab value="sent">Sent</TabsTab>

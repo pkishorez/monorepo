@@ -6,15 +6,13 @@ type Seen = Pick<InstanceOf<typeof TabShape>, 'data' | 'props'>;
 export const statusOf = ({
   data,
   props,
-}: Seen): 'finding' | 'open' | 'closed' | 'unreachable' => {
+}: Seen): 'connecting' | 'open' | 'closed' | 'unreachable' => {
   const read = data.open.value;
-  if (read._tag === 'Pending') return 'finding';
+  if (read._tag === 'Pending') return 'connecting';
   if (read._tag === 'Failure') return 'unreachable';
-  return read.value.tabs.some(
-    ({ name, leftAt }) => name === props.name && leftAt === null,
-  )
-    ? 'open'
-    : 'closed';
+  const mine = read.value.tabs.filter(({ name }) => name === props.name);
+  if (mine.length === 0) return 'connecting';
+  return mine.some(({ leftAt }) => leftAt === null) ? 'open' : 'closed';
 };
 
 export const urlOf = ({ data, props }: Seen): string | null => {

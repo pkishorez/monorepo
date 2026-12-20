@@ -23,125 +23,88 @@ import {
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { routes } from '../../../../routes.js';
 import {
-  BuildFailure,
-  BuildRow,
-  folderName,
-} from '../../../view/shared/index.js';
-import {
   glyphOf,
+  keptOf,
   openOf,
   pathIn,
   readOf,
-  recentOf,
-  runningOf,
   tabsOpenIn,
-  unstoppedOf,
+  urlOf,
 } from '../shared/index.js';
 import type { FakeAppsShape } from '../shape.js';
-import { RecentRow, RunningCard } from './app-row.js';
+import { AppRow } from './app-row.js';
+import { RemoveDialog } from './remove-dialog.js';
 import { StartDialog } from './start-dialog.js';
 
 type Self = ViewPropsOf<typeof FakeAppsShape>;
 
 export function Body(self: Self) {
-  const { root, state, send } = self;
+  const { root, model, state, send } = self;
   const read = readOf(self);
-  const unstopped = unstoppedOf(self);
+  const kept = keptOf(self);
+  const unbuilt = kept.find(({ id }) => id === model.unbuilt?.id);
+  const removing = kept.find(({ id }) => id === model.removing);
 
   return (
     <div {...root} className="flex flex-col gap-4 pt-2">
-      {read._tag === 'Failure' && runningOf(self).length > 0 && (
+      {read._tag === 'Failure' && kept.length > 0 && (
         <StaleBanner variant="failed">
-          {read.error.message} This is what ran last.
+          {read.error.message} This is what it said last.
         </StaleBanner>
       )}
-      {unstopped !== null && (
+      {unbuilt !== undefined && model.unbuilt !== null && (
         <StaleBanner
           variant="failed"
           action={{
             label: 'Try again',
-            onClick: () =>
-              send({ _tag: 'StopAsked', folder: unstopped.folder }),
+            onClick: () => send({ _tag: 'RebuildAsked', id: unbuilt.id }),
           }}
         >
-          Couldn’t stop {unstopped.name}. {unstopped.message}
+          Couldn’t rebuild {unbuilt.name}.{' '}
+          {model.unbuilt.message.split('\n')[0]}
         </StaleBanner>
-      )}
-      {state._tag === 'Failed' && (
-        <BuildFailure
-          title={`Couldn’t start ${folderName(state.folder)}`}
-          message={state.message}
-          onRetry={() => send({ _tag: 'RetryAsked' })}
-          onDismiss={() => send({ _tag: 'Dismissed' })}
-        />
       )}
       <Apps {...self} />
       <OpenNow {...self} />
       <StartDialog
-        open={state._tag === 'Choosing'}
+        open={state._tag !== 'Idle'}
+        adding={state._tag === 'Adding'}
+        refused={state._tag === 'Choosing' ? state.refused : null}
         onDismiss={() => send({ _tag: 'Dismissed' })}
         onChoose={(folder) => send({ _tag: 'FolderChosen', folder })}
+      />
+      <RemoveDialog
+        app={removing ?? null}
+        tabs={removing === undefined ? null : tabsOpenIn(self, removing.id)}
+        onConfirm={() => send({ _tag: 'RemoveConfirmed' })}
+        onCancel={() => send({ _tag: 'RemoveCancelled' })}
       />
     </div>
   );
 }
 
 function Apps(self: Self) {
-  const { model, state, send } = self;
+  const { model, send } = self;
   const read = readOf(self);
-  const running = runningOf(self);
-  const recent = recentOf(self);
-  const isBuilding = state._tag === 'Building';
+  const kept = keptOf(self);
 
   if (read._tag === 'Pending') return <Loading />;
-  if (running.length > 0 || recent.length > 0 || isBuilding)
+  if (kept.length > 0)
     return (
-      <div className="*:first:mt-2">
-        {(running.length > 0 || isBuilding) && (
-          <ListSection title="Running">
-            {isBuilding && (
-              <List aria-label="Building">
-                <BuildRow
-                  folder={state.folder}
-                  line={state.line}
-                  onCancel={() => send({ _tag: 'BuildCancelled' })}
-                />
-              </List>
-            )}
-            <ul aria-label="Running" className="flex flex-col gap-3">
-              {running.map((app) => (
-                <RunningCard
-                  key={app.id}
-                  app={app}
-                  glyph={glyphOf(app.name)}
-                  tabs={tabsOpenIn(self, app.id)}
-                  stopping={model.stopping.includes(app.folder)}
-                  onStop={() => send({ _tag: 'StopAsked', folder: app.folder })}
-                />
-              ))}
-            </ul>
-          </ListSection>
-        )}
-        {recent.length > 0 && (
-          <ListSection title="Recent">
-            <List aria-label="Recent">
-              {recent.map((app) => (
-                <RecentRow
-                  key={app.folder}
-                  app={app}
-                  disabled={isBuilding || read._tag === 'Failure'}
-                  onStart={() =>
-                    send({ _tag: 'RecentChosen', folder: app.folder })
-                  }
-                  onForget={() =>
-                    send({ _tag: 'ForgetAsked', folder: app.folder })
-                  }
-                />
-              ))}
-            </List>
-          </ListSection>
-        )}
-      </div>
+      <List aria-label="Fake Apps">
+        {kept.map((app) => (
+          <AppRow
+            key={app.id}
+            app={app}
+            glyph={glyphOf(app.name)}
+            url={urlOf(self, app.id)}
+            tabs={tabsOpenIn(self, app.id)}
+            rebuilding={model.rebuilding.includes(app.id)}
+            onRebuild={() => send({ _tag: 'RebuildAsked', id: app.id })}
+            onRemove={() => send({ _tag: 'RemoveAsked', id: app.id })}
+          />
+        ))}
+      </List>
     );
   if (read._tag === 'Failure')
     return (
@@ -149,10 +112,9 @@ function Apps(self: Self) {
         {read.error.message}
       </Nothing>
     );
-  if (state._tag === 'Failed') return null;
   return (
     <Nothing icon={<PlayIcon />} title="No apps yet">
-      Start an app from its folder to use it with made-up data.
+      Add an app from its folder to use it with made-up data.
     </Nothing>
   );
 }

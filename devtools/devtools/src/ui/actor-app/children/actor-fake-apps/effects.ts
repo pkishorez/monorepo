@@ -2,44 +2,46 @@ import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
+import { keptOf } from './shared/index.js';
 import type { FakeAppsShape } from './shape.js';
 
-export const stop = Command.make('stop', {
-  args: Schema.Struct({ folder: Schema.String }),
-  run: ({ folder }) =>
-    Effect.flatMap(DevtoolsServer, (server) => server.stopFakeApp(folder)).pipe(
-      Effect.as({ _tag: 'Stopped' as const, folder }),
-      Effect.catch(({ message }) =>
-        Effect.succeed({ _tag: 'StopRefused' as const, folder, message }),
-      ),
+const refusal = (defect: unknown) =>
+  `DevTools broke while doing it.\n${String(defect)}`;
+
+export const remove = Command.make('remove', {
+  args: Schema.Struct({ id: Schema.String }),
+  run: ({ id }) =>
+    Effect.flatMap(DevtoolsServer, (server) => server.removeFakeApp(id)).pipe(
+      Effect.ignore,
+      Effect.as({ _tag: 'Removed' as const }),
     ),
 });
 
-export const forget = Command.make('forget', {
-  args: Schema.Struct({ folder: Schema.String }),
-  run: ({ folder }) =>
-    Effect.flatMap(DevtoolsServer, (server) =>
-      server.forgetFakeApp(folder),
-    ).pipe(Effect.ignore, Effect.as({ _tag: 'Forgotten' as const })),
-});
-
-export const build = (self: SelfOf<typeof FakeAppsShape, 'Building'>) =>
+export const add = (self: SelfOf<typeof FakeAppsShape, 'Adding'>) =>
   Effect.gen(function* () {
     const server = yield* DevtoolsServer;
     const { state } = yield* self.get;
-    yield* Stream.runForEach(server.startFakeApp(state.folder), (event) =>
-      self.send(
-        event._tag === 'Output'
-          ? { _tag: 'Progressed', line: event.line }
-          : { _tag: 'Started' },
-      ),
-    );
+    const { id } = yield* server.addFakeApp(state.folder);
+    yield* self.send({ _tag: 'Added', id });
   }).pipe(
     Effect.catch(({ message }) => self.send({ _tag: 'Refused', message })),
     Effect.catchDefect((defect) =>
-      self.send({
-        _tag: 'Refused',
-        message: `DevTools broke while building it.\n${String(defect)}`,
-      }),
+      self.send({ _tag: 'Refused', message: refusal(defect) }),
+    ),
+  );
+
+export const rebuild = (self: SelfOf<typeof FakeAppsShape>, id: string) =>
+  Effect.gen(function* () {
+    const server = yield* DevtoolsServer;
+    const app = keptOf(yield* self.get).find((one) => one.id === id);
+    if (app === undefined) return yield* self.send({ _tag: 'Rebuilt', id });
+    yield* Stream.runDrain(server.startFakeApp(app.folder, { again: true }));
+    yield* self.send({ _tag: 'Rebuilt', id });
+  }).pipe(
+    Effect.catch(({ message }) =>
+      self.send({ _tag: 'RebuildRefused', id, message }),
+    ),
+    Effect.catchDefect((defect) =>
+      self.send({ _tag: 'RebuildRefused', id, message: refusal(defect) }),
     ),
   );

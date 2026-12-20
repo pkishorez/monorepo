@@ -21,7 +21,7 @@ const UI_ROOT_BESIDE_BUNDLED_CLI = fileURLToPath(
 
 const endpoints: Readonly<Record<string, string>> = {
   [RPC_PATH]:
-    'RPC: the Fake Apps running, starting and stopping one, and saving a picture of every Scene of a running Kabuki app.',
+    'RPC: the Fake Apps kept and served, adding, building and removing one, and saving a picture of every Scene of a running Kabuki app.',
   '/fakes/:id/': 'One Fake App, as it was built.',
   '/kabuki/connect':
     'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=. Any origin.',

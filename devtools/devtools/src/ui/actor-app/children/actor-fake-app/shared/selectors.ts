@@ -12,20 +12,35 @@ interface Seen {
   };
 }
 
-export const appOf = ({ data, props }: Seen) => {
+const knownOf = ({ data }: Seen) => {
   const read = data?.known?.value;
-  return read === undefined || read._tag === 'Pending'
-    ? undefined
-    : read.value?.running.find(({ id }) => id === props?.id);
+  return read === undefined || read._tag === 'Pending' ? undefined : read.value;
 };
+
+export const appOf = (seen: Seen) =>
+  knownOf(seen)?.running.find(({ id }) => id === seen.props?.id);
+
+export const keptAppOf = (seen: Seen) =>
+  knownOf(seen)?.kept.find(({ id }) => id === seen.props?.id);
 
 export const statusOf = (
   seen: Seen,
-): 'finding' | 'running' | 'gone' | 'unreachable' => {
+): 'finding' | 'kept' | 'gone' | 'unreachable' => {
   const read = seen.data?.known?.value;
   if (read === undefined || read._tag === 'Pending') return 'finding';
-  if (appOf(seen) !== undefined) return 'running';
+  if (keptAppOf(seen) !== undefined) return 'kept';
   return read._tag === 'Failure' ? 'unreachable' : 'gone';
+};
+
+export const shownOf = (seen: Seen) => {
+  const kept = keptAppOf(seen);
+  if (kept === undefined) return undefined;
+  const running = appOf(seen);
+  return {
+    ...kept,
+    url: running?.url ?? null,
+    builtAt: running?.builtAt ?? null,
+  };
 };
 
 export const isStale = ({ data }: Seen) =>

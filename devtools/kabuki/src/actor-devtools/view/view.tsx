@@ -8,6 +8,7 @@ import {
   TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { Tray } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { DEVTOOLS_BUTTON } from '../shape.ts';
@@ -18,6 +19,7 @@ type BodyProps = ViewPropsOf<typeof DevtoolsShape> & {
   readonly marked: string | null;
   readonly hasScenes: boolean;
   readonly hasFakes: boolean;
+  readonly heard: ReadonlyArray<boolean>;
   readonly onClear: () => void;
   readonly scenes: ReactNode;
   readonly world: ReactNode;
@@ -86,11 +88,20 @@ function Opener({
   );
 }
 
+function Connecting() {
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center">
+      <Spinner label="Connecting to the app" />
+    </div>
+  );
+}
+
 export function Body({
   model,
   marked,
   hasScenes,
   hasFakes,
+  heard,
   onClear,
   scenes,
   world,
@@ -102,6 +113,7 @@ export function Body({
     scenes: hasScenes,
     fakes: hasFakes,
     inline: model.inline,
+    heard,
   });
   const tab = shownOf(model.tab, tabs);
   const content: Readonly<Record<Tab, ReactNode>> = {
@@ -111,28 +123,31 @@ export function Body({
     remote,
   };
   const list = tabs.length > 1 && (
-    <TabsList className="min-w-0">
+    <TabsList variant="highlight" className="min-w-0">
       {tabs.map((one) => (
-        <TabsTab key={one} value={one} className="pointer-coarse:px-3">
+        <TabsTab key={one} value={one}>
           {NAMES[one]}
         </TabsTab>
       ))}
     </TabsList>
   );
-  const panels = (
-    <TabsPanels>
-      {tabs.map((one) => (
-        <TabsPanel key={one} value={one} className={PANEL}>
-          {content[one]}
-        </TabsPanel>
-      ))}
-    </TabsPanels>
-  );
+  const panels =
+    tab === null ? (
+      <Connecting />
+    ) : (
+      <TabsPanels>
+        {tabs.map((one) => (
+          <TabsPanel key={one} value={one} className={PANEL}>
+            {content[one]}
+          </TabsPanel>
+        ))}
+      </TabsPanels>
+    );
   const open = () => send({ _tag: 'Sized', size: 'half' });
   return (
     <Tabs
       fill
-      value={tab}
+      value={tab ?? 'inside'}
       onValueChange={(next) => {
         if (next !== null && next !== tab)
           send({ _tag: 'Switched', tab: next as Tab });

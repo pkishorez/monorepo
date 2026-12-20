@@ -23,14 +23,14 @@ export const EASINGS = [
     title: 'Out',
     curve: [0.32, 0.72, 0, 1],
     what: 'Starts fast and settles. The fast start reads as an instant answer to the click, so it is the curve for anything appearing or leaving.',
-    uses: ['Menus opening', 'Dialogs', 'Toasts', 'Tooltips'],
+    uses: ['Menus opening', 'Dialogs', 'Toasts', 'Tooltips', 'Tab indicator'],
   },
   {
     name: 'in-out',
     title: 'In-out',
     curve: [0.645, 0.045, 0.355, 1],
     what: 'Speeds up, then brakes. For something already on screen that moves or changes size.',
-    uses: ['Reordering', 'Tab indicator', 'Panels resizing'],
+    uses: ['Reordering', 'Panels resizing'],
   },
   {
     name: 'in',

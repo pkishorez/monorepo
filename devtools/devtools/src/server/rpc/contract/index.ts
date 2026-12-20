@@ -10,8 +10,9 @@ export {
   FakeAppSchema,
   FakeAppsRpc,
   KnownFakeAppsSchema,
-  RecentFakeAppSchema,
+  KeptFakeAppSchema,
   StartEventSchema,
+  WhereSchema,
 } from './fake-apps.js';
 export {
   NamedSceneSchema,
@@ -27,7 +28,8 @@ export {
 export type {
   FakeApp,
   KnownFakeApps,
-  RecentFakeApp,
+  KeptFakeApp,
   StartEvent,
+  Where,
 } from './fake-apps.js';
 export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';

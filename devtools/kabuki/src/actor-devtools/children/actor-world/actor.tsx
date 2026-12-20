@@ -5,11 +5,13 @@ import { Body } from './view/index.ts';
 
 export const World = WorldShape.build({
   init: () => ({
-    model: { fakes: [], open: [], at: null, problem: null },
+    model: { fakes: null, open: [], at: null, problem: null },
   }),
   on: {
     Heard: ({ fakes }, { model }) =>
-      fakes.length === 0 && model.fakes.length > 0 ? {} : { model: { fakes } },
+      fakes.length === 0 && (model.fakes ?? []).length > 0
+        ? {}
+        : { model: { fakes } },
     Unfolded: ({ fake }, { model }) => ({
       model: {
         open: model.open.includes(fake)

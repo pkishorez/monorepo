@@ -230,6 +230,10 @@ replaced it and why.
   tab's mark rides on it. A swipe stays the browser's own: taking over
   its release to finish it on the same spring was tried, and swiping felt
   worse for it.
+- **A tab's mark moves on `ease-out`, in 150ms,** when it moves on its own
+  rather than riding the panels. On `ease-in-out` in 200ms it had barely
+  left its tab a third of the way in, and felt slow for a press made this
+  often.
 - **Hover and color changes use `transition-colors` as it is:** 150ms
   on Tailwind's soft default curve. Constant motion, like a spinner, uses
   `ease-linear`.

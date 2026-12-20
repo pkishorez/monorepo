@@ -28,8 +28,7 @@ try {
     { '/': endpoints['/'], '/fake-apps': endpoints['/fake-apps'] },
     {
       '/': 'DevTools, home.',
-      '/fake-apps':
-        'DevTools: the Fake Apps running, starting one and stopping it.',
+      '/fake-apps': 'DevTools: the Fake Apps kept, adding one and removing it.',
     },
   );
   for (const endpoint of [

@@ -1,58 +1,26 @@
 import { Scene } from '@kestack/kabuki/fake';
-import {
-  FakeApps,
-  FakeAppsView,
-  readOf,
-  recentOf,
-  runningOf,
-} from '../index.js';
+import { FakeApps, keptOf, readOf } from '../index.js';
 
-const scene = Scene.for(FakeApps, { view: FakeAppsView });
+const scene = Scene.for(FakeApps);
 const server = (control: string) =>
   Scene.control('devtoolsServer', control, {});
 
-const folder = '/code/kestack/apps/hybrid';
-
-const asks = scene('asks to start an app', {
+const asks = scene('asks to add an app', {
   steps: [scene.send({ _tag: 'StartAsked' })],
   expect: (one) => one._tag === 'Choosing',
   next: [
+    scene('chooses a folder that is not a path', {
+      steps: [scene.send({ _tag: 'FolderChosen', folder: 'hybrid' })],
+      expect: (one) => one._tag === 'Choosing' && one.state.refused !== null,
+    }),
     scene('chooses a folder', {
       steps: [
-        server('HoldBuilds'),
-        scene.send({ _tag: 'FolderChosen', folder }),
-      ],
-      expect: (one) => one._tag === 'Building' && one.state.line !== '',
-      next: [
-        scene('the build finishes', {
-          steps: [server('FinishBuilds')],
-          expect: (one) =>
-            one._tag === 'Idle' &&
-            runningOf(one).some((app) => app.folder === folder),
-        }),
-        scene('the build fails', {
-          steps: [server('FailBuilds')],
-          expect: (one) => one._tag === 'Failed',
-          next: [
-            scene('tries again and the build finishes', {
-              steps: [
-                server('FinishBuilds'),
-                scene.send({ _tag: 'RetryAsked' }),
-              ],
-              expect: (one) =>
-                one._tag === 'Idle' && runningOf(one).length === 1,
-            }),
-            scene('puts the failure away', {
-              steps: [scene.send({ _tag: 'Dismissed' })],
-              expect: (one) => one._tag === 'Idle',
-            }),
-          ],
-        }),
-        scene('cancels', {
-          steps: [scene.send({ _tag: 'BuildCancelled' })],
-          expect: (one) => one._tag === 'Idle' && runningOf(one).length === 0,
+        scene.send({
+          _tag: 'FolderChosen',
+          folder: '/code/kestack/apps/hybrid',
         }),
       ],
+      expect: (one) => one._tag === 'Idle' && keptOf(one).length === 1,
     }),
     scene('closes the question', {
       steps: [scene.send({ _tag: 'Dismissed' })],
@@ -61,79 +29,58 @@ const asks = scene('asks to start an app', {
   ],
 });
 
-export const fakeAppsScenes = [
-  scene.isolated('Alone, with nothing running', {
-    expect: (one) => readOf(one)._tag === 'Success',
-    next: [asks],
-  }),
-  asks,
-];
+export const fakeAppsScenes = [asks];
 
-export const runningScenes = [
-  scene('stops the first', {
-    steps: [server('HoldStops'), scene.send({ _tag: 'StopAsked', folder })],
-    expect: (one) =>
-      one.model.stopping.includes(folder) && runningOf(one).length === 2,
-    next: [
-      scene('it stops', {
-        steps: [server('FinishStops')],
-        expect: (one) =>
-          one.model.stopping.length === 0 && runningOf(one).length === 1,
-      }),
-      scene('the DevTools Server can’t stop it', {
-        steps: [server('RefuseStops')],
-        expect: (one) =>
-          one.model.unstopped !== null && runningOf(one).length === 2,
-        next: [
-          scene('tries again and it stops', {
-            steps: [
-              server('FinishStops'),
-              scene.send({ _tag: 'StopAsked', folder }),
-            ],
-            expect: (one) =>
-              one.model.unstopped === null && runningOf(one).length === 1,
-          }),
-        ],
-      }),
-    ],
-  }),
-  scene('starts another', {
+export const keptScenes = [
+  scene('rebuilds one where it is', {
     steps: [
       server('HoldBuilds'),
-      scene.send({ _tag: 'StartAsked' }),
-      scene.send({ _tag: 'FolderChosen', folder: '/code/kestack/apps/slides' }),
+      scene.send({ _tag: 'RebuildAsked', id: 'hybrid' }),
     ],
-    expect: (one) =>
-      one._tag === 'Building' &&
-      one.state.line !== '' &&
-      runningOf(one).length === 2,
-  }),
-  scene('the DevTools Server stops answering', {
-    steps: [server('StopAnswering')],
-    expect: (one) =>
-      readOf(one)._tag === 'Failure' && runningOf(one).length === 2,
-  }),
-];
-
-export const recentScenes = [
-  scene('starts one again', {
-    steps: [server('HoldBuilds'), scene.send({ _tag: 'RecentChosen', folder })],
-    expect: (one) =>
-      one._tag === 'Building' &&
-      one.state.line !== '' &&
-      recentOf(one).length === 1,
+    expect: (one) => one.model.rebuilding.includes('hybrid'),
     next: [
       scene('the build finishes', {
         steps: [server('FinishBuilds')],
+        expect: (one) => one.model.rebuilding.length === 0,
+      }),
+      scene('the build fails', {
+        steps: [server('FailBuilds')],
         expect: (one) =>
-          one._tag === 'Idle' &&
-          runningOf(one).length === 1 &&
-          recentOf(one).length === 1,
+          one.model.rebuilding.length === 0 && one.model.unbuilt !== null,
       }),
     ],
   }),
-  scene('removes one from Recent', {
-    steps: [scene.send({ _tag: 'ForgetAsked', folder })],
-    expect: (one) => recentOf(one).length === 1,
+  scene('removes one no tab has open', {
+    steps: [scene.send({ _tag: 'RemoveAsked', id: 'docs' })],
+    expect: (one) => one.model.removing === null && keptOf(one).length === 2,
+  }),
+  scene('removes one a tab has open', {
+    steps: [scene.send({ _tag: 'RemoveAsked', id: 'hybrid' })],
+    expect: (one) =>
+      one.model.removing === 'hybrid' && keptOf(one).length === 3,
+    next: [
+      scene('keeps it', {
+        steps: [scene.send({ _tag: 'RemoveCancelled' })],
+        expect: (one) =>
+          one.model.removing === null && keptOf(one).length === 3,
+      }),
+      scene('removes it', {
+        steps: [scene.send({ _tag: 'RemoveConfirmed' })],
+        expect: (one) =>
+          one.model.removing === null && keptOf(one).length === 2,
+      }),
+    ],
+  }),
+  scene('the DevTools Server stops answering', {
+    steps: [server('StopAnswering')],
+    expect: (one) => readOf(one)._tag === 'Failure' && keptOf(one).length === 3,
+  }),
+];
+
+export const lostScenes = [
+  scene('removes the one whose folder is gone', {
+    steps: [scene.send({ _tag: 'RemoveAsked', id: 'hybrid' })],
+    expect: (one) =>
+      keptOf(one).length === 1 && keptOf(one)[0]?.where.found === true,
   }),
 ];
