@@ -8,6 +8,7 @@ export {
   isIosSafari,
   Online,
   Pwa,
+  pwaClient,
   pwaHead,
   pwaIncluded,
   pwaName,

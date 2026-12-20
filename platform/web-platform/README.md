@@ -214,6 +214,28 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | `defineApp` | Checks and hands back what an app is, in its `app.config.ts`: id, name, url, and its `mobile` and `desktop` parts. |
 
+### `@kestack/web-platform/updates`
+
+An app's updates, the same on every platform
+([ADR 0029](../../docs/adr/0029-one-manifest-and-one-updates-service-on-every-platform.md)).
+A newer version downloads by itself; the app switches to it when it
+chooses, or on its next start.
+
+```ts
+const updates = yield * Updates;
+const checked = yield * updates.check;
+if (checked._tag === 'Downloaded') yield * updates.switchToNew;
+```
+
+| Export           | What it does                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`.                                             |
+| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.      |
+| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded` or `StoreUpdate`.                              |
+| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`. |
+| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                             |
+| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                   |
+
 ### `@kestack/web-platform/pwa`
 
 The PWA on the page: the prompts drawn here, and Kabuki's headless PWA (`@kestack/kabuki/pwa` and `@kestack/kabuki/react/pwa`) given again beside them, so an app imports one path. The Service Worker is `@kestack/kabuki/pwa/worker`'s; how it works is in [Kabuki's docs/pwa.md](../../foundation/kabuki/docs/pwa.md).

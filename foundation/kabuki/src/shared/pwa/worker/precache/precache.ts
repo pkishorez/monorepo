@@ -2,6 +2,7 @@ import { Effect, Option } from 'effect';
 import {
   type BuildId,
   isPrecacheCacheName,
+  makeProgress,
   type PrecacheEntry,
   precacheCacheName,
   type WorkerBuildInfo,
@@ -117,6 +118,13 @@ export const installPrecache = (
   Effect.gen(function* () {
     const scope = yield* GlobalScope;
     const cache = yield* openCache(precacheCacheName(info.buildId));
+    const total = info.precache.length;
+    let done = 0;
+    const tell = () =>
+      attempt(() =>
+        scope.tellPages(makeProgress(info.buildId, done, total)),
+      ).pipe(Effect.ignore);
+    yield* tell();
     yield* Effect.forEach(
       info.precache,
       (entry) =>
@@ -125,6 +133,9 @@ export const installPrecache = (
           new URL(entry.url, scope.origin).href,
           entry,
           info,
+        ).pipe(
+          Effect.andThen(Effect.sync(() => void done++)),
+          Effect.andThen(tell),
         ),
       { discard: true, concurrency: 8 },
     );

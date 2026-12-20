@@ -53,14 +53,22 @@ where the PWA was built, and
   hash changed is kept again, and a file no kept page needs is deleted.
   Offline, it changes nothing.
 
-## The message to the worker
+## The messages to and from the worker
 
-The one message a page sends a worker goes to the waiting worker, a newer
-build than the page. So every worker ever shipped must understand it: a
-field is never changed or removed, and a new `type` is added instead. Its
-key, `__pwaToolkit`, keeps the name of `@kestack/pwa-toolkit`, which the PWA
-was. A worker ignores a `type` it does not know and sends no reply. The page
-gives up on a reply after 3 seconds.
+A page sends a command to any of its workers, the waiting one a newer build
+than the page. So every worker ever shipped must understand it: a field is
+never changed or removed, and a new `type` is added instead.
+
+- `SKIP_WAITING`: the waiting worker takes over.
+- `kabuki:version`: a worker answers its Build ID and each file it holds,
+  with its size. `versionOf('active' | 'waiting' | 'installing')` asks.
+- `kabuki:progress`, from the worker: while it installs, a worker tells
+  every open page, the ones an older worker serves included, how many of
+  its files it has saved, after each one. A page opened mid-download hears
+  the next one. Its
+  key, `__pwaToolkit`, keeps the name of `@kestack/pwa-toolkit`, which the PWA
+  was. A worker ignores a `type` it does not know and sends no reply. The page
+  gives up on a reply after 3 seconds.
 
 ## The Build ID
 
@@ -144,6 +152,15 @@ The Status is read from the browser's own service worker events:
 - When the first install fails, for example on a Precache download, the
   worker turns redundant with none active. The Status is Unsupported, and
   the next page load tries again.
+- While a newer build installs, each `kabuki:progress` makes the Status
+  UpdateDownloading, `done` of `total`. On a first visit it stays
+  Installing.
+- When a newer build's install fails, the Status is UpdateFailed. The next
+  check installs it again, and skips every file already saved at its
+  revision, so the download picks up where it stopped.
+- `pwaClient` is the page's one client, the one `PwaProvider` starts, as an
+  Effect: a service built on the PWA uses it, so the page registers once and
+  hears every event once.
 
 ## Install and display mode
 

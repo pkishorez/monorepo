@@ -101,7 +101,7 @@ const withShell = async (
   return {
     entries: [
       ...assets.entries.filter((entry) => entry.url !== url),
-      { url, revision: revisionOf(bytes) },
+      { url, revision: revisionOf(bytes), bytes: bytes.byteLength },
     ],
     bytes: assets.bytes + bytes.byteLength,
   };

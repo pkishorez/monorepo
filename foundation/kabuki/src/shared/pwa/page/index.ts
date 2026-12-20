@@ -33,6 +33,7 @@ export {
   PwaClient,
   PwaStatus,
   pwaActions,
+  pwaClient,
   sendCommand,
   startPwa,
   UPDATE_ONCE_KEY,
@@ -41,4 +42,10 @@ export {
 
 export type { DisplayModeValue } from './extras/index.ts';
 export type { HeadTags, PwaVersion } from './head/index.ts';
-export type { LazyService, PwaService, SessionStore } from './status/index.ts';
+export type {
+  LazyService,
+  PwaService,
+  SessionStore,
+  WorkerSlot,
+  WorkerVersion,
+} from './status/index.ts';

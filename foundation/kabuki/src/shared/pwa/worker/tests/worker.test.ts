@@ -10,7 +10,7 @@ import {
   type WorkerBuildInfo,
   workerConfigOf,
 } from '../../build/index.ts';
-import { makeCommand } from '../../build/index.ts';
+import { makeCommand, makeProgress } from '../../build/index.ts';
 import type { StrategyRule } from '../../build/index.ts';
 import type { ServiceWorkerGlobal } from '../precache/index.ts';
 import { makeFakeGlobal, settle, sleep, text } from './fake-global.ts';
@@ -24,8 +24,8 @@ const build = (
 ): WorkerBuildInfo => ({
   buildId: BUILD,
   precache: [
-    { url: '/assets/app.js', revision: 'a1' },
-    { url: '/_shell.html', revision: 's1' },
+    { url: '/assets/app.js', revision: 'a1', bytes: 1 },
+    { url: '/_shell.html', revision: 's1', bytes: 1 },
   ],
   config: workerConfigOf(
     resolvePwaConfig({ name: 'App', preset: 'app', ...options }),
@@ -179,6 +179,28 @@ describe('install', () => {
     expect(saved?.headers.get('x-kabuki-revision')).toBe('s1');
   });
 
+  it('tells every open page how far it is, after each file', async () => {
+    const fake = start(build(), { active: true });
+    fake.setNetwork(startNetwork);
+    await settle(fake.dispatch('install'));
+    expect(fake.told).toEqual(
+      [0, 1, 2].map((done) => makeProgress(BUILD, done, 2)),
+    );
+  });
+
+  it('counts a file already saved as done, so a stopped download picks up where it left off', async () => {
+    const fake = start(build(), { active: true });
+    fake.caches.seed(PRECACHE, {
+      '/_shell.html': new Response('shell', {
+        headers: { 'x-kabuki-revision': 's1' },
+      }),
+    });
+    fake.setNetwork(startNetwork);
+    await settle(fake.dispatch('install'));
+    expect(fake.requests.map((r) => r.url)).toEqual(['/assets/app.js']);
+    expect(fake.told.at(-1)).toEqual(makeProgress(BUILD, 2, 2));
+  });
+
   it('waits for SKIP_WAITING when an older version is active', async () => {
     const fake = start(build(), { active: true });
     fake.setNetwork(startNetwork);
@@ -224,8 +246,8 @@ describe('install', () => {
     const fake = start({
       ...info,
       precache: [
-        { url: '/assets/app.js', revision: 'a1' },
-        { url: '/_shell.html', revision: await sha16(body) },
+        { url: '/assets/app.js', revision: 'a1', bytes: 1 },
+        { url: '/_shell.html', revision: await sha16(body), bytes: 1 },
       ],
     });
     fake.setNetwork((request) =>
@@ -594,6 +616,21 @@ describe('commands', () => {
       { __pwaToolkit: 1, type: 'DONE' },
     ]);
     expect(fake.calls.skipWaiting).toBe(1);
+  });
+
+  it('answers which version it holds, with each file and its size', async () => {
+    const fake = start();
+    expect(await send(fake, makeCommand({ type: 'kabuki:version' }))).toEqual([
+      {
+        __pwaToolkit: 1,
+        type: 'kabuki:version',
+        buildId: BUILD,
+        files: [
+          { url: '/assets/app.js', bytes: 1 },
+          { url: '/_shell.html', bytes: 1 },
+        ],
+      },
+    ]);
   });
 
   it('ignores unknown types and foreign messages', async () => {

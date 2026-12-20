@@ -12,7 +12,9 @@ import {
   type CommandReply,
   makeCommand,
   matchCommandReply,
+  matchProgress,
   type UpdateConfig,
+  type VersionFile,
 } from '../../../build/index.ts';
 import { listen } from './dom.ts';
 
@@ -41,6 +43,7 @@ export const sendCommand = (
  * - `Unsupported`: no service workers here, or the PWA is off in this build.
  * - `Installing`: first visit; the worker is saving this build's files.
  * - `Ready`: the worker is active; the app works offline.
+ * - `UpdateDownloading`, `UpdateFailed`: a newer build is saving its files, or stopped.
  * - `UpdateReady`: a newer build is downloaded and waiting.
  * - `Updating`: the update was accepted; every page is about to reload.
  */
@@ -48,16 +51,35 @@ export type PwaStatus = Data.TaggedEnum<{
   Unsupported: {};
   Installing: {};
   Ready: {};
+  UpdateDownloading: {
+    readonly buildId: string;
+    readonly done: number;
+    readonly total: number;
+  };
+  UpdateFailed: {};
   UpdateReady: {};
   Updating: {};
 }>;
 export const PwaStatus = Data.taggedEnum<PwaStatus>();
+
+/** The build a worker holds: its Build ID, and each file with its size. */
+export interface WorkerVersion {
+  readonly buildId: string;
+  readonly files: ReadonlyArray<VersionFile>;
+}
+
+/** Which of the registration's workers to ask. */
+export type WorkerSlot = 'active' | 'waiting' | 'installing';
 
 export interface StatusService {
   readonly status: SubscriptionRef.SubscriptionRef<PwaStatus>;
   readonly checkForUpdate: Effect.Effect<void>;
   readonly applyUpdate: Effect.Effect<void>;
   readonly updateToNewest: Effect.Effect<void>;
+  /** Asks a worker which build it holds; none when there is no such worker, or it does not answer. */
+  readonly versionOf: (
+    slot: WorkerSlot,
+  ) => Effect.Effect<Option.Option<WorkerVersion>>;
 }
 
 const unsupported = Effect.map(
@@ -67,6 +89,7 @@ const unsupported = Effect.map(
     checkForUpdate: Effect.void,
     applyUpdate: Effect.void,
     updateToNewest: Effect.void,
+    versionOf: () => Effect.succeed(Option.none()),
   }),
 );
 
@@ -105,15 +128,23 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
     worker?.addEventListener('statechange', () => {
       if (worker.state === 'installed' && hasUpdate()) {
         set(PwaStatus.UpdateReady());
-      } else if (worker.state === 'redundant' && registration.active === null) {
-        set(PwaStatus.Unsupported());
+      } else if (worker.state === 'redundant') {
+        set(
+          registration.active === null
+            ? PwaStatus.Unsupported()
+            : PwaStatus.UpdateFailed(),
+        );
       }
     });
 
   let checking = false;
   const checkForUpdate = Effect.gen(function* () {
     const current = yield* SubscriptionRef.get(status);
-    if (checking || current._tag !== 'Ready') return;
+    if (
+      checking ||
+      (current._tag !== 'Ready' && current._tag !== 'UpdateFailed')
+    )
+      return;
     checking = true;
     yield* Effect.tryPromise(() => registration.update()).pipe(
       Effect.ignore,
@@ -170,6 +201,38 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
     window.location.reload();
   });
 
+  yield* listen(container, 'message', (event) => {
+    const progress = matchProgress((event as MessageEvent).data);
+    if (progress._tag === 'None' || container.controller === null) return;
+    const { buildId, done, total } = progress.value;
+    Effect.runSync(
+      SubscriptionRef.update(status, (current) =>
+        current._tag === 'UpdateReady' || current._tag === 'Updating'
+          ? current
+          : PwaStatus.UpdateDownloading({ buildId, done, total }),
+      ),
+    );
+  });
+  container.startMessages();
+
+  const versionOf = (slot: WorkerSlot) =>
+    Effect.suspend(() => {
+      const worker = registration[slot];
+      if (worker === null) return Effect.succeed(Option.none<WorkerVersion>());
+      return sendCommand(worker, { type: 'kabuki:version' }).pipe(
+        Effect.map(
+          Option.flatMap((reply) =>
+            reply.type === 'kabuki:version'
+              ? Option.some<WorkerVersion>({
+                  buildId: reply.buildId,
+                  files: reply.files,
+                })
+              : Option.none(),
+          ),
+        ),
+      );
+    });
+
   watchInstalling(registration.installing);
   yield* listen(registration, 'updatefound', () =>
     watchInstalling(registration.installing),
@@ -193,5 +256,6 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
     checkForUpdate,
     applyUpdate,
     updateToNewest,
+    versionOf,
   } satisfies StatusService;
 });

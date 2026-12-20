@@ -12,8 +12,8 @@ import {
 import { fnv1a64 } from '../index.ts';
 
 const precache = [
-  { url: '/assets/app-1.js', revision: 'a1' },
-  { url: '/_shell', revision: 'b2' },
+  { url: '/assets/app-1.js', revision: 'a1', bytes: 1 },
+  { url: '/_shell', revision: 'b2', bytes: 1 },
 ];
 
 describe('computeBuildId', () => {
@@ -38,7 +38,7 @@ describe('computeBuildId', () => {
     const id = computeBuildId({ precache, config: {} });
     expect(
       computeBuildId({
-        precache: [{ ...precache[0]!, revision: 'a2' }, precache[1]!],
+        precache: [{ ...precache[0]!, revision: 'a2', bytes: 1 }, precache[1]!],
         config: {},
       }),
     ).not.toBe(id);

@@ -5,6 +5,13 @@ const Envelope = { [COMMAND_KEY]: Schema.Literal(1) } as const;
 
 const Paths = Schema.Array(Schema.String);
 
+/** A file a worker's version holds, and its size in bytes. */
+export const VersionFile = Schema.Struct({
+  url: Schema.String,
+  bytes: Schema.Number,
+});
+export type VersionFile = typeof VersionFile.Type;
+
 export const Command = Schema.Union([
   Schema.Struct({ ...Envelope, type: Schema.Literal('SKIP_WAITING') }),
   Schema.Struct({
@@ -18,6 +25,7 @@ export const Command = Schema.Union([
     paths: Schema.Union([Paths, Schema.Literal('all')]),
   }),
   Schema.Struct({ ...Envelope, type: Schema.Literal('kabuki:pages:list') }),
+  Schema.Struct({ ...Envelope, type: Schema.Literal('kabuki:version') }),
 ]);
 export type Command = typeof Command.Type;
 export type CommandType = Command['type'];
@@ -45,6 +53,12 @@ export const CommandReply = Schema.Union([
     ...Envelope,
     type: Schema.Literal('kabuki:pages:kept'),
     paths: Paths,
+  }),
+  Schema.Struct({
+    ...Envelope,
+    type: Schema.Literal('kabuki:version'),
+    buildId: Schema.String,
+    files: Schema.Array(VersionFile),
   }),
 ]);
 export type CommandReply = typeof CommandReply.Type;
@@ -75,7 +89,37 @@ export const commandReply = {
     type: 'kabuki:pages:kept',
     paths,
   }),
+  version: (
+    buildId: string,
+    files: ReadonlyArray<VersionFile>,
+  ): CommandReply => ({
+    [COMMAND_KEY]: 1,
+    type: 'kabuki:version',
+    buildId,
+    files,
+  }),
 };
+
+export const Progress = Schema.Struct({
+  ...Envelope,
+  type: Schema.Literal('kabuki:progress'),
+  buildId: Schema.String,
+  done: Schema.Number,
+  total: Schema.Number,
+});
+export type Progress = typeof Progress.Type;
+
+export const makeProgress = (
+  buildId: string,
+  done: number,
+  total: number,
+): Progress => ({
+  [COMMAND_KEY]: 1,
+  type: 'kabuki:progress',
+  buildId,
+  done,
+  total,
+});
 
 export const isCommandEnvelope = (data: unknown): boolean =>
   typeof data === 'object' && data !== null && COMMAND_KEY in data;
@@ -88,3 +132,8 @@ export const matchCommand = (data: unknown): Option.Option<Command> =>
 
 export const matchCommandReply = (data: unknown): Option.Option<CommandReply> =>
   isCommandEnvelope(data) ? decodeReply(data) : Option.none();
+
+const decodeProgress = Schema.decodeUnknownOption(Progress);
+
+export const matchProgress = (data: unknown): Option.Option<Progress> =>
+  isCommandEnvelope(data) ? decodeProgress(data) : Option.none();

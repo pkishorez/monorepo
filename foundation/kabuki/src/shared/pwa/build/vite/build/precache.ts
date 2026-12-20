@@ -64,6 +64,7 @@ export interface Selection {
 const entryOf = (file: OutputFile, url: string): PrecacheEntry => ({
   url,
   revision: revisionOf(file.bytes),
+  bytes: file.bytes.byteLength,
 });
 
 const selection = (

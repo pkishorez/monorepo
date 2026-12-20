@@ -38,6 +38,10 @@ export class FakeContainer extends EventTarget {
     this.registration,
     ...this.others,
   ]);
+  readonly startMessages = vi.fn();
+  hears(data: unknown) {
+    this.dispatchEvent(new MessageEvent('message', { data }));
+  }
 }
 
 export class FakeMediaQuery extends EventTarget {

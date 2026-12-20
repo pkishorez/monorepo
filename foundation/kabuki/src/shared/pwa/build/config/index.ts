@@ -15,8 +15,12 @@ export {
   commandReply,
   isCommandEnvelope,
   makeCommand,
+  makeProgress,
   matchCommand,
   matchCommandReply,
+  matchProgress,
+  Progress,
+  VersionFile,
 } from './commands.ts';
 export {
   DEFAULT_ICONS,

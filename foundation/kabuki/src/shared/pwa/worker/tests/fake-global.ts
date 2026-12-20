@@ -89,6 +89,7 @@ export const makeFakeGlobal = (
   const caches = new FakeCacheStorage();
   const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
   const calls = { skipWaiting: 0, claim: 0 };
+  const told: Array<unknown> = [];
   let network: NetworkHandler = () => Promise.reject(new TypeError('offline'));
 
   const global = {
@@ -99,7 +100,13 @@ export const makeFakeGlobal = (
       installing: options.newer === 'installing' ? {} : null,
       waiting: options.newer === 'waiting' ? {} : null,
     },
-    clients: { claim: () => Promise.resolve(void calls.claim++) },
+    clients: {
+      claim: () => Promise.resolve(void calls.claim++),
+      matchAll: () =>
+        Promise.resolve([
+          { postMessage: (message: unknown) => void told.push(message) },
+        ]),
+    },
     skipWaiting: () => Promise.resolve(void calls.skipWaiting++),
     fetch: (input: RequestInfo | URL, init?: RequestInit) => {
       const request =
@@ -132,6 +139,7 @@ export const makeFakeGlobal = (
     global,
     caches,
     calls,
+    told,
     requests,
     listeners,
     dispatch,

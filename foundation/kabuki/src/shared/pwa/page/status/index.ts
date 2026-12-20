@@ -2,6 +2,7 @@ export {
   claimUpdate,
   clearRuntimeCache,
   pwaActions,
+  pwaClient,
   startPwa,
   UPDATE_ONCE_KEY,
   updateToNewest,
@@ -18,4 +19,8 @@ export {
 } from './service/index.ts';
 
 export type { PwaService, SessionStore } from './client.ts';
-export type { LazyService } from './service/index.ts';
+export type {
+  LazyService,
+  WorkerSlot,
+  WorkerVersion,
+} from './service/index.ts';

@@ -144,7 +144,7 @@ describe('virtual module shapes', () => {
     const config = resolvePwaConfig(decodeOptions({ name: 'Todo' }));
     const worker = {
       buildId: 'abc',
-      precache: [{ url: '/assets/app.js', revision: 'r1' }],
+      precache: [{ url: '/assets/app.js', revision: 'r1', bytes: 1 }],
       config: workerConfigOf(config),
     };
     expect(Schema.decodeUnknownSync(WorkerBuildInfo)(worker).buildId).toBe(

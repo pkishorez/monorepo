@@ -6,6 +6,7 @@ export type BuildId = typeof BuildId.Type;
 export const PrecacheEntry = Schema.Struct({
   url: Schema.String.check(Schema.isStartingWith('/')),
   revision: Schema.NonEmptyString,
+  bytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 export type PrecacheEntry = typeof PrecacheEntry.Type;
 

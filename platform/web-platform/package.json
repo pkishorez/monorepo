@@ -72,6 +72,11 @@
       "types": "./dist/native/shell/index.d.ts",
       "default": "./dist/native/shell/index.js"
     },
+    "./updates": {
+      "@kestack/source": "./src/app/updates/index.ts",
+      "types": "./dist/app/updates/index.d.ts",
+      "default": "./dist/app/updates/index.js"
+    },
     "./config": {
       "@kestack/source": "./src/app/config/index.ts",
       "types": "./dist/app/config/index.d.ts",

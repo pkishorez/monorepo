@@ -95,7 +95,7 @@ const onActivate = (
     (yield* KeepAlive)(yield* Effect.forkDetach(recheckKept));
   });
 
-const answer = (command: Command) => {
+const answer = (command: Command, build: WorkerBuildInfo) => {
   switch (command.type) {
     case 'SKIP_WAITING':
       return Effect.flatMap(GlobalScope, (scope) =>
@@ -109,17 +109,25 @@ const answer = (command: Command) => {
       return Effect.as(dropPages(command.paths), commandReply.done());
     case 'kabuki:pages:list':
       return Effect.map(keptPages, commandReply.kept);
+    case 'kabuki:version':
+      return Effect.succeed(
+        commandReply.version(
+          build.buildId,
+          build.precache.map(({ url, bytes }) => ({ url, bytes })),
+        ),
+      );
   }
 };
 
 const serveCommand = (
   command: Command,
+  build: WorkerBuildInfo,
   event: WorkerMessageEvent,
 ): Effect.Effect<void, never, GlobalScope> =>
   Effect.gen(function* () {
     const port = event.ports[0];
     if (port === undefined) return;
-    const reply = yield* answer(command).pipe(
+    const reply = yield* answer(command, build).pipe(
       Effect.catch((error: Error) =>
         Effect.succeed(commandReply.failed(error.message)),
       ),
@@ -180,7 +188,7 @@ export const startServiceWorker = (
   global.addEventListener('message', (event) => {
     const request = matchCommand(event.data);
     if (Option.isSome(request)) {
-      event.waitUntil(run(serveCommand(request.value, event), event));
+      event.waitUntil(run(serveCommand(request.value, build, event), event));
     }
   });
 

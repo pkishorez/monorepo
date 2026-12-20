@@ -1,4 +1,4 @@
-import { Effect, Fiber, Option } from 'effect';
+import { Effect, Fiber, Option, SubscriptionRef } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { run, statusTag } from '../../../tests/client-run.ts';
@@ -8,8 +8,13 @@ import {
   fire,
   settle,
 } from '../../../tests/fake-browser.ts';
-import { commandReply, matchCommand } from '../../../../build/index.ts';
-import { PwaClient as Pwa } from '../index.ts';
+import {
+  BuildId,
+  commandReply,
+  makeProgress,
+  matchCommand,
+} from '../../../../build/index.ts';
+import { PwaClient as Pwa, PwaStatus } from '../index.ts';
 
 let browser: FakeBrowser;
 beforeEach(() => {
@@ -187,5 +192,76 @@ describe('status', () => {
     );
     expect(tag).toBe('Updating');
     expect(browser.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows how far a newer version has downloaded, from what its worker tells every page', async () => {
+    controlled();
+    const status = await run(
+      Effect.gen(function* () {
+        browser.container.hears(makeProgress('b2', 3, 40));
+        return yield* SubscriptionRef.get((yield* Pwa).status);
+      }),
+    );
+    expect(status).toEqual(
+      PwaStatus.UpdateDownloading({ buildId: 'b2', done: 3, total: 40 }),
+    );
+  });
+
+  it('shows no download on a first visit, when no worker controls the page yet', async () => {
+    const tag = await run(
+      Effect.gen(function* () {
+        browser.container.hears(makeProgress('b1', 3, 40));
+        return yield* statusTag;
+      }),
+    );
+    expect(tag).not.toBe('UpdateDownloading');
+  });
+
+  it('is UpdateFailed when a newer version stops downloading, and checks again after', async () => {
+    controlled();
+    const [tag, checks] = await run(
+      Effect.gen(function* () {
+        const pwa = yield* Pwa;
+        yield* settle;
+        const registration = browser.container.registration;
+        const next = new FakeWorker();
+        next.state = 'installing';
+        registration.installing = next;
+        yield* fire(registration, 'updatefound');
+        registration.installing = null;
+        next.becomes('redundant');
+        const tag = yield* statusTag;
+        const before = registration.update.mock.calls.length;
+        yield* pwa.checkForUpdate;
+        return [tag, registration.update.mock.calls.length - before] as const;
+      }),
+    );
+    expect(tag).toBe('UpdateFailed');
+    expect(checks).toBe(1);
+  });
+
+  it('asks a worker which version it holds, and each file with its size', async () => {
+    controlled();
+    const waiting = new FakeWorker();
+    waiting.reply = commandReply.version(BuildId.make('b2'), [
+      { url: '/assets/app.js', bytes: 120 },
+    ]);
+    browser.container.registration.waiting = waiting;
+    const [held, none] = await run(
+      Effect.gen(function* () {
+        const pwa = yield* Pwa;
+        return [
+          yield* pwa.versionOf('waiting'),
+          yield* pwa.versionOf('installing'),
+        ] as const;
+      }),
+    );
+    expect(held).toEqual(
+      Option.some({
+        buildId: 'b2',
+        files: [{ url: '/assets/app.js', bytes: 120 }],
+      }),
+    );
+    expect(none).toEqual(Option.none());
   });
 });

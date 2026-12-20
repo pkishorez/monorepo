@@ -4,7 +4,16 @@ import { Context, Effect, ManagedRuntime } from 'effect';
 import info from 'virtual:kabuki/pwa/client';
 import { clearRuntimeCaches, PwaClient } from './service/index.ts';
 
-let built: PwaClient['Service'] | null = null;
+export type PwaService = PwaClient['Service'];
+
+interface Shared {
+  readonly runtime: ManagedRuntime.ManagedRuntime<PwaClient, never>;
+  readonly pwa: Promise<PwaService>;
+  users: number;
+}
+
+let shared: Shared | null = null;
+let built: PwaService | null = null;
 let toNewest = false;
 
 /**
@@ -20,27 +29,52 @@ export const updateToNewest = (): void => {
   if (built !== null) Effect.runFork(built.updateToNewest);
 };
 
-export type PwaService = PwaClient['Service'];
+const share = (): Shared => {
+  if (shared !== null) return shared;
+  const runtime = ManagedRuntime.make(PwaClient.layer(info));
+  const pwa = runtime
+    .context()
+    .then((context) => Context.get(context, PwaClient));
+  shared = { runtime, pwa, users: 0 };
+  return shared;
+};
 
 export const startPwa = (started: (pwa: PwaService) => void): (() => void) => {
-  const runtime = ManagedRuntime.make(PwaClient.layer(info));
+  const mine = share();
+  mine.users++;
   let wanted = true;
-  runtime.context().then(
-    (context) => {
+  mine.pwa.then(
+    (pwa) => {
       if (!wanted) return;
-      built = Context.get(context, PwaClient);
-      started(built);
-      if (toNewest) Effect.runFork(built.updateToNewest);
+      if (built !== pwa) {
+        built = pwa;
+        if (toNewest) Effect.runFork(pwa.updateToNewest);
+      }
+      started(pwa);
     },
     (error: unknown) =>
       console.error('kabuki/pwa: client failed to start', error),
   );
   return () => {
+    if (!wanted) return;
     wanted = false;
-    built = null;
-    void runtime.dispose();
+    mine.users--;
+    if (mine.users > 0) return;
+    if (shared === mine) shared = null;
+    void mine.pwa.then((pwa) => {
+      if (built === pwa) built = null;
+    });
+    void mine.runtime.dispose();
   };
 };
+
+/** The page's one PWA client, as an Effect: the same one `startPwa` hands over, kept while the page lives. */
+export const pwaClient: Effect.Effect<PwaService> = Effect.callback<PwaService>(
+  (resume) => {
+    const stop = startPwa((pwa) => resume(Effect.succeed(pwa)));
+    return Effect.sync(stop);
+  },
+);
 
 export const pwaActions = (pwa: PwaService | null) => ({
   checkForUpdate: () =>

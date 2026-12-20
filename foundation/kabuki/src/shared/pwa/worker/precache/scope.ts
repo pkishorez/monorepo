@@ -31,7 +31,13 @@ interface WorkerEvents {
 export interface ServiceWorkerGlobal {
   readonly location: { readonly origin: string };
   readonly caches: CacheStorage;
-  readonly clients: { claim(): Promise<void> };
+  readonly clients: {
+    claim(): Promise<void>;
+    matchAll(options: {
+      readonly includeUncontrolled: boolean;
+      readonly type: 'window';
+    }): Promise<ReadonlyArray<{ postMessage(message: unknown): void }>>;
+  };
   readonly registration: {
     readonly scope?: string;
     readonly active: unknown;
@@ -57,6 +63,7 @@ interface GlobalScopeService {
   ) => Promise<Response>;
   readonly skipWaiting: () => Promise<void>;
   readonly claimClients: () => Promise<void>;
+  readonly tellPages: (message: unknown) => Promise<void>;
   readonly hasActiveWorker: () => boolean;
   readonly hasNewerWorker: () => boolean;
 }
@@ -73,6 +80,13 @@ export class GlobalScope extends Context.Service<
       fetch: (input, init) => global.fetch(input, init),
       skipWaiting: () => global.skipWaiting(),
       claimClients: () => global.clients.claim(),
+      tellPages: async (message) => {
+        const pages = await global.clients.matchAll({
+          includeUncontrolled: true,
+          type: 'window',
+        });
+        for (const page of pages) page.postMessage(message);
+      },
       hasActiveWorker: () => global.registration.active !== null,
       hasNewerWorker: () =>
         global.registration.installing !== null ||
