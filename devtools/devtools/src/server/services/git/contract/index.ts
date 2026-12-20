@@ -9,6 +9,7 @@ import type {
   ContextEntry,
   Diff,
   Fetched,
+  FileContents,
   PullRequest,
 } from '../../../rpc/contract/index.js';
 
@@ -58,4 +59,9 @@ export interface GitShape {
     range: Range,
     path: string,
   ) => Effect.Effect<Diff, ChangesRefused>;
+  readonly file: (
+    folder: string,
+    range: Range,
+    path: string,
+  ) => Effect.Effect<FileContents, ChangesRefused>;
 }

@@ -3,31 +3,45 @@ import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
 import { SourceSchema } from '../../../../../../server/rpc/contract/index.js';
 import { Replica } from '@kestack/replica-toolkit';
-import { ChangedFiles } from '../../../../../replica/index.js';
-
-export const OpenedSchema = Schema.Struct({
-  kind: Schema.Literals(['file', 'folder']),
-  path: Schema.String,
-});
+import { ChangedFiles, Contents, Patch } from '../../../../../replica/index.js';
+import { DevtoolsServer } from '../../../../../services/devtools-server/contract/index.js';
 
 const PATH = Schema.String.annotate({
   examples: ['devtools/devtools/src/ui/routes.ts'],
 });
 
+export const OpenedSchema = Schema.Union([
+  Schema.TaggedStruct('Diff', { path: Schema.String }),
+  Schema.TaggedStruct('FolderReview', { path: Schema.String }),
+  Schema.TaggedStruct('Contents', { path: Schema.String }),
+]);
+
+export type Opened = typeof OpenedSchema.Type;
+
 export const ReviewShape = Actor.define('Review', {
   description:
-    'One review: the files a pull request, a worktree or a comparison changes, as a tree, and the diff of a file or of a folder’s files beside it',
-  requires: [Navigation, ...Replica.requires(ChangedFiles)],
+    'One review: the files a pull request, a worktree or a comparison changes, as a tree, and beside it the diff of a file, the review of a folder, or an unchanged file’s contents',
+  requires: [
+    Navigation,
+    DevtoolsServer,
+    ...Replica.requires(ChangedFiles, Patch, Contents),
+  ],
   props: {
     project: Schema.String,
     source: Schema.NullOr(SourceSchema),
   },
   data: { files: ChangedFiles.data },
   model: { opened: Schema.NullOr(OpenedSchema) },
+  state: {
+    Idle: {},
+    Reloading: {},
+    ReloadFailed: { message: Schema.String },
+  },
   message: {
     FileOpened: Schema.Struct({ path: PATH }).annotate({
-      title: 'Open a diff',
-      description: 'Shows what changed in one file, beside the tree',
+      title: 'Open a file',
+      description:
+        'Shows beside the tree what changed in a file, or all of it when it did not change',
     }),
     ReviewOpened: Schema.Struct({ path: PATH }).annotate({
       title: 'Review a folder',
@@ -47,6 +61,17 @@ export const ReviewShape = Actor.define('Review', {
     DiffClosed: Schema.Struct({}).annotate({
       title: 'Close the diff',
       description: 'Goes back to the tree alone',
+    }),
+    ReloadAsked: Schema.Struct({}).annotate({
+      title: 'Reload',
+      description:
+        'Fetches from origin, then reads the changed files and the open file again, keeping what is shown until they answer',
+    }),
+    Reloaded: Schema.Struct({}),
+    ReloadFailed: Schema.Struct({
+      message: Schema.String.annotate({
+        examples: ['git could not reach origin.'],
+      }),
     }),
     Closed: Schema.Struct({}).annotate({
       title: 'Close the review',

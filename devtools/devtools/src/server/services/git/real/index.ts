@@ -7,6 +7,7 @@ import { Effect, Layer } from 'effect';
 import { Git } from '../contract/index.js';
 import { branches, commits } from './branches.js';
 import { changes, diff } from './diff.js';
+import { file } from './file.js';
 import { hostNameIn, originIn, remoteOf } from './parse.js';
 import { run } from './run.js';
 import { tally } from './status.js';
@@ -80,4 +81,5 @@ export const gitLayer = Layer.succeed(Git)({
   commits,
   changes,
   diff,
+  file,
 });

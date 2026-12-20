@@ -50,6 +50,8 @@ export const git = (data: FakeGitData) => {
       commits: () => Effect.succeed(data.commits),
       changes: () => Effect.succeed(changes),
       diff: (_, __, path) => known(path),
+      file: (_, __, path) =>
+        Effect.succeed({ _tag: 'Text' as const, text: `${path}\n` }),
     }),
   };
 };

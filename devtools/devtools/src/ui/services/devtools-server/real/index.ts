@@ -115,6 +115,8 @@ export const devtoolsServerLayer = (origin: string) =>
           reached(client.ListChangedFiles({ project, source })),
         readDiff: (project, source, path) =>
           reached(client.ReadDiff({ project, source, path })),
+        readFile: (project, source, path) =>
+          reached(client.ReadFile({ project, source, path })),
         listReviewed: (project, source) =>
           reached(client.ListReviewed({ project, source })),
         setReviewed: (project, source, marks) =>

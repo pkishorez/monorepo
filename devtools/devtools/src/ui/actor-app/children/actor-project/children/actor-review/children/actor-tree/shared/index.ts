@@ -1,12 +1,14 @@
 export { checkOf, rowsOf } from './rows.js';
 export {
+  OPTIONS,
+  changedOptionsOf,
   emptyOf,
   failureOf,
   filesIn,
   loadingOf,
   marksOf,
+  optionsOf,
   progressOfTree,
-  refreshingOf,
   rowsIn,
 } from './selectors.js';
 

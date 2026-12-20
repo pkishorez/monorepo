@@ -35,3 +35,17 @@ export const progressIn = lastOf(
   (files: ReadonlyArray<ChangedFile>, marks: ReadonlyArray<Mark>) =>
     progressOf(files, marks),
 );
+
+export const reloadingOf = ({
+  state,
+  data,
+}: {
+  readonly state: { readonly _tag: string };
+  readonly data: {
+    readonly files: {
+      readonly value: Read<ChangedFiles> & { readonly fetching?: boolean };
+    };
+  };
+}) =>
+  state._tag === 'Reloading' ||
+  (data.files.value._tag !== 'Pending' && data.files.value.fetching === true);

@@ -137,6 +137,19 @@ export const DiffSchema = Schema.Struct({
 });
 export type Diff = typeof DiffSchema.Type;
 
+export const MAX_FILE_SIZE = 1024 * 1024;
+
+export const FileContentsSchema = Schema.Union([
+  Schema.TaggedStruct('Text', { text: Schema.String }),
+  Schema.TaggedStruct('Binary', { size: Schema.Number }),
+  Schema.TaggedStruct('TooBig', { size: Schema.Number }),
+]).annotate({
+  title: 'File contents',
+  description:
+    'A file as it is at the head of a source: its text, or, for a binary file or one over a megabyte, only its size in bytes.',
+});
+export type FileContents = typeof FileContentsSchema.Type;
+
 export class ChangesRefused extends Schema.TaggedError<ChangesRefused>(
   'ChangesRefused',
 )('ChangesRefused', { message: Schema.String }) {}
@@ -172,6 +185,11 @@ export const ChangesRpc = RpcGroup.make(
   Rpc.make('ReadDiff', {
     payload: { ...Project, source: SourceSchema, path: Schema.String },
     success: DiffSchema,
+    error: ChangesRefused,
+  }),
+  Rpc.make('ReadFile', {
+    payload: { ...Project, source: SourceSchema, path: Schema.String },
+    success: FileContentsSchema,
     error: ChangesRefused,
   }),
 );

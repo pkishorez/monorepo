@@ -129,6 +129,12 @@ export const changesRpcLive = ChangesRpc.toLayer(
           const { range } = yield* opened(folder, source);
           return yield* git.diff(folder, range, path);
         }),
+      ReadFile: ({ project, source, path }) =>
+        Effect.gen(function* () {
+          const folder = yield* folderOf(project);
+          const { range } = yield* opened(folder, source);
+          return yield* git.file(folder, range, path);
+        }),
     };
   }),
 );

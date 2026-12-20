@@ -10,6 +10,7 @@ import {
   CommitsSchema,
   DiffSchema,
   FetchedSchema,
+  FileContentsSchema,
   FolderListSchema,
   KnownFakeAppsSchema,
   MarkSchema,
@@ -185,6 +186,23 @@ export const Patch = Replica.single('patch', {
         ),
 });
 
+export const Contents = Replica.single('file-contents', {
+  args: Schema.Struct({
+    project: Schema.String,
+    source: Schema.NullOr(SourceSchema),
+    path: Schema.String,
+  }),
+  schema: FileContentsSchema,
+  persist: false,
+  staleTime: '30 seconds',
+  fetch: ({ project, source, path }) =>
+    source === null
+      ? Effect.succeed({ _tag: 'Text' as const, text: '' })
+      : Effect.flatMap(DevtoolsServer, (server) =>
+          server.readFile(project, source, path),
+        ),
+});
+
 export const ReviewGroup = Replica.root().child('project').child('source');
 
 export const ReviewMarks = Replica.collection('review-marks', {
@@ -264,6 +282,26 @@ export const OpenFolders = Replica.query('OpenFolders', {
       q.from({ folder: folders.at({ project, source }) }),
 });
 
+export const UnchangedSchema = Schema.Literals(['show', 'dim', 'hide']);
+
+export const ReviewOptions = Replica.collection('review-options', {
+  schema: Schema.Struct({
+    id: Schema.String,
+    hideReviewed: Schema.Boolean,
+    unchanged: UnchangedSchema,
+  }),
+  id: 'id',
+});
+
+export const ChosenReviewOptions = Replica.query('ChosenReviewOptions', {
+  requires: { options: ReviewOptions },
+  args: Schema.Struct({}),
+  query:
+    (_, { options }) =>
+    (q) =>
+      q.from({ options: options.at() }),
+});
+
 export const replicaLayer = Layer.mergeAll(
   KnownFakeApps.layer,
   OpenTabs.layer,
@@ -277,6 +315,8 @@ export const replicaLayer = Layer.mergeAll(
   Commits.layer,
   ChangedFiles.layer,
   Patch.layer,
+  Contents.layer,
+  ReviewOptions.layer,
   ReviewMarks.layer,
   ReviewFolders.layer,
 );

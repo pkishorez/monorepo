@@ -11,6 +11,7 @@ import type {
   Commits,
   Diff,
   Fetched,
+  FileContents,
   Mark,
   PullRequestFilter,
   PullRequests,
@@ -101,6 +102,11 @@ export interface DevtoolsServerShape {
     source: Source,
     path: string,
   ) => Effect.Effect<Diff, ChangesRefused | ServerUnreachable>;
+  readonly readFile: (
+    project: string,
+    source: Source,
+    path: string,
+  ) => Effect.Effect<FileContents, ChangesRefused | ServerUnreachable>;
   readonly listReviewed: (
     project: string,
     source: string,

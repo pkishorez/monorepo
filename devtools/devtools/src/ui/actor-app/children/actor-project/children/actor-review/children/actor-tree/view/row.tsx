@@ -36,6 +36,7 @@ export interface RowProps {
   readonly state: FileReview | null;
   readonly opened: boolean;
   readonly selected: boolean;
+  readonly dim: boolean;
   readonly swipe: boolean;
   readonly send: Send;
 }
@@ -62,7 +63,7 @@ export const Row = memo(function Row(row: RowProps) {
             ? 'bg-foreground/5'
             : 'pointer-fine:hover:bg-foreground/5',
         kind === 'file' && state === 'reviewed' && 'opacity-55',
-        !changed && 'opacity-55',
+        !changed && row.dim && 'opacity-55',
       )}
     >
       <button
@@ -99,19 +100,14 @@ export const Row = memo(function Row(row: RowProps) {
             className="size-3.5 shrink-0 text-muted-foreground"
           />
         )}
-        <span
-          className={cn(
-            'min-w-0 truncate font-mono text-label',
-            COLOUR[colour],
-          )}
-        >
+        <span className={cn('min-w-0 truncate text-label', COLOUR[colour])}>
           {row.name}
         </span>
         <Since state={state} />
       </button>
       {kind === 'folder' && changed && (
         <>
-          <span className="w-[7ch] shrink-0 text-right font-mono text-caption text-muted-foreground tabular-nums">
+          <span className="w-[7ch] shrink-0 text-right text-caption text-muted-foreground tabular-nums">
             {row.done}/{total}
           </span>
           <button

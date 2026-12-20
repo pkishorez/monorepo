@@ -69,3 +69,13 @@ select {
   opacity: 0;
   animation: late 0s 150ms forwards;
 }
+
+@keyframes late-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.late-out {
+  animation: late-out 0s 150ms forwards;
+}

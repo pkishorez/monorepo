@@ -2,13 +2,15 @@ import { View } from '@kestack/kabuki/react';
 import { sourceKeyOf } from '../../../../../../../../server/rpc/contract/index.js';
 import {
   ChangedFiles,
+  ChosenReviewOptions,
   OpenFolders,
   ReviewFolders,
+  ReviewOptions,
   ReviewedFiles,
 } from '../../../../../../../replica/index.js';
 import { changesIn, folderAtPath, marked, treeOf } from '../../shared/index.js';
 import { TreeShape } from './shape.js';
-import { filesIn, marksOf } from './shared/index.js';
+import { OPTIONS, filesIn, marksOf, optionsOf } from './shared/index.js';
 import { Body, Progress } from './view/index.js';
 
 const keysOf = (props: {
@@ -21,7 +23,7 @@ const keysOf = (props: {
 
 export const Tree = TreeShape.build({
   init: () => ({
-    model: { filter: '', hideReviewed: false, selected: null },
+    model: { filter: '', selected: null },
   }),
   on: {
     FolderToggled: ({ path, open }, { props }) => ({
@@ -48,7 +50,16 @@ export const Tree = TreeShape.build({
       ),
     }),
     FilterChanged: ({ filter }) => ({ model: { filter } }),
-    HideReviewedChosen: ({ hidden }) => ({ model: { hideReviewed: hidden } }),
+    HideReviewedChosen: ({ hidden }, self) => ({
+      command: ReviewOptions.upsert([
+        { ...optionsOf(self), id: OPTIONS, hideReviewed: hidden },
+      ]),
+    }),
+    UnchangedChosen: ({ unchanged }, self) => ({
+      command: ReviewOptions.upsert([
+        { ...optionsOf(self), id: OPTIONS, unchanged },
+      ]),
+    }),
   },
   data: {
     files: ChangedFiles.read(({ props }) => ({
@@ -57,6 +68,7 @@ export const Tree = TreeShape.build({
     })),
     marks: ReviewedFiles.read(({ props }) => keysOf(props)),
     folders: OpenFolders.read(({ props }) => keysOf(props)),
+    options: ChosenReviewOptions.read(() => ({})),
   },
 });
 

@@ -100,12 +100,7 @@ const Head = memo(function Head({
             open && 'rotate-90',
           )}
         />
-        <span
-          className={cn(
-            'flex min-w-0 font-mono text-label',
-            COLOUR[file.status],
-          )}
-        >
+        <span className={cn('flex min-w-0 text-label', COLOUR[file.status])}>
           <span className="truncate opacity-70 max-md:hidden">{folder}</span>
           <span className="shrink-0">{name}</span>
         </span>

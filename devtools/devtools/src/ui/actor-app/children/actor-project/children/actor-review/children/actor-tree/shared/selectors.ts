@@ -25,14 +25,37 @@ export const marksOf = ({ data }: Pick<Seen, 'data'>) =>
 export const progressOfTree = (seen: Pick<Seen, 'data'>) =>
   progressIn(filesIn(seen), marksOf(seen));
 
-export const rowsIn = (seen: Seen) =>
-  rowsOf(
+export const OPTIONS = 'review';
+
+const DEFAULTS = { hideReviewed: false, unchanged: 'dim' } as const;
+
+export const optionsOf = ({ data }: Pick<Seen, 'data'>) => {
+  const chosen = valueOf(data.options.value)?.find(({ id }) => id === OPTIONS);
+  return {
+    hideReviewed: chosen?.hideReviewed ?? DEFAULTS.hideReviewed,
+    unchanged: chosen?.unchanged ?? DEFAULTS.unchanged,
+  };
+};
+
+export const changedOptionsOf = (seen: Pick<Seen, 'data'>) => {
+  const options = optionsOf(seen);
+  return (
+    Number(options.hideReviewed !== DEFAULTS.hideReviewed) +
+    Number(options.unchanged !== DEFAULTS.unchanged)
+  );
+};
+
+export const rowsIn = (seen: Seen) => {
+  const options = optionsOf(seen);
+  return rowsOf(
     treeOf(changesIn(seen.data.files.value)),
     openOf(valueOf(seen.data.folders.value) ?? NO_FOLDERS),
     seen.model.filter,
-    seen.model.hideReviewed,
+    options.hideReviewed,
+    options.unchanged === 'hide',
     progressOfTree(seen).states,
   );
+};
 
 export const loadingOf = ({ data }: Pick<Seen, 'data'>) =>
   data.files.value._tag === 'Pending';
@@ -47,6 +70,3 @@ export const failureOf = ({ data }: Pick<Seen, 'data'>) => {
 export const emptyOf = ({ data }: Pick<Seen, 'data'>) =>
   data.files.value._tag === 'Success' &&
   data.files.value.value.files.length === 0;
-
-export const refreshingOf = ({ data }: Pick<Seen, 'data'>) =>
-  data.files.value._tag !== 'Pending' && data.files.value.fetching;

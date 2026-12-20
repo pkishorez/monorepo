@@ -1,7 +1,6 @@
 import { FileSearchIcon, SearchIcon } from 'lucide-react';
 import { useShortcut } from '@kestack/web-platform/ui/blocks/page';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
   EmptyDescription,
@@ -17,7 +16,14 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { useLarge } from '@kestack/web-platform/ui/foundations';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import type { TreeShape } from '../shape.js';
-import { emptyOf, failureOf, loadingOf, rowsIn } from '../shared/index.js';
+import {
+  emptyOf,
+  failureOf,
+  loadingOf,
+  optionsOf,
+  rowsIn,
+} from '../shared/index.js';
+import { Options } from './options.js';
 import { Row } from './row.js';
 
 type Self = ViewPropsOf<typeof TreeShape>;
@@ -46,16 +52,7 @@ export function Body(self: Self) {
           />
           <InputClear aria-label="Clear the filter" />
         </InputGroup>
-        <Button
-          size="sm"
-          variant={model.hideReviewed ? 'secondary' : 'quiet'}
-          aria-pressed={model.hideReviewed}
-          onClick={() =>
-            send({ _tag: 'HideReviewedChosen', hidden: !model.hideReviewed })
-          }
-        >
-          Hide reviewed
-        </Button>
+        <Options {...self} />
       </div>
       {failure?.kept === true && (
         <div className="px-2 pb-2">
@@ -84,6 +81,7 @@ export function Body(self: Self) {
 function Rows(self: Self) {
   const { props, model, send } = self;
   const rows = rowsIn(self);
+  const { unchanged } = optionsOf(self);
   const swipe = !useLarge();
   const selected = rows.find((row) => row.path === model.selected);
   useShortcut(
@@ -133,6 +131,7 @@ function Rows(self: Self) {
           state={row.kind === 'file' ? row.state : null}
           opened={props.opened === row.path}
           selected={model.selected === row.path}
+          dim={unchanged === 'dim'}
           swipe={swipe}
           send={send}
         />

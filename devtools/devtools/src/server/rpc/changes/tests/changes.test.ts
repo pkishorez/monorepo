@@ -207,6 +207,39 @@ describe('Changes RPC', () => {
     );
   });
 
+  it('reads a file as it is at the head of a pull request, a comparison and a worktree', () => {
+    git('switch', '-q', '-c', 'feat/hats');
+    write('src/shop.ts', 'export const shop = 2;\n');
+    const tip = commit('shop two');
+    write('src/shop.ts', 'export const shop = 3;\n');
+    commit('shop three');
+    git('switch', '-q', 'main');
+    git('worktree', 'add', '-q', '-b', 'feat/b', join(place, 'b'));
+    writeFileSync(
+      join(place, 'b', 'src', 'shop.ts'),
+      'export const shop = 4;\n',
+    );
+    return using(
+      (client, project) =>
+        Effect.gen(function* () {
+          const read = (
+            source: Parameters<typeof client.ReadFile>[0]['source'],
+          ) => client.ReadFile({ project, source, path: 'src/shop.ts' });
+          expect(yield* read({ _tag: 'PullRequest', number: 7 })).toEqual({
+            _tag: 'Text',
+            text: 'export const shop = 2;\n',
+          });
+          expect(
+            yield* read({ _tag: 'Compare', base: 'main', head: 'feat/hats' }),
+          ).toEqual({ _tag: 'Text', text: 'export const shop = 3;\n' });
+          expect(
+            yield* read({ _tag: 'Uncommitted', worktree: join(place, 'b') }),
+          ).toEqual({ _tag: 'Text', text: 'export const shop = 4;\n' });
+        }),
+      { 'kestack/shop': { account: 'ada', pullRequests: [pullRequest(tip)] } },
+    );
+  });
+
   it('keeps what I reviewed of a pull request, and counts the files changed since', () => {
     git('switch', '-q', '-c', 'feat/hats');
     write('src/hats.ts', 'export const hats = 2;\n');

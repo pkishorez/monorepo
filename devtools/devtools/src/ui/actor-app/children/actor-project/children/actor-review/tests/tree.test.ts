@@ -51,7 +51,7 @@ const find = (root: Folder, name: string): Folder =>
   root.folders[0]!.folders.find((one) => one.name === name)!;
 
 const drawn = (root: Folder) =>
-  rowsOf(root, new Map(), '', false, new Map()).map(
+  rowsOf(root, new Map(), '', false, false, new Map()).map(
     (row) =>
       `${'  '.repeat(row.depth)}${row.name}${row.kind === 'folder' ? `/ ${row.colour}${row.open ? ' open' : ''}` : ` ${row.colour}`}`,
   );
@@ -110,6 +110,7 @@ describe('treeOf', () => {
         [UI, true],
       ]),
       '',
+      false,
       false,
       new Map(),
     );

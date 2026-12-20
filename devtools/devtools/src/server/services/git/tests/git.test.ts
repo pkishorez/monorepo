@@ -102,6 +102,38 @@ describe('Git', () => {
     );
   });
 
+  it('reads a file at a commit or in a worktree, and only says the size of a binary or a big one', async () => {
+    const head = git('rev-parse', 'HEAD');
+    const range = { _tag: 'Between', base: head, head } as const;
+    const worktree = { _tag: 'Worktree', folder: repo } as const;
+    expect(
+      await run((one) => one.file(repo, range, 'src/app/view.ts')),
+    ).toEqual({ _tag: 'Text', text: 'one\ntwo\n' });
+    write('src/app/view.ts', 'changed\n');
+    expect(
+      await run((one) => one.file(repo, worktree, 'src/app/view.ts')),
+    ).toEqual({ _tag: 'Text', text: 'changed\n' });
+    writeFileSync(join(repo, 'logo.png'), Buffer.from([137, 80, 0, 1, 2]));
+    write('big.txt', 'x'.repeat(1024 * 1024 + 1));
+    commit('binary and big');
+    const tip = git('rev-parse', 'HEAD');
+    const after = { _tag: 'Between', base: tip, head: tip } as const;
+    for (const at of [after, worktree]) {
+      expect(await run((one) => one.file(repo, at, 'logo.png'))).toEqual({
+        _tag: 'Binary',
+        size: 5,
+      });
+      expect(await run((one) => one.file(repo, at, 'big.txt'))).toEqual({
+        _tag: 'TooBig',
+        size: 1024 * 1024 + 1,
+      });
+    }
+    const refused = await run((one) =>
+      Effect.flip(one.file(repo, worktree, '../outside.txt')),
+    );
+    expect(refused.message).toContain('outside the project');
+  });
+
   it('lists what a branch changed since it left another, and the patch of one file', async () => {
     git('switch', '-q', '-c', 'feat/a');
     write('src/app/view.ts', 'one\ntwo\nthree\n');

@@ -78,7 +78,7 @@ function FileHead(self: Self) {
       <span
         title={props.path}
         className={cn(
-          'flex min-w-0 flex-1 font-mono text-label',
+          'flex min-w-0 flex-1 text-label',
           COLOUR[file?.status ?? 'unchanged'],
         )}
       >
@@ -125,7 +125,7 @@ function FolderHead(self: Self) {
       <span
         title={self.props.path}
         className={cn(
-          'min-w-0 truncate font-mono text-label',
+          'min-w-0 truncate text-label',
           COLOUR[folder?.colour ?? 'unchanged'],
         )}
       >

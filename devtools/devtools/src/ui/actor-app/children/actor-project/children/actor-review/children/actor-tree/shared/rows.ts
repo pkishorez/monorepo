@@ -39,6 +39,7 @@ export const rowsOf = lastOf(
     opened: ReadonlyMap<string, boolean>,
     filter: string,
     hideReviewed: boolean,
+    hideUnchanged: boolean,
     states: ReadonlyMap<string, FileReview>,
   ): ReadonlyArray<Row> => {
     const wanted = filter.trim().toLowerCase();
@@ -51,6 +52,7 @@ export const rowsOf = lastOf(
         ).length;
         const total = one.changed.length;
         if (hideReviewed && total > 0 && done === total) continue;
+        if (hideUnchanged && total === 0) continue;
         const open = wanted !== '' || (opened.get(one.path) ?? one.opens);
         rows.push({
           kind: 'folder',

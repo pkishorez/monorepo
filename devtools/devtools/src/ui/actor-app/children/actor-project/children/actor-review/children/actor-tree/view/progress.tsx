@@ -1,9 +1,8 @@
 import { Progress as Bar } from '@kestack/web-platform/ui/components/progress';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import type { TreeShape } from '../shape.js';
-import { loadingOf, progressOfTree, refreshingOf } from '../shared/index.js';
+import { loadingOf, progressOfTree } from '../shared/index.js';
 
 type Self = ViewPropsOf<typeof TreeShape>;
 
@@ -24,12 +23,7 @@ export function Progress(self: Self) {
       role="status"
       className="flex items-center gap-2 text-caption tabular-nums"
     >
-      <span className="w-4">
-        {refreshingOf(self) && (
-          <Spinner aria-label="Refreshing" className="late size-3" />
-        )}
-      </span>
-      <span className="font-mono">
+      <span>
         {reviewed} / {total}
       </span>
       <Bar

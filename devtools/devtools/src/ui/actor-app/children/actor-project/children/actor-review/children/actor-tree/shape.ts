@@ -4,10 +4,13 @@ import { Replica } from '@kestack/replica-toolkit';
 import { SourceSchema } from '../../../../../../../../server/rpc/contract/index.js';
 import {
   ChangedFiles,
+  ChosenReviewOptions,
   OpenFolders,
+  ReviewOptions,
   ReviewFolders,
   ReviewedFiles,
   SetReviewed,
+  UnchangedSchema,
 } from '../../../../../../../replica/index.js';
 import { DevtoolsServer } from '../../../../../../../services/devtools-server/contract/index.js';
 
@@ -26,6 +29,8 @@ export const TreeShape = Actor.define('Tree', {
       OpenFolders,
       ReviewFolders,
       SetReviewed,
+      ChosenReviewOptions,
+      ReviewOptions,
     ),
   ],
   props: {
@@ -37,10 +42,10 @@ export const TreeShape = Actor.define('Tree', {
     files: ChangedFiles.data,
     marks: ReviewedFiles.data,
     folders: OpenFolders.data,
+    options: ChosenReviewOptions.data,
   },
   model: {
     filter: Schema.String,
-    hideReviewed: Schema.Boolean,
     selected: Schema.NullOr(Schema.String),
   },
   message: {
@@ -73,7 +78,13 @@ export const TreeShape = Actor.define('Tree', {
     }),
     HideReviewedChosen: Schema.Struct({ hidden: Schema.Boolean }).annotate({
       title: 'Hide reviewed',
-      description: 'Hides the files reviewed, and folders with all reviewed',
+      description:
+        'Hides the files reviewed, and folders with all reviewed, in every review until DevTools reloads',
+    }),
+    UnchangedChosen: Schema.Struct({ unchanged: UnchangedSchema }).annotate({
+      title: 'Show unchanged files',
+      description:
+        'Shows the files and folders a review does not change as they are, dimmed, or not at all, in every review until DevTools reloads',
     }),
   },
   emits: {

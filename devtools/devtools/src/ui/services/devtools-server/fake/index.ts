@@ -26,6 +26,7 @@ import {
   worktreesOf,
 } from './disk.js';
 import {
+  contentsOf,
   ACCOUNT,
   branchesOf,
   changedFilesOf,
@@ -562,6 +563,10 @@ export const devtoolsServer = Fake.make({
               : Effect.fail(
                   new ChangesRefused({ message: `${path} has no changes.` }),
                 ),
+        ),
+      readFile: (_, __, path) =>
+        Effect.andThen(diffsSettled(state), () =>
+          answered(state, () => contentsOf(path)),
         ),
       listReviewed: (project, source) =>
         Effect.map(SubscriptionRef.get(state), (now) =>

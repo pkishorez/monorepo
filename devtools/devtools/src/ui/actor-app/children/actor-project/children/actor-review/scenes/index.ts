@@ -12,6 +12,7 @@ const FAKE_APPS = `${CHILDREN}/actor-fake-apps`;
 const SHAPE = `${FAKE_APPS}/shape.ts`;
 const ACTOR = `${FAKE_APPS}/actor.tsx`;
 const GENERATED = 'devtools/devtools/src/generated';
+const UNCHANGED = `${FAKE_APPS}/index.ts`;
 
 const server = (control: string) =>
   Scene.control('devtoolsServer', control, {});
@@ -28,19 +29,27 @@ const reviewedOf = (one: One) =>
 
 const diffOf = (one: One) => one.children.diff;
 
+const optionsOf = (one: One) => {
+  const read = one.children.tree.data?.options?.value;
+  return read?._tag === 'Success' ? read.value[0] : undefined;
+};
+
 const patchOf = (one: One) => diffOf(one)?.data?.patch?.value._tag;
 
 const filesOf = (one: One) => one.data?.files?.value;
 
-const opened = (one: One, kind: 'file' | 'folder', path: string) =>
-  one.model.opened?.kind === kind && one.model.opened.path === path;
+const opened = (
+  one: One,
+  kind: 'Diff' | 'FolderReview' | 'Contents',
+  path: string,
+) => one.model.opened?._tag === kind && one.model.opened.path === path;
 
 const fileScenes = [
   scene('marks it viewed, and opens the next', {
     steps: [scene.send('diff', { _tag: 'ViewedNext' })],
     expect: (one) =>
       reviewedOf(one).includes(SHAPE) &&
-      one.model.opened?.kind === 'file' &&
+      one.model.opened?._tag === 'Diff' &&
       one.model.opened.path !== SHAPE,
   }),
   scene('goes back to the one before', {
@@ -50,6 +59,20 @@ const fileScenes = [
   scene('closes it', {
     steps: [scene.send('diff', { _tag: 'Closed' })],
     expect: (one) => one.model.opened === null && diffOf(one) === undefined,
+    next: [
+      scene('opens a file it does not change', {
+        steps: [scene.send('tree', { _tag: 'FileChosen', path: UNCHANGED })],
+        expect: (one) =>
+          opened(one, 'Contents', UNCHANGED) &&
+          one.children.contents?.data?.contents?.value._tag === 'Success',
+        next: [
+          scene('steps to the first changed file', {
+            steps: [scene.send('contents', { _tag: 'NextAsked' })],
+            expect: (one) => one.model.opened?._tag === 'Diff',
+          }),
+        ],
+      }),
+    ],
   }),
 ];
 
@@ -57,7 +80,7 @@ const folderScenes = [
   scene('marks the open file viewed, and opens the next in the folder', {
     steps: [scene.send('diff', { _tag: 'ViewedNext' })],
     expect: (one) =>
-      opened(one, 'folder', FAKE_APPS) &&
+      opened(one, 'FolderReview', FAKE_APPS) &&
       reviewedOf(one).length === 1 &&
       diffOf(one)?.model.open !== reviewedOf(one)[0],
   }),
@@ -68,14 +91,15 @@ const folderScenes = [
   scene('steps to the next file in it', {
     steps: [scene.send('diff', { _tag: 'NextAsked' })],
     expect: (one) =>
-      opened(one, 'folder', FAKE_APPS) && diffOf(one)?.model.picked === true,
+      opened(one, 'FolderReview', FAKE_APPS) &&
+      diffOf(one)?.model.picked === true,
   }),
 ];
 
 const swipeScenes = [
   scene('swipes a folder to review it', {
     steps: [scene.send('tree', { _tag: 'ReviewChosen', path: FAKE_APPS })],
-    expect: (one) => opened(one, 'folder', FAKE_APPS),
+    expect: (one) => opened(one, 'FolderReview', FAKE_APPS),
   }),
   scene('swipes a file to mark it not viewed', {
     steps: [
@@ -86,20 +110,34 @@ const swipeScenes = [
   }),
   scene('hides the reviewed files', {
     steps: [scene.send('tree', { _tag: 'HideReviewedChosen', hidden: true })],
-    expect: (one) => one.children.tree.model.hideReviewed,
+    expect: (one) => optionsOf(one)?.hideReviewed === true,
+    next: [
+      scene('hides the unchanged files too', {
+        steps: [
+          scene.send('tree', { _tag: 'UnchangedChosen', unchanged: 'hide' }),
+        ],
+        expect: (one) => optionsOf(one)?.unchanged === 'hide',
+      }),
+      scene('shows the unchanged files undimmed', {
+        steps: [
+          scene.send('tree', { _tag: 'UnchangedChosen', unchanged: 'show' }),
+        ],
+        expect: (one) => optionsOf(one)?.unchanged === 'show',
+      }),
+    ],
   }),
 ];
 
 export const reviewScenes = [
   scene('opens a file’s diff', {
     steps: [scene.send('tree', { _tag: 'FileChosen', path: SHAPE })],
-    expect: (one) => opened(one, 'file', SHAPE) && patchOf(one) === 'Success',
+    expect: (one) => opened(one, 'Diff', SHAPE) && patchOf(one) === 'Success',
     next: fileScenes,
   }),
   scene('reviews a folder', {
     steps: [scene.send('tree', { _tag: 'ReviewChosen', path: FAKE_APPS })],
     expect: (one) =>
-      opened(one, 'folder', FAKE_APPS) && patchOf(one) === 'Success',
+      opened(one, 'FolderReview', FAKE_APPS) && patchOf(one) === 'Success',
     next: folderScenes,
   }),
   scene('marks a folder reviewed', {
@@ -121,10 +159,32 @@ export const changedSinceScenes = [
         steps: [scene.send('tree', { _tag: 'FileChosen', path: ACTOR })],
         expect: (one) => patchOf(one) === 'Success',
       }),
+      scene('reloads while git is slow', {
+        steps: [server('HoldChanges'), scene.send({ _tag: 'ReloadAsked' })],
+        expect: (one) =>
+          one.state?._tag === 'Reloading' && filesOf(one)?._tag === 'Success',
+        next: [
+          scene('git fails, and the reload says so', {
+            steps: [server('FailChanges')],
+            expect: (one) =>
+              one.state?._tag === 'ReloadFailed' &&
+              filesOf(one)?._tag !== 'Pending',
+            next: [
+              scene('retries, and git answers', {
+                steps: [
+                  server('AnswerChanges'),
+                  scene.send({ _tag: 'ReloadAsked' }),
+                ],
+                expect: (one) => one.state?._tag === 'Idle',
+              }),
+            ],
+          }),
+        ],
+      }),
       scene('reviews the folder partly reviewed', {
         steps: [scene.send('tree', { _tag: 'ReviewChosen', path: FAKE_APPS })],
         expect: (one) =>
-          opened(one, 'folder', FAKE_APPS) && patchOf(one) === 'Success',
+          opened(one, 'FolderReview', FAKE_APPS) && patchOf(one) === 'Success',
       }),
     ],
   }),
@@ -134,7 +194,7 @@ export const bigReviewScenes = [
   scene('reviews a folder of 300 files', {
     steps: [scene.send('tree', { _tag: 'ReviewChosen', path: GENERATED })],
     expect: (one) =>
-      opened(one, 'folder', GENERATED) && patchOf(one) === 'Success',
+      opened(one, 'FolderReview', GENERATED) && patchOf(one) === 'Success',
     next: [
       scene('marks every file in it viewed', {
         steps: [
@@ -167,7 +227,8 @@ export const loadingReviewScenes = [
               scene.send('tree', { _tag: 'ReviewChosen', path: FAKE_APPS }),
             ],
             expect: (one) =>
-              opened(one, 'folder', FAKE_APPS) && patchOf(one) === 'Pending',
+              opened(one, 'FolderReview', FAKE_APPS) &&
+              patchOf(one) === 'Pending',
           }),
         ],
       }),

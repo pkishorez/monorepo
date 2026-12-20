@@ -4,6 +4,7 @@ import type {
   ChangedFiles,
   Commit,
   ContextEntry,
+  FileContents,
   PullRequest,
   PullRequestFilter,
   ReviewMarks,
@@ -360,3 +361,11 @@ export const marked = (
 
 export const pullRequestKey = (number: number) =>
   sourceKeyOf({ _tag: 'PullRequest', number });
+
+export const contentsOf = (path: string): FileContents =>
+  path.endsWith('.png')
+    ? { _tag: 'Binary', size: 2048 }
+    : {
+        _tag: 'Text',
+        text: `export const ${path.split('/').at(-1)?.split('.')[0]?.replaceAll('-', '_') ?? 'one'} = {\n  path: '${path}',\n  unchanged: true,\n};\n`,
+      };
