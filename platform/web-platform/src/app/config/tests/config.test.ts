@@ -13,7 +13,11 @@ describe('defineApp', () => {
   });
 
   it('keeps the mobile and desktop parts as they were given', () => {
-    const full = { ...valid, mobile: { build: 3 }, desktop: { build: 1 } };
+    const full = {
+      ...valid,
+      mobile: { build: 3, minBuild: 2 },
+      desktop: { build: 1, minBuild: 1 },
+    };
     expect(defineApp(full)).toBe(full);
   });
 

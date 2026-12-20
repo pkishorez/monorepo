@@ -6,9 +6,17 @@ export interface VersionFile {
   readonly bytes: number;
 }
 
-/** A version of the app: its id, each of its files, and their size together. */
+/**
+ * A version of the app: its id, when it was built and downloaded, each of
+ * its files, and their size together.
+ *
+ * `builtAt` and `downloadedAt` are ISO 8601, and `null` when not known, as
+ * in development or while a version downloads.
+ */
 export interface Version {
   readonly id: string;
+  readonly builtAt: string | null;
+  readonly downloadedAt: string | null;
   readonly files: ReadonlyArray<VersionFile>;
   readonly bytes: number;
 }

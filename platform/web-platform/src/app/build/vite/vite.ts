@@ -12,13 +12,14 @@ import {
   type Plugin,
 } from 'vite';
 import { noFake } from '../no-fake/index.ts';
+import { writeManifest } from './manifest.ts';
 import { pluginHalves } from '../../../native/plugins/node/index.ts';
 
 type PwaOptions = Exclude<StartOptions['pwa'], false | undefined>;
 
 export interface AppOptions extends Omit<
   StartOptions,
-  'pwa' | 'workerPlugins'
+  'pwa' | 'workerPlugins' | 'pwaWritten'
 > {
   /** The app's name, as the manifest and the Install Prompt give it. */
   readonly name: string;
@@ -137,7 +138,8 @@ export const noFakes: Plugin = { ...(noFake() as Plugin), apply: 'build' };
  * Every Vite plugin a kestack app needs: `plugins: [app({ name })]`.
  *
  * Tailwind, React and Start, whose PWA gets the worker halves of the
- * app's Shell Plugins; `cdn: cloudflare()` draws pages on the CDN.
+ * app's Shell Plugins and writes `/__manifest.json` when the app has an
+ * `app.config.ts`; `cdn: cloudflare()` draws pages on the CDN.
  */
 export const app = ({
   name,
@@ -153,6 +155,7 @@ export const app = ({
       ...startOptions,
       pwa: pwaOptions === false ? false : { ...pwaOptions, name },
       workerPlugins: (root) => pluginHalves(root, 'worker'),
+      pwaWritten: writeManifest,
     }),
   );
   plugins.push(server, source, noFakes);

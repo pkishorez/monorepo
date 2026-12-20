@@ -15,6 +15,8 @@ import {
 
 const versionFrom = (held: WorkerVersion): Version => ({
   id: held.buildId,
+  builtAt: held.builtAt,
+  downloadedAt: held.downloadedAt,
   files: held.files.map((file) => ({ path: file.url, bytes: file.bytes })),
   bytes: held.files.reduce((sum, file) => sum + file.bytes, 0),
 });
@@ -127,7 +129,13 @@ export const updatesFromPwa = (
     const current = Effect.map(
       Effect.andThen(installed, pwa.versionOf('active')),
       Option.match({
-        onNone: (): Version => ({ id: running, files: [], bytes: 0 }),
+        onNone: (): Version => ({
+          id: running,
+          builtAt: null,
+          downloadedAt: null,
+          files: [],
+          bytes: 0,
+        }),
         onSome: versionFrom,
       }),
     );

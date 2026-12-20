@@ -227,14 +227,15 @@ const checked = yield * updates.check;
 if (checked._tag === 'Downloaded') yield * updates.switchToNew;
 ```
 
-| Export           | What it does                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`.                                             |
-| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.      |
-| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded` or `StoreUpdate`.                              |
-| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`. |
-| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                             |
-| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                   |
+| Export           | What it does                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`. A `Version` says when it was built and downloaded.                                                                                   |
+| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.                                                                                               |
+| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded` or `StoreUpdate`.                                                                                                                       |
+| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`.                                                                                          |
+| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                                                                                                                      |
+| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                                                                                                            |
+| `AppManifest`    | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native part's `needsBuild`. |
 
 ### `@kestack/web-platform/pwa`
 

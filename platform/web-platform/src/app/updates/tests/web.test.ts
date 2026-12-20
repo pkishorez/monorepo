@@ -12,6 +12,8 @@ const status = (tag: PwaStatus['_tag'], fields: object = {}): PwaStatus =>
 
 const held = (buildId: string): WorkerVersion => ({
   buildId,
+  builtAt: '2026-12-20T10:00:00.000Z',
+  downloadedAt: '2026-12-20T10:05:00.000Z',
   files: [
     { url: '/assets/app.js', bytes: 300 },
     { url: '/_shell.html', bytes: 20 },
@@ -57,7 +59,7 @@ const run = <A, E>(effect: Effect.Effect<A, E>) =>
   Effect.runPromise(Effect.result(effect));
 
 describe('Updates on the web', () => {
-  it('reads the running version from the active worker: each file and its size', async () => {
+  it('reads the running version from the active worker: when it was built and downloaded, each file and its size', async () => {
     const result = await run(
       Effect.gen(function* () {
         const { pwa } = yield* fakePwa({ workers: { active: held('b1') } });
@@ -68,6 +70,8 @@ describe('Updates on the web', () => {
       expect.objectContaining({
         success: {
           id: 'b1',
+          builtAt: '2026-12-20T10:00:00.000Z',
+          downloadedAt: '2026-12-20T10:05:00.000Z',
           files: [
             { path: '/assets/app.js', bytes: 300 },
             { path: '/_shell.html', bytes: 20 },
@@ -107,7 +111,13 @@ describe('Updates on the web', () => {
     );
     expect(result).toEqual(
       expect.objectContaining({
-        success: { id: 'development', files: [], bytes: 0 },
+        success: {
+          id: 'development',
+          builtAt: null,
+          downloadedAt: null,
+          files: [],
+          bytes: 0,
+        },
       }),
     );
   });
