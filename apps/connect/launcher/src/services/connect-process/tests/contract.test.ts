@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, Exit, Fiber, Option, Scope } from 'effect';
+import { Context, Deferred, Effect, Exit, Fiber, Option, Scope } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -93,9 +93,10 @@ describe('real', () => {
 describe('fake', () => {
   const ENDS = 'ends.mjs';
   const world = FakeWorld.make([
-    connectProcess(({ file }) =>
-      file === ENDS ? Effect.fail('broken on purpose') : Effect.never,
-    ),
+    connectProcess({
+      run: ({ file }) =>
+        file === ENDS ? Effect.fail('broken on purpose') : Effect.never,
+    }),
   ]);
   const keepsRunning = { file: 'runs.mjs', env: {} };
   keepsTheContract({
@@ -151,6 +152,38 @@ describe('fake', () => {
         expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
           Option.none(),
         );
+      }),
+    ));
+
+  it('gives Connect only what the computer gives a process', () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        class Network extends Context.Service<Network, string>()(
+          'test/Network',
+        ) {}
+        class Window extends Context.Service<Window, string>()('test/Window') {}
+        const seen = yield* Deferred.make<ReadonlyArray<boolean>>();
+        const given = FakeWorld.make([
+          connectProcess({
+            gives: [Network],
+            run: () =>
+              Effect.flatMap(Effect.context<never>(), (context) =>
+                Deferred.succeed(seen, [
+                  Context.getOption(context, Network)._tag === 'Some',
+                  Context.getOption(context, Window)._tag === 'Some',
+                ]),
+              ),
+          }),
+        ]);
+        const sees = yield* Effect.flatMap(ConnectProcess, ({ start }) =>
+          Effect.andThen(start(keepsRunning), Deferred.await(seen)),
+        ).pipe(
+          Effect.provide(given.layer),
+          Effect.provideService(Network, 'the network'),
+          Effect.provideService(Window, 'a browser tab'),
+          Effect.scoped,
+        );
+        expect(sees).toEqual([true, false]);
       }),
     ));
 });

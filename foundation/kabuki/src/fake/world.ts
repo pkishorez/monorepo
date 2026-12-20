@@ -28,19 +28,43 @@ export interface FakeNow {
   }>;
 }
 
+/** The Machines of a world, each a name and the Fakes it holds apart. */
+export type MachinesOf = { readonly [machine: string]: ReadonlyArray<Fake> };
+
+/**
+ * The Machines a world was built with, each its Fakes' services: what
+ * `world.machine` reads, given by the world's Layer.
+ */
+export class FakeMachines extends Context.Service<
+  FakeMachines,
+  ReadonlyMap<string, Context.Context<never>>
+>()('@kestack/kabuki/fake/FakeMachines') {}
+
 /** Where some of a world's Fakes start, in place of their `initial`, by name. */
 export type StartOf<Fakes extends ReadonlyArray<Fake>> = {
   readonly [F in Fakes[number] as F['name']]?: F['initial'];
 };
 
 /** An app's Fakes together, as `FakeWorld.make` makes them. */
-export interface FakeWorld<Out = never, E = any, R = any> {
+export interface FakeWorld<
+  Out = never,
+  E = any,
+  R = any,
+  Machines extends MachinesOf = {},
+> {
   /**
    * Every Fake's service merged.
    *
    * Built, it starts a world; its Scope closed, the world ends.
    */
   readonly layer: Layer.Layer<Out, E, R>;
+  /**
+   * One Machine's Fakes' services, as the open build of `layer` made them:
+   * what a program running on that Machine is given, in place of the world's.
+   */
+  machine<Name extends keyof Machines & string>(
+    name: Name,
+  ): Layer.Layer<OutOf<Machines[Name][number]>, never, FakeMachines>;
   /** Every Fake as it is now, and again after any change; none while no build of `layer` is open. */
   readonly fakes: Stream.Stream<ReadonlyArray<FakeNow>>;
   /**
@@ -77,14 +101,20 @@ type Unique<Fakes> = [Repeated<Fakes>] extends [never]
   : { readonly [N in `two Fakes are named ${Repeated<Fakes>}`]: never };
 
 interface Started {
+  readonly name: string;
   readonly fake: Fake;
   readonly state: SubscriptionRef.SubscriptionRef<unknown>;
 }
 
 type Build = ReadonlyMap<string, Started>;
 
-const nowOf = (fake: Fake, value: unknown, initial: unknown): FakeNow => ({
-  name: fake.name,
+const nowOf = (
+  name: string,
+  fake: Fake,
+  value: unknown,
+  initial: unknown,
+): FakeNow => ({
+  name,
   state: fake.state,
   value,
   initial,
@@ -107,29 +137,59 @@ type NeedsInOrder<
       | NeedsInOrder<Rest, Before | OutOf<First>>
     : never;
 
-const make = <const Fakes extends ReadonlyArray<Fake>>(
+type MachineFakes<Machines extends MachinesOf> =
+  Machines[keyof Machines][number];
+
+const chain = (layers: ReadonlyArray<Layer.Layer<never, any, any>>) => {
+  const [first, ...rest] = layers;
+  if (!first) return Layer.empty;
+  return rest.reduce<Layer.Layer<never, any, any>>(
+    (before, next) => next.pipe(Layer.provideMerge(before)),
+    first,
+  );
+};
+
+const make = <
+  const Fakes extends ReadonlyArray<Fake>,
+  const Machines extends MachinesOf = {},
+>(
   fakes: Fakes & Unique<Fakes>,
   options: {
     readonly start?: StartOf<Fakes>;
+    readonly machines?: Machines;
     readonly scenes?: ReadonlyArray<Opening>;
   } = {},
 ): FakeWorld<
-  OutOf<Fakes[number]>,
-  ErrorOf<Fakes[number]>,
-  NeedsInOrder<Fakes>
+  | OutOf<Fakes[number]>
+  | ([keyof Machines] extends [never] ? never : FakeMachines),
+  ErrorOf<Fakes[number]> | ErrorOf<MachineFakes<Machines>>,
+  | NeedsInOrder<Fakes>
+  | Exclude<
+      NeedsOf<MachineFakes<Machines>>,
+      OutOf<Fakes[number]> | OutOf<MachineFakes<Machines>>
+    >,
+  Machines
 > => {
   const list: ReadonlyArray<Fake> = fakes;
+  const machines: MachinesOf = options.machines ?? {};
   const start: { readonly [name: string]: unknown } = options.start ?? {};
   const names = new Set<string>();
-  for (const { name } of list) {
+  const named = (name: string) => {
     if (names.has(name))
       throw new Error(
         `[@kestack/kabuki] FakeWorld: two Fakes are named ${name}`,
       );
     names.add(name);
-  }
+  };
+  for (const { name } of list) named(name);
+  const machineFakes = Object.entries(machines).map(([machine, held]) => ({
+    machine,
+    held: held.map((fake) => ({ name: `${machine}.${fake.name}`, fake })),
+  }));
+  for (const { held } of machineFakes) for (const { name } of held) named(name);
+  const topNames = new Set(list.map(({ name }) => name));
   for (const name of Object.keys(start))
-    if (!names.has(name))
+    if (!topNames.has(name))
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
@@ -138,16 +198,31 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
 
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
 
-  const startOf = (fake: Fake) =>
-    Object.hasOwn(start, fake.name) ? start[fake.name] : fake.initial;
+  const startOf = (name: string, fake: Fake) =>
+    Object.hasOwn(start, name) ? start[name] : fake.initial;
+
+  const begin = (name: string, fake: Fake) =>
+    Effect.map(
+      SubscriptionRef.make<unknown>(startOf(name, fake)),
+      (state): Started => ({ name, fake, state }),
+    );
+
+  const layerOf = ({ fake, state }: Started) => fake.layer(state);
 
   const layer = Layer.unwrap(
     Effect.gen(function* () {
-      const states = yield* Effect.forEach(list, (fake) =>
-        SubscriptionRef.make<unknown>(startOf(fake)),
+      const top = yield* Effect.forEach(list, (fake) => begin(fake.name, fake));
+      const held = yield* Effect.forEach(machineFakes, ({ machine, held }) =>
+        Effect.map(
+          Effect.forEach(held, ({ name, fake }) => begin(name, fake)),
+          (fakes) => ({ machine, fakes }),
+        ),
       );
       const build: Build = new Map(
-        list.map((fake, i) => [fake.name, { fake, state: states[i]! }]),
+        [...top, ...held.flatMap(({ fakes }) => fakes)].map((one) => [
+          one.name,
+          one,
+        ]),
       );
       yield* Effect.acquireRelease(
         SubscriptionRef.update(builds, (open) => [...open, build]),
@@ -156,22 +231,43 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
             open.filter((one) => one !== build),
           ),
       );
-      const [first, ...rest] = list.map((fake, i) => fake.layer(states[i]!));
-      if (!first) return Layer.empty;
-      return rest.reduce(
-        (before, next) => next.pipe(Layer.provideMerge(before)),
-        first,
+      const machinesLayer = Layer.effectContext(
+        Effect.map(
+          Effect.forEach(held, ({ machine, fakes }) =>
+            Effect.map(
+              Layer.build(chain(fakes.map(layerOf))),
+              (context) =>
+                [machine, context as Context.Context<never>] as const,
+            ),
+          ),
+          (built) => Context.make(FakeMachines, new Map(built)),
+        ),
       );
+      return machinesLayer.pipe(Layer.provideMerge(chain(top.map(layerOf))));
     }),
   );
+
+  const machine = (name: string) =>
+    Layer.effectContext(
+      Effect.flatMap(FakeMachines, (built) => {
+        const context = built.get(name);
+        return context === undefined
+          ? Effect.die(
+              new Error(
+                `[@kestack/kabuki] FakeWorld: no Machine is named ${name}`,
+              ),
+            )
+          : Effect.succeed(context);
+      }),
+    );
 
   const fakesOf = (build: Build | undefined) => {
     const started = build ? [...build.values()] : [];
     if (started.length === 0) return Stream.succeed<ReadonlyArray<FakeNow>>([]);
     return Stream.zipLatestAll(
-      ...started.map(({ fake, state }) =>
+      ...started.map(({ name, fake, state }) =>
         SubscriptionRef.changes(state).pipe(
-          Stream.map((value) => nowOf(fake, value, startOf(fake))),
+          Stream.map((value) => nowOf(name, fake, value, startOf(name, fake))),
         ),
       ),
     );
@@ -205,6 +301,7 @@ const make = <const Fakes extends ReadonlyArray<Fake>>(
 
   return {
     layer: layer as Layer.Layer<any, any, any>,
+    machine: machine as FakeWorld<never, any, any, Machines>['machine'],
     fakes: told,
     control,
     scenes,

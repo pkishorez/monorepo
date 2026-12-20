@@ -1,1 +1,1 @@
-export { Net, net, netHttpServerLayer } from './net.ts';
+export { Net, net, netHttpServerLayer, netServices } from './net.ts';

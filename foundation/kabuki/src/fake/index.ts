@@ -2,7 +2,7 @@ import { Played } from './play.ts';
 import { Written } from './scene.ts';
 
 export { Fake } from './fake.ts';
-export { FakeWorld } from './world.ts';
+export { FakeMachines, FakeWorld } from './world.ts';
 export { Locator } from './locator.ts';
 export { Story } from './story/index.ts';
 

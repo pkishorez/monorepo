@@ -201,4 +201,77 @@ describe('FakeWorld', () => {
       }),
     ).toThrow('start names printer, which is not one of its Fakes');
   });
+  it("each Machine holds its own Fakes, named for it, over the world's", () =>
+    run(
+      Effect.gen(function* () {
+        class Counted extends Context.Service<
+          Counted,
+          { readonly count: Effect.Effect<number> }
+        >()('test/MachineCounted') {}
+        const counted = Fake.make({
+          name: 'counted',
+          state: Schema.Struct({}),
+          initial: {},
+          controls: {},
+          layer: () =>
+            Layer.effect(
+              Counted,
+              Effect.map(Computers, ({ names }) => ({
+                count: Effect.map(names, (all) => all.length),
+              })),
+            ),
+        });
+        const world = FakeWorld.make([newBuild], {
+          machines: { ada: [computers, counted], grace: [computers, counted] },
+        });
+        const top = yield* Layer.build(world.layer);
+        const machine = (name: 'ada' | 'grace') =>
+          Effect.provideContext(Layer.build(world.machine(name)), top);
+        const ada = yield* machine('ada');
+        const grace = yield* machine('grace');
+        expect(
+          (yield* Stream.runHead(world.fakes)).pipe(
+            Option.map((fakes) => fakes.map(({ name }) => name)),
+          ),
+        ).toEqual(
+          Option.some([
+            'newBuild',
+            'ada.computers',
+            'ada.counted',
+            'grace.computers',
+            'grace.counted',
+          ]),
+        );
+        expect(
+          yield* world.control('ada.computers', 'SignIn', { name: 'pc' }),
+        ).toBe('done');
+        expect(yield* Context.get(ada, Counted).count).toBe(2);
+        expect(yield* Context.get(grace, Counted).count).toBe(1);
+      }),
+    ));
+
+  it('gives the Machines of the build that is open, and dies for one it lacks', () =>
+    run(
+      Effect.gen(function* () {
+        const world = FakeWorld.make([], {
+          machines: { ada: [computers], grace: [computers] },
+        });
+        const top = yield* Layer.build(world.layer);
+        const machine = (name: 'ada' | 'grace') =>
+          Effect.provideContext(Layer.build(world.machine(name)), top);
+        const ada = yield* machine('ada');
+        const grace = yield* machine('grace');
+        yield* world.control('grace.computers', 'SignIn', { name: 'mini' });
+        expect(yield* Context.get(ada, Computers).names).toEqual(['mac']);
+        expect(yield* Context.get(grace, Computers).names).toEqual([
+          'mac',
+          'mini',
+        ]);
+        const unknown = world.machine('nobody' as 'ada');
+        const exit = yield* Effect.exit(
+          Effect.provideContext(Layer.build(unknown), top),
+        );
+        expect(exit._tag).toBe('Failure');
+      }),
+    ));
 });

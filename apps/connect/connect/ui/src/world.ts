@@ -19,15 +19,29 @@ import {
 } from '@kestack/connect-cloud';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { Net, net, netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
+import {
+  Net,
+  net,
+  netHttpServerLayer,
+  netServices,
+} from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { scenes } from './actor-app/scenes/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { connectServerLayer } from './services/connect-server/real/index.ts';
 
 const CLOUD = 'http://cloud.test';
-const LAUNCHER = '10.0.0.2';
-const COMPUTER = '10.0.0.3';
+
+const COMPUTERS = {
+  'ada-macbook': {
+    name: 'Ada-MacBook',
+    launcher: '10.0.0.2',
+    address: '10.0.0.3',
+  },
+  'ada-mini': { name: 'Ada-Mini', launcher: '10.0.0.4', address: '10.0.0.5' },
+} as const;
+
+type Machine = keyof typeof COMPUTERS;
 
 const RELEASES = {
   connect: [
@@ -41,21 +55,30 @@ const RELEASES = {
   launcher: { version: LAUNCHER_VERSION },
 } as const;
 
-const connectServer = connectProcess(({ env }) =>
-  runServer({
-    name: 'Ada-MacBook',
-    launcher: {
-      url: env['LAUNCHER_URL'] ?? '',
-      key: env['LAUNCHER_KEY'] ?? '',
-    },
-    tunnel: (local) => localTunnelLayer(local),
-  }).pipe(Effect.provide(netHttpServerLayer(COMPUTER))),
-);
+const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
+  ...cliPlatform,
+  signIn(),
+  connectProcess({
+    gives: netServices,
+    run: ({ env }) =>
+      runServer({
+        name,
+        launcher: {
+          url: env['LAUNCHER_URL'] ?? '',
+          key: env['LAUNCHER_KEY'] ?? '',
+        },
+        tunnel: (local) => localTunnelLayer(local),
+      }).pipe(Effect.provide(netHttpServerLayer(address))),
+  }),
+];
 
-export const world = FakeWorld.make(
-  [...cliPlatform, net, connectServer, signIn()],
-  { scenes },
-);
+export const world = FakeWorld.make([net, signIn()], {
+  machines: {
+    'ada-macbook': computer(COMPUTERS['ada-macbook']),
+    'ada-mini': computer(COMPUTERS['ada-mini']),
+  },
+  scenes,
+});
 
 const fakeCloudLayer = Layer.effectDiscard(
   Effect.flatMap(Net, ({ serve }) =>
@@ -74,25 +97,27 @@ const fakeCloudLayer = Layer.effectDiscard(
   ),
 );
 
-const fakeLauncherLayer = Layer.effectDiscard(
-  Effect.forkScoped(
-    Effect.scoped(
-      runLauncher(
-        { name: 'local', cloud: CLOUD, auth: 'https://auth.test' },
-        { check: 3_600_000, again: 500, restart: 500 },
+const launcherOn = (machine: Machine) =>
+  Layer.effectDiscard(
+    Effect.forkScoped(
+      Effect.scoped(
+        runLauncher(
+          { name: 'local', cloud: CLOUD, auth: 'https://auth.test' },
+          { check: 3_600_000, again: 500, restart: 500 },
+        ),
+      ).pipe(
+        Effect.provide([
+          launcherCloudLayer(CLOUD).pipe(Layer.provide(fakeDeviceSigning)),
+          netHttpServerLayer(COMPUTERS[machine].launcher),
+        ]),
       ),
-    ).pipe(
-      Effect.provide([
-        launcherCloudLayer(CLOUD).pipe(Layer.provide(fakeDeviceSigning)),
-        netHttpServerLayer(LAUNCHER),
-      ]),
     ),
-  ),
-);
+  ).pipe(Layer.provide(world.machine(machine)));
 
 export const worldLayer = Layer.mergeAll(
   cloudLayer(CLOUD),
   connectServerLayer,
   fakeCloudLayer,
-  fakeLauncherLayer,
+  launcherOn('ada-macbook'),
+  launcherOn('ada-mini'),
 ).pipe(Layer.provideMerge(world.layer));

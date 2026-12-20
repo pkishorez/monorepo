@@ -11,7 +11,8 @@ import {
   client as socketClient,
   route,
 } from '../../transport/websocket/index.ts';
-import { net, netHttpServerLayer } from '../index.ts';
+import type { Net } from '../index.ts';
+import { net, netHttpServerLayer, netServices } from '../index.ts';
 
 const Hello = Rpc.make('Hello', {
   payload: { name: Schema.String },
@@ -164,5 +165,25 @@ describe('fake', () => {
         yield* control('LetAnswersGo');
         expect(yield* Fiber.join(held)).toBe('Hello, Ada');
       }),
+    ));
+
+  it('serves and calls with only its network services', () =>
+    within(
+      Effect.gen(function* () {
+        const url = yield* listening(netHttpServerLayer('10.0.0.9'));
+        const alone = Context.pick(...netServices)(
+          yield* Effect.context<Net>(),
+        );
+        const answers = yield* Effect.provideContext(
+          Effect.scoped(
+            Effect.flatMap(
+              listening(netHttpServerLayer('10.0.0.8')),
+              (served) => Effect.all([overHttp(url), overSocket(served, KEY)]),
+            ),
+          ),
+          alone,
+        );
+        expect(answers).toEqual(['Hello, Ada', 'Hello, Ada']);
+      }).pipe(Effect.provide(world.layer)),
     ));
 });
