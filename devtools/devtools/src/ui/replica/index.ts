@@ -154,6 +154,7 @@ const EMPTY = {
   url: null,
   files: [],
   context: [],
+  commits: null,
 };
 
 export const ChangedFiles = Replica.single('changed-files', {

@@ -1,5 +1,5 @@
 import { ChevronRightIcon, FolderIcon } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import { cn } from '@kestack/web-platform/ui/foundations';
@@ -17,6 +17,8 @@ type Send = (
       }
     | { readonly _tag: 'FileChosen'; readonly path: string }
     | { readonly _tag: 'ReviewChosen'; readonly path: string }
+    | { readonly _tag: 'FileHovered'; readonly path: string }
+    | { readonly _tag: 'FolderOpenedAlone'; readonly path: string }
     | {
         readonly _tag: 'Marked';
         readonly path: string;
@@ -35,6 +37,7 @@ export interface RowProps {
   readonly total: number;
   readonly state: FileReview | null;
   readonly opened: boolean;
+  readonly active: boolean;
   readonly selected: boolean;
   readonly dim: boolean;
   readonly swipe: boolean;
@@ -45,12 +48,22 @@ const GUIDE = 12;
 
 const CHECK = 'relative after:absolute after:-inset-2';
 
+const HOVER_MS = 100;
+
 export const Row = memo(function Row(row: RowProps) {
   const { kind, path, depth, colour, total, state, send } = row;
   const changed = kind === 'folder' ? total > 0 : state !== null;
   const reviewed = kind === 'folder' ? checkOf(row) : state === 'reviewed';
+  const box = useRef<HTMLDivElement>(null);
+  const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const followed = row.opened || row.active;
+  useEffect(() => {
+    if (followed) box.current?.scrollIntoView({ block: 'nearest' });
+  }, [followed]);
+  useEffect(() => () => clearTimeout(hover.current), []);
   const body = (
     <div
+      ref={box}
       role="treeitem"
       aria-level={depth + 1}
       aria-expanded={kind === 'folder' ? row.open : undefined}
@@ -59,9 +72,11 @@ export const Row = memo(function Row(row: RowProps) {
         'group/row flex h-6 items-center gap-1.5 bg-background pr-2 pl-1 pointer-coarse:h-9',
         row.opened
           ? 'bg-foreground/10'
-          : row.selected
-            ? 'bg-foreground/5'
-            : 'pointer-fine:hover:bg-foreground/5',
+          : row.active
+            ? 'bg-foreground/5 shadow-[inset_2px_0_0_var(--color-ring)]'
+            : row.selected
+              ? 'bg-foreground/5'
+              : 'pointer-fine:hover:bg-foreground/5',
         kind === 'file' && state === 'reviewed' && 'opacity-55',
         !changed && row.dim && 'opacity-55',
       )}
@@ -73,6 +88,22 @@ export const Row = memo(function Row(row: RowProps) {
             ? send({ _tag: 'FolderToggled', path, open: !row.open })
             : send({ _tag: 'FileChosen', path })
         }
+        onContextMenu={
+          kind === 'folder'
+            ? (event) => {
+                event.preventDefault();
+                send({ _tag: 'FolderOpenedAlone', path });
+              }
+            : undefined
+        }
+        onPointerEnter={(event) => {
+          if (kind !== 'file' || event.pointerType !== 'mouse') return;
+          hover.current = setTimeout(
+            () => send({ _tag: 'FileHovered', path }),
+            HOVER_MS,
+          );
+        }}
+        onPointerLeave={() => clearTimeout(hover.current)}
         className="flex h-full min-w-0 flex-1 items-center gap-1 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span

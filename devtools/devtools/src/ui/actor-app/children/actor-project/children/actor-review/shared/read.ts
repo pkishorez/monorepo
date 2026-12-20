@@ -21,6 +21,7 @@ export const NO_CHANGES: ChangedFiles = {
   url: null,
   files: [],
   context: [],
+  commits: null,
 };
 
 export const NO_MARKS: ReadonlyArray<Mark> = [];

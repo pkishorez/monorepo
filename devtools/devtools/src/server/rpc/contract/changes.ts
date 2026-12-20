@@ -102,6 +102,16 @@ export const ChangedFileSchema = Schema.Struct({
 });
 export type ChangedFile = typeof ChangedFileSchema.Type;
 
+export const ResolvedCommitsSchema = Schema.Struct({
+  base: Schema.String,
+  head: Schema.String,
+}).annotate({
+  title: 'Resolved commits',
+  description:
+    'The commit a review starts from and the one it ends at, so its diffs and files are read there without asking GitHub again.',
+});
+export type ResolvedCommits = typeof ResolvedCommitsSchema.Type;
+
 export const ChangedFilesSchema = Schema.Struct({
   title: Schema.String,
   range: Schema.String,
@@ -109,6 +119,7 @@ export const ChangedFilesSchema = Schema.Struct({
   url: Schema.NullOr(Schema.String),
   files: Schema.Array(ChangedFileSchema),
   context: Schema.Array(Schema.String),
+  commits: Schema.NullOr(ResolvedCommitsSchema),
 }).annotate({
   title: 'Changed files',
   description:

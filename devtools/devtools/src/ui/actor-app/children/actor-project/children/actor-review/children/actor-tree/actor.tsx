@@ -8,7 +8,13 @@ import {
   ReviewOptions,
   ReviewedFiles,
 } from '../../../../../../../replica/index.js';
-import { changesIn, folderAtPath, marked, treeOf } from '../../shared/index.js';
+import {
+  changesIn,
+  folderAtPath,
+  foldersInside,
+  marked,
+  treeOf,
+} from '../../shared/index.js';
 import { TreeShape } from './shape.js';
 import { OPTIONS, filesIn, marksOf, optionsOf } from './shared/index.js';
 import { Body, Progress } from './view/index.js';
@@ -37,6 +43,16 @@ export const Tree = TreeShape.build({
     ReviewChosen: ({ path }) => ({
       model: { selected: path },
       emit: { _tag: 'ReviewChosen', path },
+    }),
+    FileHovered: ({ path }) => ({ emit: { _tag: 'FileHovered', path } }),
+    FolderOpenedAlone: ({ path }, self) => ({
+      model: { selected: path },
+      command: ReviewFolders.upsert(keysOf(self.props), [
+        { path, open: true },
+        ...foldersInside(treeOf(changesIn(self.data.files.value)), path).map(
+          (inside) => ({ path: inside, open: false }),
+        ),
+      ]),
     }),
     Marked: ({ path, reviewed }, self) => ({
       command: marked(

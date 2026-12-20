@@ -58,6 +58,7 @@ export const changes = (folder: string, range: Range) =>
       const result: Changes = {
         summary: `${plural(files.length, 'file')} · ${plural(foldersOf(files.map(({ path }) => path)), 'folder')}`,
         files,
+        commits: null,
         context: yield* contextOf(
           range.folder,
           ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
@@ -66,16 +67,19 @@ export const changes = (folder: string, range: Range) =>
       };
       return result;
     }
-    const [files, count] = yield* Effect.all(
+    const [files, count, base, head] = yield* Effect.all(
       [
         committedFiles(folder, `${range.base}...${range.head}`),
         run(folder, ['rev-list', '--count', `${range.base}..${range.head}`]),
+        run(folder, ['merge-base', range.base, range.head]),
+        run(folder, ['rev-parse', '--verify', `${range.head}^{commit}`]),
       ],
       { concurrency: 'unbounded' },
     );
     const result: Changes = {
       summary: `${plural(Number(count.trim()), 'commit')} · ${plural(files.length, 'file')}`,
       files,
+      commits: { base: base.trim(), head: head.trim() },
       context: yield* contextOf(
         folder,
         ['ls-tree', '-r', '-z', '--name-only', range.head],

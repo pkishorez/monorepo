@@ -9,7 +9,14 @@ import {
 import type { TreeShape } from '../shape.js';
 import { openOf, rowsOf } from './rows.js';
 
-type Seen = Pick<InstanceOf<typeof TreeShape>, 'data' | 'model'>;
+type Instance = InstanceOf<typeof TreeShape>;
+
+type Seen = {
+  readonly data: {
+    readonly [K in keyof Instance['data']]: Pick<Instance['data'][K], 'value'>;
+  };
+  readonly model: Pick<Instance['model'], 'filter'>;
+};
 
 const NO_FOLDERS: ReadonlyArray<{
   readonly path: string;

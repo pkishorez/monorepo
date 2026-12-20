@@ -24,17 +24,15 @@ export const DiffShape = Actor.define('Diff', {
   props: {
     project: Schema.String,
     source: Schema.NullOr(SourceSchema),
+    at: Schema.NullOr(SourceSchema),
     kind: Schema.Literals(['file', 'folder']),
     path: Schema.String,
+    section: Schema.NullOr(Schema.String),
   },
   data: {
     files: ChangedFiles.data,
     marks: ReviewedFiles.data,
     patch: Patch.data,
-  },
-  model: {
-    open: Schema.NullOr(Schema.String),
-    picked: Schema.Boolean,
   },
   message: {
     SectionToggled: Schema.Struct({ path: PATH }).annotate({
@@ -70,6 +68,7 @@ export const DiffShape = Actor.define('Diff', {
     }),
   },
   emits: {
+    SectionChosen: { path: Schema.NullOr(Schema.String) },
     Next: {},
     Previous: {},
     Closed: {},

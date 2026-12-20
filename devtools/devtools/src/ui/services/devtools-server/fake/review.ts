@@ -316,13 +316,17 @@ export const changedFilesOf = (
   big = false,
 ): ChangedFiles =>
   source._tag === 'Compare' && source.base === source.head
-    ? { ...titleOf(source), files: [], context: [] }
+    ? { ...titleOf(source), files: [], context: [], commits: null }
     : {
         ...titleOf(source),
         files: filesOf(big).map((one) =>
           changed.includes(one.path) ? { ...one, hash: `h2:${one.path}` } : one,
         ),
         context: CONTEXT,
+        commits:
+          source._tag === 'Uncommitted'
+            ? null
+            : { base: 'b'.repeat(40), head: 'h'.repeat(40) },
       };
 
 export const patchesUnder = (path: string, big: boolean) =>

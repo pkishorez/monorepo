@@ -17,10 +17,13 @@ import {
 import { Body } from './view/index.js';
 
 export const Diff = DiffShape.build({
-  init: () => ({ model: { open: null, picked: false } }),
+  init: () => ({ model: {} }),
   on: {
     SectionToggled: ({ path }, self) => ({
-      model: { open: openIn(self) === path ? null : path, picked: true },
+      emit: {
+        _tag: 'SectionChosen',
+        path: openIn(self) === path ? null : path,
+      },
     }),
     Marked: ({ paths, reviewed }, self) => ({
       command: marked(
@@ -46,21 +49,27 @@ export const Diff = DiffShape.build({
               true,
             );
       const next = self.props.kind === 'folder' ? unreviewedAfter(self) : null;
-      return next === null
-        ? { command, emit: { _tag: 'Next' } }
-        : { command, model: { open: next, picked: true } };
+      return {
+        command,
+        emit:
+          next === null
+            ? { _tag: 'Next' }
+            : { _tag: 'SectionChosen', path: next },
+      };
     },
     NextAsked: (_, self) => {
       if (self.props.kind === 'file') return { emit: { _tag: 'Next' } };
       const next = sectionAfter(self, 1);
-      return next === null ? {} : { model: { open: next, picked: true } };
+      return next === null
+        ? {}
+        : { emit: { _tag: 'SectionChosen', path: next } };
     },
     PreviousAsked: (_, self) => {
       if (self.props.kind === 'file') return { emit: { _tag: 'Previous' } };
       const previous = sectionAfter(self, -1);
       return previous === null
         ? {}
-        : { model: { open: previous, picked: true } };
+        : { emit: { _tag: 'SectionChosen', path: previous } };
     },
     Closed: () => ({ emit: { _tag: 'Closed' } }),
   },
@@ -75,7 +84,7 @@ export const Diff = DiffShape.build({
     })),
     patch: Patch.read(({ props }) => ({
       project: props.project,
-      source: props.source,
+      source: props.at,
       path: props.path,
     })),
   },

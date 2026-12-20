@@ -15,6 +15,7 @@ export const git = (data: FakeGitData) => {
     summary: `${data.files.length} files`,
     files: data.files,
     context: [],
+    commits: null,
   };
   const known = (path: string): Effect.Effect<Diff, ChangesRefused> =>
     data.files.some((file) => file.path === path)

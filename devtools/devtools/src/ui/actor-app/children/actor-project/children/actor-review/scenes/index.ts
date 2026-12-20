@@ -1,4 +1,5 @@
 import { Scene } from '@kestack/kabuki/fake';
+import { rowsIn } from '../children/actor-tree/index.js';
 import { Review } from '../index.js';
 
 const scene = Scene.for(Review);
@@ -28,6 +29,36 @@ const reviewedOf = (one: One) =>
     .map(({ path }) => path);
 
 const diffOf = (one: One) => one.children.diff;
+
+const sectionOf = (one: One) =>
+  one.model.opened?._tag === 'FolderReview' ? one.model.opened.section : null;
+
+const rowsOf = (one: One) => {
+  const { data, model } = one.children.tree;
+  const files = data?.files;
+  const marks = data?.marks;
+  const folders = data?.folders;
+  const options = data?.options;
+  return model === undefined ||
+    files === undefined ||
+    marks === undefined ||
+    folders === undefined ||
+    options === undefined
+    ? []
+    : rowsIn({ data: { files, marks, folders, options }, model });
+};
+
+const shownInTree = (one: One, path: string) =>
+  rowsOf(one).some((row) => row.path === path);
+
+const followed = (one: One) => {
+  const section = sectionOf(one);
+  return (
+    section !== null &&
+    one.children.tree.props?.active === section &&
+    shownInTree(one, section)
+  );
+};
 
 const optionsOf = (one: One) => {
   const read = one.children.tree.data?.options?.value;
@@ -82,17 +113,19 @@ const folderScenes = [
     expect: (one) =>
       opened(one, 'FolderReview', FAKE_APPS) &&
       reviewedOf(one).length === 1 &&
-      diffOf(one)?.model.open !== reviewedOf(one)[0],
+      sectionOf(one) !== reviewedOf(one)[0] &&
+      followed(one),
   }),
   scene('opens another file in it', {
     steps: [scene.send('diff', { _tag: 'SectionToggled', path: SHAPE })],
-    expect: (one) => diffOf(one)?.model.open === SHAPE,
+    expect: (one) => sectionOf(one) === SHAPE && followed(one),
   }),
   scene('steps to the next file in it', {
     steps: [scene.send('diff', { _tag: 'NextAsked' })],
     expect: (one) =>
       opened(one, 'FolderReview', FAKE_APPS) &&
-      diffOf(one)?.model.picked === true,
+      sectionOf(one) !== SHAPE &&
+      followed(one),
   }),
 ];
 
@@ -199,6 +232,11 @@ export const changedSinceScenes = [
 
 const FOUNDATION = ['foundation', 'foundation/kabuki', 'foundation/kabuki/src'];
 
+const TOP = 'devtools/devtools';
+
+const openIn = (one: One, path: string) =>
+  rowsOf(one).find((row) => row.path === path);
+
 export const wholeRepositoryScenes = [
   scene('shows the whole repository, a big unchanged folder open', {
     steps: FOUNDATION.map((path) =>
@@ -212,6 +250,50 @@ export const wholeRepositoryScenes = [
           .length > 200
       );
     },
+    next: [
+      scene('opens a folder alone, closing every folder inside it', {
+        steps: [
+          scene.send('tree', { _tag: 'FolderOpenedAlone', path: 'foundation' }),
+        ],
+        expect: (one) => {
+          const top = openIn(one, 'foundation');
+          const inside = openIn(one, 'foundation/kabuki');
+          return (
+            top?.kind === 'folder' &&
+            top.open &&
+            inside?.kind === 'folder' &&
+            !inside.open
+          );
+        },
+      }),
+    ],
+  }),
+  scene('reviews from the top folder, the tree following each file', {
+    steps: [scene.send('tree', { _tag: 'ReviewChosen', path: TOP })],
+    expect: (one) => opened(one, 'FolderReview', TOP) && followed(one),
+    next: [
+      scene('marks two viewed, and the tree shows the next', {
+        steps: [
+          scene.send('diff', { _tag: 'ViewedNext' }),
+          scene.send('diff', { _tag: 'ViewedNext' }),
+        ],
+        expect: (one) =>
+          reviewedOf(one).length === 2 &&
+          sectionOf(one) === ACTOR &&
+          followed(one),
+      }),
+    ],
+  }),
+  scene('points at a file, and reads its diff before it opens', {
+    steps: [scene.send('tree', { _tag: 'FileHovered', path: SHAPE })],
+    expect: (one) => one.model.opened === null,
+    next: [
+      scene('opens it', {
+        steps: [scene.send('tree', { _tag: 'FileChosen', path: SHAPE })],
+        expect: (one) =>
+          opened(one, 'Diff', SHAPE) && patchOf(one) === 'Success',
+      }),
+    ],
   }),
 ];
 

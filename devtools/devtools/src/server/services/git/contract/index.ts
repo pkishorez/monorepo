@@ -5,6 +5,7 @@ import type {
   Branches,
   ChangedFile,
   ChangesRefused,
+  ResolvedCommits,
   Commits,
   Diff,
   Fetched,
@@ -24,6 +25,7 @@ export interface Changes {
   readonly summary: string;
   readonly files: ReadonlyArray<ChangedFile>;
   readonly context: ReadonlyArray<string>;
+  readonly commits: ResolvedCommits | null;
 }
 
 export interface Tally {

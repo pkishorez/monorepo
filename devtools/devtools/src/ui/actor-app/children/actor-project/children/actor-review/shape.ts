@@ -3,7 +3,13 @@ import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
 import { SourceSchema } from '../../../../../../server/rpc/contract/index.js';
 import { Replica } from '@kestack/replica-toolkit';
-import { ChangedFiles, Contents, Patch } from '../../../../../replica/index.js';
+import {
+  ChangedFiles,
+  Contents,
+  Patch,
+  ReviewFolders,
+  ReviewedFiles,
+} from '../../../../../replica/index.js';
 import { DevtoolsServer } from '../../../../../services/devtools-server/contract/index.js';
 
 const PATH = Schema.String.annotate({
@@ -12,7 +18,10 @@ const PATH = Schema.String.annotate({
 
 export const OpenedSchema = Schema.Union([
   Schema.TaggedStruct('Diff', { path: Schema.String }),
-  Schema.TaggedStruct('FolderReview', { path: Schema.String }),
+  Schema.TaggedStruct('FolderReview', {
+    path: Schema.String,
+    section: Schema.NullOr(Schema.String),
+  }),
   Schema.TaggedStruct('Contents', { path: Schema.String }),
 ]);
 
@@ -24,13 +33,19 @@ export const ReviewShape = Actor.define('Review', {
   requires: [
     Navigation,
     DevtoolsServer,
-    ...Replica.requires(ChangedFiles, Patch, Contents),
+    ...Replica.requires(
+      ChangedFiles,
+      ReviewedFiles,
+      ReviewFolders,
+      Patch,
+      Contents,
+    ),
   ],
   props: {
     project: Schema.String,
     source: Schema.NullOr(SourceSchema),
   },
-  data: { files: ChangedFiles.data },
+  data: { files: ChangedFiles.data, marks: ReviewedFiles.data },
   model: { opened: Schema.NullOr(OpenedSchema) },
   state: {
     Idle: {},
@@ -47,6 +62,15 @@ export const ReviewShape = Actor.define('Review', {
       title: 'Review a folder',
       description:
         'Shows the files a folder changes one under another, the first not reviewed open',
+    }),
+    SectionChosen: Schema.Struct({ path: Schema.NullOr(PATH) }).annotate({
+      title: 'Open a file in the folder',
+      description:
+        'Opens one file of the folder under review, closing the one open, or closes it; the tree shows where it is',
+    }),
+    FileHovered: Schema.Struct({ path: PATH }).annotate({
+      title: 'Point at a file',
+      description: 'Starts reading the diff of a changed file before it opens',
     }),
     NextAsked: Schema.Struct({}).annotate({
       title: 'Next',

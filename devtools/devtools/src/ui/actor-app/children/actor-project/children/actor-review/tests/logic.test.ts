@@ -45,6 +45,13 @@ describe('Review', () => {
       expect(s.model.opened).toEqual({
         _tag: 'FolderReview',
         path: 'devtools',
+        section: null,
+      });
+      s.send({ _tag: 'SectionChosen', path: 'devtools/a.ts' });
+      expect(s.model.opened).toEqual({
+        _tag: 'FolderReview',
+        path: 'devtools',
+        section: 'devtools/a.ts',
       });
       s.send({ _tag: 'DiffClosed' });
       expect(s.model.opened).toBeNull();

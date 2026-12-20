@@ -12,7 +12,7 @@ import {
 } from '../../../shared/index.js';
 import type { DiffShape } from '../shape.js';
 
-type Seen = Pick<InstanceOf<typeof DiffShape>, 'data' | 'model' | 'props'>;
+type Seen = Pick<InstanceOf<typeof DiffShape>, 'data' | 'props'>;
 
 const NONE: ReadonlyArray<string> = [];
 
@@ -33,15 +33,8 @@ export const pathsIn = (seen: Pick<Seen, 'data' | 'props'>) =>
     ? [seen.props.path]
     : (folderAtPath(rootIn(seen), seen.props.path)?.changed ?? NONE);
 
-export const openIn = (seen: Seen) => {
-  if (seen.props.kind === 'file') return seen.props.path;
-  if (seen.model.picked) return seen.model.open;
-  const states = statesIn(seen);
-  const paths = pathsIn(seen);
-  return (
-    paths.find((path) => states.get(path) !== 'reviewed') ?? paths[0] ?? null
-  );
-};
+export const openIn = (seen: Pick<Seen, 'props'>) =>
+  seen.props.kind === 'file' ? seen.props.path : seen.props.section;
 
 export const sectionAfter = (seen: Seen, step: 1 | -1) => {
   const paths = pathsIn(seen);

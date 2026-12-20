@@ -37,6 +37,7 @@ export const TreeShape = Actor.define('Tree', {
     project: Schema.String,
     source: Schema.NullOr(SourceSchema),
     opened: Schema.NullOr(Schema.String),
+    active: Schema.NullOr(Schema.String),
   },
   data: {
     files: ChangedFiles.data,
@@ -64,6 +65,16 @@ export const TreeShape = Actor.define('Tree', {
       title: 'Review a folder',
       description: 'Opens the files a folder changes, one under another',
     }),
+    FileHovered: Schema.Struct({ path: PATH }).annotate({
+      title: 'Point at a file',
+      description:
+        'Rests the pointer on a file, to read its diff before it opens',
+    }),
+    FolderOpenedAlone: Schema.Struct({ path: PATH }).annotate({
+      title: 'Open a folder alone',
+      description:
+        'Opens a folder and closes every folder inside it, to see its own files and folders at a glance',
+    }),
     Marked: Schema.Struct({ path: PATH, reviewed: Schema.Boolean }).annotate({
       title: 'Mark reviewed',
       description:
@@ -90,5 +101,6 @@ export const TreeShape = Actor.define('Tree', {
   emits: {
     FileChosen: { path: Schema.String },
     ReviewChosen: { path: Schema.String },
+    FileHovered: { path: Schema.String },
   },
 });

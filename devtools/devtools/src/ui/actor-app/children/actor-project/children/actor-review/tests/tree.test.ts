@@ -28,6 +28,7 @@ const changes = (
   url: null,
   files,
   context,
+  commits: null,
 });
 
 const UI = 'devtools/devtools/src/ui';

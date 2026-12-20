@@ -144,6 +144,10 @@ describe('Git', () => {
     const range = { _tag: 'Between', base: 'main', head: 'feat/a' } as const;
     const changes = await run((one) => one.changes(repo, range));
     expect(changes.summary).toBe('2 commits · 2 files');
+    expect(changes.commits).toEqual({
+      base: git('merge-base', 'main', 'feat/a'),
+      head: tip,
+    });
     expect(changes.context).toEqual([
       'README.md',
       'src/app/index.ts',
