@@ -4,7 +4,7 @@ import { isAbsolute, join } from 'node:path';
 
 import { Effect, Layer } from 'effect';
 
-import { FolderRefused } from '../../../../rpc/contract/index.js';
+import { FolderRefused } from '../../../rpc/contract/index.js';
 import { Repositories } from '../contract/index.js';
 import { foldersIn, nameOf } from './folders.js';
 import { isTop, located, shortened, worktreesOf } from './git.js';

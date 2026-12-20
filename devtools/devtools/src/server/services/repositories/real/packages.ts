@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { Package } from '../../../../rpc/contract/index.js';
+import type { Package } from '../../../rpc/contract/index.js';
 import { text } from './git.js';
 
 const parsed = (read: string | null) => {

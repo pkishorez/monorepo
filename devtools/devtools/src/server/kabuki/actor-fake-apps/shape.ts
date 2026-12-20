@@ -10,9 +10,9 @@ import {
   StartEventSchema,
   WhereSchema,
 } from '../../rpc/contract/index.js';
-import { FakeBuilds } from '../services/fake-builds/contract/index.js';
-import { KeptApps } from '../services/kept-apps/contract/index.js';
-import { Repositories } from '../services/repositories/contract/index.js';
+import { FakeBuilds } from '../../services/fake-builds/contract/index.js';
+import { KeptApps } from '../../services/kept-apps/contract/index.js';
+import { Repositories } from '../../services/repositories/contract/index.js';
 import { RunningSchema } from './children/actor-fake-app/index.js';
 
 const BuildingSchema = Schema.Struct({

@@ -8,7 +8,7 @@ import {
   ShotSizeSchema,
   ShotsError,
 } from '../../../../rpc/contract/index.js';
-import { Shots } from '../../../services/shots/contract/index.js';
+import { Shots } from '../../../../services/shots/contract/index.js';
 
 export const RunningSchema = Schema.Struct({
   build: Schema.String,

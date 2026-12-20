@@ -6,7 +6,7 @@ import type {
   Run,
   ShotEvent,
   ShotSize,
-} from '../../../../rpc/contract/index.js';
+} from '../../../rpc/contract/index.js';
 
 export class ShotsRefused extends Data.TaggedError('ShotsRefused')<{
   readonly message: string;

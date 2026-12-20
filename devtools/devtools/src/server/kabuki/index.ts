@@ -5,14 +5,14 @@ import type { LiveInstance } from '@kestack/kabuki/types';
 
 import type { KnownFakeApps } from '../rpc/contract/index.js';
 import { FakeApps, type FakeApp } from './actor-fake-apps/index.js';
-import { FakeBuilds } from './services/fake-builds/contract/index.js';
-import { fakeBuildsLayer } from './services/fake-builds/real/index.js';
-import { KeptApps } from './services/kept-apps/contract/index.js';
-import { keptAppsLayer } from './services/kept-apps/real/index.js';
-import { Repositories } from './services/repositories/contract/index.js';
-import { repositoriesLayer } from './services/repositories/real/index.js';
-import { Shots } from './services/shots/contract/index.js';
-import { shotsLayer } from './services/shots/real/index.js';
+import { FakeBuilds } from '../services/fake-builds/contract/index.js';
+import { fakeBuildsLayer } from '../services/fake-builds/real/index.js';
+import { KeptApps } from '../services/kept-apps/contract/index.js';
+import { keptAppsLayer } from '../services/kept-apps/real/index.js';
+import { Repositories } from '../services/repositories/contract/index.js';
+import { repositoriesLayer } from '../services/repositories/real/index.js';
+import { Shots } from '../services/shots/contract/index.js';
+import { shotsLayer } from '../services/shots/real/index.js';
 
 export class Kabuki extends Context.Service<
   Kabuki,

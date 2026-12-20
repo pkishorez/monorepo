@@ -7,7 +7,7 @@ import type {
   Package,
   Where,
   Worktree,
-} from '../../../../rpc/contract/index.js';
+} from '../../../rpc/contract/index.js';
 
 export class Repositories extends Context.Service<
   Repositories,

@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import type { FolderList } from '../../../../rpc/contract/index.js';
+import type { FolderList } from '../../../rpc/contract/index.js';
 import { isTop, shortened, text, worktreesOf } from './git.js';
 
 const LEFT_OUT = new Set(['node_modules', '.git', 'dist']);

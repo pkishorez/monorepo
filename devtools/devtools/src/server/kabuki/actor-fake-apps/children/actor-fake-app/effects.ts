@@ -6,7 +6,7 @@ import {
   sizes,
   type ShotSize,
 } from '../../../../rpc/contract/index.js';
-import { Shots } from '../../../services/shots/contract/index.js';
+import { Shots } from '../../../../services/shots/contract/index.js';
 import type { FakeAppShape } from './shape.js';
 
 type Self = SelfOf<typeof FakeAppShape>;

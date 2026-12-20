@@ -3,11 +3,14 @@ import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 
-import { fakeBuilds } from '../../services/fake-builds/fake/index.js';
-import { keptApps } from '../../services/kept-apps/fake/index.js';
-import { repositories } from '../../services/repositories/fake/index.js';
-import type { ShotsRefused } from '../../services/shots/contract/index.js';
-import { Shots, type ShotEvent } from '../../services/shots/contract/index.js';
+import { fakeBuilds } from '../../../services/fake-builds/fake/index.js';
+import { keptApps } from '../../../services/kept-apps/fake/index.js';
+import { repositories } from '../../../services/repositories/fake/index.js';
+import type { ShotsRefused } from '../../../services/shots/contract/index.js';
+import {
+  Shots,
+  type ShotEvent,
+} from '../../../services/shots/contract/index.js';
 import { FakeApps } from '../index.js';
 
 const HYBRID = '/code/kestack/apps/hybrid';

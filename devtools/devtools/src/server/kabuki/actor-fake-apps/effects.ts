@@ -10,13 +10,13 @@ import {
   type Project,
   type StartEvent,
 } from '../../rpc/contract/index.js';
-import { FakeBuilds } from '../services/fake-builds/contract/index.js';
+import { FakeBuilds } from '../../services/fake-builds/contract/index.js';
 import {
   KeptApps,
   type StoredApp,
   type StoredProject,
-} from '../services/kept-apps/contract/index.js';
-import { Repositories } from '../services/repositories/contract/index.js';
+} from '../../services/kept-apps/contract/index.js';
+import { Repositories } from '../../services/repositories/contract/index.js';
 import { freeId } from './shared/index.js';
 import type { FakeAppsShape } from './shape.js';
 

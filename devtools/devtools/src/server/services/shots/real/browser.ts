@@ -14,7 +14,7 @@ import {
   remote,
 } from '@kestack/devtools-kabuki/devtools';
 
-import { hiddenTabName } from '../../../../rpc/contract/index.js';
+import { hiddenTabName } from '../../../rpc/contract/index.js';
 import { ShotsRefused, type ShotSize } from '../contract/index.js';
 import { collectCode, isServed } from './code.js';
 import { settled } from './settled.js';

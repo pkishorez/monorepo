@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 
 import { Kabuki } from '../../kabuki/index.js';
-import { Repositories } from '../../kabuki/services/repositories/contract/index.js';
+import { Repositories } from '../../services/repositories/contract/index.js';
 import { ProjectsRpc } from '../contract/index.js';
 
 export const projectsRpcLive = ProjectsRpc.toLayer(

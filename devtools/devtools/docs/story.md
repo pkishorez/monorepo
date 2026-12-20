@@ -102,8 +102,8 @@ What the code cannot say for itself is in
 | Something DevTools can do      | an Operation in `server/kabuki`           |
 | A new RPC                      | `server/rpc/contract`, then `rpc/<topic>` |
 | A new MCP tool                 | `server/mcp/<topic>`                      |
-| How an app is built            | `server/kabuki/services/fake-builds`      |
-| How the disk or `.git` is read | `server/kabuki/services/repositories`     |
-| How a Scene's picture is taken | `server/kabuki/services/shots`            |
+| How an app is built            | `server/services/fake-builds`             |
+| How the disk or `.git` is read | `server/services/repositories`            |
+| How a Scene's picture is taken | `server/services/shots`                   |
 | Who may call the server        | `server/web/guard.ts`                     |
 | What a screen shows            | `ui/actor-app`, and a Scene for it        |

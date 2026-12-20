@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 
 import { Effect, Layer } from 'effect';
 
-import { FolderRefused } from '../../../../rpc/contract/index.js';
+import { FolderRefused } from '../../../rpc/contract/index.js';
 import { Repositories } from '../contract/index.js';
 
 export const repositories = (

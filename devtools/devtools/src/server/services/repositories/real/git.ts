@@ -2,7 +2,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 
-import type { Where, Worktree } from '../../../../rpc/contract/index.js';
+import type { Where, Worktree } from '../../../rpc/contract/index.js';
 
 export const shortened = (folder: string) => {
   const home = homedir();

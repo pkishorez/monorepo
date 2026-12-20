@@ -2,7 +2,7 @@ import { isAbsolute } from 'node:path';
 
 import { Effect, Stream } from 'effect';
 
-import { Shots } from '../../kabuki/services/shots/contract/index.js';
+import { Shots } from '../../services/shots/contract/index.js';
 import { ShotsError, ShotsRpc } from '../contract/index.js';
 
 const refused = (message: string) => new ShotsError({ message });
