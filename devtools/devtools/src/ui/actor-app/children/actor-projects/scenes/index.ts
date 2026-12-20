@@ -1,7 +1,7 @@
 import { Scene } from '@kestack/kabuki/fake';
 import { folderPickerScenes } from '../children/actor-folder-picker/scenes/index.js';
 import { Projects } from '../index.js';
-import { projectsOf } from '../shared/index.js';
+import { projectsOf, pullRequestsOf } from '../shared/index.js';
 
 const scene = Scene.for(Projects);
 
@@ -48,5 +48,37 @@ export const lostProjectScenes = [
   scene('removes the Project whose folder is gone', {
     steps: [scene.send({ _tag: 'RemoveAsked', id: 'kestack' })],
     expect: (one) => projectsOf(one).length === 0,
+  }),
+];
+
+const progressesOf = (one: Parameters<typeof pullRequestsOf>[0]) =>
+  (pullRequestsOf(one)[0]?.pullRequests ?? []).map(({ number, progress }) => ({
+    number,
+    progress,
+  }));
+
+export const everyStateScenes = [
+  scene('shows every open pull request', {
+    steps: [scene.send({ _tag: 'FilterChosen', filter: 'all' })],
+    expect: (one) => {
+      const found = new Map(
+        progressesOf(one).map(({ number, progress }) => [number, progress]),
+      );
+      return (
+        found.size === 4 &&
+        found.get(214)?.changed === 1 &&
+        found.get(213)?.reviewed === found.get(213)?.total &&
+        (found.get(211)?.reviewed ?? 0) > 0 &&
+        found.get(211)?.changed === 0 &&
+        found.get(212) === null
+      );
+    },
+  }),
+];
+
+export const slowPullRequestsScenes = [
+  scene('GitHub answers', {
+    steps: [Scene.control('devtoolsServer', 'AnswerChanges', {})],
+    expect: (one) => pullRequestsOf(one).length === 1,
   }),
 ];

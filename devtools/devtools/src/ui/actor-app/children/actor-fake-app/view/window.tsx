@@ -27,8 +27,11 @@ import {
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { copyFolder } from '../../../view/shared/index.js';
+import type { PresetSchema } from '../shape.js';
 import {
   addressOf,
+  appWindowLoadedOf,
+  appWindowOf,
   embeddedOf,
   fitted,
   resized,
@@ -90,14 +93,17 @@ function Unbuilt({ app, state }: Self & { readonly app: Shown }) {
   );
 }
 
-const PRESETS = {
+const PRESETS: Record<
+  Preset,
+  { readonly label: string; readonly size: Size | null }
+> = {
   fit: { label: 'Fit', size: null },
   phone: { label: 'Phone', size: { width: 390, height: 844 } },
   tablet: { label: 'Tablet', size: { width: 768, height: 1024 } },
   laptop: { label: 'Laptop', size: { width: 1280, height: 800 } },
-} as const;
+};
 
-type Preset = keyof typeof PRESETS;
+type Preset = typeof PresetSchema.Type;
 
 const EDGES = {
   n: 'inset-x-2 -top-1 h-2 cursor-ns-resize',
@@ -121,6 +127,7 @@ interface Held_ {
   readonly x: number;
   readonly y: number;
   readonly start: Size;
+  readonly size: Size;
 }
 
 function useSizeOf(element: RefObject<HTMLElement | null>) {
@@ -140,25 +147,29 @@ function useSizeOf(element: RefObject<HTMLElement | null>) {
 }
 
 export function AppWindow(self: Self & { readonly app: Shown }) {
+  const { send } = self;
   const column = useRef<HTMLDivElement>(null);
   const room = useSizeOf(column);
-  const [chosen, setChosen] = useState<{
-    readonly preset: Preset | null;
-    readonly size: Size | null;
-  }>({ preset: 'fit', size: null });
+  const kept = appWindowOf(self);
   const [drag, setDrag] = useState<Held_ | null>(null);
-  const shown =
-    chosen.size === null || room === null ? null : fitted(chosen.size, room);
+  const size = drag?.size ?? kept.size;
+  const shown = size === null || room === null ? null : fitted(size, room);
 
   const grab = (held: Held) => (event: PointerEvent<HTMLDivElement>) => {
     if (shown === null || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ held, x: event.clientX, y: event.clientY, start: shown });
+    setDrag({
+      held,
+      x: event.clientX,
+      y: event.clientY,
+      start: shown,
+      size: shown,
+    });
   };
   const follow = (event: PointerEvent<HTMLDivElement>) => {
     if (drag === null || room === null) return;
-    setChosen({
-      preset: null,
+    setDrag({
+      ...drag,
       size: resized({
         start: drag.start,
         held: drag.held,
@@ -168,48 +179,56 @@ export function AppWindow(self: Self & { readonly app: Shown }) {
       }),
     });
   };
+  const release = () => {
+    if (drag === null) return;
+    send({ _tag: 'WindowChosen', preset: null, size: drag.size });
+    setDrag(null);
+  };
 
   return (
     <div
       ref={column}
       className="relative flex size-full items-center justify-center overflow-hidden"
     >
-      <div
-        className="relative flex size-full"
-        style={shown === null ? undefined : shown}
-      >
-        <Frame
-          {...self}
-          fit={shown === null}
-          dragging={drag !== null}
-          preset={chosen.preset}
-          onPreset={(preset) => {
-            const { size } = PRESETS[preset];
-            setChosen({
-              preset,
-              size:
-                size === null
-                  ? null
-                  : { width: size.width, height: size.height + BAR_HEIGHT },
-            });
-          }}
-        />
-        {shown !== null &&
-          (Object.keys(EDGES) as ReadonlyArray<Held>).map((held) => (
-            <div
-              key={held}
-              aria-hidden
-              className={cn(
-                'absolute z-20 touch-none max-md:hidden',
-                EDGES[held],
-              )}
-              onPointerDown={grab(held)}
-              onPointerMove={follow}
-              onPointerUp={() => setDrag(null)}
-              onPointerCancel={() => setDrag(null)}
-            />
-          ))}
-      </div>
+      {appWindowLoadedOf(self) && (
+        <div
+          className="relative flex size-full"
+          style={shown === null ? undefined : shown}
+        >
+          <Frame
+            {...self}
+            fit={shown === null}
+            dragging={drag !== null}
+            preset={drag === null ? kept.preset : null}
+            onPreset={(preset) => {
+              const { size: fixed } = PRESETS[preset];
+              send({
+                _tag: 'WindowChosen',
+                preset,
+                size:
+                  fixed === null
+                    ? null
+                    : { width: fixed.width, height: fixed.height + BAR_HEIGHT },
+              });
+            }}
+          />
+          {shown !== null &&
+            (Object.keys(EDGES) as ReadonlyArray<Held>).map((held) => (
+              <div
+                key={held}
+                aria-hidden
+                className={cn(
+                  'absolute z-20 touch-none max-md:hidden',
+                  EDGES[held],
+                )}
+                onPointerDown={grab(held)}
+                onPointerMove={follow}
+                onPointerUp={release}
+                onPointerCancel={() => setDrag(null)}
+              />
+            ))}
+        </div>
+      )}
     </div>
   );
 }

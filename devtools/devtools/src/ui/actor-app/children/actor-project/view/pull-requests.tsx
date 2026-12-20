@@ -6,6 +6,7 @@ import {
   PullRequestsLoading,
   Search,
 } from '../../../view/shared/index.js';
+import { EMPTY } from '../../../shared/index.js';
 import { accountOf, readOf, shownPullRequestsOf } from '../shared/index.js';
 import type { Self } from './self.js';
 
@@ -37,13 +38,16 @@ export function PullRequestsTab(self: Self) {
           grouped={false}
           now={Date.now()}
           empty={
-            <NoPullRequests>
-              {model.text !== ''
-                ? 'No pull request has that text.'
-                : model.filter === 'all'
-                  ? 'This project has no open pull request.'
-                  : 'Nothing is waiting on you here. All open shows every one.'}
-            </NoPullRequests>
+            model.text !== '' ? (
+              <NoPullRequests title="No match">
+                No pull request here has “{model.text}” in its title, number,
+                author or branch.
+              </NoPullRequests>
+            ) : (
+              <NoPullRequests title={EMPTY[model.filter].title}>
+                {EMPTY[model.filter].said}
+              </NoPullRequests>
+            )
           }
         />
       )}

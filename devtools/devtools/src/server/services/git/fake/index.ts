@@ -11,6 +11,7 @@ import { Git, type Changes, type Tally } from '../contract/index.js';
 
 export const git = (data: FakeGitData) => {
   const fetched: Array<number> = [];
+  const hashed: Array<number> = [];
   const changes: Changes = {
     summary: `${data.files.length} files`,
     files: data.files,
@@ -23,6 +24,7 @@ export const git = (data: FakeGitData) => {
       : Effect.fail(new ChangesRefused({ message: `${path} has no changes.` }));
   return {
     fetched,
+    hashed,
     layer: Layer.succeed(Git)({
       origin: () => Effect.succeed(data.origin),
       fetch: () =>
@@ -38,6 +40,11 @@ export const git = (data: FakeGitData) => {
             base: `origin/${base}`,
             head: headOid,
           };
+        }),
+      hashes: () =>
+        Effect.sync(() => {
+          hashed.push(1);
+          return data.files;
         }),
       tally: (folder) => {
         const tally = data.tallies[folder];

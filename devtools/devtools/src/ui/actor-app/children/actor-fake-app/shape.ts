@@ -1,14 +1,45 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { KnownFakeApps } from '../../../replica/index.js';
+import { Replica } from '@kestack/replica-toolkit';
+import {
+  ChosenPreferences,
+  KnownFakeApps,
+  Preferences,
+  preference,
+} from '../../../replica/index.js';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
+
+export const PresetSchema = Schema.Literals([
+  'fit',
+  'phone',
+  'tablet',
+  'laptop',
+]);
+
+const SizeSchema = Schema.Struct({
+  width: Schema.Number,
+  height: Schema.Number,
+});
+
+const AppWindowSchema = Schema.Struct({
+  preset: Schema.NullOr(PresetSchema),
+  size: Schema.NullOr(SizeSchema),
+});
+
+export const AppWindow = preference('fake-app-window', AppWindowSchema, {
+  preset: 'fit',
+  size: null,
+});
 
 export const FakeAppShape = Actor.define('FakeApp', {
   description:
     'One app in fake mode, beside the Panel that plays its Scenes and changes its fake world; it builds the app first when DevTools has no build of it',
-  requires: [DevtoolsServer, KnownFakeApps],
+  requires: [
+    DevtoolsServer,
+    ...Replica.requires(KnownFakeApps, ChosenPreferences, Preferences),
+  ],
   props: { id: Schema.String },
-  data: { known: KnownFakeApps.data },
+  data: { known: KnownFakeApps.data, preferences: ChosenPreferences.data },
   state: {
     Opening: {},
     Running: {},
@@ -29,6 +60,11 @@ export const FakeAppShape = Actor.define('FakeApp', {
     Progressed: { line: Schema.String },
     Rebuilt: {},
     Refused: { message: Schema.String },
+    WindowChosen: AppWindowSchema.annotate({
+      title: 'Size the window',
+      description:
+        'Sizes the app’s window to a preset, or to a size dragged to; null fits the room. Kept on this device for every Fake App',
+    }),
     Dismissed: Schema.Struct({}).annotate({
       title: 'Dismiss',
       description: 'Puts a failed build away',

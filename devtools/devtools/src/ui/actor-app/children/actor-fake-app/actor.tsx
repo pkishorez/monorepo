@@ -2,15 +2,27 @@ import { Actor } from '@kestack/kabuki';
 import { View, useChild } from '@kestack/kabuki/react';
 import { Tab, TabView } from '../actor-tab/index.js';
 import { urlOf } from '../actor-tab/shared/index.js';
-import { KnownFakeApps } from '../../../replica/index.js';
+import {
+  ChosenPreferences,
+  KnownFakeApps,
+  Preferences,
+} from '../../../replica/index.js';
 import { build, open } from './effects.js';
-import { FakeAppShape } from './shape.js';
+import { AppWindow, FakeAppShape } from './shape.js';
 import { besideName, keptAppOf } from './shared/index.js';
 import { Body } from './view/index.js';
 
 export const FakeApp = FakeAppShape.build({
   init: () => ({ state: { _tag: 'Opening' } }),
-  data: { known: KnownFakeApps.read(() => ({})) },
+  data: {
+    known: KnownFakeApps.read(() => ({})),
+    preferences: ChosenPreferences.read(() => ({})),
+  },
+  on: {
+    WindowChosen: ({ preset, size }) => ({
+      command: Preferences.upsert([AppWindow.row({ preset, size })]),
+    }),
+  },
   states: {
     Opening: {
       on: {

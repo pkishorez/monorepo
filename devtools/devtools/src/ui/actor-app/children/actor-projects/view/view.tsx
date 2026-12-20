@@ -26,12 +26,14 @@ import {
   PullRequestList,
   PullRequestsLoading,
 } from '../../../view/shared/index.js';
+import { EMPTY } from '../../../shared/index.js';
 import {
   captionOf,
   glyphOf,
   projectsOf,
   pullRequestsOf,
   pullRequestsReadOf,
+  pullRequestsShownOf,
   readOf,
 } from '../shared/index.js';
 import type { ProjectsShape } from '../shape.js';
@@ -49,7 +51,7 @@ export function Body(self: Self & { readonly picker: ReactNode }) {
           {read.error.message} This is what it said last.
         </StaleBanner>
       )}
-      {projectsOf(self).length > 0 && <PullRequests {...self} />}
+      {pullRequestsShownOf(self) && <PullRequests {...self} />}
       <ListSection title="Projects">
         <Rows {...self} />
       </ListSection>
@@ -70,16 +72,13 @@ function PullRequests(self: Self) {
   const { model, send } = self;
   const read = pullRequestsReadOf(self);
   return (
-    <ListSection
-      title="Pull requests"
-      className="mt-0"
-      end={
+    <ListSection title="Pull requests" className="mt-0">
+      <div className="flex pb-3 max-@2xl/page:[&>*]:w-full">
         <FilterChoice
           value={model.filter}
           onChange={(filter) => send({ _tag: 'FilterChosen', filter })}
         />
-      }
-    >
+      </div>
       {read._tag === 'Pending' ? (
         <PullRequestsLoading />
       ) : (
@@ -88,10 +87,8 @@ function PullRequests(self: Self) {
           grouped
           now={Date.now()}
           empty={
-            <NoPullRequests>
-              {model.filter === 'all'
-                ? 'No project has an open pull request.'
-                : 'Nothing is waiting on you here. All open shows every one.'}
+            <NoPullRequests title={EMPTY[model.filter].title}>
+              {EMPTY[model.filter].said}
             </NoPullRequests>
           }
         />

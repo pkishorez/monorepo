@@ -2,7 +2,8 @@ import { Effect, Layer } from 'effect';
 import { Page } from '@kestack/devtools-kabuki/devtools';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { DevtoolsServer } from '../../../../../../services/devtools-server/contract/index.js';
-import type { TabShape } from '../../../shape.js';
+import { Preferences } from '../../../../../../replica/index.js';
+import { PanelTab, type TabShape } from '../../../shape.js';
 
 export const sessionOf = (self: SelfOf<typeof TabShape>) =>
   Layer.merge(
@@ -13,5 +14,18 @@ export const sessionOf = (self: SelfOf<typeof TabShape>) =>
         return server.session(props.name);
       }),
     ),
-    Layer.succeed(Page)({ keep: () => Effect.void }),
+    Layer.effect(Page)(
+      Effect.gen(function* () {
+        const preferences = yield* Preferences;
+        return {
+          keep: ({ tab }) =>
+            Preferences.effect
+              .upsert([PanelTab.row(tab)])
+              .pipe(
+                Effect.provideService(Preferences, preferences),
+                Effect.ignore,
+              ),
+        };
+      }),
+    ),
   );

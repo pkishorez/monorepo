@@ -33,18 +33,24 @@ const pullRequest = (headOid: string): PullRequest => ({
   number: 7,
   title: 'Shop sells hats',
   author: 'ada',
+  avatar: null,
   head: 'feat/hats',
   base: 'main',
   headOid,
   createdAt: 0,
+  updatedAt: 0,
   draft: false,
+  files: 2,
   added: 1,
   removed: 0,
   url: 'https://github.com/kestack/shop/pull/7',
   requested: true,
   assigned: false,
   mine: false,
-  changedSince: null,
+  asked: null,
+  decision: null,
+  checks: null,
+  progress: null,
 });
 
 describe('Changes RPC', () => {
@@ -240,7 +246,7 @@ describe('Changes RPC', () => {
     );
   });
 
-  it('keeps what I reviewed of a pull request, and counts the files changed since', () => {
+  it('keeps what I reviewed of a pull request, and counts the files reviewed and changed since', () => {
     git('switch', '-q', '-c', 'feat/hats');
     write('src/hats.ts', 'export const hats = 2;\n');
     write('src/caps.ts', 'export const caps = 3;\n');
@@ -255,12 +261,12 @@ describe('Changes RPC', () => {
           const reviews = yield* RpcTest.makeClient(ReviewsRpc);
           const listing = yield* RpcTest.makeClient(PullRequestsRpc);
           const source = { _tag: 'PullRequest', number: 7 } as const;
-          const changedSince = () =>
+          const progress = () =>
             Effect.map(
               listing.ListPullRequests({ filter: 'all', project }),
-              ({ projects }) => projects[0]!.pullRequests[0]!.changedSince,
+              ({ projects }) => projects[0]!.pullRequests[0]!.progress,
             );
-          expect(yield* changedSince()).toBeNull();
+          expect(yield* progress()).toBeNull();
           const { files } = yield* client.ListChangedFiles({ project, source });
           yield* reviews.SetReviewed({
             project,
@@ -279,9 +285,17 @@ describe('Changes RPC', () => {
             { path: 'src/caps.ts', reviewed: false },
             { path: 'src/hats.ts', reviewed: true },
           ]);
-          expect(yield* changedSince()).toBe(0);
+          expect(yield* progress()).toEqual({
+            total: 2,
+            reviewed: 1,
+            changed: 0,
+          });
           pullRequests = [pullRequest(second)];
-          expect(yield* changedSince()).toBe(1);
+          expect(yield* progress()).toEqual({
+            total: 2,
+            reviewed: 0,
+            changed: 1,
+          });
         }),
       {
         get 'kestack/shop'() {

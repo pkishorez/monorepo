@@ -119,8 +119,12 @@ export type {
 export type {
   ProjectPullRequests,
   PullRequest,
+  Asked,
+  Checks,
+  Decision,
   PullRequestFilter,
   PullRequests,
+  ReviewProgress,
 } from './pull-requests.js';
 export type {
   FileReview,

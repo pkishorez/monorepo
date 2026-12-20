@@ -1,7 +1,7 @@
 import { Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
-import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { replicaLayer } from './replica/index.js';
 import { Routed } from './routed.js';
 import { devtoolsServerLayer } from './services/devtools-server/real/index.js';
@@ -11,7 +11,7 @@ const DevTools = View.app(Routed, {
   layer: Layer.mergeAll(
     replicaLayer.pipe(
       Layer.provideMerge(devtoolsServerLayer(location.origin)),
-      Layer.provideMerge(ReplicaMemory.layer()),
+      Layer.provideMerge(ReplicaIdb.layer({ prefix: 'devtools' })),
     ),
     Router.browser(),
   ),

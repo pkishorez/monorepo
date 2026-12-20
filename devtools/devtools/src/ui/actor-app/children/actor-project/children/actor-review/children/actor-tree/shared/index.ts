@@ -1,6 +1,5 @@
 export { checkOf, levelStepOf, rowsOf } from './rows.js';
 export {
-  OPTIONS,
   changedOptionsOf,
   emptyOf,
   failureOf,

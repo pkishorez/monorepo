@@ -132,6 +132,11 @@ export function Body({
                 <SidebarContent className="flex-1">
                   <Page
                     scroll={at !== 'Tab' && !reviewing}
+                    contentClassName={
+                      at === 'Home' || (at === 'Project' && !reviewing)
+                        ? 'max-w-5xl'
+                        : undefined
+                    }
                     dock={
                       (at === 'FakeApps' && start) ||
                       (at === 'Home' && addProject)

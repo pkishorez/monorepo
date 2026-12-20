@@ -27,6 +27,18 @@ const contextOf = (
   );
 };
 
+export const hashesBetween = (folder: string, base: string, head: string) =>
+  run(folder, [
+    'diff',
+    '--raw',
+    '-z',
+    '--no-renames',
+    '--abbrev=40',
+    `${base}...${head}`,
+  ]).pipe(
+    Effect.map((raw) => rawIn(raw).map(({ path, hash }) => ({ path, hash }))),
+  );
+
 const committedFiles = (folder: string, range: string) =>
   Effect.gen(function* () {
     const [raw, counts] = yield* Effect.all(

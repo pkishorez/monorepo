@@ -182,10 +182,12 @@ const progressIn = (now: Now, project: string, number: number) => {
     .filter(
       (mark) => mark.project === project && mark.source === sourceKeyOf(source),
     );
-  return marks.length === 0
-    ? null
-    : progressOf(changedFilesOf(source, now.changed, now.big).files, marks)
-        .changed;
+  if (marks.length === 0) return null;
+  const { total, reviewed, changed } = progressOf(
+    changedFilesOf(source, now.changed, now.big).files,
+    marks,
+  );
+  return { total, reviewed, changed };
 };
 
 const builds = (how: typeof State.Type.builds) =>
@@ -402,7 +404,8 @@ export const devtoolsServer = Fake.make({
             pullRequestKey(number),
             Object.values(
               changesOf(
-                changedFilesOf({ _tag: 'PullRequest', number }, []).files,
+                changedFilesOf({ _tag: 'PullRequest', number }, now.changed)
+                  .files,
                 [],
                 paths,
                 true,
@@ -411,6 +414,29 @@ export const devtoolsServer = Fake.make({
             0,
           ),
         })),
+    ),
+    ReviewWhole: Fake.control(
+      State,
+      Schema.Struct({ number: Schema.Number }).annotate({
+        description: 'Every file of a pull request was marked reviewed',
+      }),
+      ({ number }, state) =>
+        SubscriptionRef.update(state, (now) => {
+          const { files } = changedFilesOf(
+            { _tag: 'PullRequest', number },
+            now.changed,
+          );
+          return {
+            ...now,
+            marks: marked(
+              now.marks,
+              'kestack',
+              pullRequestKey(number),
+              files.map(({ path, hash }) => ({ path, hash, reviewed: true })),
+              0,
+            ),
+          };
+        }),
     ),
     StopAnswering: Fake.control(State, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, answering: false })),
@@ -541,7 +567,7 @@ export const devtoolsServer = Fake.make({
                     message: null,
                     pullRequests: wantedOf(filter).map((pullRequest) => ({
                       ...pullRequest,
-                      changedSince: progressIn(now, one.id, pullRequest.number),
+                      progress: progressIn(now, one.id, pullRequest.number),
                     })),
                   }
                 : {

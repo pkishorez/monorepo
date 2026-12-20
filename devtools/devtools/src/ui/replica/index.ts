@@ -1,5 +1,6 @@
-import { Effect, Layer, Schema, Stream } from 'effect';
+import { Effect, Layer, Option, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
+import type { ReplicaResult } from '@kestack/replica-toolkit';
 import { stdEntity, stdRow } from '@kestack/replica-toolkit/std-toolkit';
 import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
@@ -283,25 +284,43 @@ export const OpenFolders = Replica.query('OpenFolders', {
       q.from({ folder: folders.at({ project, source }) }),
 });
 
-export const UnchangedSchema = Schema.Literals(['show', 'dim', 'hide']);
-
-export const ReviewOptions = Replica.collection('review-options', {
-  schema: Schema.Struct({
-    id: Schema.String,
-    hideReviewed: Schema.Boolean,
-    unchanged: UnchangedSchema,
-  }),
-  id: 'id',
+export const Preferences = Replica.collection('preferences', {
+  schema: Schema.Struct({ name: Schema.String, value: Schema.Unknown }),
+  id: 'name',
 });
 
-export const ChosenReviewOptions = Replica.query('ChosenReviewOptions', {
-  requires: { options: ReviewOptions },
+export const ChosenPreferences = Replica.query('ChosenPreferences', {
+  requires: { preferences: Preferences },
   args: Schema.Struct({}),
   query:
-    (_, { options }) =>
+    (_, { preferences }) =>
     (q) =>
-      q.from({ options: options.at() }),
+      q.from({ preference: preferences.at() }),
 });
+
+type Chosen = ReplicaResult<
+  ReadonlyArray<{ readonly name: string; readonly value: unknown }>
+>;
+
+export const preference = <A, I>(
+  name: string,
+  schema: Schema.Codec<A, I>,
+  fallback: NoInfer<A>,
+) => {
+  const decode = Schema.decodeUnknownOption(schema);
+  const encode = Schema.encodeSync(schema);
+  return {
+    loaded: (chosen: Chosen) => chosen._tag !== 'Pending',
+    of: (chosen: Chosen): A => {
+      const rows = chosen._tag === 'Pending' ? null : chosen.value;
+      const found = rows?.find((row) => row.name === name);
+      return found === undefined
+        ? fallback
+        : Option.getOrElse(decode(found.value), () => fallback);
+    },
+    row: (value: A) => ({ name, value: encode(value) }),
+  };
+};
 
 export const replicaLayer = Layer.mergeAll(
   KnownFakeApps.layer,
@@ -317,7 +336,7 @@ export const replicaLayer = Layer.mergeAll(
   ChangedFiles.layer,
   Patch.layer,
   Contents.layer,
-  ReviewOptions.layer,
+  Preferences.layer,
   ReviewMarks.layer,
   ReviewFolders.layer,
 );

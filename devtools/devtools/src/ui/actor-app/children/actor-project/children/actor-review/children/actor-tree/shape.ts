@@ -4,15 +4,23 @@ import { Replica } from '@kestack/replica-toolkit';
 import { SourceSchema } from '../../../../../../../../server/rpc/contract/index.js';
 import {
   ChangedFiles,
-  ChosenReviewOptions,
+  ChosenPreferences,
   OpenFolders,
-  ReviewOptions,
+  Preferences,
   ReviewFolders,
   ReviewedFiles,
   SetReviewed,
-  UnchangedSchema,
+  preference,
 } from '../../../../../../../replica/index.js';
 import { DevtoolsServer } from '../../../../../../../services/devtools-server/contract/index.js';
+
+const UnchangedSchema = Schema.Literals(['show', 'dim', 'hide']);
+
+export const ReviewOptions = preference(
+  'review-options',
+  Schema.Struct({ hideReviewed: Schema.Boolean, unchanged: UnchangedSchema }),
+  { hideReviewed: false, unchanged: 'hide' },
+);
 
 const PATH = Schema.String.annotate({
   examples: ['devtools/devtools/src/ui', 'devtools/devtools/src/ui/routes.ts'],
@@ -20,7 +28,7 @@ const PATH = Schema.String.annotate({
 
 export const TreeShape = Actor.define('Tree', {
   description:
-    'The files a review changes as a tree of folders, the unchanged ones dimmed, each with its Reviewed check',
+    'The files a review changes as a tree of folders, each with its Reviewed check; the files it does not change hidden, dimmed or shown as I chose',
   requires: [
     DevtoolsServer,
     ...Replica.requires(
@@ -29,8 +37,8 @@ export const TreeShape = Actor.define('Tree', {
       OpenFolders,
       ReviewFolders,
       SetReviewed,
-      ChosenReviewOptions,
-      ReviewOptions,
+      ChosenPreferences,
+      Preferences,
     ),
   ],
   props: {
@@ -43,7 +51,7 @@ export const TreeShape = Actor.define('Tree', {
     files: ChangedFiles.data,
     marks: ReviewedFiles.data,
     folders: OpenFolders.data,
-    options: ChosenReviewOptions.data,
+    options: ChosenPreferences.data,
   },
   model: {
     filter: Schema.String,
@@ -54,7 +62,7 @@ export const TreeShape = Actor.define('Tree', {
       {
         title: 'Open or close a folder',
         description:
-          'Shows or hides what a folder holds, and keeps it so while DevTools runs',
+          'Shows or hides what a folder holds, and keeps it so on this device',
       },
     ),
     FileChosen: Schema.Struct({ path: PATH }).annotate({
@@ -90,12 +98,12 @@ export const TreeShape = Actor.define('Tree', {
     HideReviewedChosen: Schema.Struct({ hidden: Schema.Boolean }).annotate({
       title: 'Hide reviewed',
       description:
-        'Hides the files reviewed, and folders with all reviewed, in every review until DevTools reloads',
+        'Hides the files reviewed, and folders with all reviewed, in every review, kept on this device',
     }),
     UnchangedChosen: Schema.Struct({ unchanged: UnchangedSchema }).annotate({
       title: 'Show unchanged files',
       description:
-        'Shows the files and folders a review does not change as they are, dimmed, or not at all, in every review until DevTools reloads',
+        'Shows the files and folders a review does not change as they are, dimmed, or not at all, in every review, kept on this device',
     }),
   },
   emits: {

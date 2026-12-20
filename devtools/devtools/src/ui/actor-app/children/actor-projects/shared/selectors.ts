@@ -39,6 +39,9 @@ export const captionOf = (seen: Seen, project: Project) => {
 export const pullRequestsReadOf = ({ data }: Seen): PullRequestsRead =>
   data?.pullRequests?.value ?? { _tag: 'Pending' };
 
+export const pullRequestsShownOf = (seen: Seen) =>
+  readOf(seen)._tag === 'Pending' || projectsOf(seen).length > 0;
+
 export const pullRequestsOf = (seen: Seen) => {
   const read = pullRequestsReadOf(seen);
   return read._tag === 'Pending' ? NONE : (read.value?.projects ?? NONE);

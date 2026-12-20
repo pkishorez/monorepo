@@ -1,5 +1,8 @@
 import { Scene } from '@kestack/kabuki/fake';
-import { rowsIn } from '../children/actor-tree/index.js';
+import {
+  optionsOf as treeOptionsOf,
+  rowsIn,
+} from '../children/actor-tree/index.js';
 import { Review } from '../index.js';
 
 const scene = Scene.for(Review);
@@ -62,7 +65,9 @@ const followed = (one: One) => {
 
 const optionsOf = (one: One) => {
   const read = one.children.tree.data?.options?.value;
-  return read?._tag === 'Success' ? read.value[0] : undefined;
+  return read?._tag === 'Success'
+    ? treeOptionsOf({ data: { options: { value: read } } })
+    : undefined;
 };
 
 const patchOf = (one: One) => diffOf(one)?.data?.patch?.value._tag;
@@ -145,11 +150,11 @@ const swipeScenes = [
     steps: [scene.send('tree', { _tag: 'HideReviewedChosen', hidden: true })],
     expect: (one) => optionsOf(one)?.hideReviewed === true,
     next: [
-      scene('hides the unchanged files too', {
+      scene('dims the unchanged files', {
         steps: [
-          scene.send('tree', { _tag: 'UnchangedChosen', unchanged: 'hide' }),
+          scene.send('tree', { _tag: 'UnchangedChosen', unchanged: 'dim' }),
         ],
-        expect: (one) => optionsOf(one)?.unchanged === 'hide',
+        expect: (one) => optionsOf(one)?.unchanged === 'dim',
       }),
       scene('shows the unchanged files undimmed', {
         steps: [
@@ -256,10 +261,13 @@ const allOpen = (one: One) =>
   openIn(one, 'foundation/replica/src') === true;
 
 export const wholeRepositoryScenes = [
-  scene('shows the whole repository, a big unchanged folder open', {
-    steps: FOUNDATION.map((path) =>
-      scene.send('tree', { _tag: 'FolderToggled', path, open: true }),
-    ),
+  scene('shows the unchanged files too, a big unchanged folder open', {
+    steps: [
+      scene.send('tree', { _tag: 'UnchangedChosen', unchanged: 'show' }),
+      ...FOUNDATION.map((path) =>
+        scene.send('tree', { _tag: 'FolderToggled', path, open: true }),
+      ),
+    ],
     expect: (one) => {
       const files = filesOf(one);
       return (

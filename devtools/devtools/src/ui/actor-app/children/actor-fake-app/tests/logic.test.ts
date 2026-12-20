@@ -6,6 +6,31 @@ import { addressOf, embeddedOf } from '../shared/index.js';
 
 const mounted = { props: { id: 'hybrid' } };
 
+describe('the window', () => {
+  it('keeps the size chosen, a preset or one dragged to, on this device', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(Story.make(FakeApp, mounted), (s) => {
+          s.send({
+            _tag: 'WindowChosen',
+            preset: 'phone',
+            size: { width: 390, height: 892 },
+          }).expectRunning('preferences.upsert');
+          s.send({
+            _tag: 'WindowChosen',
+            preset: null,
+            size: { width: 500, height: 700 },
+          }).expectRunning('preferences.upsert');
+          s.send({
+            _tag: 'WindowChosen',
+            preset: 'fit',
+            size: null,
+          }).expectRunning('preferences.upsert');
+        }),
+      ),
+    ));
+});
+
 describe('Opening', () => {
   it('opens waiting to hear what DevTools keeps, with the Panel of the tab named for the app', () =>
     Effect.runPromise(

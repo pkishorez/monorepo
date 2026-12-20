@@ -28,6 +28,11 @@ export interface Changes {
   readonly commits: ResolvedCommits | null;
 }
 
+export interface FileHash {
+  readonly path: string;
+  readonly hash: string;
+}
+
 export interface Tally {
   readonly files: number;
   readonly folders: number;
@@ -42,6 +47,10 @@ export interface GitShape {
     folder: string,
     pullRequest: Pick<PullRequest, 'number' | 'base' | 'headOid'>,
   ) => Effect.Effect<Range, ChangesRefused>;
+  readonly hashes: (
+    folder: string,
+    pullRequest: Pick<PullRequest, 'number' | 'base' | 'headOid'>,
+  ) => Effect.Effect<ReadonlyArray<FileHash>, ChangesRefused>;
   readonly tally: (folder: string) => Effect.Effect<Tally, ChangesRefused>;
   readonly branches: (
     folder: string,

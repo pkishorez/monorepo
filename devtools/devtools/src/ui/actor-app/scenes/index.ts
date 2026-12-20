@@ -10,9 +10,11 @@ import {
   projectScenes,
 } from '../children/actor-fake-apps/scenes/index.js';
 import {
+  everyStateScenes,
   firstProjectScenes,
   lostProjectScenes,
   projectsScenes,
+  slowPullRequestsScenes,
 } from '../children/actor-projects/scenes/index.js';
 import {
   keptOf,
@@ -34,6 +36,7 @@ import {
 import {
   projectsOf,
   pullRequestsOf,
+  pullRequestsReadOf,
 } from '../children/actor-projects/index.js';
 import { App, openOf } from '../index.js';
 
@@ -144,6 +147,24 @@ export const scenes = [
     [server('CleanWorktrees')],
     scene.route('Project', cleanScenes),
   ),
+  scene.opens('Opens DevTools with pull requests at every step of my review', {
+    steps: [
+      server('KeepProject', { folder: KESTACK }),
+      server('MarkReviewed', { number: 214, paths: REVIEWED }),
+      server('ChangeFile', { path: REVIEWED[0] }),
+      server('MarkReviewed', { number: 211, paths: REVIEWED }),
+      server('ReviewWhole', { number: 213 }),
+    ],
+    expect: (app) => pullRequestsOf(app.children.projects).length === 1,
+    next: [scene.child('projects', everyStateScenes)],
+  }),
+  scene.opens('Opens DevTools while GitHub is slow', {
+    steps: [server('KeepProject', { folder: KESTACK }), server('HoldChanges')],
+    expect: (app) =>
+      projectsOf(app.children.projects).length === 1 &&
+      pullRequestsReadOf(app.children.projects)._tag === 'Pending',
+    next: [scene.child('projects', slowPullRequestsScenes)],
+  }),
   scene.opens('Opens DevTools after a pull request changed since my review', {
     steps: [
       server('KeepProject', { folder: KESTACK }),
@@ -151,8 +172,8 @@ export const scenes = [
       server('ChangeFile', { path: REVIEWED[0] }),
     ],
     expect: (app) =>
-      pullRequestsOf(app.children.projects)[0]?.pullRequests[0]
-        ?.changedSince === 1,
+      pullRequestsOf(app.children.projects)[0]?.pullRequests[0]?.progress
+        ?.changed === 1,
     next: [
       scene('opens the Project', {
         steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],

@@ -3,7 +3,11 @@ import type {
   ChangedFile,
   ChangedFiles,
 } from '../../../../../../../server/rpc/contract/index.js';
-import { levelStepOf, rowsOf } from '../children/actor-tree/shared/index.js';
+import {
+  levelStepOf,
+  optionsOf,
+  rowsOf,
+} from '../children/actor-tree/shared/index.js';
 import {
   nextFileOf,
   nextFolderOf,
@@ -53,6 +57,32 @@ const drawn = (root: Folder) =>
     (row) =>
       `${'  '.repeat(row.depth)}${row.name}${row.kind === 'folder' ? `/ ${row.colour}${row.open ? ' open' : ''}` : ` ${row.colour}`}`,
   );
+
+describe('a review starts', () => {
+  it('hiding the unchanged files and showing the reviewed ones', () => {
+    expect(
+      optionsOf({ data: { options: { value: { _tag: 'Pending' } } } }),
+    ).toEqual({
+      hideReviewed: false,
+      unchanged: 'hide',
+    });
+  });
+
+  it('opening a changed folder alone at its level, down to where the changes split', () => {
+    const root = treeOf(
+      changes(
+        [file('lib/core/one/a.ts'), file('lib/core/two/b.ts')],
+        ['lib/old.ts', 'lib/core/three/c.ts', 'docs/readme.md'],
+      ),
+    );
+    expect(
+      rowsOf(root, new Map(), '', false, true, new Map()).map(
+        (row) =>
+          `${'  '.repeat(row.depth)}${row.name}${row.kind === 'folder' && row.open ? ' open' : ''}`,
+      ),
+    ).toEqual(['lib open', '  core open', '    one', '    two']);
+  });
+});
 
 describe('treeOf', () => {
   it('rolls a chain of single folders into one row, and opens a changed folder alone at its level', () => {

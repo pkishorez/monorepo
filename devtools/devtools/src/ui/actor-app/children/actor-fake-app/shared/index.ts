@@ -1,6 +1,8 @@
 export {
   addressOf,
   appOf,
+  appWindowLoadedOf,
+  appWindowOf,
   embeddedOf,
   isStale,
   keptAppOf,

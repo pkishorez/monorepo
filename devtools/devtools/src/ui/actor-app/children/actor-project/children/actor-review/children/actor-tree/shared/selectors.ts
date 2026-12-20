@@ -6,7 +6,7 @@ import {
   treeOf,
   valueOf,
 } from '../../../shared/index.js';
-import type { TreeShape } from '../shape.js';
+import { ReviewOptions, type TreeShape } from '../shape.js';
 import { levelStepOf, openOf, rowsOf } from './rows.js';
 
 type Instance = InstanceOf<typeof TreeShape>;
@@ -32,17 +32,13 @@ export const marksOf = ({ data }: Pick<Seen, 'data'>) =>
 export const progressOfTree = (seen: Pick<Seen, 'data'>) =>
   progressIn(filesIn(seen), marksOf(seen));
 
-export const OPTIONS = 'review';
+export const optionsOf = ({
+  data,
+}: {
+  readonly data: Pick<Seen['data'], 'options'>;
+}) => ReviewOptions.of(data.options.value);
 
-const DEFAULTS = { hideReviewed: false, unchanged: 'dim' } as const;
-
-export const optionsOf = ({ data }: Pick<Seen, 'data'>) => {
-  const chosen = valueOf(data.options.value)?.find(({ id }) => id === OPTIONS);
-  return {
-    hideReviewed: chosen?.hideReviewed ?? DEFAULTS.hideReviewed,
-    unchanged: chosen?.unchanged ?? DEFAULTS.unchanged,
-  };
-};
+const DEFAULTS = ReviewOptions.of({ _tag: 'Pending' });
 
 export const changedOptionsOf = (seen: Pick<Seen, 'data'>) => {
   const options = optionsOf(seen);
@@ -72,7 +68,9 @@ export const rowsIn = (seen: Seen) => {
 };
 
 export const loadingOf = ({ data }: Pick<Seen, 'data'>) =>
-  data.files.value._tag === 'Pending';
+  data.files.value._tag === 'Pending' ||
+  data.options.value._tag === 'Pending' ||
+  data.folders.value._tag === 'Pending';
 
 export const failureOf = ({ data }: Pick<Seen, 'data'>) => {
   const read = data.files.value;

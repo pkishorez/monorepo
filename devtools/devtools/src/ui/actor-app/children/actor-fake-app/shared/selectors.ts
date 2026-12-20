@@ -1,7 +1,7 @@
 import { askingFor } from '@kestack/devtools-kabuki/devtools';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { besideName, pathIn } from '../../../shared/index.js';
-import type { FakeAppShape } from '../shape.js';
+import { AppWindow, type FakeAppShape } from '../shape.js';
 
 type FakeApp = InstanceOf<typeof FakeAppShape>;
 
@@ -9,8 +9,19 @@ interface Seen {
   readonly props?: FakeApp['props'];
   readonly data?: {
     readonly known?: { readonly value: FakeApp['data']['known']['value'] };
+    readonly preferences?: {
+      readonly value: FakeApp['data']['preferences']['value'];
+    };
   };
 }
+
+const PENDING = { _tag: 'Pending' } as const;
+
+export const appWindowOf = ({ data }: Seen) =>
+  AppWindow.of(data?.preferences?.value ?? PENDING);
+
+export const appWindowLoadedOf = ({ data }: Seen) =>
+  AppWindow.loaded(data?.preferences?.value ?? PENDING);
 
 const knownOf = ({ data }: Seen) => {
   const read = data?.known?.value;

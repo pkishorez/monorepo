@@ -29,15 +29,12 @@ export const pullRequestsRpcLive = PullRequestsRpc.toLayer(
           sourceKeyOf({ _tag: 'PullRequest', number: pullRequest.number }),
         );
         if (marks.length === 0) return pullRequest;
-        const range = yield* git.pullRequest(project.folder, pullRequest);
-        const { files } = yield* git.changes(project.folder, range);
-        return {
-          ...pullRequest,
-          changedSince: progressOf(
-            files,
-            marks.map(({ value }) => value),
-          ).changed,
-        };
+        const files = yield* git.hashes(project.folder, pullRequest);
+        const { total, reviewed, changed } = progressOf(
+          files,
+          marks.map(({ value }) => value),
+        );
+        return { ...pullRequest, progress: { total, reviewed, changed } };
       }).pipe(Effect.orElseSucceed(() => pullRequest));
 
     const read = (project: Project, filter: PullRequestFilter) =>
