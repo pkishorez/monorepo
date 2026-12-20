@@ -5,3 +5,11 @@ export { Filter } from './filter.js';
 export { whereLine } from './place.js';
 export { Entries, Entry, GoIn } from './entry.js';
 export { optionId } from './palette.js';
+export {
+  FilterChoice,
+  Lines,
+  NoPullRequests,
+  PullRequestList,
+  PullRequestsLoading,
+} from './pull-requests.js';
+export { Search } from './search.js';

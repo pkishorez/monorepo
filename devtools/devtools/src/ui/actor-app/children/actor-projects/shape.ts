@@ -1,14 +1,16 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { KnownFakeApps } from '../../../replica/index.js';
+import { PullRequestFilterSchema } from '../../../../server/rpc/contract/index.js';
+import { KnownFakeApps, PullRequests } from '../../../replica/index.js';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
 
 export const ProjectsShape = Actor.define('Projects', {
   description:
-    'Home: the git repositories DevTools keeps as Projects, adding one from its top folder and removing one',
-  requires: [DevtoolsServer, KnownFakeApps],
-  data: { known: KnownFakeApps.data },
+    'Home: the pull requests of every Project, newest first, and the git repositories DevTools keeps as Projects, adding one from its top folder and removing one',
+  requires: [DevtoolsServer, KnownFakeApps, PullRequests],
+  data: { known: KnownFakeApps.data, pullRequests: PullRequests.data },
   model: {
+    filter: PullRequestFilterSchema,
     opened: Schema.Number,
     highlighted: Schema.NullOr(Schema.String),
     hidden: Schema.Boolean,
@@ -31,6 +33,11 @@ export const ProjectsShape = Actor.define('Projects', {
       folder: Schema.String.annotate({ examples: ['~/code/kestack'] }),
     },
     HiddenShown: { shown: Schema.Boolean },
+    FilterChosen: Schema.Struct({ filter: PullRequestFilterSchema }).annotate({
+      title: 'Show pull requests',
+      description:
+        'Shows the pull requests waiting on me, assigned to me, mine, or all open ones',
+    }),
     Added: { id: Schema.String.annotate({ examples: ['kestack'] }) },
     Refused: {
       message: Schema.String.annotate({

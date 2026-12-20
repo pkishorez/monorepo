@@ -17,7 +17,7 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { PanelLeftIcon } from 'lucide-react';
 import { routes } from '../../routes.js';
-import { openOf } from '../shared/index.js';
+import { openOf, projectOf, projectsIn } from '../shared/index.js';
 import type { AppShape } from '../shape.js';
 import { ThemeToggle } from './theme-toggle.js';
 
@@ -44,13 +44,17 @@ export function Body({
   const at = route?._tag === 'FakeApp' ? 'FakeApps' : (route?._tag ?? null);
   const tabs = openOf({ data });
   const shown = route?._tag === 'Tab' ? route.params.name : null;
+  const project = route?._tag === 'Project' ? route.params.id : null;
+  const kept = projectsIn({ data });
   const title =
     at === null
       ? 'DevTools'
       : at === 'Tab'
         ? (openOf({ data }).find(({ name }) => name === shown)?.app ??
           'Open tab')
-        : TITLES[at];
+        : at === 'Project'
+          ? (projectOf({ data }, project ?? '')?.name ?? 'Project')
+          : TITLES[at];
 
   return (
     <div {...root}>
@@ -85,6 +89,19 @@ export function Body({
                         {TITLES.FakeApps}
                       </SidebarLink>
                     </SidebarSection>
+                    {kept.length > 0 && (
+                      <SidebarSection title="Projects">
+                        {kept.map(({ id, name }) => (
+                          <SidebarLink
+                            key={id}
+                            current={project === id}
+                            render={<Router.Link to={routes.Project({ id })} />}
+                          >
+                            {name}
+                          </SidebarLink>
+                        ))}
+                      </SidebarSection>
+                    )}
                     {tabs.length > 0 && (
                       <SidebarSection title="Open tabs">
                         {tabs.map(({ name, app, leftAt }) => (

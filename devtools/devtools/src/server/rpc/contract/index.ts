@@ -62,6 +62,7 @@ export {
 } from './pull-requests.js';
 export {
   MarkSchema,
+  ReviewMark,
   ReviewMarksSchema,
   ReviewsFailed,
   ReviewsRpc,
@@ -115,5 +116,5 @@ export type {
   PullRequestFilter,
   PullRequests,
 } from './pull-requests.js';
-export type { FileReview, Mark, Progress } from './reviews.js';
+export type { FileReview, Mark, Progress, ReviewMarks } from './reviews.js';
 export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';

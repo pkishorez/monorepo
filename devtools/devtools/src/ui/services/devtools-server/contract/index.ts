@@ -5,6 +5,19 @@ import type {
   KabukiSessionSummary,
 } from '@kestack/devtools-kabuki/devtools';
 import type {
+  Branches,
+  ChangedFiles,
+  ChangesRefused,
+  Commits,
+  Diff,
+  Fetched,
+  Mark,
+  PullRequestFilter,
+  PullRequests,
+  ReviewMarks,
+  ReviewsFailed,
+  Source,
+  Uncommitted,
   FakeApp,
   FakeAppRefused,
   FolderList,
@@ -61,6 +74,42 @@ export interface DevtoolsServerShape {
   readonly listPackages: (
     folder: string,
   ) => Effect.Effect<Packages, FolderRefused | ServerUnreachable>;
+  readonly listPullRequests: (
+    filter: PullRequestFilter,
+    project: string | null,
+  ) => Effect.Effect<PullRequests, ServerUnreachable>;
+  readonly fetch: (
+    project: string,
+  ) => Effect.Effect<Fetched, ChangesRefused | ServerUnreachable>;
+  readonly listUncommitted: (
+    project: string,
+  ) => Effect.Effect<Uncommitted, ChangesRefused | ServerUnreachable>;
+  readonly listBranches: (
+    project: string,
+    remote: boolean,
+  ) => Effect.Effect<Branches, ChangesRefused | ServerUnreachable>;
+  readonly listCommits: (
+    project: string,
+    branch: string,
+  ) => Effect.Effect<Commits, ChangesRefused | ServerUnreachable>;
+  readonly listChangedFiles: (
+    project: string,
+    source: Source,
+  ) => Effect.Effect<ChangedFiles, ChangesRefused | ServerUnreachable>;
+  readonly readDiff: (
+    project: string,
+    source: Source,
+    path: string,
+  ) => Effect.Effect<Diff, ChangesRefused | ServerUnreachable>;
+  readonly listReviewed: (
+    project: string,
+    source: string,
+  ) => Effect.Effect<ReviewMarks, ReviewsFailed | ServerUnreachable>;
+  readonly setReviewed: (
+    project: string,
+    source: string,
+    marks: ReadonlyArray<Mark>,
+  ) => Effect.Effect<ReviewMarks, ReviewsFailed | ServerUnreachable>;
 }
 
 export type {

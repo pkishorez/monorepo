@@ -2,12 +2,17 @@ import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
+  ChangesRefused,
   FakeAppRefused,
   FakeAppSchema,
   FolderRefused,
   KeptFakeAppSchema,
   ProjectSchema,
+  ReviewMarksSchema,
+  progressOf,
+  sourceKeyOf,
   type FakeApp,
+  type Source,
 } from '../../../../server/rpc/contract/index.js';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
 import {
@@ -19,6 +24,19 @@ import {
   whereOf,
   worktreesOf,
 } from './disk.js';
+import {
+  ACCOUNT,
+  branchesOf,
+  changedFilesOf,
+  commitsOf,
+  hasFile,
+  hashOf,
+  marked,
+  patchOf,
+  pullRequestKey,
+  uncommittedOf,
+  wantedOf,
+} from './review.js';
 import { shopSession } from './session.js';
 
 const State = Schema.Struct({
@@ -28,7 +46,14 @@ const State = Schema.Struct({
   kept: Schema.Array(KeptFakeAppSchema),
   projects: Schema.Array(ProjectSchema),
   tabs: Schema.Array(KabukiSessionSummary),
+  changes: Schema.Literals(['answer', 'held', 'fail']),
+  signedIn: Schema.Boolean,
+  clean: Schema.Boolean,
+  changed: Schema.Array(Schema.String),
+  marks: ReviewMarksSchema,
 });
+
+type Now = typeof State.Type;
 
 type Kept = typeof State.Type.kept;
 type Projects = typeof State.Type.projects;
@@ -102,6 +127,45 @@ const tabOf = (
 const gone = () =>
   new ServerUnreachable({ message: 'DevTools isn’t running.' });
 
+const changesAre = (how: Now['changes'], description: string) =>
+  Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, changes: how })),
+  );
+
+const settled = (state: SubscriptionRef.SubscriptionRef<Now>) =>
+  SubscriptionRef.changes(state).pipe(
+    Stream.filter((now) => now.changes !== 'held'),
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption),
+    Effect.orDie,
+  );
+
+const answered = <A>(
+  state: SubscriptionRef.SubscriptionRef<Now>,
+  answer: (now: Now) => A,
+) =>
+  Effect.flatMap(settled(state), (now) =>
+    now.changes === 'fail'
+      ? Effect.fail(
+          new ChangesRefused({
+            message: 'git could not read the repository: index.lock exists.',
+          }),
+        )
+      : Effect.succeed(answer(now)),
+  );
+
+const progressIn = (now: Now, project: string, number: number) => {
+  const source: Source = { _tag: 'PullRequest', number };
+  const marks = now.marks
+    .map(({ value }) => value)
+    .filter(
+      (mark) => mark.project === project && mark.source === sourceKeyOf(source),
+    );
+  return marks.length === 0
+    ? null
+    : progressOf(changedFilesOf(source, now.changed).files, marks).changed;
+};
+
 const builds = (how: typeof State.Type.builds) =>
   Fake.control(State, Schema.Struct({}), (_, state) =>
     SubscriptionRef.update(state, (now) => ({ ...now, builds: how })),
@@ -117,6 +181,11 @@ export const devtoolsServer = Fake.make({
     kept: [],
     projects: [],
     tabs: [],
+    changes: 'answer',
+    signedIn: true,
+    clean: false,
+    changed: [],
+    marks: [],
   },
   controls: {
     HoldBuilds: builds('held'),
@@ -242,6 +311,63 @@ export const devtoolsServer = Fake.make({
           tabs: now.tabs.filter((tab) => tab.name !== name),
         })),
     ),
+    HoldChanges: changesAre(
+      'held',
+      'Holds back what git and GitHub answer, until let go',
+    ),
+    AnswerChanges: changesAre('answer', 'git and GitHub answer'),
+    FailChanges: changesAre('fail', 'git fails to read the repository'),
+    SignOutOfGitHub: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description: 'No GitHub account in gh can read the repository',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, signedIn: false })),
+    ),
+    CleanWorktrees: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description: 'Every worktree has its changes committed',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, clean: true })),
+    ),
+    ChangeFile: Fake.control(
+      State,
+      Schema.Struct({ path: Schema.String }).annotate({
+        description: 'A new commit changes a file of every review',
+      }),
+      ({ path }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          changed: [...now.changed, path],
+        })),
+    ),
+    MarkReviewed: Fake.control(
+      State,
+      Schema.Struct({
+        number: Schema.Number,
+        paths: Schema.Array(Schema.String),
+      }).annotate({
+        description: 'Files of a pull request were marked reviewed before',
+      }),
+      ({ number, paths }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          marks: marked(
+            now.marks,
+            'kestack',
+            pullRequestKey(number),
+            paths.map((path) => ({
+              path,
+              hash: hashOf(path, []),
+              reviewed: true,
+            })),
+            0,
+          ),
+        })),
+    ),
     StopAnswering: Fake.control(State, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, answering: false })),
     ),
@@ -356,5 +482,70 @@ export const devtoolsServer = Fake.make({
           ? refused(`${folder} is not there.`)
           : Effect.succeed({ packages });
       },
+      listPullRequests: (filter, project) =>
+        Effect.map(settled(state), (now) => ({
+          projects: now.projects
+            .filter(
+              (one) => one.found && (project === null || one.id === project),
+            )
+            .map((one) =>
+              now.signedIn
+                ? {
+                    project: one.id,
+                    name: one.name,
+                    account: ACCOUNT,
+                    message: null,
+                    pullRequests: wantedOf(filter).map((pullRequest) => ({
+                      ...pullRequest,
+                      changedSince: progressIn(now, one.id, pullRequest.number),
+                    })),
+                  }
+                : {
+                    project: one.id,
+                    name: one.name,
+                    account: null,
+                    message: `No GitHub account signed in to gh can read kestack/${one.name}. Sign in with: gh auth login`,
+                    pullRequests: [],
+                  },
+            ),
+        })),
+      fetch: () =>
+        answered(state, () => ({ fetchedAt: Date.now() - 2 * 60 * 1000 })),
+      listUncommitted: () =>
+        answered(state, (now) => ({ worktrees: uncommittedOf(now.clean) })),
+      listBranches: (_, remote) => answered(state, () => branchesOf(remote)),
+      listCommits: (_, branch) => answered(state, () => commitsOf(branch)),
+      listChangedFiles: (_, source) =>
+        answered(state, (now) => changedFilesOf(source, now.changed)),
+      readDiff: (_, __, path) =>
+        Effect.flatMap(
+          answered(state, () => path),
+          (path) =>
+            hasFile(path)
+              ? Effect.succeed({ patch: patchOf(path) })
+              : Effect.fail(
+                  new ChangesRefused({ message: `${path} has no changes.` }),
+                ),
+        ),
+      listReviewed: (project, source) =>
+        Effect.map(SubscriptionRef.get(state), (now) =>
+          now.marks.filter(
+            ({ value }) => value.project === project && value.source === source,
+          ),
+        ),
+      setReviewed: (project, source, marks) =>
+        SubscriptionRef.modify(state, (now) => {
+          const next = marked(now.marks, project, source, marks, Date.now());
+          const paths = new Set(marks.map(({ path }) => path));
+          return [
+            next.filter(
+              ({ value }) =>
+                value.project === project &&
+                value.source === source &&
+                paths.has(value.path),
+            ),
+            { ...now, marks: next },
+          ];
+        }),
     }),
 });

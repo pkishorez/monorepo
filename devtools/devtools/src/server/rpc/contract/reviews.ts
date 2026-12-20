@@ -2,7 +2,6 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ReviewMark } from '../../db/index.js';
-import { SourceSchema } from './changes.js';
 
 export const MarkSchema = Schema.Struct({
   path: Schema.String,
@@ -16,12 +15,15 @@ export const MarkSchema = Schema.Struct({
 export type Mark = typeof MarkSchema.Type;
 
 export const ReviewMarksSchema = Schema.Array(ReviewMark.entity);
+export type ReviewMarks = typeof ReviewMarksSchema.Type;
+
+export { ReviewMark };
 
 export class ReviewsFailed extends Schema.TaggedError<ReviewsFailed>(
   'ReviewsFailed',
 )('ReviewsFailed', { message: Schema.String }) {}
 
-const Review = { project: Schema.String, source: SourceSchema };
+const Review = { project: Schema.String, source: Schema.String };
 
 export const ReviewsRpc = RpcGroup.make(
   Rpc.make('ListReviewed', {

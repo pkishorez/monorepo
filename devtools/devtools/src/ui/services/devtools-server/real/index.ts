@@ -1,6 +1,7 @@
 import { Effect, Layer, Stream } from 'effect';
 import { dialSessions, remote } from '@kestack/devtools-kabuki/devtools';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
+import type { RpcClientError } from 'effect/rpc';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
   DevtoolsRpc,
@@ -14,6 +15,13 @@ const unreachable = () =>
   new ServerUnreachable({
     message: 'DevTools isn’t running. Start it again with: devtools',
   });
+
+const reached = <A, E>(
+  effect: Effect.Effect<A, E | RpcClientError.RpcClientError>,
+) =>
+  effect.pipe(
+    Effect.catchTag('RpcClientError', () => Effect.fail(unreachable())),
+  );
 
 const onThisOrigin = (app: FakeApp): FakeApp => ({
   ...app,
@@ -90,6 +98,27 @@ export const devtoolsServerLayer = (origin: string) =>
                 Effect.fail(unreachable()),
               ),
             ),
+        listPullRequests: (filter, project) =>
+          client
+            .ListPullRequests(
+              project === null ? { filter } : { filter, project },
+            )
+            .pipe(Effect.mapError(unreachable)),
+        fetch: (project) => reached(client.Fetch({ project })),
+        listUncommitted: (project) =>
+          reached(client.ListUncommitted({ project })),
+        listBranches: (project, remote) =>
+          reached(client.ListBranches({ project, remote })),
+        listCommits: (project, branch) =>
+          reached(client.ListCommits({ project, branch })),
+        listChangedFiles: (project, source) =>
+          reached(client.ListChangedFiles({ project, source })),
+        readDiff: (project, source, path) =>
+          reached(client.ReadDiff({ project, source, path })),
+        listReviewed: (project, source) =>
+          reached(client.ListReviewed({ project, source })),
+        setReviewed: (project, source, marks) =>
+          reached(client.SetReviewed({ project, source, marks })),
       });
     }),
   ).pipe(

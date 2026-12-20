@@ -1,11 +1,16 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ProjectsShape } from '../shape.js';
 
-type Read = InstanceOf<typeof ProjectsShape>['data']['known']['value'];
+type Data = InstanceOf<typeof ProjectsShape>['data'];
+type Read = Data['known']['value'];
+type PullRequestsRead = Data['pullRequests']['value'];
 type Project = ReturnType<typeof projectsOf>[number];
 
 interface Seen {
-  readonly data?: { readonly known?: { readonly value: Read } };
+  readonly data?: {
+    readonly known?: { readonly value: Read };
+    readonly pullRequests?: { readonly value: PullRequestsRead };
+  };
 }
 
 const NONE = [] as const;
@@ -29,4 +34,12 @@ export const captionOf = (seen: Seen, project: Project) => {
     ({ where }) => where.repository === project.folder,
   ).length;
   return `${counted(project.worktrees, 'worktree')} · ${counted(apps, 'Fake App')}`;
+};
+
+export const pullRequestsReadOf = ({ data }: Seen): PullRequestsRead =>
+  data?.pullRequests?.value ?? { _tag: 'Pending' };
+
+export const pullRequestsOf = (seen: Seen) => {
+  const read = pullRequestsReadOf(seen);
+  return read._tag === 'Pending' ? NONE : (read.value?.projects ?? NONE);
 };

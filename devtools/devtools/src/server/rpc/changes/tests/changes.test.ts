@@ -21,6 +21,7 @@ import {
   PullRequestsRpc,
   ReviewsRpc,
   marksOf,
+  sourceKeyOf,
   type PullRequest,
 } from '../../contract/index.js';
 import { projectsRpcLive } from '../../projects/index.js';
@@ -226,10 +227,13 @@ describe('Changes RPC', () => {
           const { files } = yield* client.ListChangedFiles({ project, source });
           yield* reviews.SetReviewed({
             project,
-            source,
+            source: sourceKeyOf(source),
             marks: marksOf(files, [], ['src/hats.ts'], true),
           });
-          const marked = yield* reviews.ListReviewed({ project, source });
+          const marked = yield* reviews.ListReviewed({
+            project,
+            source: sourceKeyOf(source),
+          });
           expect(
             marked.map(({ value: { path, reviewed } }) => ({ path, reviewed })),
           ).toEqual([

@@ -18,15 +18,19 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import { Router } from '@kestack/kabuki/react/routing';
+import { routes } from '../../../../routes.js';
 import { copyFolder } from '../../../view/shared/index.js';
 
 export function ProjectRow({
+  id,
   project,
   glyph,
   caption,
   highlighted,
   onRemove,
 }: {
+  readonly id: string;
   readonly project: {
     readonly name: string;
     readonly folder: string;
@@ -59,8 +63,8 @@ export function ProjectRow({
         <div
           aria-current={highlighted || undefined}
           className={cn(
-            rowClass({ lines: 2, press: false }),
-            'rounded-control transition-colors duration-300',
+            rowClass({ lines: 2, press: found }),
+            'relative rounded-control transition-colors duration-300',
             highlighted && 'bg-muted',
           )}
         >
@@ -75,7 +79,18 @@ export function ProjectRow({
             {found ? glyph : <TriangleAlertIcon className="size-4" />}
           </span>
           <ListText>
-            <ListTitle>{name}</ListTitle>
+            <ListTitle>
+              {found ? (
+                <Router.Link
+                  to={routes.Project({ id })}
+                  className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {name}
+                </Router.Link>
+              ) : (
+                name
+              )}
+            </ListTitle>
             <span className="flex min-w-0 text-caption text-muted-foreground">
               {found ? (
                 <>
@@ -91,13 +106,22 @@ export function ProjectRow({
             <MenuTrigger
               aria-label={`More for ${name}`}
               render={
-                <Button size="icon-sm" variant="ghost" className="-mr-2" />
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="relative -mr-2"
+                />
               }
             >
               <EllipsisIcon aria-hidden />
             </MenuTrigger>
           ) : (
-            <Button size="sm" variant="secondary" onClick={onRemove}>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="relative"
+              onClick={onRemove}
+            >
               Remove
             </Button>
           )}

@@ -1,10 +1,22 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
+import { stdEntity, stdRow } from '@kestack/replica-toolkit/std-toolkit';
 import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
+  BranchesSchema,
+  ReviewMark,
+  ChangedFilesSchema,
+  CommitsSchema,
+  DiffSchema,
+  FetchedSchema,
   FolderListSchema,
   KnownFakeAppsSchema,
+  MarkSchema,
   PackagesSchema,
+  PullRequestFilterSchema,
+  PullRequestsSchema,
+  SourceSchema,
+  UncommittedSchema,
   WorktreesSchema,
 } from '../../server/rpc/contract/index.js';
 import { DevtoolsServer } from '../services/devtools-server/contract/index.js';
@@ -67,10 +79,178 @@ export const Packages = Replica.single('packages', {
       : Effect.flatMap(DevtoolsServer, (server) => server.listPackages(folder)),
 });
 
+export const PullRequests = Replica.single('pull-requests', {
+  args: Schema.Struct({
+    filter: PullRequestFilterSchema,
+    project: Schema.NullOr(Schema.String),
+  }),
+  schema: PullRequestsSchema,
+  persist: false,
+  staleTime: '1 minute',
+  fetch: ({ filter, project }) =>
+    Effect.flatMap(DevtoolsServer, (server) =>
+      server.listPullRequests(filter, project),
+    ),
+});
+
+const InProject = Schema.Struct({ project: Schema.String });
+
+export const Fetched = Replica.single('fetched', {
+  args: InProject,
+  schema: FetchedSchema,
+  persist: false,
+  staleTime: '5 minutes',
+  fetch: ({ project }) =>
+    Effect.flatMap(DevtoolsServer, (server) => server.fetch(project)),
+});
+
+export const Uncommitted = Replica.single('uncommitted', {
+  args: InProject,
+  schema: UncommittedSchema,
+  persist: false,
+  staleTime: '10 seconds',
+  fetch: ({ project }) =>
+    Effect.flatMap(DevtoolsServer, (server) => server.listUncommitted(project)),
+});
+
+export const Branches = Replica.single('branches', {
+  args: Schema.Struct({ project: Schema.String, remote: Schema.Boolean }),
+  schema: BranchesSchema,
+  persist: false,
+  staleTime: '1 minute',
+  fetch: ({ project, remote }) =>
+    Effect.flatMap(DevtoolsServer, (server) =>
+      server.listBranches(project, remote),
+    ),
+});
+
+export const Commits = Replica.single('commits', {
+  args: Schema.Struct({
+    project: Schema.String,
+    branch: Schema.NullOr(Schema.String),
+  }),
+  schema: CommitsSchema,
+  persist: false,
+  staleTime: '1 minute',
+  fetch: ({ project, branch }) =>
+    branch === null
+      ? Effect.succeed({ commits: [] })
+      : Effect.flatMap(DevtoolsServer, (server) =>
+          server.listCommits(project, branch),
+        ),
+});
+
+const InReview = Schema.Struct({
+  project: Schema.String,
+  source: Schema.NullOr(SourceSchema),
+});
+
+const EMPTY = {
+  title: '',
+  range: '',
+  summary: '',
+  url: null,
+  files: [],
+  context: [],
+};
+
+export const ChangedFiles = Replica.single('changed-files', {
+  args: InReview,
+  schema: ChangedFilesSchema,
+  persist: false,
+  staleTime: '30 seconds',
+  fetch: ({ project, source }) =>
+    source === null
+      ? Effect.succeed(EMPTY)
+      : Effect.flatMap(DevtoolsServer, (server) =>
+          server.listChangedFiles(project, source),
+        ),
+});
+
+export const Patch = Replica.single('patch', {
+  args: Schema.Struct({
+    project: Schema.String,
+    source: Schema.NullOr(SourceSchema),
+    path: Schema.NullOr(Schema.String),
+  }),
+  schema: DiffSchema,
+  persist: false,
+  staleTime: '30 seconds',
+  fetch: ({ project, source, path }) =>
+    source === null || path === null
+      ? Effect.succeed({ patch: '' })
+      : Effect.flatMap(DevtoolsServer, (server) =>
+          server.readDiff(project, source, path),
+        ),
+});
+
+export const ReviewGroup = Replica.root().child('project').child('source');
+
+export const ReviewMarks = Replica.collection('review-marks', {
+  group: ReviewGroup,
+  ...stdEntity(ReviewMark),
+  sync: ({ project, source }) =>
+    Sync.snapshot({
+      fetch: () =>
+        Effect.flatMap(DevtoolsServer, (server) =>
+          Effect.map(server.listReviewed(project, source), (marks) =>
+            marks.map(stdRow),
+          ),
+        ),
+    }),
+});
+
+export const SetReviewed = Replica.mutation('SetReviewed', {
+  requires: { marks: ReviewMarks },
+  args: Schema.Struct({
+    project: Schema.String,
+    source: Schema.String,
+    marks: Schema.Array(MarkSchema),
+  }),
+  optimistic: ({ project, source, marks }, { marks: rows }) => {
+    const at = rows.at({ project, source });
+    const markedAt = Date.now();
+    for (const { path, hash, reviewed } of marks) {
+      const markId = JSON.stringify([project, source, path]);
+      at.insert({
+        markId,
+        project,
+        source,
+        path,
+        hash,
+        reviewed,
+        markedAt,
+        _u: '',
+        _d: false,
+      });
+      at.update(markId, (row) => {
+        row.hash = hash;
+        row.reviewed = reviewed;
+        row.markedAt = markedAt;
+      });
+    }
+  },
+  run: ({ project, source, marks }) =>
+    Effect.flatMap(DevtoolsServer, (server) =>
+      server.setReviewed(project, source, marks),
+    ),
+  commit: (written, { project, source }, { marks }) => {
+    marks.at({ project, source }).upsert(written.map(stdRow));
+  },
+});
+
 export const replicaLayer = Layer.mergeAll(
   KnownFakeApps.layer,
   OpenTabs.layer,
   Folders.layer,
   Worktrees.layer,
   Packages.layer,
+  PullRequests.layer,
+  Fetched.layer,
+  Uncommitted.layer,
+  Branches.layer,
+  Commits.layer,
+  ChangedFiles.layer,
+  Patch.layer,
+  ReviewMarks.layer,
 );

@@ -21,6 +21,11 @@ export const AppShape = Actor.define('App', {
       description:
         'Goes to one Fake App, by its id: its open tabs and its pictures',
     }),
+    ProjectOpened: Schema.Struct({ id: Schema.String }).annotate({
+      title: 'Open a Project',
+      description:
+        'Goes to one Project, by its id: its pull requests, uncommitted changes, comparisons and branches',
+    }),
     FakeAppsOpened: Schema.Struct({}).annotate({
       title: 'Go to Fake Apps',
       description:

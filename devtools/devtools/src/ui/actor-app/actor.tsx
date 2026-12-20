@@ -24,6 +24,9 @@ export const App = AppShape.build({
       command: Router.push(routes.FakeApp({ id })),
     }),
     FakeAppsOpened: () => ({ command: Router.push(routes.FakeApps()) }),
+    ProjectOpened: ({ id }) => ({
+      command: Router.push(routes.Project({ id })),
+    }),
   },
   data: {
     known: KnownFakeApps.read(() => ({})),

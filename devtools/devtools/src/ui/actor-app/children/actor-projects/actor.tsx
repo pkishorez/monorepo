@@ -1,6 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { KnownFakeApps } from '../../../replica/index.js';
+import { KnownFakeApps, PullRequests } from '../../../replica/index.js';
 import {
   FolderPicker,
   FolderPickerView,
@@ -11,7 +11,7 @@ import { AddProject, Body } from './view/index.js';
 
 export const Projects = ProjectsShape.build({
   init: () => ({
-    model: { opened: 0, highlighted: null, hidden: false },
+    model: { filter: 'waiting', opened: 0, highlighted: null, hidden: false },
     state: { _tag: 'Idle' },
   }),
   on: {
@@ -23,8 +23,15 @@ export const Projects = ProjectsShape.build({
     }),
     Removed: () => ({}),
     HiddenShown: ({ shown }) => ({ model: { hidden: shown } }),
+    FilterChosen: ({ filter }) => ({ model: { filter } }),
   },
-  data: { known: KnownFakeApps.read(() => ({})) },
+  data: {
+    known: KnownFakeApps.read(() => ({})),
+    pullRequests: PullRequests.read(({ model }) => ({
+      filter: model.filter,
+      project: null,
+    })),
+  },
   children: {
     picker: Actor.child(FolderPicker, {
       each: ({ model }) => [`${model.opened}`],

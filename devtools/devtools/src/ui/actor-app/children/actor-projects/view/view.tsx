@@ -4,6 +4,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   List,
   ListItem,
+  ListSection,
   ListText,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
@@ -19,7 +20,20 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { captionOf, glyphOf, projectsOf, readOf } from '../shared/index.js';
+import {
+  FilterChoice,
+  NoPullRequests,
+  PullRequestList,
+  PullRequestsLoading,
+} from '../../../view/shared/index.js';
+import {
+  captionOf,
+  glyphOf,
+  projectsOf,
+  pullRequestsOf,
+  pullRequestsReadOf,
+  readOf,
+} from '../shared/index.js';
 import type { ProjectsShape } from '../shape.js';
 import { ProjectRow } from './project-row.js';
 
@@ -29,13 +43,16 @@ export function Body(self: Self & { readonly picker: ReactNode }) {
   const { root, state, send, picker } = self;
   const read = readOf(self);
   return (
-    <div {...root} className="flex flex-col gap-4 pt-2">
+    <div {...root} className="flex flex-col gap-7 pt-2">
       {read._tag === 'Failure' && projectsOf(self).length > 0 && (
         <StaleBanner variant="failed">
           {read.error.message} This is what it said last.
         </StaleBanner>
       )}
-      <Rows {...self} />
+      {projectsOf(self).length > 0 && <PullRequests {...self} />}
+      <ListSection title="Projects">
+        <Rows {...self} />
+      </ListSection>
       <Dialog
         phone="top"
         open={state._tag !== 'Idle'}
@@ -46,6 +63,38 @@ export function Body(self: Self & { readonly picker: ReactNode }) {
         <DialogContent>{picker}</DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function PullRequests(self: Self) {
+  const { model, send } = self;
+  const read = pullRequestsReadOf(self);
+  return (
+    <section aria-label="Pull requests" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-caption text-muted-foreground">Pull requests</h2>
+        <FilterChoice
+          value={model.filter}
+          onChange={(filter) => send({ _tag: 'FilterChosen', filter })}
+        />
+      </div>
+      {read._tag === 'Pending' ? (
+        <PullRequestsLoading />
+      ) : (
+        <PullRequestList
+          projects={pullRequestsOf(self)}
+          grouped
+          now={Date.now()}
+          empty={
+            <NoPullRequests>
+              {model.filter === 'all'
+                ? 'No project has an open pull request.'
+                : 'Nothing is waiting on you here. All open shows every one.'}
+            </NoPullRequests>
+          }
+        />
+      )}
+    </section>
   );
 }
 
@@ -60,6 +109,7 @@ function Rows(self: Self) {
         {projects.map((project) => (
           <ProjectRow
             key={project.id}
+            id={project.id}
             project={project}
             glyph={glyphOf(project.name)}
             caption={captionOf(self, project)}

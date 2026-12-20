@@ -35,3 +35,14 @@ export const pathIn = (url: string) =>
 
 export const glyphOf = (name: string) =>
   (name.replace(/^@[^/]+\//, '').at(0) ?? '?').toUpperCase();
+
+export const projectsIn = ({ data }: Seen) => {
+  const read = data?.known?.value;
+  return (
+    (read === undefined || read._tag === 'Pending' ? undefined : read.value)
+      ?.projects ?? NONE
+  );
+};
+
+export const projectOf = (seen: Seen, id: string) =>
+  projectsIn(seen).find((project) => project.id === id);

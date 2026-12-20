@@ -19,7 +19,18 @@ import {
   readOf,
   tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
-import { projectsOf } from '../children/actor-projects/index.js';
+import {
+  branchesScenes,
+  cleanScenes,
+  failedScenes,
+  loadingScenes,
+  projectScenes as oneProjectScenes,
+  signedOutScenes,
+} from '../children/actor-project/scenes/index.js';
+import {
+  projectsOf,
+  pullRequestsOf,
+} from '../children/actor-projects/index.js';
 import { App, openOf } from '../index.js';
 
 const scene = Scene.for(App);
@@ -32,6 +43,26 @@ const HYBRID = `${KESTACK}/apps/hybrid`;
 const DOCS = `${KESTACK}/apps/docs`;
 const HYBRID_TOO = '/Users/ada/code/trees/connect-v2/apps/hybrid';
 const NOTES = '/Users/ada/code/notes/app';
+
+const REVIEWED = [
+  'devtools/devtools/src/ui/actor-app/children/actor-fake-apps/actor.tsx',
+  'devtools/devtools/src/ui/actor-app/children/actor-fake-apps/shape.ts',
+];
+
+const opensProject = (
+  name: string,
+  steps: ReadonlyArray<ReturnType<typeof server>>,
+  routed: ReturnType<typeof scene.route>,
+) =>
+  scene.opens(name, {
+    steps: [server('KeepProject', { folder: KESTACK }), ...steps],
+    next: [
+      scene('opens it', {
+        steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],
+        next: [routed],
+      }),
+    ],
+  });
 
 const SHOP = { name: 'swift-raven', app: 'shop' };
 const IN_HYBRID = {
@@ -67,7 +98,42 @@ export const scenes = [
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],
         next: [scene.child('fakeApps', projectScenes)],
       }),
+      scene('opens the Project', {
+        steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],
+        next: [scene.route('Project', oneProjectScenes)],
+      }),
     ],
+  }),
+  opensProject('Opens a Project', [], scene.route('Project', branchesScenes)),
+  opensProject(
+    'Opens a Project while git and GitHub are slow',
+    [server('HoldChanges')],
+    scene.route('Project', loadingScenes),
+  ),
+  opensProject(
+    'Opens a Project git can’t read',
+    [server('FailChanges')],
+    scene.route('Project', failedScenes),
+  ),
+  opensProject(
+    'Opens a Project no GitHub account can read',
+    [server('SignOutOfGitHub')],
+    scene.route('Project', signedOutScenes),
+  ),
+  opensProject(
+    'Opens a Project with every change committed',
+    [server('CleanWorktrees')],
+    scene.route('Project', cleanScenes),
+  ),
+  scene.opens('Opens DevTools after a pull request changed since my review', {
+    steps: [
+      server('KeepProject', { folder: KESTACK }),
+      server('MarkReviewed', { number: 214, paths: REVIEWED }),
+      server('ChangeFile', { path: REVIEWED[0] }),
+    ],
+    expect: (app) =>
+      pullRequestsOf(app.children.projects)[0]?.pullRequests[0]
+        ?.changedSince === 1,
   }),
   scene.opens('Opens DevTools with apps it keeps', {
     steps: [
