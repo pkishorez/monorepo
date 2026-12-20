@@ -101,7 +101,7 @@ const built = (name: string, path: string, at: Growing): Built => {
       deleted: sum.deleted + one.deleted,
       all: sum.all + one.all,
     }),
-    { added: 0, deleted: 0, all: under.length + files.length === 0 ? 1 : 0 },
+    { added: 0, deleted: 0, all: 0 },
   );
   const folders = withOpens(under.map(({ folder }) => folder));
   const here = files.flatMap(({ file }) => (file === null ? [] : [file]));
@@ -146,9 +146,7 @@ export const treeOf = (changes: ChangedFiles): Folder => {
     });
   };
   for (const file of changes.files) place(file.path, file);
-  for (const entry of changes.context)
-    if (entry.folder) folderAt(root, entry.path.split('/'));
-    else place(entry.path, null);
+  for (const path of changes.context) place(path, null);
   const made = built('', '', root).folder;
   const tree = { ...made, folders: withOpens(made.folders) };
   trees.set(changes, tree);

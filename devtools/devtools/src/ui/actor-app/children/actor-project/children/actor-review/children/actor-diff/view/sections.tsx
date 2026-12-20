@@ -82,7 +82,7 @@ const Head = memo(function Head({
     <div
       ref={box}
       className={cn(
-        'sticky top-0 z-10 flex h-10 items-center gap-2 border-b-(length:--hairline) border-border bg-background pr-3 pl-1 [contain-intrinsic-size:auto_2.5rem]',
+        'sticky top-12 z-10 flex h-10 scroll-mt-12 items-center gap-2 border-b-(length:--hairline) border-border bg-background pr-3 pl-1 [contain-intrinsic-size:auto_2.5rem]',
         !open && '[content-visibility:auto]',
         reviewed && !open && 'opacity-55',
       )}

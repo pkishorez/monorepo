@@ -1,4 +1,5 @@
 import { RefreshCwIcon } from 'lucide-react';
+import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Tabs,
@@ -27,8 +28,9 @@ const TABS: ReadonlyArray<{ readonly value: Tab; readonly label: string }> = [
 export function Body(self: Self) {
   const { root, model, send } = self;
   const project = projectOf(self);
+  const fetched = readOf(self, 'fetched');
   const fetching =
-    readOf(self, 'fetched')._tag !== 'Failure' &&
+    fetched._tag !== 'Failure' &&
     fetchedLineOf(self, Date.now()) === 'Fetching…';
   return (
     <div {...root} className="flex flex-col gap-3 pt-1">
@@ -49,6 +51,25 @@ export function Body(self: Self) {
           <RefreshCwIcon aria-hidden />
         </Button>
       </div>
+      {fetched._tag === 'Failure' && (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <StaleBanner variant="failed">
+              <span className="[overflow-wrap:anywhere]">
+                {fetched.error.message}
+              </span>
+              <span className="block">This is what git has locally.</span>
+            </StaleBanner>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => send({ _tag: 'RefreshAsked' })}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
       <Tabs
         value={model.tab}
         onValueChange={(value: string | null) => {

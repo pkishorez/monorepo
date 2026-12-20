@@ -3,14 +3,12 @@ import { Effect } from 'effect';
 import type { ChangedFile } from '../../../rpc/contract/index.js';
 import type { Changes, Range } from '../contract/index.js';
 import {
-  ancestorsOf,
   foldersOf,
   numstatIn,
   patchesIn,
   pathsIn,
   plural,
   rawIn,
-  treeIn,
 } from './parse.js';
 import { run } from './run.js';
 import { uncommittedFiles } from './status.js';
@@ -20,25 +18,12 @@ const between = (range: Range) =>
 
 const contextOf = (
   folder: string,
-  tree: string,
+  args: ReadonlyArray<string>,
   files: ReadonlyArray<ChangedFile>,
 ) => {
-  const folders = ancestorsOf(files.map(({ path }) => path));
-  if (folders.length === 0) return Effect.succeed([]);
   const changed = new Set(files.map(({ path }) => path));
-  return run(folder, [
-    'ls-tree',
-    '-z',
-    tree,
-    '--',
-    ...folders.map((one) => `${one}/`),
-  ]).pipe(
-    Effect.map((text) =>
-      treeIn(text).filter(
-        (entry) => !changed.has(entry.path) && !folders.includes(entry.path),
-      ),
-    ),
-    Effect.orElseSucceed(() => []),
+  return run(folder, args).pipe(
+    Effect.map((text) => pathsIn(text).filter((path) => !changed.has(path))),
   );
 };
 
@@ -73,7 +58,11 @@ export const changes = (folder: string, range: Range) =>
       const result: Changes = {
         summary: `${plural(files.length, 'file')} · ${plural(foldersOf(files.map(({ path }) => path)), 'folder')}`,
         files,
-        context: yield* contextOf(range.folder, 'HEAD', files),
+        context: yield* contextOf(
+          range.folder,
+          ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+          files,
+        ),
       };
       return result;
     }
@@ -87,7 +76,11 @@ export const changes = (folder: string, range: Range) =>
     const result: Changes = {
       summary: `${plural(Number(count.trim()), 'commit')} · ${plural(files.length, 'file')}`,
       files,
-      context: yield* contextOf(folder, range.head, files),
+      context: yield* contextOf(
+        folder,
+        ['ls-tree', '-r', '-z', '--name-only', range.head],
+        files,
+      ),
     };
     return result;
   });

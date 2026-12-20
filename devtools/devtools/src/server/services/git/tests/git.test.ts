@@ -78,9 +78,7 @@ describe('Git', () => {
     expect(changes.files.find(({ status }) => status === 'deleted')!.hash).toBe(
       'deleted',
     );
-    expect(changes.context).toEqual([
-      { path: 'src/app/index.ts', folder: false },
-    ]);
+    expect(changes.context).toEqual(['README.md', 'src/app/index.ts']);
     expect(await run((one) => one.tally(repo))).toEqual({
       files: 3,
       folders: 2,
@@ -146,6 +144,11 @@ describe('Git', () => {
     const range = { _tag: 'Between', base: 'main', head: 'feat/a' } as const;
     const changes = await run((one) => one.changes(repo, range));
     expect(changes.summary).toBe('2 commits · 2 files');
+    expect(changes.context).toEqual([
+      'README.md',
+      'src/app/index.ts',
+      'src/other.ts',
+    ]);
     expect(changes.files).toEqual([
       {
         path: 'docs/a.md',
@@ -215,15 +218,16 @@ describe('Git', () => {
     expect(by.get('done')).toMatchObject({ parent: null, merged: true });
   });
 
-  it('says when it last fetched, and keeps the last time when it cannot fetch', async () => {
+  it('says when it last fetched, and what git said when it could not', async () => {
     git('config', 'remote.origin.url', join(place, 'nowhere'));
-    expect(await run((one) => one.fetch(repo))).toEqual({ fetchedAt: null });
+    const refused = await run((one) => Effect.flip(one.fetch(repo)));
+    expect(refused.message).toContain('does not appear to be a git repository');
     execFileSync('git', ['init', '-q', '--bare', join(place, 'origin')]);
     git('config', 'remote.origin.url', join(place, 'origin'));
     git('push', '-q', 'origin', 'main');
     const { fetchedAt } = await run((one) => one.fetch(repo));
     expect(fetchedAt).toBeGreaterThan(Date.now() - 60_000);
-    git('config', 'remote.origin.url', join(place, 'nowhere'));
+    git('remote', 'remove', 'origin');
     expect(await run((one) => one.fetch(repo))).toEqual({ fetchedAt });
   });
 });

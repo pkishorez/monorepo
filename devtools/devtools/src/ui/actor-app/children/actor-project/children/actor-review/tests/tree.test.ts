@@ -41,10 +41,7 @@ const REVIEW = changes(
     file(`${UI}/recent/recent.ts`, 'deleted'),
     file('README.md'),
   ],
-  [
-    { path: `${UI}/apps/view.tsx`, folder: false },
-    { path: `${UI}/tabs`, folder: true },
-  ],
+  [`${UI}/apps/view.tsx`, `${UI}/tabs/tabs.tsx`],
 );
 
 const find = (root: Folder, name: string): Folder =>
@@ -68,6 +65,25 @@ describe('treeOf', () => {
     ]);
   });
 
+  it('shows the whole repository, an unchanged chain of single folders rolled into one closed row', () => {
+    expect(
+      drawn(
+        treeOf(
+          changes(
+            [file('apps/one/a.ts')],
+            ['apps/one/b.ts', 'foundation/core/src/index.ts', 'package.json'],
+          ),
+        ),
+      ),
+    ).toEqual([
+      'apps/one/ modified open',
+      '  a.ts modified',
+      '  b.ts unchanged',
+      'foundation/core/src/ unchanged',
+      'package.json unchanged',
+    ]);
+  });
+
   it('colours a folder by every file under it', () => {
     const root = treeOf(REVIEW);
     expect(find(root, 'projects').colour).toBe('added');
@@ -80,12 +96,8 @@ describe('treeOf', () => {
       ).folders[0]?.colour,
     ).toBe('added');
     expect(
-      treeOf(
-        changes(
-          [file('mixed/a.ts', 'added')],
-          [{ path: 'mixed/old.ts', folder: false }],
-        ),
-      ).folders[0]?.colour,
+      treeOf(changes([file('mixed/a.ts', 'added')], ['mixed/old.ts']))
+        .folders[0]?.colour,
     ).toBe('modified');
   });
 

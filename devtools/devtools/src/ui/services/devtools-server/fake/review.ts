@@ -3,7 +3,6 @@ import type {
   ChangedFile,
   ChangedFiles,
   Commit,
-  ContextEntry,
   FileContents,
   PullRequest,
   PullRequestFilter,
@@ -245,11 +244,32 @@ const FILES: ReadonlyArray<ChangedFile> = [
   ),
 ];
 
-const CONTEXT: ReadonlyArray<ContextEntry> = [
-  { path: `${CHILDREN}/actor-fake-apps/index.ts`, folder: false },
-  { path: `${CHILDREN}/actor-fake-apps/scenes`, folder: true },
-  { path: `${CHILDREN}/actor-tab`, folder: true },
-  { path: 'devtools/devtools/package.json', folder: false },
+const FOUNDATION = [
+  'cli-platform',
+  'effect-ui',
+  'replica',
+  'kabuki',
+  'schema-tools',
+  'test-kit',
+].flatMap((name) => [
+  `foundation/${name}/package.json`,
+  `foundation/${name}/README.md`,
+  ...Array.from(
+    { length: 40 },
+    (_, at) => `foundation/${name}/src/part-${String(at).padStart(2, '0')}.ts`,
+  ),
+]);
+
+const CONTEXT: ReadonlyArray<string> = [
+  `${CHILDREN}/actor-fake-apps/index.ts`,
+  `${CHILDREN}/actor-fake-apps/scenes/index.ts`,
+  `${CHILDREN}/actor-tab/actor.tsx`,
+  `${CHILDREN}/actor-tab/shape.ts`,
+  'devtools/devtools/package.json',
+  ...FOUNDATION,
+  'package.json',
+  'pnpm-workspace.yaml',
+  'README.md',
 ];
 
 const titleOf = (source: Source) => {

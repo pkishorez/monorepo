@@ -49,6 +49,7 @@ const State = Schema.Struct({
   changes: Schema.Literals(['answer', 'held', 'fail']),
   diffs: Schema.Literals(['answer', 'held']),
   signedIn: Schema.Boolean,
+  online: Schema.Boolean,
   clean: Schema.Boolean,
   big: Schema.Boolean,
   changed: Schema.Array(Schema.String),
@@ -134,6 +135,11 @@ const changesAre = (how: Now['changes'], description: string) =>
     SubscriptionRef.update(state, (now) => ({ ...now, changes: how })),
   );
 
+const online = (online: boolean, description: string) =>
+  Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, online })),
+  );
+
 const diffsAre = (how: Now['diffs'], description: string) =>
   Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
     SubscriptionRef.update(state, (now) => ({ ...now, diffs: how })),
@@ -200,6 +206,7 @@ export const devtoolsServer = Fake.make({
     changes: 'answer',
     diffs: 'answer',
     signedIn: true,
+    online: true,
     clean: false,
     big: false,
     changed: [],
@@ -340,6 +347,8 @@ export const devtoolsServer = Fake.make({
       'Holds back every diff git reads, until let go',
     ),
     AnswerDiffs: diffsAre('answer', 'git answers every diff'),
+    GoOffline: online(false, 'git cannot reach origin to fetch'),
+    GoOnline: online(true, 'git reaches origin again'),
     SignOutOfGitHub: Fake.control(
       State,
       Schema.Struct({}).annotate({
@@ -545,7 +554,18 @@ export const devtoolsServer = Fake.make({
             ),
         })),
       fetch: () =>
-        answered(state, () => ({ fetchedAt: Date.now() - 2 * 60 * 1000 })),
+        Effect.flatMap(
+          answered(state, (now) => now.online),
+          (online) =>
+            online
+              ? Effect.succeed({ fetchedAt: Date.now() - 2 * 60 * 1000 })
+              : Effect.fail(
+                  new ChangesRefused({
+                    message:
+                      'ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known',
+                  }),
+                ),
+        ),
       listUncommitted: () =>
         answered(state, (now) => ({ worktrees: uncommittedOf(now.clean) })),
       listBranches: (_, remote) => answered(state, () => branchesOf(remote)),

@@ -26,8 +26,10 @@ import {
   cleanScenes,
   failedScenes,
   loadingScenes,
+  offlineScenes,
   projectScenes as oneProjectScenes,
   signedOutScenes,
+  wholeRepositoryProjectScenes,
 } from '../children/actor-project/scenes/index.js';
 import {
   projectsOf,
@@ -116,6 +118,16 @@ export const scenes = [
     'Opens a Project git can’t read',
     [server('FailChanges')],
     scene.route('Project', failedScenes),
+  ),
+  opensProject(
+    'Opens a Project while git cannot reach origin',
+    [server('GoOffline')],
+    scene.route('Project', offlineScenes),
+  ),
+  opensProject(
+    'Opens a Project, and its review shows the whole repository',
+    [],
+    scene.route('Project', wholeRepositoryProjectScenes),
   ),
   opensProject(
     'Opens a Project no GitHub account can read',

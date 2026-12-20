@@ -6,7 +6,6 @@ import type {
   ChangedFile,
   ChangesRefused,
   Commits,
-  ContextEntry,
   Diff,
   Fetched,
   FileContents,
@@ -24,7 +23,7 @@ export type Range =
 export interface Changes {
   readonly summary: string;
   readonly files: ReadonlyArray<ChangedFile>;
-  readonly context: ReadonlyArray<ContextEntry>;
+  readonly context: ReadonlyArray<string>;
 }
 
 export interface Tally {
@@ -36,7 +35,7 @@ export interface Tally {
 
 export interface GitShape {
   readonly origin: (folder: string) => Effect.Effect<string | null>;
-  readonly fetch: (folder: string) => Effect.Effect<Fetched>;
+  readonly fetch: (folder: string) => Effect.Effect<Fetched, ChangesRefused>;
   readonly pullRequest: (
     folder: string,
     pullRequest: Pick<PullRequest, 'number' | 'base' | 'headOid'>,

@@ -51,12 +51,10 @@ export const gitLayer = Layer.succeed(Git)({
     ),
   fetch: (folder) =>
     Effect.gen(function* () {
-      const before = yield* fetchedAt(folder);
-      const fetched = yield* run(folder, ['fetch', '--quiet', 'origin']).pipe(
-        Effect.as(true),
-        Effect.orElseSucceed(() => false),
-      );
-      return { fetchedAt: fetched ? yield* fetchedAt(folder) : before };
+      const remote = yield* run(folder, ['remote'], { ok: [0, 128] });
+      if (remote.split('\n').includes('origin'))
+        yield* run(folder, ['fetch', '--quiet', 'origin']);
+      return { fetchedAt: yield* fetchedAt(folder) };
     }),
   pullRequest: (folder, { number, base, headOid }) =>
     run(folder, ['cat-file', '-t', headOid], { ok: [0, 1, 128] }).pipe(

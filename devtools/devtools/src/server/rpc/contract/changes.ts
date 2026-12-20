@@ -102,23 +102,17 @@ export const ChangedFileSchema = Schema.Struct({
 });
 export type ChangedFile = typeof ChangedFileSchema.Type;
 
-export const ContextEntrySchema = Schema.Struct({
-  path: Schema.String,
-  folder: Schema.Boolean,
-});
-export type ContextEntry = typeof ContextEntrySchema.Type;
-
 export const ChangedFilesSchema = Schema.Struct({
   title: Schema.String,
   range: Schema.String,
   summary: Schema.String,
   url: Schema.NullOr(Schema.String),
   files: Schema.Array(ChangedFileSchema),
-  context: Schema.Array(ContextEntrySchema),
+  context: Schema.Array(Schema.String),
 }).annotate({
   title: 'Changed files',
   description:
-    'The files a source changes, with a line that sums them up, and the unchanged files and folders beside them, to dim around them.',
+    'The files a source changes, with a line that sums them up, and the path of every other file at its head, to show the whole repository around them.',
 });
 export type ChangedFiles = typeof ChangedFilesSchema.Type;
 

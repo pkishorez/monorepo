@@ -22,8 +22,11 @@ export function Body(self: Self) {
   const at = props.path.lastIndexOf('/');
   const shown = shownOf(self);
   return (
-    <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b-(length:--hairline) border-border pr-2 pl-1 md:pl-3">
+    <div
+      {...root}
+      className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+    >
+      <div className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b-(length:--hairline) border-border bg-background pr-2 pl-1 md:pl-3">
         {!large && <StackBack label="Back to the files" />}
         <span title={props.path} className="flex min-w-0 flex-1 text-label">
           <span className="truncate text-muted-foreground max-md:hidden">
@@ -45,7 +48,7 @@ export function Body(self: Self) {
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <div className="min-w-0 flex-1">
         {shown._tag === 'Loading' ? (
           <div
             aria-busy
@@ -67,7 +70,7 @@ export function Body(self: Self) {
           </div>
         )}
       </div>
-      <div className="box-content flex h-12 shrink-0 items-center gap-2 border-t-(length:--hairline) border-border px-3 pb-[env(safe-area-inset-bottom)]">
+      <div className="sticky bottom-0 z-20 box-content flex h-12 shrink-0 items-center gap-2 border-t-(length:--hairline) border-border bg-background px-3 pb-[env(safe-area-inset-bottom)]">
         {large && (
           <span className="flex items-center gap-1 text-caption text-muted-foreground">
             <Kbd>j</Kbd>

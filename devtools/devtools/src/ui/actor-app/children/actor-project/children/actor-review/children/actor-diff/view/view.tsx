@@ -36,8 +36,11 @@ export function Body(self: Self) {
   useShortcut('j', () => send({ _tag: 'NextAsked' }));
   useShortcut('k', () => send({ _tag: 'PreviousAsked' }));
   return (
-    <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b-(length:--hairline) border-border pr-2 pl-1 md:pl-3">
+    <div
+      {...root}
+      className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+    >
+      <div className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b-(length:--hairline) border-border bg-background pr-2 pl-1 md:pl-3">
         {!large && <StackBack label="Back to the files" />}
         {props.kind === 'file' ? (
           <FileHead {...self} />
@@ -55,7 +58,7 @@ export function Body(self: Self) {
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+      <div className="min-w-0 flex-1">
         {props.kind === 'file' ? (
           <Patch {...self} path={props.path} />
         ) : (
@@ -147,7 +150,7 @@ function Foot(self: Self & { readonly large: boolean }) {
   const open = openIn(self);
   const next = hasNextIn(self);
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-t-(length:--hairline) border-border px-3 pb-[env(safe-area-inset-bottom)] box-content">
+    <div className="sticky bottom-0 z-20 box-content flex h-12 shrink-0 items-center gap-2 border-t-(length:--hairline) border-border bg-background px-3 pb-[env(safe-area-inset-bottom)]">
       {large && (
         <span className="flex items-center gap-1 text-caption text-muted-foreground">
           <Kbd>j</Kbd>

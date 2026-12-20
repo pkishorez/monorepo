@@ -179,6 +179,13 @@ export const changedSinceScenes = [
               }),
             ],
           }),
+          scene('the fetch fails, and the reload says so', {
+            steps: [server('GoOffline'), server('AnswerChanges')],
+            expect: (one) =>
+              one.state?._tag === 'ReloadFailed' &&
+              one.state.message.includes('github.com') &&
+              filesOf(one)?._tag === 'Success',
+          }),
         ],
       }),
       scene('reviews the folder partly reviewed', {
@@ -187,6 +194,24 @@ export const changedSinceScenes = [
           opened(one, 'FolderReview', FAKE_APPS) && patchOf(one) === 'Success',
       }),
     ],
+  }),
+];
+
+const FOUNDATION = ['foundation', 'foundation/kabuki', 'foundation/kabuki/src'];
+
+export const wholeRepositoryScenes = [
+  scene('shows the whole repository, a big unchanged folder open', {
+    steps: FOUNDATION.map((path) =>
+      scene.send('tree', { _tag: 'FolderToggled', path, open: true }),
+    ),
+    expect: (one) => {
+      const files = filesOf(one);
+      return (
+        files?._tag === 'Success' &&
+        files.value.context.filter((path) => path.startsWith('foundation/'))
+          .length > 200
+      );
+    },
   }),
 ];
 

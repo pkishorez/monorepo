@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { parentOf } from '../real/branches.js';
 import {
-  ancestorsOf,
   commitsIn,
   foldersOf,
   leftRightIn,
@@ -14,7 +13,6 @@ import {
   patchesIn,
   rawIn,
   refsIn,
-  treeIn,
 } from '../real/parse.js';
 
 const sha = (letter: string) => letter.repeat(40);
@@ -99,17 +97,6 @@ describe('git output', () => {
     ]);
   });
 
-  it('reads a tree listing as files and folders', () => {
-    expect(
-      treeIn(
-        `100644 blob ${sha('a')}\tsrc/index.ts\x00040000 tree ${sha('b')}\tsrc/view\0`,
-      ),
-    ).toEqual([
-      { path: 'src/index.ts', folder: false },
-      { path: 'src/view', folder: true },
-    ]);
-  });
-
   it('reads branches, local and remote, leaving out the remote HEAD', () => {
     expect(
       refsIn(
@@ -156,10 +143,6 @@ describe('git output', () => {
     ]);
     expect(leftRightIn('4\t32\n')).toEqual({ behind: 4, ahead: 32 });
     expect(foldersOf(['a/b/c.ts', 'a/b/d.ts', 'a/e.ts', 'root.md'])).toBe(3);
-    expect(ancestorsOf(['a/b/c.ts', 'a/e.ts', 'root.md'])).toEqual([
-      'a',
-      'a/b',
-    ]);
   });
 });
 

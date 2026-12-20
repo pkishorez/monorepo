@@ -6,6 +6,7 @@ import {
   failedReviewScenes,
   loadingReviewScenes,
   reviewScenes,
+  wholeRepositoryScenes,
 } from '../children/actor-review/scenes/index.js';
 import { Project } from '../index.js';
 import {
@@ -229,6 +230,30 @@ export const signedOutScenes = [
       }),
     ],
   }),
+];
+
+export const offlineScenes = [
+  scene('says the fetch failed, and shows what git has locally', {
+    expect: (one) =>
+      readOf(one, 'fetched')._tag === 'Failure' &&
+      readOf(one, 'branches')._tag !== 'Failure',
+    next: [
+      scene('retries once git reaches origin', {
+        steps: [
+          Scene.control('devtoolsServer', 'GoOnline', {}),
+          scene.send({ _tag: 'RefreshAsked' }),
+        ],
+        expect: (one) => readOf(one, 'fetched')._tag === 'Success',
+      }),
+    ],
+  }),
+];
+
+export const wholeRepositoryProjectScenes = [
+  reviews(
+    'reviews a pull request in the whole repository',
+    scene.route('Review', wholeRepositoryScenes),
+  ),
 ];
 
 export const bigProjectScenes = [

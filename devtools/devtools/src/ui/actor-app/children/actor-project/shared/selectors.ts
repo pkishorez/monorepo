@@ -47,7 +47,8 @@ export const fetchedLineOf = (seen: Seen, now: number) => {
   if (read._tag === 'Pending') return 'Fetching…';
   if (read._tag === 'Success' && read.fetching) return 'Fetching…';
   const at = read.value?.fetchedAt ?? null;
-  return at === null ? 'Never fetched' : `Fetched ${agoOf(at, now)}`;
+  if (at !== null) return `Fetched ${agoOf(at, now)}`;
+  return read._tag === 'Failure' ? 'Fetch failed' : 'Never fetched';
 };
 
 export const shownPullRequestsOf = (

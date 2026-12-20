@@ -1,8 +1,4 @@
-import type {
-  ChangedFile,
-  ContextEntry,
-  FilePatch,
-} from '../../../rpc/contract/index.js';
+import type { ChangedFile, FilePatch } from '../../../rpc/contract/index.js';
 
 export const DELETED = 'deleted';
 
@@ -87,14 +83,6 @@ export const nameStatusIn = (text: string) => {
 
 export const pathsIn = (text: string) => fields(text);
 
-export const treeIn = (text: string): ReadonlyArray<ContextEntry> =>
-  fields(text).flatMap((entry) => {
-    const tab = entry.indexOf('\t');
-    if (tab === -1) return [];
-    const [, type] = entry.slice(0, tab).split(' ');
-    return [{ path: entry.slice(tab + 1), folder: type === 'tree' }];
-  });
-
 export interface Ref {
   readonly name: string;
   readonly remote: boolean;
@@ -151,16 +139,6 @@ export const foldersOf = (paths: ReadonlyArray<string>) =>
       path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
     ),
   ).size;
-
-export const ancestorsOf = (paths: ReadonlyArray<string>) => {
-  const folders = new Set<string>();
-  for (const path of paths) {
-    const parts = path.split('/');
-    for (let depth = 1; depth < parts.length; depth++)
-      folders.add(parts.slice(0, depth).join('/'));
-  }
-  return [...folders].sort();
-};
 
 export const plural = (count: number, one: string) =>
   `${count.toLocaleString('en')} ${count === 1 ? one : `${one}s`}`;

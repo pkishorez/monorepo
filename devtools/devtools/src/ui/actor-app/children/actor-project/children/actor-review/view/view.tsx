@@ -170,9 +170,12 @@ function Head(self: Self) {
       </div>
       {state._tag === 'ReloadFailed' && (
         <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
-          <StaleBanner variant="failed">
-            {state.message} This is what it showed before.
-          </StaleBanner>
+          <div className="min-w-0 flex-1">
+            <StaleBanner variant="failed">
+              <span className="[overflow-wrap:anywhere]">{state.message}</span>
+              <span className="block">This is what it showed before.</span>
+            </StaleBanner>
+          </div>
           <Button
             size="sm"
             variant="secondary"
