@@ -43,8 +43,9 @@ them working offline after the first launch and brings every deploy to
 them as to the PWA. Google refuses to sign in inside a web view, so in any
 shell sign-in opens the system's sign-in sheet or browser and hands the
 page a session of its own; that waits for the sign-in plugin to return.
-When the site needs a newer app build than the one installed (`minBuild`),
-every page says to update it (web-platform's `ShellUpdate`).
+Updates asks the store first, then downloads a newer site only when the
+app's plugins fit it (`@kestack/plugin-app-update`); the Updates page says
+which.
 
 How the code is split, which folder may use which, what the code cannot say,
 and where a change goes, is in [docs/story.md](./docs/story.md).
@@ -63,7 +64,7 @@ src/
       shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of sign-in
   api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
-app.config.ts          what the app is: id, name, URL, and each native app's build and minBuild
+app.config.ts          what the app is: id, name, URL, and each native app's build
 android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with app.config.ts
 ```
 
@@ -118,8 +119,8 @@ xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
 
 A native change ships in a new build: raise `build` in `app.config.ts`'s `mobile` or `desktop` part
 (`pnpm mobile` stamps it on both projects, and the desktop build carries
-it), then raise `minBuild` once that build is out, so older apps say to
-update. Sign-in in a shell needs the Auth Worker to list the shells'
+it), and raise the version of each plugin it changes, so older apps ask for
+the store's newer app instead of a site they cannot run. Sign-in in a shell needs the Auth Worker to list the shells'
 scheme, `app.kishore.hybrid`, in `nativeSchemes`.
 
 **Android.** With the Android SDK installed (Android Studio puts it at

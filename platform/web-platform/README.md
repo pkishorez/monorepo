@@ -193,18 +193,18 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
 ### `@kestack/web-platform/plugins/node`
 
-| Export           | What it does                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `pluginHalves`   | The `worker` or `desktop` half of every plugin an app depends on (directly or transitively), as specifiers. |
-| `pluginPackages` | Metadata for every plugin package in an app's dependency tree, including native mobile requirements.        |
+| Export                 | What it does                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pluginHalves`         | The `worker` or `desktop` half of every plugin an app depends on (directly or transitively), as specifiers. |
+| `pluginPackages`       | Metadata for every plugin package in an app's dependency tree: its version and native requirements.         |
+| `nativePluginVersions` | The version of each native plugin an app carries: those with a Capacitor or desktop half.                   |
 
 ### `@kestack/web-platform/shell`
 
-| Export           | What it does                                                                           |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `ShellUpdate`    | A line asking to update the app, shown only in a native app older than its `minBuild`. |
-| `installedBuild` | The installed shell's build, or none in a browser.                                     |
-| `shellBehind`    | Whether the shell around the page is older than a given build.                         |
+| Export           | What it does                                                     |
+| ---------------- | ---------------------------------------------------------------- |
+| `parseShellPath` | The in-app path a link the shell was opened with names, if any.  |
+| `shellOpens`     | The links the shell is opened with, as a stream of in-app paths. |
 
 ### `@kestack/web-platform/config`
 
@@ -225,15 +225,33 @@ const checked = yield * updates.check;
 if (checked._tag === 'Downloaded') yield * updates.switchToNew;
 ```
 
-| Export           | What it does                                                                                                                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`. A `Version` says when it was built and downloaded.                                                                                   |
-| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.                                                                                               |
-| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded` or `StoreUpdate`.                                                                                                                       |
-| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`.                                                                                          |
-| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                                                                                                                      |
-| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                                                                                                            |
-| `AppManifest`    | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native part's `needsBuild`. |
+Inside a native app, given `AppUpdate`, `check` asks the store first. A
+newer app there wins: the website is not checked. Otherwise a newer website
+downloads only when the app's plugins fit it.
+
+```ts
+webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
+```
+
+| Export           | What it does                                                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Updates`        | The service: `current`, `check`, `switchToNew` and `status`. A `Version` says when it was built and downloaded.                                                                                |
+| `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.                                                                                            |
+| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded`, `StoreUpdate` (a newer app is in the store) or `NeedsNewerApp` (the new website needs newer plugins than this app has).             |
+| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`, and what the last check held back: `StoreUpdate`, `NeedsNewerApp`.                    |
+| `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                                                                                                                   |
+| `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                                                                                                         |
+| `AppManifest`    | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native plugin's version. |
+
+### `@kestack/web-platform/app-update`
+
+The native app around the page, which `Updates` asks when it is there. A
+door of its own so a plugin can give it without loading the PWA.
+
+| Export       | What it does                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AppUpdate`  | The native app around the page: `info` (version, build, `Store`/`Testing`/`Development`, plugin versions), `check` against its store, `openStore`. `@kestack/plugin-app-update` gives the Layer. |
+| `pluginsFit` | Whether an app's plugins can run a website's: same major, the app's minor at least the website's.                                                                                                |
 
 ### `@kestack/web-platform/pwa`
 

@@ -18,6 +18,7 @@ import type { AppConfig } from '@kestack/web-platform/config';
 import { mobileAppOf, type MobileAppConfig } from '../config/index.ts';
 import {
   capacitorConfig,
+  carried,
   indexPage,
   offlinePage,
   ownPages,
@@ -123,10 +124,11 @@ const writeCapacitorFiles = (
   root: string,
   shell: MobileAppConfig,
   url: string,
+  plugins: ReadonlyArray<PluginPackageInfo>,
 ) => {
   write(
     join(root, 'capacitor.config.json'),
-    `${JSON.stringify(capacitorConfig(shell, url), null, 2)}\n`,
+    `${JSON.stringify(capacitorConfig(shell, url, carried(plugins)), null, 2)}\n`,
   );
   const web = join(root, WEB_DIR);
   const pages = shell.mobile.pages;
@@ -265,7 +267,7 @@ const init = async (args: ReadonlyArray<string>) => {
   const shell = await loadShell(root);
   const url = urlFrom(args, shell);
   const plugins = handleNativeError(() => verifyDeps(root));
-  writeCapacitorFiles(root, shell, url);
+  writeCapacitorFiles(root, shell, url, plugins);
   for (const target of targets) {
     if (existsSync(join(root, target))) {
       console.log(
@@ -307,7 +309,7 @@ const sync = async (args: ReadonlyArray<string>) => {
   const shell = await loadShell(root);
   const url = urlFrom(args, shell);
   const plugins = handleNativeError(() => verifyDeps(root));
-  writeCapacitorFiles(root, shell, url);
+  writeCapacitorFiles(root, shell, url, plugins);
   handleNativeError(() => stampAndCheck(root, shell, url, plugins));
   console.log(
     ownPages(shell)

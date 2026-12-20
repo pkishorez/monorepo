@@ -1,3 +1,4 @@
+import type { PluginPackageInfo } from '@kestack/web-platform/plugins/node';
 import type { MobileAppConfig } from '../../config/index.ts';
 
 export const WEB_DIR = '.shell/mobile';
@@ -16,14 +17,32 @@ const allowNavigation = (shell: MobileAppConfig, url: string) => {
 
 const KEYBOARD = { Keyboard: { resize: 'none', resizeOnFullScreen: true } };
 
-export const capacitorConfig = (shell: MobileAppConfig, url: string) =>
+export const carried = (
+  plugins: ReadonlyArray<PluginPackageInfo>,
+): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    plugins
+      .filter((plugin) => plugin.hasCapacitorNative)
+      .map((plugin) => [plugin.name, plugin.version]),
+  );
+
+const pluginsConfig = (plugins: Readonly<Record<string, string>>) => ({
+  ...KEYBOARD,
+  Kestack: { plugins },
+});
+
+export const capacitorConfig = (
+  shell: MobileAppConfig,
+  url: string,
+  plugins: Readonly<Record<string, string>> = {},
+) =>
   ownPages(shell)
     ? {
         appId: shell.id,
         appName: shell.name,
         webDir: WEB_DIR,
         server: { hostname: OWN_HOSTNAME, ...allowNavigation(shell, url) },
-        plugins: KEYBOARD,
+        plugins: pluginsConfig(plugins),
       }
     : {
         appId: shell.id,
@@ -35,7 +54,7 @@ export const capacitorConfig = (shell: MobileAppConfig, url: string) =>
           ...allowNavigation(shell, url),
         },
         ios: { limitsNavigationsToAppBoundDomains: true },
-        plugins: KEYBOARD,
+        plugins: pluginsConfig(plugins),
       };
 
 export const shellJson = (shell: MobileAppConfig, url: string) =>

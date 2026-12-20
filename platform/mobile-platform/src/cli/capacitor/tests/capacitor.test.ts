@@ -1,14 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { capacitorConfig, offlinePage, shellJson } from '../index.ts';
+import { capacitorConfig, carried, offlinePage, shellJson } from '../index.ts';
 
 const shell = {
   id: 'app.example.notes',
   name: 'Notes <beta>',
   url: 'https://notes.example.app',
-  mobile: { build: 3, minBuild: 2 },
+  mobile: { build: 3 },
 };
 
 describe('capacitorConfig', () => {
+  it('tells the app the version of each Capacitor plugin it is built with', () => {
+    const plugins = carried([
+      {
+        name: '@x/haptics',
+        version: '1.2.0',
+        direct: true,
+        hasCapacitorNative: true,
+        halves: {},
+        native: {},
+      },
+      {
+        name: '@x/desktop-only',
+        version: '1.0.0',
+        direct: true,
+        hasCapacitorNative: false,
+        halves: { desktop: './desktop' },
+        native: {},
+      },
+    ]);
+    expect(capacitorConfig(shell, shell.url, plugins).plugins).toEqual({
+      Keyboard: { resize: 'none', resizeOnFullScreen: true },
+      Kestack: { plugins: { '@x/haptics': '1.2.0' } },
+    });
+  });
+
   it('loads the live site, with the offline page for a first launch without network', () => {
     expect(capacitorConfig(shell, 'https://pr1-notes.example.app')).toEqual({
       appId: 'app.example.notes',
@@ -21,6 +46,7 @@ describe('capacitorConfig', () => {
       ios: { limitsNavigationsToAppBoundDomains: true },
       plugins: {
         Keyboard: { resize: 'none', resizeOnFullScreen: true },
+        Kestack: { plugins: {} },
       },
     });
   });
@@ -44,6 +70,7 @@ describe('capacitorConfig', () => {
       },
       plugins: {
         Keyboard: { resize: 'none', resizeOnFullScreen: true },
+        Kestack: { plugins: {} },
       },
     });
   });

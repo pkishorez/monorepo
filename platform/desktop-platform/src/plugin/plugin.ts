@@ -4,6 +4,7 @@ export type DesktopOs = 'macos' | 'windows' | 'linux';
 
 export interface DesktopContext {
   readonly shell: DesktopAppConfig;
+  readonly carried: Readonly<Record<string, string>>;
   readonly dataDir: string;
   readonly emit: (event: string, data: unknown) => void;
   readonly onOpenUrl: (listener: (url: string) => void) => () => void;

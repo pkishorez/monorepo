@@ -19,9 +19,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { ShellUpdate } from '@kestack/web-platform/shell';
 import { PanelLeftIcon } from 'lucide-react';
-import config from '../../../../app.config.ts';
 import { routes, type Place } from '../../../pages/index.ts';
 import { ICONS } from './icons.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
@@ -274,7 +272,6 @@ export function Screen({
         />
       }
     >
-      <ShellUpdate app={config} />
       {fill ? (
         children
       ) : (

@@ -6,6 +6,6 @@ export default defineApp({
   id: 'app.kishore.hybrid',
   name: 'Hybrid',
   url: 'https://hybrid.kishore.app',
-  mobile: defineMobile({ build: 3, minBuild: 2 }),
-  desktop: defineDesktop({ build: 3, minBuild: 2 }),
+  mobile: defineMobile({ build: 3 }),
+  desktop: defineDesktop({ build: 3 }),
 });

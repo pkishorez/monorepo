@@ -1,34 +1,5 @@
-import { Effect, Option } from 'effect';
-import { afterEach, describe, expect, it } from 'vitest';
-import { installedBuild, shellBehind } from '../installed.ts';
+import { describe, expect, it } from 'vitest';
 import { parseShellPath } from '../open-url.ts';
-
-const page = globalThis as unknown as Record<string, unknown>;
-
-afterEach(() => {
-  delete page['kestackShell'];
-});
-
-describe('the installed shell', () => {
-  it('is none in a browser, which is never behind', async () => {
-    expect(await Effect.runPromise(installedBuild)).toEqual(Option.none());
-    expect(await Effect.runPromise(shellBehind(99))).toBe(false);
-  });
-
-  it("is the desktop shell's build", async () => {
-    page['kestackShell'] = {
-      platform: 'desktop',
-      os: 'macos',
-      build: 4,
-      plugins: [],
-      call: () => Promise.resolve({ ok: true, value: null }),
-      on: () => () => undefined,
-    };
-    expect(await Effect.runPromise(installedBuild)).toEqual(Option.some(4));
-    expect(await Effect.runPromise(shellBehind(4))).toBe(false);
-    expect(await Effect.runPromise(shellBehind(5))).toBe(true);
-  });
-});
 
 describe('parseShellPath', () => {
   it('accepts internal paths and open URLs while ignoring auth and external URLs', () => {

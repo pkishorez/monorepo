@@ -2,7 +2,7 @@ import { defineApp } from '@kestack/web-platform/config';
 import { describe, expect, it } from 'vitest';
 import { defineDesktop, desktopAppOf } from '../config.ts';
 
-const valid = { build: 3, minBuild: 2 };
+const valid = { build: 3 };
 
 describe('defineDesktop', () => {
   it('hands back a valid config', () => {
@@ -11,7 +11,6 @@ describe('defineDesktop', () => {
 
   it.each([
     [{ build: 0 }, /build/],
-    [{ minBuild: 4 }, /minBuild/],
     [{ updateUrl: 'http://notes.example.app/download' }, /updateUrl/],
     [{ width: 0 }, /width/],
     [{ minHeight: 1.5 }, /minHeight/],

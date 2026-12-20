@@ -16,7 +16,7 @@ const shell = {
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  desktop: { build: 1, minBuild: 1 },
+  desktop: { build: 1 },
 };
 
 interface Greeter {
@@ -36,6 +36,7 @@ const greeter = desktopPlugin<Greeter>('Greeter', ({ emit }) => ({
 const host = (emit = vi.fn()) =>
   pluginHost({
     shell,
+    carried: {},
     origin: 'https://notes.example.app',
     dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
     os: 'linux',
@@ -56,6 +57,7 @@ describe('the plugin host', () => {
     const on = (os: 'macos' | 'linux') =>
       pluginHost({
         shell,
+        carried: {},
         os,
         origin: 'https://notes.example.app',
         dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),
@@ -129,6 +131,7 @@ describe('the plugin host', () => {
     });
     const made = pluginHost({
       shell,
+      carried: {},
       os: 'macos',
       origin: 'https://notes.example.app',
       dataRoot: mkdtempSync(join(tmpdir(), 'desktop-host-')),

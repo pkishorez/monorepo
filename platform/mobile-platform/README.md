@@ -19,7 +19,8 @@ and patches `Info.plist` and `AndroidManifest.xml`, `patch` idempotently adds
 any missing sign-in scheme, App-Bound Domains or plugin permissions, and `sync`
 verifies every direct Capacitor plugin dependency (including `@capacitor/app`,
 `@capacitor/keyboard` and packages required by installed `@kestack/plugin-*` packages), writes
-`capacitor.config.json` and the offline page, stamps `build` on both projects,
+`capacitor.config.json` (with the version of each plugin the app carries, under
+`plugins.Kestack`) and the offline page, stamps `build` on both projects,
 validates each one against the config and plugin requirements, and runs
 `cap sync`. The desktop shell, [`@kestack/desktop-platform`](../desktop-platform), is made
 from the same file. End-to-end instructions are in [SKILL.md](./SKILL.md).
@@ -37,7 +38,7 @@ pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 
 - `@capacitor/cli`: `cap sync` adds each plugin's native half to the projects.
 - `@kestack/web-platform`: `defineApp`, which `app.config.ts` is written with.
-- `@capacitor/app`: its native half tells the page the installed build, for `ShellUpdate`.
+- `@capacitor/app`: its native half tells the page when the app is opened from a link.
 - `@capacitor/keyboard`: tells the page, as the keyboard starts to move, how
   much of it the keyboard will cover. The web view itself never resizes, on
   iOS and Android alike, so the page makes the room itself and its header
@@ -55,6 +56,7 @@ pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 | `WEB_DIR`         | Where the shell's own pages are written, beside the app's `package.json`. |
 | `ownPages`        | Whether the shells start from the app's own pages (`mobile.pages`).       |
 | `shellJson`       | The `shell.json` written beside those pages, naming the site.             |
+| `carried`         | The version of each Capacitor plugin the app is built with.               |
 
 The `kestack-mobile` command is the usual way in; these are what it writes.
 
@@ -74,7 +76,7 @@ export default defineApp({
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  mobile: defineMobile({ build: 1, minBuild: 1 }),
+  mobile: defineMobile({ build: 1 }),
 });
 ```
 
@@ -87,7 +89,9 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 
 - The shells load `--url`, else `SHELL_URL`, else the config's `url`.
 - `capacitor.config.json` and `.shell/` are written each time; keep them out of git.
-- Raise `build` with every native change, and `minBuild` once that build is in the stores.
+- Raise `build` with every native change. A website that needs newer plugins
+  than an installed app has asks for an update from the store: see `AppUpdate`
+  in [`@kestack/web-platform/app-update`](../web-platform/README.md).
 
 ### Start from the app's own pages
 
@@ -102,7 +106,6 @@ export default defineApp({
   url: 'https://notes.example.app',
   mobile: defineMobile({
     build: 1,
-    minBuild: 1,
     pages: 'web',
     allowNavigation: ['auth.example.app'],
   }),

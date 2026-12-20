@@ -51,6 +51,7 @@ export const isPermissionAllowed = (
 
 export interface PluginHostOptions {
   readonly shell: DesktopAppConfig;
+  readonly carried: Readonly<Record<string, string>>;
   readonly os: DesktopOs;
   readonly origin: string;
   readonly dataRoot: string;
@@ -82,6 +83,7 @@ export const pluginHost = (options: PluginHostOptions) => {
       plugin.name,
       plugin.make({
         shell: options.shell,
+        carried: options.carried,
         dataDir,
         emit: (event, data) => options.emit(plugin.name, event, data),
         onOpenUrl: options.onOpenUrl,

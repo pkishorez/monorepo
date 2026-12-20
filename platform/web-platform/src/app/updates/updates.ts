@@ -27,13 +27,15 @@ export interface Version {
  * - `Latest`: the app runs the newest version.
  * - `Downloading`: a newer version is downloading; `status` shows how far.
  * - `Downloaded`: a newer version is ready; `switchToNew` switches to it.
- * - `StoreUpdate`: a newer version needs a newer native app, from the store.
+ * - `StoreUpdate`: the store has a newer native app; the website waits.
+ * - `NeedsNewerApp`: a newer website needs plugins this app lacks.
  */
 export type Checked = Data.TaggedEnum<{
   Latest: {};
   Downloading: { readonly version: string };
   Downloaded: { readonly version: string };
-  StoreUpdate: { readonly version: string; readonly needsBuild: number };
+  StoreUpdate: { readonly version: string };
+  NeedsNewerApp: { readonly version: string };
 }>;
 export const Checked = Data.taggedEnum<Checked>();
 
@@ -45,6 +47,7 @@ export const Checked = Data.taggedEnum<Checked>();
  * - `Downloading`: a newer version is saving its files, `done` of `total`.
  * - `Downloaded`: a newer version is ready to switch to.
  * - `Failed`: the newer version stopped downloading; the next check goes on.
+ * - `StoreUpdate`, `NeedsNewerApp`: what the last check held back.
  */
 export type UpdateStatus = Data.TaggedEnum<{
   Idle: {};
@@ -56,6 +59,8 @@ export type UpdateStatus = Data.TaggedEnum<{
   };
   Downloaded: { readonly version: string };
   Failed: { readonly why: string };
+  StoreUpdate: { readonly version: string };
+  NeedsNewerApp: { readonly version: string };
 }>;
 export const UpdateStatus = Data.taggedEnum<UpdateStatus>();
 
@@ -68,7 +73,9 @@ export class UpdateError extends Data.TaggedError('UpdateError')<{
  * The app's updates, the same on every platform.
  *
  * A newer version downloads by itself; the app switches to it with
- * `switchToNew`, or on its next start. Each platform's `start` gives the Layer.
+ * `switchToNew`, or on its next start. Inside a native app, given
+ * `AppUpdate`, `check` asks the store first, and downloads a newer website
+ * only when the app's plugins fit it.
  */
 export class Updates extends Context.Service<
   Updates,

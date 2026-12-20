@@ -24,6 +24,8 @@ export interface PluginNativeRequirements {
 /** Metadata discovered for a plugin package (direct or transitive) in an app's dependency tree. */
 export interface PluginPackageInfo {
   readonly name: string;
+  /** The package's version, from its `package.json`. */
+  readonly version: string;
   readonly direct: boolean;
   readonly hasCapacitorNative: boolean;
   readonly halves: PluginHalves;
@@ -33,6 +35,7 @@ export interface PluginPackageInfo {
 interface ManifestPlugin extends PluginHalves, PluginNativeRequirements {}
 
 interface Manifest {
+  readonly version?: string;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly capacitor?: {
     readonly ios?: unknown;
@@ -125,6 +128,7 @@ export const pluginPackages = (
         };
         found.push({
           name,
+          version: manifest.version ?? '0.0.0',
           direct: directSet.has(name),
           hasCapacitorNative,
           halves,
@@ -140,6 +144,24 @@ export const pluginPackages = (
   visit(root, directNames);
   return found;
 };
+
+/**
+ * The version of each native plugin the app at `root` carries.
+ *
+ * A native plugin has a Capacitor half or a desktop half. A website names
+ * them in its manifest, and a native app is built with them.
+ */
+export const nativePluginVersions = (
+  root: string,
+): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    pluginPackages(root)
+      .filter(
+        (plugin) =>
+          plugin.hasCapacitorNative || plugin.halves.desktop !== undefined,
+      )
+      .map((plugin) => [plugin.name, plugin.version]),
+  );
 
 /** The specifier of `half` for every plugin the app at `root` depends on (directly or transitively), in traversal order. */
 export const pluginHalves = (

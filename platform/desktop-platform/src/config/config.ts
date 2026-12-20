@@ -2,7 +2,6 @@ import type { AppConfig } from '@kestack/web-platform/config';
 
 export interface DesktopConfig {
   readonly build: number;
-  readonly minBuild: number;
   readonly updateUrl?: string;
   readonly icon?: string;
   readonly width?: number;
@@ -26,14 +25,6 @@ export const defineDesktop = (config: DesktopConfig): DesktopConfig => {
   if (!Number.isInteger(config.build) || config.build < 1)
     throw new Error('defineDesktop: build must be a whole number from 1.');
   if (
-    !Number.isInteger(config.minBuild) ||
-    config.minBuild < 1 ||
-    config.minBuild > config.build
-  )
-    throw new Error(
-      'defineDesktop: minBuild must be a whole number from 1 up to build.',
-    );
-  if (
     config.updateUrl !== undefined &&
     !config.updateUrl.startsWith('https://')
   )
@@ -53,7 +44,7 @@ const isDesktopConfig = (value: unknown): value is DesktopConfig =>
 export const desktopAppOf = (app: AppConfig): DesktopAppConfig => {
   if (!isDesktopConfig(app.desktop))
     throw new Error(
-      'app.config.ts has no desktop app. Add `desktop: defineDesktop({ build: 1, minBuild: 1 })` to its defineApp.',
+      'app.config.ts has no desktop app. Add `desktop: defineDesktop({ build: 1 })` to its defineApp.',
     );
   return { ...app, desktop: app.desktop };
 };

@@ -94,7 +94,10 @@ package and every app has the same high bar.
 - Before writing, moving or reviewing code in a Kabuki app, use the
   `kabuki-guidelines` skill.
 - Every changeset bumps `patch`, breaking changes included: the packages are
-  still on `0.x`.
+  still on `0.x`. The exception is a plugin with native code, on `1.x`: it
+  bumps `minor` for something new a website may use and `major` for a
+  break, because installed apps carry it. See
+  [docs/plugins.md](docs/plugins.md#a-plugins-version).
 - Releases go in the version groups of
   [.changeset/config.json](.changeset/config.json). Keep each group on one
   version.

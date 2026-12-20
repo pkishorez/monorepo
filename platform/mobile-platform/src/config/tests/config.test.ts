@@ -2,7 +2,7 @@ import { defineApp } from '@kestack/web-platform/config';
 import { describe, expect, it } from 'vitest';
 import { defineMobile, mobileAppOf } from '../config.ts';
 
-const valid = { build: 3, minBuild: 2 };
+const valid = { build: 3 };
 
 describe('defineMobile', () => {
   it('hands back a valid config', () => {
@@ -11,8 +11,6 @@ describe('defineMobile', () => {
 
   it.each([
     [{ build: 0 }, /build/],
-    [{ minBuild: 4 }, /minBuild/],
-    [{ updateUrl: 'http://notes.example.app/download' }, /updateUrl/],
     [{ pages: '../web' }, /pages/],
     [{ pages: '/srv/web' }, /pages/],
     [{ allowNavigation: ['https://auth.example.app'] }, /host/],

@@ -79,6 +79,7 @@ describe('pluginHalves', () => {
       {
         '@x/feature': { dependencies: { '@x/custom': '1' } },
         '@x/custom': {
+          version: '1.4.2',
           capacitor: { ios: { src: 'ios' }, android: { src: 'android' } },
           kestack: {
             plugin: {
@@ -101,6 +102,7 @@ describe('pluginHalves', () => {
     expect(pluginPackages(app)).toEqual([
       {
         name: '@x/custom',
+        version: '1.4.2',
         direct: false,
         hasCapacitorNative: true,
         halves: {},
@@ -110,6 +112,7 @@ describe('pluginHalves', () => {
       },
       {
         name: '@x/haptics',
+        version: '0.0.0',
         direct: true,
         hasCapacitorNative: false,
         halves: {},

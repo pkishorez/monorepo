@@ -54,7 +54,10 @@ export const checkCapacitorDeps = (
     missing.set(pkg, reasons);
   };
 
-  need('@capacitor/app', '@kestack/mobile-platform (for ShellUpdate)');
+  need(
+    '@capacitor/app',
+    '@kestack/mobile-platform (to open the app from a link)',
+  );
   need(
     '@capacitor/keyboard',
     '@kestack/mobile-platform (to keep the page above the keyboard)',

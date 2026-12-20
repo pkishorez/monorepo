@@ -4,6 +4,7 @@ import {
   CloudDownloadIcon,
   type LucideIcon,
   SparklesIcon,
+  StoreIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
@@ -19,7 +20,7 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Version } from '@kestack/web-platform/updates';
-import { Pages, type UpdateShown } from '../../pages/index.ts';
+import { type AppShown, Pages, type UpdateShown } from '../../pages/index.ts';
 import { Card, Screen, Section } from './shared/index.ts';
 
 const size = (bytes: number) =>
@@ -68,6 +69,24 @@ const said = (status: UpdateShown, note: string | null): Said => {
         title: 'Download stopped',
         line: `${status.why} Check again to pick up where it stopped.`,
       };
+    case 'StoreUpdate':
+      return {
+        icon: StoreIcon,
+        tone: 'primary',
+        title: 'A newer app is in the store',
+        line:
+          note ??
+          `Update the app to ${status.version} first; this site checks again after.`,
+      };
+    case 'NeedsNewerApp':
+      return {
+        icon: CircleAlertIcon,
+        tone: 'muted',
+        title: 'This version needs a newer app',
+        line:
+          note ??
+          `${short(status.version)} uses plugins this app was built without. Update the app first.`,
+      };
     case 'Idle':
       return {
         icon: CircleCheckIcon,
@@ -81,6 +100,9 @@ const said = (status: UpdateShown, note: string | null): Said => {
 };
 
 const countOf = (done: number, total: number) => `${done} of ${total} files`;
+
+const appLine = (app: AppShown) =>
+  `${app.version} (${app.build}) · ${app.channel}`;
 
 const TONES = {
   muted: 'bg-muted text-muted-foreground',
@@ -174,7 +196,10 @@ function Files({ version }: { readonly version: Version | null }) {
 export const UpdatesView = View.make(
   Pages.UpdatesLive,
   ({ root, model, send }) => {
-    const { status, current, note } = model;
+    const { status, current, app, note } = model;
+    const toStore =
+      (status._tag === 'StoreUpdate' || status._tag === 'NeedsNewerApp') &&
+      app?.channel === 'Store';
     const now = said(status, note);
     return (
       <Screen
@@ -220,6 +245,13 @@ export const UpdatesView = View.make(
                       {countOf(status.done, status.total)}
                     </span>
                   </>
+                ) : toStore ? (
+                  <Button
+                    className="w-full sm:ml-auto sm:w-auto"
+                    onClick={() => send({ _tag: 'StorePressed' })}
+                  >
+                    Open store
+                  </Button>
                 ) : status._tag === 'Downloaded' ? (
                   <Button
                     className="w-full sm:ml-auto sm:w-auto"
@@ -248,6 +280,7 @@ export const UpdatesView = View.make(
               className="flex flex-col py-1 sm:py-1"
             >
               <dl className="divide-y divide-border">
+                {app !== null && <Row label="App">{appLine(app)}</Row>}
                 <Row label="Version">
                   {current === null ? (
                     <Placeholder />

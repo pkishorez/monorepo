@@ -10,7 +10,9 @@ describe('the main script', () => {
       '/app/app.config.ts',
       'https://notes.example.app',
       ['@x/download/desktop', '@x/tray/desktop'],
+      { '@x/download': '1.2.0' },
     );
+    expect(source).toContain('carried: {"@x/download":"1.2.0"}');
     expect(source).toContain('import app from "/app/app.config.ts";');
     expect(source).toContain('shell: desktopAppOf(app)');
     expect(source).toContain('import plugin0 from "@x/download/desktop";');
@@ -25,7 +27,7 @@ describe('packagerOptions', () => {
     id: 'app.example.notes',
     name: 'Notes',
     url: 'https://notes.example.app',
-    desktop: { build: 4, minBuild: 2 },
+    desktop: { build: 4 },
   };
 
   it('resolves icon, category, platform, arch, signing, and notarization', () => {

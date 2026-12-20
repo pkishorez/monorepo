@@ -1,5 +1,6 @@
 export {
   capacitorConfig,
+  carried,
   indexPage,
   offlinePage,
   ownPages,

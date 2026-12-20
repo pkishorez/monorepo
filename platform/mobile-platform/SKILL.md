@@ -36,8 +36,6 @@ export default defineApp({
   url: 'https://notes.example.app',
   mobile: defineMobile({
     build: 1, // stamped onto CFBundleVersion and versionCode
-    minBuild: 1, // oldest native build the live site supports
-    updateUrl: 'https://notes.example.app/download', // optional link in <ShellUpdate />
   }),
 });
 ```
@@ -52,8 +50,7 @@ pnpm add -D @kestack/mobile-platform @capacitor/cli @capacitor/ios @capacitor/an
 - `@capacitor/keyboard` is required in `dependencies`: the shell tells the
   page how much the keyboard covers with it, and never resizes the page, on
   iOS and Android alike.
-- `@capacitor/app` is required in `dependencies` so `<ShellUpdate />` can read
-  the installed native build number.
+- `@capacitor/app` is required in `dependencies` so the app opens from a link.
 - **Direct Capacitor plugin rule**: `cap sync` only links native plugins listed
   in the app's **direct** `dependencies`. For any `@kestack/plugin-*` that wraps
   an official Capacitor plugin (e.g. `@kestack/plugin-haptics` ->
@@ -65,7 +62,7 @@ pnpm add -D @kestack/mobile-platform @capacitor/cli @capacitor/ios @capacitor/an
   transitive plugin's `kestack.plugin.capacitor` manifest and fail with the
   exact `pnpm add ...` command if anything is missing.
 
-### 3. Wire `<ShellUpdate />` and shell sign-in in the web app
+### 3. Wire updates and shell sign-in in the web app
 
 ```tsx
 // src/client/app.tsx
@@ -82,11 +79,11 @@ const layer = Layer.mergeAll(
 ```
 
 ```tsx
-// In your root layout
-import { ShellUpdate } from '@kestack/web-platform/shell';
-import config from '../../app.config.ts';
+// Updates ask the store first inside a native app
+import { appUpdateLayer } from '@kestack/plugin-app-update';
+import { webUpdates } from '@kestack/web-platform/updates';
 
-<ShellUpdate app={config} />;
+const updates = webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
 ```
 
 If the app signs in with Google or another OAuth provider that blocks WebViews,
@@ -220,6 +217,7 @@ Three native steps still live in the app's own `ios/` or `android/` project:
 
 1. Make the native or plugin change and raise `mobile.build` in `app.config.ts`.
 2. Run `pnpm kestack-mobile sync`, build, and submit to App Store / Play Store.
-3. Only **after** the new build is live in the stores, raise `mobile.minBuild` in
-   `app.config.ts` and deploy the web app so older installed shells show
-   `<ShellUpdate />`.
+3. A plugin change that a website relies on raises the plugin's minor
+   version (or its major, when it breaks). Installed apps built with older
+   plugins then see "This version needs a newer app" instead of downloading
+   the website, and the store's newer app first.

@@ -5,7 +5,18 @@ import type {
 } from '@kestack/kabuki/pwa/types';
 import { Effect, Fiber, Option, Stream, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Checked, UpdateStatus, updatesFromPwa } from '../index.ts';
+import {
+  type AppInfo,
+  type AppUpdate,
+  pluginsFit,
+  StoreCheck,
+} from '../../app-update/index.ts';
+import {
+  type AppManifest,
+  Checked,
+  UpdateStatus,
+  updatesFromPwa,
+} from '../index.ts';
 
 const status = (tag: PwaStatus['_tag'], fields: object = {}): PwaStatus =>
   ({ _tag: tag, ...fields }) as PwaStatus;
@@ -251,5 +262,106 @@ describe('Updates on the web', () => {
         ],
       }),
     );
+  });
+
+  const app = (
+    store: StoreCheck,
+    plugins: Record<string, string>,
+  ): AppUpdate['Service'] => ({
+    available: true,
+    info: Effect.succeed<AppInfo>({
+      version: '1.0.0',
+      build: '3',
+      channel: 'Store',
+      plugins,
+    }),
+    check: Effect.succeed(store),
+    openStore: Effect.void,
+  });
+
+  const served = (plugins: Record<string, string>) =>
+    Effect.succeed(
+      Option.some<AppManifest>({
+        app: 'app.example.notes',
+        version: 'b2',
+        builtAt: '2026-12-20T10:00:00.000Z',
+        files: [],
+        plugins,
+      }),
+    );
+
+  it('in a native app, answers StoreUpdate when the store has a newer app, and leaves the website alone', async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const { pwa, calls } = yield* fakePwa();
+        const updates = yield* updatesFromPwa(pwa, 'b1', {
+          app: app(StoreCheck.UpdateAvailable({ version: '1.1.0' }), {}),
+          served: served({}),
+        });
+        const checked = yield* updates.check;
+        const now = yield* Stream.runHead(updates.status);
+        return [checked, now, calls.check] as const;
+      }),
+    );
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: [
+          Checked.StoreUpdate({ version: '1.1.0' }),
+          Option.some(UpdateStatus.StoreUpdate({ version: '1.1.0' })),
+          0,
+        ],
+      }),
+    );
+  });
+
+  it('in a native app, answers NeedsNewerApp and downloads nothing when the new website needs newer plugins', async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const { pwa, calls } = yield* fakePwa();
+        const updates = yield* updatesFromPwa(pwa, 'b1', {
+          app: app(StoreCheck.UpToDate(), { '@x/haptics': '1.0.0' }),
+          served: served({ '@x/haptics': '1.1.0' }),
+        });
+        return [yield* updates.check, calls.check] as const;
+      }),
+    );
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: [Checked.NeedsNewerApp({ version: 'b2' }), 0],
+      }),
+    );
+  });
+
+  it('in a native app, downloads the new website when the app’s plugins fit it', async () => {
+    const result = await run(
+      Effect.gen(function* () {
+        const { pwa, calls } = yield* fakePwa({
+          workers: { installing: held('b2') },
+        });
+        const updates = yield* updatesFromPwa(pwa, 'b1', {
+          app: app(StoreCheck.NotFromStore(), { '@x/haptics': '1.2.0' }),
+          served: served({ '@x/haptics': '1.1.5', '@x/other': '3.0.0' }),
+        });
+        return [yield* updates.check, calls.check] as const;
+      }),
+    );
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: [Checked.Downloading({ version: 'b2' }), 1],
+      }),
+    );
+  });
+});
+
+describe('pluginsFit', () => {
+  it('fits on the same major with the app’s minor at least the website’s', () => {
+    expect(pluginsFit({ a: '1.2.0' }, { a: '1.2.9' })).toBe(true);
+    expect(pluginsFit({ a: '1.3.0' }, { a: '1.2.0' })).toBe(true);
+    expect(pluginsFit({ a: '1.2.0' }, { a: '1.3.0' })).toBe(false);
+    expect(pluginsFit({ a: '2.0.0' }, { a: '1.0.0' })).toBe(false);
+  });
+
+  it('leaves out a plugin the app does not carry', () => {
+    expect(pluginsFit({}, { a: '1.0.0' })).toBe(true);
   });
 });

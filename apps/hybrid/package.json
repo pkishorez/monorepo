@@ -25,6 +25,7 @@
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/plugin-app-update": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",

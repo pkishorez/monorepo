@@ -29,8 +29,8 @@ export default defineApp({
   id: 'app.example.notes', // bundle id, application id, desktop id, and the sign-in scheme
   name: 'Notes',
   url: 'https://notes.example.app',
-  mobile: defineMobile({ build: 3, minBuild: 2 }), // the build the next apps are made with, and the oldest the web code works with
-  desktop: defineDesktop({ build: 1, minBuild: 1 }),
+  mobile: defineMobile({ build: 3 }), // the build the next apps are made with
+  desktop: defineDesktop({ build: 1 }),
 });
 ```
 
@@ -40,10 +40,9 @@ layer: Layer.mergeAll(
   Api.layer,
   BackgroundDownload.layer,
   accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
+  // updates ask the store first, and fit the website to the app's plugins
+  webUpdates.pipe(Layer.provideMerge(appUpdateLayer)),
 ),
-
-// the layout: says when an installed shell is older than minBuild
-<ShellUpdate app={config} />
 ```
 
 ```sh
@@ -201,8 +200,8 @@ platform lacks: that is `support`'s to say.
 
 ## Adding a plugin
 
-1. Copy the shape above into `platform/plugins/<plugin>` and add the
-   package to a changeset (`patch`).
+1. Copy the shape above into `platform/plugins/<plugin>`, at version
+   `1.0.0`.
 2. Write `src/contract` first: the JSON every version agrees on.
 3. Write the Service over `plugin()`, and its tests against a fake plugin.
 4. Write `src/service/browser` with fakes for the browser APIs (see the
@@ -218,6 +217,24 @@ platform lacks: that is `support`'s to say.
    preview) and point `pnpm mobile` at it with `SHELL_URL`.
 7. Add a page and self-test cases to `apps/hybrid`, and run the self-test
    in a browser, the Android app, the iOS app and the desktop app.
+
+## A plugin's version
+
+A plugin with native code keeps a real semver version, unlike the rest of
+the repo, because installed apps carry it:
+
+- `patch`: a fix that changes nothing a website relies on.
+- `minor`: something new a website may use, such as a new method.
+- `major`: a change that breaks what a website relies on.
+
+The author bumps it in the changeset; nothing checks it. The website's
+manifest names the version of each native plugin it uses, and each app is
+built with its own (written into `capacitor.config.json` by
+`kestack-mobile sync`, and into the desktop app by `kestack-desktop`). An
+app fits a website when, for each plugin both name, the majors match and
+the app's minor is at least the website's. `Updates` downloads a website
+only when the app fits it; otherwise it asks for a newer app from the store
+first.
 
 ## An app's own plugins
 

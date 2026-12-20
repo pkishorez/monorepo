@@ -1,4 +1,8 @@
-export { pluginHalves, pluginPackages } from './halves.ts';
+export {
+  nativePluginVersions,
+  pluginHalves,
+  pluginPackages,
+} from './halves.ts';
 
 export type {
   PluginHalves,

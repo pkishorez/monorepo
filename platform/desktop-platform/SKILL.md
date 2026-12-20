@@ -39,10 +39,9 @@ export default defineApp({
   name: 'Notes',
   url: 'https://notes.example.app',
   desktop: defineDesktop({
-    build: 1, // packaged as 1.0.<build> and exposed to <ShellUpdate />
-    minBuild: 1, // oldest desktop build the live site supports
+    build: 1, // packaged as 1.0.<build>
     icon: 'public/icon.icns', // optional; resolved relative to the app root for packaging
-    updateUrl: 'https://notes.example.app/download', // optional link shown in <ShellUpdate />
+    updateUrl: 'https://notes.example.app/download', // optional page AppUpdate.openStore opens
     width: 1200,
     height: 820,
     minWidth: 360,
@@ -69,7 +68,7 @@ pnpm add -D @kestack/desktop-platform electron vite
 (If Electron says its binary is missing after install, run
 `pnpm rebuild electron` once.)
 
-### 3. Wire `<ShellUpdate />` and shell sign-in in the web app
+### 3. Wire updates and shell sign-in in the web app
 
 ```tsx
 // src/client/app.tsx
@@ -86,11 +85,11 @@ const layer = Layer.mergeAll(
 ```
 
 ```tsx
-// In your root layout
-import { ShellUpdate } from '@kestack/web-platform/shell';
-import config from '../../app.config.ts';
+// Updates ask the app first, inside a desktop app
+import { appUpdateLayer } from '@kestack/plugin-app-update';
+import { webUpdates } from '@kestack/web-platform/updates';
 
-<ShellUpdate app={config} />;
+const updates = webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
 ```
 
 If the app signs in through the Auth Worker, add the app's `id` (e.g.
@@ -144,10 +143,11 @@ APPLE_TEAM_ID="TEAMID1234" \
 
 When a desktop plugin changes:
 
-1. Raise `desktop.build` in `app.config.ts` and publish the new packaged build at
-   `updateUrl`.
-2. Raise `desktop.minBuild` in `app.config.ts` and deploy the web app so older
-   installed desktop builds show `<ShellUpdate />` with the update link.
+1. Raise the plugin's version: its minor for a new method, its major when it
+   breaks. Raise `desktop.build` in `app.config.ts` and publish the new
+   packaged build at `updateUrl`.
+2. Deploy the web app. Installed apps built with older plugins say they need
+   a newer app instead of downloading it.
 
 ## How a plugin call reaches Electron's main process
 

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { PwaWritten } from '@kestack/kabuki/start/types';
 import { Schema } from 'effect';
+import { nativePluginVersions } from '../../../native/plugins/node/index.ts';
 import type { AppConfig } from '../../config/index.ts';
 import {
   AppManifest,
@@ -30,10 +31,7 @@ export const manifestOf = async (
     version: pwa.buildId,
     builtAt: pwa.builtAt,
     files: await Promise.all(pwa.precache.map(({ url }) => fileOf(pwa, url))),
-    ...(config.mobile && { mobile: { needsBuild: config.mobile.minBuild } }),
-    ...(config.desktop && {
-      desktop: { needsBuild: config.desktop.minBuild },
-    }),
+    plugins: nativePluginVersions(pwa.root),
   });
 
 export const writeManifest = async (pwa: PwaWritten): Promise<void> => {

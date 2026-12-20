@@ -4,7 +4,10 @@ import { join, resolve } from 'node:path';
 import type { Options as PackagerOptions } from '@electron/packager';
 import { build } from 'vite';
 import type { Plugin } from 'vite';
-import { pluginHalves } from '@kestack/web-platform/plugins/node';
+import {
+  pluginHalves,
+  pluginPackages,
+} from '@kestack/web-platform/plugins/node';
 import type { DesktopAppConfig } from '../config/index.ts';
 
 export const OUT_DIR = '.shell/desktop';
@@ -15,6 +18,7 @@ export const mainSource = (
   configFile: string,
   url: string,
   halves: ReadonlyArray<string>,
+  carried: Readonly<Record<string, string>> = {},
 ) => {
   const imports = halves.map(
     (specifier, at) =>
@@ -31,6 +35,7 @@ start({
   shell: desktopAppOf(app),
   url: ${JSON.stringify(url)},
   plugins: [${names}],
+  carried: ${JSON.stringify(carried)},
   preload: join(fileURLToPath(new URL('.', import.meta.url)), 'preload.cjs'),
 });
 `;
@@ -111,6 +116,11 @@ export const bundleDesktop = async ({
     'default',
   ];
   const halves = pluginHalves(root, 'desktop');
+  const carried = Object.fromEntries(
+    pluginPackages(root)
+      .filter((plugin) => plugin.halves.desktop !== undefined)
+      .map((plugin) => [plugin.name, plugin.version]),
+  );
   await bundle({
     root,
     outDir,
@@ -119,7 +129,9 @@ export const bundleDesktop = async ({
     format: 'es',
     conditions,
     plugins: [
-      virtualMain(mainSource(join(root, 'app.config.ts'), url, halves)),
+      virtualMain(
+        mainSource(join(root, 'app.config.ts'), url, halves, carried),
+      ),
     ],
   });
   await bundle({

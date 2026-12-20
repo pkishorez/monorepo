@@ -19,6 +19,7 @@ export interface StartOptions {
   readonly shell: DesktopAppConfig;
   readonly url: string;
   readonly plugins: ReadonlyArray<DesktopPlugin>;
+  readonly carried: Readonly<Record<string, string>>;
   readonly preload: string;
 }
 
@@ -128,7 +129,13 @@ const grantPermissionsOnlyTo = (
   );
 };
 
-export const start = ({ shell, url, plugins, preload }: StartOptions) => {
+export const start = ({
+  shell,
+  url,
+  plugins,
+  carried,
+  preload,
+}: StartOptions) => {
   const site = siteAt(url);
 
   keepDataUnderId(shell);
@@ -215,6 +222,7 @@ export const start = ({ shell, url, plugins, preload }: StartOptions) => {
     grantPermissionsOnlyTo(site, shell.desktop.permissions);
     host = pluginHost({
       shell,
+      carried,
       os,
       origin: site.origin,
       dataRoot: join(app.getPath('userData'), 'plugins'),

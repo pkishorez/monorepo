@@ -16,13 +16,14 @@ const shell = {
   id: 'app.example.notes',
   name: 'Notes',
   url: 'https://notes.example.app',
-  mobile: { build: 7, minBuild: 5 },
+  mobile: { build: 7 },
 };
 
 describe('Capacitor dependencies', () => {
   const plugins: ReadonlyArray<PluginPackageInfo> = [
     {
       name: '@kestack/plugin-haptics',
+      version: '1.0.0',
       direct: true,
       hasCapacitorNative: false,
       halves: {},
@@ -30,6 +31,7 @@ describe('Capacitor dependencies', () => {
     },
     {
       name: '@kestack/plugin-background-sync',
+      version: '1.0.0',
       direct: false,
       hasCapacitorNative: true,
       halves: { worker: './worker' },
@@ -64,6 +66,7 @@ describe('Capacitor dependencies', () => {
       ...plugins,
       {
         name: '@kestack/plugin-location',
+        version: '1.0.0',
         direct: true,
         hasCapacitorNative: false,
         halves: {},

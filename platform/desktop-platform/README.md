@@ -77,7 +77,8 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-desktop dev
 
 - The app loads `--url`, else `SHELL_URL`, else the config's `url`.
 - Each plugin's desktop half is found in the app's direct and transitive `dependencies`; none is listed.
-- `defineDesktop` in `app.config.ts` holds `build` and `minBuild`, and optionally `icon`, `updateUrl`, the window's size, the permissions allowlist and the macOS category.
+- `defineDesktop` in `app.config.ts` holds `build`, and optionally `icon`, `updateUrl` (the download page `AppUpdate.openStore` opens), the window's size, the permissions allowlist and the macOS category.
+- Each desktop half gets `carried` in its context: the version of every plugin with a desktop half the app is built with.
 - Keep `.shell/` out of git.
 
 ### Write a plugin's desktop version

@@ -50,6 +50,7 @@ describe('manifestOf', () => {
         { path: '/_shell.html', sha256: sha256('<html></html>'), bytes: 13 },
         { path: '/assets/app.js', sha256: sha256('run()'), bytes: 5 },
       ],
+      plugins: {},
     });
   });
 
@@ -61,17 +62,39 @@ describe('manifestOf', () => {
     ]);
   });
 
-  it("says each native part's oldest build", async () => {
-    const manifest = await manifestOf(
-      {
-        ...config,
-        mobile: { build: 3, minBuild: 2 },
-        desktop: { build: 1, minBuild: 1 },
-      },
-      await built('native'),
+  it('names each native plugin the app depends on, with its version', async () => {
+    const pwa = await built('plugins');
+    const plugin = (name: string, manifest: object) =>
+      writeFile(
+        join(pwa.root, 'node_modules', name, 'package.json'),
+        JSON.stringify({ name, ...manifest }),
+      );
+    await mkdir(join(pwa.root, 'node_modules/@x/native'), { recursive: true });
+    await mkdir(join(pwa.root, 'node_modules/@x/desktop'), { recursive: true });
+    await mkdir(join(pwa.root, 'node_modules/@x/worker'), { recursive: true });
+    await plugin('@x/native', {
+      version: '1.2.0',
+      capacitor: { ios: { src: 'ios' } },
+    });
+    await plugin('@x/desktop', {
+      version: '2.0.1',
+      kestack: { plugin: { desktop: './desktop' } },
+    });
+    await plugin('@x/worker', {
+      version: '1.0.0',
+      kestack: { plugin: { worker: './worker' } },
+    });
+    await writeFile(
+      join(pwa.root, 'package.json'),
+      JSON.stringify({
+        dependencies: { '@x/native': '*', '@x/desktop': '*', '@x/worker': '*' },
+      }),
     );
-    expect(manifest.mobile).toEqual({ needsBuild: 2 });
-    expect(manifest.desktop).toEqual({ needsBuild: 1 });
+    const manifest = await manifestOf(config, pwa);
+    expect(manifest.plugins).toEqual({
+      '@x/native': '1.2.0',
+      '@x/desktop': '2.0.1',
+    });
   });
 });
 

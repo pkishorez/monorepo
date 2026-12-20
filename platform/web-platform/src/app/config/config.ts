@@ -1,9 +1,7 @@
-/** The native builds a mobile or desktop part names, whichever platform makes it. */
+/** The native build a mobile or desktop part names, whichever platform makes it. */
 export interface NativeBuilds {
-  /** The build the next native apps are made with. */
+  /** The build the next native apps are made with, as the stores count them. */
   readonly build: number;
-  /** The oldest native build the web code runs on: a version's `needsBuild`. */
-  readonly minBuild: number;
 }
 
 /**
@@ -12,8 +10,7 @@ export interface NativeBuilds {
  *
  * The `mobile` and `desktop` parts belong to their own platforms, made with
  * `defineMobile` from `@kestack/mobile-platform/config` and `defineDesktop`
- * from `@kestack/desktop-platform/config`. This package reads only their
- * builds, for the manifest.
+ * from `@kestack/desktop-platform/config`.
  */
 export interface AppConfig {
   /**
