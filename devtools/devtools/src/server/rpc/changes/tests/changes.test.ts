@@ -1,0 +1,200 @@
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { NodeServices } from '@effect/platform-node';
+import { Effect, Layer } from 'effect';
+import { RpcTest } from 'effect/rpc';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { kabukiLive } from '../../../kabuki/index.js';
+import { gitHub } from '../../../services/github/fake/index.js';
+import {
+  ChangesRpc,
+  ProjectsRpc,
+  type PullRequest,
+} from '../../contract/index.js';
+import { projectsRpcLive } from '../../projects/index.js';
+import { changesRpcLive } from '../index.js';
+
+const pullRequest = (headOid: string): PullRequest => ({
+  number: 7,
+  title: 'Shop sells hats',
+  author: 'ada',
+  head: 'feat/hats',
+  base: 'main',
+  headOid,
+  createdAt: 0,
+  draft: false,
+  added: 1,
+  removed: 0,
+  url: 'https://github.com/kestack/shop/pull/7',
+  requested: true,
+  assigned: false,
+  mine: false,
+  changedSince: null,
+});
+
+describe('Changes RPC', () => {
+  let place: string;
+  let repo: string;
+  const git = (...args: ReadonlyArray<string>) =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  };
+  const commit = (message: string) => {
+    git('add', '-A');
+    git('commit', '-q', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+
+  beforeEach(() => {
+    place = realpathSync(mkdtempSync(join(tmpdir(), 'changes-rpc-')));
+    vi.stubEnv('XDG_DATA_HOME', join(place, 'data'));
+    repo = join(place, 'shop');
+    mkdirSync(repo);
+    execFileSync('git', ['init', '-q', '--bare', join(place, 'origin.git')]);
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.name', 'Ada');
+    git('config', 'user.email', 'ada@kestack.dev');
+    git('remote', 'add', 'origin', 'git@github.com:kestack/shop.git');
+    git(
+      'config',
+      `url.${join(place, 'origin.git')}.insteadOf`,
+      'git@github.com:kestack/shop.git',
+    );
+    write('src/shop.ts', 'export const shop = 1;\n');
+    commit('first');
+    git('push', '-q', 'origin', 'main');
+    git('fetch', '-q', 'origin');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(place, { recursive: true, force: true });
+  });
+
+  const using = (
+    test: (
+      client: RpcTest.RpcTestClient<typeof ChangesRpc>,
+      project: string,
+    ) => Effect.Effect<void, unknown>,
+    readable: Parameters<typeof gitHub>[0] = {},
+  ) =>
+    Effect.gen(function* () {
+      const projects = yield* RpcTest.makeClient(ProjectsRpc);
+      const { id } = yield* projects.AddProject({ folder: repo });
+      yield* test(yield* RpcTest.makeClient(ChangesRpc), id);
+    }).pipe(
+      Effect.provide(Layer.merge(projectsRpcLive, changesRpcLive)),
+      Effect.provide(gitHub(readable)),
+      Effect.provide(kabukiLive({ origin: 'http://devtools' })),
+      Effect.provide(NodeServices.layer),
+      Effect.scoped,
+      Effect.runPromise,
+    );
+
+  it('lists every worktree, the ones with changes first, and reviews one', () =>
+    using((client, project) =>
+      Effect.gen(function* () {
+        git('worktree', 'add', '-q', '-b', 'feat/a', join(place, 'a'));
+        writeFileSync(join(place, 'a', 'new.ts'), 'one\ntwo\n');
+        const { worktrees } = yield* client.ListUncommitted({ project });
+        expect(
+          worktrees.map(({ name, files, added, main }) => ({
+            name,
+            files,
+            added,
+            main,
+          })),
+        ).toEqual([
+          { name: 'a', files: 1, added: 2, main: false },
+          { name: 'shop', files: 0, added: 0, main: true },
+        ]);
+        const source = {
+          _tag: 'Uncommitted',
+          worktree: join(place, 'a'),
+        } as const;
+        const changed = yield* client.ListChangedFiles({ project, source });
+        expect(changed).toMatchObject({
+          title: 'a',
+          range: 'feat/a · uncommitted',
+          summary: '1 file · 1 folder',
+        });
+        expect(
+          (yield* client.ReadDiff({ project, source, path: 'new.ts' })).patch,
+        ).toContain('+two');
+        const outside = yield* Effect.flip(
+          client.ListChangedFiles({
+            project,
+            source: { _tag: 'Uncommitted', worktree: place },
+          }),
+        );
+        expect(outside.message).toContain('not a worktree');
+      }),
+    ));
+
+  it('compares two branches, and reads a pull request from git history', () => {
+    git('switch', '-q', '-c', 'feat/hats');
+    write('src/hats.ts', 'export const hats = 2;\n');
+    const tip = commit('hats');
+    git('switch', '-q', 'main');
+    return using(
+      (client, project) =>
+        Effect.gen(function* () {
+          const compared = yield* client.ListChangedFiles({
+            project,
+            source: { _tag: 'Compare', base: 'main', head: 'feat/hats' },
+          });
+          expect(compared).toMatchObject({
+            title: 'feat/hats',
+            range: 'main…feat/hats',
+            summary: '1 commit · 1 file',
+            url: null,
+          });
+          const pulled = yield* client.ListChangedFiles({
+            project,
+            source: { _tag: 'PullRequest', number: 7 },
+          });
+          expect(pulled).toMatchObject({
+            title: '#7 Shop sells hats',
+            range: 'main…feat/hats',
+            summary: '1 commit · 1 file',
+          });
+          expect(pulled.files.map(({ path }) => path)).toEqual(['src/hats.ts']);
+          const { commits } = yield* client.ListCommits({
+            project,
+            branch: 'feat/hats',
+          });
+          expect(commits.map(({ subject }) => subject)).toEqual([
+            'hats',
+            'first',
+          ]);
+          const { branches } = yield* client.ListBranches({
+            project,
+            remote: false,
+          });
+          expect(
+            branches.find(({ name }) => name === 'feat/hats'),
+          ).toMatchObject({ parent: 'main', ahead: 1, behind: 0 });
+        }),
+      { 'kestack/shop': { account: 'ada', pullRequests: [pullRequest(tip)] } },
+    );
+  });
+
+  it('refuses a project it does not keep', () =>
+    using((client) =>
+      Effect.gen(function* () {
+        const refused = yield* Effect.flip(client.Fetch({ project: 'nope' }));
+        expect(refused.message).toContain('no project nope');
+      }),
+    ));
+});

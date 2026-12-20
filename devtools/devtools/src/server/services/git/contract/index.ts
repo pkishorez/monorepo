@@ -1,0 +1,61 @@
+import { Context } from 'effect';
+import type { Effect } from 'effect';
+
+import type {
+  Branches,
+  ChangedFile,
+  ChangesRefused,
+  Commits,
+  ContextEntry,
+  Diff,
+  Fetched,
+} from '../../../rpc/contract/index.js';
+
+export class Git extends Context.Service<Git, GitShape>()(
+  'Devtools/server/Git',
+) {}
+
+export type Range =
+  | { readonly _tag: 'Worktree'; readonly folder: string }
+  | { readonly _tag: 'Between'; readonly base: string; readonly head: string };
+
+export interface Changes {
+  readonly summary: string;
+  readonly files: ReadonlyArray<ChangedFile>;
+  readonly context: ReadonlyArray<ContextEntry>;
+}
+
+export interface Tally {
+  readonly files: number;
+  readonly folders: number;
+  readonly added: number;
+  readonly removed: number;
+}
+
+export interface GitShape {
+  readonly origin: (folder: string) => Effect.Effect<string | null>;
+  readonly fetch: (folder: string) => Effect.Effect<Fetched>;
+  readonly fetchPullRequest: (
+    folder: string,
+    number: number,
+    oid: string,
+  ) => Effect.Effect<void, ChangesRefused>;
+  readonly tally: (folder: string) => Effect.Effect<Tally, ChangesRefused>;
+  readonly branches: (
+    folder: string,
+    remote: boolean,
+  ) => Effect.Effect<Branches, ChangesRefused>;
+  readonly commits: (
+    folder: string,
+    branch: string,
+  ) => Effect.Effect<Commits, ChangesRefused>;
+  readonly changes: (
+    folder: string,
+    range: Range,
+  ) => Effect.Effect<Changes, ChangesRefused>;
+  readonly diff: (
+    folder: string,
+    range: Range,
+    path: string,
+  ) => Effect.Effect<Diff, ChangesRefused>;
+}

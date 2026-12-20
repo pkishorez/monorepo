@@ -1,11 +1,35 @@
+import { ChangesRpc } from './changes.js';
 import { FakeAppsRpc } from './fake-apps.js';
 import { ProjectsRpc } from './projects.js';
+import { PullRequestsRpc } from './pull-requests.js';
 import { ShotsRpc } from './shots.js';
 
 export const RPC_PATH = '/rpc';
 
-export const DevtoolsRpc = FakeAppsRpc.merge(ProjectsRpc, ShotsRpc);
+export const DevtoolsRpc = FakeAppsRpc.merge(
+  ProjectsRpc,
+  ShotsRpc,
+  PullRequestsRpc,
+  ChangesRpc,
+);
 
+export {
+  BranchSchema,
+  BranchesSchema,
+  ChangedFileSchema,
+  ChangedFilesSchema,
+  ChangesRefused,
+  ChangesRpc,
+  CommitSchema,
+  CommitsSchema,
+  ContextEntrySchema,
+  DiffSchema,
+  FetchedSchema,
+  SourceSchema,
+  UncommittedSchema,
+  UncommittedWorktreeSchema,
+  sourceKeyOf,
+} from './changes.js';
 export {
   FakeAppRefused,
   FakeAppSchema,
@@ -27,6 +51,14 @@ export {
   WorktreesSchema,
 } from './projects.js';
 export {
+  ProjectPullRequestsSchema,
+  PullRequestFilterSchema,
+  PullRequestSchema,
+  PullRequestsRpc,
+  PullRequestsSchema,
+  isWanted,
+} from './pull-requests.js';
+export {
   NamedSceneSchema,
   ShotEventSchema,
   ShotSizeSchema,
@@ -37,6 +69,20 @@ export {
   sizes,
 } from './shots.js';
 
+export type {
+  Branch,
+  Branches,
+  ChangedFile,
+  ChangedFiles,
+  Commit,
+  Commits,
+  ContextEntry,
+  Diff,
+  Fetched,
+  Source,
+  Uncommitted,
+  UncommittedWorktree,
+} from './changes.js';
 export type {
   FakeApp,
   KnownFakeApps,
@@ -53,4 +99,10 @@ export type {
   Worktree,
   Worktrees,
 } from './projects.js';
+export type {
+  ProjectPullRequests,
+  PullRequest,
+  PullRequestFilter,
+  PullRequests,
+} from './pull-requests.js';
 export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';
