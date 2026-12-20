@@ -33,10 +33,19 @@ describe('Progress', () => {
     expect(bar.getAttribute('aria-valuemax')).toBe('149');
   });
 
-  it('fills its track as far as the value', () => {
+  it('fills its track as far as the value, by sliding, never by its width', () => {
     draw({ value: 25, label: 'Saving' });
     const fill = host.querySelector<HTMLElement>('.bg-primary')!;
-    expect(fill.style.width).toBe('25%');
+    expect(fill.style.transform).toBe('translateX(-75%)');
+    expect(fill.style.width).toBe('');
+    expect(fill.className).toContain('transition-transform');
+    expect(fill.className).toContain('motion-reduce:transition-none');
+  });
+
+  it('keeps the fill inside its track past either end', () => {
+    draw({ value: 150, label: 'Saving' });
+    const fill = host.querySelector<HTMLElement>('.bg-primary')!;
+    expect(fill.style.transform).toBe('translateX(0%)');
   });
 
   it('takes its width from the app, as flex-1 in a row', () => {
