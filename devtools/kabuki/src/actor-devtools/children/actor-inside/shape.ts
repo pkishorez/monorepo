@@ -4,7 +4,7 @@ import { Action, Branch } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
 import type { Input } from '../../shared/index.ts';
 
-export const OutlineShape = Actor.define('Outline', {
+export const InsideShape = Actor.define('Inside', {
   description:
     'The app’s Actors as a tree, each with how much it can do now, and the actions of the one opened',
   requires: [KabukiSession],
@@ -23,7 +23,7 @@ export const OutlineShape = Actor.define('Outline', {
     Listed: { actions: Schema.Array(Action) },
     Opened: Schema.Struct({ address: Schema.String }).annotate({
       title: 'Open an Actor’s actions',
-      description: 'Opens the drawer with what one Actor can do',
+      description: 'Opens the drawer over the Panel with what one Actor can do',
     }),
     Closed: Schema.Struct({}).annotate({
       title: 'Close the actions',
@@ -53,7 +53,6 @@ export const OutlineShape = Actor.define('Outline', {
 export interface Offered {
   readonly can: number;
   readonly all: number;
-  readonly under: number;
 }
 
 export interface Entry {
@@ -77,4 +76,5 @@ export interface Offer {
   readonly description: string;
   readonly input: Input;
   readonly can: boolean;
+  readonly why: string | null;
 }

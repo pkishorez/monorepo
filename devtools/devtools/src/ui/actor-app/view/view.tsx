@@ -17,7 +17,7 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { PanelLeftIcon } from 'lucide-react';
 import { routes } from '../../routes.js';
-import { aloneOf, openOf } from '../shared/index.js';
+import { openOf } from '../shared/index.js';
 import type { AppShape } from '../shape.js';
 import { ThemeToggle } from './theme-toggle.js';
 
@@ -40,7 +40,7 @@ export function Body({
   const { route } = Router.useRouter<typeof routes>();
   const inFakeApp = route?._tag === 'FakeApp';
   const at = route?._tag === 'FakeApp' ? 'FakeApps' : (route?._tag ?? null);
-  const tabs = aloneOf({ data });
+  const tabs = openOf({ data });
   const shown = route?._tag === 'Tab' ? route.params.name : null;
   const title =
     at === null
@@ -53,59 +53,63 @@ export function Body({
   return (
     <div {...root}>
       <GestureProvider>
-        <GestureZone className="h-dvh">
-          <Sidebar effect="stage" width={320}>
-            <div className="flex h-dvh overflow-hidden bg-background">
-              <SidebarPanel
-                aria-label="DevTools"
-                className="md:w-72 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
-              >
-                <SidebarHeader>DevTools</SidebarHeader>
-                <div
-                  data-sidebar-scroll
-                  className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pt-2 pb-6"
+        <GestureZone className="flex h-dvh">
+          <Stack
+            onBack={() => send({ _tag: 'FakeAppsOpened' })}
+            over={inFakeApp && <Router.Outlet />}
+          >
+            <Sidebar effect="stage" width={320}>
+              <div className="flex h-dvh overflow-hidden bg-background">
+                <SidebarPanel
+                  aria-label="DevTools"
+                  className="md:w-72 md:shrink-0 md:border-r-(length:--hairline) md:border-border"
                 >
-                  <SidebarSection title="Pages">
-                    <SidebarLink
-                      current={at === 'Home'}
-                      render={<Router.Link to={routes.Home()} />}
-                    >
-                      {TITLES.Home}
-                    </SidebarLink>
-                    <SidebarLink
-                      current={at === 'FakeApps'}
-                      render={<Router.Link to={routes.FakeApps()} />}
-                    >
-                      {TITLES.FakeApps}
-                    </SidebarLink>
-                  </SidebarSection>
-                  {tabs.length > 0 && (
-                    <SidebarSection title="Open tabs">
-                      {tabs.map(({ name, app, leftAt }) => (
-                        <SidebarLink
-                          key={name}
-                          current={shown === name}
-                          render={<Router.Link to={routes.Tab({ name })} />}
-                          className={leftAt === null ? undefined : 'opacity-50'}
-                        >
-                          <span className="min-w-0 flex-1 truncate">{app}</span>
-                          <span className="ml-3 shrink-0 text-caption text-muted-foreground">
-                            {name}
-                          </span>
-                        </SidebarLink>
-                      ))}
+                  <SidebarHeader>DevTools</SidebarHeader>
+                  <div
+                    data-sidebar-scroll
+                    className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-2 pt-2 pb-6"
+                  >
+                    <SidebarSection title="Pages">
+                      <SidebarLink
+                        current={at === 'Home'}
+                        render={<Router.Link to={routes.Home()} />}
+                      >
+                        {TITLES.Home}
+                      </SidebarLink>
+                      <SidebarLink
+                        current={at === 'FakeApps'}
+                        render={<Router.Link to={routes.FakeApps()} />}
+                      >
+                        {TITLES.FakeApps}
+                      </SidebarLink>
                     </SidebarSection>
-                  )}
-                </div>
-                <div className="flex justify-end px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-                  <ThemeToggle />
-                </div>
-              </SidebarPanel>
-              <SidebarContent className="flex-1">
-                <Stack
-                  onBack={() => send({ _tag: 'FakeAppsOpened' })}
-                  over={inFakeApp && <Router.Outlet />}
-                >
+                    {tabs.length > 0 && (
+                      <SidebarSection title="Open tabs">
+                        {tabs.map(({ name, app, leftAt }) => (
+                          <SidebarLink
+                            key={name}
+                            current={shown === name}
+                            render={<Router.Link to={routes.Tab({ name })} />}
+                            className={
+                              leftAt === null ? undefined : 'opacity-50'
+                            }
+                          >
+                            <span className="min-w-0 flex-1 truncate">
+                              {app}
+                            </span>
+                            <span className="ml-3 shrink-0 text-caption text-muted-foreground">
+                              {name}
+                            </span>
+                          </SidebarLink>
+                        ))}
+                      </SidebarSection>
+                    )}
+                  </div>
+                  <div className="flex justify-end px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                    <ThemeToggle />
+                  </div>
+                </SidebarPanel>
+                <SidebarContent className="flex-1">
                   <Page
                     scroll={at !== 'Tab'}
                     dock={at === 'FakeApps' && start}
@@ -126,10 +130,10 @@ export function Body({
                     {at === 'FakeApps' && fakeApps}
                     {!inFakeApp && <Router.Outlet />}
                   </Page>
-                </Stack>
-              </SidebarContent>
-            </div>
-          </Sidebar>
+                </SidebarContent>
+              </div>
+            </Sidebar>
+          </Stack>
         </GestureZone>
       </GestureProvider>
     </div>

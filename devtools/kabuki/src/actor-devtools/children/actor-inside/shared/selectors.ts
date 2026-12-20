@@ -1,9 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { Branch } from '../../../../services/kabuki-session/contract/index.ts';
 import { inputOf, sentenceOf } from '../../../shared/index.ts';
-import type { Entry, Offer, OutlineShape } from '../shape.ts';
+import type { Entry, Offer, InsideShape } from '../shape.ts';
 
-type Data = InstanceOf<typeof OutlineShape>;
+type Data = InstanceOf<typeof InsideShape>;
 
 const LONG = 3;
 
@@ -130,10 +130,7 @@ export const rowsOf = ({ model }: Data): ReadonlyArray<Entry> => {
       tone: toneOf(branch),
       drawn: branch.drawn,
       marked: branch.address === model.marked,
-      actions: {
-        ...branch.actions,
-        under: open ? 0 : canUnder(branch),
-      },
+      actions: branch.actions.all === 0 ? null : branch.actions,
     });
     if (!open) return;
     const below = under(branch, guides === null ? [] : [...guides, !last]);
@@ -144,11 +141,26 @@ export const rowsOf = ({ model }: Data): ReadonlyArray<Entry> => {
   return rows;
 };
 
-export const actionsOf = ({ model }: Data): ReadonlyArray<Offer> | null =>
-  model.actions?.map(({ tag, title, description, payload, can }) => ({
-    id: tag,
-    label: title ?? sentenceOf(tag),
-    description,
-    input: inputOf(payload),
-    can,
-  })) ?? null;
+const whyOf = (
+  states: ReadonlyArray<string> | undefined,
+  now: string | undefined,
+) =>
+  states === undefined ||
+  states.length === 0 ||
+  (now !== undefined && states.includes(now))
+    ? 'Does nothing now'
+    : `Only while ${states.map(sentenceOf).join(' or ')}`;
+
+export const actionsOf = ({ model }: Data): ReadonlyArray<Offer> | null => {
+  const now = placeOf(model.root, model.at)?.state;
+  return (
+    model.actions?.map(({ tag, title, description, payload, can, states }) => ({
+      id: tag,
+      label: title ?? sentenceOf(tag),
+      description,
+      input: inputOf(payload),
+      can,
+      why: can ? null : whyOf(states, now),
+    })) ?? null
+  );
+};

@@ -9,6 +9,7 @@ import type {
   ListedScene,
   Report,
   SendAsked,
+  Told,
 } from '../../services/kabuki-session/contract/index.ts';
 import { KabukiSession } from '../../services/kabuki-session/contract/index.ts';
 import { ControlRefused } from '../../server/rpc/session/contract/index.ts';
@@ -68,6 +69,7 @@ const actionsAt = (address: string): ReadonlyArray<Action> => [
       ],
     },
     can: false,
+    states: ['Shut'],
   },
 ];
 
@@ -108,6 +110,20 @@ const reportOf = (id: string): Report => ({
     : null,
 });
 
+export const TOLD: Told = {
+  now: {
+    head: 1,
+    previewing: null,
+    running: true,
+    failure: null,
+    url: 'http://localhost/',
+    revision: 0,
+  },
+  epoch: 'one',
+  entries: [],
+  roots: [],
+};
+
 export const settle = Effect.gen(function* () {
   for (let at = 0; at < 60; at++) yield* Effect.yieldNow;
 });
@@ -117,7 +133,7 @@ export const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
 
 export const SHOWN: Shown = {
   size: 'half',
-  tab: 'outline',
+  tab: 'inside',
   inline: false,
 };
 
@@ -127,6 +143,8 @@ export const devtools = (
 ) =>
   Effect.gen(function* () {
     const tree = yield* SubscriptionRef.make<Branch>(TREE);
+    const history = yield* SubscriptionRef.make<Told>(TOLD);
+    const world = yield* SubscriptionRef.make<ReadonlyArray<FakeNow>>(fakes);
     const sent: Array<SendAsked> = [];
     const controlled: Array<ControlAsked> = [];
     const played: Array<string> = [];
@@ -134,7 +152,7 @@ export const devtools = (
     const marks: Array<string> = [];
     const count = { startedOver: 0 };
     const session = Layer.succeed(KabukiSession)({
-      history: () => Stream.never,
+      history: () => SubscriptionRef.changes(history),
       step: () => Effect.die('the drawer reads no Step'),
       look: () => Effect.die('the drawer looks at no Instance'),
       outline: () => SubscriptionRef.changes(tree),
@@ -154,7 +172,7 @@ export const devtools = (
           sent.push(asked);
           return 'handled' as const;
         }),
-      world: () => Stream.concat(Stream.make(fakes), Stream.never),
+      world: () => SubscriptionRef.changes(world),
       control: (asked) =>
         Effect.suspend(() => {
           controlled.push(asked);
@@ -185,25 +203,30 @@ export const devtools = (
       input: { ...SHOWN, ...shown },
     });
     yield* settle;
-    const { outline, world } = app.root.children;
+    const { inside, world: fakesOf, scenes } = app.root.children;
     const then = (act: () => unknown) =>
       Effect.andThen(Effect.sync(act), settle);
     return {
       app,
       tree,
+      history,
+      fakes: world,
       sent,
       controlled,
       played,
       kept,
       marks,
       count,
-      outline: () => app.root.children.outline,
+      inside: () => app.root.children.inside,
       world: () => app.root.children.world,
-      drawer: (message: Parameters<typeof app.root.send>[0]) =>
+      scenes: () => app.root.children.scenes,
+      panel: (message: Parameters<typeof app.root.send>[0]) =>
         then(() => app.root.send(message)),
-      toOutline: (message: Parameters<typeof outline.send>[0]) =>
-        then(() => outline.send(message)),
-      toWorld: (message: Parameters<typeof world.send>[0]) =>
-        then(() => world.send(message)),
+      toInside: (message: Parameters<typeof inside.send>[0]) =>
+        then(() => inside.send(message)),
+      toWorld: (message: Parameters<typeof fakesOf.send>[0]) =>
+        then(() => fakesOf.send(message)),
+      toScenes: (message: Parameters<typeof scenes.send>[0]) =>
+        then(() => scenes.send(message)),
     };
   });

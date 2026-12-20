@@ -1,5 +1,4 @@
 import { CopyIcon, EllipsisIcon, PlayIcon, XIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/react/routing';
 import {
   ListCaption,
@@ -23,29 +22,61 @@ import {
 } from '../../../view/shared/index.js';
 import type { recentOf, runningOf } from '../shared/index.js';
 
-const WHOLE_ROW =
-  'text-left outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring';
-
-export function RunningRow({
+export function RunningCard({
   app,
+  glyph,
+  tabs,
   stopping,
   onStop,
 }: {
   readonly app: ReturnType<typeof runningOf>[number];
+  readonly glyph: string;
+  readonly tabs: string | null;
   readonly stopping: boolean;
   readonly onStop: () => void;
 }) {
   return (
-    <Row
-      name={app.name}
-      caption={stopping ? 'Stopping…' : shortFolder(app.folder)}
-      disabled={stopping}
-      items={<AppMenuItems app={app} onStop={onStop} />}
-    >
-      <Router.Link to={routes.FakeApp({ id: app.id })} className={WHOLE_ROW}>
-        <ListTitle>{app.name}</ListTitle>
-      </Router.Link>
-    </Row>
+    <li>
+      <ContextMenu
+        label={app.name}
+        disabled={stopping}
+        items={<AppMenuItems app={app} onStop={onStop} />}
+      >
+        <div className="flex items-center gap-3 rounded-card py-3 pr-2 pl-3 ring-1 ring-border">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-control bg-muted text-control font-semibold"
+          >
+            {glyph}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-control">{app.name}</p>
+            <p className="truncate text-label font-normal text-muted-foreground">
+              {stopping ? 'Stopping…' : shortFolder(app.folder)}
+              {tabs !== null && !stopping && (
+                <span className="text-foreground"> · {tabs}</span>
+              )}
+            </p>
+          </div>
+          {!stopping && (
+            <>
+              <Button
+                size="sm"
+                render={<Router.Link to={routes.FakeApp({ id: app.id })} />}
+              >
+                Open
+              </Button>
+              <MenuTrigger
+                aria-label={`More for ${app.name}`}
+                render={<Button size="icon-sm" variant="ghost" />}
+              >
+                <EllipsisIcon aria-hidden />
+              </MenuTrigger>
+            </>
+          )}
+        </div>
+      </ContextMenu>
+    </li>
   );
 }
 
@@ -61,73 +92,49 @@ export function RecentRow({
   readonly onForget: () => void;
 }) {
   return (
-    <Row
-      name={name}
-      caption={shortFolder(folder)}
-      disabled={false}
-      items={
-        <>
-          <MenuItem disabled={disabled} onClick={onStart}>
-            <PlayIcon aria-hidden /> Start
-          </MenuItem>
-          <MenuItem onClick={() => copyFolder(folder)}>
-            <CopyIcon aria-hidden /> Copy folder
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem onClick={onForget}>
-            <XIcon aria-hidden /> Remove from Recent
-          </MenuItem>
-        </>
-      }
-    >
-      <button
-        type="button"
-        aria-label={`Start ${name}`}
-        disabled={disabled}
-        onClick={onStart}
-        className={WHOLE_ROW}
-      >
-        <ListTitle>{name}</ListTitle>
-      </button>
-    </Row>
-  );
-}
-
-function Row({
-  name,
-  caption,
-  disabled,
-  items,
-  children,
-}: {
-  readonly name: string;
-  readonly caption: string;
-  readonly disabled: boolean;
-  readonly items: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
     <ListItem>
-      <ContextMenu label={name} disabled={disabled} items={items}>
+      <ContextMenu
+        label={name}
+        items={
+          <>
+            <MenuItem disabled={disabled} onClick={onStart}>
+              <PlayIcon aria-hidden /> Start
+            </MenuItem>
+            <MenuItem onClick={() => copyFolder(folder)}>
+              <CopyIcon aria-hidden /> Copy folder
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem onClick={onForget}>
+              <XIcon aria-hidden /> Remove from Recent
+            </MenuItem>
+          </>
+        }
+      >
         <div className={rowClass({ lines: 2 })}>
           <ListText>
-            {children}
-            <ListCaption>{caption}</ListCaption>
-          </ListText>
-          {!disabled && (
-            <MenuTrigger
-              aria-label={`More for ${name}`}
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  className="relative z-1 -mr-2"
-                />
-              }
+            <button
+              type="button"
+              aria-label={`Start ${name}`}
+              disabled={disabled}
+              onClick={onStart}
+              className="text-left outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
             >
-              <EllipsisIcon aria-hidden />
-            </MenuTrigger>
-          )}
+              <ListTitle>{name}</ListTitle>
+            </button>
+            <ListCaption>{shortFolder(folder)}</ListCaption>
+          </ListText>
+          <MenuTrigger
+            aria-label={`More for ${name}`}
+            render={
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="relative z-1 -mr-2"
+              />
+            }
+          >
+            <EllipsisIcon aria-hidden />
+          </MenuTrigger>
         </div>
       </ContextMenu>
     </ListItem>

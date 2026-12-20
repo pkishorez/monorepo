@@ -1,15 +1,15 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { KnownFakeApps } from '../../../replica/index.js';
+import { KnownFakeApps, OpenTabs } from '../../../replica/index.js';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
 
 const Folder = { folder: Schema.String };
 
 export const FakeAppsShape = Actor.define('FakeApps', {
   description:
-    'The apps DevTools runs in fake mode and those it ran, starting and stopping one',
-  requires: [DevtoolsServer, KnownFakeApps],
-  data: { known: KnownFakeApps.data },
+    'The apps DevTools runs in fake mode and those it ran, starting and stopping one, and every tab open now',
+  requires: [DevtoolsServer, KnownFakeApps, OpenTabs],
+  data: { known: KnownFakeApps.data, open: OpenTabs.data },
   model: {
     stopping: Schema.Array(Schema.String),
     unstopped: Schema.NullOr(

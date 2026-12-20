@@ -40,26 +40,6 @@ function Guides({
   );
 }
 
-export function Note({
-  tone,
-  children,
-}: {
-  readonly tone?: 'busy' | 'failed' | 'changed' | null;
-  readonly children: ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        'shrink-0 text-caption whitespace-nowrap text-muted-foreground tabular-nums',
-        (tone === 'busy' || tone === 'changed') && 'text-changed',
-        tone === 'failed' && 'text-destructive',
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 const BODY =
   'flex min-w-0 flex-1 items-center gap-1 rounded-control py-2 pr-2 text-left text-control';
 

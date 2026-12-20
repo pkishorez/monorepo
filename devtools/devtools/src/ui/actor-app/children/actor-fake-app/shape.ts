@@ -1,33 +1,16 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import {
-  FakeAppShots,
-  KnownFakeApps,
-  OpenTabs,
-} from '../../../replica/index.js';
-import {
-  AskedShotsSchema,
-  ShotSizeSchema,
-} from '../../../../server/rpc/contract/index.js';
+import { KnownFakeApps } from '../../../replica/index.js';
 import { DevtoolsServer } from '../../../services/devtools-server/contract/index.js';
 
 export const FakeAppShape = Actor.define('FakeApp', {
   description:
-    'One app running in fake mode: the tabs it is open in, and a picture of each of its Scenes',
-  requires: [DevtoolsServer, KnownFakeApps, OpenTabs, FakeAppShots, Navigation],
+    'One app running in fake mode, beside the Panel that plays its Scenes and changes its fake world',
+  requires: [DevtoolsServer, KnownFakeApps, Navigation],
   props: { id: Schema.String },
-  data: {
-    known: KnownFakeApps.data,
-    open: OpenTabs.data,
-    shots: FakeAppShots.data,
-  },
-  model: {
-    unstopped: Schema.NullOr(Schema.String),
-    untaken: Schema.NullOr(Schema.String),
-    size: ShotSizeSchema,
-    unfolded: Schema.Array(Schema.String),
-  },
+  data: { known: KnownFakeApps.data },
+  model: { unstopped: Schema.NullOr(Schema.String) },
   state: {
     Running: {},
     Rebuilding: { folder: Schema.String, line: Schema.String },
@@ -57,35 +40,5 @@ export const FakeAppShape = Actor.define('FakeApp', {
     }),
     Stopped: {},
     StopRefused: { message: Schema.String },
-    ShotsAsked: Schema.Struct(AskedShotsSchema.fields).annotate({
-      title: 'Take pictures',
-      description:
-        'Takes a picture of every Scene, on a phone and a desktop, or of one Scene, alone or with those after it',
-    }),
-    ShotsEndAsked: Schema.Struct({}).annotate({
-      title: 'Stop taking pictures',
-      description: 'Stops taking pictures and keeps those there are',
-    }),
-    ShotsAnswered: { refused: Schema.NullOr(Schema.String) },
-    TabOpened: Schema.Struct({ name: Schema.String }).annotate({
-      title: 'Control an open tab',
-      description: 'Opens the DevTools of one tab the app is open in',
-    }),
-    OpeningFolded: Schema.Struct({
-      opening: Schema.String,
-      isOpen: Schema.Boolean,
-    }).annotate({
-      title: 'Show or hide the screens of one opening',
-      description:
-        'Unfolds or folds the pictures of one way the app opens, and of all that follows, by the id of its first Scene',
-    }),
-    SizeChosen: Schema.Struct({ size: ShotSizeSchema }).annotate({
-      title: 'Choose a size',
-      description: 'Shows the pictures of a phone or of a desktop',
-    }),
-    WentBack: Schema.Struct({}).annotate({
-      title: 'Back to the app',
-      description: 'Goes back from a tab',
-    }),
   },
 });

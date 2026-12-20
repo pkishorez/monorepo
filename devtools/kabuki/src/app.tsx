@@ -6,7 +6,7 @@ import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/app/types';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { Shown } from './actor-devtools/index.ts';
-import { tab } from './server/index.ts';
+import { embeddedIn, tab } from './server/index.ts';
 import type { TabOptions } from './server/index.ts';
 import type { KabukiSession } from './services/kabuki-session/contract/index.ts';
 import {
@@ -137,7 +137,7 @@ const inlineFor = keptFor();
 
 const INLINE: Shown = {
   size: 'half',
-  tab: 'outline',
+  tab: 'scenes',
   inline: true,
 };
 
@@ -189,7 +189,9 @@ export interface KabukiDevtoolsProps {
   readonly children?: ReactNode;
 }
 
-/** The app, with DevTools in a drawer over it. */
+const isEmbedded = () => embeddedIn(globalThis.location?.href ?? '');
+
+/** The app, with DevTools in a Panel over it, unless DevTools shows the app in its own page. */
 export function KabukiDevtools({
   runtime,
   world,
@@ -199,7 +201,7 @@ export function KabukiDevtools({
   return (
     <>
       {children}
-      {runtime !== null && (
+      {runtime !== null && !isEmbedded() && (
         <Drawer runtime={runtime} world={world} storageKey={storageKey} />
       )}
     </>
@@ -220,7 +222,7 @@ function Drawer({
       name: runtime.name,
       session: inPageOf(runtime, world),
       shown: {
-        ...(keptUnder(storageKey) ?? { size: 'min', tab: 'outline' }),
+        ...(keptUnder(storageKey) ?? { size: 'min', tab: 'scenes' }),
         inline: false,
       },
       storageKey,

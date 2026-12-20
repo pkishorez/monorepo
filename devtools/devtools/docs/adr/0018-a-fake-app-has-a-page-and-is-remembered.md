@@ -1,6 +1,7 @@
 # A Fake App has a page, and is remembered
 
-**Status:** accepted
+**Status:** accepted; what its page holds replaced by
+[ADR 0019](./0019-a-fake-app-page-is-the-app-beside-its-panel.md)
 
 A Fake App is something to come back to: open it, control its tabs, look at its
 Stories, change its code and build it again.

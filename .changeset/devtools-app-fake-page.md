@@ -1,0 +1,12 @@
+---
+'@kestack/devtools': patch
+---
+
+A Fake App's page is now the app itself beside its Panel.
+
+- On a desktop the page covers the window: the Panel on the left, open at Scenes, and the app on the right in a frame, resized by the line between them, with its size and **Open in a tab** over it. Rebuild and Stop are behind the "⋯".
+- On a phone the app fills the screen; **Panel** opens the Panel as a sheet, closed by × or a drag down.
+- The page no longer shows or takes screenshots, and no longer lists the app's open tabs. `kabuki_take_shots` and `devtools kabuki --shots` still take them. The server keeps no pictures: `/shots/<id>/<size>/<scene>.png` and the `WatchShots`, `BeginShots` and `EndShots` RPCs are gone.
+- The app in the page dials DevTools as the session `beside-<id>`. It is not counted as a tab open, nor listed under **Open now**.
+- Fake Apps shows each running app as a card with **Open**, and how many tabs it is open in. **Open now** lists every tab open, of a Fake App or not, each opening its page at `/tabs/<name>`; `/fake-apps/<id>/tabs/<name>` is gone.
+- An open tab's page opens at Scenes; an app not in fake mode shows Inside alone.

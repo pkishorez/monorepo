@@ -5,5 +5,6 @@ export {
   askingFor,
   dialUrl,
   dialedOf,
+  embeddedIn,
 } from './dialed.ts';
-export type { Dialed } from './dialed.ts';
+export type { AskingOptions, Dialed } from './dialed.ts';

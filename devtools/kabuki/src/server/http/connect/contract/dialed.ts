@@ -11,10 +11,29 @@ export const DEVTOOLS_PATH = '/__devtools';
 
 const ASKED = 'kabuki-session';
 
-export const askingFor = (page: string, name: string): string => {
+const EMBEDDED = 'kabuki-embedded';
+
+export interface AskingOptions {
+  readonly embedded?: boolean;
+}
+
+export const askingFor = (
+  page: string,
+  name: string,
+  { embedded = false }: AskingOptions = {},
+): string => {
   const url = new URL(page);
   url.searchParams.set(ASKED, name);
+  if (embedded) url.searchParams.set(EMBEDDED, '1');
   return url.toString();
+};
+
+export const embeddedIn = (page: string): boolean => {
+  try {
+    return new URL(page).searchParams.get(EMBEDDED) === '1';
+  } catch {
+    return false;
+  }
 };
 
 export const askedIn = (page: string): string | undefined => {

@@ -1,4 +1,4 @@
-import { ChevronRightIcon, PlayIcon } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -8,7 +8,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import { draftOf, isBare, valueOf } from '../../shared/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { draftOf, quickOf, valueOf } from '../../shared/index.ts';
 import type { Input, Problem } from '../../shared/index.ts';
 import { Fields } from './fields.tsx';
 
@@ -18,6 +19,7 @@ interface Runnable {
   readonly description: string | null;
   readonly input: Input;
   readonly can: boolean;
+  readonly why?: string | null;
 }
 
 function Asking({
@@ -44,7 +46,7 @@ function Asking({
           {action.label}
         </DialogTitle>
         <Button type="submit" size="sm">
-          Run
+          Send
         </Button>
       </DialogBar>
       {action.description !== null && (
@@ -63,54 +65,129 @@ function Asking({
   );
 }
 
-function Action({
+function Said({
   action,
-  onPress,
+  described,
 }: {
   readonly action: Runnable;
-  readonly onPress: () => void;
+  readonly described: string;
+}) {
+  return (
+    <span className="flex min-w-0 flex-1 basis-40 flex-col">
+      <span className="text-control text-pretty">{action.label}</span>
+      <span
+        id={described}
+        className="text-caption text-pretty text-muted-foreground empty:hidden"
+      >
+        {action.description}
+      </span>
+      {action.why && (
+        <span className="text-caption text-muted-foreground">{action.why}</span>
+      )}
+    </span>
+  );
+}
+
+const ROW = 'flex min-h-14 w-full items-center gap-x-3 gap-y-2 px-4 py-2.5';
+
+function Action({
+  action,
+  whole,
+  onRun,
+  onAsk,
+}: {
+  readonly action: Runnable;
+  readonly whole: boolean;
+  readonly onRun: (value: unknown) => void;
+  readonly onAsk: () => void;
 }) {
   const described = useId();
-  const bare = isBare(action.input);
-  const Icon = bare ? PlayIcon : ChevronRightIcon;
+  const quick = quickOf(action.input);
+  if (whole && quick.kind === 'now')
+    return (
+      <li>
+        <button
+          type="button"
+          disabled={!action.can}
+          aria-label={action.label}
+          aria-describedby={described}
+          onClick={() => onRun({})}
+          className={cn(
+            ROW,
+            'touch-manipulation text-left outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring enabled:active:bg-foreground/6 disabled:opacity-50 pointer-fine:enabled:hover:bg-foreground/4',
+          )}
+        >
+          <Said action={action} described={described} />
+          <PlayIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        </button>
+      </li>
+    );
   return (
-    <li>
-      <button
-        type="button"
-        disabled={!action.can}
-        aria-label={`${action.label}${bare ? '' : '…'}`}
-        aria-describedby={described}
-        onClick={onPress}
-        className="flex min-h-12 w-full touch-manipulation items-center gap-3 rounded-control bg-foreground/4 px-3 py-2 text-left outline-offset-2 transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring enabled:active:bg-foreground/8 disabled:bg-transparent disabled:opacity-50 disabled:inset-ring disabled:inset-ring-border motion-safe:enabled:active:scale-[0.99] pointer-fine:enabled:hover:bg-foreground/8"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-control">{action.label}</span>
-          <span
-            id={described}
-            className="line-clamp-2 text-caption text-muted-foreground empty:hidden"
+    <li
+      aria-describedby={described}
+      className={cn(ROW, 'flex-wrap', !action.can && 'opacity-60')}
+    >
+      <Said action={action} described={described} />
+      <span className="flex shrink-0 flex-wrap justify-end gap-1">
+        {quick.kind === 'now' && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!action.can}
+            aria-label={`Send ${action.label}`}
+            onClick={() => onRun({})}
           >
-            {action.description}
-          </span>
-        </span>
-        {action.can ? (
-          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        ) : (
-          <span className="shrink-0 text-caption">Not now</span>
+            Send
+          </Button>
         )}
-      </button>
+        {quick.kind === 'pick' &&
+          quick.picks.map((pick) => (
+            <Button
+              key={pick.label}
+              size="sm"
+              variant="secondary"
+              disabled={!action.can}
+              aria-label={`${action.label}: ${pick.label}`}
+              className="font-mono"
+              onClick={() => onRun(pick.value)}
+            >
+              {pick.label}
+            </Button>
+          ))}
+        {quick.kind === 'ask' && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!action.can}
+            aria-label={`${action.label}…`}
+            onClick={onAsk}
+          >
+            Send…
+          </Button>
+        )}
+      </span>
     </li>
   );
 }
 
 export function Actions({
   name,
-  problem,
+  title = null,
+  problem = null,
   actions,
+  whole = false,
+  framed = true,
   onRun,
 }: {
   readonly name: string;
-  readonly problem: string | null;
+  readonly title?: string | null;
+  readonly problem?: string | null;
   readonly actions: ReadonlyArray<Runnable>;
+  readonly whole?: boolean;
+  readonly framed?: boolean;
   readonly onRun: (id: string, value: unknown) => void;
 }) {
   const [layer, setLayer] = useState<HTMLElement | null>(null);
@@ -120,21 +197,43 @@ export function Actions({
   return (
     <section
       ref={setLayer}
-      aria-label={`Actions of ${name}`}
+      aria-label={title === null ? `Actions of ${name}` : `${title}: ${name}`}
       className="flex flex-col gap-2"
     >
+      {title !== null && (
+        <h3
+          className={cn(
+            'text-caption text-muted-foreground',
+            framed ? 'px-1' : 'px-4',
+          )}
+        >
+          {title}
+        </h3>
+      )}
       {problem !== null && (
-        <p role="alert" className="text-caption text-destructive">
+        <p
+          role="alert"
+          className={cn(
+            'text-caption text-destructive',
+            framed ? 'px-1' : 'px-4',
+          )}
+        >
           {problem}
         </p>
       )}
-      <ul className="flex flex-col gap-1.5">
+      <ul
+        className={cn(
+          'flex flex-col divide-y divide-border',
+          framed && 'overflow-hidden rounded-card ring-1 ring-border',
+        )}
+      >
         {actions.map((action) => (
           <Action
             key={action.id}
             action={action}
-            onPress={() => {
-              if (isBare(action.input)) return onRun(action.id, {});
+            whole={whole}
+            onRun={(value) => onRun(action.id, value)}
+            onAsk={() => {
               setAsking(action.id);
               setShown(true);
             }}

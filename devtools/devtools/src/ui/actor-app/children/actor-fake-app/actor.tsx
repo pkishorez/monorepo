@@ -1,45 +1,20 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
-import {
-  FakeAppShots,
-  KnownFakeApps,
-  OpenTabs,
-} from '../../../replica/index.js';
+import { Tab, TabView } from '../actor-tab/index.js';
+import { KnownFakeApps } from '../../../replica/index.js';
 import { routes } from '../../../routes.js';
-import { beginShots, build, endShots, stop } from './effects.js';
+import { build, stop } from './effects.js';
 import { FakeAppShape } from './shape.js';
-import { appOf } from './shared/index.js';
+import { appOf, besideName } from './shared/index.js';
 import { Body } from './view/index.js';
 
 export const FakeApp = FakeAppShape.build({
   init: () => ({
-    model: { unstopped: null, untaken: null, size: 'mobile', unfolded: [] },
+    model: { unstopped: null },
     state: { _tag: 'Running' },
   }),
-  on: {
-    ShotsAsked: ({ scene, alone }, { props }) => ({
-      model: { untaken: null },
-      command: beginShots({ id: props.id, scene, alone }),
-    }),
-    ShotsEndAsked: (_, { props }) => ({ command: endShots({ id: props.id }) }),
-    ShotsAnswered: ({ refused }) => ({ model: { untaken: refused } }),
-    TabOpened: ({ name }, { props }) => ({
-      command: Router.push(routes.FakeApp.Tab({ id: props.id, name })),
-    }),
-    OpeningFolded: ({ opening, isOpen }, { model }) => {
-      const others = model.unfolded.filter((id) => id !== opening);
-      return { model: { unfolded: isOpen ? [...others, opening] : others } };
-    },
-    SizeChosen: ({ size }) => ({ model: { size } }),
-    WentBack: (_, { props }) => ({
-      command: Router.push(routes.FakeApp({ id: props.id })),
-    }),
-  },
-  data: {
-    known: KnownFakeApps.read(() => ({})),
-    open: OpenTabs.read(() => ({})),
-    shots: FakeAppShots.read(({ props }) => ({ id: props.id })),
-  },
+  data: { known: KnownFakeApps.read(() => ({})) },
   states: {
     Running: {
       on: {
@@ -110,6 +85,13 @@ export const FakeApp = FakeAppShape.build({
       },
     },
   },
+  children: {
+    tab: Actor.child(Tab, {
+      props: ({ props }) => ({ name: besideName(props.id) }),
+    }),
+  },
 });
 
-export const FakeAppView = View.make(FakeApp, (self) => <Body {...self} />);
+export const FakeAppView = View.make(FakeApp, (self) => (
+  <Body {...self} panel={<TabView instance={self.children.tab} />} />
+));

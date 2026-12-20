@@ -380,6 +380,7 @@ export const Action = Schema.Struct({
   description: Schema.String,
   payload: Shape,
   can: Schema.Boolean,
+  states: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type Action = typeof Action.Type;
 

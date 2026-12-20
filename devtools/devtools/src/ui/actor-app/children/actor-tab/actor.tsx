@@ -16,7 +16,7 @@ export const Tab = TabShape.build({
   provides: { capabilities: [KabukiSession, Page], layer: sessionOf },
   children: {
     devtools: Actor.child(Devtools, {
-      input: () => ({ size: 'half', tab: 'outline', inline: true }),
+      input: () => ({ size: 'half', tab: 'scenes', inline: true }),
     }),
   },
 });

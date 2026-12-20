@@ -18,5 +18,7 @@ export const kabukiRoutes = (options: KabukiRoutesOptions) =>
 export const tab = (app: AppRuntime, options: TabOptions) =>
   dial(app, options).pipe(Layer.provide(answered));
 
+export { embeddedIn } from './http/connect/contract/index.ts';
+
 export type KabukiRoutesOptions = SessionsOptions & AcceptOptions;
 export type { TabOptions };

@@ -55,24 +55,6 @@ export const devtoolsServerLayer = (origin: string) =>
           client
             .ForgetRecentFakeApp({ folder })
             .pipe(Effect.mapError(unreachable)),
-        shots: (id) =>
-          client.WatchShots({ id }).pipe(Stream.mapError(unreachable)),
-        beginShots: (id, asked) =>
-          client
-            .BeginShots({ id, ...asked })
-            .pipe(
-              Effect.catchTag('RpcClientError', () =>
-                Effect.fail(unreachable()),
-              ),
-            ),
-        endShots: (id) =>
-          client
-            .EndShots({ id })
-            .pipe(
-              Effect.catchTag('RpcClientError', () =>
-                Effect.fail(unreachable()),
-              ),
-            ),
       });
     }),
   ).pipe(

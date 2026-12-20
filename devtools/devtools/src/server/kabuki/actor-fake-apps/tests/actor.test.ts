@@ -5,24 +5,15 @@ import { Runtime } from '@kestack/kabuki';
 
 import { fakeBuilds } from '../../services/fake-builds/fake/index.js';
 import { recentApps } from '../../services/recent-apps/fake/index.js';
-import {
-  Shots,
-  ShotsRefused,
-  type ShotEvent,
-} from '../../services/shots/contract/index.js';
-import { FakeApps, shotsOf } from '../index.js';
+import type { ShotsRefused } from '../../services/shots/contract/index.js';
+import { Shots, type ShotEvent } from '../../services/shots/contract/index.js';
+import { FakeApps } from '../index.js';
 
 const HYBRID = '/code/kestack/apps/hybrid';
 const OTHER = '/code/other/apps/hybrid';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
-
-const PLAYED = { steps: [], failure: null };
-const SCENES = [
-  { id: 'opens', name: 'Opens', depth: 0 },
-  { id: 'signs-in', name: 'signs in', depth: 1 },
-];
 
 const opened = Effect.gen(function* () {
   const builds = fakeBuilds({
@@ -235,153 +226,6 @@ describe('FakeApps', () => {
         expect(recent.disk.recent).toEqual([
           { folder: HYBRID, name: '@kestack/hybrid' },
         ]);
-      }),
-    ));
-
-  it('keeps each picture as it is taken, and says why one is missing', () =>
-    run(
-      Effect.gen(function* () {
-        const { events, only, start } = yield* opened;
-        yield* start(HYBRID);
-        const app = only();
-        events.next = Stream.make(
-          { _tag: 'Listed', scenes: SCENES },
-          {
-            _tag: 'Taken',
-            scene: 'opens',
-            size: 'mobile',
-            picture: '/pictures/opens.png',
-            run: PLAYED,
-          },
-          {
-            _tag: 'Missed',
-            scene: 'opens',
-            size: 'desktop',
-            run: { steps: [], failure: 'It stopped early.' },
-          },
-        );
-        yield* app.operations.beginShots({ scene: null, alone: false });
-        yield* app.until(
-          ({ state, model }) =>
-            state._tag === 'Resting' && model.scenes.length === 2,
-        );
-        expect(shotsOf(app)).toMatchObject({
-          taking: false,
-          refused: null,
-          scenes: [
-            {
-              id: 'opens',
-              mobile: {
-                _tag: 'Taken',
-                url: expect.stringMatching(
-                  /^\/shots\/kestack-hybrid\/mobile\/opens\.png\?at=\d+$/,
-                ),
-              },
-              desktop: { _tag: 'Missed', reason: 'It stopped early.' },
-            },
-            {
-              id: 'signs-in',
-              mobile: { _tag: 'Absent' },
-              desktop: { _tag: 'Absent' },
-            },
-          ],
-        });
-      }),
-    ));
-
-  it('knows its Scenes before any picture, and takes one alone', () =>
-    run(
-      Effect.gen(function* () {
-        const { events, only, shot, start } = yield* opened;
-        yield* start(HYBRID);
-        const app = only();
-        yield* app.until(({ model }) => model.scenes.length === 1);
-        expect(shotsOf(app)).toMatchObject({
-          taking: false,
-          scenes: [{ id: 'opens', mobile: { _tag: 'Absent' } }],
-        });
-        events.next = Stream.make({ _tag: 'Listed', scenes: SCENES });
-        yield* app.operations.beginShots({ scene: 'signs-in', alone: true });
-        yield* app.until(({ model }) => model.scenes.length === 2);
-        expect(shot.at(-1)).toContain(', signs-in alone');
-      }),
-    ));
-
-  it('stops taking pictures when asked, and keeps those it has', () =>
-    run(
-      Effect.gen(function* () {
-        const { events, only, start } = yield* opened;
-        yield* start(HYBRID);
-        const app = only();
-        events.next = Stream.concat(
-          Stream.make({ _tag: 'Listed', scenes: SCENES }),
-          Stream.never,
-        );
-        yield* app.operations.beginShots({ scene: null, alone: false });
-        yield* app.until(({ model }) => model.scenes.length === 2);
-        expect(shotsOf(app).taking).toBe(true);
-        yield* app.operations.endShots({});
-        expect(shotsOf(app)).toMatchObject({
-          taking: false,
-          scenes: [{ mobile: { _tag: 'Absent' } }, {}],
-        });
-      }),
-    ));
-
-  it('keeps showing a picture while it is taken again, and after it is stopped', () =>
-    run(
-      Effect.gen(function* () {
-        const { events, only, start } = yield* opened;
-        yield* start(HYBRID);
-        const app = only();
-        const taken = Stream.make(
-          { _tag: 'Listed' as const, scenes: SCENES },
-          {
-            _tag: 'Taken' as const,
-            scene: 'opens',
-            size: 'mobile' as const,
-            picture: '/pictures/opens.png',
-            run: PLAYED,
-          },
-        );
-        events.next = taken;
-        yield* app.operations.beginShots({ scene: null, alone: false });
-        yield* app.until(
-          ({ state, model }) =>
-            state._tag === 'Resting' && model.scenes.length === 2,
-        );
-        events.next = Stream.concat(
-          Stream.make({ _tag: 'Listed', scenes: SCENES }),
-          Stream.never,
-        );
-        yield* app.operations.beginShots({ scene: null, alone: false });
-        yield* app.until(({ model }) =>
-          model.scenes.some(({ mobile }) => mobile._tag === 'Waiting'),
-        );
-        expect(shotsOf(app).scenes[0]?.mobile).toMatchObject({
-          _tag: 'Waiting',
-          before: expect.stringContaining('/mobile/opens.png'),
-        });
-        yield* app.operations.endShots({});
-        expect(shotsOf(app).scenes[0]?.mobile._tag).toBe('Taken');
-      }),
-    ));
-
-  it('says why no picture could be taken', () =>
-    run(
-      Effect.gen(function* () {
-        const { events, only, start } = yield* opened;
-        yield* start(HYBRID);
-        const app = only();
-        events.next = Stream.fail(
-          new ShotsRefused({ message: 'Chrome is missing.' }),
-        );
-        yield* app.operations.beginShots({ scene: null, alone: false });
-        yield* app.until(({ model }) => model.refused !== null);
-        expect(shotsOf(app)).toMatchObject({
-          taking: false,
-          refused: 'Chrome is missing.',
-        });
       }),
     ));
 });

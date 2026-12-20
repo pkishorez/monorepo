@@ -5,6 +5,7 @@ export {
 } from './actor-devtools/index.ts';
 export type { Shown } from './actor-devtools/index.ts';
 export { askingFor } from './server/http/connect/contract/index.ts';
+export type { AskingOptions } from './server/http/connect/contract/index.ts';
 export { CONNECT_PATH } from './server/rpc/contract/index.ts';
 export {
   ControlRefused,

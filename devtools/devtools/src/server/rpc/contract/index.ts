@@ -14,8 +14,6 @@ export {
   StartEventSchema,
 } from './fake-apps.js';
 export {
-  AppShotsSchema,
-  AskedShotsSchema,
   NamedSceneSchema,
   ShotEventSchema,
   ShotSizeSchema,
@@ -32,12 +30,4 @@ export type {
   RecentFakeApp,
   StartEvent,
 } from './fake-apps.js';
-export type {
-  AppShots,
-  AskedShots,
-  NamedScene,
-  Run,
-  Shot,
-  ShotEvent,
-  ShotSize,
-} from './shots.js';
+export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';

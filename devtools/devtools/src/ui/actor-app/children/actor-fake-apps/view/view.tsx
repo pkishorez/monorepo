@@ -1,11 +1,16 @@
 import { PlayIcon, UnplugIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router } from '@kestack/kabuki/react/routing';
 import {
   List,
+  ListCaption,
+  ListChevron,
   ListItem,
   ListSection,
   ListText,
+  ListTitle,
+  ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { StaleBanner } from '@kestack/web-platform/ui/blocks/stale-banner';
@@ -16,14 +21,24 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { routes } from '../../../../routes.js';
 import {
   BuildFailure,
   BuildRow,
   folderName,
 } from '../../../view/shared/index.js';
-import { readOf, recentOf, runningOf, unstoppedOf } from '../shared/index.js';
+import {
+  glyphOf,
+  openOf,
+  pathIn,
+  readOf,
+  recentOf,
+  runningOf,
+  tabsOpenIn,
+  unstoppedOf,
+} from '../shared/index.js';
 import type { FakeAppsShape } from '../shape.js';
-import { RecentRow, RunningRow } from './app-row.js';
+import { RecentRow, RunningCard } from './app-row.js';
 import { StartDialog } from './start-dialog.js';
 
 type Self = ViewPropsOf<typeof FakeAppsShape>;
@@ -61,6 +76,7 @@ export function Body(self: Self) {
         />
       )}
       <Apps {...self} />
+      <OpenNow {...self} />
       <StartDialog
         open={state._tag === 'Choosing'}
         onDismiss={() => send({ _tag: 'Dismissed' })}
@@ -83,23 +99,27 @@ function Apps(self: Self) {
       <div className="*:first:mt-2">
         {(running.length > 0 || isBuilding) && (
           <ListSection title="Running">
-            <List aria-label="Running">
-              {isBuilding && (
+            {isBuilding && (
+              <List aria-label="Building">
                 <BuildRow
                   folder={state.folder}
                   line={state.line}
                   onCancel={() => send({ _tag: 'BuildCancelled' })}
                 />
-              )}
+              </List>
+            )}
+            <ul aria-label="Running" className="flex flex-col gap-3">
               {running.map((app) => (
-                <RunningRow
+                <RunningCard
                   key={app.id}
                   app={app}
+                  glyph={glyphOf(app.name)}
+                  tabs={tabsOpenIn(self, app.id)}
                   stopping={model.stopping.includes(app.folder)}
                   onStop={() => send({ _tag: 'StopAsked', folder: app.folder })}
                 />
               ))}
-            </List>
+            </ul>
           </ListSection>
         )}
         {recent.length > 0 && (
@@ -134,6 +154,45 @@ function Apps(self: Self) {
     <Nothing icon={<PlayIcon />} title="No apps yet">
       Start an app from its folder to use it with made-up data.
     </Nothing>
+  );
+}
+
+function OpenNow(self: Self) {
+  const tabs = openOf(self);
+  if (tabs.length === 0) return null;
+  return (
+    <ListSection title="Open now">
+      <List navigable aria-label="Open now">
+        {tabs.map(({ name, app, url, leftAt }) => (
+          <ListItem key={name}>
+            {leftAt === null ? (
+              <Router.Link
+                {...ROW_DATA}
+                to={routes.Tab({ name })}
+                className={rowClass({ lines: 2 })}
+              >
+                <ListText>
+                  <ListTitle>{app}</ListTitle>
+                  <ListCaption>
+                    {name} · {pathIn(url)}
+                  </ListCaption>
+                </ListText>
+                <ListChevron />
+              </Router.Link>
+            ) : (
+              <div className={rowClass({ lines: 2, press: false })}>
+                <div className="min-w-0 flex-1 opacity-50">
+                  <ListText>
+                    <ListTitle>{app}</ListTitle>
+                    <ListCaption>{name} · Not answering</ListCaption>
+                  </ListText>
+                </div>
+              </div>
+            )}
+          </ListItem>
+        ))}
+      </List>
+    </ListSection>
   );
 }
 

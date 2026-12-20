@@ -1,67 +1,65 @@
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { branchesOf, openingsOf } from '../shared/index.js';
-import type { PicturedScene } from '../shared/index.js';
+import { Story } from '@kestack/kabuki/fake';
+import { FakeApp } from '../index.js';
+import { embeddedOf } from '../shared/index.js';
 
-const at = (id: string): PicturedScene => ({
-  id,
-  name: id.split('/').at(-1)!,
-  depth: id.split('/').length - 1,
-  mobile: { _tag: 'Absent' },
-  desktop: { _tag: 'Absent' },
+const mounted = { props: { id: 'hybrid' } };
+
+describe('Running', () => {
+  it('opens running, with the Panel of the tab named for the app', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(Story.make(FakeApp, mounted), (s) => {
+          expect(s.state).toEqual({ _tag: 'Running' });
+          expect(s.model).toEqual({ unstopped: null });
+          expect(s.children.tab?.props).toEqual({ name: 'beside-hybrid' });
+          expect(s.running).toEqual([]);
+        }),
+      ),
+    ));
+
+  it('neither rebuilds nor stops an app it does not know yet', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(Story.make(FakeApp, mounted), (s) => {
+          s.send({ _tag: 'RebuildAsked' }).send({ _tag: 'StopAsked' });
+          expect(s.state).toEqual({ _tag: 'Running' });
+          expect(s.running).toEqual([]);
+        }),
+      ),
+    ));
+
+  it('stays running in every Story, since what it acts on is read, not sent', () => {
+    expect(
+      Story.explore(FakeApp, mounted, {
+        messages: [
+          { _tag: 'RebuildAsked' },
+          { _tag: 'RebuildCancelled' },
+          { _tag: 'Progressed', line: 'built' },
+          { _tag: 'Rebuilt' },
+          { _tag: 'Refused', message: 'It broke.' },
+          { _tag: 'Dismissed' },
+          { _tag: 'StopAsked' },
+          { _tag: 'Stopped' },
+          { _tag: 'StopRefused', message: 'It holds on.' },
+        ],
+        invariant: ({ state }) => state._tag === 'Running',
+        depth: 3,
+      }),
+    ).toEqual({ states: 1, closed: true });
+  });
 });
 
-const SCENES = [
-  'opens',
-  'opens/goes',
-  'opens/goes/asks',
-  'opens/goes/asks/chooses',
-  'opens/goes/asks/chooses/finishes',
-  'opens/goes/asks/chooses/fails',
-  'opens/goes/asks/chooses/fails/retries',
-  'opens/goes/asks/chooses/cancels',
-  'opens/goes/asks/closes',
-  'opens-offline',
-  'opens-offline/comes-back',
-].map(at);
-
-const ALONE = ['Cart:full', 'Cart:full/empties'].map((id): PicturedScene => ({
-  ...at(id),
-  kind: 'isolated',
-}));
-
-const said = (scenes: ReadonlyArray<PicturedScene>) =>
-  branchesOf(scenes).map(({ after, scenes: own }) => ({
-    after: after?.name ?? null,
-    scenes: own.map(({ name }) => name),
-  }));
-
-describe('the screens of an app', () => {
-  it('are kept by how the app opens, and an Actor alone by its own Scene', () => {
-    const shots = {
-      taking: false,
-      refused: null,
-      scenes: [...SCENES, ...ALONE],
-    };
-    const counted = (kind: 'app' | 'isolated') =>
-      openingsOf(shots, kind).map(({ opening, scenes }) => [
-        opening.name,
-        scenes.length,
-      ]);
-    expect(counted('app')).toEqual([
-      ['opens', 9],
-      ['opens-offline', 2],
-    ]);
-    expect(counted('isolated')).toEqual([['Cart:full', 2]]);
-  });
-
-  it('run on in a line, and branch where one of several ways goes on', () => {
-    expect(said(SCENES.slice(0, 9))).toEqual([
-      { after: null, scenes: ['opens', 'goes', 'asks', 'closes'] },
-      { after: 'asks', scenes: ['chooses', 'finishes', 'cancels'] },
-      { after: 'chooses', scenes: ['fails', 'retries'] },
-    ]);
-    expect(said(SCENES.slice(9))).toEqual([
-      { after: null, scenes: ['opens-offline', 'comes-back'] },
-    ]);
+describe('embeddedOf', () => {
+  it('asks the app for a tab named for it, drawn with no Panel of its own, on the same origin', () => {
+    expect(embeddedOf({ id: 'hybrid', url: '/fakes/hybrid/' })).toBe(
+      '/fakes/hybrid/?kabuki-session=beside-hybrid&kabuki-embedded=1',
+    );
+    expect(
+      embeddedOf({ id: 'hybrid', url: 'http://127.0.0.1:14400/fakes/hybrid/' }),
+    ).toBe(
+      'http://127.0.0.1:14400/fakes/hybrid/?kabuki-session=beside-hybrid&kabuki-embedded=1',
+    );
   });
 });

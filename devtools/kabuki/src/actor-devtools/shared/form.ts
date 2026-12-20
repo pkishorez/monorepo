@@ -161,3 +161,47 @@ export const valueOf = (input: Input, draft: Draft): Built =>
 
 export const isBare = (input: Input): boolean =>
   input.kind === 'group' && input.fields.length === 0;
+
+export interface Pick {
+  readonly label: string;
+  readonly value: unknown;
+}
+
+export type Quick =
+  | { readonly kind: 'now' }
+  | { readonly kind: 'pick'; readonly picks: ReadonlyArray<Pick> }
+  | { readonly kind: 'ask' };
+
+const labelOf = (choice: Choice) =>
+  typeof choice === 'string' ? choice : JSON.stringify(choice);
+
+const picksOf = (input: Input): ReadonlyArray<Pick> | null => {
+  switch (input.kind) {
+    case 'switch':
+      return [true, false].map((value) => ({ label: String(value), value }));
+    case 'choice':
+      return input.options.map((value) => ({ label: labelOf(value), value }));
+    default:
+      return null;
+  }
+};
+
+export const quickOf = (input: Input): Quick => {
+  if (isBare(input)) return { kind: 'now' };
+  const only =
+    input.kind === 'group' && input.fields.length === 1
+      ? input.fields[0]!
+      : null;
+  const picks = picksOf(only === null ? input : only.input);
+  if (picks === null) return { kind: 'ask' };
+  return {
+    kind: 'pick',
+    picks:
+      only === null
+        ? picks
+        : picks.map(({ label, value }) => ({
+            label,
+            value: { [only.name]: value },
+          })),
+  };
+};

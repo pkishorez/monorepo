@@ -2,9 +2,9 @@ import { Effect, Schedule, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
-import type { OutlineShape } from './shape.ts';
+import type { InsideShape } from './shape.ts';
 
-type Self = SelfOf<typeof OutlineShape>;
+type Self = SelfOf<typeof InsideShape>;
 
 const AGAIN = Schedule.spaced('2 seconds');
 

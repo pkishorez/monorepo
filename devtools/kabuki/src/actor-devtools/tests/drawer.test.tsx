@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Effect, Fiber, Layer, Schema } from 'effect';
 import { MotionGlobalConfig } from 'motion/react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -116,14 +116,14 @@ const open = async (world?: ReturnType<typeof lampWorld>) => {
   await press('Open DevTools');
 };
 
-it('runs an action of the app from the drawer', async () => {
+it('runs an action of the app from the Panel', async () => {
   await open();
   await see('Note');
-  await press('Pin');
+  await press('Send Pin');
   await until(() =>
     document.querySelector('#note')?.textContent?.includes('pinned'),
   );
-  await until(() => named('Pin')?.disabled);
+  await until(() => named('Send Pin')?.disabled);
 });
 
 it('asks for what an action needs, in a dialog', async () => {
@@ -141,23 +141,60 @@ it('asks for what an action needs, in a dialog', async () => {
     )!.set!.call(field, 'Buy bread');
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await press('Run');
+  await press('Send');
   await until(() =>
     document.querySelector('#note')?.textContent?.includes('Buy bread'),
   );
 });
 
-it('has the Fake world tab only when the app runs in one', async () => {
+it('has the Scenes tab when the app has Scenes, and the World tab once its Fakes run', async () => {
   await open();
   const tabs = () =>
     [...document.querySelectorAll('[role=tab]')].map(
       (tab) => tab.firstChild?.textContent,
     );
-  expect(tabs()).toEqual(['Outline', 'Remote']);
+  expect(tabs()).toEqual(['Inside', 'Remote']);
   act(() => root.unmount());
   root = createRoot(host);
   localStorage.clear();
-  await open(lampWorld());
+  const world = lampWorld();
+  await open(world);
   await until(() => tabs().length === 3);
-  expect(tabs()).toEqual(['Outline', 'Fake world', 'Remote']);
+  expect(tabs()).toEqual(['Scenes', 'Inside', 'Remote']);
+  const running = Effect.runFork(Layer.launch(world.layer));
+  await until(() => tabs().length === 4);
+  expect(tabs()).toEqual(['Scenes', 'World', 'Inside', 'Remote']);
+  await Effect.runPromise(Fiber.interrupt(running));
+});
+
+it('opens at the first tab when the one kept is no longer there', async () => {
+  localStorage.setItem(
+    'note:devtools',
+    JSON.stringify({ size: 'half', tab: 'outline' }),
+  );
+  await open();
+  await until(() => document.querySelector('[role=tab][aria-selected=true]'));
+  expect(
+    document.querySelector('[role=tab][aria-selected=true]')?.firstChild
+      ?.textContent,
+  ).toBe('Inside');
+});
+
+it('draws no Panel in a page DevTools embeds', async () => {
+  const page = location.href;
+  history.replaceState(null, '', '/?kabuki-embedded=1');
+  try {
+    const App = View.app(NoteView, { name: `note-${Math.random()}` });
+    const Page = () => (
+      <KabukiDevtools runtime={App.useRuntime()} storageKey="note:devtools">
+        <App />
+      </KabukiDevtools>
+    );
+    await act(async () => root.render(<Page />));
+    await until(() => document.querySelector('#note'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(named('Open DevTools')).toBeUndefined();
+  } finally {
+    history.replaceState(null, '', page);
+  }
 });

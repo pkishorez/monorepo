@@ -35,6 +35,9 @@ export const actionsAt = (
     const title = SchemaAST.resolveTitle(schema.ast);
     const payload = payloadOf(schema);
     const bare = payload.kind === 'struct' && payload.fields.length === 0;
+    const states = Object.entries(print.state).flatMap(([state, level]) =>
+      tag in level.on ? [state] : [],
+    );
     return [
       {
         tag,
@@ -42,6 +45,7 @@ export const actionsAt = (
         description,
         payload,
         can: tag in taken && (!bare || changes(tag, schema)),
+        ...(tag in print.top.on ? {} : { states }),
       },
     ];
   });

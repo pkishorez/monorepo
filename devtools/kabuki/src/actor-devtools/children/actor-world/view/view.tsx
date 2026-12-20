@@ -1,227 +1,106 @@
-import { ChevronRightIcon, RotateCcwIcon } from 'lucide-react';
-import { Fragment } from 'react';
+import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
-import {
-  TrayDrawer,
-  TrayScroll,
-} from '@kestack/web-platform/ui/components/tray';
-import { Actions, Note, Row } from '../../../view/shared/index.ts';
-import { fakesOf, playingOf, scenesOf } from '../shared/index.ts';
-import type { Fake, Told, WorldShape } from '../shape.ts';
+import { TrayScroll } from '@kestack/web-platform/ui/components/tray';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { Actions } from '../../../view/shared/index.ts';
+import { fakesOf } from '../shared/index.ts';
+import type { Fake, WorldShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof WorldShape>;
 
-function Values({ fields }: { readonly fields: Fake['fields'] }) {
-  if (fields.length === 0) return null;
+const CAPTION = 'px-4 text-caption text-muted-foreground';
+
+function State({ lines }: { readonly lines: Fake['state'] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-caption">
-      {fields.map(([name, value]) => (
-        <div key={name} className="flex items-baseline justify-between gap-2">
-          <dt className="shrink-0 text-muted-foreground">{name}</dt>
-          <dd className="min-w-0 truncate tabular-nums" title={value}>
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <section aria-label="State" className="flex flex-col gap-1">
+      <h4 className={CAPTION}>State</h4>
+      <pre className="px-4 font-sans text-caption whitespace-pre-wrap text-muted-foreground tabular-nums">
+        {lines.map(({ indent, text }, at) => (
+          <span
+            key={at}
+            className="block wrap-anywhere"
+            style={{ paddingInlineStart: `${indent * 2}ch` }}
+          >
+            {text}
+          </span>
+        ))}
+      </pre>
+    </section>
   );
 }
 
-const countOf = ({ controls }: Fake) =>
-  `${controls.length} ${controls.length === 1 ? 'action' : 'actions'}`;
-
-function Problem({ children }: { readonly children: string }) {
-  return (
-    <p role="alert" className="px-2 pb-2 text-caption text-destructive">
-      {children}
-    </p>
-  );
-}
-
-const GUIDE = 18;
-
-const START = 24;
-
-function Result({ ok }: { readonly ok: boolean | null }) {
-  if (ok === null) return null;
-  return (
-    <Note tone={ok ? null : 'failed'}>
-      <span aria-hidden>{ok ? '✓' : '✗'}</span>
-      <span className="sr-only">{ok ? 'Played' : 'Failed'}</span>
-    </Note>
-  );
-}
-
-function SceneRows({
-  label,
-  scenes,
-  self: { model, send },
+function Card({
+  fake,
+  onTurn,
+  onRun,
 }: {
-  readonly label: string;
-  readonly scenes: ReadonlyArray<Told>;
-  readonly self: BodyProps;
+  readonly fake: Fake;
+  readonly onTurn: () => void;
+  readonly onRun: (control: string, payload: unknown) => void;
 }) {
   return (
-    <ul aria-label={label}>
-      {scenes.map((scene) => (
-        <Fragment key={scene.id}>
-          <Row
-            guides={scene.guides}
-            last={scene.last}
-            open={scene.open}
-            name={scene.name}
-            lit={scene.playing || scene.played}
-            note={<Result ok={scene.ok} />}
-            end={
-              <span className="flex shrink-0 items-center pr-1">
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  aria-label={`Execute ${scene.name}`}
-                  disabled={model.playing !== null}
-                  onClick={() => send({ _tag: 'Jumped', id: scene.id })}
-                >
-                  Execute
-                </Button>
-              </span>
-            }
-            onTurn={() => send({ _tag: 'Turned', id: scene.id })}
-          />
-          {scene.reason !== null && (
-            <li
-              className="truncate pr-2 pb-1 text-caption text-destructive"
-              style={{
-                paddingInlineStart:
-                  START + GUIDE * ((scene.guides?.length ?? -1) + 1),
-              }}
-              title={scene.reason}
-            >
-              {scene.reason}
-            </li>
+    <li className="overflow-hidden rounded-card ring-1 ring-border">
+      <button
+        type="button"
+        aria-expanded={fake.open}
+        onClick={onTurn}
+        className="flex min-h-12 w-full touch-manipulation items-center gap-2 px-4 text-left text-control outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/6 pointer-fine:hover:bg-foreground/4"
+      >
+        <span className="min-w-0 flex-1 truncate">{fake.label}</span>
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out motion-reduce:transition-none',
+            fake.open && 'rotate-90',
           )}
-        </Fragment>
-      ))}
-    </ul>
-  );
-}
-
-const HEADING = 'px-2 pt-3 text-label font-semibold';
-
-function Scenes(self: BodyProps) {
-  const { model, send } = self;
-  const { app, actors } = scenesOf(self);
-  return (
-    <TrayDrawer
-      title="Scenes"
-      open={model.telling}
-      onClose={() => send({ _tag: 'ScenesClosed' })}
-    >
-      <TrayScroll className="px-2 pb-[calc(var(--tray-under)+1rem)]">
-        <p className="px-2 pb-2 text-caption text-muted-foreground">
-          Each one starts the app over and plays it to that moment.
-        </p>
-        {model.at === null && model.problem !== null && (
-          <Problem>{model.problem}</Problem>
-        )}
-        {app.length > 0 && (
-          <>
-            <h3 className={HEADING}>App</h3>
-            <SceneRows label="App Scenes" scenes={app} self={self} />
-          </>
-        )}
-        {actors.length > 0 && (
-          <>
-            <h3 className={HEADING}>Actors</h3>
-            {actors.map(({ actor, scenes }) => (
-              <Fragment key={actor}>
-                <h4 className="px-2 pt-2 text-caption text-muted-foreground">
-                  {actor}
-                </h4>
-                <SceneRows
-                  label={`${actor} Scenes`}
-                  scenes={scenes}
-                  self={self}
-                />
-              </Fragment>
-            ))}
-          </>
-        )}
-      </TrayScroll>
-    </TrayDrawer>
+        />
+      </button>
+      {fake.open && (
+        <div className="flex flex-col gap-4 border-t border-border pt-3">
+          <State lines={fake.state} />
+          {fake.controls.length > 0 && (
+            <div className="flex flex-col gap-1 border-t border-border pt-3">
+              <Actions
+                name={fake.label}
+                title="Controls"
+                problem={fake.problem}
+                actions={fake.controls}
+                whole
+                framed={false}
+                onRun={onRun}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
 export function Body(self: BodyProps) {
-  const { model, send } = self;
+  const { send } = self;
+  const fakes = fakesOf(self);
   return (
-    <>
-      <TrayScroll className="px-2 pb-[calc(var(--tray-under)+0.5rem)]">
-        <div className="flex gap-1 px-2 pb-3">
-          {model.scenes.length > 0 && (
-            <button
-              type="button"
-              onClick={() => send({ _tag: 'ScenesOpened' })}
-              className="flex h-control min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-control bg-secondary px-3 text-left text-control outline-offset-2 transition-[background-color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring motion-safe:active:scale-[0.99] pointer-fine:hover:bg-secondary/80"
-            >
-              <span className="shrink-0">Scenes</span>
-              <span className="min-w-0 flex-1 truncate text-right text-caption text-muted-foreground">
-                {playingOf(self) ?? `${model.scenes.length} moments`}
-              </span>
-              <ChevronRightIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </button>
-          )}
-          <Button
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={() => send({ _tag: 'StartedOver' })}
-          >
-            <RotateCcwIcon aria-hidden />
-            Start over
-          </Button>
-        </div>
-        {model.at === null && model.problem !== null && (
-          <Problem>{model.problem}</Problem>
-        )}
-        <h3 className="px-2 text-label font-semibold">Fake services</h3>
-        <p className="px-2 pb-2 text-caption text-muted-foreground">
-          Stand-ins for what the app talks to.
+    <TrayScroll className="px-3 pt-1 pb-[calc(var(--tray-under)+0.75rem)]">
+      {fakes.length === 0 ? (
+        <p className="px-1 py-10 text-center text-caption text-balance text-muted-foreground">
+          No fake services. A Fake given to the app’s FakeWorld shows here, with
+          its controls.
         </p>
-        <ul aria-label="Fake services">
-          {fakesOf(self).map((fake) => (
-            <Fragment key={fake.name}>
-              <Row
-                open={fake.open}
-                name={fake.label}
-                note={fake.changed && <Note tone="changed">Changed</Note>}
-                end={
-                  <span className="flex items-center pr-2">
-                    <Note>{countOf(fake)}</Note>
-                  </span>
-                }
-                onTurn={() => send({ _tag: 'Unfolded', fake: fake.name })}
-              />
-              {fake.open && (
-                <li className="flex flex-col gap-3 pt-1 pr-2 pb-4 pl-6">
-                  <Values fields={fake.fields} />
-                  <Actions
-                    name={fake.label}
-                    problem={fake.problem}
-                    actions={fake.controls}
-                    onRun={(control, payload) =>
-                      send({ _tag: 'Ran', fake: fake.name, control, payload })
-                    }
-                  />
-                </li>
-              )}
-            </Fragment>
+      ) : (
+        <ul aria-label="Fake services" className="flex flex-col gap-3">
+          {fakes.map((fake) => (
+            <Card
+              key={fake.name}
+              fake={fake}
+              onTurn={() => send({ _tag: 'Unfolded', fake: fake.name })}
+              onRun={(control, payload) =>
+                send({ _tag: 'Ran', fake: fake.name, control, payload })
+              }
+            />
           ))}
         </ul>
-      </TrayScroll>
-      <Scenes {...self} />
-    </>
+      )}
+    </TrayScroll>
   );
 }

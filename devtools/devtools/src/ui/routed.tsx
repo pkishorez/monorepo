@@ -12,9 +12,6 @@ export const Routed = Router.mount(routes, {
     FakeApp: {
       view: FakeAppView,
       props: ({ params }) => ({ id: params.id }),
-      routes: {
-        Tab: { view: TabView, props: ({ params }) => ({ name: params.name }) },
-      },
     },
     Tab: { view: TabView, props: ({ params }) => ({ name: params.name }) },
   },

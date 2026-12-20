@@ -1,31 +1,32 @@
 import { Effect, SubscriptionRef } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { markedOf } from '../children/actor-outline/index.ts';
+import { markedOf } from '../children/actor-inside/index.ts';
 import {
   actionsOf,
   headingOf,
   rowsOf,
-} from '../children/actor-outline/shared/index.ts';
+} from '../children/actor-inside/shared/index.ts';
 import {
-  fakesOf,
-  hasWorld,
-  playingOf,
+  hasScenes,
   scenesOf,
-} from '../children/actor-world/shared/index.ts';
-import { TREE, branch, devtools, run, settle } from './session.ts';
+  whereOf,
+} from '../children/actor-scenes/shared/index.ts';
+import { fakesOf, hasFakes } from '../children/actor-world/shared/index.ts';
+import { inputOf, quickOf, shownOf, tabsOf } from '../shared/index.ts';
+import { CLOCK, TOLD, TREE, branch, devtools, run, settle } from './session.ts';
 
-describe('the drawer', () => {
+describe('the Panel', () => {
   it('keeps its size and tab each time one changes', () =>
     run(
       Effect.gen(function* () {
-        const { app, drawer, kept } = yield* devtools();
-        yield* drawer({ _tag: 'Sized', size: 'full' });
-        yield* drawer({ _tag: 'Switched', tab: 'world' });
-        yield* drawer({ _tag: 'Toggled' });
+        const { app, panel, kept } = yield* devtools();
+        yield* panel({ _tag: 'Sized', size: 'full' });
+        yield* panel({ _tag: 'Switched', tab: 'world' });
+        yield* panel({ _tag: 'Toggled' });
         expect(app.root.model.size).toBe('min');
-        yield* drawer({ _tag: 'Toggled' });
+        yield* panel({ _tag: 'Toggled' });
         expect(kept).toEqual([
-          { size: 'full', tab: 'outline' },
+          { size: 'full', tab: 'inside' },
           { size: 'full', tab: 'world' },
           { size: 'min', tab: 'world' },
           { size: 'half', tab: 'world' },
@@ -36,66 +37,85 @@ describe('the drawer', () => {
   it('asks nothing of the app while it is minimized, until it is opened', () =>
     run(
       Effect.gen(function* () {
-        const { drawer, outline } = yield* devtools({ size: 'min' });
-        expect(outline().model.root).toBeNull();
-        yield* drawer({ _tag: 'Sized', size: 'half' });
-        expect(outline().model.root).toEqual(TREE);
+        const { panel, inside } = yield* devtools({ size: 'min' });
+        expect(inside().model.root).toBeNull();
+        yield* panel({ _tag: 'Sized', size: 'half' });
+        expect(inside().model.root).toEqual(TREE);
       }),
     ));
 
   it('gives up half the screen to show where an Actor is', () =>
     run(
       Effect.gen(function* () {
-        const { app, toOutline } = yield* devtools({ size: 'full' });
-        yield* toOutline({ _tag: 'Located', address: 'App/header' });
+        const { app, toInside } = yield* devtools({ size: 'full' });
+        yield* toInside({ _tag: 'Located', address: 'App/header' });
         expect(app.root.model.size).toBe('half');
       }),
     ));
 });
 
-describe('the outline', () => {
+describe('Inside', () => {
   it('opens what one Actor can do, and closes it', () =>
     run(
       Effect.gen(function* () {
-        const { outline, toOutline } = yield* devtools();
-        expect(outline().model.acting).toBe(false);
-        expect(actionsOf(outline())).toBeNull();
-        yield* toOutline({ _tag: 'Opened', address: 'App' });
-        expect(headingOf(outline())).toEqual({
+        const { inside, toInside } = yield* devtools();
+        expect(inside().model.acting).toBe(false);
+        expect(actionsOf(inside())).toBeNull();
+        yield* toInside({ _tag: 'Opened', address: 'App' });
+        expect(headingOf(inside())).toEqual({
           name: 'App',
           note: 'Open',
           tone: null,
           under: 5,
         });
         expect(
-          actionsOf(outline())?.map(({ id, label, can }) => [id, label, can]),
+          actionsOf(inside())?.map(({ id, label, can, why }) => [
+            id,
+            label,
+            can,
+            why,
+          ]),
         ).toEqual([
-          ['SignedOut', 'Signed out', true],
-          ['Renamed', 'Rename', false],
+          ['SignedOut', 'Signed out', true, null],
+          ['Renamed', 'Rename', false, 'Only while Shut'],
         ]);
-        yield* toOutline({ _tag: 'Closed' });
-        expect(outline().model.acting).toBe(false);
+        yield* toInside({ _tag: 'Closed' });
+        expect(inside().model.acting).toBe(false);
       }),
     ));
 
-  it('counts the actions of the Actors under one only while it is closed', () =>
+  it('counts n of m actions on each row, and none for an Actor with none described', () =>
     run(
       Effect.gen(function* () {
-        const { outline, toOutline } = yield* devtools();
-        const counts = () => rowsOf(outline())[0]?.actions;
-        expect(counts()).toEqual({ can: 1, all: 2, under: 0 });
-        yield* toOutline({ _tag: 'Turned', id: 'App' });
-        expect(rowsOf(outline())).toHaveLength(1);
-        expect(counts()).toEqual({ can: 1, all: 2, under: 5 });
+        const { inside, toInside, tree } = yield* devtools();
+        const counts = () => rowsOf(inside()).map(({ actions }) => actions);
+        expect(counts()[0]).toEqual({ can: 1, all: 2 });
+        yield* toInside({ _tag: 'Turned', id: 'App' });
+        expect(rowsOf(inside())).toHaveLength(1);
+        yield* SubscriptionRef.set(
+          tree,
+          branch('App', {
+            actions: { can: 0, all: 3 },
+            children: [
+              branch('App/header', {
+                actor: 'Header',
+                slot: 'header',
+                actions: { can: 0, all: 0 },
+              }),
+            ],
+          }),
+        );
+        yield* toInside({ _tag: 'Turned', id: 'App' });
+        expect(counts()).toEqual([{ can: 0, all: 3 }, null]);
       }),
     ));
 
   it('folds a long list into one line, opened with a tap', () =>
     run(
       Effect.gen(function* () {
-        const { outline, toOutline } = yield* devtools();
+        const { inside, toInside } = yield* devtools();
         const lines = () =>
-          rowsOf(outline()).map(({ name, note, guides, last }) => [
+          rowsOf(inside()).map(({ name, note, guides, last }) => [
             name,
             note,
             guides?.length ?? null,
@@ -106,7 +126,7 @@ describe('the outline', () => {
           ['Header', '', 0, false],
           ['Todos', '4', 0, true],
         ]);
-        yield* toOutline({ _tag: 'Turned', id: 'App#todos' });
+        yield* toInside({ _tag: 'Turned', id: 'App#todos' });
         expect(lines().slice(3)).toEqual([
           ['Todo', 'Open', 1, false],
           ['Todo', 'Open', 1, false],
@@ -119,9 +139,9 @@ describe('the outline', () => {
   it('sends an action to the Actor whose actions are open', () =>
     run(
       Effect.gen(function* () {
-        const { sent, toOutline } = yield* devtools();
-        yield* toOutline({ _tag: 'Opened', address: 'App/header' });
-        yield* toOutline({ _tag: 'Ran', message: { _tag: 'SignedOut' } });
+        const { sent, toInside } = yield* devtools();
+        yield* toInside({ _tag: 'Opened', address: 'App/header' });
+        yield* toInside({ _tag: 'Ran', message: { _tag: 'SignedOut' } });
         expect(sent).toEqual([
           { to: 'App/header', message: { _tag: 'SignedOut' } },
         ]);
@@ -131,32 +151,32 @@ describe('the outline', () => {
   it('moves the box from one Actor to the next, whatever actions are open, and takes it off when cleared', () =>
     run(
       Effect.gen(function* () {
-        const { marks, outline, toOutline } = yield* devtools();
-        yield* toOutline({ _tag: 'Opened', address: 'App/header' });
+        const { marks, inside, toInside } = yield* devtools();
+        yield* toInside({ _tag: 'Opened', address: 'App/header' });
         expect(marks).toEqual([]);
-        yield* toOutline({ _tag: 'Located', address: 'App/todos/a' });
-        expect(markedOf(outline())).toBe('Todo · Open');
-        yield* toOutline({ _tag: 'Located', address: 'App/header' });
-        yield* toOutline({ _tag: 'Cleared' });
+        yield* toInside({ _tag: 'Located', address: 'App/todos/a' });
+        expect(markedOf(inside())).toBe('Todo · Open');
+        yield* toInside({ _tag: 'Located', address: 'App/header' });
+        yield* toInside({ _tag: 'Cleared' });
         expect(marks).toEqual([
           'on App/todos/a',
           'off App/todos/a',
           'on App/header',
           'off App/header',
         ]);
-        expect(markedOf(outline())).toBeNull();
+        expect(markedOf(inside())).toBeNull();
       }),
     ));
 
   it('keeps the box, and what it says, while the drawer is minimized', () =>
     run(
       Effect.gen(function* () {
-        const { drawer, marks, outline, toOutline, tree } = yield* devtools();
-        yield* toOutline({ _tag: 'Located', address: 'App' });
-        yield* drawer({ _tag: 'Sized', size: 'min' });
+        const { panel, marks, inside, toInside, tree } = yield* devtools();
+        yield* toInside({ _tag: 'Located', address: 'App' });
+        yield* panel({ _tag: 'Sized', size: 'min' });
         yield* SubscriptionRef.set(tree, branch('App', { state: 'Shut' }));
         yield* settle;
-        expect(markedOf(outline())).toBe('App · Shut');
+        expect(markedOf(inside())).toBe('App · Shut');
         expect(marks).toEqual(['on App']);
       }),
     ));
@@ -164,38 +184,139 @@ describe('the outline', () => {
   it('takes the box off, and closes the actions, of an Actor that is gone', () =>
     run(
       Effect.gen(function* () {
-        const { outline, toOutline, tree } = yield* devtools();
-        yield* toOutline({ _tag: 'Located', address: 'App/todos/a' });
-        yield* toOutline({ _tag: 'Opened', address: 'App/todos/a' });
+        const { inside, toInside, tree } = yield* devtools();
+        yield* toInside({ _tag: 'Located', address: 'App/todos/a' });
+        yield* toInside({ _tag: 'Opened', address: 'App/todos/a' });
         yield* SubscriptionRef.set(tree, branch('App'));
         yield* settle;
-        expect(outline().model).toMatchObject({ acting: false, marked: null });
+        expect(inside().model).toMatchObject({ acting: false, marked: null });
       }),
     ));
 });
 
-describe('the fake world', () => {
+describe('the tabs', () => {
+  it('are Scenes, World and Inside in a FakeWorld, with Remote only in the page', () => {
+    expect(tabsOf({ scenes: true, fakes: true, inline: false })).toEqual([
+      'scenes',
+      'world',
+      'inside',
+      'remote',
+    ]);
+    expect(tabsOf({ scenes: true, fakes: true, inline: true })).toEqual([
+      'scenes',
+      'world',
+      'inside',
+    ]);
+    expect(tabsOf({ scenes: false, fakes: false, inline: true })).toEqual([
+      'inside',
+    ]);
+  });
+
+  it('have Scenes only when there are Scenes, and World only when there are Fakes', () => {
+    expect(tabsOf({ scenes: true, fakes: false, inline: true })).toEqual([
+      'scenes',
+      'inside',
+    ]);
+    expect(tabsOf({ scenes: false, fakes: true, inline: true })).toEqual([
+      'world',
+      'inside',
+    ]);
+  });
+
+  it('show the first one there is in place of one that is not', () => {
+    const real = tabsOf({ scenes: false, fakes: false, inline: false });
+    expect(shownOf('scenes', real)).toBe('inside');
+    expect(shownOf('remote', real)).toBe('remote');
+  });
+});
+
+describe('a control drawn from its payload', () => {
+  const shaped = (
+    fields: ReadonlyArray<{
+      readonly name: string;
+      readonly shape: Parameters<typeof inputOf>[0];
+    }>,
+  ) =>
+    quickOf(
+      inputOf({
+        kind: 'struct',
+        fields: fields.map(({ name, shape }) => ({
+          name,
+          shape,
+          optional: false,
+          nullable: false,
+        })),
+      }),
+    );
+
+  it('runs at once with no fields', () => {
+    expect(shaped([])).toEqual({ kind: 'now' });
+  });
+
+  it('offers true and false for one Boolean', () => {
+    expect(shaped([{ name: 'on', shape: { kind: 'boolean' } }])).toEqual({
+      kind: 'pick',
+      picks: [
+        { label: 'true', value: { on: true } },
+        { label: 'false', value: { on: false } },
+      ],
+    });
+  });
+
+  it('offers each option of one choice', () => {
+    expect(
+      shaped([
+        { name: 'speed', shape: { kind: 'choice', options: ['slow', 2] } },
+      ]),
+    ).toEqual({
+      kind: 'pick',
+      picks: [
+        { label: 'slow', value: { speed: 'slow' } },
+        { label: '2', value: { speed: 2 } },
+      ],
+    });
+  });
+
+  it('asks in a form for anything else', () => {
+    expect(shaped([{ name: 'to', shape: { kind: 'text' } }])).toEqual({
+      kind: 'ask',
+    });
+    expect(
+      shaped([
+        { name: 'on', shape: { kind: 'boolean' } },
+        { name: 'by', shape: { kind: 'number' } },
+      ]),
+    ).toEqual({ kind: 'ask' });
+  });
+});
+
+describe('the World', () => {
   it('is not there for an app with no fakes and no Scenes', () =>
     run(
       Effect.gen(function* () {
         const real = yield* devtools({}, []);
-        expect(hasWorld(real.world())).toBe(false);
+        expect([hasFakes(real.world()), hasScenes(real.scenes())]).toEqual([
+          false,
+          false,
+        ]);
         const fake = yield* devtools();
-        expect(hasWorld(fake.world())).toBe(true);
+        expect([hasFakes(fake.world()), hasScenes(fake.scenes())]).toEqual([
+          true,
+          true,
+        ]);
       }),
     ));
 
-  it('says which fakes are not as they started', () =>
+  it('shows each fake’s state as key: value lines', () =>
     run(
       Effect.gen(function* () {
         const { world } = yield* devtools();
         expect(fakesOf(world())[0]).toMatchObject({
           label: 'Clock',
-          changed: true,
           open: false,
-          fields: [
-            ['hour', '9'],
-            ['notes', 'none'],
+          state: [
+            { indent: 0, text: 'hour: 9' },
+            { indent: 0, text: 'notes: []' },
           ],
           controls: [{ label: 'Skip an hour' }, { label: 'Break' }],
         });
@@ -225,72 +346,103 @@ describe('the fake world', () => {
         expect(controlled).toHaveLength(2);
       }),
     ));
+});
 
-  it('runs a Scene, leaves the list as it was, and marks how it went', () =>
+describe('the Scenes', () => {
+  it('play one, say where the app is, and mark a failure on its row', () =>
     run(
       Effect.gen(function* () {
-        const { played, toWorld, world } = yield* devtools();
-        const app = () => scenesOf(world()).app;
-        expect(app().map(({ name }) => name)).toEqual(['Opens']);
-        yield* toWorld({ _tag: 'Jumped', id: 'opens' });
-        expect(playingOf(world())).toBe('✓ Opens');
-        expect(
-          app().map(({ name, open, played: here, ok }) => [
-            name,
-            open,
-            here,
-            ok,
-          ]),
-        ).toEqual([['Opens', false, true, true]]);
-        yield* toWorld({ _tag: 'Turned', id: 'opens' });
-        expect(app().map(({ name }) => name)).toEqual([
-          'Opens',
-          'Signs in',
-          'Breaks',
+        const { played, scenes, toScenes } = yield* devtools();
+        const opening = () => scenesOf(scenes()).openings[0]!;
+        expect(whereOf(scenes()).said).toBeNull();
+        expect(opening().rows.map(({ name, depth }) => [name, depth])).toEqual([
+          ['Signs in', 0],
+          ['Breaks', 0],
         ]);
-        yield* toWorld({ _tag: 'Jumped', id: 'opens/breaks' });
-        expect(world().model.problem).toBeNull();
-        expect(playingOf(world())).toBe('✗ Breaks');
-        expect(app().map(({ name, ok, reason }) => [name, ok, reason])).toEqual(
-          [
-            ['Opens', true, null],
-            ['Signs in', null, null],
-            ['Breaks', false, 'it never broke'],
-          ],
-        );
+        yield* toScenes({ _tag: 'Played', id: 'opens' });
+        expect(whereOf(scenes())).toEqual({
+          said: 'At',
+          name: 'Opens',
+          playing: false,
+        });
+        expect(opening().head?.here).toBe(true);
+        yield* toScenes({ _tag: 'Played', id: 'opens/breaks' });
+        expect(
+          opening().rows.map(({ here, reason }) => [here, reason]),
+        ).toEqual([
+          [false, null],
+          [true, 'it never broke'],
+        ]);
         expect(played).toEqual(['opens', 'opens/breaks']);
       }),
     ));
 
-  it('groups the Scenes of each Actor alone under its name, after the app’s', () =>
+  it('say the app moved on once anything changes it or its world, and Start over plays the Scene again', () =>
     run(
       Effect.gen(function* () {
-        const { toWorld, world } = yield* devtools();
-        const actors = () =>
-          scenesOf(world()).actors.map(({ actor, scenes }) => [
-            actor,
-            scenes.map(({ name, ok, reason }) => [name, ok, reason]),
-          ]);
-        expect(actors()).toEqual([['Account', [['Signed in', null, null]]]]);
-        yield* toWorld({ _tag: 'Turned', id: 'Account:signed-in' });
-        yield* toWorld({ _tag: 'Jumped', id: 'Account:signed-in/breaks' });
-        expect(actors()).toEqual([
+        const { fakes, history, played, scenes, toScenes } = yield* devtools();
+        yield* toScenes({ _tag: 'Played', id: 'opens' });
+        yield* SubscriptionRef.set(history, { ...TOLD, now: TOLD.now });
+        yield* settle;
+        expect(whereOf(scenes()).said).toBe('At');
+        yield* SubscriptionRef.set(history, {
+          ...TOLD,
+          entries: [
+            {
+              id: 2,
+              parent: 1,
+              to: 'App',
+              tag: 'SignedOut',
+              from: { kind: 'outside', name: 'devtools' },
+              at: 0,
+              outcome: 'handled',
+              changed: true,
+            },
+          ],
+        });
+        yield* settle;
+        expect(whereOf(scenes())).toEqual({
+          said: 'Moved on from',
+          name: 'Opens',
+          playing: false,
+        });
+        yield* toScenes({ _tag: 'StartedOver' });
+        expect(whereOf(scenes()).said).toBe('At');
+        yield* SubscriptionRef.set(fakes, [
+          { ...CLOCK, value: { hour: 10, notes: [] } },
+        ]);
+        yield* settle;
+        expect(whereOf(scenes()).said).toBe('Moved on from');
+        expect(played).toEqual(['opens', 'opens']);
+      }),
+    ));
+
+  it('group the Scenes of each Actor alone in a card under its name', () =>
+    run(
+      Effect.gen(function* () {
+        const { scenes } = yield* devtools();
+        expect(
+          scenesOf(scenes()).actors.map(({ name, rows }) => [
+            name,
+            rows.map(({ name: scene, depth }) => [scene, depth]),
+          ]),
+        ).toEqual([
           [
             'Account',
             [
-              ['Signed in', null, null],
-              ['Breaks', false, 'it never broke'],
+              ['Signed in', 0],
+              ['Breaks', 1],
             ],
           ],
         ]);
       }),
     ));
 
-  it('starts everything over', () =>
+  it('start everything over before any Scene is played', () =>
     run(
       Effect.gen(function* () {
-        const { count, toWorld } = yield* devtools();
-        yield* toWorld({ _tag: 'StartedOver' });
+        const { count, toScenes } = yield* devtools();
+        yield* toScenes({ _tag: 'StartedOver' });
         expect(count).toEqual({ startedOver: 1 });
       }),
     ));

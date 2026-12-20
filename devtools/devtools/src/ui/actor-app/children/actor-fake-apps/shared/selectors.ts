@@ -1,11 +1,15 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { fakeAppAt, openOf } from '../../../shared/index.js';
 import type { FakeAppsShape } from '../shape.js';
 
 type FakeApps = InstanceOf<typeof FakeAppsShape>;
 type Read = FakeApps['data']['known']['value'];
 
 interface Seen {
-  readonly data?: { readonly known?: { readonly value: Read } };
+  readonly data?: {
+    readonly known?: { readonly value: Read };
+    readonly open?: { readonly value: FakeApps['data']['open']['value'] };
+  };
 }
 
 const NONE = [] as const;
@@ -38,3 +42,17 @@ export const unstoppedOf = (
     ? null
     : { ...unstopped, name: app.name };
 };
+
+export const tabsOpenIn = (seen: Seen, id: string) => {
+  const count = openOf(seen).filter(
+    ({ url, leftAt }) => leftAt === null && fakeAppAt(url) === id,
+  ).length;
+  if (count === 0) return null;
+  return count === 1 ? '1 tab open' : `${count} tabs open`;
+};
+
+export const glyphOf = (name: string) =>
+  (name.replace(/^@[^/]+\//, '').at(0) ?? '?').toUpperCase();
+
+export const pathIn = (url: string) =>
+  URL.canParse(url) ? new URL(url).pathname : url;

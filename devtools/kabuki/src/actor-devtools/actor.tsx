@@ -1,13 +1,14 @@
 import { Actor } from '@kestack/kabuki';
 import { View, useChild } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import {
-  Outline,
-  OutlineView,
-  markedOf,
-} from './children/actor-outline/index.ts';
+import { Inside, InsideView, markedOf } from './children/actor-inside/index.ts';
 import { Remote, RemoteView } from './children/actor-remote/index.ts';
-import { World, WorldView, hasWorld } from './children/actor-world/index.ts';
+import {
+  Scenes,
+  ScenesView,
+  hasScenes,
+} from './children/actor-scenes/index.ts';
+import { World, WorldView, hasFakes } from './children/actor-world/index.ts';
 import { keep, toggleOnShortcut } from './effects.ts';
 import { DevtoolsShape } from './shape.ts';
 import { Body } from './view/index.ts';
@@ -40,12 +41,15 @@ export const Devtools = DevtoolsShape.build({
     },
   },
   children: {
-    outline: Actor.child(Outline, {
+    scenes: Actor.child(Scenes, {
       props: (self) => ({ awake: isAwake(self) }),
-      emits: { Located: () => ({ _tag: 'Located' }) },
     }),
     world: Actor.child(World, {
       props: (self) => ({ awake: isAwake(self) }),
+    }),
+    inside: Actor.child(Inside, {
+      props: (self) => ({ awake: isAwake(self) }),
+      emits: { Located: () => ({ _tag: 'Located' }) },
     }),
     remote: Actor.child(Remote, {
       props: (self) => ({ awake: isAwake(self) }),
@@ -56,11 +60,13 @@ export const Devtools = DevtoolsShape.build({
 export const DevtoolsView = View.make(Devtools, (self) => (
   <Body
     {...self}
-    marked={useChild(self.children.outline, markedOf) ?? null}
-    hasWorld={useChild(self.children.world, hasWorld) ?? false}
-    onClear={() => self.children.outline.send({ _tag: 'Cleared' })}
-    outline={<OutlineView instance={self.children.outline} />}
+    marked={useChild(self.children.inside, markedOf) ?? null}
+    hasScenes={useChild(self.children.scenes, hasScenes) ?? false}
+    hasFakes={useChild(self.children.world, hasFakes) ?? false}
+    onClear={() => self.children.inside.send({ _tag: 'Cleared' })}
+    scenes={<ScenesView instance={self.children.scenes} />}
     world={<WorldView instance={self.children.world} />}
+    inside={<InsideView instance={self.children.inside} />}
     remote={<RemoteView instance={self.children.remote} />}
   />
 ));

@@ -23,8 +23,6 @@ const endpoints: Readonly<Record<string, string>> = {
   [RPC_PATH]:
     'RPC: the Fake Apps running, starting and stopping one, and saving a picture of every Scene of a running Kabuki app.',
   '/fakes/:id/': 'One Fake App, as it was built.',
-  '/shots/:id/:size/:scene.png':
-    'A picture DevTools took of a Scene of a Fake App.',
   '/kabuki/connect':
     'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=. Any origin.',
   '/kabuki/sessions':

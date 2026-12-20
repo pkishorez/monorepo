@@ -1,14 +1,2 @@
-export {
-  appOf,
-  branchesOf,
-  isStale,
-  openingsOf,
-  pathIn,
-  progressOf,
-  shotsOf,
-  statusOf,
-  tabsOf,
-  waitingIn,
-} from './selectors.js';
-
-export type { Branch, PicturedScene } from './selectors.js';
+export { appOf, embeddedOf, isStale, statusOf } from './selectors.js';
+export { besideName } from '../../../shared/index.js';

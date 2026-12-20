@@ -1,26 +1,30 @@
 import { LocateFixedIcon, ZapIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Badge } from '@kestack/web-platform/ui/components/badge';
 import {
   TrayDrawer,
   TrayScroll,
 } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { Actions, Note, Row } from '../../../view/shared/index.ts';
+import { Actions } from '../../../view/shared/index.ts';
 import { actionsOf, headingOf, rowsOf } from '../shared/index.ts';
-import type { Entry, Offered, OutlineShape } from '../shape.ts';
+import type { Entry, InsideShape, Offer } from '../shape.ts';
+import { Row } from './row.tsx';
 
-type BodyProps = ViewPropsOf<typeof OutlineShape>;
+type BodyProps = ViewPropsOf<typeof InsideShape>;
 
 function End({
   label,
   pressed,
+  disabled = false,
   className,
   children,
   onPress,
 }: {
   readonly label: string;
   readonly pressed?: boolean;
+  readonly disabled?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
   readonly onPress: () => void;
@@ -31,9 +35,10 @@ function End({
       aria-pressed={pressed}
       aria-label={label}
       title={label}
+      disabled={disabled}
       onClick={onPress}
       className={cn(
-        'flex shrink-0 touch-manipulation items-center justify-center gap-1 rounded-control text-muted-foreground outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/4 pointer-fine:hover:bg-foreground/4 pointer-fine:hover:text-foreground',
+        'flex shrink-0 touch-manipulation items-center justify-center rounded-control text-muted-foreground outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring enabled:active:bg-foreground/6 disabled:opacity-40 pointer-fine:enabled:hover:bg-foreground/4 pointer-fine:enabled:hover:text-foreground',
         className,
       )}
     >
@@ -42,28 +47,26 @@ function End({
   );
 }
 
-const titleOf = ({ name, detail }: Entry) =>
-  detail === null ? name : `${name} ${detail}`;
-
-const saying = ({ can, all, under }: Offered) =>
-  `${can} of ${all} can run now${under > 0 ? `, ${under} more under it` : ''}`;
-
-function Count({ can, all, under }: Offered) {
+function State({
+  tone,
+  children,
+}: {
+  readonly tone: Entry['tone'];
+  readonly children: string;
+}) {
+  if (children === '') return null;
   return (
-    <>
-      <ZapIcon
-        aria-hidden
-        className={cn('size-3.5', can > 0 ? 'text-foreground' : 'opacity-50')}
-      />
-      <span className="text-caption tabular-nums">
-        <span className={cn(can > 0 ? 'text-foreground' : 'opacity-50')}>
-          {all === 0 ? 0 : `${can}/${all}`}
-        </span>
-        {under > 0 && ` +${under}`}
-      </span>
-    </>
+    <Badge
+      variant={tone === 'failed' ? 'destructive' : 'secondary'}
+      className={cn('h-5', tone === 'busy' && 'text-changed')}
+    >
+      {children}
+    </Badge>
   );
 }
+
+const titleOf = ({ name, detail }: Entry) =>
+  detail === null ? name : `${name} ${detail}`;
 
 function Nothing({ under }: { readonly under: number }) {
   return (
@@ -79,6 +82,36 @@ function Nothing({ under }: { readonly under: number }) {
   );
 }
 
+function Offers({
+  name,
+  problem,
+  actions,
+  onRun,
+}: {
+  readonly name: string;
+  readonly problem: string | null;
+  readonly actions: ReadonlyArray<Offer>;
+  readonly onRun: (tag: string, payload: unknown) => void;
+}) {
+  const now = actions.filter(({ can }) => can);
+  const later = actions.filter(({ can }) => !can);
+  return (
+    <div className="flex flex-col gap-6">
+      {problem !== null && (
+        <p role="alert" className="px-1 text-caption text-destructive">
+          {problem}
+        </p>
+      )}
+      {now.length > 0 && (
+        <Actions name={name} title="Now" actions={now} onRun={onRun} />
+      )}
+      {later.length > 0 && (
+        <Actions name={name} title="Not now" actions={later} onRun={onRun} />
+      )}
+    </div>
+  );
+}
+
 export function Body(self: BodyProps) {
   const { model, send } = self;
   const opened = headingOf(self);
@@ -86,9 +119,9 @@ export function Body(self: BodyProps) {
   return (
     <>
       <TrayScroll>
-        <ul aria-label="Actors" className="px-2 pb-2">
+        <ul aria-label="Actors" className="px-2 pt-1 pb-2">
           {rowsOf(self).map((entry) => {
-            const { id, address, note, tone, drawn, marked } = entry;
+            const { id, address, drawn, marked } = entry;
             return (
               <Row
                 key={id}
@@ -98,10 +131,11 @@ export function Body(self: BodyProps) {
                 name={entry.name}
                 detail={entry.detail}
                 lit={marked}
-                note={note !== '' && <Note tone={tone}>{note}</Note>}
+                note={<State tone={entry.tone}>{entry.note}</State>}
                 end={
                   address !== null && (
-                    <>
+                    <span className="flex shrink-0 items-center">
+                      {!drawn && <span aria-hidden className="w-11" />}
                       {drawn && (
                         <End
                           pressed={marked}
@@ -111,9 +145,9 @@ export function Body(self: BodyProps) {
                               : `Show ${titleOf(entry)} on the screen`
                           }
                           className={cn(
-                            'w-11',
+                            'size-11',
                             marked &&
-                              'text-located pointer-fine:hover:text-located',
+                              'text-located pointer-fine:enabled:hover:text-located',
                           )}
                           onPress={() =>
                             send(
@@ -126,16 +160,27 @@ export function Body(self: BodyProps) {
                           <LocateFixedIcon aria-hidden className="size-4" />
                         </End>
                       )}
+                      {entry.actions === null && (
+                        <span aria-hidden className="w-12" />
+                      )}
                       {entry.actions !== null && (
                         <End
-                          label={`Actions of ${titleOf(entry)}: ${saying(entry.actions)}`}
-                          className="min-w-16 px-2"
+                          label={`Actions of ${titleOf(entry)}: ${entry.actions.can} of ${entry.actions.all} can run now`}
+                          disabled={entry.actions.can === 0}
+                          className="h-11 w-12 text-caption tabular-nums"
                           onPress={() => send({ _tag: 'Opened', address })}
                         >
-                          <Count {...entry.actions} />
+                          <span
+                            className={cn(
+                              entry.actions.can > 0 && 'text-foreground',
+                            )}
+                          >
+                            {entry.actions.can}
+                          </span>
+                          /{entry.actions.all}
                         </End>
                       )}
-                    </>
+                    </span>
                   )
                 }
                 onTurn={() => send({ _tag: 'Turned', id })}
@@ -147,16 +192,15 @@ export function Body(self: BodyProps) {
       <TrayDrawer
         title={opened?.name ?? ''}
         note={
-          opened !== null &&
-          opened.note !== '' && <Note tone={opened.tone}>{opened.note}</Note>
+          opened !== null && <State tone={opened.tone}>{opened.note}</State>
         }
         open={model.acting && opened !== null}
         onClose={() => send({ _tag: 'Closed' })}
       >
-        <TrayScroll className="px-4 pb-[calc(var(--tray-under)+1rem)]">
+        <TrayScroll className="px-4 pt-1 pb-[calc(var(--tray-under)+1rem)]">
           {actions?.length === 0 && <Nothing under={opened?.under ?? 0} />}
           {actions !== null && actions.length > 0 && (
-            <Actions
+            <Offers
               name={opened?.name ?? ''}
               problem={model.problem}
               actions={actions}

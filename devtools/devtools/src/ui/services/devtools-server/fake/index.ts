@@ -2,25 +2,20 @@ import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
-  AppShotsSchema,
   FakeAppRefused,
   FakeAppSchema,
   RecentFakeAppSchema,
-  ShotsError,
   type FakeApp,
 } from '../../../../server/rpc/contract/index.js';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
-import { NO_SHOTS, asked, ended, finished, partly } from './pictures.js';
 import { shopSession } from './session.js';
 
 const State = Schema.Struct({
   answering: Schema.Boolean,
   builds: Schema.Literals(['finish', 'held', 'fail']),
   stops: Schema.Literals(['finish', 'held', 'refuse']),
-  shoots: Schema.Literals(['finish', 'held', 'miss', 'refuse']),
   running: Schema.Array(FakeAppSchema),
   recent: Schema.Array(RecentFakeAppSchema),
-  shots: Schema.Record(Schema.String, AppShotsSchema),
   tabs: Schema.Array(KabukiSessionSummary),
 });
 
@@ -61,25 +56,6 @@ const stops = (how: typeof State.Type.stops) =>
     SubscriptionRef.update(state, (now) => ({ ...now, stops: how })),
   );
 
-const SHOTS = { finish: finished, miss: partly } as const;
-
-const shoots = (how: 'held' | 'finish' | 'miss') =>
-  Fake.control(State, Schema.Struct({}), (_, state) =>
-    SubscriptionRef.update(state, (now) => ({
-      ...now,
-      shoots: how,
-      shots:
-        how === 'held'
-          ? now.shots
-          : Object.fromEntries(
-              Object.entries(now.shots).map(([id, shots]) => [
-                id,
-                SHOTS[how](shots),
-              ]),
-            ),
-    })),
-  );
-
 export const devtoolsServer = Fake.make({
   name: 'devtoolsServer',
   state: State,
@@ -87,10 +63,8 @@ export const devtoolsServer = Fake.make({
     answering: true,
     builds: 'finish',
     stops: 'finish',
-    shoots: 'finish',
     running: [],
     recent: [],
-    shots: {},
     tabs: [],
   },
   controls: {
@@ -100,15 +74,6 @@ export const devtoolsServer = Fake.make({
     HoldStops: stops('held'),
     FinishStops: stops('finish'),
     RefuseStops: stops('refuse'),
-    HoldShots: shoots('held'),
-    FinishShots: shoots('finish'),
-    MissShots: shoots('miss'),
-    RefuseShots: Fake.control(State, Schema.Struct({}), (_, state) =>
-      SubscriptionRef.update(state, (now) => ({
-        ...now,
-        shoots: 'refuse' as const,
-      })),
-    ),
     RunBefore: Fake.control(
       State,
       Schema.Struct({ folder: Schema.String }),
@@ -215,7 +180,6 @@ export const devtoolsServer = Fake.make({
               const app = appIn(folder, Date.now());
               yield* SubscriptionRef.update(state, (now) => ({
                 ...now,
-                shots: { ...now.shots, [app.id]: NO_SHOTS },
                 recent: ranLast(now.recent, folder),
                 running: now.running.some((one) => one.folder === folder)
                   ? now.running.map((one) =>
@@ -248,39 +212,6 @@ export const devtoolsServer = Fake.make({
         SubscriptionRef.update(state, (now) => ({
           ...now,
           recent: now.recent.filter((one) => one.folder !== folder),
-        })),
-      shots: (id) =>
-        SubscriptionRef.changes(state).pipe(
-          Stream.mapEffect((now) =>
-            now.answering
-              ? Effect.succeed(now.shots[id] ?? NO_SHOTS)
-              : Effect.fail(gone()),
-          ),
-          Stream.changes,
-        ),
-      beginShots: (id, wanted) =>
-        Effect.gen(function* () {
-          const now = yield* SubscriptionRef.get(state);
-          if (!now.answering) return yield* gone();
-          if (!now.running.some((one) => one.id === id))
-            return yield* new ShotsError({ message: 'The Fake App stopped.' });
-          const before = now.shots[id] ?? NO_SHOTS;
-          const begun = asked(before, wanted);
-          const shots =
-            now.shoots === 'refuse'
-              ? { ...before, refused: 'Chrome isn’t installed.' }
-              : now.shoots === 'held'
-                ? begun
-                : SHOTS[now.shoots](begun);
-          yield* SubscriptionRef.update(state, (all) => ({
-            ...all,
-            shots: { ...all.shots, [id]: shots },
-          }));
-        }),
-      endShots: (id) =>
-        SubscriptionRef.update(state, (now) => ({
-          ...now,
-          shots: { ...now.shots, [id]: ended(now.shots[id] ?? NO_SHOTS) },
         })),
     }),
 });

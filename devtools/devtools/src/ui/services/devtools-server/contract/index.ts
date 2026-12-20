@@ -5,12 +5,9 @@ import type {
   KabukiSessionSummary,
 } from '@kestack/devtools-kabuki/devtools';
 import type {
-  AppShots,
-  AskedShots,
   FakeApp,
   FakeAppRefused,
   KnownFakeApps,
-  ShotsError,
   StartEvent,
 } from '../../../../server/rpc/contract/index.js';
 
@@ -40,14 +37,6 @@ export interface DevtoolsServerShape {
   readonly forgetFakeApp: (
     folder: string,
   ) => Effect.Effect<void, ServerUnreachable>;
-  readonly shots: (id: string) => Stream.Stream<AppShots, ServerUnreachable>;
-  readonly beginShots: (
-    id: string,
-    asked: AskedShots,
-  ) => Effect.Effect<void, ShotsError | ServerUnreachable>;
-  readonly endShots: (
-    id: string,
-  ) => Effect.Effect<void, ShotsError | ServerUnreachable>;
 }
 
-export type { AppShots, FakeApp, KnownFakeApps, StartEvent };
+export type { FakeApp, KnownFakeApps, StartEvent };

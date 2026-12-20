@@ -11,20 +11,28 @@ import {
 import { Tray } from '@kestack/web-platform/ui/components/tray';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { DEVTOOLS_BUTTON } from '../shape.ts';
-import type { DevtoolsShape } from '../shape.ts';
+import type { DevtoolsShape, Tab } from '../shape.ts';
+import { shownOf, tabsOf } from '../shared/index.ts';
 
 type BodyProps = ViewPropsOf<typeof DevtoolsShape> & {
   readonly marked: string | null;
-  readonly hasWorld: boolean;
+  readonly hasScenes: boolean;
+  readonly hasFakes: boolean;
   readonly onClear: () => void;
-  readonly outline: ReactNode;
+  readonly scenes: ReactNode;
   readonly world: ReactNode;
+  readonly inside: ReactNode;
   readonly remote: ReactNode;
 };
 
-type Tab = BodyProps['model']['tab'];
-
 const PANEL = 'relative flex min-h-0 flex-col overflow-hidden';
+
+const NAMES: Readonly<Record<Tab, string>> = {
+  scenes: 'Scenes',
+  world: 'World',
+  inside: 'Inside',
+  remote: 'Remote',
+};
 
 const CLEAR_OF_PAGE = cn(
   'max-md:[body:has([data-slot=page-dock])_&]:bottom-[calc(4.75rem+var(--safe-bottom,env(safe-area-inset-bottom)))]',
@@ -81,46 +89,43 @@ function Opener({
 export function Body({
   model,
   marked,
-  hasWorld,
+  hasScenes,
+  hasFakes,
   onClear,
-  outline,
+  scenes,
   world,
+  inside,
   remote,
   send,
 }: BodyProps) {
-  const tab: Tab = model.tab === 'world' && !hasWorld ? 'outline' : model.tab;
-  const tabs = (
+  const tabs = tabsOf({
+    scenes: hasScenes,
+    fakes: hasFakes,
+    inline: model.inline,
+  });
+  const tab = shownOf(model.tab, tabs);
+  const content: Readonly<Record<Tab, ReactNode>> = {
+    scenes,
+    world,
+    inside,
+    remote,
+  };
+  const list = tabs.length > 1 && (
     <TabsList className="min-w-0">
-      <TabsTab value="outline" className="pointer-coarse:px-3">
-        Outline
-      </TabsTab>
-      {hasWorld && (
-        <TabsTab value="world" className="pointer-coarse:px-3">
-          Fake world
+      {tabs.map((one) => (
+        <TabsTab key={one} value={one} className="pointer-coarse:px-3">
+          {NAMES[one]}
         </TabsTab>
-      )}
-      {!model.inline && (
-        <TabsTab value="remote" className="pointer-coarse:px-3">
-          Remote
-        </TabsTab>
-      )}
+      ))}
     </TabsList>
   );
   const panels = (
     <TabsPanels>
-      <TabsPanel value="outline" className={PANEL}>
-        {outline}
-      </TabsPanel>
-      {hasWorld && (
-        <TabsPanel value="world" className={PANEL}>
-          {world}
+      {tabs.map((one) => (
+        <TabsPanel key={one} value={one} className={PANEL}>
+          {content[one]}
         </TabsPanel>
-      )}
-      {!model.inline && (
-        <TabsPanel value="remote" className={PANEL}>
-          {remote}
-        </TabsPanel>
-      )}
+      ))}
     </TabsPanels>
   );
   const open = () => send({ _tag: 'Sized', size: 'half' });
@@ -132,35 +137,29 @@ export function Body({
         if (next !== null && next !== tab)
           send({ _tag: 'Switched', tab: next as Tab });
       }}
-      className={cn('gap-0', !model.inline && 'contents')}
+      className={cn(model.inline ? 'h-full gap-0' : 'contents')}
     >
       {model.inline ? (
         <>
-          {hasWorld && (
-            <div className="flex h-14 shrink-0 items-center px-4">{tabs}</div>
+          {list !== false && (
+            <div className="flex h-12 shrink-0 items-center px-3">{list}</div>
           )}
           {panels}
         </>
       ) : (
-        <>
-          <Tray
-            label="DevTools"
-            size={model.size}
-            onSizeChange={(size) => send({ _tag: 'Sized', size })}
-            onEscape={() =>
-              marked === null ? send({ _tag: 'Sized', size: 'min' }) : onClear()
-            }
-            head={
-              <>
-                <div className="min-w-0 flex-1">{tabs}</div>
-              </>
-            }
-            rest={<Opener marked={marked} onOpen={open} onClear={onClear} />}
-            restClassName={CLEAR_OF_PAGE}
-          >
-            {panels}
-          </Tray>
-        </>
+        <Tray
+          label="DevTools"
+          size={model.size}
+          onSizeChange={(size) => send({ _tag: 'Sized', size })}
+          onEscape={() =>
+            marked === null ? send({ _tag: 'Sized', size: 'min' }) : onClear()
+          }
+          head={<div className="min-w-0 flex-1">{list}</div>}
+          rest={<Opener marked={marked} onOpen={open} onClear={onClear} />}
+          restClassName={CLEAR_OF_PAGE}
+        >
+          {panels}
+        </Tray>
       )}
     </Tabs>
   );

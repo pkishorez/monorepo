@@ -16,7 +16,7 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
 
 export const isServerPath = (pathname: string) =>
   under(
-    ['/rpc', '/mcp', '/health', '/fakes', '/shots', '/kabuki', '/__devtools'],
+    ['/rpc', '/mcp', '/health', '/fakes', '/kabuki', '/__devtools'],
     pathname,
   );
 

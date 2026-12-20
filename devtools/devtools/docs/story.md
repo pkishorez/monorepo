@@ -12,7 +12,7 @@ cli                     `devtools`: start the server
 server                  the one process on loopback
   kabuki                the core: a Kabuki app with no screen
     actor-fake-apps     what runs and what ran; starting one and stopping it
-      actor-fake-app    one Fake App: its Scenes and its pictures
+      actor-fake-app    one Fake App: its Scenes, and taking their pictures
     services
       recent-apps       keeps the folders of those that ran, on disk
       fake-builds       finds an app and runs its `build:fake`
@@ -21,13 +21,13 @@ server                  the one process on loopback
     contract            Fake Apps and shots, merged into one group
   mcp                   the MCP server at /mcp
     kabuki-tools        the five tools about Fake Apps
-  web                   the app's files, /fakes, /shots, and the guard on every request
+  web                   the app's files, /fakes, and the guard on every request
 ui                      the browser app
   actor-app             the Sidebar and the page beside it
     actor-home          Home, empty until projects are designed
-    actor-fake-apps     the Fake Apps running and recent, starting and stopping one
-    actor-fake-app      one Fake App: its open tabs, and its pictures by Scene
-    actor-tab           one app open in a browser, with the DevTools drawer's Actor
+    actor-fake-apps     the Fake Apps running and recent, starting and stopping one, and every open tab
+    actor-fake-app      one Fake App: the app in a frame, beside its Panel
+    actor-tab           one app open in a browser, with the Panel's Actor
   replica               what the server says is running, kept as it changes
   services              how the screens reach the server, real and fake
 ```
@@ -50,13 +50,15 @@ Session, which is how `shots` plays its Scenes.
 
 Rebuilding one is `startFakeApp` with `again`: the old build serves until the
 new one is done, then the new `FakeApp` takes its place and the old one deletes
-its files. Each `FakeApp` holds its own pictures and how far taking them has
-come, so every open screen shows the same, and `web` serves each at
-`/shots/<id>/<size>/<scene>.png`.
+its files. A `FakeApp` takes the pictures of its Scenes for MCP and the CLI,
+which save them in a folder; the server keeps none.
 
-The page of an open tab places the drawer's Actor from
+The page of an open tab places the Panel's Actor from
 `@kestack/devtools-kabuki` and Provides it the `KabukiSession` of that name, so
-a press here goes through the server to the app's own tab.
+a press here goes through the server to the app's own tab. A Fake App's page
+shows the app in a frame, asked with `askingFor(url, id, { embedded: true })`
+for a Kabuki Session named for its id and no Panel of its own, and places that
+same page of an open tab beside it.
 
 The guard in `web` refuses any request not addressed to `127.0.0.1` or
 `localhost` on this port, so a website cannot point its own name at this

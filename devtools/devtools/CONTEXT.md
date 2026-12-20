@@ -52,14 +52,18 @@ _Avoid_: session (on its own), tab, connection.
 
 **Open tab**:
 A Kabuki Session as the browser app lists it, under its app's name, with a page
-to see and control it from: `/fake-apps/<id>/tabs/<name>` for a tab of a Fake
-App, `/tabs/<name>` for any other. One that stops answering stays listed, dimmed,
-for a minute.
+to see and control it from, `/tabs/<name>`: in the Sidebar, and under **Open
+now** on Fake Apps. One that stops answering stays listed, dimmed, for a minute.
+A Fake App's page shows the app in a frame, as an open tab named for its id.
 _Avoid_: remote, device, client.
+
+**Panel**:
+The Kabuki Panel of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md), placed in
+a page here: beside the app on a Fake App's page, and alone on an open tab's.
+_Avoid_: drawer, inspector.
 
 **Shots**:
 A picture of every Scene of a Kabuki app, taken by the DevTools Server in
 hidden browser tabs: `kabuki_take_shots` for an agent, of a Fake App, `devtools kabuki <url> --shots`
-for a person, and **Take all screenshots** on a Fake App's page. Those of a Fake App
-are kept until it is built again or stops.
+for a person. Each saves them in a folder; the server keeps none.
 _Avoid_: snapshots.

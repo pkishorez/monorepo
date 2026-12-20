@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { KnownFakeApps } from '../../../replica/index.js';
+import { KnownFakeApps, OpenTabs } from '../../../replica/index.js';
 import { build, forget, stop } from './effects.js';
 import { FakeAppsShape } from './shape.js';
 import { Body, Start } from './view/index.js';
@@ -22,7 +22,10 @@ export const FakeApps = FakeAppsShape.build({
       },
     }),
   },
-  data: { known: KnownFakeApps.read(() => ({})) },
+  data: {
+    known: KnownFakeApps.read(() => ({})),
+    open: OpenTabs.read(() => ({})),
+  },
   states: {
     Idle: {
       on: {

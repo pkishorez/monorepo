@@ -1,1 +1,1 @@
-export { fakesOf, hasWorld, playingOf, scenesOf } from './selectors.ts';
+export { fakesOf, hasFakes } from './selectors.ts';

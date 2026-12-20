@@ -68,18 +68,22 @@ How it works:
 
 ### Run an app in fake mode
 
-**Fake Apps** lists what is running, and under it what ran before, one tap from
-running again. **Start an app** takes the folder of an app, builds it and serves
-it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or stops it and deletes the
-build. An agent does the same over MCP.
+**Fake Apps** lists what is running, each a card with its folder, how many tabs
+it is open in, and **Open**; under it, what ran before, one tap from running
+again, and every tab open now. **Start an app** takes the folder of an app,
+builds it and serves it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or
+stops it and deletes the build. An agent does the same over MCP.
 
-Open one for its page: the tabs it is open in, each to see and control from
-here, and its screens, one for each of its Scenes, on a phone and a desktop.
-They are folded by how the app opens, and those of an Actor alone by its
-isolated Scene, under **Actors** after the app's. **Take all screenshots** takes every one,
-**Take all** those of one fold, and the camera under a screen that one alone.
-An open tab that stops answering is dimmed, and leaves the list after a minute. **Rebuild**, behind the "⋯", builds it again after you change its code,
-at the same address.
+Open one for its page, over the whole window. On a desktop the Panel is on the
+left and the app on the right, in a frame of its own; drag the line between
+them to resize it, and the bar over the app says its size, with **Open in a
+tab**. On a phone the app fills the screen, and **Panel** opens the Panel as a
+sheet; drag it down or press × to close it. The Panel is the one
+[@kestack/devtools-kabuki](../kabuki/docs/drawer.md) draws over an app, open
+at Scenes: play one, change the fake world, look inside. The app in the frame is
+asked for a Kabuki Session named for its id, and draws no Panel of its own.
+**Rebuild**, behind the "⋯", builds it again after you change its code, at the
+same address, and the frame loads the new build.
 
 The app needs one script, which builds it in fake mode and passes on the flags
 DevTools adds, `--base` and `--outDir`:
@@ -90,7 +94,7 @@ DevTools adds, `--base` and `--outDir`:
 
 - Any folder inside the app works, from any repository.
 - Starting one that runs changes nothing. Rebuilding one keeps the old build
-  until the new one is done, and drops its pictures.
+  until the new one is done.
 - The build ends when you cancel it or close the tab. One that fails says why
   and leaves nothing behind.
 - The app must put Vite's base, `import.meta.env.BASE_URL`, before its own
@@ -102,11 +106,11 @@ DevTools adds, `--base` and `--outDir`:
 ### Control an app open in a browser
 
 Every Kabuki app that dialled DevTools is under **Open tabs** in the Sidebar,
-with the name it has here, wherever its browser runs; a Fake App's are on its
-page. Open one for the same
-panel its own DevTools drawer has: its Actors, what each can do now, a box
-around one on its own screen, and its fake world. Its drawer's Remote tab
-opens this page, `/tabs/<name>`.
+and under **Open now** on Fake Apps, with the name it has here, wherever its
+browser runs. Open one for the same Panel its own DevTools has: an app in fake
+mode shows its Scenes and its fake world too, and any other app only Inside, its
+Actors, what each can do now and a box around one on its own screen. Its
+Panel's Remote tab opens this page, `/tabs/<name>`.
 
 - Close the app and the page says so; open or reload it, and it is back.
 - What the panel shows is in

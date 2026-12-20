@@ -1,63 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { aloneOf, fakeAppAt } from '../shared/index.js';
+import { besideName, fakeAppAt, openOf } from '../shared/index.js';
 
-const tab = (name: string, url: string) => ({
+const tab = (name: string, url: string, leftAt: number | null = null) => ({
   name,
-  app: name,
+  app: 'docs',
   environment: 'default',
   url,
   origin: null,
   connectedAt: 0,
-  leftAt: null,
+  leftAt,
 });
-
-const seen = (running: ReadonlyArray<string>) => {
-  const data: Parameters<typeof aloneOf>[0]['data'] = {
-    open: {
-      value: {
-        _tag: 'Success',
-        value: {
-          tabs: [
-            tab('docs', 'http://localhost:14400/fakes/docs/'),
-            tab('server', ''),
-          ],
-        },
-        fetching: false,
-        stale: false,
-      },
-    },
-    known: {
-      value: {
-        _tag: 'Success',
-        value: {
-          running: running.map((id) => ({
-            id,
-            name: id,
-            folder: `/code/${id}`,
-            url: `http://localhost:14400/fakes/${id}/`,
-          })),
-          recent: [],
-        },
-        fetching: false,
-        stale: false,
-      },
-    },
-  };
-  return { data };
-};
 
 describe('fakeAppAt', () => {
   it('finds no Fake App in an app that has no address', () => {
     expect(fakeAppAt('')).toBeNull();
   });
+
+  it('finds the Fake App a page is served from, by its id', () => {
+    expect(fakeAppAt('http://127.0.0.1:14400/fakes/docs/notes?x=1')).toBe(
+      'docs',
+    );
+    expect(fakeAppAt('http://localhost:5173/')).toBeNull();
+  });
 });
 
-describe('aloneOf', () => {
-  it('leaves out a tab its Fake App’s page lists, and only while it runs', () => {
-    expect(aloneOf(seen(['docs'])).map(({ name }) => name)).toEqual(['server']);
-    expect(aloneOf(seen([])).map(({ name }) => name)).toEqual([
-      'docs',
-      'server',
-    ]);
+describe('openOf', () => {
+  it('leaves out the app a Fake App’s page shows beside its Panel, there or gone', () => {
+    const open = openOf({
+      data: {
+        open: {
+          value: {
+            _tag: 'Success',
+            value: {
+              tabs: [
+                tab('calm-otter', 'http://127.0.0.1:14400/fakes/docs/'),
+                tab(besideName('docs'), 'http://127.0.0.1:14400/fakes/docs/'),
+                tab(
+                  besideName('docs'),
+                  'http://127.0.0.1:14400/fakes/docs/notes',
+                  1,
+                ),
+              ],
+            },
+            fetching: false,
+            stale: false,
+          },
+        },
+      },
+    });
+    expect(open.map(({ name }) => name)).toEqual(['calm-otter']);
   });
 });

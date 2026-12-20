@@ -9,5 +9,5 @@ export class Page extends Context.Service<
 
 export interface Kept {
   readonly size: 'min' | 'half' | 'full';
-  readonly tab: 'outline' | 'world' | 'remote';
+  readonly tab: 'scenes' | 'world' | 'inside' | 'remote';
 }

@@ -9,6 +9,7 @@ import {
   readOf,
   recentOf,
   runningOf,
+  tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
 import { App, openOf } from '../index.js';
 
@@ -43,7 +44,9 @@ export const scenes = [
       server('StartElsewhere', { folder: DOCS }),
       server('OpenTab', IN_HYBRID),
     ],
-    expect: (app) => runningOf(app.children.fakeApps).length === 2,
+    expect: (app) =>
+      runningOf(app.children.fakeApps).length === 2 &&
+      tabsOpenIn(app.children.fakeApps, 'hybrid') === '1 tab open',
     next: [
       scene('goes to Fake Apps', {
         steps: [scene.send({ _tag: 'FakeAppsOpened' })],

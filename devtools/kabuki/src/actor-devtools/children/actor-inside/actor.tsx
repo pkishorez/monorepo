@@ -1,10 +1,10 @@
 import { View } from '@kestack/kabuki/react';
 import { hearActions, hearOutline, mark, send } from './effects.ts';
-import { OutlineShape } from './shape.ts';
+import { InsideShape } from './shape.ts';
 import { placeOf } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-export const Outline = OutlineShape.build({
+export const Inside = InsideShape.build({
   init: () => ({
     model: {
       root: null,
@@ -67,4 +67,4 @@ export const Outline = OutlineShape.build({
   },
 });
 
-export const OutlineView = View.make(Outline, (self) => <Body {...self} />);
+export const InsideView = View.make(Inside, (self) => <Body {...self} />);

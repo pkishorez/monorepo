@@ -1,1 +1,1 @@
-export { aloneOf, fakeAppAt, openOf } from './selectors.js';
+export { besideName, fakeAppAt, openOf } from './selectors.js';
