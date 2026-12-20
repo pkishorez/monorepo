@@ -2,6 +2,7 @@ import { ChangesRpc } from './changes.js';
 import { FakeAppsRpc } from './fake-apps.js';
 import { ProjectsRpc } from './projects.js';
 import { PullRequestsRpc } from './pull-requests.js';
+import { ReviewsRpc } from './reviews.js';
 import { ShotsRpc } from './shots.js';
 
 export const RPC_PATH = '/rpc';
@@ -11,6 +12,7 @@ export const DevtoolsRpc = FakeAppsRpc.merge(
   ShotsRpc,
   PullRequestsRpc,
   ChangesRpc,
+  ReviewsRpc,
 );
 
 export {
@@ -59,6 +61,14 @@ export {
   isWanted,
 } from './pull-requests.js';
 export {
+  MarkSchema,
+  ReviewMarksSchema,
+  ReviewsFailed,
+  ReviewsRpc,
+  marksOf,
+  progressOf,
+} from './reviews.js';
+export {
   NamedSceneSchema,
   ShotEventSchema,
   ShotSizeSchema,
@@ -105,4 +115,5 @@ export type {
   PullRequestFilter,
   PullRequests,
 } from './pull-requests.js';
+export type { FileReview, Mark, Progress } from './reviews.js';
 export type { NamedScene, Run, ShotEvent, ShotSize } from './shots.js';

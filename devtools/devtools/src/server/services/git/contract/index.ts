@@ -9,6 +9,7 @@ import type {
   ContextEntry,
   Diff,
   Fetched,
+  PullRequest,
 } from '../../../rpc/contract/index.js';
 
 export class Git extends Context.Service<Git, GitShape>()(
@@ -35,11 +36,10 @@ export interface Tally {
 export interface GitShape {
   readonly origin: (folder: string) => Effect.Effect<string | null>;
   readonly fetch: (folder: string) => Effect.Effect<Fetched>;
-  readonly fetchPullRequest: (
+  readonly pullRequest: (
     folder: string,
-    number: number,
-    oid: string,
-  ) => Effect.Effect<void, ChangesRefused>;
+    pullRequest: Pick<PullRequest, 'number' | 'base' | 'headOid'>,
+  ) => Effect.Effect<Range, ChangesRefused>;
   readonly tally: (folder: string) => Effect.Effect<Tally, ChangesRefused>;
   readonly branches: (
     folder: string,

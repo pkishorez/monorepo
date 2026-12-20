@@ -6,6 +6,7 @@ import { DevtoolsRpc, RPC_PATH } from './contract/index.js';
 import { fakeAppsRpcLive } from './fake-apps/index.js';
 import { projectsRpcLive } from './projects/index.js';
 import { pullRequestsRpcLive } from './pull-requests/index.js';
+import { reviewsRpcLive } from './reviews/index.js';
 import { shotsRpcLive } from './shots/index.js';
 
 export const rpcLive = RpcServer.layerHttp({
@@ -20,6 +21,7 @@ export const rpcLive = RpcServer.layerHttp({
       shotsRpcLive,
       pullRequestsRpcLive,
       changesRpcLive,
+      reviewsRpcLive,
     ),
   ),
 );

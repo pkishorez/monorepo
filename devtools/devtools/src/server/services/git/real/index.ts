@@ -43,8 +43,8 @@ export const gitLayer = Layer.succeed(Git)({
       );
       return { fetchedAt: fetched ? yield* fetchedAt(folder) : before };
     }),
-  fetchPullRequest: (folder, number, oid) =>
-    run(folder, ['cat-file', '-t', oid], { ok: [0, 1, 128] }).pipe(
+  pullRequest: (folder, { number, base, headOid }) =>
+    run(folder, ['cat-file', '-t', headOid], { ok: [0, 1, 128] }).pipe(
       Effect.flatMap((type) =>
         type.trim() === 'commit'
           ? Effect.void
@@ -55,6 +55,11 @@ export const gitLayer = Layer.succeed(Git)({
               `+refs/pull/${number}/head:refs/devtools/pull/${number}`,
             ]).pipe(Effect.asVoid),
       ),
+      Effect.as({
+        _tag: 'Between' as const,
+        base: `origin/${base}`,
+        head: headOid,
+      }),
     ),
   tally,
   branches,

@@ -29,7 +29,15 @@ export const git = (data: FakeGitData) => {
           fetched.push(data.fetchedAt ?? 0);
           return { fetchedAt: data.fetchedAt };
         }),
-      fetchPullRequest: (_, number) => Effect.sync(() => fetched.push(number)),
+      pullRequest: (_, { number, base, headOid }) =>
+        Effect.sync(() => {
+          fetched.push(number);
+          return {
+            _tag: 'Between' as const,
+            base: `origin/${base}`,
+            head: headOid,
+          };
+        }),
       tally: (folder) => {
         const tally = data.tallies[folder];
         return tally === undefined

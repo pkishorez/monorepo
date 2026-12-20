@@ -18,9 +18,14 @@ import { gitHub } from '../../../services/github/fake/index.js';
 import {
   ChangesRpc,
   ProjectsRpc,
+  PullRequestsRpc,
+  ReviewsRpc,
+  marksOf,
   type PullRequest,
 } from '../../contract/index.js';
 import { projectsRpcLive } from '../../projects/index.js';
+import { pullRequestsRpcLive } from '../../pull-requests/index.js';
+import { reviewsRpcLive } from '../../reviews/index.js';
 import { changesRpcLive } from '../index.js';
 
 const pullRequest = (headOid: string): PullRequest => ({
@@ -94,7 +99,14 @@ describe('Changes RPC', () => {
       const { id } = yield* projects.AddProject({ folder: repo });
       yield* test(yield* RpcTest.makeClient(ChangesRpc), id);
     }).pipe(
-      Effect.provide(Layer.merge(projectsRpcLive, changesRpcLive)),
+      Effect.provide(
+        Layer.mergeAll(
+          projectsRpcLive,
+          changesRpcLive,
+          reviewsRpcLive,
+          pullRequestsRpcLive,
+        ),
+      ),
       Effect.provide(gitHub(readable)),
       Effect.provide(kabukiLive({ origin: 'http://devtools' })),
       Effect.provide(NodeServices.layer),
@@ -187,6 +199,52 @@ describe('Changes RPC', () => {
           ).toMatchObject({ parent: 'main', ahead: 1, behind: 0 });
         }),
       { 'kestack/shop': { account: 'ada', pullRequests: [pullRequest(tip)] } },
+    );
+  });
+
+  it('keeps what I reviewed of a pull request, and counts the files changed since', () => {
+    git('switch', '-q', '-c', 'feat/hats');
+    write('src/hats.ts', 'export const hats = 2;\n');
+    write('src/caps.ts', 'export const caps = 3;\n');
+    const first = commit('hats');
+    write('src/hats.ts', 'export const hats = 4;\n');
+    const second = commit('more hats');
+    git('switch', '-q', 'main');
+    let pullRequests: ReadonlyArray<PullRequest> = [pullRequest(first)];
+    return using(
+      (client, project) =>
+        Effect.gen(function* () {
+          const reviews = yield* RpcTest.makeClient(ReviewsRpc);
+          const listing = yield* RpcTest.makeClient(PullRequestsRpc);
+          const source = { _tag: 'PullRequest', number: 7 } as const;
+          const changedSince = () =>
+            Effect.map(
+              listing.ListPullRequests({ filter: 'all', project }),
+              ({ projects }) => projects[0]!.pullRequests[0]!.changedSince,
+            );
+          expect(yield* changedSince()).toBeNull();
+          const { files } = yield* client.ListChangedFiles({ project, source });
+          yield* reviews.SetReviewed({
+            project,
+            source,
+            marks: marksOf(files, [], ['src/hats.ts'], true),
+          });
+          const marked = yield* reviews.ListReviewed({ project, source });
+          expect(
+            marked.map(({ value: { path, reviewed } }) => ({ path, reviewed })),
+          ).toEqual([
+            { path: 'src/caps.ts', reviewed: false },
+            { path: 'src/hats.ts', reviewed: true },
+          ]);
+          expect(yield* changedSince()).toBe(0);
+          pullRequests = [pullRequest(second)];
+          expect(yield* changedSince()).toBe(1);
+        }),
+      {
+        get 'kestack/shop'() {
+          return { account: 'ada', pullRequests };
+        },
+      },
     );
   });
 

@@ -62,14 +62,8 @@ export const changesRpcLive = ChangesRpc.toLayer(
         if (repository === null)
           return yield* refused('This project has no origin on GitHub.');
         const { value } = yield* gitHub.pullRequest(repository, source.number);
-        yield* git.fetchPullRequest(folder, value.number, value.headOid);
-        const range: Range = {
-          _tag: 'Between',
-          base: `origin/${value.base}`,
-          head: value.headOid,
-        };
         return {
-          range,
+          range: yield* git.pullRequest(folder, value),
           title: `#${value.number} ${value.title}`,
           rangeText: `${value.base}…${value.head}`,
           url: value.url,

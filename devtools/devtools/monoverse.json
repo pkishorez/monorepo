@@ -18,6 +18,10 @@
       "for": ["src/server/kabuki"],
       "why": "The core builds the real services once, and hands them to the RPC handlers with itself."
     },
+    "src/server/db": {
+      "for": ["src/server"],
+      "why": "The server's table: the RPC contract names its rows, and the Reviews service reads and writes them."
+    },
     "src/server/rpc/contract": {
       "for": ["src/server", "src/ui", "src/cli"],
       "why": "What the server answers over RPC: its handlers answer it, and the UI and the CLI call it."

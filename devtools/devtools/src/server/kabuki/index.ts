@@ -8,6 +8,7 @@ import { FakeApps, type FakeApp } from './actor-fake-apps/index.js';
 import { FakeBuilds } from '../services/fake-builds/contract/index.js';
 import { gitLayer } from '../services/git/real/index.js';
 import { gitHubLayer } from '../services/github/real/index.js';
+import { reviewsLayer } from '../services/reviews/real/index.js';
 import { fakeBuildsLayer } from '../services/fake-builds/real/index.js';
 import { KeptApps } from '../services/kept-apps/contract/index.js';
 import { keptAppsLayer } from '../services/kept-apps/real/index.js';
@@ -73,6 +74,7 @@ export const kabukiLive = ({ origin }: { readonly origin: string }) =>
         repositoriesLayer,
         gitLayer,
         gitHubLayer,
+        reviewsLayer,
         shotsLayer({ devtools: origin }),
       ).pipe(
         Layer.provide(
