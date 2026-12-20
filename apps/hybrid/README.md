@@ -43,9 +43,8 @@ them working offline after the first launch and brings every deploy to
 them as to the PWA. Google refuses to sign in inside a web view, so in any
 shell sign-in opens the system's sign-in sheet or browser and hands the
 page a session of its own; that waits for the sign-in plugin to return.
-Updates asks the store first, then downloads a newer site only when the
-app's plugins fit it (`@kestack/plugin-app-update`); the Updates page says
-which.
+The Updates page asks the store first (`@kestack/plugin-app-update`), then
+the site, and offers a newer site only when the app's plugins fit it.
 
 How the code is split, which folder may use which, what the code cannot say,
 and where a change goes, is in [docs/story.md](./docs/story.md).

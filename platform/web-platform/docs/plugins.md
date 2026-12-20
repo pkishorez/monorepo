@@ -24,23 +24,24 @@ agent. iPadOS reports itself as a Mac, so a Mac with a touch screen is
 taken for iOS: a real Mac has none. Nothing of Capacitor or Electron is
 imported to tell.
 
-## One plugin, a version per platform
+## Available, or not
 
-`plugin()` hands a plugin's Effect service the version for where the page
-runs:
+A plugin whose methods work only in some places is itself a tagged union:
+`Available`, with its methods, or `Unavailable`, with a `reason` of its
+own the page turns into words
+([ADR 0030](../../../docs/adr/0030-a-plugin-service-is-its-support-union.md)).
+Its methods exist only where they work, so a page never checks a flag
+first.
 
-- `desktop`: the desktop shell's main process, when the shell runs this
-  plugin; else the web version.
-- `ios` and `android`: Capacitor's native plugin, when the app carries it;
-  else the web version, as Capacitor itself falls back.
-- `web`: the web version.
+`nativePlugin()` hands the service the shell's own half of a plugin, made
+once per name:
 
-The web version is loaded only where it runs, so a shell with its own never
-downloads it. A plugin is made once per name, however many times its
-service's Layer is built.
+- `desktop`: the desktop shell's main process, when the shell runs it.
+- `ios` and `android`: Capacitor's native plugin, when the app carries it.
+- `web`: none.
 
-A plugin whose native version is someone else's plugin has no `support` of
-its own. It builds its support union from `hasNativeVersion`.
+None means the service answers `Unavailable`, or does the work itself where
+the browser can, as Haptics calls the Vibration API in an Android browser.
 
 ## The desktop bridge
 

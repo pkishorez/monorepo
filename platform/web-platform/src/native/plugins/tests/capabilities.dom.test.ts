@@ -1,8 +1,9 @@
+import { Option } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopAnswer, DesktopBridge } from '../desktop.ts';
 import { DesktopPluginError } from '../desktop.ts';
 import { platform } from '../platform.ts';
-import { hasNativeVersion, plugin } from '../plugin.ts';
+import { nativePlugin } from '../plugin.ts';
 
 type Page = Record<string, unknown>;
 const page = globalThis as unknown as Page;
@@ -21,12 +22,6 @@ interface Greeter {
   ): Promise<{ remove: () => Promise<void> }>;
   removeAllListeners(): Promise<void>;
 }
-
-const webGreeter = (): Greeter => ({
-  hello: ({ name }) => Promise.resolve({ text: `web says hi to ${name}` }),
-  addListener: () => Promise.resolve({ remove: () => Promise.resolve() }),
-  removeAllListeners: () => Promise.resolve(),
-});
 
 const desktop = (
   plugins: ReadonlyArray<string>,
@@ -112,21 +107,20 @@ describe('platform', () => {
   });
 });
 
-describe('plugin', () => {
-  it('is the web version in a browser, loaded on first use', async () => {
-    const web = vi.fn(() => Promise.resolve(webGreeter()));
-    const greeter = plugin<Greeter>('WebGreeter', { web });
-    expect(web).not.toHaveBeenCalled();
-    await expect(greeter.hello({ name: 'Ada' })).resolves.toEqual({
-      text: 'web says hi to Ada',
-    });
-    expect(web).toHaveBeenCalledOnce();
+describe('nativePlugin', () => {
+  it('is none in a browser', () => {
+    expect(Option.isNone(nativePlugin<Greeter>('WebGreeter'))).toBe(true);
+  });
+
+  it('is none on desktop when the shell does not run the plugin', () => {
+    desktop(['SomethingElse'], () => ({ ok: true, value: null }));
+    expect(Option.isNone(nativePlugin<Greeter>('MissingGreeter'))).toBe(true);
   });
 
   it('is made once per name', () => {
-    const web = () => Promise.resolve(webGreeter());
-    expect(plugin<Greeter>('OnceGreeter', { web })).toBe(
-      plugin<Greeter>('OnceGreeter', { web }),
+    desktop(['OnceGreeter'], () => ({ ok: true, value: null }));
+    expect(nativePlugin<Greeter>('OnceGreeter')).toEqual(
+      nativePlugin<Greeter>('OnceGreeter'),
     );
   });
 
@@ -141,15 +135,13 @@ describe('plugin', () => {
         }) as const,
     );
     desktop(['DesktopGreeter'], answer);
-    const web = vi.fn(() => Promise.resolve(webGreeter()));
-    const greeter = plugin<Greeter>('DesktopGreeter', { web });
+    const greeter = Option.getOrThrow(nativePlugin<Greeter>('DesktopGreeter'));
     await expect(greeter.hello({ name: 'Ada' })).resolves.toEqual({
       text: 'desktop says hi to Ada',
     });
     expect(answer).toHaveBeenCalledWith('DesktopGreeter', 'hello', {
       name: 'Ada',
     });
-    expect(web).not.toHaveBeenCalled();
   });
 
   it("keeps the plugin's code when the main process refuses", async () => {
@@ -158,9 +150,7 @@ describe('plugin', () => {
       code: 'NotFound',
       message: 'nobody here',
     }));
-    const greeter = plugin<Greeter>('RefusingGreeter', {
-      web: () => Promise.resolve(webGreeter()),
-    });
+    const greeter = Option.getOrThrow(nativePlugin<Greeter>('RefusingGreeter'));
     const error = await greeter.hello({ name: 'Ada' }).catch((e) => e);
     expect(error).toBeInstanceOf(DesktopPluginError);
     expect(error).toMatchObject({ code: 'NotFound', message: 'nobody here' });
@@ -168,9 +158,7 @@ describe('plugin', () => {
 
   it('passes events from the main process to listeners, until removed', async () => {
     const shell = desktop(['WavingGreeter'], () => ({ ok: true, value: null }));
-    const greeter = plugin<Greeter>('WavingGreeter', {
-      web: () => Promise.resolve(webGreeter()),
-    });
+    const greeter = Option.getOrThrow(nativePlugin<Greeter>('WavingGreeter'));
     const seen: unknown[] = [];
     const handle = await greeter.addListener('wave', (data) => seen.push(data));
     await greeter.addListener('wave', (data) => seen.push(data));
@@ -183,30 +171,9 @@ describe('plugin', () => {
     expect(shell.listening()).toBe(0);
   });
 
-  it('is the web version on desktop when the shell does not run the plugin', async () => {
-    desktop(['SomethingElse'], () => ({ ok: true, value: null }));
-    const greeter = plugin<Greeter>('WebOnlyGreeter', {
-      web: () => Promise.resolve(webGreeter()),
-    });
-    await expect(greeter.hello({ name: 'Ada' })).resolves.toEqual({
-      text: 'web says hi to Ada',
-    });
-  });
-
   it('is never taken for a promise', async () => {
     desktop(['ThenGreeter'], () => ({ ok: true, value: null }));
-    const greeter = plugin<Greeter>('ThenGreeter', {
-      web: () => Promise.resolve(webGreeter()),
-    });
+    const greeter = Option.getOrThrow(nativePlugin<Greeter>('ThenGreeter'));
     await expect(Promise.resolve(greeter)).resolves.toBe(greeter);
-  });
-});
-
-describe('hasNativeVersion', () => {
-  it('is false in a browser, and the shell’s list on desktop', () => {
-    expect(hasNativeVersion('Haptics')).toBe(false);
-    desktop(['Share'], () => ({ ok: true, value: null }));
-    expect(hasNativeVersion('Share')).toBe(true);
-    expect(hasNativeVersion('Haptics')).toBe(false);
   });
 });

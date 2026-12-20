@@ -41,4 +41,4 @@ arrive unevenly.
 ## Nothing to feel
 
 The iPhone's browsers (Safari has no Vibration API), every desktop browser
-and the desktop app: `available` is false and `play` does nothing.
+and the desktop app: the service is `Unavailable`, with a `reason`.

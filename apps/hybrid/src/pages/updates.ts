@@ -1,7 +1,7 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Effect, Option, Schema, Stream } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
-import { AppUpdate } from '@kestack/web-platform/app-update';
-import { Updates } from '@kestack/web-platform/updates';
+import { AppUpdate, pluginsFit } from '@kestack/web-platform/app-update';
+import { servedManifest, Updates } from '@kestack/web-platform/updates';
 
 const Status = Schema.TaggedUnion({
   Idle: {},
@@ -13,6 +13,9 @@ const Status = Schema.TaggedUnion({
   },
   Downloaded: { version: Schema.String },
   Failed: { why: Schema.String },
+});
+
+const Held = Schema.TaggedUnion({
   StoreUpdate: { version: Schema.String },
   NeedsNewerApp: { version: Schema.String },
 });
@@ -25,7 +28,7 @@ const App = Schema.Struct({
 
 export type AppShown = typeof App.Type;
 
-export type UpdateShown = typeof Status.Type;
+export type UpdateShown = typeof Status.Type | typeof Held.Type;
 
 const Version = Schema.Struct({
   id: Schema.String,
@@ -37,16 +40,47 @@ const Version = Schema.Struct({
   bytes: Schema.Number,
 });
 
+const held = Effect.gen(function* () {
+  const app = yield* AppUpdate;
+  if (app._tag === 'Unavailable') return null;
+  const store = yield* Effect.option(app.check);
+  if (Option.isSome(store) && store.value._tag === 'UpdateAvailable')
+    return Held.cases.StoreUpdate.make({ version: store.value.version });
+  const served = yield* servedManifest;
+  const running = yield* Effect.flatMap(Updates, (updates) => updates.current);
+  if (Option.isNone(served) || served.value.version === running.id) return null;
+  const info = yield* Effect.option(app.info);
+  if (
+    Option.isNone(info) ||
+    pluginsFit(info.value.plugins, served.value.plugins)
+  )
+    return null;
+  return Held.cases.NeedsNewerApp.make({ version: served.value.version });
+});
+
 const check = Command.make('check', {
   args: Schema.Struct({}),
   run: () =>
-    Effect.flatMap(Updates, (updates) => updates.check).pipe(
-      Effect.map((checked) => ({
-        _tag: 'Answered' as const,
+    Effect.gen(function* () {
+      const stop = yield* held;
+      if (stop !== null)
+        return { _tag: 'Checked' as const, note: null, held: stop };
+      const checked = yield* Effect.flatMap(
+        Updates,
+        (updates) => updates.check,
+      );
+      return {
+        _tag: 'Checked' as const,
         note: checked._tag === 'Latest' ? 'This is the newest version.' : null,
-      })),
+        held: null,
+      };
+    }).pipe(
       Effect.catch((error) =>
-        Effect.succeed({ _tag: 'Answered' as const, note: error.why }),
+        Effect.succeed({
+          _tag: 'Checked' as const,
+          note: error.why,
+          held: null,
+        }),
       ),
     ),
 });
@@ -65,7 +99,9 @@ const switchToNew = Command.make('switchToNew', {
 const openStore = Command.make('openStore', {
   args: Schema.Struct({}),
   run: () =>
-    Effect.flatMap(AppUpdate, (app) => app.openStore).pipe(
+    Effect.flatMap(AppUpdate, (app) =>
+      app._tag === 'Available' ? app.openStore : Effect.void,
+    ).pipe(
       Effect.as({ _tag: 'Answered' as const, note: null }),
       Effect.catch((error) =>
         Effect.succeed({ _tag: 'Answered' as const, note: error.why }),
@@ -79,6 +115,8 @@ export const UpdatesPage = Actor.define('Updates', {
     current: Schema.NullOr(Version),
     app: Schema.NullOr(App),
     status: Status,
+    held: Schema.NullOr(Held),
+    asking: Schema.Boolean,
     note: Schema.NullOr(Schema.String),
   },
   message: {
@@ -99,13 +137,21 @@ export const UpdatesPage = Actor.define('Updates', {
       title: 'Open store',
       description: 'Open the app’s page in its store, to update the app.',
     }),
+    Checked: { note: Schema.NullOr(Schema.String), held: Schema.NullOr(Held) },
     Answered: { note: Schema.NullOr(Schema.String) },
   },
 });
 
 export const UpdatesLive = UpdatesPage.build({
   init: () => ({
-    model: { current: null, app: null, status: { _tag: 'Idle' }, note: null },
+    model: {
+      current: null,
+      app: null,
+      status: { _tag: 'Idle' },
+      held: null,
+      asking: false,
+      note: null,
+    },
   }),
   workers: {
     current: {
@@ -118,7 +164,7 @@ export const UpdatesLive = UpdatesPage.build({
     app: {
       run: (self) =>
         Effect.flatMap(AppUpdate, (app) =>
-          app.available
+          app._tag === 'Available'
             ? app.info.pipe(
                 Effect.flatMap(({ version, build, channel }) =>
                   self.send({
@@ -144,7 +190,11 @@ export const UpdatesLive = UpdatesPage.build({
     CurrentRead: ({ current }) => ({ model: { current } }),
     AppRead: ({ app }) => ({ model: { app } }),
     StatusChanged: ({ status }) => ({ model: { status } }),
-    CheckPressed: () => ({ model: { note: null }, command: check({}) }),
+    CheckPressed: () => ({
+      model: { note: null, held: null, asking: true },
+      command: check({}),
+    }),
+    Checked: ({ note, held }) => ({ model: { note, held, asking: false } }),
     SwitchPressed: () => ({ model: { note: null }, command: switchToNew({}) }),
     StorePressed: () => ({ model: { note: null }, command: openStore({}) }),
     Answered: ({ note }) => ({ model: { note } }),

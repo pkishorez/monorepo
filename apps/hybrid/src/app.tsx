@@ -12,7 +12,8 @@ import './styles.css';
 
 const layer = Layer.mergeAll(
   Api.layer,
-  webUpdates.pipe(Layer.provideMerge(appUpdateLayer)),
+  webUpdates,
+  appUpdateLayer,
   Haptics.layer,
   browser({ url: import.meta.env.VITE_AUTH_URL }),
 );

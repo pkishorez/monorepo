@@ -5,7 +5,7 @@
 | iOS app     | StoreKit's `AppTransaction`: App Store `Store`, TestFlight `Testing`, Xcode `Development` | The App Store's public lookup, by bundle id and region | The app's App Store page      |
 | Android app | `Store` when Google Play installed it; `Development` for a debug or sideloaded build      | Google Play's In-App Updates; its version is the build | The app's Google Play page    |
 | Desktop app | `Store` when packaged; `Development` when run by `kestack-desktop dev`                    | `NotFromStore`: there is no release feed yet           | `defineDesktop`'s `updateUrl` |
-| Browser     | `available` is false                                                                      | `NotFromStore`                                         | Fails                         |
+| Browser     | `Unavailable`, `Browser`: no methods                                                      | —                                                      | —                             |
 
 Every build that is not `Store` answers `check` with `NotFromStore`, so a
 development or test build never asks for an update.

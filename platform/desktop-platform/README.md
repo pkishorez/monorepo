@@ -15,7 +15,7 @@ What the web cannot do, the shell's main process does: each plugin the
 app depends on may have a desktop version (`./desktop`, named under
 `kestack.plugin` in its package.json), which implements the same
 plugin contract as its Swift and Java versions. The page calls it through
-`plugin()` from `@kestack/web-platform/plugins`, over the one bridge a
+`nativePlugin()` from `@kestack/web-platform/plugins`, over the one bridge a
 preload script puts on its window, `kestackShell`. Nothing else of Electron
 or Node reaches the page.
 

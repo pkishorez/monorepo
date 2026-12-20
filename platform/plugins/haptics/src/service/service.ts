@@ -1,78 +1,78 @@
-import { registerPlugin } from '@capacitor/core';
 import {
-  hasNativeVersion,
+  nativePlugin,
   platform as here,
   type Platform,
 } from '@kestack/web-platform/plugins';
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Option } from 'effect';
 import { PLUGIN_NAME, type HapticsPlugin } from '../contract/index.ts';
 import { TABLE, buzzesOf, type Pattern } from './patterns.ts';
 
-export type Player =
-  | { readonly _tag: 'Native'; readonly plugin: HapticsPlugin }
-  | { readonly _tag: 'Vibrate'; readonly vibrate: (ms: number[]) => void }
-  | { readonly _tag: 'None' };
+export interface HapticsAvailable {
+  readonly _tag: 'Available';
+  readonly play: (pattern: Pattern) => Effect.Effect<void>;
+}
+
+export type HapticsReason =
+  | 'AppLacksPlugin'
+  | 'IphoneBrowser'
+  | 'NothingToFeel'
+  | 'BrowserCannotVibrate';
+
+export interface HapticsUnavailable {
+  readonly _tag: 'Unavailable';
+  readonly reason: HapticsReason;
+}
+
+export type HapticsService = HapticsAvailable | HapticsUnavailable;
 
 interface Here {
   readonly on: Platform;
-  readonly native: boolean;
+  readonly native: Option.Option<HapticsPlugin>;
   readonly vibrate: ((ms: number[]) => void) | null;
 }
 
-export const playerAt = (
-  { on, native, vibrate }: Here,
-  plugin: () => HapticsPlugin,
-): Player => {
-  if (on._tag === 'IosApp' || on._tag === 'AndroidApp')
-    return native ? { _tag: 'Native', plugin: plugin() } : { _tag: 'None' };
-  if (
-    (on._tag === 'Browser' || on._tag === 'Pwa') &&
-    on.device === 'android' &&
-    vibrate !== null
-  )
-    return { _tag: 'Vibrate', vibrate };
-  return { _tag: 'None' };
-};
+const unavailable = (reason: HapticsReason): HapticsUnavailable => ({
+  _tag: 'Unavailable',
+  reason,
+});
 
-export const playOn =
-  (player: Player) =>
-  (pattern: Pattern): Effect.Effect<void> => {
-    const taps = TABLE[pattern];
-    switch (player._tag) {
-      case 'None':
-        return Effect.void;
-      case 'Vibrate':
-        return Effect.sync(() => player.vibrate(buzzesOf(taps))).pipe(
-          Effect.ignore,
-        );
-      case 'Native':
-        return Effect.tryPromise(() => player.plugin.play({ taps })).pipe(
-          Effect.ignore,
-        );
-    }
-  };
+const available = (
+  play: (pattern: Pattern) => Effect.Effect<void>,
+): HapticsAvailable => ({ _tag: 'Available', play });
+
+export const hapticsAt = ({ on, native, vibrate }: Here): HapticsService => {
+  if (on._tag === 'IosApp' || on._tag === 'AndroidApp')
+    return Option.match(native, {
+      onNone: () => unavailable('AppLacksPlugin'),
+      onSome: (plugin) =>
+        available((pattern) =>
+          Effect.tryPromise(() => plugin.play({ taps: TABLE[pattern] })).pipe(
+            Effect.ignore,
+          ),
+        ),
+    });
+  if (on._tag === 'DesktopApp') return unavailable('NothingToFeel');
+  if (on.device === 'iphone') return unavailable('IphoneBrowser');
+  if (on.device !== 'android') return unavailable('NothingToFeel');
+  if (vibrate === null) return unavailable('BrowserCannotVibrate');
+  return available((pattern) =>
+    Effect.sync(() => vibrate(buzzesOf(TABLE[pattern]))).pipe(Effect.ignore),
+  );
+};
 
 const browserVibrate = () =>
   typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
     ? (ms: number[]) => void navigator.vibrate(ms)
     : null;
 
-export class Haptics extends Context.Service<
-  Haptics,
-  {
-    readonly available: boolean;
-    readonly play: (pattern: Pattern) => Effect.Effect<void>;
-  }
->()('@kestack/plugin-haptics/Haptics') {
-  static readonly layer: Layer.Layer<Haptics> = Layer.sync(Haptics, () => {
-    const player = playerAt(
-      {
-        on: here(),
-        native: hasNativeVersion(PLUGIN_NAME),
-        vibrate: browserVibrate(),
-      },
-      () => registerPlugin<HapticsPlugin>(PLUGIN_NAME),
-    );
-    return { available: player._tag !== 'None', play: playOn(player) };
-  });
+export class Haptics extends Context.Service<Haptics, HapticsService>()(
+  '@kestack/plugin-haptics/Haptics',
+) {
+  static readonly layer: Layer.Layer<Haptics> = Layer.sync(Haptics, () =>
+    hapticsAt({
+      on: here(),
+      native: nativePlugin<HapticsPlugin>(PLUGIN_NAME),
+      vibrate: browserVibrate(),
+    }),
+  );
 }

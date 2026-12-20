@@ -1,20 +1,25 @@
 import { Effect, Schema } from 'effect';
 import { Actor, Command } from '@kestack/kabuki';
-import { Haptics, PATTERNS } from '@kestack/plugin-haptics';
+import {
+  Haptics,
+  type HapticsService,
+  PATTERNS,
+} from '@kestack/plugin-haptics';
 import { SupportShown } from './shared/records/index.ts';
 
 const Pattern = Schema.Literals(PATTERNS);
 
-const shown = (available: boolean): SupportShown =>
-  available
+const shown = (haptics: HapticsService): SupportShown =>
+  haptics._tag === 'Available'
     ? { level: 'ready', variant: 'Available', detail: 'Plays' }
-    : { level: 'unavailable', variant: 'None', detail: 'NothingToFeel' };
+    : { level: 'unavailable', variant: 'Unavailable', detail: haptics.reason };
 
 const play = Command.make('play', {
   args: Schema.Struct({ pattern: Pattern }),
   run: ({ pattern }) =>
     Effect.gen(function* () {
-      yield* (yield* Haptics).play(pattern);
+      const haptics = yield* Haptics;
+      if (haptics._tag === 'Available') yield* haptics.play(pattern);
       return { _tag: 'Played' as const, pattern };
     }),
 });
@@ -40,8 +45,8 @@ export const HapticsLive = HapticsPage.build({
   workers: {
     read: {
       run: (self) =>
-        Effect.flatMap(Haptics, ({ available }) =>
-          self.send({ _tag: 'Read', support: shown(available) }),
+        Effect.flatMap(Haptics, (haptics) =>
+          self.send({ _tag: 'Read', support: shown(haptics) }),
         ),
     },
   },

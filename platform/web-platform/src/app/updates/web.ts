@@ -4,16 +4,7 @@ import type {
   PwaStatus,
   WorkerVersion,
 } from '@kestack/kabuki/pwa/types';
-import {
-  Effect,
-  Exit,
-  Layer,
-  Option,
-  Schema,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
-import { AppUpdate, pluginsFit } from '../app-update/index.ts';
+import { Effect, Layer, Option, Schema, Stream, SubscriptionRef } from 'effect';
 import { AppManifest, MANIFEST_PATH } from './manifest.ts';
 import {
   Checked,
@@ -33,14 +24,12 @@ const versionFrom = (held: WorkerVersion): Version => ({
 
 const STOPPED = 'The new version stopped downloading.';
 
-type Held = Extract<Checked, { _tag: 'StoreUpdate' | 'NeedsNewerApp' }>;
-
-const heldStatus = (held: Held): UpdateStatus =>
-  held._tag === 'StoreUpdate'
-    ? UpdateStatus.StoreUpdate({ version: held.version })
-    : UpdateStatus.NeedsNewerApp({ version: held.version });
-
-/** The manifest the site serves now, or none when it cannot be read. */
+/**
+ * The manifest the site serves now, or none when it cannot be read.
+ *
+ * Its `plugins` say what the newest website needs, for an app to compare
+ * with what it was built with before it offers to switch.
+ */
 export const servedManifest: Effect.Effect<Option.Option<AppManifest>> =
   Effect.tryPromise(() =>
     fetch(MANIFEST_PATH, { cache: 'no-store' }).then((response) =>
@@ -51,39 +40,13 @@ export const servedManifest: Effect.Effect<Option.Option<AppManifest>> =
     Effect.option,
   );
 
-/** What `updatesFromPwa` asks beyond the service worker: the native app, and the site's manifest. */
-export interface Around {
-  readonly app?: AppUpdate['Service'];
-  readonly served?: Effect.Effect<Option.Option<AppManifest>>;
-}
-
 /** `Updates` over a page's PWA client: the service worker does the work, and this reports on it. */
 export const updatesFromPwa = (
   pwa: PwaService,
   running: string,
-  { app, served = servedManifest }: Around = {},
 ): Effect.Effect<Updates['Service']> =>
   Effect.gen(function* () {
-    const asked = yield* SubscriptionRef.make<UpdateStatus>(
-      UpdateStatus.Idle(),
-    );
-
-    const held: Effect.Effect<Held | null> =
-      app === undefined || !app.available
-        ? Effect.succeed(null)
-        : Effect.gen(function* () {
-            const store = yield* Effect.option(app.check);
-            if (Option.isSome(store) && store.value._tag === 'UpdateAvailable')
-              return Checked.StoreUpdate({ version: store.value.version });
-            const next = yield* served;
-            if (Option.isNone(next) || next.value.version === running)
-              return null;
-            const info = yield* Effect.option(app.info);
-            if (Option.isNone(info)) return null;
-            return pluginsFit(info.value.plugins, next.value.plugins)
-              ? null
-              : Checked.NeedsNewerApp({ version: next.value.version });
-          });
+    const checking = yield* SubscriptionRef.make(false);
 
     const newVersion = (slot: 'waiting' | 'installing') =>
       Effect.map(
@@ -123,22 +86,11 @@ export const updatesFromPwa = (
       }
     };
 
-    const check = SubscriptionRef.set(asked, UpdateStatus.Checking()).pipe(
-      Effect.andThen(held),
-      Effect.tap((stop) => (stop === null ? pwa.checkForUpdate : Effect.void)),
-      Effect.onExit((exit) =>
-        SubscriptionRef.set(
-          asked,
-          Exit.isSuccess(exit) && exit.value !== null
-            ? heldStatus(exit.value)
-            : UpdateStatus.Idle(),
-        ),
-      ),
-      Effect.flatMap((stop): Effect.Effect<Checked, UpdateError> =>
-        stop === null
-          ? Effect.flatMap(SubscriptionRef.get(pwa.status), found)
-          : Effect.succeed(stop),
-      ),
+    const check = SubscriptionRef.set(checking, true).pipe(
+      Effect.andThen(pwa.checkForUpdate),
+      Effect.ensuring(SubscriptionRef.set(checking, false)),
+      Effect.andThen(SubscriptionRef.get(pwa.status)),
+      Effect.flatMap(found),
     );
 
     const switchToNew = Effect.gen(function* () {
@@ -158,7 +110,7 @@ export const updatesFromPwa = (
 
     const statusOf = (
       status: PwaStatus,
-      asking: UpdateStatus,
+      asking: boolean,
     ): Effect.Effect<UpdateStatus> => {
       switch (status._tag) {
         case 'UpdateDownloading':
@@ -179,7 +131,9 @@ export const updatesFromPwa = (
         case 'UpdateFailed':
           return Effect.succeed(UpdateStatus.Failed({ why: STOPPED }));
         default:
-          return Effect.succeed(asking);
+          return Effect.succeed(
+            asking ? UpdateStatus.Checking() : UpdateStatus.Idle(),
+          );
       }
     };
 
@@ -209,7 +163,7 @@ export const updatesFromPwa = (
       switchToNew,
       status: Stream.zipLatest(
         SubscriptionRef.changes(pwa.status),
-        SubscriptionRef.changes(asked),
+        SubscriptionRef.changes(checking),
       ).pipe(
         Stream.mapEffect(([status, asking]) => statusOf(status, asking)),
         Stream.changes,
@@ -221,18 +175,10 @@ export const updatesFromPwa = (
  * `Updates` on the web, from the page's one PWA client.
  *
  * Without a service worker, as in development, the app is always `Latest`.
- * Given `AppUpdate`, as `webUpdates.pipe(Layer.provideMerge(AppUpdate's
- * layer))`, a native app asks its store first.
  */
 export const webUpdates: Layer.Layer<Updates> = Layer.effect(
   Updates,
-  Effect.gen(function* () {
-    const pwa = yield* pwaClient;
-    const app = yield* Effect.serviceOption(AppUpdate);
-    return yield* updatesFromPwa(
-      pwa,
-      pwaVersion().buildId ?? 'development',
-      Option.match(app, { onNone: () => ({}), onSome: (app) => ({ app }) }),
-    );
-  }),
+  Effect.flatMap(pwaClient, (pwa) =>
+    updatesFromPwa(pwa, pwaVersion().buildId ?? 'development'),
+  ),
 );

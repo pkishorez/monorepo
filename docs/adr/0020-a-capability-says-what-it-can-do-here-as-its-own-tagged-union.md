@@ -1,6 +1,6 @@
 # A capability says what it can do here as its own tagged union
 
-Status: accepted. Builds on
+Status: accepted, refined by [ADR 0030](0030-a-plugin-service-is-its-support-union.md). Builds on
 [ADR 0018](0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md).
 
 A capability runs on the web, in the Android and iOS apps and in the

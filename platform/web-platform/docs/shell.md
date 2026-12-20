@@ -38,7 +38,7 @@ inside the shell; anywhere else opens outside the app.
 The live site can run ahead of the app it is loaded in: a deploy reaches
 every installed shell at once, but native code changes only with a new
 build. Each website names the version of every native plugin it uses in its
-manifest, and each app knows the plugins it was built with. `Updates`, given
-`AppUpdate`, asks the store first, then downloads a newer website only when
-the app's plugins fit it; otherwise it says the app needs updating. How is
-in the README's `/updates` section.
+manifest, and each app knows the plugins it was built with. An app asks
+`AppUpdate` for a newer app in the store, asks `Updates` for a newer
+website, and compares the two lists with `pluginsFit`, in the order it
+chooses. How is in the README's `/updates` and `/app-update` sections.

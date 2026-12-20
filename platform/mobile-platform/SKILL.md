@@ -79,11 +79,11 @@ const layer = Layer.mergeAll(
 ```
 
 ```tsx
-// Updates ask the store first inside a native app
 import { appUpdateLayer } from '@kestack/plugin-app-update';
 import { webUpdates } from '@kestack/web-platform/updates';
 
-const updates = webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
+// the app asks the store, then the website, in the order it chooses
+const updates = Layer.mergeAll(webUpdates, appUpdateLayer);
 ```
 
 If the app signs in with Google or another OAuth provider that blocks WebViews,

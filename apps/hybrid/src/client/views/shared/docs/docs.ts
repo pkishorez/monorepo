@@ -52,8 +52,10 @@ export const DOCS = {
 } as const satisfies Record<string, Doc>;
 
 const SAID: Record<string, string> = {
-  NothingToFeel:
-    'This device can’t vibrate: the iPhone’s browsers and every desktop have no way to.',
+  NothingToFeel: 'This device can’t vibrate: a computer has no way to.',
+  IphoneBrowser:
+    'The iPhone’s browsers can’t vibrate. Open the Hybrid app on the iPhone.',
+  BrowserCannotVibrate: 'This browser can’t vibrate.',
   AppLacksPlugin: 'This build of the app doesn’t include it. Update the app.',
   Allowed: 'You allowed it.',
   'Not asked yet': 'Press Allow to see the system’s prompt.',

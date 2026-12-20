@@ -187,7 +187,7 @@ What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `platform`                        | Where the page runs: `{ _tag: 'IosApp' }`, `{ _tag: 'AndroidApp' }`, `{ _tag: 'DesktopApp', os }`, `{ _tag: 'Pwa', device }` or `{ _tag: 'Browser', device }`, read before any script. Match it with Effect's `Match.valueTags`. |
 | `Platform`, `Device`, `DesktopOs` | Schemas of that answer and its parts: devices `iphone`, `android`, `mac`, `windows`, `linux`, `chromebook`, `other`; desktop OSes `macos`, `windows`, `linux`.                                                                   |
-| `plugin`                          | A plugin's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                                                                                             |
+| `nativePlugin`                    | The shell's own half of a plugin, made once: Capacitor's native one or the desktop shell's; none in a browser or an app built without it.                                                                                        |
 | `desktopBridge`                   | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                                                                                         |
 | `DesktopPluginError`              | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                                                                                                |
 
@@ -225,20 +225,17 @@ const checked = yield * updates.check;
 if (checked._tag === 'Downloaded') yield * updates.switchToNew;
 ```
 
-Inside a native app, given `AppUpdate`, `check` asks the store first. A
-newer app there wins: the website is not checked. Otherwise a newer website
-downloads only when the app's plugins fit it.
-
-```ts
-webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
-```
+The store is another service, `AppUpdate`. An app asks the two in the
+order it chooses, and compares `servedManifest`'s `plugins` with the app's
+using `pluginsFit` before it offers to switch.
 
 | Export           | What it does                                                                                                                                                                                   |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Updates`        | The service: `current`, `check`, `switchToNew` and `status`. A `Version` says when it was built and downloaded.                                                                                |
 | `webUpdates`     | Its Layer on the web, over the service worker. Without one, as in development, the app is `Latest`.                                                                                            |
-| `Checked`        | What `check` found: `Latest`, `Downloading`, `Downloaded`, `StoreUpdate` (a newer app is in the store) or `NeedsNewerApp` (the new website needs newer plugins than this app has).             |
-| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`, and what the last check held back: `StoreUpdate`, `NeedsNewerApp`.                    |
+| `Checked`        | What `check` found: `Latest`, `Downloading` or `Downloaded`.                                                                                                                                   |
+| `UpdateStatus`   | What `status` streams: `Idle`, `Checking`, `Downloading` with `done` of `total`, `Downloaded`, `Failed`.                                                                                       |
+| `servedManifest` | The manifest the site serves now, or none: what the newest website needs.                                                                                                                      |
 | `UpdateError`    | Why `check` or `switchToNew` could not do what it was asked.                                                                                                                                   |
 | `updatesFromPwa` | `Updates` over a PWA client of your own, as in a test.                                                                                                                                         |
 | `AppManifest`    | The schema of `/__manifest.json`, which `app()` writes for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native plugin's version. |
@@ -248,10 +245,10 @@ webUpdates.pipe(Layer.provideMerge(appUpdateLayer));
 The native app around the page, which `Updates` asks when it is there. A
 door of its own so a plugin can give it without loading the PWA.
 
-| Export       | What it does                                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AppUpdate`  | The native app around the page: `info` (version, build, `Store`/`Testing`/`Development`, plugin versions), `check` against its store, `openStore`. `@kestack/plugin-app-update` gives the Layer. |
-| `pluginsFit` | Whether an app's plugins can run a website's: same major, the app's minor at least the website's.                                                                                                |
+| Export       | What it does                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AppUpdate`  | The native app around the page: `Available` with `info` (version, build, `Store`/`Testing`/`Development`, plugin versions), `check` against its store and `openStore`; or `Unavailable` with a `reason`: `Browser` or `AppLacksPlugin`. `@kestack/plugin-app-update` gives the Layer. |
+| `pluginsFit` | Whether an app's plugins can run a website's: same major, the app's minor at least the website's.                                                                                                                                                                                     |
 
 ### `@kestack/web-platform/pwa`
 

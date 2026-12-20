@@ -1,5 +1,5 @@
-import { Effect, Queue, Stream } from 'effect';
-import { platform, plugin } from '../plugins/index.ts';
+import { Effect, Option, Queue, Stream } from 'effect';
+import { nativePlugin } from '../plugins/index.ts';
 
 interface AppUrlHandle {
   remove(): Promise<void>;
@@ -12,11 +12,6 @@ interface AppUrlPlugin {
     listener: (event: { readonly url?: string }) => void,
   ) => Promise<AppUrlHandle>;
 }
-
-const nativeApp = () =>
-  plugin<AppUrlPlugin>('App', {
-    web: () => Promise.resolve({}),
-  });
 
 export const parseShellPath = (raw: string): string | null => {
   const trimmed = raw.trim();
@@ -44,11 +39,9 @@ export const shellOpens: Stream.Stream<string> = Stream.callback<string>(
   (queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const { _tag } = platform();
-        if (_tag !== 'IosApp' && _tag !== 'AndroidApp') {
-          return undefined;
-        }
-        const app = nativeApp();
+        const found = nativePlugin<AppUrlPlugin>('App');
+        if (Option.isNone(found)) return undefined;
+        const app = found.value;
         let launchSeen: string | null = null;
         const handle = app.addListener?.('appUrlOpen', ({ url }) => {
           if (url === undefined || url === '') return;

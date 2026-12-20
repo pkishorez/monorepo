@@ -18,7 +18,7 @@ device times it, never the page: Core Haptics on iOS, the vibrator's
 crisp click on Android. An Android browser plays it as buzzes of set
 lengths.
 Where nothing can be felt, the iPhone's browsers and every desktop,
-`available` is false and `play` does nothing, so a page never checks first.
+the service is `Unavailable` with a `reason`, and has no `play` to call.
 
 The native halves are this package's own, in `ios/` and `android/`;
 `cap sync` builds them in. In a browser the service calls the Vibration
@@ -33,7 +33,7 @@ pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 ```
 
 - `@capacitor/core`: reaches the native plugin in the apps. An app built
-  before this package was added answers `available` false.
+  before this package was added answers `Unavailable`, `AppLacksPlugin`.
 - `@kestack/web-platform`: picks the version and says where the page runs.
 - `effect`: the service and its method are Effect values.
 
@@ -43,7 +43,7 @@ pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 
 | Export          | What it does                                                                         |
 | --------------- | ------------------------------------------------------------------------------------ |
-| `Haptics`       | The service: `play(pattern)`, and `available`, whether it can be felt here.          |
+| `Haptics`       | The service: `Available` with `play(pattern)`, or `Unavailable` with its `reason`.   |
 | `Haptics.layer` | Provides the service: the native plugin in the apps, the Vibration API in a browser. |
 | `PATTERNS`      | The five pattern names, lightest first.                                              |
 | `Pattern`       | One of them, as a type.                                                              |
@@ -58,7 +58,7 @@ import { Effect } from 'effect';
 
 const saved = Effect.gen(function* () {
   const haptics = yield* Haptics;
-  yield* haptics.play('success');
+  if (haptics._tag === 'Available') yield* haptics.play('success');
 });
 
 Effect.runFork(saved.pipe(Effect.provide(Haptics.layer)));
@@ -66,5 +66,6 @@ Effect.runFork(saved.pipe(Effect.provide(Haptics.layer)));
 
 - `play` never fails: a call the device refuses, as when the person has
   turned system haptics off, is dropped.
-- Read `available` only to say something, such as "This device can't
-  vibrate"; never to guard `play`.
+- `reason` says why nothing can be felt: `AppLacksPlugin` (an app built
+  before this plugin), `IphoneBrowser`, `BrowserCannotVibrate`, or
+  `NothingToFeel` on a computer. The page turns it into its own words.

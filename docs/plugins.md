@@ -40,8 +40,8 @@ layer: Layer.mergeAll(
   Api.layer,
   BackgroundDownload.layer,
   accounts({ url: import.meta.env.VITE_AUTH_URL, app: config }),
-  // updates ask the store first, and fit the website to the app's plugins
-  webUpdates.pipe(Layer.provideMerge(appUpdateLayer)),
+  webUpdates,
+  appUpdateLayer, // the app asks the store and the website in its own order
 ),
 ```
 
@@ -59,9 +59,9 @@ Every shell loads `--url`, else `SHELL_URL`, else the config's `url`.
 
 ```text
 App code ── yield* BackgroundDownload ──► Effect Service (src/service)
-                                              │  plugin('BackgroundDownload', { web })
+                                              │  nativePlugin('BackgroundDownload')
                                               ▼              from web-platform/plugins
-                                   the platform picks the version
+                                   the shell's half, or none: the web's
      ┌──────────────────────┬─────────────────┴──────┬────────────────────────┐
  browser / PWA          Android app               iOS app               desktop app
  service/browser     android/ (Java)        ios/Sources (Swift)     src/desktop (TS)
@@ -75,8 +75,9 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
   shell puts in the page before any script runs: `IosApp`, `AndroidApp`,
   `DesktopApp` with its `os`, or a `Pwa` or a `Browser` tab with its
   `device`. Nothing of Capacitor or Electron is imported to tell.
-- `plugin()` is made once per name. A shell with no version of a plugin
-  gets the web one, so a plugin need not have every half.
+- `nativePlugin()` gives the shell's own half, made once per name, or
+  none. With none, the Service does the work in the page, or answers
+  `Unavailable`, so a plugin need not have every half.
 - Errors keep their `code` on every platform: a native rejection, a
   desktop answer and a web `PluginError` all reach the service the same
   way.
@@ -132,8 +133,19 @@ Which part may use which, checked by [Monoverse](../devtools/monoverse):
 
 ## The Service's contract
 
-Every Service has `support`: what it can do where the page runs, as a
-tagged union of its own ([ADR 0020](./adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)).
+Every Service says what it can do where the page runs, as a tagged union
+of its own ([ADR 0020](./adr/0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md)).
+When no method works everywhere, the Service is the union itself
+([ADR 0030](./adr/0030-a-plugin-service-is-its-support-union.md)):
+
+```ts
+const haptics = yield * Haptics;
+if (haptics._tag === 'Available') yield * haptics.play('success');
+else say(haptics.reason); // 'AppLacksPlugin', 'IphoneBrowser', …
+```
+
+When some methods work everywhere, they stay on the Service, beside a
+`support` union:
 
 ```ts
 // Every method works everywhere; the union says how well.
@@ -203,7 +215,7 @@ platform lacks: that is `support`'s to say.
 1. Copy the shape above into `platform/plugins/<plugin>`, at version
    `1.0.0`.
 2. Write `src/contract` first: the JSON every version agrees on.
-3. Write the Service over `plugin()`, and its tests against a fake plugin.
+3. Write the Service over `nativePlugin()`, and its tests against a fake plugin.
 4. Write `src/service/browser` with fakes for the browser APIs (see the
    background packages' `tests/fakes.ts`), then its `background/` if it
    needs one.
@@ -232,9 +244,9 @@ manifest names the version of each native plugin it uses, and each app is
 built with its own (written into `capacitor.config.json` by
 `kestack-mobile sync`, and into the desktop app by `kestack-desktop`). An
 app fits a website when, for each plugin both name, the majors match and
-the app's minor is at least the website's. `Updates` downloads a website
-only when the app fits it; otherwise it asks for a newer app from the store
-first.
+the app's minor is at least the website's (`pluginsFit`). Each app decides
+what to do when they do not fit, such as offering the store's newer app
+instead of switching.
 
 ## An app's own plugins
 

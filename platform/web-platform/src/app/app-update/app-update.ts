@@ -39,20 +39,29 @@ export class AppUpdateError extends Data.TaggedError('AppUpdateError')<{
   readonly why: string;
 }> {}
 
+/** The native app around the page, and its store, where there is one. */
+export interface AppUpdateAvailable {
+  readonly _tag: 'Available';
+  readonly info: Effect.Effect<AppInfo, AppUpdateError>;
+  readonly check: Effect.Effect<StoreCheck, AppUpdateError>;
+  readonly openStore: Effect.Effect<void, AppUpdateError>;
+}
+
+/** No app to ask: a browser, or an app built without the plugin. */
+export interface AppUpdateUnavailable {
+  readonly _tag: 'Unavailable';
+  readonly reason: 'Browser' | 'AppLacksPlugin';
+}
+
 /**
  * The native app around the page, and its store.
  *
- * `@kestack/plugin-app-update` gives the Layer. `available` is false in a
- * browser, where there is no app to ask.
+ * `@kestack/plugin-app-update` gives the Layer. Its methods are there only
+ * when it is `Available`.
  */
 export class AppUpdate extends Context.Service<
   AppUpdate,
-  {
-    readonly available: boolean;
-    readonly info: Effect.Effect<AppInfo, AppUpdateError>;
-    readonly check: Effect.Effect<StoreCheck, AppUpdateError>;
-    readonly openStore: Effect.Effect<void, AppUpdateError>;
-  }
+  AppUpdateAvailable | AppUpdateUnavailable
 >()('@kestack/web-platform/AppUpdate') {}
 
 const partsOf = (version: string): readonly [number, number] | null => {

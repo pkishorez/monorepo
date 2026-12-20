@@ -196,7 +196,13 @@ function Files({ version }: { readonly version: Version | null }) {
 export const UpdatesView = View.make(
   Pages.UpdatesLive,
   ({ root, model, send }) => {
-    const { status, current, app, note } = model;
+    const { current, app, note } = model;
+    const status: UpdateShown =
+      model.status._tag !== 'Idle'
+        ? model.status
+        : model.asking
+          ? { _tag: 'Checking' }
+          : (model.held ?? model.status);
     const toStore =
       (status._tag === 'StoreUpdate' || status._tag === 'NeedsNewerApp') &&
       app?.channel === 'Store';

@@ -1,17 +1,15 @@
-import { hasNativeVersion, plugin } from '@kestack/web-platform/plugins';
+import { nativePlugin, platform } from '@kestack/web-platform/plugins';
 import {
   AppUpdate,
   AppUpdateError,
   StoreCheck,
 } from '@kestack/web-platform/app-update';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Option } from 'effect';
 import {
   type AppUpdatePlugin,
   type NativeCheck,
   PLUGIN_NAME,
 } from '../contract/index.ts';
-
-const NONE = 'There is no native app around this page.';
 
 const asked = <A>(why: string, run: () => Promise<A>) =>
   Effect.tryPromise({
@@ -35,33 +33,31 @@ const storeCheckOf = (answer: NativeCheck): StoreCheck => {
 };
 
 export const appUpdateOver = (
-  native: AppUpdatePlugin | null,
+  native: Option.Option<AppUpdatePlugin>,
 ): AppUpdate['Service'] =>
-  native === null
-    ? {
-        available: false,
-        info: Effect.fail(new AppUpdateError({ why: NONE })),
-        check: Effect.succeed(StoreCheck.NotFromStore()),
-        openStore: Effect.fail(new AppUpdateError({ why: NONE })),
-      }
-    : {
-        available: true,
-        info: asked('The app did not say what it is.', () => native.info()),
-        check: Effect.map(
-          asked('The store did not answer.', () => native.check()),
-          storeCheckOf,
-        ),
-        openStore: asked('The store did not open.', () => native.openStore()),
+  Option.match(native, {
+    onNone: () => {
+      const { _tag } = platform();
+      return {
+        _tag: 'Unavailable' as const,
+        reason:
+          _tag === 'Browser' || _tag === 'Pwa'
+            ? ('Browser' as const)
+            : ('AppLacksPlugin' as const),
       };
+    },
+    onSome: (plugin) => ({
+      _tag: 'Available' as const,
+      info: asked('The app did not say what it is.', () => plugin.info()),
+      check: Effect.map(
+        asked('The store did not answer.', () => plugin.check()),
+        storeCheckOf,
+      ),
+      openStore: asked('The store did not open.', () => plugin.openStore()),
+    }),
+  });
 
 export const appUpdateLayer: Layer.Layer<AppUpdate> = Layer.sync(
   AppUpdate,
-  () =>
-    appUpdateOver(
-      hasNativeVersion(PLUGIN_NAME)
-        ? plugin<AppUpdatePlugin>(PLUGIN_NAME, {
-            web: () => Promise.reject(new Error(NONE)),
-          })
-        : null,
-    ),
+  () => appUpdateOver(nativePlugin<AppUpdatePlugin>(PLUGIN_NAME)),
 );
