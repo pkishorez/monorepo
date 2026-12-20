@@ -113,4 +113,17 @@ describe('the API Worker', () => {
     expect(allowed).toContain('Authorization');
     expect(allowed).toContain('Expect-User');
   });
+
+  it("accepts the span headers Effect's HTTP client adds to every call", async () => {
+    const response = await serve(
+      new Request('https://api.test/me', {
+        method: 'OPTIONS',
+        headers: { origin: 'capacitor://kestack-page.invalid' },
+      }),
+      env,
+    );
+    const allowed = response.headers.get('access-control-allow-headers');
+    expect(allowed).toContain('b3');
+    expect(allowed).toContain('traceparent');
+  });
 });

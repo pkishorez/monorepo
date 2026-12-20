@@ -18,7 +18,7 @@ const APP_ORIGINS = [
 const CORS = {
   'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
   'access-control-allow-headers':
-    'Content-Type, Idempotency-Key, Range, Authorization, Expect-User',
+    'Content-Type, Idempotency-Key, Range, Authorization, Expect-User, b3, traceparent',
   'access-control-expose-headers': 'Content-Length, Content-Range, ETag',
   'access-control-max-age': '600',
   vary: 'Origin',
