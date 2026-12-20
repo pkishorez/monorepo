@@ -254,13 +254,14 @@ How it works:
   state, its state now and as it began, encoded, and its controls with a Shape of each payload;
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
-- `scenes()` lists the FakeWorld's Scenes depth first, each with its id,
-  name, depth, parent, Actor and kind, `app` or `isolated`; none without a
-  FakeWorld or Scenes. `play({ id })` plays the path to one of either kind,
-  the app, or an isolated Scene's Actor alone in its place, opened anew on a
-  world built again, a new Runtime and History, and answers the Report: each Scene on the path,
-  each step, and the first failure. It fails with `SceneRefused` when there
-  is no FakeWorld, no Scenes or no Scene with the id. After it, the app is
+- `scenes()` lists the FakeWorld's app Scenes depth first, each with its id,
+  name, depth, parent, Actor and kind; none without a FakeWorld or Scenes.
+  Isolated Scenes are left out: one Actor mounted alone, without the app
+  around it, plays only headless, in a test. `play({ id })` plays the path to
+  one, the app opened anew on a world built again, a new Runtime and History,
+  and answers the Report: each Scene on the path, each step, and the first
+  failure. It fails with `SceneRefused` when there is no FakeWorld, no Scenes,
+  no Scene with the id, or the id is of an isolated Scene. After it, the app is
   whoever's to drive.
 - A call made before the app has its Runtime waits for it. A Step no longer
   kept fails with `StepNotFound`, naming the oldest and newest kept.

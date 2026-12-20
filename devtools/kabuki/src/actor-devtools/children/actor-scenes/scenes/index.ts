@@ -5,16 +5,11 @@ const scene = Scene.for(Scenes, { view: ScenesView });
 
 const WRITES = 'opens/writes-one';
 
-const NOTE = 'Note:empty';
-
 export const scenes = [
   scene.isolated('Awake, over an app with Scenes', {
-    about:
-      'The Scenes of a notes app: one opening with one Scene after it, and one of its Note Actor alone.',
+    about: 'The Scenes of a notes app: one opening with one Scene after it.',
     props: { awake: true },
-    expect: (list) =>
-      list._tag === 'Fresh' &&
-      list.model.scenes.some(({ kind }) => kind === 'isolated'),
+    expect: (list) => list._tag === 'Fresh' && list.model.scenes.length === 2,
     next: [
       scene('plays one of the app’s Scenes', {
         steps: [scene.send({ _tag: 'Played', id: WRITES })],
@@ -36,10 +31,6 @@ export const scenes = [
         ],
         expect: (list) =>
           list.model.failures[WRITES] === 'the note was never saved',
-      }),
-      scene('plays a Note alone', {
-        steps: [scene.send({ _tag: 'Played', id: NOTE })],
-        expect: (list) => list._tag === 'At' && list.state.id === NOTE,
       }),
     ],
   }),

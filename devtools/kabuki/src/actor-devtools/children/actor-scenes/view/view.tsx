@@ -1,5 +1,4 @@
 import { PlayIcon, RotateCcwIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
@@ -88,26 +87,6 @@ function Row({
   );
 }
 
-function Frame({
-  head,
-  label,
-  children,
-}: {
-  readonly head: ReactNode;
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={label}
-      className="overflow-hidden rounded-card ring-1 ring-border"
-    >
-      {head}
-      <ul>{children}</ul>
-    </section>
-  );
-}
-
 const PLAY_START = 56;
 
 function Opening({
@@ -119,86 +98,56 @@ function Opening({
   readonly playing: boolean;
   readonly onPlay: (id: string) => void;
 }) {
-  const head = card.head!;
+  const { head } = card;
   return (
-    <Frame
-      label={card.name}
-      head={
-        <button
-          type="button"
-          aria-label={`Play ${card.name}`}
-          aria-current={head.here || undefined}
-          disabled={playing}
-          onClick={() => onPlay(card.id)}
-          className={cn(
-            'flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-control font-medium',
-            PRESS,
-            head.here && HERE,
+    <section
+      aria-label={card.name}
+      className="overflow-hidden rounded-card ring-1 ring-border"
+    >
+      <button
+        type="button"
+        aria-label={`Play ${card.name}`}
+        aria-current={head.here || undefined}
+        disabled={playing}
+        onClick={() => onPlay(card.id)}
+        className={cn(
+          'flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-control font-medium',
+          PRESS,
+          head.here && HERE,
+        )}
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <PlayIcon aria-hidden className="size-3 fill-current" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-pretty">{card.name}</span>
+          {head.reason !== null && (
+            <span className="text-caption font-normal text-pretty text-destructive">
+              {head.reason}
+            </span>
           )}
-        >
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-            <PlayIcon aria-hidden className="size-3 fill-current" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-pretty">{card.name}</span>
-            {head.reason !== null && (
-              <span className="text-caption font-normal text-pretty text-destructive">
-                {head.reason}
-              </span>
-            )}
-          </span>
-          <Mark here={head.here} playing={playing} reason={head.reason} />
-        </button>
-      }
-    >
-      {card.rows.map((scene) => (
-        <Row
-          key={scene.id}
-          scene={scene}
-          start={PLAY_START}
-          playing={playing}
-          onPlay={() => onPlay(scene.id)}
-        />
-      ))}
-    </Frame>
-  );
-}
-
-function Alone({
-  card,
-  playing,
-  onPlay,
-}: {
-  readonly card: Card;
-  readonly playing: boolean;
-  readonly onPlay: (id: string) => void;
-}) {
-  return (
-    <Frame
-      label={`${card.name} Scenes`}
-      head={
-        <h4 className="flex min-h-11 items-center px-4 text-control font-medium">
-          {card.name}
-        </h4>
-      }
-    >
-      {card.rows.map((scene) => (
-        <Row
-          key={scene.id}
-          scene={scene}
-          start={INDENT}
-          playing={playing}
-          onPlay={() => onPlay(scene.id)}
-        />
-      ))}
-    </Frame>
+        </span>
+        <Mark here={head.here} playing={playing} reason={head.reason} />
+      </button>
+      <ul>
+        {card.rows.map((scene) => (
+          <Row
+            key={scene.id}
+            scene={scene}
+            start={PLAY_START}
+            playing={playing}
+            onPlay={() => onPlay(scene.id)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export function Body(self: BodyProps) {
   const { model, send } = self;
   const where = whereOf(self);
-  const { openings, actors } = scenesOf(self);
+  const openings = scenesOf(self);
   const onPlay = (id: string) => send({ _tag: 'Played', id });
   const startOver = (
     <Button
@@ -241,22 +190,7 @@ export function Body(self: BodyProps) {
             onPlay={onPlay}
           />
         ))}
-        {actors.length > 0 && (
-          <div className="flex flex-col gap-2 pt-2">
-            <h3 className="px-1 text-caption text-muted-foreground">Actors</h3>
-            <div className="flex flex-col gap-3">
-              {actors.map((card) => (
-                <Alone
-                  key={card.id}
-                  card={card}
-                  playing={where.playing}
-                  onPlay={onPlay}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {openings.length === 0 && actors.length === 0 && (
+        {openings.length === 0 && (
           <p className="px-1 py-8 text-center text-caption text-balance text-muted-foreground">
             No Scenes. Scenes given to the app’s FakeWorld show here, each a
             moment to take the app to.

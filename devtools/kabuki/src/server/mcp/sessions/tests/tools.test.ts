@@ -496,12 +496,11 @@ describe('the Kabuki tools over MCP', () => {
           ).toBe(
             [
               '5 Scenes, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
-              'app: played in the app, from how it opens',
-              '  the-lamp-is-plugged-in  The lamp is plugged in',
-              '    is-switched-on  is switched on',
-              '      is-dimmed  is dimmed',
-              '    is-broken  is broken',
-              '  the-lamp-is-plugged-in-while-lit  The lamp is plugged in while lit',
+              'the-lamp-is-plugged-in  The lamp is plugged in',
+              '  is-switched-on  is switched on',
+              '    is-dimmed  is dimmed',
+              '  is-broken  is broken',
+              'the-lamp-is-plugged-in-while-lit  The lamp is plugged in while lit',
             ].join('\n'),
           );
 
@@ -572,7 +571,7 @@ describe('the Kabuki tools over MCP', () => {
   );
 
   it(
-    'list each Scene with its kind, and play an isolated one, its Actor alone',
+    'leave isolated Scenes out, and play none of them',
     () =>
       run(
         Effect.gen(function* () {
@@ -590,39 +589,16 @@ describe('the Kabuki tools over MCP', () => {
             textOf(yield* call('kabuki_scenes', { session: 'room' })),
           ).toBe(
             [
-              '3 Scenes, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
-              'app: played in the app, from how it opens',
-              '  the-room-opens  The room opens',
-              'isolated: one Actor mounted alone, its id Actor:name',
-              '  Lamp:plugged-in-alone  Plugged in alone',
-              '    is-dimmed  is dimmed',
+              '1 Scene, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
+              'the-room-opens  The room opens',
             ].join('\n'),
           );
 
-          const played = textOf(
-            yield* call('kabuki_play', {
-              session: 'room',
-              id: 'Lamp:plugged-in-alone/is-dimmed',
-            }),
-          ).split('\n');
-          expect(played[0]).toMatch(
-            /^✓ played Lamp:plugged-in-alone\/is-dimmed · settled after /,
-          );
-          expect(played.slice(1, 4)).toEqual([
-            '✓ Plugged in alone · expect held',
-            '✓ is dimmed · expect held',
-            '  ✓ send Dimmed to Lamp',
-          ]);
-          expect(app.runtime!.actor).toBe(Lamp);
-          expect(played.at(-1)).toBe('Lamp  { on: false, dimmed: true }');
-
-          const back = textOf(
-            yield* call('kabuki_play', {
-              session: 'room',
-              id: 'the-room-opens',
-            }),
-          ).split('\n');
-          expect(back[0]).toMatch(/^✓ played the-room-opens /);
+          const alone = yield* call('kabuki_play', {
+            session: 'room',
+            id: 'Lamp:plugged-in-alone/is-dimmed',
+          });
+          expect(alone.isError).toBe(true);
           expect(app.runtime!.actor).toBe(Room);
         }),
       ),

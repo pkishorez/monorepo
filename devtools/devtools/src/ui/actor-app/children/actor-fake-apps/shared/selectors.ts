@@ -53,6 +53,3 @@ export const tabsOpenIn = (seen: Seen, id: string) => {
 
 export const glyphOf = (name: string) =>
   (name.replace(/^@[^/]+\//, '').at(0) ?? '?').toUpperCase();
-
-export const pathIn = (url: string) =>
-  URL.canParse(url) ? new URL(url).pathname : url;

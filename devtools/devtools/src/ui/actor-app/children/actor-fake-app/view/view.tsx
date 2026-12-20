@@ -43,13 +43,16 @@ import { appOf, isStale, statusOf } from '../shared/index.js';
 import type { FakeAppShape } from '../shape.js';
 import { Stage } from './stage.js';
 
-type Self = ViewPropsOf<typeof FakeAppShape> & { readonly panel: ReactNode };
+type Self = ViewPropsOf<typeof FakeAppShape> & {
+  readonly at: string | null;
+  readonly panel: ReactNode;
+};
 
 const FLOATING =
   'pointer-events-auto rounded-full bg-popover/90 shadow-md ring-1 ring-border backdrop-blur';
 
 export function Body(self: Self) {
-  const { root, props, state, panel } = self;
+  const { root, props, state, at, panel } = self;
   const app = appOf(self);
   const name = app?.name ?? props.id;
   const isRunning = statusOf(self) === 'running' && state._tag !== 'Stopping';
@@ -120,7 +123,7 @@ export function Body(self: Self) {
           </ResizablePanel>
           <ResizableHandle className="max-md:hidden" />
           <ResizablePanel id="app" minSize={360}>
-            <Stage app={app} />
+            <Stage app={app} at={at} />
           </ResizablePanel>
         </Resizable>
       ) : (

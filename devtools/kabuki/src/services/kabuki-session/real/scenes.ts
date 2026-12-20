@@ -9,10 +9,13 @@ import type {
 } from '../../../server/rpc/session/contract/index.ts';
 import { runtimeOf } from './running.ts';
 
+const inAppOf = (world: FakeWorld | undefined) =>
+  world ? Scene.list(world).filter(({ kind }) => kind === 'app') : [];
+
 export const scenesOf = (
   world: FakeWorld | undefined,
 ): Effect.Effect<ReadonlyArray<ListedScene>> =>
-  Effect.sync(() => (world ? Scene.list(world) : []));
+  Effect.sync(() => inAppOf(world));
 
 export const playOf = (
   app: AppRuntime,
@@ -25,7 +28,14 @@ export const playOf = (
         id,
         reason: 'This app runs no FakeWorld',
       });
-    const listed = Scene.list(world);
+    const all = Scene.list(world);
+    if (all.some((one) => one.id === id && one.kind === 'isolated'))
+      return yield* new SceneRefused({
+        id,
+        reason:
+          'An isolated Scene mounts one Actor alone, without the app around it, so it plays only headless, in a test',
+      });
+    const listed = inAppOf(world);
     if (listed.length === 0)
       return yield* new SceneRefused({
         id,

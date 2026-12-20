@@ -24,7 +24,7 @@ const listed = (
   depth: id.split('/').length - 1,
   parent,
   actor,
-  kind: id.includes(':') ? 'isolated' : 'app',
+  kind: 'app',
 });
 
 const ROOT: Branch = {
@@ -46,8 +46,6 @@ export const session = Fake.make({
     scenes: [
       listed('opens', 'Opens the notes', null, 'Notes'),
       listed('opens/writes-one', 'writes one', 'opens', 'Notes'),
-      listed('Note:empty', 'Empty', null, 'Note'),
-      listed('Note:empty/is-typed-in', 'is typed in', 'Note:empty', 'Note'),
     ],
     broken: {},
   },

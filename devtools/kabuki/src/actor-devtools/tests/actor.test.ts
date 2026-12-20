@@ -353,7 +353,7 @@ describe('the Scenes', () => {
     run(
       Effect.gen(function* () {
         const { played, scenes, toScenes } = yield* devtools();
-        const opening = () => scenesOf(scenes()).openings[0]!;
+        const opening = () => scenesOf(scenes())[0]!;
         expect(whereOf(scenes()).said).toBeNull();
         expect(opening().rows.map(({ name, depth }) => [name, depth])).toEqual([
           ['Signs in', 0],
@@ -414,27 +414,6 @@ describe('the Scenes', () => {
         yield* settle;
         expect(whereOf(scenes()).said).toBe('Moved on from');
         expect(played).toEqual(['opens', 'opens']);
-      }),
-    ));
-
-  it('group the Scenes of each Actor alone in a card under its name', () =>
-    run(
-      Effect.gen(function* () {
-        const { scenes } = yield* devtools();
-        expect(
-          scenesOf(scenes()).actors.map(({ name, rows }) => [
-            name,
-            rows.map(({ name: scene, depth }) => [scene, depth]),
-          ]),
-        ).toEqual([
-          [
-            'Account',
-            [
-              ['Signed in', 0],
-              ['Breaks', 1],
-            ],
-          ],
-        ]);
       }),
     ));
 

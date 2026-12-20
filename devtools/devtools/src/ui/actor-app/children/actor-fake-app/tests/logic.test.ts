@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { FakeApp } from '../index.js';
-import { embeddedOf } from '../shared/index.js';
+import { addressOf, embeddedOf } from '../shared/index.js';
 
 const mounted = { props: { id: 'hybrid' } };
 
@@ -61,5 +61,18 @@ describe('embeddedOf', () => {
     ).toBe(
       'http://127.0.0.1:14400/fakes/hybrid/?kabuki-session=beside-hybrid&kabuki-embedded=1',
     );
+  });
+});
+
+describe('addressOf', () => {
+  it('is the path the app is at now, or where it opens before its tab connects', () => {
+    const app = { url: 'http://127.0.0.1:14400/fakes/hybrid/' };
+    expect(
+      addressOf(
+        app,
+        'http://127.0.0.1:14400/fakes/hybrid/cart?kabuki-session=beside-hybrid',
+      ),
+    ).toBe('/fakes/hybrid/cart');
+    expect(addressOf(app, null)).toBe('/fakes/hybrid/');
   });
 });

@@ -11,30 +11,14 @@ const NOT_PLAYED = 'not played';
 const partOf = ({ id, parent }: ListedScene) =>
   parent === null ? id : id.slice(parent.length + 1);
 
-const KINDS = {
-  app: 'app: played in the app, from how it opens',
-  isolated: 'isolated: one Actor mounted alone, its id Actor:name',
-} as const;
-
-const kindOf = (one: ListedScene) => one.kind ?? 'app';
-
 export const scenesText = (listed: ReadonlyArray<ListedScene>) =>
   listed.length === 0
     ? 'no Scenes: the app runs no FakeWorld, or its FakeWorld was given none'
     : [
         `${listed.length} ${listed.length === 1 ? 'Scene' : 'Scenes'}, each its last id part and name; kabuki_play takes the part, or the whole id when two share it`,
-        ...(['app', 'isolated'] as const).flatMap((kind) => {
-          const here = listed.filter((one) => kindOf(one) === kind);
-          return here.length === 0
-            ? []
-            : [
-                KINDS[kind],
-                ...here.map(
-                  (one) =>
-                    `${'  '.repeat(one.depth + 1)}${partOf(one)}  ${one.name}`,
-                ),
-              ];
-        }),
+        ...listed.map(
+          (one) => `${'  '.repeat(one.depth)}${partOf(one)}  ${one.name}`,
+        ),
       ].join('\n');
 
 export const sceneOf = (listed: ReadonlyArray<ListedScene>, given: string) => {

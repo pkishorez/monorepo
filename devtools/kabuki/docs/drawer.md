@@ -45,7 +45,9 @@ The moments the app can be taken to.
   that follow it are rows in the card, each indented under the one before,
   and a row plays its Scene. A Scene played starts the app over and does each
   step on the way to it.
-- The Scenes of an Actor alone are a card per Actor, under **Actors**.
+- Isolated Scenes, one Actor mounted alone, are not here: without the app
+  around it, such an Actor can need what only the app gives, so they play
+  only headless, in a test.
 - The row the app is at, or is being played to, is tinted and marked. One that
   failed shows ✗ and why, on its row.
 

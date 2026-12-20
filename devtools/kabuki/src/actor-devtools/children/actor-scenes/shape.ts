@@ -53,7 +53,7 @@ export interface Told {
 
 export interface Card {
   readonly id: string;
-  readonly head: Told | null;
+  readonly head: Told;
   readonly name: string;
   readonly rows: ReadonlyArray<Told>;
 }

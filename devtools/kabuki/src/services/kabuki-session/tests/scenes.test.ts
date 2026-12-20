@@ -12,9 +12,11 @@ import {
   DIMMED,
   LIT,
   Lamp,
+  Room,
   SWITCHED_ON,
   lampWorld,
   lights,
+  roomWorld,
 } from './lamp.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -275,6 +277,34 @@ describe('play', () => {
         expect(yield* refused(session, 'is-switched-on')).toMatchObject({
           error: { reason: 'No Scene has the id is-switched-on' },
         });
+      }),
+    ));
+
+  it('leaves isolated Scenes out, and refuses to play one in a page', () =>
+    run(
+      Effect.gen(function* () {
+        const world = roomWorld();
+        const room = yield* running(Room, world.layer);
+        yield* settle;
+        const session = yield* Effect.provide(
+          Effect.service(KabukiSession),
+          inPage(room.app, world),
+        );
+        expect((yield* session.scenes()).map(({ id }) => id)).toEqual([
+          'the-room-opens',
+        ]);
+        expect(
+          failure(
+            yield* Effect.exit(session.play({ id: 'Lamp:plugged-in-alone' })),
+          ),
+        ).toMatchObject({
+          error: {
+            _tag: 'SceneRefused',
+            reason:
+              'An isolated Scene mounts one Actor alone, without the app around it, so it plays only headless, in a test',
+          },
+        });
+        expect(room.app.runtime!.actor).toBe(Room);
       }),
     ));
 });

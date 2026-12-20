@@ -75,13 +75,13 @@ builds it and serves it at `/fakes/<id>/`. Its "⋯" opens it in a new tab, or
 stops it and deletes the build. An agent does the same over MCP.
 
 Open one for its page, over the whole window. On a desktop the Panel is on the
-left and the app on the right, in a frame of its own; drag the line between
-them to resize it, and the bar over the app says its size, with **Open in a
-tab**. On a phone the app fills the screen, and **Panel** opens the Panel as a
+left and the app on the right, in a browser window; drag the line between
+them to resize it. The window's bar has **Reload**, the path the app is at now,
+its size, and **Open in a tab**. On a phone the app fills the screen, and **Panel** opens the Panel as a
 sheet; drag it down or press × to close it. The Panel is the one
 [@kestack/devtools-kabuki](../kabuki/docs/drawer.md) draws over an app, open
 at Scenes: play one, change the fake world, look inside. The app in the frame is
-asked for a Kabuki Session named for its id, and draws no Panel of its own.
+asked for a Kabuki Session named `beside-<id>`, and draws no Panel of its own.
 **Rebuild**, behind the "⋯", builds it again after you change its code, at the
 same address, and the frame loads the new build.
 
@@ -179,12 +179,10 @@ kabuki_send       a Message sent to an Instance, answered once Settled with
                   the Chain it began, the Chains after and new failures
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
-kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each,
-                  under its kind: app, or isolated, one Actor alone; where
-                  an agent starts instead of walking the app by hand
-kabuki_play       one Scene of either kind played, by its id or its last
-                  part: each Scene on the path ✓ or ✗ with its steps, then
-                  the look
+kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each;
+                  where an agent starts instead of walking the app by hand
+kabuki_play       one Scene played, by its id or its last part: each Scene
+                  on the path ✓ or ✗ with its steps, then the look
 kabuki_start_fake_app        builds the app of a folder and runs it
 kabuki_stop_fake_app         stops it and deletes its build
 kabuki_get_fake_apps         those running, each with its URL
@@ -233,10 +231,8 @@ How it works:
   them up.
 - `kabuki_play` has the app's tab play the Scene: the app opens anew, as a
   page load would, on a world built again, and the path to the Scene plays.
-  An isolated Scene, `Account:signed-in/removes-it`, opens its Actor alone
-  in the app's place, drawn with the View its Scenes gave
-  `Scene.for(Account, { view })`; the next app Scene draws the app again. The
-  tool then waits until it is Settled, as `kabuki_send` does, and answers
+  Isolated Scenes, one Actor mounted alone, are not listed and not played:
+  they play only headless, in a test. The tool then waits until it is Settled, as `kabuki_send` does, and answers
   the report and the look; the app is then the agent's to drive.
 - `kabuki_fakes` answers with what its stream says first, as a tool answers
   once; the timeline keeps each Kabuki Session's entries and asks `watch`

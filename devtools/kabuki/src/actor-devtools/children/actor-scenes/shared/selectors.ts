@@ -28,12 +28,7 @@ export const whereOf = (data: Data): Where => {
   }
 };
 
-export const scenesOf = (
-  data: Data,
-): {
-  readonly openings: ReadonlyArray<Card>;
-  readonly actors: ReadonlyArray<Card>;
-} => {
+export const scenesOf = (data: Data): ReadonlyArray<Card> => {
   const { scenes, failures } = data.model;
   const here = hereOf(data);
   const toldOf = ({ id, name }: Listed, depth: number): Told => ({
@@ -50,24 +45,12 @@ export const scenesOf = (
         toldOf(scene, depth),
         ...under(scene.id, depth + 1),
       ]);
-  const tops = scenes.filter(({ parent }) => parent === null);
-  const alone = tops.filter(({ kind }) => kind === 'isolated');
-  return {
-    openings: tops
-      .filter(({ kind }) => kind !== 'isolated')
-      .map((scene) => ({
-        id: scene.id,
-        head: toldOf(scene, 0),
-        name: capital(scene.name),
-        rows: under(scene.id, 0),
-      })),
-    actors: [...new Set(alone.map(({ actor }) => actor))].map((actor) => ({
-      id: actor,
-      head: null,
-      name: actor,
-      rows: alone
-        .filter((scene) => scene.actor === actor)
-        .flatMap((scene) => [toldOf(scene, 0), ...under(scene.id, 1)]),
-    })),
-  };
+  return scenes
+    .filter(({ parent }) => parent === null)
+    .map((scene) => ({
+      id: scene.id,
+      head: toldOf(scene, 0),
+      name: capital(scene.name),
+      rows: under(scene.id, 0),
+    }));
 };

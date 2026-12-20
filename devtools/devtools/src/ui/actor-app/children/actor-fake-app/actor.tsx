@@ -1,7 +1,8 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChild } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
 import { Tab, TabView } from '../actor-tab/index.js';
+import { urlOf } from '../actor-tab/shared/index.js';
 import { KnownFakeApps } from '../../../replica/index.js';
 import { routes } from '../../../routes.js';
 import { build, stop } from './effects.js';
@@ -93,5 +94,9 @@ export const FakeApp = FakeAppShape.build({
 });
 
 export const FakeAppView = View.make(FakeApp, (self) => (
-  <Body {...self} panel={<TabView instance={self.children.tab} />} />
+  <Body
+    {...self}
+    at={useChild(self.children.tab, urlOf) ?? null}
+    panel={<TabView instance={self.children.tab} />}
+  />
 ));

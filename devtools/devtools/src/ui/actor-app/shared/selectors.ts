@@ -29,3 +29,6 @@ export const openOf = ({ data }: Seen) => {
       : read.value?.tabs) ?? NONE
   ).filter(({ name }) => !name.startsWith(BESIDE));
 };
+
+export const pathIn = (url: string) =>
+  URL.canParse(url) ? new URL(url).pathname : url;

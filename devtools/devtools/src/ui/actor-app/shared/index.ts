@@ -1,1 +1,1 @@
-export { besideName, fakeAppAt, openOf } from './selectors.js';
+export { besideName, fakeAppAt, openOf, pathIn } from './selectors.js';

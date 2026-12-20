@@ -86,19 +86,17 @@ export const CLOCK: FakeNow = {
 
 const scene = (id: string, parent: string | null): ListedScene => ({
   id,
-  name: id.split('/').at(-1)!.split(':').at(-1)!.replaceAll('-', ' '),
+  name: id.split('/').at(-1)!.replaceAll('-', ' '),
   depth: id.split('/').length - 1,
   parent,
-  actor: id.includes(':') ? id.split(':')[0]! : 'App',
-  kind: id.includes(':') ? 'isolated' : 'app',
+  actor: 'App',
+  kind: 'app',
 });
 
 const SCENES = [
   scene('opens', null),
   scene('opens/signs-in', 'opens'),
   scene('opens/breaks', 'opens'),
-  scene('Account:signed-in', null),
-  scene('Account:signed-in/breaks', 'Account:signed-in'),
 ];
 
 const reportOf = (id: string): Report => ({

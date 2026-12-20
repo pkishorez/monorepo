@@ -1,6 +1,6 @@
 import { askingFor } from '@kestack/devtools-kabuki/devtools';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { besideName } from '../../../shared/index.js';
+import { besideName, pathIn } from '../../../shared/index.js';
 import type { FakeAppShape } from '../shape.js';
 
 type FakeApp = InstanceOf<typeof FakeAppShape>;
@@ -47,3 +47,8 @@ export const embeddedOf = ({
   );
   return URL.canParse(url) ? page.toString() : `${page.pathname}${page.search}`;
 };
+
+export const addressOf = (
+  { url }: { readonly url: string },
+  at: string | null,
+) => pathIn(at ?? url);

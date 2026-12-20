@@ -1,1 +1,1 @@
-export { statusOf } from './selectors.js';
+export { statusOf, urlOf } from './selectors.js';
