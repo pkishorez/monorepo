@@ -84,6 +84,9 @@ import spinner, {
 import iframe, {
   headings as iframeHeadings,
 } from './components/iframe/iframe.mdx';
+import progress, {
+  headings as progressHeadings,
+} from './components/progress/progress.mdx';
 import skeleton, {
   headings as skeletonHeadings,
 } from './components/skeleton/skeleton.mdx';
@@ -174,6 +177,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   collapsible: page(collapsible, collapsibleHeadings),
   toast: page(toast, toastHeadings),
   spinner: page(spinner, spinnerHeadings),
+  progress: page(progress, progressHeadings),
   iframe: page(iframe, iframeHeadings),
   skeleton: page(skeleton, skeletonHeadings),
   empty: page(empty, emptyHeadings),

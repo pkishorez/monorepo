@@ -1,0 +1,36 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+import { Download } from './components/download.tsx';
+
+A progress bar is a thin bar that fills as work goes on, such as a
+download of many files.
+
+<ThemeSwitch />
+
+<Lab hint="Start the download and watch the bar fill. Nothing around it moves.">
+  <Download />
+</Lab>
+
+## How it works
+
+```tsx
+import { Progress } from '@kestack/web-platform/ui/components/progress';
+
+<Progress value={112} max={149} label="Downloading version 2" />;
+```
+
+`label` names the work for screen readers, which read the value with
+it. The bar takes the same room at every value, so it can sit in its
+place before the work starts and after it ends. With `value` set to
+`null` the work is under way but how far is unknown: the bar holds
+still at full width and pulses gently.
+
+## Reduced motion
+
+The bar steps to each value and never slides. Where someone has asked
+for less motion, an unknown bar holds still.
+
+## When to use it
+
+Use a progress bar when you know how much work there is, such as a count
+of files. When you don't, use a [spinner](/web-platform/spinner). Say
+what is happening in words beside it, such as "112 of 149 files".

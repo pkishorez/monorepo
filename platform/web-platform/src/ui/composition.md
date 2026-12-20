@@ -431,6 +431,9 @@ Apps compose web-platform's components; they never restyle them.
 
 - **Skeleton when the shape is known, Spinner when it isn't,** or when
   an action is running. A pending Button already shows its own spinner.
+- **Progress when how much work is known,** such as a count of files,
+  with the count in words beside it. It keeps its room before and after
+  the work, so nothing moves when it starts.
 - **A Spinner beside words that say what's happening is `aria-hidden`.**
   The words carry `role="status"`.
 - **Whatever holds Skeletons has `aria-busy`.** The Skeletons are hidden

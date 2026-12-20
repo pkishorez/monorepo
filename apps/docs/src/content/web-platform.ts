@@ -206,6 +206,11 @@ const TABLE = [
             summary: 'Work under way, for an unknown time.',
           },
           {
+            slug: 'progress',
+            title: 'Progress',
+            summary: 'How far work has come, as a bar that fills.',
+          },
+          {
             slug: 'iframe',
             title: 'IFrame',
             summary: 'Another page, shown once it has loaded.',
