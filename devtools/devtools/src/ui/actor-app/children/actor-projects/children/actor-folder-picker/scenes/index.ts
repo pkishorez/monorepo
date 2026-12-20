@@ -28,4 +28,13 @@ export const folderPickerScenes = [
       }),
     ],
   }),
+  scene('goes deep into a folder with a long name', {
+    steps: [
+      scene.send({
+        _tag: 'FolderEntered',
+        path: '~/Documents/client-work-archive-with-a-very-long-folder-name/2026/design/experiments',
+      }),
+    ],
+    expect: (one) => shownOf(one).length === 1,
+  }),
 ];

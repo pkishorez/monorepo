@@ -22,6 +22,8 @@ export type ContextMenuProps = Omit<MenuProps, 'children' | 'items'> & {
   readonly className?: string;
   /** What the area is drawn as: a `div` by default. */
   readonly render?: ComponentProps<typeof MenuContextTrigger>['render'];
+  /** Which edge of its trigger the menu lines up with: `end` for a "⋯" at the end of a row. */
+  readonly align?: 'start' | 'end';
 };
 
 /**
@@ -39,6 +41,7 @@ export function ContextMenu({
   disabled = false,
   className,
   render,
+  align = 'start',
   onOpenChange,
   controller,
   ...props
@@ -93,7 +96,7 @@ export function ContextMenu({
       >
         {children}
       </MenuContextTrigger>
-      <MenuContent align="start" aria-label={label}>
+      <MenuContent align={align} aria-label={label}>
         {items}
       </MenuContent>
     </Menu>

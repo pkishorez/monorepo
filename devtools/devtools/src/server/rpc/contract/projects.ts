@@ -44,6 +44,7 @@ export const FolderSchema = Schema.Struct({
   name: Schema.String,
   path: Schema.String,
   hidden: Schema.Boolean,
+  repository: Schema.Boolean,
 });
 export type Folder = typeof FolderSchema.Type;
 

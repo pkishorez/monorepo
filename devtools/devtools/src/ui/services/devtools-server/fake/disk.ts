@@ -8,11 +8,19 @@ import type {
 const HOME = '/Users/ada';
 export const KESTACK = `${HOME}/code/kestack`;
 const CONNECT = `${HOME}/code/trees/connect-v2`;
+const LONG = 'client-work-archive-with-a-very-long-folder-name';
 
 const FOLDERS: Readonly<Record<string, ReadonlyArray<string>>> = {
   '/': ['Users', 'tmp'],
   '/Users': ['ada', 'Shared'],
   [HOME]: ['.config', '.ssh', 'code', 'Documents', 'Downloads'],
+  [`${HOME}/Documents`]: [LONG],
+  [`${HOME}/Documents/${LONG}`]: ['2026'],
+  [`${HOME}/Documents/${LONG}/2026`]: ['design'],
+  [`${HOME}/Documents/${LONG}/2026/design`]: ['experiments'],
+  [`${HOME}/Documents/${LONG}/2026/design/experiments`]: [
+    'mobile-prototypes-for-the-new-onboarding-flow',
+  ],
   [`${HOME}/code`]: ['kestack', 'notes', 'trees'],
   [`${HOME}/code/trees`]: ['connect-v2'],
   [KESTACK]: [
@@ -88,6 +96,8 @@ export const foldersAt = (path: string): FolderList | null => {
       name,
       path: shortened(`${folder === '/' ? '' : folder}/${name}`),
       hidden: name.startsWith('.'),
+      repository:
+        repositoryAt(`${folder === '/' ? '' : folder}/${name}`) !== null,
     })),
   };
 };

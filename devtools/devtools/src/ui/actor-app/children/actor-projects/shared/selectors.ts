@@ -28,9 +28,5 @@ export const captionOf = (seen: Seen, project: Project) => {
   const apps = (knownOf(seen)?.kept ?? NONE).filter(
     ({ where }) => where.repository === project.folder,
   ).length;
-  return [
-    project.path,
-    counted(project.worktrees, 'worktree'),
-    counted(apps, 'Fake App'),
-  ].join(' · ');
+  return `${counted(project.worktrees, 'worktree')} · ${counted(apps, 'Fake App')}`;
 };

@@ -105,6 +105,12 @@ describe('ContextMenu', () => {
     expect(buzz).not.toHaveBeenCalled();
   });
 
+  it('lines the menu up with the end of its "⋯" when asked', () => {
+    draw({ align: 'end' });
+    act(() => host.querySelector<HTMLElement>('[aria-label="More"]')!.click());
+    expect(menu()?.getAttribute('data-align')).toBe('end');
+  });
+
   it('shows it is being held, then opens and buzzes once', async () => {
     draw();
     touch('pointerdown');

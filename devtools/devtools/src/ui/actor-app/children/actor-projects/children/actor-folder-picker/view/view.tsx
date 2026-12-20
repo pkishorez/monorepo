@@ -1,14 +1,6 @@
-import { CheckIcon, FolderIcon } from 'lucide-react';
+import { CheckIcon, FolderGit2Icon, FolderIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  List,
-  ListChevron,
-  ListItem,
-  ListText,
-  ListTitle,
-  ROW_DATA,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
+import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   DialogBar,
@@ -16,7 +8,13 @@ import {
 } from '@kestack/web-platform/ui/components/dialog';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { Crumbs, Filter } from '../../../../../view/shared/index.js';
+import {
+  Crumbs,
+  Entries,
+  Entry,
+  Filter,
+  GoIn,
+} from '../../../../../view/shared/index.js';
 import {
   crumbsOf,
   openableOf,
@@ -109,25 +107,31 @@ function Folders(self: Self) {
       </p>
     );
   return (
-    <div className="-mx-2 max-h-[min(24rem,50dvh)] overflow-y-auto overscroll-contain">
-      <List navigable aria-label="Folders">
-        {shown.map(({ name, path, hidden }) => (
-          <ListItem key={path}>
-            <button
-              {...ROW_DATA}
-              type="button"
-              className={cn(rowClass(), hidden && 'text-muted-foreground')}
-              onClick={() => send({ _tag: 'FolderEntered', path })}
-            >
-              <FolderIcon aria-hidden className="size-4 shrink-0" />
-              <ListText>
-                <ListTitle>{name}</ListTitle>
-              </ListText>
-              <ListChevron />
-            </button>
-          </ListItem>
+    <div className="max-h-[min(24rem,50dvh)] min-w-0 overflow-y-auto overscroll-contain">
+      <Entries label="Folders">
+        {shown.map(({ name, path, hidden, repository }) => (
+          <Entry
+            key={path}
+            icon={repository ? <FolderGit2Icon /> : <FolderIcon />}
+            tone={repository ? 'strong' : hidden ? 'faint' : 'plain'}
+            title={name}
+            caption={
+              repository
+                ? 'Go in, then Open'
+                : hidden
+                  ? 'Hidden folder'
+                  : 'Folder'
+            }
+            end={
+              <>
+                {repository && <Badge variant="outline">Repository</Badge>}
+                <GoIn />
+              </>
+            }
+            onClick={() => send({ _tag: 'FolderEntered', path })}
+          />
         ))}
-      </List>
+      </Entries>
     </div>
   );
 }

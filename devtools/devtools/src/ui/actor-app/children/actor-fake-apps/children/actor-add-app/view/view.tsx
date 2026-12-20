@@ -1,17 +1,13 @@
-import { GitBranchIcon, HouseIcon } from 'lucide-react';
+import {
+  AppWindowIcon,
+  CheckIcon,
+  FolderGit2Icon,
+  GitBranchIcon,
+  PackageIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  List,
-  ListCaption,
-  ListChevron,
-  ListItem,
-  ListSection,
-  ListText,
-  ListTitle,
-  ROW_DATA,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
+import { Badge } from '@kestack/web-platform/ui/components/badge';
 import {
   DialogBar,
   DialogTitle,
@@ -19,8 +15,13 @@ import {
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { Crumbs, Filter } from '../../../../../view/shared/index.js';
-import { glyphOf } from '../../../shared/index.js';
+import {
+  Crumbs,
+  Entries,
+  Entry,
+  Filter,
+  GoIn,
+} from '../../../../../view/shared/index.js';
 import {
   addedOf,
   crumbsOf,
@@ -33,11 +34,10 @@ import type { AddAppShape } from '../shape.js';
 
 type Self = ViewPropsOf<typeof AddAppShape>;
 
-const GLYPH =
-  'grid size-9 shrink-0 place-items-center rounded-control bg-muted text-label font-semibold';
-
 const SCROLL =
-  '-mx-2 max-h-[min(28rem,55dvh)] overflow-y-auto overscroll-contain';
+  'max-h-[min(28rem,55dvh)] min-w-0 overflow-y-auto overscroll-contain';
+
+const HEADING = 'text-caption font-medium text-muted-foreground';
 
 export function Body(self: Self) {
   const { root, props, send, state, model } = self;
@@ -98,31 +98,27 @@ function ProjectList(self: Self) {
     return <Note>No projects yet. Add one on Home, by its top folder.</Note>;
   return (
     <div className={SCROLL}>
-      <List navigable aria-label="Projects">
+      <Entries label="Projects">
         {projects.map((project) => {
-          const { id, name, worktrees, found } = project;
+          const { id, name, path, worktrees, found } = project;
           return (
-            <ListItem key={id} divider="glyph">
-              <Choice
-                disabled={!found}
-                onClick={() => send({ _tag: 'ProjectChosen', project })}
-              >
-                <span aria-hidden className={GLYPH}>
-                  {glyphOf(name)}
-                </span>
-                <ListText>
-                  <ListTitle>{name}</ListTitle>
-                  <ListCaption>
-                    {found
-                      ? `${worktrees} ${worktrees === 1 ? 'worktree' : 'worktrees'}`
-                      : 'Folder not found'}
-                  </ListCaption>
-                </ListText>
-              </Choice>
-            </ListItem>
+            <Entry
+              key={id}
+              icon={<FolderGit2Icon />}
+              tone={found ? 'strong' : 'faint'}
+              title={name}
+              caption={
+                found
+                  ? `${worktrees} ${worktrees === 1 ? 'worktree' : 'worktrees'} · ${path}`
+                  : 'Folder not found'
+              }
+              end={found && <GoIn />}
+              disabled={!found}
+              onClick={() => send({ _tag: 'ProjectChosen', project })}
+            />
           );
         })}
-      </List>
+      </Entries>
     </div>
   );
 }
@@ -131,37 +127,34 @@ function WorktreeList(self: Self) {
   const { send } = self;
   return (
     <div className={SCROLL}>
-      <List navigable aria-label="Worktrees">
+      <Entries label="Worktrees">
         {worktreesOf(self).map((worktree) => {
           const { name, folder, path, branch, main } = worktree;
           return (
-            <ListItem key={folder} divider="glyph">
-              <Choice
-                onClick={() => send({ _tag: 'WorktreeChosen', worktree })}
-              >
-                <span aria-hidden className={GLYPH}>
-                  {main ? (
-                    <HouseIcon className="size-4" />
-                  ) : (
-                    <GitBranchIcon className="size-4" />
+            <Entry
+              key={folder}
+              icon={<GitBranchIcon />}
+              title={name}
+              caption={
+                <>
+                  {branch !== null && (
+                    <span className="font-mono">{branch}</span>
                   )}
-                </span>
-                <ListText>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <ListTitle>{name}</ListTitle>
-                    {branch !== null && (
-                      <code className="min-w-0 truncate rounded-sm bg-muted px-1.5 font-mono text-caption text-muted-foreground">
-                        {branch}
-                      </code>
-                    )}
-                  </span>
-                  <ListCaption>{path}</ListCaption>
-                </ListText>
-              </Choice>
-            </ListItem>
+                  {branch !== null && ' · '}
+                  {path}
+                </>
+              }
+              end={
+                <>
+                  {main && <Badge variant="outline">Main</Badge>}
+                  <GoIn />
+                </>
+              }
+              onClick={() => send({ _tag: 'WorktreeChosen', worktree })}
+            />
           );
         })}
-      </List>
+      </Entries>
     </div>
   );
 }
@@ -178,98 +171,97 @@ function PackageList(self: Self) {
       </Note>
     );
   return (
-    <div className={SCROLL}>
-      <ListSection title="Fake Apps">
+    <div className={cn(SCROLL, 'flex flex-col gap-5')}>
+      <section aria-labelledby="fake-apps" className="flex flex-col gap-2">
+        <h3 id="fake-apps" className={HEADING}>
+          Fake Apps
+        </h3>
         {apps.length === 0 ? (
           <Note>No package here has a build:fake script.</Note>
         ) : (
-          <List navigable aria-label="Fake Apps">
+          <Entries label="Fake Apps">
             {apps.map(({ name, path, folder }) => {
               const added = addedOf(self, folder) !== null;
-              const adding = props.adding === folder;
               return (
-                <ListItem key={folder} divider="glyph">
-                  <Choice
-                    onClick={() => send({ _tag: 'PackageChosen', folder })}
-                    end={
-                      adding ? (
-                        <Spinner label={`Adding ${name}`} className="size-4" />
-                      ) : (
-                        <span
-                          className={cn(
-                            'shrink-0 text-label',
-                            added ? 'text-muted-foreground' : 'text-primary',
-                          )}
-                        >
-                          {added ? 'Added' : 'Add'}
-                        </span>
-                      )
-                    }
-                  >
-                    <span aria-hidden className={GLYPH}>
-                      {glyphOf(name)}
-                    </span>
-                    <ListText>
-                      <ListTitle>{name}</ListTitle>
-                      <ListCaption>{path}</ListCaption>
-                    </ListText>
-                  </Choice>
-                </ListItem>
+                <Entry
+                  key={folder}
+                  icon={<AppWindowIcon />}
+                  tone="strong"
+                  title={name}
+                  caption={path}
+                  end={
+                    <AddState
+                      name={name}
+                      added={added}
+                      adding={props.adding === folder}
+                    />
+                  }
+                  onClick={() => send({ _tag: 'PackageChosen', folder })}
+                />
               );
             })}
-          </List>
+          </Entries>
         )}
-      </ListSection>
+      </section>
       {others.length > 0 && (
-        <ListSection title="Other packages">
-          <List aria-label="Other packages">
-            {others.map(({ name, path, folder }) => (
-              <ListItem key={folder}>
-                <div
-                  className={cn(
-                    rowClass({ lines: 2, press: false }),
-                    'text-muted-foreground',
-                  )}
-                >
-                  <ListText>
-                    <ListTitle>{name}</ListTitle>
-                    <ListCaption>{path}</ListCaption>
-                  </ListText>
-                </div>
-              </ListItem>
+        <section
+          aria-labelledby="other-packages"
+          className="flex flex-col gap-2"
+        >
+          <h3 id="other-packages" className={HEADING}>
+            Other packages
+          </h3>
+          <Entries label="Other packages">
+            {others.map(({ name, folder }) => (
+              <Entry
+                key={folder}
+                icon={<PackageIcon />}
+                tone="faint"
+                title={name}
+                caption="No build:fake script"
+              />
             ))}
-          </List>
-        </ListSection>
+          </Entries>
+        </section>
       )}
     </div>
   );
 }
 
-function Choice({
-  disabled = false,
-  end,
-  onClick,
-  children,
+function AddState({
+  name,
+  added,
+  adding,
 }: {
-  readonly disabled?: boolean;
-  readonly end?: ReactNode;
-  readonly onClick: () => void;
-  readonly children: ReactNode;
+  readonly name: string;
+  readonly added: boolean;
+  readonly adding: boolean;
 }) {
+  const shown = adding ? 'adding' : added ? 'added' : 'add';
+  const at = (which: string) =>
+    cn(
+      'col-start-1 row-start-1 flex items-center gap-1',
+      shown !== which && 'invisible',
+    );
   return (
-    <button
-      {...ROW_DATA}
-      type="button"
-      disabled={disabled}
-      className={cn(
-        rowClass({ lines: 2, press: !disabled }),
-        'w-full text-left disabled:opacity-50',
-      )}
-      onClick={onClick}
-    >
-      {children}
-      {end ?? (!disabled && <ListChevron />)}
-    </button>
+    <span className="grid shrink-0 justify-items-end text-label">
+      <span
+        aria-hidden={shown !== 'add'}
+        className={cn(at('add'), 'text-primary')}
+      >
+        Add
+      </span>
+      <span
+        aria-hidden={shown !== 'added'}
+        className={cn(at('added'), 'text-muted-foreground')}
+      >
+        <CheckIcon className="size-4" />
+        Added
+      </span>
+      <span aria-hidden={shown !== 'adding'} className={at('adding')}>
+        {adding && <Spinner label={`Adding ${name}`} className="size-4" />}
+      </span>
+    </span>
   );
 }
 

@@ -5,7 +5,6 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import {
-  ListCaption,
   ListItem,
   ListText,
   ListTitle,
@@ -31,6 +30,7 @@ export function ProjectRow({
   readonly project: {
     readonly name: string;
     readonly folder: string;
+    readonly path: string;
     readonly found: boolean;
   };
   readonly glyph: string;
@@ -43,6 +43,7 @@ export function ProjectRow({
     <ListItem divider="glyph">
       <ContextMenu
         label={name}
+        align="end"
         items={
           <>
             <MenuItem onClick={() => copyFolder(folder)}>
@@ -75,11 +76,16 @@ export function ProjectRow({
           </span>
           <ListText>
             <ListTitle>{name}</ListTitle>
-            <ListCaption>
-              <span className={cn(!found && 'text-destructive')}>
-                {caption}
-              </span>
-            </ListCaption>
+            <span className="flex min-w-0 text-caption text-muted-foreground">
+              {found ? (
+                <>
+                  <span className="min-w-0 truncate">{project.path}</span>
+                  <span className="shrink-0 whitespace-pre"> · {caption}</span>
+                </>
+              ) : (
+                <span className="truncate text-destructive">{caption}</span>
+              )}
+            </span>
           </ListText>
           {found ? (
             <MenuTrigger

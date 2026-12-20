@@ -3,3 +3,4 @@ export { copyFolder } from './copy-folder.js';
 export { Crumbs } from './crumbs.js';
 export { Filter } from './filter.js';
 export { whereLine } from './place.js';
+export { Entries, Entry, GoIn } from './entry.js';

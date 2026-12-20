@@ -241,7 +241,7 @@ describe('Repositories', () => {
     ]);
   });
 
-  it('lists folders, leaving out node_modules, .git and dist, and dimming the hidden ones', async () => {
+  it('lists folders, leaving out node_modules, .git and dist, and marking the hidden ones and the repositories', async () => {
     made('repo/.git/HEAD', 'ref: refs/heads/main\n');
     made('repo/apps');
     made('repo/.claude');
@@ -256,10 +256,30 @@ describe('Repositories', () => {
       parent: folder,
       repository: { name: 'repo', worktrees: 1 },
       folders: [
-        { name: 'apps', path: join(folder, 'repo/apps'), hidden: false },
-        { name: '.claude', path: join(folder, 'repo/.claude'), hidden: true },
+        {
+          name: 'apps',
+          path: join(folder, 'repo/apps'),
+          hidden: false,
+          repository: false,
+        },
+        {
+          name: '.claude',
+          path: join(folder, 'repo/.claude'),
+          hidden: true,
+          repository: false,
+        },
       ],
     });
+    expect(
+      (await run((repositories) => repositories.folders(folder))).folders,
+    ).toEqual([
+      {
+        name: 'repo',
+        path: join(folder, 'repo'),
+        hidden: false,
+        repository: true,
+      },
+    ]);
     expect(
       (
         await run((repositories) =>

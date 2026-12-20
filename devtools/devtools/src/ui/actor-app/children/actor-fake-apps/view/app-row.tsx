@@ -55,6 +55,7 @@ export function AppRow({
     <ListItem divider="glyph">
       <ContextMenu
         label={name}
+        align="end"
         items={
           <>
             {!lost && (

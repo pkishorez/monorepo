@@ -28,17 +28,21 @@ export const foldersIn = async (folder: string): Promise<FolderList> => {
           worktrees: (await worktreesOf(folder)).length,
         }
       : null,
-    folders: entries
-      .filter((entry) => entry.isDirectory() && !LEFT_OUT.has(entry.name))
-      .map(({ name }) => ({
-        name,
-        path: shortened(join(folder, name)),
-        hidden: name.startsWith('.'),
-      }))
-      .sort(
-        (one, other) =>
-          Number(one.hidden) - Number(other.hidden) ||
-          one.name.localeCompare(other.name),
-      ),
+    folders: (
+      await Promise.all(
+        entries
+          .filter((entry) => entry.isDirectory() && !LEFT_OUT.has(entry.name))
+          .map(async ({ name }) => ({
+            name,
+            path: shortened(join(folder, name)),
+            hidden: name.startsWith('.'),
+            repository: await isTop(join(folder, name)),
+          })),
+      )
+    ).sort(
+      (one, other) =>
+        Number(one.hidden) - Number(other.hidden) ||
+        one.name.localeCompare(other.name),
+    ),
   };
 };
