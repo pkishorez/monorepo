@@ -16,6 +16,8 @@ const Status = Schema.TaggedUnion({
 
 const Version = Schema.Struct({
   id: Schema.String,
+  builtAt: Schema.NullOr(Schema.String),
+  downloadedAt: Schema.NullOr(Schema.String),
   files: Schema.Array(
     Schema.Struct({ path: Schema.String, bytes: Schema.Number }),
   ),

@@ -5,6 +5,7 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from '@kestack/web-platform/ui/components/collapsible';
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { Pages } from '../../pages/index.ts';
 import { Card, Hint, Screen, Section } from './shared/index.ts';
@@ -17,6 +18,13 @@ const size = (bytes: number) =>
       : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 const short = (version: string) => version.slice(0, 8);
+
+const When = ({ at }: { readonly at: string | null }) =>
+  at === null ? (
+    <span className="text-muted-foreground">not known</span>
+  ) : (
+    <Freshness at={Date.parse(at)} />
+  );
 
 export const UpdatesView = View.make(
   Pages.UpdatesLive,
@@ -79,6 +87,16 @@ export const UpdatesView = View.make(
                     · {current.files.length} files · {size(current.bytes)}
                   </span>
                 </p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-caption tabular-nums">
+                  <dt className="text-muted-foreground">Built</dt>
+                  <dd>
+                    <When at={current.builtAt} />
+                  </dd>
+                  <dt className="text-muted-foreground">Downloaded</dt>
+                  <dd>
+                    <When at={current.downloadedAt} />
+                  </dd>
+                </dl>
                 {current.files.length === 0 ? (
                   <Hint>
                     Nothing is kept for offline here, as in development or a
