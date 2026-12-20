@@ -40,6 +40,14 @@
     }
   },
   "folders": {
+    "src/connect-server/for-app-server": {
+      "for": ["compatibility"],
+      "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
+    },
+    "src/connect-ui/for-app-ui": {
+      "for": ["compatibility"],
+      "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
+    },
     "about": {
       "for": ["src", "compatibility", "generate"],
       "why": "The one call every contract shares, and that never changes."

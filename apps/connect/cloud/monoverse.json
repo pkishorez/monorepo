@@ -11,8 +11,8 @@
       "why": "Only a service reads or writes the database."
     },
     "src/services/*": {
-      "for": ["src/rpc", "src/services"],
-      "why": "What the answers are made of."
+      "for": ["src/rpc", "src/http", "src/services"],
+      "why": "What the answers are made of, and the files they serve."
     }
   },
   "exceptions": [

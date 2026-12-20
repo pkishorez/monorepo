@@ -11,6 +11,11 @@ export const Database = Cloudflare.D1.Database(
   Effect.map(Stage, (stage) => ({ name: `connect-users-${stage}` })),
 );
 
+export const Apps = Cloudflare.R2.Bucket(
+  'Apps',
+  Effect.map(Stage, (stage) => ({ name: `connect-apps-${stage}` })),
+);
+
 export const CloudWorker = Cloudflare.Worker(
   'Worker',
   Effect.gen(function* () {
@@ -19,6 +24,7 @@ export const CloudWorker = Cloudflare.Worker(
         new Error('Connect runs only on this machine for now'),
       );
     const database = yield* Database;
+    const apps = yield* Apps;
     yield* D1.table('ConnectTable', {
       table: connectTable,
       database,
@@ -32,6 +38,7 @@ export const CloudWorker = Cloudflare.Worker(
       dev: { port: Number(process.env['PORT']) },
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
       env: {
+        APPS: apps,
         AUTH_URL: 'https://auth.kishore.computer',
         DB: database,
         RELEASES: yield* Effect.promise(() =>

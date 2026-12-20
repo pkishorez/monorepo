@@ -9,6 +9,7 @@ import {
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../../about.ts';
 import {
+  listWantedApps,
   signedInComputer,
   updateComputer,
 } from '../../services/users/index.ts';
@@ -29,6 +30,19 @@ const handlers = CloudForConnectServer.toLayer({
       Effect.catchTag('ComputerStopped', ({ message }) =>
         Effect.fail(new Refused({ why: message })),
       ),
+    ),
+  WantedApps: ({ computerId }) =>
+    Effect.gen(function* () {
+      const asking = yield* signedInComputer;
+      if (asking === null) return yield* NOT_A_COMPUTER;
+      return yield* listWantedApps(asking.userId, asking.signInId, computerId);
+    }).pipe(
+      Effect.catchTags({
+        ComputerStopped: ({ message }) =>
+          Effect.fail(new Refused({ why: message })),
+        ComputerUnknown: ({ message }) =>
+          Effect.fail(new Refused({ why: message })),
+      }),
     ),
 });
 

@@ -25,13 +25,28 @@ const Computer = Schema.Struct({
   status: Status,
 });
 
+const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
+
+const WantedApp = Schema.Struct({
+  id: Schema.String,
+  version: Schema.String,
+  manifest: Schema.String,
+  server: AppFile,
+});
+
 export const CloudForConnectServer = RpcGroup.make(
   AboutCall,
   Rpc.make('UpdateComputer', {
     payload: Computer,
     error: Refused,
   }).pipe(Authz.required),
+  Rpc.make('WantedApps', {
+    payload: { computerId: Schema.String },
+    success: Schema.Array(WantedApp),
+    error: Refused,
+  }).pipe(Authz.required),
 );
 
 export type Computer = typeof Computer.Type;
 export type Status = typeof Status.Type;
+export type WantedApp = typeof WantedApp.Type;

@@ -12,7 +12,9 @@ const dist = new URL('../dist/', import.meta.url);
 
 const { file, ...release } = JSON.parse(
   readFileSync(new URL('release.json', built), 'utf8'),
-) as Record<'file' | 'version' | 'sha256' | 'needsLauncher', string>;
+) as Record<'file' | 'version' | 'sha256' | 'needsLauncher', string> & {
+  readonly provides: Record<string, string>;
+};
 
 const folder = `releases/connect/${release.version}/`;
 const site = new URL('site/', dist);

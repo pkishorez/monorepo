@@ -47,20 +47,21 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud/for-connect-server`
 
-| Export                  | What it does                                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, and `UpdateComputer`, with its name, version and how to reach it. |
-| `PATH`                  | Where it is answered.                                                                                             |
-| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                           |
-| `VERSION`               | The contract's version when this was built.                                                                       |
+| Export                  | What it does                                                                                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, `UpdateComputer`, with its name, version and how to reach it, and `WantedApps`, the Apps this Computer should run with where to get each. |
+| `PATH`                  | Where it is answered.                                                                                                                                                                     |
+| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                                                                                                   |
+| `VERSION`               | The contract's version when this was built.                                                                                                                                               |
 
 ### `@kestack/connect-contracts/cloud/for-connect-ui`
 
-| Export              | What it does                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`, and `Computers`, the signed-in User's Computers with how to reach each. |
-| `PATH`              | Where it is answered.                                                                                               |
-| `VERSION`           | The contract's version when this was built.                                                                         |
+| Export              | What it does                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`, `Computers`, the signed-in User's Computers with how to reach each, `Catalog`, every Connect and App version there is, `Chosen`, what the User chose, and `Choose`, the whole of it at once. |
+| `PATH`              | Where it is answered.                                                                                                                                                                                                                    |
+| `Refused`           | Why Cloud said no, such as an App that needs a newer Connect.                                                                                                                                                                            |
+| `VERSION`           | The contract's version when this was built.                                                                                                                                                                                              |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
@@ -105,6 +106,9 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `checkAbout`           | Adds that answer to what a provider's `About` told.                                                                    |
 | `compatibilityMessage` | Says it in words, and who must be updated.                                                                             |
 | `CheckedAbout`         | The Schema and type of what `checkAbout` gives.                                                                        |
+| `PROVIDED_TO_APPS`     | The versions of the two contracts for Apps this Connect answers, as each Connect release says in `provides`.           |
+| `checkNeeds`           | Compares what an App needs, contract by contract, with what a Connect provides. A contract not provided is too old.    |
+| `needsMessage`         | Says one of those in words, and who must be updated.                                                                   |
 
 ### `@kestack/connect-contracts/contracts.json`
 

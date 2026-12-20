@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
 import { Config, Context, Effect, Layer, Ref } from 'effect';
@@ -16,7 +16,8 @@ import { memory } from '@kestack/auth-toolkit/worker/memory';
 import { signInForTests } from '@kestack/auth-toolkit/worker/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { connectTable } from './db/index.ts';
-import { cloudHandler } from './rpc/index.ts';
+import { cloudHandler } from './handler.ts';
+import { catalogLayer, memoryBucket } from './services/catalog/index.ts';
 import { readReleaseList, releasesLayer } from './services/releases/index.ts';
 import type { ReleaseList } from './services/releases/index.ts';
 import {
@@ -87,6 +88,7 @@ const publish = (version: string, content: string) =>
             path,
             sha256: createHash('sha256').update(content).digest('hex'),
             needsLauncher: list.connect[0].needsLauncher,
+            provides: list.connect[0].provides,
           },
           ...list.connect.filter((release) => release.version !== version),
         ],
@@ -200,6 +202,26 @@ const pages = Layer.mergeAll(
 
 const table = Memory.bind(connectTable).layer;
 
+const APPS = new URL('../../apps/', import.meta.url);
+const APP_FILES = ['app.json', 'server.mjs', 'ui.mjs'] as const;
+
+const builtApps = () => {
+  const objects: { [key: string]: string } = {};
+  for (const folder of readdirSync(APPS)) {
+    const dist = new URL(`${folder}/dist/`, APPS);
+    if (!existsSync(new URL('app.json', dist))) continue;
+    const { id, version } = JSON.parse(
+      readFileSync(new URL('app.json', dist), 'utf8'),
+    ) as { readonly id: string; readonly version: string };
+    for (const file of APP_FILES)
+      objects[`apps/${id}/${version}/${file}`] = readFileSync(
+        new URL(file, dist),
+        'utf8',
+      );
+  }
+  return objects;
+};
+
 const asInProduction = Layer.unwrap(
   Effect.map(TestCloud, ({ published, signIns, site }) => {
     const guard = auth.rpc({
@@ -212,7 +234,11 @@ const asInProduction = Layer.unwrap(
       Effect.map(Ref.get(published), ({ list }) => list),
       site,
     );
-    const answer = cloudHandler(guard, Layer.merge(table, releases));
+    const catalog = catalogLayer(memoryBucket(builtApps()), site);
+    const answer = cloudHandler(
+      guard,
+      Layer.mergeAll(table, releases, catalog),
+    );
     return Layer.mergeAll(
       HttpRouter.add(
         '*',

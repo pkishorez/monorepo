@@ -13,10 +13,13 @@ import {
   runLauncher,
 } from '@kestack/connect';
 import {
+  catalogLayer,
   cloudHandler,
   connectTable,
+  memoryBucket,
   releasesLayer,
 } from '@kestack/connect-cloud';
+import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import {
@@ -50,6 +53,7 @@ const RELEASES = {
       path: '/releases/connect/1.0.0/connect-server.mjs',
       sha256: 'c'.repeat(64),
       needsLauncher: LAUNCHER_VERSION,
+      provides: PROVIDED_TO_APPS,
     },
   ],
   launcher: { version: LAUNCHER_VERSION },
@@ -87,9 +91,10 @@ const fakeCloudLayer = Layer.effectDiscard(
       HttpEffect.fromWebHandler(
         cloudHandler(
           fakeGuard.rpc(),
-          Layer.merge(
+          Layer.mergeAll(
             Memory.bind(connectTable).layer,
             releasesLayer(Effect.succeed(RELEASES), CLOUD),
+            catalogLayer(memoryBucket({}), CLOUD),
           ),
         ),
       ),

@@ -4,6 +4,7 @@ import type { RpcGuard } from '@kestack/auth-toolkit/server';
 import {
   CloudForConnectUi,
   PATH,
+  Refused,
   VERSION,
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import type {
@@ -12,7 +13,12 @@ import type {
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../../about.ts';
-import { listComputers } from '../../services/users/index.ts';
+import {
+  choose,
+  listComputers,
+  readCatalog,
+  readChosen,
+} from '../../services/users/index.ts';
 import type { ComputerRecord, UsersNeed } from '../../services/users/index.ts';
 
 const computerStatus = ({ connect, stop }: ComputerRecord): Status => {
@@ -35,6 +41,14 @@ const handlers = CloudForConnectUi.toLayer({
       const { user } = yield* Authz.User;
       return (yield* listComputers(user.id)).map(seen);
     }),
+  Catalog: () => readCatalog,
+  Chosen: () => Effect.flatMap(Authz.User, ({ user }) => readChosen(user.id)),
+  Choose: (chosen) =>
+    Effect.flatMap(Authz.User, ({ user }) => choose(user.id, chosen)).pipe(
+      Effect.catchTag('NotChoosable', ({ why }) =>
+        Effect.fail(new Refused({ why })),
+      ),
+    ),
 });
 
 export const handlersForConnectUi = (
