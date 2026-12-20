@@ -26,6 +26,14 @@ export const routes = Router.define(
         'One app on the web, phones and the desktop: where it runs, and its updates.',
       ),
     ),
+    Haptics: Route.at(
+      '/haptics',
+      about(
+        '/haptics',
+        'Haptics',
+        'Six patterns you feel, from a light tap to an error, played the same way on every phone.',
+      ),
+    ),
     Updates: Route.at(
       '/updates',
       about(

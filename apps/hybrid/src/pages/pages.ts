@@ -8,6 +8,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
+import { HapticsLive } from './haptics.ts';
 import { OverviewLive } from './overview.ts';
 import { UpdatesLive } from './updates.ts';
 
@@ -59,6 +60,7 @@ const AppLive = Actor.define('App', {
 export const Pages = {
   AppLive,
   OverviewLive,
+  HapticsLive,
   AuthLive,
   UpdatesLive,
 };

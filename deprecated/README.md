@@ -16,7 +16,6 @@ the last version each one published.
 | `auth-session`         | `@kestack/plugin-auth-session`        | becomes the built-in Accounts                       |
 | `background-download`  | `@kestack/plugin-background-download` | reviewed                                            |
 | `background-sync`      | `@kestack/plugin-background-sync`     | reviewed                                            |
-| `haptics`              | `@kestack/plugin-haptics`             | kept, made smaller                                  |
 | `live-status`          | `@kestack/plugin-live-status`         | kept                                                |
 | `local-pages`          | `@kestack/plugin-local-pages`         | dropped; its download code may serve mobile Updates |
 | `location`             | `@kestack/plugin-location`            | kept, made smaller                                  |

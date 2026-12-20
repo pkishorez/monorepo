@@ -1,3 +1,4 @@
+import haptics from './haptics.md?raw';
 import signIn from './sign-in.md?raw';
 
 export type Level = 'yes' | 'limited' | 'no';
@@ -22,6 +23,19 @@ export interface Doc {
 }
 
 export const DOCS = {
+  haptics: {
+    markdown: haptics,
+    abilities: ['Taps', 'Outcomes'],
+    platforms: [
+      { levels: ['limited', 'limited'], note: 'Longer buzzes for stronger' },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+      { levels: ['yes', 'yes'], note: 'The vibrator, in the same shapes' },
+      { levels: ['yes', 'yes'], note: 'The Taptic Engine' },
+      { levels: ['no', 'no'] },
+      { levels: ['no', 'no'] },
+    ],
+  },
   signIn: {
     markdown: signIn,
     abilities: ['Sign in', 'System sheet'],
@@ -38,6 +52,8 @@ export const DOCS = {
 } as const satisfies Record<string, Doc>;
 
 const SAID: Record<string, string> = {
+  NothingToFeel:
+    'This device can’t vibrate: the iPhone’s browsers and every desktop have no way to.',
   AppLacksPlugin: 'This build of the app doesn’t include it. Update the app.',
   Allowed: 'You allowed it.',
   'Not asked yet': 'Press Allow to see the system’s prompt.',

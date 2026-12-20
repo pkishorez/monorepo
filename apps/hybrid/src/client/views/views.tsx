@@ -4,6 +4,7 @@ import { AccountSwitcherRail } from '@kestack/web-platform/ui/blocks/account-swi
 import { Pages, routes } from '../../pages/index.ts';
 import { Screen, Shell } from './shared/index.ts';
 import { AuthView } from './auth.tsx';
+import { HapticsView } from './haptics.tsx';
 import { OverviewView } from './overview.tsx';
 import { UpdatesView } from './updates.tsx';
 
@@ -36,6 +37,7 @@ export const App = Router.mount(routes, {
   notFound: NotFound,
   routes: {
     Overview: { view: OverviewView },
+    Haptics: { view: HapticsView },
     Updates: { view: UpdatesView },
     Auth: { view: AuthView },
   },

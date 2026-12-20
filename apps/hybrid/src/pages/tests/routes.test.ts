@@ -3,7 +3,7 @@ import { routes } from '../routes.ts';
 
 describe('routes', () => {
   it('finds a page for each place in the app', () => {
-    for (const path of ['/', '/updates', '/auth'])
+    for (const path of ['/', '/haptics', '/updates', '/auth'])
       expect(routes.read(path)._tag).toBe('Found');
   });
 

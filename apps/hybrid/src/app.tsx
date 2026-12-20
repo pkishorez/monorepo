@@ -3,6 +3,7 @@ import { browser } from '@kestack/auth-toolkit/client/browser';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { webUpdates } from '@kestack/web-platform/updates';
+import { Haptics } from '@kestack/plugin-haptics';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
 import { Devtools, Loading, Theme } from './client/views/shared/index.ts';
@@ -11,6 +12,7 @@ import './styles.css';
 const layer = Layer.mergeAll(
   Api.layer,
   webUpdates,
+  Haptics.layer,
   browser({ url: import.meta.env.VITE_AUTH_URL }),
 );
 
