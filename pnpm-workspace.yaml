@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - apps/connect/*
+  - apps/connect/apps/*
   - apps/connect/connect/*
   - devtools/*
   - foundation/*

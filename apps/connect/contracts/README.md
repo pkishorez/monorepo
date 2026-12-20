@@ -79,6 +79,24 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `PATH`                      | Where it is answered.                                                                                       |
 | `VERSION`                   | The contract's version when this was built.                                                                 |
 
+### `@kestack/connect-contracts/connect-server/for-app-server`
+
+| Export                      | What it does                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForAppServer` | What an App's server may ask, with its pass: `About`, `Setup`, which streams its port, key and data folder, and `Report`, why it crashed. |
+| `PATH`                      | Where it is answered.                                                                                                                     |
+| `Refused`                   | Why the Connect server said no, such as a pass it does not know.                                                                          |
+| `VERSION`                   | The contract's version when this was built.                                                                                               |
+
+### `@kestack/connect-contracts/connect-ui/for-app-ui`
+
+| Export              | What it does                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectUiForAppUi` | What an App's UI may ask the Connect UI over a MessagePort: `About`, `AppServer`, its server's address and key, and `PlayHaptic`. |
+| `HANDSHAKE`         | The tag of the message that hands an App's frame its port.                                                                        |
+| `Refused`           | Why the Connect UI said no, such as a haptic it cannot play.                                                                      |
+| `VERSION`           | The contract's version when this was built.                                                                                       |
+
 ### `@kestack/connect-contracts/compatibility`
 
 | Export                 | What it does                                                                                                           |

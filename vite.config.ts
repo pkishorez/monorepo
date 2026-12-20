@@ -128,6 +128,7 @@ export default defineConfig({
       },
       {
         files: [
+          'apps/connect/apps/*/src/**',
           'apps/slides/src/**',
           'devtools/devtools/src/**',
           'devtools/kabuki/src/**',
@@ -136,6 +137,7 @@ export default defineConfig({
       },
       {
         files: [
+          'apps/connect/apps/*/src/**/{services,capabilities}/*/contract/**',
           'apps/slides/src/**/{services,capabilities}/*/contract/**',
           'devtools/devtools/src/**/{services,capabilities}/*/contract/**',
           'devtools/kabuki/src/**/{services,capabilities}/*/contract/**',

@@ -22,6 +22,14 @@
       "for": ["@kestack/connect-server", "@kestack/connect-ui"],
       "why": "The Connect server answers it and the Connect UI asks."
     },
+    "./connect-server/for-app-server": {
+      "for": ["@kestack/connect-server", "@kestack/connect-sdk"],
+      "why": "The Connect server answers it, and every app server asks through the SDK."
+    },
+    "./connect-ui/for-app-ui": {
+      "for": ["@kestack/connect-ui", "@kestack/connect-sdk"],
+      "why": "The Connect UI answers it, and every app UI asks through the SDK."
+    },
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],
       "why": "Every part checks whether the parts it asks still fit it."
