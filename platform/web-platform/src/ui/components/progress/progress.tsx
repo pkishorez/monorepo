@@ -1,9 +1,12 @@
 import { Progress as Root, ProgressTrack } from '@ui-sdk/react/progress';
-import { cn } from '../../foundations/index.ts';
+import { motion, useReducedMotion } from 'motion/react';
+import { cn, SPRING } from '../../foundations/index.ts';
 import { FILL_CLASS, TRACK_CLASS } from './styles.ts';
 
 const shownOf = (value: number | null, max: number) =>
   value === null ? 1 : Math.min(Math.max(value / max, 0), 1);
+
+const FILLING = { ...SPRING, visualDuration: 0.3 } as const;
 
 export type ProgressProps = {
   /** How far the work has come, from 0 to `max`; `null` while how far is unknown. */
@@ -20,9 +23,10 @@ export type ProgressProps = {
  * A thin bar that fills as work goes on, read out as a progress bar.
  *
  * It takes the same room at every value, so nothing moves as it fills. The
- * fill slides to each new value in 300ms, ease-out, by `transform` alone;
- * under reduced motion it steps. With `value` null it holds still at full
- * width and pulses gently.
+ * fill slides to each new value on a spring with no bounce, by `transform`
+ * alone; a value that comes mid-slide turns it without a stop, so quick
+ * steps read as one smooth fill. Under reduced motion it steps. With
+ * `value` null it holds still at full width and pulses gently.
  */
 export function Progress({
   value,
@@ -30,6 +34,7 @@ export function Progress({
   label,
   className,
 }: ProgressProps) {
+  const still = useReducedMotion() === true;
   return (
     <Root
       value={value}
@@ -38,13 +43,13 @@ export function Progress({
       className={cn('w-full', className)}
     >
       <ProgressTrack className={TRACK_CLASS}>
-        <div
+        <motion.div
           aria-hidden
           data-indeterminate={value === null ? '' : undefined}
           className={FILL_CLASS}
-          style={{
-            transform: `translateX(${(shownOf(value, max) - 1) * 100}%)`,
-          }}
+          initial={false}
+          animate={{ x: `${(shownOf(value, max) - 1) * 100}%` }}
+          transition={still ? { duration: 0 } : FILLING}
         />
       </ProgressTrack>
     </Root>
