@@ -30,9 +30,8 @@ import {
   branchesOf,
   changedFilesOf,
   commitsOf,
-  hasFile,
   marked,
-  patchOf,
+  patchesUnder,
   pullRequestKey,
   uncommittedOf,
   wantedOf,
@@ -49,6 +48,7 @@ const State = Schema.Struct({
   changes: Schema.Literals(['answer', 'held', 'fail']),
   signedIn: Schema.Boolean,
   clean: Schema.Boolean,
+  big: Schema.Boolean,
   changed: Schema.Array(Schema.String),
   marks: ReviewMarksSchema,
 });
@@ -163,7 +163,8 @@ const progressIn = (now: Now, project: string, number: number) => {
     );
   return marks.length === 0
     ? null
-    : progressOf(changedFilesOf(source, now.changed).files, marks).changed;
+    : progressOf(changedFilesOf(source, now.changed, now.big).files, marks)
+        .changed;
 };
 
 const builds = (how: typeof State.Type.builds) =>
@@ -184,6 +185,7 @@ export const devtoolsServer = Fake.make({
     changes: 'answer',
     signedIn: true,
     clean: false,
+    big: false,
     changed: [],
     marks: [],
   },
@@ -324,6 +326,15 @@ export const devtoolsServer = Fake.make({
       }),
       (_, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, signedIn: false })),
+    ),
+    GrowReview: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description:
+          'Every review also changes 300 generated files in one folder',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, big: true })),
     ),
     CleanWorktrees: Fake.control(
       State,
@@ -517,13 +528,13 @@ export const devtoolsServer = Fake.make({
       listBranches: (_, remote) => answered(state, () => branchesOf(remote)),
       listCommits: (_, branch) => answered(state, () => commitsOf(branch)),
       listChangedFiles: (_, source) =>
-        answered(state, (now) => changedFilesOf(source, now.changed)),
+        answered(state, (now) => changedFilesOf(source, now.changed, now.big)),
       readDiff: (_, __, path) =>
         Effect.flatMap(
-          answered(state, () => path),
-          (path) =>
-            hasFile(path)
-              ? Effect.succeed({ patch: patchOf(path) })
+          answered(state, (now) => patchesUnder(path, now.big)),
+          (patches) =>
+            patches.length > 0
+              ? Effect.succeed({ patches })
               : Effect.fail(
                   new ChangesRefused({ message: `${path} has no changes.` }),
                 ),

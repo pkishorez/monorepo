@@ -79,8 +79,3 @@ export const uncommittedFiles = (folder: string) =>
       hash: hashOf.get(file.path) ?? DELETED,
     }));
   });
-
-export const isUntracked = (folder: string, path: string) =>
-  run(folder, ['ls-files', '--error-unmatch', '--', path], {
-    ok: [0, 1],
-  }).pipe(Effect.map((found) => found.trim() === ''));

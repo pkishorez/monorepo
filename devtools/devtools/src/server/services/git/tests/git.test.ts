@@ -90,7 +90,16 @@ describe('Git', () => {
     const patch = await run((one) =>
       one.diff(repo, { _tag: 'Worktree', folder: repo }, 'src/app/new.ts'),
     );
-    expect(patch.patch).toContain('+a');
+    expect(patch.patches.map(({ path }) => path)).toEqual(['src/app/new.ts']);
+    expect(patch.patches[0]?.patch).toContain('+a');
+    const folder = await run((one) =>
+      one.diff(repo, { _tag: 'Worktree', folder: repo }, 'src'),
+    );
+    expect(folder.patches.map(({ path }) => path)).toEqual(
+      changes.files
+        .map(({ path }) => path)
+        .filter((one) => one.startsWith('src/')),
+    );
   });
 
   it('lists what a branch changed since it left another, and the patch of one file', async () => {
@@ -121,9 +130,14 @@ describe('Git', () => {
         hash: git('rev-parse', `${tip}:src/app/view.ts`),
       },
     ]);
+    const one = await run((git) => git.diff(repo, range, 'src/app/view.ts'));
+    expect(one.patches).toHaveLength(1);
+    expect(one.patches[0]?.patch).toContain('+three');
     expect(
-      (await run((one) => one.diff(repo, range, 'src/app/view.ts'))).patch,
-    ).toContain('+three');
+      (await run((git) => git.diff(repo, range, 'docs'))).patches.map(
+        ({ path }) => path,
+      ),
+    ).toEqual(['docs/a.md']);
     expect(
       (await run((one) => one.commits(repo, 'feat/a'))).commits.map(
         ({ subject }) => subject,

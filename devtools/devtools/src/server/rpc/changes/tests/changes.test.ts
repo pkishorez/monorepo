@@ -142,9 +142,13 @@ describe('Changes RPC', () => {
           range: 'feat/a · uncommitted',
           summary: '1 file · 1 folder',
         });
-        expect(
-          (yield* client.ReadDiff({ project, source, path: 'new.ts' })).patch,
-        ).toContain('+two');
+        const { patches } = yield* client.ReadDiff({
+          project,
+          source,
+          path: 'new.ts',
+        });
+        expect(patches.map(({ path }) => path)).toEqual(['new.ts']);
+        expect(patches[0]?.patch).toContain('+two');
         const outside = yield* Effect.flip(
           client.ListChangedFiles({
             project,

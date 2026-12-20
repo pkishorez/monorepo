@@ -8,6 +8,7 @@ import { Lines } from '../../../../../view/shared/index.js';
 import { checkOf, doneOf, rowsIn } from '../shared/index.js';
 import type { FileRow, FolderRow } from '../shared/index.js';
 import type { Self } from './self.js';
+import { Tag } from './tag.js';
 
 const indent = (depth: number) => ({ paddingInlineStart: `${depth}rem` });
 
@@ -84,6 +85,18 @@ function Folder(self: Self & { readonly row: FolderRow }) {
             <Lines added={row.added} removed={row.removed} />
           </span>
         )}
+        {changed && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Diff of the folder ${row.folder.path}`}
+            onClick={() =>
+              send({ _tag: 'FolderDiffOpened', path: row.folder.path })
+            }
+          >
+            Diff
+          </Button>
+        )}
       </div>
     </ListItem>
   );
@@ -136,16 +149,7 @@ function File(self: Self & { readonly row: FileRow }) {
           >
             {leaf.name}
           </span>
-          {state === 'changed' && (
-            <span className="text-caption text-destructive">
-              changed since you reviewed
-            </span>
-          )}
-          {state === 'new' && (
-            <span className="text-caption text-muted-foreground">
-              new since your review
-            </span>
-          )}
+          <Tag state={state} />
         </span>
         <span className="max-sm:hidden">
           <Lines added={file.added} removed={file.removed} />

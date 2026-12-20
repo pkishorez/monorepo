@@ -122,7 +122,19 @@ export const ChangedFilesSchema = Schema.Struct({
 });
 export type ChangedFiles = typeof ChangedFilesSchema.Type;
 
-export const DiffSchema = Schema.Struct({ patch: Schema.String });
+export const FilePatchSchema = Schema.Struct({
+  path: Schema.String,
+  patch: Schema.String,
+});
+export type FilePatch = typeof FilePatchSchema.Type;
+
+export const DiffSchema = Schema.Struct({
+  patches: Schema.Array(FilePatchSchema),
+}).annotate({
+  title: 'Diff',
+  description:
+    'What changed in a file, or in every changed file under a folder: one patch per file, in path order.',
+});
 export type Diff = typeof DiffSchema.Type;
 
 export class ChangesRefused extends Schema.TaggedError<ChangesRefused>(

@@ -1,5 +1,6 @@
 import { Scene } from '@kestack/kabuki/fake';
 import {
+  bigReviewScenes,
   changedSinceScenes,
   failedReviewScenes,
   loadingReviewScenes,
@@ -218,4 +219,11 @@ export const signedOutScenes = [
       }),
     ],
   }),
+];
+
+export const bigProjectScenes = [
+  reviews(
+    'reviews a pull request with a big folder',
+    scene.route('Review', bigReviewScenes),
+  ),
 ];

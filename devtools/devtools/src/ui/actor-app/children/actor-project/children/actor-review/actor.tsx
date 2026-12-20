@@ -13,7 +13,10 @@ import { ReviewShape } from './shape.js';
 import {
   filesOf,
   marksIn,
+  nextFolderOf,
   nextOf,
+  openedFolderOf,
+  previousFolderOf,
   previousOf,
   sourceKeyIn,
 } from './shared/index.js';
@@ -33,7 +36,9 @@ const mark = (self: Self, paths: ReadonlyArray<string>, reviewed: boolean) =>
       ];
 
 export const Review = ReviewShape.build({
-  init: () => ({ model: { opened: null, closed: [], shown: 'all' } }),
+  init: () => ({
+    model: { opened: null, closed: [], toggled: [], shown: 'all' },
+  }),
   on: {
     FolderToggled: ({ path }, { model }) => ({
       model: {
@@ -42,20 +47,41 @@ export const Review = ReviewShape.build({
           : [...model.closed, path],
       },
     }),
-    FileOpened: ({ path }) => ({ model: { opened: path } }),
+    FileOpened: ({ path }) => ({ model: { opened: path, toggled: [] } }),
+    FolderDiffOpened: ({ path }) => ({ model: { opened: path, toggled: [] } }),
+    SectionToggled: ({ path }, { model }) => ({
+      model: {
+        toggled: model.toggled.includes(path)
+          ? model.toggled.filter((one) => one !== path)
+          : [...model.toggled, path],
+      },
+    }),
     DiffClosed: () => ({ model: { opened: null } }),
     Marked: ({ paths, reviewed }, self) => ({
       command: mark(self, paths, reviewed),
     }),
-    ReviewedNext: (_, self) =>
-      self.model.opened === null
-        ? {}
-        : {
+    ReviewedNext: (_, self) => {
+      const opened = self.model.opened;
+      if (opened === null) return {};
+      const folder = openedFolderOf(self);
+      return folder === undefined
+        ? {
             model: { opened: nextOf(self) },
-            command: mark(self, [self.model.opened], true),
-          },
+            command: mark(self, [opened], true),
+          }
+        : {
+            model: { opened: nextFolderOf(self), toggled: [] },
+            command: mark(self, folder.paths, true),
+          };
+    },
     PreviousAsked: (_, self) => ({
-      model: { opened: previousOf(self) ?? self.model.opened },
+      model: {
+        opened:
+          (openedFolderOf(self) === undefined
+            ? previousOf(self)
+            : previousFolderOf(self)) ?? self.model.opened,
+        toggled: [],
+      },
     }),
     ShownChosen: ({ shown }) => ({ model: { shown } }),
     Closed: (_, { props }) => ({

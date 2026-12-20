@@ -278,18 +278,33 @@ const titleOf = (source: Source) => {
   };
 };
 
+const GENERATED = Array.from({ length: 300 }, (_, at) =>
+  file(
+    `devtools/devtools/src/generated/part-${String(at).padStart(3, '0')}.ts`,
+    'added',
+    7,
+    0,
+  ),
+);
+
+const filesOf = (big: boolean) => (big ? [...FILES, ...GENERATED] : FILES);
+
 export const changedFilesOf = (
   source: Source,
   changed: ReadonlyArray<string>,
+  big = false,
 ): ChangedFiles => ({
   ...titleOf(source),
-  files: FILES.map((one) =>
+  files: filesOf(big).map((one) =>
     changed.includes(one.path) ? { ...one, hash: `h2:${one.path}` } : one,
   ),
   context: CONTEXT,
 });
 
-export const hasFile = (path: string) => FILES.some((one) => one.path === path);
+export const patchesUnder = (path: string, big: boolean) =>
+  filesOf(big)
+    .filter((one) => one.path === path || one.path.startsWith(`${path}/`))
+    .map((one) => ({ path: one.path, patch: patchOf(one.path) }));
 
 export const patchOf = (path: string) => `diff --git a/${path} b/${path}
 --- a/${path}

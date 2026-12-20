@@ -37,6 +37,7 @@ export const ReviewShape = Actor.define('Review', {
   model: {
     opened: Schema.NullOr(Schema.String),
     closed: Schema.Array(Schema.String),
+    toggled: Schema.Array(Schema.String),
     shown: ShownSchema,
   },
   message: {
@@ -47,6 +48,16 @@ export const ReviewShape = Actor.define('Review', {
     FileOpened: Schema.Struct({ path: PATH }).annotate({
       title: 'Open a diff',
       description: 'Shows what changed in one file, beside the tree',
+    }),
+    FolderDiffOpened: Schema.Struct({ path: PATH }).annotate({
+      title: 'Open a folder’s diff',
+      description:
+        'Shows what changed in every file under a folder, one after another, beside the tree',
+    }),
+    SectionToggled: Schema.Struct({ path: PATH }).annotate({
+      title: 'Open or close a file in a folder’s diff',
+      description:
+        'Shows or hides one file’s changes in a folder’s diff; the ones reviewed start closed',
     }),
     DiffClosed: Schema.Struct({}).annotate({
       title: 'Close the diff',
@@ -63,11 +74,12 @@ export const ReviewShape = Actor.define('Review', {
     ReviewedNext: Schema.Struct({}).annotate({
       title: 'Reviewed, next',
       description:
-        'Marks the open file reviewed and opens the next one not reviewed yet',
+        'Marks the open file reviewed and opens the next one not reviewed yet; in a folder’s diff, marks every file in it and opens the next folder with changes',
     }),
     PreviousAsked: Schema.Struct({}).annotate({
-      title: 'Previous file',
-      description: 'Opens the changed file before the open one',
+      title: 'Previous',
+      description:
+        'Opens the changed file before the open one, or the folder with changes before the open folder',
     }),
     ShownChosen: Schema.Struct({ shown: ShownSchema }).annotate({
       title: 'Show unchanged files',

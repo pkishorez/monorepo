@@ -178,7 +178,7 @@ export const Patch = Replica.single('patch', {
   staleTime: '30 seconds',
   fetch: ({ project, source, path }) =>
     source === null || path === null
-      ? Effect.succeed({ patch: '' })
+      ? Effect.succeed({ patches: [] })
       : Effect.flatMap(DevtoolsServer, (server) =>
           server.readDiff(project, source, path),
         ),

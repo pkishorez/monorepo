@@ -6,12 +6,14 @@ import {
   ancestorsOf,
   foldersOf,
   numstatIn,
+  patchesIn,
+  pathsIn,
   plural,
   rawIn,
   treeIn,
 } from './parse.js';
 import { run } from './run.js';
-import { isUntracked, uncommittedFiles } from './status.js';
+import { uncommittedFiles } from './status.js';
 
 const between = (range: Range) =>
   range._tag === 'Between' ? [`${range.base}...${range.head}`] : ['HEAD'];
@@ -90,22 +92,38 @@ export const changes = (folder: string, range: Range) =>
     return result;
   });
 
+const untrackedUnder = (folder: string, path: string) =>
+  run(folder, [
+    'ls-files',
+    '-z',
+    '--others',
+    '--exclude-standard',
+    '--',
+    path,
+  ]).pipe(Effect.map(pathsIn));
+
 export const diff = (folder: string, range: Range, path: string) =>
   Effect.gen(function* () {
     const at = range._tag === 'Worktree' ? range.folder : folder;
-    if (range._tag === 'Worktree' && (yield* isUntracked(at, path)))
-      return {
-        patch: yield* run(at, ['diff', '--no-index', '--', '/dev/null', path], {
-          ok: [0, 1],
-        }),
-      };
+    const tracked = yield* run(at, [
+      'diff',
+      '--no-renames',
+      ...between(range),
+      '--',
+      path,
+    ]);
+    const untracked =
+      range._tag === 'Worktree'
+        ? yield* Effect.forEach(yield* untrackedUnder(at, path), (one) =>
+            run(at, ['diff', '--no-index', '--', '/dev/null', one], {
+              ok: [0, 1],
+            }),
+          )
+        : [];
+    const patches = patchesIn([tracked, ...untracked].join(''));
     return {
-      patch: yield* run(at, [
-        'diff',
-        '--no-renames',
-        ...between(range),
-        '--',
-        path,
-      ]),
+      patches: [...patches].sort((one, other) =>
+        one.path.localeCompare(other.path),
+      ),
     };
   });

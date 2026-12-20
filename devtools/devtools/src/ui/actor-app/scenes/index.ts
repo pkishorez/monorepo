@@ -20,6 +20,7 @@ import {
   tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
 import {
+  bigProjectScenes,
   branchesScenes,
   changedSinceProjectScenes,
   cleanScenes,
@@ -120,6 +121,11 @@ export const scenes = [
     'Opens a Project no GitHub account can read',
     [server('SignOutOfGitHub')],
     scene.route('Project', signedOutScenes),
+  ),
+  opensProject(
+    'Opens a Project whose pull request changes 300 files in one folder',
+    [server('GrowReview')],
+    scene.route('Project', bigProjectScenes),
   ),
   opensProject(
     'Opens a Project with every change committed',

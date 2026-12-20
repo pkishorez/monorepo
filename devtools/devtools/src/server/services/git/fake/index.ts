@@ -18,7 +18,7 @@ export const git = (data: FakeGitData) => {
   };
   const known = (path: string): Effect.Effect<Diff, ChangesRefused> =>
     data.files.some((file) => file.path === path)
-      ? Effect.succeed({ patch: data.patch })
+      ? Effect.succeed({ patches: [{ path, patch: data.patch }] })
       : Effect.fail(new ChangesRefused({ message: `${path} has no changes.` }));
   return {
     fetched,

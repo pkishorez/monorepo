@@ -5,6 +5,7 @@ import {
 } from '../../../../../../../server/rpc/contract/index.js';
 import type { ReviewShape } from '../shape.js';
 import { orderOf, rowsOf, treeOf } from './tree.js';
+import type { FolderRow } from './tree.js';
 
 type Instance = InstanceOf<typeof ReviewShape>;
 type Data = Instance['data'];
@@ -81,6 +82,71 @@ export const previousOf = (seen: Seen) => {
   const at = order.indexOf(seen.model?.opened ?? '');
   return at > 0 ? (order[at - 1] ?? null) : null;
 };
+
+export const foldersIn = (seen: Seen) =>
+  rowsOf(treeIn(seen), new Set(), progressIn(seen).states).filter(
+    (row): row is FolderRow => row.kind === 'folder' && row.paths.length > 0,
+  );
+
+export const openedFolderOf = (seen: Seen) =>
+  foldersIn(seen).find(({ folder }) => folder.path === seen.model?.opened);
+
+export const nextFolderOf = (seen: Seen) => {
+  const opened = seen.model?.opened ?? '';
+  const folders = foldersIn(seen);
+  const at = folders.findIndex(({ folder }) => folder.path === opened);
+  return (
+    folders
+      .slice(at + 1)
+      .find(({ folder }) => !folder.path.startsWith(`${opened}/`))?.folder
+      .path ?? null
+  );
+};
+
+export const previousFolderOf = (seen: Seen) => {
+  const opened = seen.model?.opened ?? '';
+  const folders = foldersIn(seen);
+  const at = folders.findIndex(({ folder }) => folder.path === opened);
+  return (
+    folders
+      .slice(0, Math.max(at, 0))
+      .findLast(({ folder }) => !opened.startsWith(`${folder.path}/`))?.folder
+      .path ?? null
+  );
+};
+
+export const BIG_FOLDER = 30;
+
+export const sectionsOf = (seen: Seen) => {
+  const folder = openedFolderOf(seen);
+  if (folder === undefined) return NONE;
+  const { states } = progressIn(seen);
+  const files = new Map(filesOf(seen).map((file) => [file.path, file]));
+  const big = folder.paths.length > BIG_FOLDER;
+  const toggled = new Set(seen.model?.toggled ?? NONE);
+  return folder.paths.flatMap((path) => {
+    const file = files.get(path);
+    if (file === undefined) return [];
+    const state = states.get(path) ?? 'unreviewed';
+    const open = (!big && state !== 'reviewed') !== toggled.has(path);
+    return [
+      {
+        file,
+        state,
+        open,
+        relative: path.slice(folder.folder.path.length + 1),
+      },
+    ];
+  });
+};
+
+export const patchesIn = (seen: Seen) =>
+  new Map(
+    (valueOf(readOf(seen, 'patch'))?.patches ?? NONE).map(({ path, patch }) => [
+      path,
+      patch,
+    ]),
+  );
 
 export const openedFileOf = (seen: Seen) =>
   filesOf(seen).find(({ path }) => path === seen.model?.opened);

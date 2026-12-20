@@ -9,6 +9,7 @@ import {
   nameStatusIn,
   numstatIn,
   originIn,
+  patchesIn,
   rawIn,
   refsIn,
   repositoryOf,
@@ -178,5 +179,22 @@ describe('a branch parent', () => {
   it('is never a branch at the same tip, so no two branches are each other’s parent', () => {
     expect(parentOf(refs[3]!, ['b', 'm'], refs, 'main')).toBe('main');
     expect(parentOf(refs[0]!, ['m'], refs, 'main')).toBeNull();
+  });
+});
+
+describe('patchesIn', () => {
+  it('splits a diff into one patch per file, a name with spaces included', () => {
+    const one =
+      'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
+    const two =
+      'diff --git a/docs/my notes.md b/docs/my notes.md\nnew file mode 100644\n--- /dev/null\n+++ b/docs/my notes.md\n@@ -0,0 +1 @@\n+hi\n';
+    expect(patchesIn(`${one}${two}`)).toEqual([
+      { path: 'src/a.ts', patch: one },
+      { path: 'docs/my notes.md', patch: two },
+    ]);
+  });
+
+  it('finds nothing in an empty diff', () => {
+    expect(patchesIn('')).toEqual([]);
   });
 });

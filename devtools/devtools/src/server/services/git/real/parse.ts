@@ -1,4 +1,8 @@
-import type { ChangedFile, ContextEntry } from '../../../rpc/contract/index.js';
+import type {
+  ChangedFile,
+  ContextEntry,
+  FilePatch,
+} from '../../../rpc/contract/index.js';
 
 export const DELETED = 'deleted';
 
@@ -152,3 +156,19 @@ export const ancestorsOf = (paths: ReadonlyArray<string>) => {
 
 export const plural = (count: number, one: string) =>
   `${count.toLocaleString('en')} ${count === 1 ? one : `${one}s`}`;
+
+const HEADER = 'diff --git ';
+
+const pathOfHeader = (line: string) => {
+  const names = line.slice(HEADER.length);
+  return names.slice(2, 2 + (names.length - 5) / 2);
+};
+
+export const patchesIn = (text: string): ReadonlyArray<FilePatch> =>
+  text
+    .split(/^(?=diff --git )/m)
+    .filter((part) => part.startsWith(HEADER))
+    .map((patch) => ({
+      path: pathOfHeader(patch.slice(0, patch.indexOf('\n'))),
+      patch,
+    }));
