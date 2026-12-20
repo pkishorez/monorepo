@@ -4,6 +4,8 @@ Status: accepted. Replaces [ADR 0019](0019-a-native-app-loads-the-live-site.md)
 and [ADR 0022](0022-a-native-app-may-serve-the-site-it-installed.md). The
 addresses in [ADR 0023](0023-an-app-and-the-pages-it-serves-are-one-site.md)
 stand.
+Narrowed by [ADR 0029](0029-one-manifest-and-one-updates-service-on-every-platform.md):
+one version at rest, and a failing download goes back to the shipped bundle.
 
 Each native app, on iOS, Android and the desktop, ships with the bundle of
 its own entry built in ([ADR 0028](0028-an-app-starts-once-per-platform-and-a-plugin-gives-a-layer-for-each.md)).

@@ -56,6 +56,10 @@ to `foundation/`. Code only one app needs stays in that app.
   ([ADR 0027](../docs/adr/0027-a-native-app-carries-its-own-bundle.md)).
   The code is moving to this; until a part has moved,
   [docs/plugins.md](../docs/plugins.md) says how it works today.
+- An app updates the same way on every platform, through `Updates` from
+  `@kestack/web-platform/updates`
+  ([ADR 0029](../docs/adr/0029-one-manifest-and-one-updates-service-on-every-platform.md)).
+  Never change the service worker without reading its rules there.
 - Every package in `mobile-platform/`, `desktop-platform/` and `plugins/` is
   private.
 - `web-platform` releases in one version with the Toolkits.
