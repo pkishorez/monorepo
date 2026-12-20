@@ -61,3 +61,29 @@
   real client and server.
 - **The build is checked by building Todos.** The SDK's tests check the
   manifest and `needs`, not `buildApp` itself, which needs an App's folder.
+
+## Known gaps: Cloud
+
+- **Every contract is still at its first version.** Production has never
+  answered `/contracts.json`, so `generate` folds the new calls into `1.0`
+  rather than adding a minor.
+- **`pnpm dev`'s R2 bucket starts empty.** Nothing uploads an App to it yet;
+  the deploy that does is still to build. `dev:test` and the Connect UI's fake
+  world serve their Apps from memory.
+- **The catalog reads every manifest on each ask.** `Catalog`, and the
+  checks of `Choose`, list the bucket and read each `app.json` again. A
+  manifest never changes, so a cache would be safe; it waits until there are
+  enough Apps for it to matter.
+- **A manifest the catalog cannot read is left out with a warning**, as is one
+  kept under another App's or version's name. Nothing tells the deploy.
+- **An App chosen but no longer in the catalog is left out of `WantedApps`**,
+  with a warning. A version is never removed, so it only happens by hand.
+- **`dev:test` builds every App to serve it.** Its `bundle` runs each
+  `@kestack/connect-app-*` build, and it reads the `dist/` of each folder in
+  `apps/connect/apps/`.
+- **Choosing a Connect by itself skips the checks.** `chooseConnect`, which
+  only `dev:test`'s Publish buttons use, changes the version and keeps the Apps
+  without asking whether they still fit.
+- **Version order is by the numbers in it.** The catalog sorts versions by
+  their dot- and dash-separated numbers; anything else in a version, such as
+  `beta`, counts as 0.

@@ -16,7 +16,7 @@
     }
   },
   "scripts": {
-    "bundle": "pnpm -F @kestack/connect-contracts bundle && pnpm -F @kestack/connect-server bundle && tsx scripts/releases.ts",
+    "bundle": "pnpm -F @kestack/connect-contracts bundle && pnpm -F @kestack/connect-server bundle && pnpm -F \"@kestack/connect-app-*\" build && tsx scripts/releases.ts",
     "dev": "pnpm bundle && PORT=14500 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
     "dev:test": "pnpm bundle && tsx --conditions=@kestack/source src/test-cloud.ts",
     "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",

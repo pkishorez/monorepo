@@ -7,6 +7,7 @@ const ReleaseList = Schema.Struct({
       path: Schema.String,
       sha256: Schema.String,
       needsLauncher: Schema.String,
+      provides: Schema.Record(Schema.String, Schema.String),
     }),
   ),
   launcher: Schema.Struct({ version: Schema.String }),
@@ -16,6 +17,7 @@ export class Releases extends Context.Service<
   Releases,
   {
     readonly latestConnect: Effect.Effect<ConnectRelease>;
+    readonly everyConnect: Effect.Effect<ReadonlyArray<ConnectRelease>>;
     readonly connect: (version: string) => Effect.Effect<ConnectRelease | null>;
   }
 >()('Cloud/service/Releases') {}
@@ -32,6 +34,7 @@ export const releasesLayer = (
   );
   return Layer.succeed(Releases)({
     latestConnect: Effect.map(releases, ([newest]) => newest!),
+    everyConnect: releases,
     connect: (version) =>
       Effect.map(
         releases,
@@ -52,4 +55,5 @@ export interface ConnectRelease {
   readonly url: string;
   readonly sha256: string;
   readonly needsLauncher: string;
+  readonly provides: { readonly [contract: string]: string };
 }

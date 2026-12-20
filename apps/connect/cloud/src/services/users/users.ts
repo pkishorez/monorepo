@@ -7,7 +7,8 @@ import type {
 } from '@kestack/connect-contracts/cloud/for-connect-server';
 import type { DatabaseError } from '@kestack/std-toolkit/db';
 import { connectTable } from '../../db/index.ts';
-import type { ComputerRecord, ConnectTable } from '../../db/index.ts';
+import type { Chosen, ComputerRecord, ConnectTable } from '../../db/index.ts';
+import type { Catalog } from '../catalog/index.ts';
 import { Releases } from '../releases/index.ts';
 import { ComputerStopped } from './errors.ts';
 
@@ -25,13 +26,14 @@ const because =
 
 const clipped = (text: string, longest: number) => text.slice(0, longest);
 
-const chosenVersion = (userId: string) =>
+export const readChosen = (userId: string) =>
   Effect.gen(function* () {
     const known = yield* users.get({ userId });
-    if (known !== null) return known.value.chosenConnect;
+    if (known !== null) return known.value.chosen;
     const { version } = yield* (yield* Releases).latestConnect;
-    yield* users.insert({ userId, chosenConnect: version });
-    return version;
+    const chosen: Chosen = { connect: version, apps: [] };
+    yield* users.insert({ userId, chosen });
+    return chosen;
   }).pipe(
     Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
     Effect.orDie,
@@ -40,24 +42,38 @@ const chosenVersion = (userId: string) =>
 const expectedVersions = (userId: string) =>
   Effect.gen(function* () {
     const releases = yield* Releases;
-    const chosen = yield* releases.connect(yield* chosenVersion(userId));
-    const { needsLauncher, ...connect } =
+    const chosen = yield* releases.connect((yield* readChosen(userId)).connect);
+    const { needsLauncher, version, url, sha256 } =
       chosen ?? (yield* releases.latestConnect);
-    return { launcher: needsLauncher, connect };
+    return { launcher: needsLauncher, connect: { version, url, sha256 } };
   });
 
-export const chooseConnect = (userId: string, chosenConnect: string) =>
+export const writeChosen = (userId: string, chosen: Chosen) =>
   users
-    .getAndUpdate({ userId }, () => ({ chosenConnect }))
+    .getAndUpdate({ userId }, () => ({ chosen }))
     .pipe(
       Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({ userId, chosenConnect }),
+        users.insert({ userId, chosen }),
+      ),
+      Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
+      Effect.asVoid,
+      Effect.orDie,
+    );
+
+export const chooseConnect = (userId: string, connect: string) =>
+  users
+    .getAndUpdate({ userId }, ({ chosen }) => ({
+      chosen: { ...chosen, connect },
+    }))
+    .pipe(
+      Effect.catchIf(because('NoItemToUpdate'), () =>
+        users.insert({ userId, chosen: { connect, apps: [] } }),
       ),
       Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
       Effect.orDie,
     );
 
-const stoppedFor = (computer: ComputerRecord, signInId: string) =>
+export const stoppedFor = (computer: ComputerRecord, signInId: string) =>
   computer.stop?.signInId === signInId;
 
 type Heard = Pick<ComputerRecord, 'signInId' | 'lastHeardAt'> &
@@ -163,7 +179,7 @@ export const listComputers = (userId: string) =>
     Effect.orDie,
   );
 
-export type UsersNeed = ConnectTable | Releases;
+export type UsersNeed = ConnectTable | Releases | Catalog;
 
 export const signedInComputer = Effect.map(Authz.User, (principal) =>
   principal.kind === 'session'

@@ -8,22 +8,39 @@ The one part on Cloudflare. It answers the Launcher, the Connect server and the
 Connect UI, each at its own path and through its own contract in
 [`contracts/`](../contracts/README.md). It asks nobody.
 
-It keeps, for each User, the version of Connect they chose, and one record for
-each of their Computers: what its Launcher said, its version and problem,
-and what its Connect server said, its name, version, and whether it is Online,
-with its address and key, or Offline, with why. The Connect UI can only ask
-what it is, for now.
+It keeps, for each User, one record of what they chose: the version of Connect,
+and each App with its version, the Computers it is turned on or off for, and
+whether it goes on a Computer that signs in later. It keeps one record for each
+of their Computers too: what its Launcher said, its version and problem, and
+what its Connect server said, its name, version, and whether it is Online, with
+its address and key, or Offline, with why.
 
 ```
 src/
 ├── rpc/for-<part>/     answers each part
+├── http/app-files/     serves each App's three files, to anyone, for ever
 ├── services/
-│   ├── users/          the Connect a User chose, and their Computers
-│   └── releases/       every Connect there is to download
+│   ├── users/          what a User chose, their Computers, and the Apps each runs
+│   ├── releases/       every Connect there is to download, and what it provides Apps
+│   └── catalog/        every App version, read from R2
 ├── db/                 the one table, on D1
+├── handler.ts          sends each request to its answer
 ├── worker.ts           runs it on Cloudflare
 └── test-cloud.ts       the same Cloud for tests, without Cloudflare
 ```
+
+- **One record, one write.** `Choose` takes the whole record. It refuses a
+  Connect or an App version that is not there, and an App whose `needs` the
+  chosen Connect's `provides` do not fit, with the words of
+  `needsMessage`; then it saves it all at once.
+- **An App runs on a Computer** that is in its list and turned on, or that is
+  not in its list when `onNewComputers` is true. So a Computer that signs in
+  later gets those Apps with no write. `WantedApps` tells a Computer its Apps,
+  with where to download each.
+- **An App version is three objects in R2**, `apps/<id>/<version>/app.json`,
+  `server.mjs` and `ui.mjs`, written once by the deploy and never changed.
+  `/apps/<id>/<version>/<file>` serves them with CORS open to every origin, to
+  be kept for ever.
 
 It runs only on this machine: no stage but `local` can be deployed. The words
 are in [CONTEXT.md](../CONTEXT.md), and the rules in [AGENTS.md](../AGENTS.md).
@@ -39,6 +56,7 @@ pnpm -F @kestack/connect-cloud dev
 - It listens on `localhost:14500`, with a real Worker, a real D1 in a local file,
   and nothing deployed. Signing in goes through `auth.kishore.computer`.
 - It first builds the Connect server, and serves it as the only release.
+- Its R2 bucket of Apps starts empty: nothing uploads an App to it yet.
 - `/contracts.json` is every contract, with its versions.
 
 ### Run it without Cloudflare or an account
@@ -51,5 +69,7 @@ pnpm -F @kestack/connect-cloud dev:test
   the releases are its own, in memory.
 - It listens on `localhost:14500` and signs everyone in as Ada. Nothing is kept
   when it stops.
+- It builds every App in `apps/connect/apps/` and serves each one's
+  `dist/` as the only version of it.
 - Its page has a button for what is hard to make happen: publish a newer
   Connect, publish a broken one, or stop a Computer.
