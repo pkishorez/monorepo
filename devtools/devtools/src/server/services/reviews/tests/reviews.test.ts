@@ -59,4 +59,22 @@ describe('Reviews', () => {
         expect(yield* reviews.list('shop', 'pull/7')).toHaveLength(250);
       }),
     ));
+
+  it('writes more than a hundred marks, new and known, in batches of a hundred', () =>
+    using((reviews) =>
+      Effect.gen(function* () {
+        const at = (length: number, reviewed: boolean) =>
+          Array.from({ length }, (_, one) => ({
+            path: `src/${one}.ts`,
+            hash: 'h1',
+            reviewed,
+          }));
+        yield* reviews.set('shop', 'pull/7', at(150, false));
+        const written = yield* reviews.set('shop', 'pull/7', at(230, true));
+        expect(written).toHaveLength(230);
+        const marks = yield* reviews.list('shop', 'pull/7');
+        expect(marks).toHaveLength(230);
+        expect(marks.every(({ value }) => value.reviewed)).toBe(true);
+      }),
+    ));
 });

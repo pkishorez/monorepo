@@ -1,160 +1,163 @@
 import { describe, expect, it } from 'vitest';
 import type {
   ChangedFile,
-  FileReview,
+  ChangedFiles,
 } from '../../../../../../../server/rpc/contract/index.js';
+import { rowsOf } from '../children/actor-tree/shared/index.js';
 import {
-  checkOf,
-  doneOf,
-  filesUnder,
-  orderOf,
-  rowsOf,
+  nextFileOf,
+  nextFolderOf,
+  previousFileOf,
+  previousFolderOf,
   treeOf,
-} from '../shared/tree.js';
-import type { FolderRow, Row } from '../shared/tree.js';
+} from '../shared/index.js';
+import type { Folder } from '../shared/index.js';
 
 const file = (
   path: string,
   status: ChangedFile['status'] = 'modified',
 ): ChangedFile => ({ path, status, added: 2, removed: 1, hash: `h:${path}` });
 
+const changes = (
+  files: ReadonlyArray<ChangedFile>,
+  context: ChangedFiles['context'] = [],
+): ChangedFiles => ({
+  title: '',
+  range: '',
+  summary: '',
+  url: null,
+  files,
+  context,
+});
+
 const UI = 'devtools/devtools/src/ui';
 
-const FILES = [
-  file(`${UI}/apps/shape.ts`),
-  file(`${UI}/apps/index.ts`),
-  file(`${UI}/projects/actor.tsx`, 'added'),
-  file(`${UI}/projects/shape.ts`, 'added'),
-  file('README.md'),
-];
+const REVIEW = changes(
+  [
+    file(`${UI}/apps/shape.ts`),
+    file(`${UI}/apps/index.ts`),
+    file(`${UI}/projects/actor.tsx`, 'added'),
+    file(`${UI}/projects/shape.ts`, 'added'),
+    file(`${UI}/recent/recent.ts`, 'deleted'),
+    file('README.md'),
+  ],
+  [
+    { path: `${UI}/apps/view.tsx`, folder: false },
+    { path: `${UI}/tabs`, folder: true },
+  ],
+);
 
-const CONTEXT = [
-  { path: `${UI}/apps/view.tsx`, folder: false },
-  { path: `${UI}/tabs`, folder: true },
-];
+const find = (root: Folder, name: string): Folder =>
+  root.folders[0]!.folders.find((one) => one.name === name)!;
 
-const NONE = new Map<string, FileReview>();
-
-const drawn = (rows: ReadonlyArray<Row>) =>
-  rows.map((row) =>
-    row.kind === 'folder'
-      ? `${'  '.repeat(row.depth)}${row.folder.name}/${row.badge === null ? '' : ` ${row.badge}`}`
-      : `${'  '.repeat(row.depth)}${row.leaf.name}${row.leaf.file === null ? ' ·' : ''}`,
+const drawn = (root: Folder) =>
+  rowsOf(root, new Map(), '', false, new Map()).map(
+    (row) =>
+      `${'  '.repeat(row.depth)}${row.name}${row.kind === 'folder' ? `/ ${row.colour}${row.open ? ' open' : ''}` : ` ${row.colour}`}`,
   );
 
-const folderNamed = (rows: ReadonlyArray<Row>, name: string) =>
-  rows.find(
-    (row): row is FolderRow =>
-      row.kind === 'folder' && row.folder.name === name,
-  )!;
-
-describe('treeOf and rowsOf', () => {
-  it('rolls a chain of single folders into one row, and opens until a folder holds two things', () => {
-    expect(
-      drawn(rowsOf(treeOf(FILES, CONTEXT, false), new Set(), NONE)),
-    ).toEqual([
-      'devtools/devtools/src/ui/',
-      '  apps/ door',
-      '    index.ts',
-      '    shape.ts',
-      '    view.tsx ·',
-      '  projects/ new',
-      '    actor.tsx',
-      '    shape.ts',
-      '  tabs/',
-      'README.md',
+describe('treeOf', () => {
+  it('rolls a chain of single folders into one row, and opens a changed folder alone at its level', () => {
+    expect(drawn(treeOf(REVIEW))).toEqual([
+      'devtools/devtools/src/ui/ modified open',
+      '  apps/ modified',
+      '  projects/ added',
+      '  recent/ deleted',
+      '  tabs/ unchanged',
+      'README.md modified',
     ]);
   });
 
-  it('leaves out what did not change when only changes are shown', () => {
+  it('colours a folder by every file under it', () => {
+    const root = treeOf(REVIEW);
+    expect(find(root, 'projects').colour).toBe('added');
+    expect(find(root, 'recent').colour).toBe('deleted');
+    expect(find(root, 'apps').colour).toBe('modified');
+    expect(find(root, 'tabs').colour).toBe('unchanged');
     expect(
-      drawn(rowsOf(treeOf(FILES, CONTEXT, true), new Set(), NONE)),
-    ).toEqual([
-      'devtools/devtools/src/ui/',
-      '  apps/ door',
-      '    index.ts',
-      '    shape.ts',
-      '  projects/ new',
-      '    actor.tsx',
-      '    shape.ts',
-      'README.md',
-    ]);
-  });
-
-  it('closes a folder it is told to, keeping its row', () => {
-    expect(
-      drawn(rowsOf(treeOf(FILES, [], true), new Set([`${UI}/apps`]), NONE)),
-    ).toEqual([
-      'devtools/devtools/src/ui/',
-      '  apps/ door',
-      '  projects/ new',
-      '    actor.tsx',
-      '    shape.ts',
-      'README.md',
-    ]);
-  });
-
-  it('marks a folder removed when every file in it went, and its rules when monoverse.json changed', () => {
-    const rows = rowsOf(
       treeOf(
-        [
-          file('old/a.ts', 'deleted'),
-          file('old/b.ts', 'deleted'),
-          file('pkg/monoverse.json'),
-          file('pkg/src.ts'),
-        ],
-        [],
-        true,
-      ),
-      new Set(),
-      NONE,
+        changes([file('new/a.ts', 'added'), file('new/deep/b.ts', 'added')]),
+      ).folders[0]?.colour,
+    ).toBe('added');
+    expect(
+      treeOf(
+        changes(
+          [file('mixed/a.ts', 'added')],
+          [{ path: 'mixed/old.ts', folder: false }],
+        ),
+      ).folders[0]?.colour,
+    ).toBe('modified');
+  });
+
+  it('starts closed two changed folders side by side, and closed an unchanged one', () => {
+    const root = treeOf(REVIEW);
+    const ui = root.folders[0]!;
+    expect(ui.opens).toBe(true);
+    expect(ui.folders.map(({ opens }) => opens)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('keeps a folder as the person left it, over how it starts', () => {
+    const root = treeOf(REVIEW);
+    const rows = rowsOf(
+      root,
+      new Map([
+        [`${UI}/apps`, true],
+        [UI, true],
+      ]),
+      '',
+      false,
+      new Map(),
     );
-    expect(folderNamed(rows, 'old').badge).toBe('removed');
-    expect(folderNamed(rows, 'pkg').badge).toBe('rules');
+    expect(rows.map(({ name }) => name)).toEqual([
+      'devtools/devtools/src/ui',
+      'apps',
+      'index.ts',
+      'shape.ts',
+      'view.tsx',
+      'projects',
+      'recent',
+      'tabs',
+      'README.md',
+    ]);
+  });
+
+  it('is made once for one answer', () => {
+    expect(treeOf(REVIEW)).toBe(treeOf(REVIEW));
   });
 });
 
-describe('a folder’s review', () => {
-  const states = new Map<string, FileReview>([
-    [`${UI}/apps/shape.ts`, 'reviewed'],
-    [`${UI}/apps/index.ts`, 'changed'],
-    [`${UI}/projects/actor.tsx`, 'reviewed'],
-    [`${UI}/projects/shape.ts`, 'reviewed'],
-  ]);
-  const rows = rowsOf(treeOf(FILES, CONTEXT, false), new Set(), states);
+describe('next and previous', () => {
+  const root = treeOf(REVIEW);
 
-  it('counts the files reviewed under it, a file changed since counting as not', () => {
-    const apps = folderNamed(rows, 'apps');
-    expect(doneOf(apps)).toBe('1 of 2');
-    expect(checkOf(apps)).toBe('some');
-    expect(doneOf(folderNamed(rows, 'projects'))).toBe('done');
-    expect(checkOf(folderNamed(rows, 'projects'))).toBe('all');
-    expect(doneOf(folderNamed(rows, 'devtools/devtools/src/ui'))).toBe(
-      '3 of 4',
+  it('steps through the changed files in the order the tree shows them', () => {
+    expect(root.changed).toEqual([
+      `${UI}/apps/index.ts`,
+      `${UI}/apps/shape.ts`,
+      `${UI}/projects/actor.tsx`,
+      `${UI}/projects/shape.ts`,
+      `${UI}/recent/recent.ts`,
+      'README.md',
+    ]);
+    expect(nextFileOf(root.changed, null)).toBe(`${UI}/apps/index.ts`);
+    expect(nextFileOf(root.changed, `${UI}/apps/shape.ts`)).toBe(
+      `${UI}/projects/actor.tsx`,
+    );
+    expect(nextFileOf(root.changed, 'README.md')).toBeNull();
+    expect(previousFileOf(root.changed, `${UI}/apps/index.ts`)).toBeNull();
+    expect(previousFileOf(root.changed, 'README.md')).toBe(
+      `${UI}/recent/recent.ts`,
     );
   });
 
-  it('has no count for a folder with nothing changed in it', () => {
-    expect(doneOf(folderNamed(rows, 'tabs'))).toBe('');
-    expect(checkOf(folderNamed(rows, 'tabs'))).toBe('none');
-  });
-
-  it('gives every changed file under a folder, for its check', () => {
-    expect(filesUnder(treeOf(FILES, CONTEXT, false).folders[0]!)).toEqual([
-      `${UI}/apps/index.ts`,
-      `${UI}/apps/shape.ts`,
-      `${UI}/projects/actor.tsx`,
-      `${UI}/projects/shape.ts`,
-    ]);
-  });
-
-  it('orders the changed files as the tree draws them, for Previous and Next', () => {
-    expect(orderOf(treeOf(FILES, CONTEXT, false))).toEqual([
-      `${UI}/apps/index.ts`,
-      `${UI}/apps/shape.ts`,
-      `${UI}/projects/actor.tsx`,
-      `${UI}/projects/shape.ts`,
-      'README.md',
-    ]);
+  it('steps to the next folder with changes, past the folders inside the open one', () => {
+    expect(nextFolderOf(root, UI)).toBeNull();
+    expect(nextFolderOf(root, `${UI}/apps`)).toBe(`${UI}/projects`);
+    expect(previousFolderOf(root, `${UI}/projects`)).toBe(`${UI}/apps`);
+    expect(previousFolderOf(root, `${UI}/apps`)).toBeNull();
   });
 });

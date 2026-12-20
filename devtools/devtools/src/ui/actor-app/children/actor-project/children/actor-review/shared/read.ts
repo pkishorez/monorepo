@@ -1,0 +1,37 @@
+import type {
+  ChangedFile,
+  ChangedFiles,
+  Mark,
+} from '../../../../../../../server/rpc/contract/index.js';
+import { progressOf } from '../../../../../../../server/rpc/contract/index.js';
+import { lastOf } from './last.js';
+
+type Read<A> =
+  | { readonly _tag: 'Pending' }
+  | { readonly _tag: 'Success'; readonly value: A }
+  | { readonly _tag: 'Failure'; readonly value: A | null };
+
+export const valueOf = <A>(read: Read<A>): A | undefined =>
+  read._tag === 'Pending' ? undefined : (read.value ?? undefined);
+
+export const NO_CHANGES: ChangedFiles = {
+  title: '',
+  range: '',
+  summary: '',
+  url: null,
+  files: [],
+  context: [],
+};
+
+export const NO_MARKS: ReadonlyArray<Mark> = [];
+
+export const changesIn = (read: Read<ChangedFiles>) =>
+  valueOf(read) ?? NO_CHANGES;
+
+export const marksIn = (read: Read<ReadonlyArray<Mark>>) =>
+  valueOf(read) ?? NO_MARKS;
+
+export const progressIn = lastOf(
+  (files: ReadonlyArray<ChangedFile>, marks: ReadonlyArray<Mark>) =>
+    progressOf(files, marks),
+);

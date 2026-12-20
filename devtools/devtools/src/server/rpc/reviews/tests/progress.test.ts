@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { marksOf, progressOf } from '../../contract/index.js';
+import { changesOf, progressOf } from '../../contract/index.js';
 
 const files = [
   { path: 'a.ts', hash: 'a2' },
@@ -47,13 +47,43 @@ describe('review progress', () => {
   });
 
   it('marks the chosen files, and records every other file not yet seen', () => {
-    expect(marksOf(files, [{ path: 'c.ts' }], ['a.ts', 'b.ts'], true)).toEqual([
+    expect(
+      changesOf(
+        files,
+        [{ path: 'c.ts', hash: 'c1', reviewed: false }],
+        ['a.ts', 'b.ts'],
+        true,
+      ),
+    ).toEqual({
+      inserted: [
+        { path: 'a.ts', hash: 'a2', reviewed: true },
+        { path: 'b.ts', hash: 'b1', reviewed: true },
+        { path: 'd.ts', hash: 'd1', reviewed: false },
+      ],
+      updated: [],
+    });
+  });
+
+  it('writes only the rows that change when a folder is marked, updating the ones it has', () => {
+    const marked = [
       { path: 'a.ts', hash: 'a2', reviewed: true },
-      { path: 'b.ts', hash: 'b1', reviewed: true },
+      { path: 'b.ts', hash: 'b1', reviewed: false },
+      { path: 'c.ts', hash: 'c0', reviewed: true },
       { path: 'd.ts', hash: 'd1', reviewed: false },
-    ]);
-    expect(marksOf(files, files, ['a.ts'], false)).toEqual([
-      { path: 'a.ts', hash: 'a2', reviewed: false },
-    ]);
+    ];
+    expect(
+      changesOf(files, marked, ['a.ts', 'b.ts', 'c.ts', 'd.ts'], true),
+    ).toEqual({
+      inserted: [],
+      updated: [
+        { path: 'b.ts', hash: 'b1', reviewed: true },
+        { path: 'c.ts', hash: 'c1', reviewed: true },
+        { path: 'd.ts', hash: 'd1', reviewed: true },
+      ],
+    });
+    expect(changesOf(files, marked, ['a.ts'], true)).toEqual({
+      inserted: [],
+      updated: [],
+    });
   });
 });

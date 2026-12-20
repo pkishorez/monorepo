@@ -9,7 +9,7 @@ import {
   KeptFakeAppSchema,
   ProjectSchema,
   ReviewMarksSchema,
-  marksOf,
+  changesOf,
   progressOf,
   sourceKeyOf,
   type FakeApp,
@@ -46,6 +46,7 @@ const State = Schema.Struct({
   projects: Schema.Array(ProjectSchema),
   tabs: Schema.Array(KabukiSessionSummary),
   changes: Schema.Literals(['answer', 'held', 'fail']),
+  diffs: Schema.Literals(['answer', 'held']),
   signedIn: Schema.Boolean,
   clean: Schema.Boolean,
   big: Schema.Boolean,
@@ -132,6 +133,19 @@ const changesAre = (how: Now['changes'], description: string) =>
     SubscriptionRef.update(state, (now) => ({ ...now, changes: how })),
   );
 
+const diffsAre = (how: Now['diffs'], description: string) =>
+  Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, diffs: how })),
+  );
+
+const diffsSettled = (state: SubscriptionRef.SubscriptionRef<Now>) =>
+  SubscriptionRef.changes(state).pipe(
+    Stream.filter((now) => now.diffs !== 'held'),
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption),
+    Effect.orDie,
+  );
+
 const settled = (state: SubscriptionRef.SubscriptionRef<Now>) =>
   SubscriptionRef.changes(state).pipe(
     Stream.filter((now) => now.changes !== 'held'),
@@ -183,6 +197,7 @@ export const devtoolsServer = Fake.make({
     projects: [],
     tabs: [],
     changes: 'answer',
+    diffs: 'answer',
     signedIn: true,
     clean: false,
     big: false,
@@ -319,6 +334,11 @@ export const devtoolsServer = Fake.make({
     ),
     AnswerChanges: changesAre('answer', 'git and GitHub answer'),
     FailChanges: changesAre('fail', 'git fails to read the repository'),
+    HoldDiffs: diffsAre(
+      'held',
+      'Holds back every diff git reads, until let go',
+    ),
+    AnswerDiffs: diffsAre('answer', 'git answers every diff'),
     SignOutOfGitHub: Fake.control(
       State,
       Schema.Struct({}).annotate({
@@ -370,12 +390,14 @@ export const devtoolsServer = Fake.make({
             now.marks,
             'kestack',
             pullRequestKey(number),
-            marksOf(
-              changedFilesOf({ _tag: 'PullRequest', number }, []).files,
-              [],
-              paths,
-              true,
-            ),
+            Object.values(
+              changesOf(
+                changedFilesOf({ _tag: 'PullRequest', number }, []).files,
+                [],
+                paths,
+                true,
+              ),
+            ).flat(),
             0,
           ),
         })),
@@ -531,7 +553,9 @@ export const devtoolsServer = Fake.make({
         answered(state, (now) => changedFilesOf(source, now.changed, now.big)),
       readDiff: (_, __, path) =>
         Effect.flatMap(
-          answered(state, (now) => patchesUnder(path, now.big)),
+          Effect.andThen(diffsSettled(state), () =>
+            answered(state, (now) => patchesUnder(path, now.big)),
+          ),
           (patches) =>
             patches.length > 0
               ? Effect.succeed({ patches })

@@ -9,6 +9,8 @@ import type { Marked } from '../contract/index.js';
 
 const FILE = 'devtools.db';
 
+const BATCH = 100;
+
 const failed = (error: { readonly reason: { readonly _tag: string } }) =>
   new ReviewsFailed({
     message: `The review marks could not be read or written: ${error.reason._tag}.`,
@@ -27,53 +29,65 @@ export const reviewsLayer = Layer.effect(Reviews)(
         Layer.Success<typeof sqlite.layer>
       >,
     ) => effect.pipe(Effect.provide(sqlite.layer), Effect.mapError(failed));
+    const list = (
+      project: string,
+      source: string,
+    ): Effect.Effect<ReadonlyArray<Marked>, ReviewsFailed> => {
+      const from = (
+        after: Marked | undefined,
+      ): Effect.Effect<ReadonlyArray<Marked>, ReviewsFailed> =>
+        on(
+          marks.query(
+            'primary',
+            { pk: { project, source }, '>=': null },
+            after === undefined ? {} : { after },
+          ),
+        ).pipe(
+          Effect.flatMap(({ items, hasMore }) =>
+            hasMore
+              ? Effect.map(from(items.at(-1)), (rest) => [...items, ...rest])
+              : Effect.succeed(items),
+          ),
+        );
+      return from(undefined);
+    };
     return {
-      list: (project, source) => {
-        const from = (
-          after: Marked | undefined,
-        ): Effect.Effect<ReadonlyArray<Marked>, ReviewsFailed> =>
-          on(
-            marks.query(
-              'primary',
-              { pk: { project, source }, '>=': null },
-              after === undefined ? {} : { after },
-            ),
-          ).pipe(
-            Effect.flatMap(({ items, hasMore }) =>
-              hasMore
-                ? Effect.map(from(items.at(-1)), (rest) => [...items, ...rest])
-                : Effect.succeed(items),
+      list,
+      set: (project, source, given) =>
+        Effect.gen(function* () {
+          const known = new Set(
+            (yield* list(project, source)).map(({ value }) => value.path),
+          );
+          const markedAt = Date.now();
+          const ops = yield* on(
+            Effect.forEach(given, ({ path, hash, reviewed }) => {
+              const markId = markIdOf(project, source, path);
+              return known.has(path)
+                ? marks.tx.update(
+                    { project, source, markId },
+                    { hash, reviewed, markedAt },
+                  )
+                : marks.tx.insert({
+                    markId,
+                    project,
+                    source,
+                    path,
+                    hash,
+                    reviewed,
+                    markedAt,
+                  });
+            }),
+          );
+          const written = yield* on(
+            Effect.forEach(
+              Array.from({ length: Math.ceil(ops.length / BATCH) }, (_, at) =>
+                ops.slice(at * BATCH, (at + 1) * BATCH),
+              ),
+              (batch) => devtoolsTable.transact(batch),
             ),
           );
-        return from(undefined);
-      },
-      set: (project, source, given) =>
-        on(
-          Effect.forEach(given, ({ path, hash, reviewed }) => {
-            const markId = markIdOf(project, source, path);
-            const markedAt = Date.now();
-            return marks
-              .insert({
-                markId,
-                project,
-                source,
-                path,
-                hash,
-                reviewed,
-                markedAt,
-              })
-              .pipe(
-                Effect.catchIf(
-                  (error) => error.reason._tag === 'ItemAlreadyExists',
-                  () =>
-                    marks.getAndUpdate(
-                      { project, source, markId },
-                      { hash, reviewed, markedAt },
-                    ),
-                ),
-              );
-          }),
-        ),
+          return written.flat().filter((one): one is Marked => one !== null);
+        }),
     };
   }),
 );

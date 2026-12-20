@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
-import { ReviewMark } from '../../db/index.js';
+import { ReviewMark, markIdOf } from '../../db/index.js';
 
 export const MarkSchema = Schema.Struct({
   path: Schema.String,
@@ -17,7 +17,7 @@ export type Mark = typeof MarkSchema.Type;
 export const ReviewMarksSchema = Schema.Array(ReviewMark.entity);
 export type ReviewMarks = typeof ReviewMarksSchema.Type;
 
-export { ReviewMark };
+export { ReviewMark, markIdOf };
 
 export class ReviewsFailed extends Schema.TaggedError<ReviewsFailed>(
   'ReviewsFailed',
@@ -86,19 +86,30 @@ export const progressOf = (
   };
 };
 
-export const marksOf = (
+export interface MarkChanges {
+  readonly inserted: ReadonlyArray<Mark>;
+  readonly updated: ReadonlyArray<Mark>;
+}
+
+export const changesOf = (
   files: ReadonlyArray<{ readonly path: string; readonly hash: string }>,
-  marked: ReadonlyArray<{ readonly path: string }>,
+  marked: ReadonlyArray<Mark>,
   paths: ReadonlyArray<string>,
   reviewed: boolean,
-): ReadonlyArray<Mark> => {
+): MarkChanges => {
   const chosen = new Set(paths);
-  const seen = new Set(marked.map(({ path }) => path));
-  return files.flatMap(({ path, hash }) =>
-    chosen.has(path)
-      ? [{ path, hash, reviewed }]
-      : seen.has(path)
-        ? []
-        : [{ path, hash, reviewed: false }],
-  );
+  const byPath = new Map(marked.map((mark) => [mark.path, mark]));
+  const inserted: Array<Mark> = [];
+  const updated: Array<Mark> = [];
+  for (const { path, hash } of files) {
+    const mark = byPath.get(path);
+    if (!chosen.has(path)) {
+      if (mark === undefined) inserted.push({ path, hash, reviewed: false });
+      continue;
+    }
+    if (mark === undefined) inserted.push({ path, hash, reviewed });
+    else if (mark.hash !== hash || mark.reviewed !== reviewed)
+      updated.push({ path, hash, reviewed });
+  }
+  return { inserted, updated };
 };

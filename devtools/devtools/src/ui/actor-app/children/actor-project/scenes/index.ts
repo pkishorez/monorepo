@@ -2,6 +2,7 @@ import { Scene } from '@kestack/kabuki/fake';
 import {
   bigReviewScenes,
   changedSinceScenes,
+  emptyReviewScenes,
   failedReviewScenes,
   loadingReviewScenes,
   reviewScenes,
@@ -174,6 +175,15 @@ export const cleanScenes = [
     expect: (one) =>
       readOf(one, 'uncommitted')._tag === 'Success' &&
       worktreesOf(one).dirty.length === 0,
+  }),
+  scene('reviews a branch against itself', {
+    steps: [
+      scene.send({
+        _tag: 'ReviewAsked',
+        source: { _tag: 'Compare', base: 'main', head: 'main' },
+      }),
+    ],
+    next: [scene.route('Review', emptyReviewScenes)],
   }),
 ];
 

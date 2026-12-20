@@ -20,7 +20,7 @@ import {
   ProjectsRpc,
   PullRequestsRpc,
   ReviewsRpc,
-  marksOf,
+  changesOf,
   sourceKeyOf,
   type PullRequest,
 } from '../../contract/index.js';
@@ -232,7 +232,9 @@ describe('Changes RPC', () => {
           yield* reviews.SetReviewed({
             project,
             source: sourceKeyOf(source),
-            marks: marksOf(files, [], ['src/hats.ts'], true),
+            marks: Object.values(
+              changesOf(files, [], ['src/hats.ts'], true),
+            ).flat(),
           });
           const marked = yield* reviews.ListReviewed({
             project,

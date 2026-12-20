@@ -293,13 +293,16 @@ export const changedFilesOf = (
   source: Source,
   changed: ReadonlyArray<string>,
   big = false,
-): ChangedFiles => ({
-  ...titleOf(source),
-  files: filesOf(big).map((one) =>
-    changed.includes(one.path) ? { ...one, hash: `h2:${one.path}` } : one,
-  ),
-  context: CONTEXT,
-});
+): ChangedFiles =>
+  source._tag === 'Compare' && source.base === source.head
+    ? { ...titleOf(source), files: [], context: [] }
+    : {
+        ...titleOf(source),
+        files: filesOf(big).map((one) =>
+          changed.includes(one.path) ? { ...one, hash: `h2:${one.path}` } : one,
+        ),
+        context: CONTEXT,
+      };
 
 export const patchesUnder = (path: string, big: boolean) =>
   filesOf(big)

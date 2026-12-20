@@ -1,47 +1,40 @@
 import type {
   ChangedFile,
-  ContextEntry,
-  FileReview,
+  ChangedFiles,
 } from '../../../../../../../server/rpc/contract/index.js';
+import { lastOf } from './last.js';
 
-export type Badge = 'new' | 'removed' | 'door' | 'rules';
+export type Colour = 'added' | 'modified' | 'deleted' | 'unchanged';
+
+export interface Leaf {
+  readonly name: string;
+  readonly path: string;
+  readonly file: ChangedFile | null;
+  readonly colour: Colour;
+}
 
 export interface Folder {
   readonly name: string;
   readonly path: string;
   readonly folders: ReadonlyArray<Folder>;
   readonly files: ReadonlyArray<Leaf>;
-}
-
-export interface Leaf {
-  readonly name: string;
-  readonly path: string;
-  readonly file: ChangedFile | null;
-}
-
-export interface FolderRow {
-  readonly kind: 'folder';
-  readonly folder: Folder;
-  readonly depth: number;
-  readonly open: boolean;
-  readonly paths: ReadonlyArray<string>;
-  readonly reviewed: number;
+  readonly colour: Colour;
+  readonly changed: ReadonlyArray<string>;
   readonly added: number;
   readonly removed: number;
-  readonly badge: Badge | null;
+  readonly opens: boolean;
 }
 
-export interface FileRow {
-  readonly kind: 'file';
-  readonly leaf: Leaf;
-  readonly depth: number;
-  readonly state: FileReview | null;
+interface Counts {
+  readonly added: number;
+  readonly deleted: number;
+  readonly all: number;
 }
 
-export type Row = FolderRow | FileRow;
-
-const DOORS = new Set(['index.ts', 'index.tsx', 'index.js']);
-const RULES = 'monoverse.json';
+interface Built {
+  readonly folder: Folder;
+  readonly counts: Counts;
+}
 
 interface Growing {
   readonly folders: Map<string, Growing>;
@@ -59,114 +52,156 @@ const folderAt = (root: Growing, parts: ReadonlyArray<string>) =>
     return made;
   }, root);
 
-const finished = (name: string, path: string, at: Growing): Folder => {
-  const folders = [...at.folders.entries()]
+const colourOfFile = (file: ChangedFile | null): Colour =>
+  file === null ? 'unchanged' : file.status;
+
+export const colourOf = ({ added, deleted, all }: Counts, changed: number) =>
+  changed === 0
+    ? 'unchanged'
+    : added === all
+      ? 'added'
+      : deleted === all
+        ? 'deleted'
+        : 'modified';
+
+const withOpens = (folders: ReadonlyArray<Folder>) => {
+  const alone =
+    folders.filter(({ changed }) => changed.length > 0).length === 1;
+  return folders.map((one) => ({
+    ...one,
+    opens: alone && one.changed.length > 0,
+  }));
+};
+
+const built = (name: string, path: string, at: Growing): Built => {
+  const under = [...at.folders.entries()]
     .sort(([one], [other]) => one.localeCompare(other))
-    .map(([child, under]) =>
-      finished(child, path === '' ? child : `${path}/${child}`, under),
+    .map(([child, below]) =>
+      built(child, path === '' ? child : `${path}/${child}`, below),
     );
   const files = [...at.files].sort((one, other) =>
     one.name.localeCompare(other.name),
   );
-  const only = folders[0];
-  return name !== '' && files.length === 0 && folders.length === 1 && only
-    ? { ...only, name: `${name}/${only.name}` }
-    : { name, path, folders, files };
+  const only = under[0];
+  if (name !== '' && files.length === 0 && under.length === 1 && only)
+    return {
+      ...only,
+      folder: { ...only.folder, name: `${name}/${only.folder.name}` },
+    };
+  const counts = [
+    ...under.map(({ counts }) => counts),
+    ...files.map(({ colour }) => ({
+      added: colour === 'added' ? 1 : 0,
+      deleted: colour === 'deleted' ? 1 : 0,
+      all: 1,
+    })),
+  ].reduce(
+    (sum, one) => ({
+      added: sum.added + one.added,
+      deleted: sum.deleted + one.deleted,
+      all: sum.all + one.all,
+    }),
+    { added: 0, deleted: 0, all: under.length + files.length === 0 ? 1 : 0 },
+  );
+  const folders = withOpens(under.map(({ folder }) => folder));
+  const here = files.flatMap(({ file }) => (file === null ? [] : [file]));
+  const changed = [
+    ...folders.flatMap((one) => one.changed),
+    ...here.map((file) => file.path),
+  ];
+  return {
+    counts,
+    folder: {
+      name,
+      path,
+      folders,
+      files,
+      colour: colourOf(counts, changed.length),
+      changed,
+      added:
+        folders.reduce((sum, one) => sum + one.added, 0) +
+        here.reduce((sum, one) => sum + one.added, 0),
+      removed:
+        folders.reduce((sum, one) => sum + one.removed, 0) +
+        here.reduce((sum, one) => sum + one.removed, 0),
+      opens: false,
+    },
+  };
 };
 
-export const treeOf = (
-  files: ReadonlyArray<ChangedFile>,
-  context: ReadonlyArray<ContextEntry>,
-  changesOnly: boolean,
-): Folder => {
+const trees = new WeakMap<ChangedFiles, Folder>();
+
+export const treeOf = (changes: ChangedFiles): Folder => {
+  const kept = trees.get(changes);
+  if (kept !== undefined) return kept;
   const root = grown();
   const place = (path: string, file: ChangedFile | null) => {
     const parts = path.split('/');
     const name = parts.pop() ?? path;
-    folderAt(root, parts).files.push({ name, path, file });
+    folderAt(root, parts).files.push({
+      name,
+      path,
+      file,
+      colour: colourOfFile(file),
+    });
   };
-  for (const file of files) place(file.path, file);
-  if (!changesOnly)
-    for (const entry of context)
-      if (entry.folder) folderAt(root, entry.path.split('/'));
-      else place(entry.path, null);
-  return finished('', '', root);
+  for (const file of changes.files) place(file.path, file);
+  for (const entry of changes.context)
+    if (entry.folder) folderAt(root, entry.path.split('/'));
+    else place(entry.path, null);
+  const made = built('', '', root).folder;
+  const tree = { ...made, folders: withOpens(made.folders) };
+  trees.set(changes, tree);
+  return tree;
 };
 
-const changedIn = (folder: Folder): ReadonlyArray<ChangedFile> => [
-  ...folder.folders.flatMap(changedIn),
-  ...folder.files.flatMap(({ file }) => (file === null ? [] : [file])),
-];
-
-const untouchedIn = (folder: Folder): boolean =>
-  folder.files.some(({ file }) => file === null) ||
-  folder.folders.some((one) => changedIn(one).length === 0 || untouchedIn(one));
-
-const badgeOf = (
-  folder: Folder,
-  changed: ReadonlyArray<ChangedFile>,
-): Badge | null => {
-  if (changed.length === 0) return null;
-  const whole = !untouchedIn(folder);
-  if (whole && changed.every(({ status }) => status === 'added')) return 'new';
-  if (whole && changed.every(({ status }) => status === 'deleted'))
-    return 'removed';
-  const here = folder.files.filter(({ file }) => file !== null);
-  if (here.some(({ name }) => DOORS.has(name))) return 'door';
-  if (here.some(({ name }) => name === RULES)) return 'rules';
-  return null;
-};
-
-export const filesUnder = (folder: Folder) =>
-  changedIn(folder).map(({ path }) => path);
-
-export const rowsOf = (
-  root: Folder,
-  closed: ReadonlySet<string>,
-  states: ReadonlyMap<string, FileReview>,
-): ReadonlyArray<Row> => {
-  const rows: Array<Row> = [];
-  const walk = (folder: Folder, depth: number) => {
+export const foldersOf = lastOf((root: Folder): ReadonlyArray<Folder> => {
+  const all: Array<Folder> = [];
+  const walk = (folder: Folder) => {
     for (const one of folder.folders) {
-      const changed = changedIn(one);
-      const open = changed.length > 0 && !closed.has(one.path);
-      rows.push({
-        kind: 'folder',
-        folder: one,
-        depth,
-        open,
-        paths: changed.map(({ path }) => path),
-        reviewed: changed.filter(({ path }) => states.get(path) === 'reviewed')
-          .length,
-        added: changed.reduce((sum, { added }) => sum + added, 0),
-        removed: changed.reduce((sum, { removed }) => sum + removed, 0),
-        badge: badgeOf(one, changed),
-      });
-      if (open) walk(one, depth + 1);
+      if (one.changed.length > 0) all.push(one);
+      walk(one);
     }
-    for (const leaf of folder.files)
-      rows.push({
-        kind: 'file',
-        leaf,
-        depth,
-        state: leaf.file === null ? null : (states.get(leaf.path) ?? null),
-      });
   };
-  walk(root, 0);
-  return rows;
+  walk(root);
+  return all;
+});
+
+export const folderAtPath = (root: Folder, path: string) =>
+  foldersOf(root).find((one) => one.path === path);
+
+export const nextFileOf = (
+  order: ReadonlyArray<string>,
+  path: string | null,
+) => {
+  if (path === null) return order[0] ?? null;
+  const at = order.indexOf(path);
+  return at === -1 ? (order[0] ?? null) : (order[at + 1] ?? null);
 };
 
-export const orderOf = (root: Folder): ReadonlyArray<string> => [
-  ...root.folders.flatMap(orderOf),
-  ...root.files.flatMap(({ file, path }) => (file === null ? [] : [path])),
-];
+export const previousFileOf = (
+  order: ReadonlyArray<string>,
+  path: string | null,
+) => {
+  const at = path === null ? -1 : order.indexOf(path);
+  return at > 0 ? (order[at - 1] ?? null) : null;
+};
 
-export const doneOf = ({ reviewed, paths }: FolderRow) =>
-  paths.length === 0
-    ? ''
-    : reviewed === paths.length
-      ? 'done'
-      : `${reviewed} of ${paths.length}`;
+export const nextFolderOf = (root: Folder, path: string) => {
+  const folders = foldersOf(root);
+  const at = folders.findIndex((one) => one.path === path);
+  return (
+    folders.slice(at + 1).find((one) => !one.path.startsWith(`${path}/`))
+      ?.path ?? null
+  );
+};
 
-export const checkOf = ({ reviewed, paths }: FolderRow) =>
-  reviewed === 0 ? 'none' : reviewed === paths.length ? 'all' : 'some';
+export const previousFolderOf = (root: Folder, path: string) => {
+  const folders = foldersOf(root);
+  const at = folders.findIndex((one) => one.path === path);
+  return (
+    folders
+      .slice(0, Math.max(at, 0))
+      .findLast((one) => !path.startsWith(`${one.path}/`))?.path ?? null
+  );
+};

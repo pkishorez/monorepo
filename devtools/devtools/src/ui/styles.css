@@ -10,6 +10,9 @@
   --failed-foreground: oklch(0.52 0.2 27);
   --failed-surface: oklch(0.975 0.015 27);
   --failed-border: oklch(0.9 0.05 27);
+  --change-added: #22863a;
+  --change-modified: #e36209;
+  --change-deleted: #b31d28;
 
   @variant dark {
     --status-ready: oklch(0.74 0.15 150);
@@ -17,6 +20,9 @@
     --failed-foreground: oklch(0.76 0.12 22);
     --failed-surface: oklch(0.21 0.035 25);
     --failed-border: oklch(0.33 0.07 25);
+    --change-added: #85e89d;
+    --change-modified: #ffab70;
+    --change-deleted: #fdaeb7;
   }
 }
 
@@ -51,4 +57,15 @@ select {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+@keyframes late {
+  to {
+    opacity: 1;
+  }
+}
+
+.late {
+  opacity: 0;
+  animation: late 0s 150ms forwards;
 }

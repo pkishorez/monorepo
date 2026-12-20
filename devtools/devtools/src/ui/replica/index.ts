@@ -5,6 +5,7 @@ import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
   BranchesSchema,
   ReviewMark,
+  markIdOf,
   ChangedFilesSchema,
   CommitsSchema,
   DiffSchema,
@@ -214,15 +215,15 @@ export const SetReviewed = Replica.mutation('SetReviewed', {
   args: Schema.Struct({
     project: Schema.String,
     source: Schema.String,
-    marks: Schema.Array(MarkSchema),
+    inserted: Schema.Array(MarkSchema),
+    updated: Schema.Array(MarkSchema),
   }),
-  optimistic: ({ project, source, marks }, { marks: rows }) => {
+  optimistic: ({ project, source, inserted, updated }, { marks: rows }) => {
     const at = rows.at({ project, source });
     const markedAt = Date.now();
-    for (const { path, hash, reviewed } of marks) {
-      const markId = JSON.stringify([project, source, path]);
+    for (const { path, hash, reviewed } of inserted)
       at.insert({
-        markId,
+        markId: markIdOf(project, source, path),
         project,
         source,
         path,
@@ -232,20 +233,35 @@ export const SetReviewed = Replica.mutation('SetReviewed', {
         _u: '',
         _d: false,
       });
-      at.update(markId, (row) => {
+    for (const { path, hash, reviewed } of updated)
+      at.update(markIdOf(project, source, path), (row) => {
         row.hash = hash;
         row.reviewed = reviewed;
         row.markedAt = markedAt;
       });
-    }
   },
-  run: ({ project, source, marks }) =>
+  run: ({ project, source, inserted, updated }) =>
     Effect.flatMap(DevtoolsServer, (server) =>
-      server.setReviewed(project, source, marks),
+      server.setReviewed(project, source, [...inserted, ...updated]),
     ),
   commit: (written, { project, source }, { marks }) => {
     marks.at({ project, source }).upsert(written.map(stdRow));
   },
+});
+
+export const ReviewFolders = Replica.collection('review-folders', {
+  group: ReviewGroup,
+  schema: Schema.Struct({ path: Schema.String, open: Schema.Boolean }),
+  id: 'path',
+});
+
+export const OpenFolders = Replica.query('OpenFolders', {
+  requires: { folders: ReviewFolders },
+  args: Schema.Struct({ project: Schema.String, source: Schema.String }),
+  query:
+    ({ project, source }, { folders }) =>
+    (q) =>
+      q.from({ folder: folders.at({ project, source }) }),
 });
 
 export const replicaLayer = Layer.mergeAll(
@@ -262,4 +278,5 @@ export const replicaLayer = Layer.mergeAll(
   ChangedFiles.layer,
   Patch.layer,
   ReviewMarks.layer,
+  ReviewFolders.layer,
 );

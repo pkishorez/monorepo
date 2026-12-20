@@ -1,23 +1,13 @@
+export { lastOf } from './last.js';
+export { marked } from './mark.js';
+export { NO_CHANGES, changesIn, marksIn, progressIn, valueOf } from './read.js';
 export {
-  BIG_FOLDER,
-  bannerOf,
-  changedOf,
-  filesOf,
-  marksIn,
-  foldersIn,
+  folderAtPath,
+  foldersOf,
+  nextFileOf,
   nextFolderOf,
-  nextOf,
-  openedFileOf,
-  openedFolderOf,
-  patchesIn,
+  previousFileOf,
   previousFolderOf,
-  previousOf,
-  sectionsOf,
-  progressIn,
-  readOf,
-  rowsIn,
-  sourceKeyIn,
-} from './selectors.js';
-export { checkOf, doneOf } from './tree.js';
-
-export type { FileRow, FolderRow, Row } from './tree.js';
+  treeOf,
+} from './tree.js';
+export type { Colour, Folder, Leaf } from './tree.js';
