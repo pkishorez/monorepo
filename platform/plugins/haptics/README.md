@@ -7,18 +7,22 @@ Touch feedback as an Effect service: five named patterns, light to error, played
 A button that taps back tells the person something happened without them
 looking. This package is one Effect service, `Haptics`, with one method:
 `play` a pattern by name. Three are single taps (`light`, `medium`,
-`heavy`) and two say how something went: `success`, a soft tap then a
-firm one, and `error`, three strong taps. An outcome's taps are 70ms
-apart, close enough to feel as one.
+`heavy`) and two say how something went: `success`, a soft crisp tap then
+a full one, and `error`, three dull strong taps. An outcome's taps are
+under 70ms apart, close enough to feel as one.
 
-Every platform plays the same table, in `src/service/patterns.ts`: the
-iOS app through the Taptic Engine, the Android app through its vibrator,
-both one tap at a time, and an Android browser as buzzes of set lengths.
+Every platform plays the same table, in `src/service/patterns.ts`: each
+pattern is a list of taps, each with its time, strength and crispness.
+The app hands a whole pattern to its native code in one call, so the
+device times it, never the page: Core Haptics on iOS, the vibrator's
+crisp click on Android. An Android browser plays it as buzzes of set
+lengths.
 Where nothing can be felt, the iPhone's browsers and every desktop,
 `available` is false and `play` does nothing, so a page never checks first.
 
-The native version is Capacitor's own `@capacitor/haptics`, which the app
-installs; in a browser the service calls the Vibration API itself. What each platform does is in
+The native halves are this package's own, in `ios/` and `android/`;
+`cap sync` builds them in. In a browser the service calls the Vibration
+API itself. What each platform does is in
 [docs/platforms.md](./docs/platforms.md). Why every plugin has this shape
 is in [docs/plugins.md](../../../docs/plugins.md).
 
@@ -28,9 +32,8 @@ is in [docs/plugins.md](../../../docs/plugins.md).
 pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 ```
 
-- `@capacitor/core`: reaches the native plugin in the apps.
-- `@capacitor/haptics` (optional): the native version for the iOS and
-  Android apps. Without it `available` is false there.
+- `@capacitor/core`: reaches the native plugin in the apps. An app built
+  before this package was added answers `available` false.
 - `@kestack/web-platform`: picks the version and says where the page runs.
 - `effect`: the service and its method are Effect values.
 

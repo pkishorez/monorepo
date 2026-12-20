@@ -5,6 +5,7 @@
   "description": "Touch feedback as an Effect service: six named patterns, light to error, played the same way by the iOS app, the Android app and Android browsers.",
   "keywords": [
     "capacitor",
+    "capacitor-plugin",
     "effect",
     "haptics",
     "vibration"
@@ -20,13 +21,19 @@
     "README.md",
     "LICENSE",
     "docs/",
-    "dist/"
+    "dist/",
+    "ios/",
+    "Package.swift",
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro"
   ],
-  "kestack": {
-    "plugin": {
-      "capacitor": [
-        "@capacitor/haptics"
-      ]
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
     }
   },
   "exports": {
@@ -45,14 +52,8 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
-    "@capacitor/haptics": "^9.0.0",
     "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5"
-  },
-  "peerDependenciesMeta": {
-    "@capacitor/haptics": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",

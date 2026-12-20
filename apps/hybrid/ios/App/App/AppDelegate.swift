@@ -1,8 +1,6 @@
 import UIKit
 import UserNotifications
 import Capacitor
-import BackgroundDownloadPlugin
-import BackgroundSyncPlugin
 
 /// Holds any notification tap that arrives during iOS cold launch — before
 /// SwiftUI mounts `CapacitorView()` and Capacitor's `NotificationRouter`
@@ -75,18 +73,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
         return configuration
-    }
-
-    // A background URLSession that finished while the app was suspended or not running
-    // wakes it here: each plugin takes the sessions it owns, by their identifier.
-    func application(
-        _ application: UIApplication,
-        handleEventsForBackgroundURLSession identifier: String,
-        completionHandler: @escaping () -> Void
-    ) {
-        if BackgroundDownloadPlugin.handleEvents(identifier: identifier, completionHandler: completionHandler) { return }
-        if BackgroundSyncPlugin.handleEvents(identifier: identifier, completionHandler: completionHandler) { return }
-        completionHandler()
     }
 
     func application(

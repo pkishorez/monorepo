@@ -74,7 +74,6 @@ catalog:
   '@capacitor/cli': 9.1.0
   '@capacitor/core': 9.1.0
   '@capacitor/geolocation': 9.0.0
-  '@capacitor/haptics': 9.0.0
   '@capacitor/ios': 9.1.0
   '@capacitor/keyboard': 9.0.0
   '@capacitor/local-notifications': 9.0.0

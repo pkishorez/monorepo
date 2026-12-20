@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@capacitor/app": "catalog:",
-    "@capacitor/haptics": "catalog:",
     "@capacitor/keyboard": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
