@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
+import { Effect, Layer, Redacted, Stream, SubscriptionRef } from 'effect';
 import {
   bearer,
   bearerToken,
@@ -8,7 +8,11 @@ import {
   type Signing,
   Unauthenticated,
 } from '../guard/index.js';
-import { type AccountsLayer, signing } from '../client/accounts/index.js';
+import {
+  type AccountsLayer,
+  DeviceSignIn,
+  signing,
+} from '../client/accounts/index.js';
 import { httpGuardLayer, rpcGuardLayer } from '../server/guard-layer/index.js';
 import { accountsOver } from './layer.js';
 import { warn } from './mark.js';
@@ -113,3 +117,26 @@ export const fakeSigning = (signIn: Principal | null): Layer.Layer<Signing> =>
     refused: 'Unauthenticated',
     recheck: Effect.void,
   });
+
+/**
+ * The Guard's client half for a device on the Sign-in fake: every call signed
+ * with its `DeviceSignIn`'s token, as `device` signs, and never sent while it
+ * is signed out.
+ *
+ * A program on a device, such as a Launcher, runs in the same page as a
+ * browser tab's Accounts with it: each signs as its own.
+ */
+export const fakeDeviceSigning: Layer.Layer<Signing, never, DeviceSignIn> =
+  Layer.unwrap(
+    Effect.map(DeviceSignIn, ({ current }) =>
+      signing({
+        signature: Effect.flatMap(current, (held) =>
+          held === null
+            ? Effect.fail(new Unauthenticated({ reason: 'Not signed in' }))
+            : Effect.succeed(bearer(Redacted.value(held.token))),
+        ),
+        refused: 'Unauthenticated',
+        recheck: Effect.void,
+      }),
+    ),
+  );

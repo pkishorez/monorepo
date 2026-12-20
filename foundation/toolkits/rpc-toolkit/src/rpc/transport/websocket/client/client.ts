@@ -174,14 +174,14 @@ export const client = <Rpcs extends Rpc.Any>(
     readonly retryTransientErrors?: boolean | undefined;
     /** Told of each socket's first frame in, and how it closed. */
     readonly watch?: SocketWatch | undefined;
-    /** Opens each socket; the global `WebSocket` unless given. */
+    /** Opens each socket; else the `Socket.WebSocketConstructor` in context, else the global `WebSocket`. */
     readonly dial?: Dial | undefined;
   } & Offer,
 ): Layer.Layer<
   RpcClient.Protocol | RpcConnection | RpcClient.ConnectionHooks
 > =>
   Layer.unwrap(
-    Effect.sync(() =>
+    Effect.map(Effect.serviceOption(Socket.WebSocketConstructor), (given) =>
       RpcClient.layerProtocolSocket({
         retryTransientErrors: options.retryTransientErrors ?? true,
       }).pipe(
@@ -193,7 +193,10 @@ export const client = <Rpcs extends Rpc.Any>(
                 ? options.protocols
                 : offeringKey(options.key),
               options.watch,
-              options.dial ?? globalDial,
+              options.dial ??
+                (given._tag === 'Some'
+                  ? (url, protocols) => given.value(url, protocols)
+                  : globalDial),
             ),
             RpcSerialization.layerJson,
           ),

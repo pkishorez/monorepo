@@ -64,8 +64,19 @@ src/services/<part>/    I ask this part
 ```
 
 - The Launcher, the Connect server and the Connect UI are Kabuki apps, and so is
-  every app's UI, so each of their services has a `contract/`, a `real/` and a
-  `fake/`. Only `real/`, `rpc/` and a service's `contract/` import a contract.
+  every app's UI, so each of their services has a `contract/` and a `real/`.
+  A second implementation that also runs in a page sits beside them, as the
+  Connect server's `tunnel/local/`.
+  Only `real/`, `rpc/` and a service's `contract/` import a contract.
+- **Only the Connect UI has a fake world, and it runs the other parts for
+  real.** Its `src/world.ts` runs the real Cloud, the Launcher and the Connect
+  server in the page, over rpc-toolkit's fake `net`, so their services need
+  no `fake/`. What is faked is only what a computer gives: the sign-in,
+  cli-platform's folder and downloads, the network, and the Launcher's
+  `connect-process`, which starts the Connect server in the page.
+- So each part keeps its program free of Node: `runLauncher` and `runServer`
+  take what Node gives from `main.ts`, and each package's `src/index.ts`
+  is the door the Connect UI's world imports.
 - Cloud and an app's server are not Kabuki. Cloud's
   `src/test-cloud.ts` is no fake: it is the real Cloud without Cloudflare, for
   trying the real Launcher and Connect on a computer.
@@ -295,18 +306,18 @@ To build with the first production deploy:
 
 ## Tests
 
-Connect is tested with Kabuki's tools, on fakes only: the real Services cannot
-run in a test yet.
+Connect is tested with Kabuki's tools. The Connect UI drives everything: its
+Scenes play the whole of Connect, every part real but the computer around it.
 
 - **An Actor's logic**: `tests/logic.test.ts` beside it, with `Story`. A few
   Stories for the paths that matter, `check` for what always holds, and
   `explore` for the order of events.
-- **What happens on the Fake World**: the Scene tree, which
-  `src/tests/scenes.test.ts` plays.
-- **A Service with a `fake/`**: `tests/contract.test.ts`, checks written
-  against its `contract/` and run on the Fake. A real run is added once it can
-  run. A Fake that disagrees with its real Service is fixed, with the check
-  that shows it.
+- **What a person sees, end to end**: the Connect UI's Scene tree, which its
+  `src/tests/scenes.test.tsx` plays. The Launcher and the Connect server have
+  no Scenes of their own.
+- **A Service with a `fake/`**: `tests/contract.test.ts`, the same checks run
+  on the real Service and on the Fake. A Fake that disagrees with its real
+  Service is fixed, with the check that shows it.
 - **An answer that guards something**, such as `GetSetup`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
 - **Cloud** is not Kabuki and has one test: `src/db/tests/`, that its table is

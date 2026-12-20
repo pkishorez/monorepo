@@ -8,10 +8,10 @@ import { Kabuki } from '@kestack/kabuki/react';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { App, AppView } from '../actor-app/index.ts';
 import { replicaLayer } from '../replica/index.ts';
-import { world } from '../world.ts';
+import { world, worldLayer } from '../world.ts';
 
 const layer = replicaLayer.pipe(
-  Layer.provideMerge(world.layer),
+  Layer.provideMerge(worldLayer),
   Layer.provideMerge(ReplicaMemory.layer()),
 );
 
@@ -47,10 +47,14 @@ describe('Connect scenes', () => {
                 },
               });
             }),
-            (stage) => Scene.play(stage, id, { timeout: 3000 }),
+            (stage) => Scene.play(stage, id),
           ),
         ),
       );
-      expect(report.failure).toBeNull();
+      expect(
+        report.failure === null
+          ? null
+          : { ...report.failure, screen: document.body.textContent },
+      ).toBeNull();
     });
 });

@@ -32,7 +32,12 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@kestack/cli-platform": "workspace:*",
+    "@kestack/connect": "workspace:*",
+    "@kestack/connect-cloud": "workspace:*",
+    "@kestack/connect-server": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

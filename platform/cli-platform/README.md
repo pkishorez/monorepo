@@ -8,7 +8,7 @@ A program on somebody's computer has to solve the same few things before its own
 
 A program says who it is once, with `CliPlatform.layer({ app, environment })`, and gets five services. Everything they keep is in one folder, `~/.local/share/kestack/<app>/<environment>/` (`$XDG_DATA_HOME` is used when set), for that User alone. Each environment, such as `production`, `staging` or `pr173`, has its own folder, its own background program and its own instance, so they run side by side. It works on macOS and Linux, not yet on Windows.
 
-Every service has a fake, for a program built on [`@kestack/kabuki`](../../foundation/kabuki/README.md). What each service promises, and how it keeps it on each system, is in [docs/services.md](./docs/services.md).
+The root door holds the services' contracts and nothing from Node, and `./node` builds them for real, so a page can load the contracts and every Fake. The `database` Fake loads Node's SQLite only when a file is opened. Every service has a fake, for a program built on [`@kestack/kabuki`](../../foundation/kabuki/README.md). What each service promises, and how it keeps it on each system, is in [docs/services.md](./docs/services.md).
 
 ## Install
 
@@ -28,7 +28,6 @@ It needs Node 24, and `tar` to unpack an archive.
 
 | Export                 | What it does                                                                                                                                                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CliPlatform.layer`    | Gives every service below, for one `app` in one `environment`, `production` unless given.                                                                                                                            |
 | `Folder`               | `path` gives where a name is in the app's folder, the folders above it made; `json` is a small key-value file with a Schema and defaults, whose `set` changes only the keys given.                                   |
 | `FolderFailed`         | Error when a name is outside the folder, a value does not fit its Schema, or the disk refuses.                                                                                                                       |
 | `Downloads`            | `get` gives a file exactly as downloaded and `getUnpacked` the folder an archive held, each downloaded once; `list` says what is kept, `cleanUp` deletes what was unused for a while, and `sha256` reads any file's. |
@@ -40,6 +39,12 @@ It needs Node 24, and `tar` to unpack an archive.
 | `SingleInstance`       | `claim` makes this program the one running, until the Scope closes or it dies.                                                                                                                                       |
 | `AlreadyRunning`       | Error when another instance is running.                                                                                                                                                                              |
 | `SingleInstanceFailed` | Error when that could not be told.                                                                                                                                                                                   |
+
+### `@kestack/cli-platform/node`
+
+| Export              | What it does                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `CliPlatform.layer` | Gives every service above, for one `app` in one `environment`, `production` unless given. |
 
 ### `@kestack/cli-platform/fake`
 

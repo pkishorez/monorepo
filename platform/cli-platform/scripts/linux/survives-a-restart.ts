@@ -1,5 +1,6 @@
 import { Effect } from 'effect';
-import { Background, CliPlatform } from '../../src/index.ts';
+import { CliPlatform } from '../../src/cli-platform.ts';
+import { Background } from '../../src/index.ts';
 import { bundle } from '../../src/tests/fixtures/bundle.ts';
 
 const APP = 'restart-test';

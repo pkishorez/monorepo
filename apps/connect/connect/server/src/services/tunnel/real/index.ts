@@ -19,5 +19,3 @@ export const cloudflareTunnelLayer = (local: string) =>
       ),
     })),
   );
-
-export { localTunnelLayer } from './local.ts';

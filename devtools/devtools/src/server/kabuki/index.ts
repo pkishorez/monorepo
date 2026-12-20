@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Stream } from 'effect';
-import { CliPlatform } from '@kestack/cli-platform';
+import { CliPlatform } from '@kestack/cli-platform/node';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 

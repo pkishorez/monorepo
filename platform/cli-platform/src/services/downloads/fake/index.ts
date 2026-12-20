@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { DateTime, Duration, Effect, Layer, Schema, Stream } from 'effect';
 import { SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
@@ -61,7 +60,7 @@ export const downloads = Fake.make({
 
         const pathOf = (wanted: Wanted, inside: string) =>
           Effect.orDie(
-            folder.path(join('downloads', folderNameOf(wanted), inside)),
+            folder.path(`downloads/${folderNameOf(wanted)}/${inside}`),
           );
 
         const arrived = (wanted: Wanted) =>

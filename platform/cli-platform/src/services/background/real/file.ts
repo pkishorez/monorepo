@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { Effect } from 'effect';
-import { messageOf, run } from '../../../shared/index.ts';
+import { messageOf } from '../../../shared/index.ts';
+import { run } from '../../../system/index.ts';
 import { BackgroundFailed } from '../contract/index.ts';
 
 export const failed = (doing: string) => (cause: unknown) =>

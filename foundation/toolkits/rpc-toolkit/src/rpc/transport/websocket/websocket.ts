@@ -27,3 +27,4 @@ export {
   type Upgrade,
 } from './server/index.ts';
 export { route } from './server/plain/index.ts';
+export { makeKey } from './key/index.ts';

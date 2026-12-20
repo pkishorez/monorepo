@@ -1,1 +1,1 @@
-export { keyOffered, offeringKey } from './key.ts';
+export { keyOffered, makeKey, offeringKey } from './key.ts';

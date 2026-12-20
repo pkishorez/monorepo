@@ -21,8 +21,15 @@ The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 pnpm -F @kestack/connect-ui dev
 ```
 
-- Sign-in, Cloud and the Connect server are fakes, so it needs nothing
-  running. Its DevTools can make each stop answering, or hold an answer back.
+- It needs nothing running: the real Cloud, Launcher and Connect server run
+  in the page, over a fake network. Only the computer around them is fake:
+  the sign-in, the Launcher's folder and downloads, and starting Connect.
+- Its Scenes, in DevTools, play signing in on the Computer and here, Connect
+  crashing and starting again, the Computer or Cloud going away, a slow
+  network, and every start breaking. The controls `Cut`, `Restore`,
+  `HoldAnswers` and `LetAnswersGo` on `net` take `cloud.test` or the
+  Computer's `10.0.0.3`; `Crash` and `BreakEveryStart` are on
+  `connectProcess`.
 
 ### Run all of Connect for real
 

@@ -28,6 +28,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./node": {
+      "@kestack/source": "./src/cli-platform.ts",
+      "types": "./dist/cli-platform.d.ts",
+      "default": "./dist/cli-platform.js"
+    },
     "./fake": {
       "@kestack/source": "./src/fake.ts",
       "types": "./dist/fake.d.ts",

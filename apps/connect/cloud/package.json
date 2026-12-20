@@ -10,6 +10,11 @@
   },
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts"
+    }
+  },
   "scripts": {
     "bundle": "pnpm -F @kestack/connect-contracts bundle && pnpm -F @kestack/connect-server bundle && tsx scripts/releases.ts",
     "dev": "pnpm bundle && PORT=14500 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Duration, Effect, Schedule, Stream } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
@@ -41,7 +40,7 @@ export const recover = (self: Self) =>
       const folder = yield* Folder;
       const computer = folder.json(ComputerFile.name, ComputerFile);
       const kept = (yield* computer.get).id;
-      const computerId = kept ?? randomUUID();
+      const computerId = kept ?? crypto.randomUUID();
       if (kept === null) yield* computer.set({ id: computerId });
       const downloaded = yield* Effect.gen(function* () {
         const { release } = yield* folder.json(

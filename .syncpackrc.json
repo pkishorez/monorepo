@@ -20,6 +20,7 @@
         "@hybrid/*",
         "@kestack/mobile-platform",
         "@kestack/desktop-platform",
+        "@kestack/connect",
         "@kestack/connect-*",
         "@kestack/devtools",
         "@kestack/devtools-kabuki",

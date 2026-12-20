@@ -9,9 +9,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Duration, Effect, Layer, ManagedRuntime } from 'effect';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { CliPlatform } from '../cli-platform.ts';
 import {
   Background,
-  CliPlatform,
   Database,
   Downloads,
   Folder,

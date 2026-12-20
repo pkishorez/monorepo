@@ -23,7 +23,7 @@ std-toolkit are the first principles the Web Platform builds on.
 ## Dependencies
 
 - `std-toolkit` uses nothing here.
-- `rpc-toolkit` uses `std-toolkit`.
+- `rpc-toolkit` uses `std-toolkit`, and `kabuki` for its `rpc/fake` door.
 - `auth-toolkit` uses `rpc-toolkit`, `std-toolkit`, and `kabuki` and
   `replica-toolkit` for the Auth Worker's pages. `replica-toolkit` never
   imports `auth-toolkit`.

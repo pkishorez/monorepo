@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { Effect } from 'effect';
-import { CliPlatform, Folder, SingleInstance } from '../../index.ts';
+import { CliPlatform } from '../../cli-platform.ts';
+import { Folder, SingleInstance } from '../../index.ts';
 
 declare const VERSION: string;
 

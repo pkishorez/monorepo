@@ -1,0 +1,168 @@
+import { createServer } from 'node:http';
+import { NodeHttpServer } from '@effect/platform-node';
+import { Context, Effect, Exit, Fiber, Layer, Option, Schema } from 'effect';
+import type { Scope } from 'effect';
+import { HttpEffect, HttpRouter, HttpServer } from 'effect/http';
+import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
+import { describe, expect, it } from 'vitest';
+import { FakeWorld } from '@kestack/kabuki/fake';
+import { client as httpClient, server } from '../../transport/http/index.ts';
+import {
+  client as socketClient,
+  route,
+} from '../../transport/websocket/index.ts';
+import { net, netHttpServerLayer } from '../index.ts';
+
+const Hello = Rpc.make('Hello', {
+  payload: { name: Schema.String },
+  success: Schema.String,
+});
+const Greetings = RpcGroup.make(Hello);
+const handlers = Greetings.toLayer({
+  Hello: ({ name }) => Effect.succeed(`Hello, ${name}`),
+});
+
+const KEY = 'the-right-key';
+
+const app = Layer.mergeAll(
+  route(Greetings, handlers, { path: '/socket', key: KEY }),
+  HttpRouter.add(
+    'POST',
+    '/http',
+    HttpEffect.fromWebHandler(server(Greetings, handlers)),
+  ),
+);
+
+const listening = <E, R>(
+  serverLayer: Layer.Layer<HttpServer.HttpServer, E, R>,
+) =>
+  Effect.map(
+    Layer.build(
+      HttpRouter.serve(app, {
+        disableLogger: true,
+        disableListenLog: true,
+      }).pipe(Layer.provideMerge(serverLayer)),
+    ),
+    (built) =>
+      HttpServer.formatAddress(
+        Context.get(built, HttpServer.HttpServer).address,
+      ),
+  );
+
+const overHttp = (url: string) =>
+  Effect.flatMap(RpcClient.make(Greetings), (greetings) =>
+    greetings.Hello({ name: 'Ada' }),
+  ).pipe(Effect.provide(httpClient(Greetings, { url: `${url}/http` })));
+
+const overSocket = (url: string, key: string) =>
+  Effect.flatMap(RpcClient.make(Greetings), (greetings) =>
+    greetings.Hello({ name: 'Ada' }),
+  ).pipe(
+    Effect.provide(
+      socketClient(Greetings, {
+        url: `${url}/socket`,
+        key,
+        retryTransientErrors: false,
+      }),
+    ),
+  );
+
+interface Subject {
+  readonly run: <A, E>(
+    test: (url: string) => Effect.Effect<A, E, Scope.Scope>,
+  ) => Promise<A>;
+  readonly nobody: string;
+}
+
+const keepsTheContract = ({ run, nobody }: Subject) => {
+  it('answers a call over HTTP', () =>
+    run((url) =>
+      Effect.map(overHttp(url), (answer) => expect(answer).toBe('Hello, Ada')),
+    ));
+
+  it('answers a call over a socket that offers the key', () =>
+    run((url) =>
+      Effect.map(overSocket(url, KEY), (answer) =>
+        expect(answer).toBe('Hello, Ada'),
+      ),
+    ));
+
+  it('refuses a socket that offers another key', () =>
+    run((url) =>
+      Effect.map(Effect.exit(overSocket(url, 'a-wrong-key')), (exit) =>
+        expect(Exit.isFailure(exit)).toBe(true),
+      ),
+    ));
+
+  it('fails a call to an address nobody serves', () =>
+    run(() =>
+      Effect.map(
+        Effect.all([
+          Effect.exit(overHttp(nobody)),
+          Effect.exit(overSocket(nobody, KEY)),
+        ]),
+        (exits) => expect(exits.every(Exit.isFailure)).toBe(true),
+      ),
+    ));
+};
+
+const within = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
+  Effect.runPromise(
+    Effect.scoped(effect).pipe(Effect.timeout('5 seconds')),
+  ) as Promise<A>;
+
+describe('real', () => {
+  keepsTheContract({
+    run: (test) =>
+      within(
+        Effect.flatMap(
+          listening(
+            NodeHttpServer.layer(createServer, { host: '127.0.0.1', port: 0 }),
+          ),
+          test,
+        ),
+      ),
+    nobody: 'http://127.0.0.1:9',
+  });
+});
+
+describe('fake', () => {
+  const world = FakeWorld.make([net]);
+  const control = (name: string, payload: object = {}) =>
+    world.control('net', name, payload);
+  const run = <A, E>(test: (url: string) => Effect.Effect<A, E, Scope.Scope>) =>
+    within(
+      Effect.flatMap(listening(netHttpServerLayer('10.0.0.9')), test).pipe(
+        Effect.provide(world.layer),
+      ),
+    );
+
+  keepsTheContract({ run, nobody: 'http://10.0.0.1' });
+
+  it('fails every call to a host whose line is cut, until it is restored', () =>
+    run((url) =>
+      Effect.gen(function* () {
+        yield* control('Cut', { host: '10.0.0.9' });
+        expect(Exit.isFailure(yield* Effect.exit(overHttp(url)))).toBe(true);
+        expect(Exit.isFailure(yield* Effect.exit(overSocket(url, KEY)))).toBe(
+          true,
+        );
+        yield* control('Restore', { host: '10.0.0.9' });
+        expect(yield* overHttp(url)).toBe('Hello, Ada');
+        expect(yield* overSocket(url, KEY)).toBe('Hello, Ada');
+      }),
+    ));
+
+  it('holds every call back until it lets them go', () =>
+    run((url) =>
+      Effect.gen(function* () {
+        yield* control('HoldAnswers');
+        const held = yield* Effect.forkChild(overHttp(url));
+        expect(
+          yield* Effect.timeoutOption(Fiber.join(held), '50 millis'),
+        ).toEqual(Option.none());
+        yield* control('LetAnswersGo');
+        expect(yield* Fiber.join(held)).toBe('Hello, Ada');
+      }),
+    ));
+});

@@ -6,6 +6,7 @@ export {
   fromDurableObjectState,
   InvocationKind,
   keepSubscribed,
+  makeKey,
   RESUME_LOST,
   route,
   server,

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { Effect, Layer, Queue, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import type { Accounts } from '@kestack/auth-toolkit/client';
@@ -6,6 +5,7 @@ import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
 import { SingleInstance } from '@kestack/cli-platform';
 import type { Downloads, Folder } from '@kestack/cli-platform';
 import { Runtime } from '@kestack/kabuki';
+import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
 import manifest from '../package.json' with { type: 'json' };
 import {
   describeStatus,
@@ -35,7 +35,7 @@ export const runLauncher = (environment: Environment, pace: Pace) =>
     const launcher = HttpServer.formatAddress(server.address);
     yield* Effect.log(`Listening to Connect on ${launcher}`);
 
-    const key = randomBytes(32).toString('base64url');
+    const key = yield* makeKey;
     const signIns = yield* DeviceSignIn;
 
     const runtime = yield* Runtime.scoped(Launcher, {
@@ -72,7 +72,7 @@ export const runLauncher = (environment: Environment, pace: Pace) =>
           checkWithCloud: Effect.ignore(root.operations.checkWithCloud()),
         }),
         { disableLogger: true, disableListenLog: true },
-      ).pipe(Layer.provide(Layer.succeed(HttpServer.HttpServer)(server))),
+      ),
     );
 
     const changes = yield* runtime.changes;

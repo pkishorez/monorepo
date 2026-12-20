@@ -11,12 +11,5 @@
       "why": "How the Actors reach the other parts."
     },
     "src/**/actor-*/shape.ts": "*"
-  },
-  "exceptions": [
-    {
-      "from": "**/scenes/**",
-      "to": "src/actor-server",
-      "why": "A Scene plays the Actor it is kept beside."
-    }
-  ]
+  }
 }

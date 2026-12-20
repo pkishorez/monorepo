@@ -1,55 +1,97 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
-import { failureMessage, isEmpty } from '../children/actor-computers/index.ts';
-import { scenes as computersScenes } from '../children/actor-computers/scenes/index.ts';
+import {
+  failureMessage,
+  isLoading,
+} from '../children/actor-computers/index.ts';
+import {
+  connectProcess,
+  scenes as computersScenes,
+} from '../children/actor-computers/scenes/index.ts';
 import { App } from '../index.ts';
 
 const scene = Scene.for(App);
 
 const ada = { email: 'ada@kestack.test', name: 'Ada' };
 
+const signInButton = Locator.role('button', { name: 'Sign in' });
+
+const signingIn = [
+  scene.click(signInButton),
+  Scene.control('signIn', 'SignInAs', ada),
+];
+
 export const scenes = [
   scene.opens('Opens Connect signed out', {
     expect: (app) => app._tag === 'SignedOut',
-    see: [Locator.role('button', { name: 'Sign in' })],
+    see: [signInButton],
     next: [
-      scene('signs in as Ada', {
-        steps: [
-          scene.click(Locator.role('button', { name: 'Sign in' })),
-          Scene.control('signIn', 'SignInAs', ada),
+      scene('Ada signs in on her Computer, and the Launcher starts Connect', {
+        steps: [Scene.control('signIn', 'SignInElsewhere', ada)],
+        expect: (_, world) => connectProcess(world).running !== null,
+        next: [
+          scene('signs in as Ada', {
+            steps: signingIn,
+            expect: (app) => app._tag === 'SignedIn',
+            next: [scene.child('computers', computersScenes)],
+          }),
+          scene('her Computer drops off the network', {
+            steps: [Scene.control('net', 'Cut', { host: '10.0.0.3' })],
+            next: [
+              scene('signs in as Ada', {
+                steps: signingIn,
+                expect: (app) => app._tag === 'SignedIn',
+                see: [
+                  Locator.text(
+                    'Can’t reach it: Could not open a connection to http://10.0.0.3',
+                  ),
+                ],
+              }),
+            ],
+          }),
+          scene('the network slows down', {
+            steps: [Scene.control('net', 'HoldAnswers', {})],
+            next: [
+              scene('signs in as Ada', {
+                steps: signingIn,
+                expect: (app) =>
+                  app._tag === 'SignedIn' && isLoading(app.children.computers),
+              }),
+            ],
+          }),
         ],
-        expect: (app) => app._tag === 'SignedIn',
-        next: [scene.child('computers', computersScenes)],
       }),
-    ],
-  }),
-  scene.opens('Opens Connect signed in, before ever running Connect', {
-    steps: [
-      Scene.control('signIn', 'SignInElsewhere', ada),
-      Scene.control('cloud', 'ForgetComputers', {}),
-    ],
-    expect: (app) => app._tag === 'SignedIn' && isEmpty(app.children.computers),
-    see: [Locator.text('No Computers yet')],
-  }),
-  scene.opens('Opens Connect signed in, while Cloud is away', {
-    steps: [
-      Scene.control('signIn', 'SignInElsewhere', ada),
-      Scene.control('cloud', 'StopAnswering', {}),
-    ],
-    expect: (app) =>
-      app._tag === 'SignedIn' &&
-      failureMessage(app.children.computers) !== null,
-    see: [Locator.text('Couldn’t reach Cloud: Cloud is down. Trying again.')],
-  }),
-  scene.opens('Opens Connect signed in, while its Computer is unreachable', {
-    steps: [
-      Scene.control('connectServer', 'StopAnswering', {}),
-      Scene.control('signIn', 'SignInElsewhere', ada),
-    ],
-    expect: (app) => app._tag === 'SignedIn',
-    see: [
-      Locator.text(
-        'Can’t reach it: Could not open a connection to http://fake',
-      ),
+      scene('Cloud goes away', {
+        steps: [Scene.control('net', 'Cut', { host: 'cloud.test' })],
+        next: [
+          scene('signs in as Ada', {
+            steps: signingIn,
+            expect: (app) =>
+              app._tag === 'SignedIn' &&
+              failureMessage(app.children.computers) !== null,
+            see: [
+              Locator.text(
+                'Couldn’t reach Cloud: HttpError: Transport error (POST http://cloud.test/rpc/for-connect-ui/). Trying again.',
+              ),
+            ],
+          }),
+        ],
+      }),
+      scene('every Connect start breaks', {
+        steps: [Scene.control('connectProcess', 'BreakEveryStart', {})],
+        next: [
+          scene('Ada signs in on her Computer', {
+            steps: [Scene.control('signIn', 'SignInElsewhere', ada)],
+            expect: (_, world) => connectProcess(world).starts >= 2,
+            next: [
+              scene('signs in as Ada', {
+                steps: signingIn,
+                expect: (app) => app._tag === 'SignedIn',
+                see: [Locator.text('Connect has not started on it yet')],
+              }),
+            ],
+          }),
+        ],
+      }),
     ],
   }),
 ];

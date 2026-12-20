@@ -5,11 +5,11 @@ import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { AppView } from './actor-app/index.ts';
 import { draw } from './draw.tsx';
 import { replicaLayer } from './replica/index.ts';
-import { world } from './world.ts';
+import { world, worldLayer } from './world.ts';
 
 const Running = View.app(AppView, {
   layer: replicaLayer.pipe(
-    Layer.provideMerge(world.layer),
+    Layer.provideMerge(worldLayer),
     Layer.provideMerge(ReplicaMemory.layer()),
   ),
   input: () => ({}),

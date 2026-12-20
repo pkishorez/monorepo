@@ -12,7 +12,15 @@ import { Rpc, RpcGroup, RpcTest } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { Authz } from '../../authz/index.js';
 import { Accounts, AccountsState } from '../../client/accounts/index.js';
-import { fakeAccounts, fakeGuard, fakeSignIn, fakeSigning } from '../index.js';
+import { FakeWorld } from '@kestack/kabuki/fake';
+import {
+  fakeAccounts,
+  fakeDeviceSigning,
+  fakeGuard,
+  fakeSignIn,
+  fakeSigning,
+  signIn,
+} from '../index.js';
 import { fakeToken } from '../token.js';
 
 const queue = (...choices: Array<{ email: string; name?: string } | null>) =>
@@ -319,6 +327,27 @@ describe('fakeGuard', () => {
       failure: { _tag: 'Unauthenticated', reason: 'Not signed in' },
     });
     expect(browser).toMatchObject({ success: 'tess@kestack.test' });
+  });
+
+  it("signs a device's calls with its DeviceSignIn, and none while it is signed out", async () => {
+    const world = FakeWorld.make([signIn()]);
+    const asDevice = call.pipe(Effect.provide(fakeDeviceSigning));
+    const [before, after] = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const before = yield* asDevice;
+          yield* world.control('signIn', 'SignInElsewhere', {
+            email: 'ada@kestack.test',
+            name: '',
+          });
+          return [before, yield* asDevice] as const;
+        }),
+      ).pipe(Effect.provide(world.layer)),
+    );
+    expect(before).toMatchObject({
+      failure: { _tag: 'Unauthenticated', reason: 'Not signed in' },
+    });
+    expect(after).toMatchObject({ success: 'ada@kestack.test' });
   });
 
   it('is unauthenticated for any other credential', async () => {

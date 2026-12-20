@@ -81,7 +81,9 @@ real.
 
 - `pnpm dev` is the one to reach for, so every Service an Actor uses has
   a `fake/` beside its `real/`. A Service that only other `real/`s use
-  needs none.
+  needs none, and neither does one whose `real/` runs in the page over
+  faked edges, such as an RPC client over rpc-toolkit's `net`, with the
+  programs it calls running in the same FakeWorld, as Connect's UI does.
 - Both show the app in DevTools.
 - `dev:real` never reaches production, and names what it keeps on the
   machine for dev, so it never touches a copy the User runs for real.

@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Console, Effect, Layer, References } from 'effect';
 import { Command, Flag } from 'effect/cli';
-import { CliPlatform } from '@kestack/cli-platform';
+import { CliPlatform } from '@kestack/cli-platform/node';
 import manifest from '../package.json' with { type: 'json' };
 import { accountsLayer } from './accounts.ts';
 import { background } from './background.ts';

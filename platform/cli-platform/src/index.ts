@@ -1,4 +1,3 @@
-export { CliPlatform } from './cli-platform.ts';
 export {
   Background,
   BackgroundFailed,
@@ -18,7 +17,6 @@ export {
   SingleInstanceFailed,
 } from './services/single-instance/contract/index.ts';
 
-export type { CliPlatformOptions } from './cli-platform.ts';
 export type {
   BackgroundShape,
   BackgroundStatus,

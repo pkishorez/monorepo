@@ -32,11 +32,13 @@ SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md). The w
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-server dev
+pnpm -F @kestack/connect-ui dev
 ```
 
-- Cloud, the Launcher and the tunnel are fakes inside it, so it needs nothing
-  running.
+- The Connect UI's fake runs this Connect server in the page, started by the
+  Launcher, with Cloud, over a fake network. Its tunnel is the local one.
+- `runServer`, from this package, is the whole program without Node, so the
+  page runs it as a computer would.
 
 ### Run it for real
 

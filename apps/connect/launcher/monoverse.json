@@ -19,12 +19,5 @@
       "for": ["src/commands"],
       "why": "A command tells what the Launcher last said about its Connect."
     }
-  },
-  "exceptions": [
-    {
-      "from": "**/scenes/**",
-      "to": "src/actor-launcher",
-      "why": "A Scene plays the Actor it is kept beside, and its Child's."
-    }
-  ]
+  }
 }

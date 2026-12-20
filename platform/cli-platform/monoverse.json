@@ -4,7 +4,11 @@
   "folders": {
     "src/shared": {
       "for": ["src/services"],
-      "why": "How any service runs a command of the system."
+      "why": "What any service says alike, real or fake, with nothing from Node."
+    },
+    "src/system": {
+      "for": ["src/services"],
+      "why": "How a real service runs a command of the system."
     },
     "src/services/*/contract": {
       "for": ["src/services"],

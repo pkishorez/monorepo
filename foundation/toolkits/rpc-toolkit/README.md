@@ -22,6 +22,7 @@ pnpm add @kestack/rpc-toolkit @kestack/std-toolkit effect
 
 - `effect` (peer, required): every door builds on `effect/rpc` or `effect/http-api`.
 - `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `alchemy` door, which wraps Alchemy's Cloudflare resources.
+- `@kestack/kabuki` (peer, optional): needed only by the `rpc/fake` door, whose `net` is a Kabuki Fake.
 - `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, and the `snapshot` door describes shapes in its snapshot types.
 
 ## Exports
@@ -50,6 +51,8 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | `connection`             | The `RpcConnection` service: the connection's status, `keepSubscribed`, and the hooks the transport drives.                                                                                                                                   |
 | `status`                 | Stream of `connecting`, `connected` or `reconnecting`, deduplicated and primed with the current value.                                                                                                                                        |
 | `keepSubscribed`         | Re-runs a subscription stream after every reconnect until the consumer interrupts it.                                                                                                                                                         |
+| `route`                  | Serves a group over plain WebSockets at a path of an `HttpRouter`, refusing any socket that does not offer the `key` given.                                                                                                                   |
+| `makeKey`                | Makes a new random key, for `route` and for the `key` its `client` offers.                                                                                                                                                                    |
 | `server`                 | Serves a group over a Durable Object's hibernatable WebSockets, returning its `accept`, `message` and `close` callbacks.                                                                                                                      |
 | `checkpoint`             | Inside a streaming handler, gives `get`, `put` and `clear` for a small cursor that survives hibernation; on other Transports it remembers nothing.                                                                                            |
 | `attachmentStreamStore`  | The default Stream Store: each socket's record and open streams live in its attachment (about 2 KB per socket).                                                                                                                               |
@@ -72,6 +75,14 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | `server` | Layer that serves a group's handlers over a port, for the other end's `client`.                                                                                     |
 | `relay`  | Passes every call arriving on a port to another `RpcClient.Protocol` that speaks JSON, such as a websocket client's, and every answer back, until its scope closes. |
 | `Port`   | The part of a `MessagePort` the Transport uses, so a browser's, a worker's or Node's fits.                                                                          |
+
+### `@kestack/rpc-toolkit/rpc/fake`
+
+| Export               | What it does                                                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `net`                | A Fake network, for a FakeWorld: every `fetch` and WebSocket an http or websocket `client` opens reaches what is served on it, in the same page. `Cut`, `Restore`, `HoldAnswers` and `LetAnswersGo` change it. |
+| `netHttpServerLayer` | An `HttpServer` at an IP on the `net`, so a program serves there as it would on a computer.                                                                                                                    |
+| `Net`                | The `net`'s service: `serve` puts an app at a host until its Scope closes.                                                                                                                                     |
 
 ### `@kestack/rpc-toolkit/snapshot`
 
