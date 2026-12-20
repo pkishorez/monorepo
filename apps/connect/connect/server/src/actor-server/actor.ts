@@ -8,12 +8,12 @@ import {
   tellCloud,
 } from './effects.ts';
 import { ServerShape } from './shape.ts';
-import { metOf, reportOf } from './shared/index.ts';
+import { metParts, statusReport } from './shared/index.ts';
 
 const afterMeeting = (model: InstanceOf<typeof ServerShape>['model']) => {
   if (model.cloud === null || model.launcher === null)
     return { model } as const;
-  const tooOld = metOf(model).find(
+  const tooOld = metParts(model).find(
     ({ compatibility }) => compatibility !== 'compatible',
   );
   return {
@@ -64,7 +64,7 @@ export const Server = ServerShape.build({
     },
     tell: {
       each: (server) => {
-        const report = reportOf(server);
+        const report = statusReport(server);
         const told = JSON.stringify(report);
         return report === null || told === server.model.told
           ? []

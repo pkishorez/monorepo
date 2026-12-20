@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
 import { Connect } from '../index.ts';
-import { restartWaitOf } from '../shared/index.ts';
+import { restartWait } from '../shared/index.ts';
 
 const mounted = {
   input: {
@@ -72,12 +72,12 @@ describe('Failed', () => {
         startsAgain(fails(s));
       expect(s.state).toEqual({ _tag: 'Starting', tries: MOST_TRIES });
       expect(
-        restartWaitOf({
+        restartWait({
           model: s.model,
           state: { ...s.state, tries: MOST_TRIES - 1 },
         }),
       ).toBeLessThan(Duration.toMillis('1 hour'));
-      expect(restartWaitOf(s)).toBe(Duration.toMillis('1 hour'));
+      expect(restartWait(s)).toBe(Duration.toMillis('1 hour'));
     }));
 });
 

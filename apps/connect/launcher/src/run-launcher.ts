@@ -7,10 +7,14 @@ import { SingleInstance } from '@kestack/cli-platform';
 import type { Downloads, Folder } from '@kestack/cli-platform';
 import { Runtime } from '@kestack/kabuki';
 import manifest from '../package.json' with { type: 'json' };
-import { describeStatus, Launcher, statusOf } from './actor-launcher/index.ts';
+import {
+  describeStatus,
+  Launcher,
+  launcherStatus,
+} from './actor-launcher/index.ts';
 import type { Pace } from './actor-launcher/index.ts';
 import type { Environment } from './environment.ts';
-import { forConnectServer } from './rpc/for-connect-server/index.ts';
+import { handlersForConnectServer } from './rpc/for-connect-server/index.ts';
 import type { Cloud } from './services/cloud/contract/index.ts';
 import type { ConnectProcess } from './services/connect-process/contract/index.ts';
 
@@ -24,7 +28,7 @@ export type Needs =
 
 const SIGN_IN = 'Run npx @kestack/connect to sign in.';
 
-export const running = (environment: Environment, pace: Pace) =>
+export const runLauncher = (environment: Environment, pace: Pace) =>
   Effect.gen(function* () {
     yield* (yield* SingleInstance).claim;
     const server = yield* HttpServer.HttpServer;
@@ -62,7 +66,7 @@ export const running = (environment: Environment, pace: Pace) =>
 
     yield* Layer.build(
       HttpRouter.serve(
-        forConnectServer({
+        handlersForConnectServer({
           key,
           setup,
           checkWithCloud: Effect.ignore(root.operations.checkWithCloud()),
@@ -75,7 +79,7 @@ export const running = (environment: Environment, pace: Pace) =>
     let told = '';
     while (true) {
       const { state, ...now } = (yield* Queue.take(changes)).root;
-      const status = statusOf({ ...now, state });
+      const status = launcherStatus({ ...now, state });
       const line =
         state._tag === 'SignedOut'
           ? `${state.why ?? 'This computer is signed out.'} ${SIGN_IN}`

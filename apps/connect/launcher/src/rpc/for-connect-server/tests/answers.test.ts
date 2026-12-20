@@ -11,7 +11,7 @@ import {
 } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../../../about.ts';
-import { forConnectServer } from '../index.ts';
+import { handlersForConnectServer } from '../index.ts';
 
 const KEY = 'the-key';
 
@@ -30,7 +30,7 @@ const listening = NodeHttpServer.layer(createServer, {
 const launcherClient = RpcClient.make(LauncherForConnectServer);
 
 const asked = <A, E>(
-  launcher: Parameters<typeof forConnectServer>[0],
+  launcher: Parameters<typeof handlersForConnectServer>[0],
   ask: (answerer: Effect.Success<typeof launcherClient>) => Effect.Effect<A, E>,
 ) =>
   HttpServer.addressFormattedWith((url) =>
@@ -43,7 +43,7 @@ const asked = <A, E>(
     ),
   ).pipe(
     Effect.provide(
-      HttpRouter.serve(forConnectServer(launcher), {
+      HttpRouter.serve(handlersForConnectServer(launcher), {
         disableLogger: true,
         disableListenLog: true,
       }).pipe(Layer.provideMerge(listening)),

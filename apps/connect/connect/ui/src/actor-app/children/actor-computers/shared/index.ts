@@ -1,8 +1,8 @@
 export {
-  failureOf,
+  failureMessage,
   isEmpty,
   isLoading,
-  onlineOf,
-  rowsOf,
+  onlineComputers,
+  computerRows,
 } from './selectors.ts';
 export type { Row } from './selectors.ts';

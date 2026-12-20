@@ -20,7 +20,7 @@ export class Releases extends Context.Service<
   }
 >()('Cloud/service/Releases') {}
 
-export const releasesFrom = (
+export const releasesLayer = (
   list: Effect.Effect<ReleaseList>,
   site: string,
 ) => {

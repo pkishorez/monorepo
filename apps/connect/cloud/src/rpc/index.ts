@@ -1,13 +1,15 @@
 import contracts from '@kestack/connect-contracts/contracts.json' with { type: 'json' };
-import { forConnectServer } from './for-connect-server/index.ts';
-import { forConnectUi } from './for-connect-ui/index.ts';
-import { forLauncher } from './for-launcher/index.ts';
+import { handlersForConnectServer } from './for-connect-server/index.ts';
+import { handlersForConnectUi } from './for-connect-ui/index.ts';
+import { handlersForLauncher } from './for-launcher/index.ts';
 
-export const answering = (...given: Parameters<typeof forLauncher>) => {
+export const cloudHandler = (
+  ...given: Parameters<typeof handlersForLauncher>
+) => {
   const routes = [
-    forLauncher(...given),
-    forConnectServer(...given),
-    forConnectUi(...given),
+    handlersForLauncher(...given),
+    handlersForConnectServer(...given),
+    handlersForConnectUi(...given),
   ];
   return async (request: Request): Promise<Response> => {
     const asked = new URL(request.url).pathname.replace(/\/$/, '');

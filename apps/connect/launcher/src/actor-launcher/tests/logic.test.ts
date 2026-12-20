@@ -6,7 +6,7 @@ import type {
   Steps,
   StoryRecord,
 } from '@kestack/kabuki/fake/types';
-import { Launcher, statusOf } from '../index.ts';
+import { Launcher, launcherStatus } from '../index.ts';
 
 const pace = { check: 3_600_000, again: 50, restart: 200 };
 
@@ -135,7 +135,7 @@ describe('SignedIn', () => {
       const status = { version: '1.4.0', status: 'Running', why: null };
       recovered(s).childEmit('connect', '140', { _tag: 'Changed', status });
       expect(s.model.connect).toEqual(status);
-      expect(statusOf(s)).toEqual(status);
+      expect(launcherStatus(s)).toEqual(status);
     }));
 
   it('looks for a new sign-in again when looking fails', () =>
@@ -161,7 +161,7 @@ describe('Outdated', () => {
         version: '2.0.0',
       });
       expect(connectsOf(s)).toEqual(['140 1.4.0']);
-      expect(statusOf(s)?.why).toBe(OUTDATED);
+      expect(launcherStatus(s)?.why).toBe(OUTDATED);
     }));
 });
 

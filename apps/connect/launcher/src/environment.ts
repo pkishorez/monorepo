@@ -4,7 +4,7 @@ export interface Environment {
   readonly auth: string;
 }
 
-export const environmentOf = (name: string): Environment | null => {
+export const environmentNamed = (name: string): Environment | null => {
   if (name === 'production')
     return {
       name,

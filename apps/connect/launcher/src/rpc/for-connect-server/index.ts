@@ -9,7 +9,7 @@ import {
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { about } from '../../about.ts';
 
-export const forConnectServer = (launcher: {
+export const handlersForConnectServer = (launcher: {
   readonly key: string;
   readonly setup: Effect.Effect<Setup, string>;
   readonly checkWithCloud: Effect.Effect<void>;

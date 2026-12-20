@@ -1,7 +1,7 @@
 import { NodeRuntime } from '@effect/platform-node';
 import { Duration, Effect } from 'effect';
 import { listening } from './listening.ts';
-import { running } from './running.ts';
+import { runLauncher } from './run-launcher.ts';
 import { world } from './world.ts';
 
 const pace = {
@@ -12,7 +12,7 @@ const pace = {
 
 NodeRuntime.runMain(
   Effect.scoped(
-    running(
+    runLauncher(
       {
         name: 'local',
         cloud: 'https://connect.test',

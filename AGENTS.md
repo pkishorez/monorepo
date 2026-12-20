@@ -84,6 +84,27 @@ package and every app has the same high bar.
 - An abstraction needs a real use in this repo today. A use that may come
   later is not a reason.
 
+## Names
+
+A name says what kind of thing it is, so a reader knows from the name alone
+whether it is pure, does IO, runs forever, or is a Layer.
+
+| Kind                      | Shape                          | Example                |
+| ------------------------- | ------------------------------ | ---------------------- |
+| RPC handlers              | `handlersFor<Asker>`           | `handlersForConnectUi` |
+| A request handler         | `<part>Handler`                | `cloudHandler`         |
+| A Layer                   | `<what it uses><Service>Layer` | `localTunnelLayer`     |
+| An Effect that does IO    | verb + noun                    | `listComputers`        |
+| An Effect that never ends | `run<Thing>`                   | `runServer`            |
+| A pure read of state      | the noun it gives back         | `onlineComputers`      |
+| A yes or no               | `is…`, `has…`                  | `isEmpty`              |
+
+- "For" follows a noun, as in `CloudForConnectUi` and `handlersForConnectUi`;
+  a name never starts with it.
+- Never `…Of` or `…From`: each hides whether the thing is pure or does IO.
+- Folders nest by owner, then audience: `contracts/src/cloud/for-connect-ui/`,
+  `rpc/for-connect-ui/`, `services/cloud/`.
+
 ## Rules
 
 - Before designing, building or reviewing a screen, use the

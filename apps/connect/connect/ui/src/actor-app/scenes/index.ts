@@ -1,5 +1,5 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
-import { failureOf, isEmpty } from '../children/actor-computers/index.ts';
+import { failureMessage, isEmpty } from '../children/actor-computers/index.ts';
 import { scenes as computersScenes } from '../children/actor-computers/scenes/index.ts';
 import { App } from '../index.ts';
 
@@ -36,7 +36,8 @@ export const scenes = [
       Scene.control('cloud', 'StopAnswering', {}),
     ],
     expect: (app) =>
-      app._tag === 'SignedIn' && failureOf(app.children.computers) !== null,
+      app._tag === 'SignedIn' &&
+      failureMessage(app.children.computers) !== null,
     see: [Locator.text('Couldn’t reach Cloud: Cloud is down. Trying again.')],
   }),
   scene.opens('Opens Connect signed in, while its Computer is unreachable', {

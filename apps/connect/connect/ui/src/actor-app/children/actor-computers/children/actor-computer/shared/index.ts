@@ -1,1 +1,1 @@
-export { saidOf } from './selectors.ts';
+export { greeting } from './selectors.ts';

@@ -4,5 +4,5 @@ import type { ConnectShape } from '../shape.ts';
 
 type Connect = Pick<InstanceOf<typeof ConnectShape>, 'model' | 'state'>;
 
-export const restartWaitOf = ({ model, state }: Connect) =>
+export const restartWait = ({ model, state }: Connect) =>
   Math.min(model.restartAfter * 4 ** (state.tries - 1), LONGEST_WAIT);

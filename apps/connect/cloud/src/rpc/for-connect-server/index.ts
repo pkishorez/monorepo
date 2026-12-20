@@ -32,7 +32,7 @@ const handlers = CloudForConnectServer.toLayer({
     ),
 });
 
-export const forConnectServer = (
+export const handlersForConnectServer = (
   guard: RpcGuard,
   services: Layer.Layer<UsersNeed>,
 ) => ({

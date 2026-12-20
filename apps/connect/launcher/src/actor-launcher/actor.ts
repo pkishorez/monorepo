@@ -4,7 +4,11 @@ import { Connect } from './children/actor-connect/index.ts';
 import { checkIn, download, look, recover, save, signOut } from './effects.ts';
 import { LauncherShape } from './shape.ts';
 import type { Attempt } from './shape.ts';
-import { problemOf, signInOf, statusOf } from './shared/index.ts';
+import {
+  launcherProblem,
+  activeSignIn,
+  launcherStatus,
+} from './shared/index.ts';
 
 const first: Attempt = { number: 0, after: 0 };
 
@@ -32,7 +36,7 @@ export const Launcher = LauncherShape.build({
   }),
   workers: {
     save: {
-      each: (launcher) => [JSON.stringify(statusOf(launcher))],
+      each: (launcher) => [JSON.stringify(launcherStatus(launcher))],
       run: save,
     },
     look: {
@@ -44,9 +48,9 @@ export const Launcher = LauncherShape.build({
     },
     checkIn: {
       each: (launcher) =>
-        signInOf(launcher) === null
+        activeSignIn(launcher) === null
           ? []
-          : [`${launcher.model.checkIn.number}:${problemOf(launcher)}`],
+          : [`${launcher.model.checkIn.number}:${launcherProblem(launcher)}`],
       run: checkIn,
     },
     download: {
@@ -64,7 +68,7 @@ export const Launcher = LauncherShape.build({
   children: {
     connect: Actor.child(Connect, {
       each: (launcher) =>
-        signInOf(launcher) === null || launcher.model.downloaded === null
+        activeSignIn(launcher) === null || launcher.model.downloaded === null
           ? []
           : [launcher.model.downloaded],
       key: ({ sha256 }) => sha256,

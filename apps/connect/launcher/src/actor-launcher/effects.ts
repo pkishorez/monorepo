@@ -12,7 +12,12 @@ import type { SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ComputerFile, InstalledFile, StatusFile } from './shape.ts';
 import type { Attempt, LauncherShape, Release } from './shape.ts';
-import { problemOf, signInOf, statusOf, whyOf } from './shared/index.ts';
+import {
+  launcherProblem,
+  activeSignIn,
+  launcherStatus,
+  causeMessage,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof LauncherShape>;
 
@@ -22,7 +27,7 @@ const wait = ({ after }: Attempt) => Effect.sleep(Duration.millis(after));
 
 const warnAnd = <B, R2>(instead: Effect.Effect<B, never, R2>) =>
   Effect.catchCause((cause) =>
-    Effect.andThen(Effect.logWarning(whyOf(cause)), instead),
+    Effect.andThen(Effect.logWarning(causeMessage(cause)), instead),
   );
 
 const fileOf = ({ version, url, sha256 }: Release) =>
@@ -54,7 +59,7 @@ export const recover = (self: Self) =>
       );
       yield* self.send({ _tag: 'Recovered', computerId, downloaded, signIn });
     }).pipe(
-      Effect.tapCause((cause) => Effect.logWarning(whyOf(cause))),
+      Effect.tapCause((cause) => Effect.logWarning(causeMessage(cause))),
       Effect.retry({
         schedule: Schedule.spaced(Duration.millis(model.pace.again)),
       }),
@@ -64,7 +69,7 @@ export const recover = (self: Self) =>
 
 export const save = (self: Self) =>
   Effect.gen(function* () {
-    const connect = statusOf(yield* self.get);
+    const connect = launcherStatus(yield* self.get);
     yield* (yield* Folder).json(StatusFile.name, StatusFile).set({ connect });
   }).pipe(warnAnd(Effect.void));
 
@@ -72,7 +77,7 @@ export const look = (self: Self) =>
   Effect.gen(function* () {
     const launcher = yield* self.get;
     yield* wait(launcher.model.look);
-    const known = signInOf(launcher)?.id;
+    const known = activeSignIn(launcher)?.id;
     yield* (yield* DeviceSignIn).changes.pipe(
       Stream.filter((kept) => kept?.id !== known),
       Stream.take(1),
@@ -84,7 +89,7 @@ export const checkIn = (self: Self) =>
   Effect.gen(function* () {
     const launcher = yield* self.get;
     const { model } = launcher;
-    const problem = problemOf(launcher);
+    const problem = launcherProblem(launcher);
     yield* problem === model.told
       ? wait(model.checkIn)
       : Effect.sleep(
@@ -136,7 +141,7 @@ export const checkIn = (self: Self) =>
           _tag: 'LauncherOutdated',
           version: null,
           why,
-          told: problemOf({ model, state: cloudCannotHear }),
+          told: launcherProblem({ model, state: cloudCannotHear }),
         });
       }),
     ),
@@ -161,7 +166,7 @@ export const download = (self: Self) =>
     });
   }).pipe(
     Effect.catchCause((cause) =>
-      self.send({ _tag: 'DownloadFailed', why: whyOf(cause) }),
+      self.send({ _tag: 'DownloadFailed', why: causeMessage(cause) }),
     ),
   );
 

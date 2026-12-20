@@ -3,7 +3,7 @@ import type { Layer } from 'effect';
 import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import { Runtime } from '@kestack/kabuki';
 import { about } from './about.ts';
-import { metOf, Server } from './actor-server/index.ts';
+import { metParts, Server } from './actor-server/index.ts';
 import type { Pace } from './actor-server/index.ts';
 import type { Cloud } from './services/cloud/contract/index.ts';
 import type { Launcher } from './services/launcher/contract/index.ts';
@@ -16,7 +16,7 @@ export interface Started {
   readonly pace: Pace;
 }
 
-export const running = (
+export const runServer = (
   layer: Layer.Layer<Cloud | Launcher | Tunnel>,
   input: Started,
 ) =>
@@ -27,7 +27,7 @@ export const running = (
     let was = '';
     while (true) {
       const { model, state } = (yield* Queue.take(queue)).root;
-      for (const provider of metOf(model).filter(
+      for (const provider of metParts(model).filter(
         ({ name }) => !told.has(name),
       )) {
         told.add(provider.name);

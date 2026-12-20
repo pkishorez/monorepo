@@ -7,7 +7,7 @@ import manifest from '../package.json' with { type: 'json' };
 import { accountsLayer } from './accounts.ts';
 import { background } from './background.ts';
 import { connect, signedIn, status, stop } from './commands/index.ts';
-import { environmentOf } from './environment.ts';
+import { environmentNamed } from './environment.ts';
 import type { Environment } from './environment.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 
@@ -39,7 +39,7 @@ const inEnvironment =
     ) => Effect.Effect<A, E, Layer.Success<ReturnType<typeof servicesOf>>>,
   ) =>
   ({ env: name }: { readonly env: string }) => {
-    const environment = environmentOf(name);
+    const environment = environmentNamed(name);
     return environment === null
       ? told({ message: `There is no environment named ${name}` })
       : work(environment).pipe(

@@ -7,7 +7,7 @@ import { quickTunnel } from './quick-tunnel.ts';
 const messageOf = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
 
-export const tunnelLayer = (local: string) =>
+export const cloudflareTunnelLayer = (local: string) =>
   Layer.effect(Tunnel)(
     Effect.map(Downloads, (downloads) => ({
       open: cloudflared.pipe(

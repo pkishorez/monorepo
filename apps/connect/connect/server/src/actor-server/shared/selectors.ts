@@ -5,13 +5,13 @@ import type { ServerShape } from '../shape.ts';
 
 type Server = Pick<InstanceOf<typeof ServerShape>, 'model' | 'state'>;
 
-export const metOf = ({
+export const metParts = ({
   cloud,
   launcher,
 }: Pick<Server['model'], 'cloud' | 'launcher'>) =>
   [cloud, launcher].filter((part): part is CheckedAbout => part !== null);
 
-export const reportOf = ({ state }: Server): StatusSaid | null => {
+export const statusReport = ({ state }: Server): StatusSaid | null => {
   switch (state._tag) {
     case 'Online':
       return { _tag: 'Online', address: state.address };

@@ -8,10 +8,10 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { ComputerShape } from '../shape.ts';
-import { saidOf } from '../shared/index.ts';
+import { greeting } from '../shared/index.ts';
 
 export function Body({ root, model, data }: ViewPropsOf<typeof ComputerShape>) {
-  const said = saidOf({ data });
+  const said = greeting({ data });
   return (
     <ListItem {...root}>
       <div className={rowClass({ lines: 2, press: false })}>

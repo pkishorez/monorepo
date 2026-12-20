@@ -7,7 +7,7 @@ import {
 import { route } from '@kestack/rpc-toolkit/rpc/websocket';
 import { about } from '../../about.ts';
 
-export const forConnectUi = ({
+export const handlersForConnectUi = ({
   name,
   key,
 }: {

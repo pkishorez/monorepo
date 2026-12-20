@@ -16,12 +16,12 @@ import { memory } from '@kestack/auth-toolkit/worker/memory';
 import { signInForTests } from '@kestack/auth-toolkit/worker/testing';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { connectTable } from './db/index.ts';
-import { answering } from './rpc/index.ts';
-import { readReleaseList, releasesFrom } from './services/releases/index.ts';
+import { cloudHandler } from './rpc/index.ts';
+import { readReleaseList, releasesLayer } from './services/releases/index.ts';
 import type { ReleaseList } from './services/releases/index.ts';
 import {
   chooseConnect,
-  computersOf,
+  listComputers,
   stopComputer,
 } from './services/users/index.ts';
 
@@ -155,7 +155,7 @@ const buttons = Layer.mergeAll(
 );
 
 const adasComputers = Effect.flatMap(TestCloud, ({ ada }) =>
-  computersOf(ada.userId),
+  listComputers(ada.userId),
 );
 
 const home = Effect.gen(function* () {
@@ -208,11 +208,11 @@ const asInProduction = Layer.unwrap(
         fetch: (input, init) => signIns.handler(new Request(input, init)),
       },
     });
-    const releases = releasesFrom(
+    const releases = releasesLayer(
       Effect.map(Ref.get(published), ({ list }) => list),
       site,
     );
-    const answer = answering(guard, Layer.merge(table, releases));
+    const answer = cloudHandler(guard, Layer.merge(table, releases));
     return Layer.mergeAll(
       HttpRouter.add(
         '*',

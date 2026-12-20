@@ -1,1 +1,1 @@
-export { restartWaitOf } from './selectors.ts';
+export { restartWait } from './selectors.ts';

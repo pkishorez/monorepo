@@ -1,6 +1,6 @@
 import { NodeRuntime } from '@effect/platform-node';
 import { Effect } from 'effect';
-import { running } from './running.ts';
+import { runServer } from './run-server.ts';
 import { input, world } from './world.ts';
 
-NodeRuntime.runMain(Effect.scoped(running(world.layer, input)));
+NodeRuntime.runMain(Effect.scoped(runServer(world.layer, input)));

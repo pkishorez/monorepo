@@ -1,7 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { restart, run } from './effects.ts';
 import { ConnectShape, LONGEST_WAIT } from './shape.ts';
-import { restartWaitOf } from './shared/index.ts';
+import { restartWait } from './shared/index.ts';
 
 type Connect = Pick<InstanceOf<typeof ConnectShape>, 'model' | 'state'>;
 
@@ -21,7 +21,7 @@ const became = (version: string, state: Connect['state']) =>
   }) as const;
 
 const triesAfterFailing = (connect: Connect) =>
-  restartWaitOf(connect) === LONGEST_WAIT
+  restartWait(connect) === LONGEST_WAIT
     ? connect.state.tries
     : connect.state.tries + 1;
 

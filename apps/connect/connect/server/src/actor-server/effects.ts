@@ -4,7 +4,7 @@ import { Cloud } from '../services/cloud/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
 import type { Pace, ServerShape } from './shape.ts';
-import { reportOf } from './shared/index.ts';
+import { statusReport } from './shared/index.ts';
 
 type Self = SelfOf<typeof ServerShape>;
 
@@ -60,7 +60,7 @@ export const openTunnel = (self: Self) =>
 export const tellCloud = (self: Self) =>
   Effect.gen(function* () {
     const server = yield* self.get;
-    const status = reportOf(server);
+    const status = statusReport(server);
     if (status === null) return;
     const { model } = server;
     yield* wait(model.pace, model.tries.tell);

@@ -12,10 +12,10 @@ import type {
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../../about.ts';
-import { computersOf } from '../../services/users/index.ts';
+import { listComputers } from '../../services/users/index.ts';
 import type { ComputerRecord, UsersNeed } from '../../services/users/index.ts';
 
-const statusOf = ({ connect, stop }: ComputerRecord): Status => {
+const computerStatus = ({ connect, stop }: ComputerRecord): Status => {
   if (stop !== null) return { _tag: 'Offline', why: 'It was stopped' };
   if (connect === null)
     return { _tag: 'Offline', why: 'Connect has not started on it yet' };
@@ -25,7 +25,7 @@ const statusOf = ({ connect, stop }: ComputerRecord): Status => {
 const seen = (computer: ComputerRecord): Computer => ({
   computerId: computer.computerId,
   name: computer.connect?.name ?? computer.computerId,
-  status: statusOf(computer),
+  status: computerStatus(computer),
 });
 
 const handlers = CloudForConnectUi.toLayer({
@@ -33,11 +33,11 @@ const handlers = CloudForConnectUi.toLayer({
   Computers: () =>
     Effect.gen(function* () {
       const { user } = yield* Authz.User;
-      return (yield* computersOf(user.id)).map(seen);
+      return (yield* listComputers(user.id)).map(seen);
     }),
 });
 
-export const forConnectUi = (
+export const handlersForConnectUi = (
   guard: RpcGuard,
   services: Layer.Layer<UsersNeed>,
 ) => ({

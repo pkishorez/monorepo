@@ -7,7 +7,7 @@ interface Seen {
   readonly data?: { readonly hello?: { readonly value: Hello } };
 }
 
-export const saidOf = ({ data }: Seen) => {
+export const greeting = ({ data }: Seen) => {
   const read = data?.hello?.value;
   if (read === undefined || read._tag === 'Pending') return null;
   if (read._tag === 'Success') return read.value.said;

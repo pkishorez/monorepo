@@ -23,6 +23,7 @@ import {
   deviceLogin,
   verificationUrl,
 } from './device-login.js';
+import { hostname } from './host.js';
 import { processTerminal, type Show, showIn } from './show.js';
 import {
   deviceAccountsTable,
@@ -35,13 +36,6 @@ import {
 export { deviceAccountsTable };
 
 const LOOK_AGAIN = '2 seconds';
-
-const hostname = Effect.promise(() =>
-  import('node:os').then(
-    (os) => os.hostname(),
-    () => undefined,
-  ),
-);
 
 const userAgentOf = (app: string, version?: string, host?: string) =>
   `${app}${version ? `/${version}` : ''}${host ? ` (${host})` : ''}`;

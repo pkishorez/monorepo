@@ -1,7 +1,7 @@
 export {
   checkIn,
   chooseConnect,
-  computersOf,
+  listComputers,
   signedInComputer,
   stopComputer,
   updateComputer,

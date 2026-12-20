@@ -16,7 +16,12 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { ComputersShape } from '../shape.ts';
-import { failureOf, isEmpty, isLoading, rowsOf } from '../shared/index.ts';
+import {
+  failureMessage,
+  isEmpty,
+  isLoading,
+  computerRows,
+} from '../shared/index.ts';
 import type { Row } from '../shared/index.ts';
 
 function AwayRow({
@@ -65,8 +70,8 @@ export function Body({
 }: ViewPropsOf<typeof ComputersShape> & {
   readonly online: Readonly<Record<string, ReactNode>>;
 }) {
-  const rows = rowsOf({ data });
-  const failure = failureOf({ data });
+  const rows = computerRows({ data });
+  const failure = failureMessage({ data });
   if (isEmpty({ data }))
     return (
       <Empty {...root}>

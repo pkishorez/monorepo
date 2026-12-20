@@ -3,8 +3,8 @@ import { auth } from '@kestack/auth-toolkit/server';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
 import { connectTable } from './db/index.ts';
-import { answering } from './rpc/index.ts';
-import { readReleaseList, releasesFrom } from './services/releases/index.ts';
+import { cloudHandler } from './rpc/index.ts';
+import { readReleaseList, releasesLayer } from './services/releases/index.ts';
 
 interface Env {
   readonly AUTH_URL: string;
@@ -18,11 +18,11 @@ export default {
       database: makeD1SQLite({ database: env.DB }),
       mode: 'persistent',
     }).layer;
-    const releases = releasesFrom(
+    const releases = releasesLayer(
       readReleaseList(env.RELEASES),
       new URL(request.url).origin,
     );
-    return answering(
+    return cloudHandler(
       auth.rpc({ url: env.AUTH_URL }),
       Layer.merge(table, releases),
     )(request);

@@ -25,7 +25,7 @@ const handlers = CloudForLauncher.toLayer({
     }),
 });
 
-export const forLauncher = (
+export const handlersForLauncher = (
   guard: RpcGuard,
   services: Layer.Layer<UsersNeed>,
 ) => ({

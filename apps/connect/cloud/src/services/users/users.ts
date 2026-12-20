@@ -157,7 +157,7 @@ export const stopComputer = (userId: string, computerId: string) =>
     ),
   ).pipe(Effect.orDie);
 
-export const computersOf = (userId: string) =>
+export const listComputers = (userId: string) =>
   computers.query('primary', { pk: { userId }, '>=': null }).pipe(
     Effect.map(({ items }) => items.map(({ value }) => value)),
     Effect.orDie,

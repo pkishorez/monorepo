@@ -4,10 +4,10 @@ import type { LauncherShape, Status } from '../shape.ts';
 
 type Launcher = Pick<InstanceOf<typeof LauncherShape>, 'model' | 'state'>;
 
-export const signInOf = ({ state }: Launcher) =>
+export const activeSignIn = ({ state }: Launcher) =>
   state._tag === 'SignedIn' || state._tag === 'Outdated' ? state.signIn : null;
 
-const connectOf = ({ model, state }: Launcher): Status | null => {
+const connectProgress = ({ model, state }: Launcher): Status | null => {
   const { connect, downloaded, downloadFailed, wanted } = model;
   if (connect !== null) return connect;
   if (downloaded !== null)
@@ -23,8 +23,8 @@ const connectOf = ({ model, state }: Launcher): Status | null => {
     : null;
 };
 
-export const statusOf = (launcher: Launcher): Status | null => {
-  const connect = signInOf(launcher) && connectOf(launcher);
+export const launcherStatus = (launcher: Launcher): Status | null => {
+  const connect = activeSignIn(launcher) && connectProgress(launcher);
   const { model, state } = launcher;
   const outdated = state._tag === 'Outdated' ? state.why : null;
   return (
@@ -35,13 +35,13 @@ export const statusOf = (launcher: Launcher): Status | null => {
   );
 };
 
-export const problemOf = (launcher: Launcher) =>
-  statusOf(launcher)?.why ?? null;
+export const launcherProblem = (launcher: Launcher) =>
+  launcherStatus(launcher)?.why ?? null;
 
 export const describeStatus = ({ version, status, why }: Status) =>
   [`Connect ${version}: ${status}`, ...(why === null ? [] : [why])].join('\n');
 
-export const whyOf = (cause: Cause.Cause<unknown>) => {
+export const causeMessage = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
   return error instanceof Error ? error.message : String(error);
 };

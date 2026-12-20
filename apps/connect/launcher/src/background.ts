@@ -2,7 +2,7 @@ import { Duration, Effect, References } from 'effect';
 import { SingleInstanceFailed } from '@kestack/cli-platform';
 import type { Environment } from './environment.ts';
 import { listening } from './listening.ts';
-import { running } from './running.ts';
+import { runLauncher } from './run-launcher.ts';
 import { connectProcessLayer } from './services/connect-process/real/index.ts';
 
 const pace = {
@@ -12,7 +12,7 @@ const pace = {
 };
 
 export const background = (environment: Environment) =>
-  Effect.scoped(running(environment, pace)).pipe(
+  Effect.scoped(runLauncher(environment, pace)).pipe(
     Effect.catchTag('AlreadyRunning', () =>
       Effect.fail(
         new SingleInstanceFailed({

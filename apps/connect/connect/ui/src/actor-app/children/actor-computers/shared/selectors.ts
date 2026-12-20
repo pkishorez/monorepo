@@ -15,14 +15,14 @@ const knownOf = (seen: Seen) => {
   return read._tag === 'Pending' ? null : (read.value?.computers ?? null);
 };
 
-export const onlineOf = (seen: Seen) =>
+export const onlineComputers = (seen: Seen) =>
   (knownOf(seen) ?? []).flatMap(({ computerId, name, status }) =>
     status._tag === 'Online'
       ? [{ computerId, name, address: status.address, key: status.key }]
       : [],
   );
 
-export const rowsOf = (seen: Seen) =>
+export const computerRows = (seen: Seen) =>
   (knownOf(seen) ?? []).map(({ computerId, name, status }) => ({
     computerId,
     name,
@@ -31,12 +31,14 @@ export const rowsOf = (seen: Seen) =>
 
 export const isLoading = (seen: Seen) => readOf(seen)._tag === 'Pending';
 
-export const failureOf = (seen: Seen) => {
+export const failureMessage = (seen: Seen) => {
   const read = readOf(seen);
   return read._tag === 'Failure' ? read.error.message : null;
 };
 
 export const isEmpty = (seen: Seen) =>
-  !isLoading(seen) && failureOf(seen) === null && rowsOf(seen).length === 0;
+  !isLoading(seen) &&
+  failureMessage(seen) === null &&
+  computerRows(seen).length === 0;
 
-export type Row = ReturnType<typeof rowsOf>[number];
+export type Row = ReturnType<typeof computerRows>[number];

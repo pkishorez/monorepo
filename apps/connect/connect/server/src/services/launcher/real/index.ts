@@ -12,7 +12,7 @@ import { Launcher, LauncherUnreachable } from '../contract/index.ts';
 const toLauncher = (url: string) =>
   client(LauncherForConnectServer, { url: `${url}${PATH}` });
 
-export const setupFrom = ({
+export const askSetup = ({
   url,
   key,
 }: {
