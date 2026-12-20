@@ -80,6 +80,8 @@ const said = (status: UpdateShown, note: string | null): Said => {
   }
 };
 
+const countOf = (done: number, total: number) => `${done} of ${total} files`;
+
 const TONES = {
   muted: 'bg-muted text-muted-foreground',
   primary: 'bg-primary/10 text-primary',
@@ -209,8 +211,13 @@ export const UpdatesView = View.make(
                       label={`Downloading version ${short(status.version)}`}
                       className="flex-1"
                     />
-                    <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                      {status.done} of {status.total} files
+                    <span
+                      className="shrink-0 text-right text-caption text-muted-foreground tabular-nums"
+                      style={{
+                        minWidth: `${countOf(status.total, status.total).length}ch`,
+                      }}
+                    >
+                      {countOf(status.done, status.total)}
                     </span>
                   </>
                 ) : status._tag === 'Downloaded' ? (
