@@ -1,7 +1,38 @@
 import type { ReactNode } from 'react';
+import { Match } from 'effect';
 import { View } from '@kestack/kabuki/react';
+import type { Platform } from '@kestack/web-platform/plugins';
 import { Pages } from '../../pages/index.ts';
 import { Card, Screen, Section } from './shared/index.ts';
+
+const RUNNING: Record<Platform['_tag'], string> = {
+  IosApp: 'The iOS app',
+  AndroidApp: 'The Android app',
+  DesktopApp: 'The desktop app',
+  Pwa: 'The installed web app',
+  Browser: 'A browser tab',
+};
+
+const DEVICE = {
+  iphone: 'An iPhone or iPad',
+  android: 'An Android phone',
+  mac: 'A Mac',
+  windows: 'A Windows PC',
+  linux: 'A Linux computer',
+  chromebook: 'A Chromebook',
+  other: 'Something else',
+} as const;
+
+const OS = { macos: 'macOS', windows: 'Windows', linux: 'Linux' } as const;
+
+const on = (platform: Platform): string =>
+  Match.valueTags(platform, {
+    IosApp: () => 'iOS',
+    AndroidApp: () => 'Android',
+    DesktopApp: ({ os }) => OS[os],
+    Pwa: ({ device }) => DEVICE[device],
+    Browser: ({ device }) => DEVICE[device],
+  });
 
 function Fact({
   label,
@@ -27,18 +58,10 @@ export const OverviewView = View.make(Pages.OverviewLive, ({ root, model }) => (
       <Section title="This device">
         <dl className="grid gap-3 sm:grid-cols-2">
           <Fact label="Running in">
-            {model.runtime === null
-              ? '…'
-              : `${model.runtime.platform.shell} on ${model.runtime.platform.os}`}
+            {model.platform === null ? '…' : RUNNING[model.platform._tag]}
           </Fact>
-          <Fact label="Installed">
-            {model.runtime === null
-              ? '…'
-              : model.runtime.platform.shell !== 'web'
-                ? 'A native app'
-                : model.runtime.installed
-                  ? 'As a PWA'
-                  : 'No, a browser tab'}
+          <Fact label="On">
+            {model.platform === null ? '…' : on(model.platform)}
           </Fact>
         </dl>
       </Section>

@@ -64,7 +64,8 @@ Each plugin answers `support` with its own tagged union: what this
 platform can do with it, a variant per case, and the methods that work only
 in some cases carried on those variants. A case where the plugin cannot work
 at all is `Unavailable`, the same shape in every plugin: why, as a reason
-of the plugin's own, and where.
+of the plugin's own. A plugin with nothing to say but whether it works,
+such as Haptics, answers `available` instead.
 
 ## A plugin's other halves
 

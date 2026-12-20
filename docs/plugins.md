@@ -72,10 +72,10 @@ App code ── yield* BackgroundDownload ──► Effect Service (src/service)
  (service worker)
 ```
 
-- `platform()` is the shell and the OS under it, `{ shell, os }`, from
-  what each shell puts in the page before any script runs: `{ shell:
-  'desktop', os: 'linux' }`, `{ shell: 'web', os: 'macos' }`. Nothing of
-  Capacitor or Electron is imported to tell.
+- `platform()` is where the page runs, one tagged union, from what each
+  shell puts in the page before any script runs: `IosApp`, `AndroidApp`,
+  `DesktopApp` with its `os`, or a `Pwa` or a `Browser` tab with its
+  `device`. Nothing of Capacitor or Electron is imported to tell.
 - `plugin()` is made once per name. A shell with no version of a plugin
   gets the web one, so a plugin need not have every half.
 - Errors keep their `code` on every platform: a native rejection, a
@@ -175,9 +175,8 @@ When writing one:
 - A method that works on every platform stays on the Service; one that
   does not is on the variants where it works.
 - Where the plugin cannot work at all, the variant is
-  `Unavailable<Reason>` from `@kestack/web-platform/plugins`
-  (`unavailable(reason)` makes one): a reason of the plugin's own and
-  the `platform`. A different message for the person is a different reason.
+  `{ _tag: 'Unavailable', reason }`, with a reason of the plugin's own. A
+  different message for the person is a different reason.
 - Two to four variants. More, or methods that split differently on each
   platform, means two plugins.
 - A union of plain data is a Schema (`Schema.TaggedUnion`), so a page can

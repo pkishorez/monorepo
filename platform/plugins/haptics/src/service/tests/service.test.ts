@@ -1,3 +1,4 @@
+import type { Platform } from '@kestack/web-platform/plugins';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { HapticsPlugin } from '../../contract/index.ts';
@@ -64,17 +65,15 @@ describe('Haptics', () => {
   it('plays natively in the apps, buzzes in Android browsers, and nothing elsewhere', () => {
     const { plugin } = fake();
     const vibrate = () => undefined;
-    const at = (
-      shell: 'web' | 'ios' | 'android' | 'desktop',
-      os: 'ios' | 'android' | 'macos',
-      native = false,
-    ) => playerAt({ on: { shell, os }, native, vibrate }, () => plugin)._tag;
-    expect(at('ios', 'ios', true)).toBe('Native');
-    expect(at('android', 'android', true)).toBe('Native');
-    expect(at('ios', 'ios', false)).toBe('None');
-    expect(at('web', 'android')).toBe('Vibrate');
-    expect(at('web', 'ios')).toBe('None');
-    expect(at('web', 'macos')).toBe('None');
-    expect(at('desktop', 'macos', true)).toBe('None');
+    const at = (on: Platform, native = false) =>
+      playerAt({ on, native, vibrate }, () => plugin)._tag;
+    expect(at({ _tag: 'IosApp' }, true)).toBe('Native');
+    expect(at({ _tag: 'AndroidApp' }, true)).toBe('Native');
+    expect(at({ _tag: 'IosApp' })).toBe('None');
+    expect(at({ _tag: 'Browser', device: 'android' })).toBe('Vibrate');
+    expect(at({ _tag: 'Pwa', device: 'android' })).toBe('Vibrate');
+    expect(at({ _tag: 'Browser', device: 'iphone' })).toBe('None');
+    expect(at({ _tag: 'Browser', device: 'mac' })).toBe('None');
+    expect(at({ _tag: 'DesktopApp', os: 'macos' }, true)).toBe('None');
   });
 });

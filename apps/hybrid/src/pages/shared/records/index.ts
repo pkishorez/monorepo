@@ -1,1 +1,1 @@
-export { RuntimeRecord, SupportShown, runtime } from './records.ts';
+export { SupportShown, runtime } from './records.ts';

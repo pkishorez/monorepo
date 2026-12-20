@@ -44,8 +44,8 @@ export const shellOpens: Stream.Stream<string> = Stream.callback<string>(
   (queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const { shell } = platform();
-        if (shell !== 'ios' && shell !== 'android') {
+        const { _tag } = platform();
+        if (_tag !== 'IosApp' && _tag !== 'AndroidApp') {
           return undefined;
         }
         const app = nativeApp();

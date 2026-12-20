@@ -1,5 +1,5 @@
 import type { PluginListenerHandle } from '@capacitor/core';
-import type { Os } from './platform.ts';
+import type { DesktopOs } from './platform.ts';
 
 /** What one call answers over the bridge: a failure keeps its `code`, which an Error thrown across processes would lose. */
 export type DesktopAnswer =
@@ -14,7 +14,7 @@ export type DesktopAnswer =
 export interface DesktopBridge {
   readonly platform: 'desktop';
   /** The operating system the shell runs on. */
-  readonly os: Os;
+  readonly os: DesktopOs;
   /** The shell's build: the `build` of the shell config it was made from. */
   readonly build: number;
   /** The plugins the shell's main process runs, by name. */

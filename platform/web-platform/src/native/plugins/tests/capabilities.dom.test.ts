@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopAnswer, DesktopBridge } from '../desktop.ts';
 import { DesktopPluginError } from '../desktop.ts';
 import { platform } from '../platform.ts';
-import { unavailable } from '../unavailable.ts';
 import { hasNativeVersion, plugin } from '../plugin.ts';
 
 type Page = Record<string, unknown>;
@@ -61,54 +60,55 @@ const desktop = (
 };
 
 describe('platform', () => {
-  it('is web in a browser, on the OS the browser reports', () => {
-    expect(platform().shell).toBe('web');
+  it('is a browser tab, on the device the browser reports', () => {
+    expect(platform()._tag).toBe('Browser');
     const agent = (userAgent: string, maxTouchPoints = 0) => {
       vi.stubGlobal('navigator', { userAgent, maxTouchPoints });
-      return platform();
+      const here = platform();
+      return here._tag === 'Browser' ? here.device : here._tag;
     };
-    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')).toEqual({
-      shell: 'web',
-      os: 'macos',
-    });
-    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)', 5).os).toBe(
-      'ios',
+    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')).toBe('mac');
+    expect(agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)', 5)).toBe(
+      'iphone',
     );
-    expect(agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)').os).toBe(
-      'windows',
+    expect(agent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')).toBe('iphone');
+    expect(agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
+    expect(agent('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux');
+    expect(agent('Mozilla/5.0 (Linux; Android 15; Pixel 9)')).toBe('android');
+    expect(agent('Mozilla/5.0 (X11; CrOS x86_64 16000.0.0)')).toBe(
+      'chromebook',
     );
-    expect(agent('Mozilla/5.0 (X11; Linux x86_64)').os).toBe('linux');
-    expect(agent('Mozilla/5.0 (Linux; Android 15; Pixel 9)').os).toBe(
-      'android',
-    );
-    expect(agent('Mozilla/5.0 (X11; CrOS x86_64 16000.0.0)').os).toBe(
-      'chromeos',
-    );
-    expect(agent('curl/8').os).toBe('other');
+    expect(agent('curl/8')).toBe('other');
     vi.unstubAllGlobals();
   });
 
-  it('is desktop inside the desktop shell, on the OS the shell says', () => {
-    desktop([], () => ({ ok: true, value: null }));
-    expect(platform()).toEqual({ shell: 'desktop', os: 'linux' });
+  it('is a PWA once installed, on the same device', () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)',
+      standalone: true,
+    });
+    expect(platform()).toEqual({ _tag: 'Pwa', device: 'iphone' });
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9)',
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(display-mode: standalone)',
+    }));
+    expect(platform()).toEqual({ _tag: 'Pwa', device: 'android' });
+    vi.unstubAllGlobals();
   });
 
-  it('is android or ios inside a Capacitor shell', () => {
+  it('is the desktop app, on the OS it says', () => {
+    desktop([], () => ({ ok: true, value: null }));
+    expect(platform()).toEqual({ _tag: 'DesktopApp', os: 'linux' });
+  });
+
+  it('is the Android or iOS app inside a Capacitor shell', () => {
     page['androidBridge'] = {};
-    expect(platform()).toEqual({ shell: 'android', os: 'android' });
+    expect(platform()).toEqual({ _tag: 'AndroidApp' });
     delete page['androidBridge'];
     page['webkit'] = { messageHandlers: { bridge: {} } };
-    expect(platform()).toEqual({ shell: 'ios', os: 'ios' });
-  });
-});
-
-describe('unavailable', () => {
-  it('says why, and where', () => {
-    expect(unavailable('NotMacOS')).toEqual({
-      _tag: 'Unavailable',
-      reason: 'NotMacOS',
-      platform: platform(),
-    });
+    expect(platform()).toEqual({ _tag: 'IosApp' });
   });
 });
 

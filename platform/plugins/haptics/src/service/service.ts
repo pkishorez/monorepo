@@ -23,9 +23,13 @@ export const playerAt = (
   { on, native, vibrate }: Here,
   plugin: () => HapticsPlugin,
 ): Player => {
-  if (on.shell === 'ios' || on.shell === 'android')
+  if (on._tag === 'IosApp' || on._tag === 'AndroidApp')
     return native ? { _tag: 'Native', plugin: plugin() } : { _tag: 'None' };
-  if (on.shell === 'web' && on.os === 'android' && vibrate !== null)
+  if (
+    (on._tag === 'Browser' || on._tag === 'Pwa') &&
+    on.device === 'android' &&
+    vibrate !== null
+  )
     return { _tag: 'Vibrate', vibrate };
   return { _tag: 'None' };
 };

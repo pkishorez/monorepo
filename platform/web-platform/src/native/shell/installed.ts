@@ -21,9 +21,10 @@ const app = () =>
  */
 export const installedBuild: Effect.Effect<Option.Option<number>> =
   Effect.suspend(() => {
-    const { shell } = platform();
-    if (shell === 'web') return Effect.succeedNone;
-    if (shell === 'desktop')
+    const here = platform();
+    if (here._tag === 'Browser' || here._tag === 'Pwa')
+      return Effect.succeedNone;
+    if (here._tag === 'DesktopApp')
       return Effect.succeed(Option.fromNullishOr(desktopBridge()?.build));
     return Effect.tryPromise(() => app().getInfo()).pipe(
       Effect.map(({ build }) => Number(build)),

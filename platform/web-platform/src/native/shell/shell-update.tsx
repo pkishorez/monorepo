@@ -17,9 +17,9 @@ export interface ShellUpdateApp {
 }
 
 const buildHere = (app: ShellUpdateApp): NativeBuild | undefined => {
-  const { shell } = platform();
-  if (shell === 'desktop') return app.desktop;
-  if (shell === 'ios' || shell === 'android') return app.mobile;
+  const { _tag } = platform();
+  if (_tag === 'DesktopApp') return app.desktop;
+  if (_tag === 'IosApp' || _tag === 'AndroidApp') return app.mobile;
   return undefined;
 };
 

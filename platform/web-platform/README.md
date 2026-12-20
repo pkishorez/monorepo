@@ -183,15 +183,13 @@ One path per block of the new UI: a whole interaction built from its components,
 
 What a plugin package builds on; see [docs/plugins.md](../../docs/plugins.md).
 
-| Export                    | What it does                                                                                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform`                | Where the page runs: `{ shell, os }`, such as `{ shell: 'desktop', os: 'linux' }`, read before any script.                                                |
-| `Platform`, `Shell`, `Os` | Schemas of that answer and its parts: shells `web`, `ios`, `android`, `desktop`; OSes `macos`, `windows`, `linux`, `ios`, `android`, `chromeos`, `other`. |
-| `Unavailable`             | The variant of a plugin's support union where it cannot work: `{ _tag: 'Unavailable', reason, platform }`.                                                |
-| `unavailable`             | Makes an `Unavailable` for a reason, on the platform the page runs on unless given one.                                                                   |
-| `plugin`                  | A plugin's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                      |
-| `desktopBridge`           | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                  |
-| `DesktopPluginError`      | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                         |
+| Export                            | What it does                                                                                                                                                                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`                        | Where the page runs: `{ _tag: 'IosApp' }`, `{ _tag: 'AndroidApp' }`, `{ _tag: 'DesktopApp', os }`, `{ _tag: 'Pwa', device }` or `{ _tag: 'Browser', device }`, read before any script. Match it with Effect's `Match.valueTags`. |
+| `Platform`, `Device`, `DesktopOs` | Schemas of that answer and its parts: devices `iphone`, `android`, `mac`, `windows`, `linux`, `chromebook`, `other`; desktop OSes `macos`, `windows`, `linux`.                                                                   |
+| `plugin`                          | A plugin's plugin for there: Capacitor's native one, the desktop shell's, or the web one, made once.                                                                                                                             |
+| `desktopBridge`                   | The desktop shell's `kestackShell` bridge, when the page runs inside it.                                                                                                                                                         |
+| `DesktopPluginError`              | The Error a desktop plugin's refusal becomes, keeping its `code`.                                                                                                                                                                |
 
 ### `@kestack/web-platform/plugins/node`
 
