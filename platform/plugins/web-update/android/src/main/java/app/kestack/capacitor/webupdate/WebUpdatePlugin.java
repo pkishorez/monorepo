@@ -148,7 +148,8 @@ public class WebUpdatePlugin extends Plugin {
     public void switchToNew(PluginCall call) {
         try {
             File folder = updater.takeReady();
-            getBridge().setServerBasePath(folder.getAbsolutePath());
+            getBridge().getLocalServer().hostFiles(folder.getAbsolutePath());
+            getBridge().getWebView().post(() -> getBridge().getWebView().reload());
             call.resolve();
         } catch (WebUpdateException error) {
             call.reject(error.getMessage());

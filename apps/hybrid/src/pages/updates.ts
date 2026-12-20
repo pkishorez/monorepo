@@ -41,6 +41,24 @@ const Version = Schema.Struct({
   bytes: Schema.Number,
 });
 
+const Bar = Schema.Struct({ done: Schema.Number, total: Schema.Number });
+
+export type BarShown = typeof Bar.Type;
+
+const barOf = (
+  status: typeof Status.Type,
+  bar: BarShown | null,
+): BarShown | null => {
+  switch (status._tag) {
+    case 'Downloading':
+      return { done: status.done, total: status.total };
+    case 'Downloaded':
+      return bar === null ? null : { done: bar.total, total: bar.total };
+    default:
+      return bar;
+  }
+};
+
 const held = Effect.gen(function* () {
   const app = yield* AppUpdate;
   if (app._tag === 'Unavailable') return null;
@@ -109,6 +127,7 @@ export const UpdatesPage = Actor.define('Updates', {
     current: Schema.NullOr(Version),
     app: Schema.NullOr(App),
     status: Status,
+    bar: Schema.NullOr(Bar),
     held: Schema.NullOr(Held),
     asking: Schema.Boolean,
     note: Schema.NullOr(Schema.String),
@@ -142,6 +161,7 @@ export const UpdatesLive = UpdatesPage.build({
       current: null,
       app: null,
       status: { _tag: 'Idle' },
+      bar: null,
       held: null,
       asking: false,
       note: null,
@@ -191,7 +211,9 @@ export const UpdatesLive = UpdatesPage.build({
   on: {
     CurrentRead: ({ current }) => ({ model: { current } }),
     AppRead: ({ app }) => ({ model: { app } }),
-    StatusChanged: ({ status }) => ({ model: { status } }),
+    StatusChanged: ({ status }, { model }) => ({
+      model: { status, bar: barOf(status, model.bar) },
+    }),
     CheckPressed: () => ({
       model: { note: null, held: null, asking: true },
       command: check({}),

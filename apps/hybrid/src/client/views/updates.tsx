@@ -108,6 +108,29 @@ const said = (status: UpdateShown, note: string | null): Said => {
 
 const countOf = (done: number, total: number) => `${done} of ${total} files`;
 
+interface Action {
+  readonly label: string;
+  readonly variant: 'primary' | 'secondary';
+  readonly press: 'StorePressed' | 'SwitchPressed' | 'CheckPressed';
+}
+
+const actionOf = (status: UpdateShown, toStore: boolean): Action | null => {
+  if (toStore)
+    return { label: 'Open store', variant: 'primary', press: 'StorePressed' };
+  if (status._tag === 'AppLacksPlugin') return null;
+  if (status._tag === 'Downloaded')
+    return {
+      label: 'Switch to new version',
+      variant: 'primary',
+      press: 'SwitchPressed',
+    };
+  return {
+    label: status._tag === 'Failed' ? 'Check again' : 'Check for updates',
+    variant: 'secondary',
+    press: 'CheckPressed',
+  };
+};
+
 const appLine = (app: AppShown) =>
   `${app.version} (${app.build}) · ${app.channel}`;
 
@@ -203,7 +226,7 @@ function Files({ version }: { readonly version: Version | null }) {
 export const UpdatesView = View.make(
   Pages.UpdatesLive,
   ({ root, model, send }) => {
-    const { current, app, note } = model;
+    const { current, app, note, bar } = model;
     const status: UpdateShown =
       model.status._tag !== 'Idle'
         ? model.status
@@ -217,6 +240,9 @@ export const UpdatesView = View.make(
       app?.channel === 'Store';
     const lacks = status._tag === 'AppLacksPlugin';
     const now = said(status, note);
+    const downloading = status._tag === 'Downloading';
+    const filled = status._tag === 'Downloaded' && bar !== null;
+    const action = actionOf(status, toStore);
     return (
       <Screen
         title="Updates"
@@ -243,49 +269,52 @@ export const UpdatesView = View.make(
                   </p>
                 </div>
               </div>
-              <div className="flex min-h-11 items-center gap-3">
-                {status._tag === 'Downloading' ? (
-                  <>
+              <div className="grid min-h-11 items-center *:col-start-1 *:row-start-1">
+                {bar !== null && (
+                  <div
+                    aria-hidden={!downloading}
+                    className={cn(
+                      'flex items-center gap-3 transition-opacity duration-200 ease-out starting:opacity-0',
+                      downloading
+                        ? 'opacity-100'
+                        : 'pointer-events-none opacity-0',
+                      filled && 'delay-300',
+                    )}
+                  >
                     <Progress
-                      value={status.done}
-                      max={status.total}
-                      label={`Downloading version ${short(status.version)}`}
+                      value={bar.done}
+                      max={bar.total}
+                      label="Downloading the new version"
                       className="flex-1"
                     />
                     <span
                       className="shrink-0 text-right text-caption text-muted-foreground tabular-nums"
                       style={{
-                        minWidth: `${countOf(status.total, status.total).length}ch`,
+                        minWidth: `${countOf(bar.total, bar.total).length}ch`,
                       }}
                     >
-                      {countOf(status.done, status.total)}
+                      {countOf(bar.done, bar.total)}
                     </span>
-                  </>
-                ) : toStore ? (
-                  <Button
-                    className="w-full sm:ml-auto sm:w-auto"
-                    onClick={() => send({ _tag: 'StorePressed' })}
+                  </div>
+                )}
+                {action !== null && (
+                  <div
+                    inert={downloading}
+                    className={cn(
+                      'flex transition-opacity duration-200 ease-out',
+                      downloading ? 'opacity-0' : 'opacity-100',
+                      filled && 'delay-300',
+                    )}
                   >
-                    Open store
-                  </Button>
-                ) : status._tag === 'Downloaded' ? (
-                  <Button
-                    className="w-full sm:ml-auto sm:w-auto"
-                    onClick={() => send({ _tag: 'SwitchPressed' })}
-                  >
-                    Switch to new version
-                  </Button>
-                ) : lacks ? null : (
-                  <Button
-                    variant="secondary"
-                    className="w-full sm:ml-auto sm:w-auto"
-                    disabled={status._tag === 'Checking'}
-                    onClick={() => send({ _tag: 'CheckPressed' })}
-                  >
-                    {status._tag === 'Failed'
-                      ? 'Check again'
-                      : 'Check for updates'}
-                  </Button>
+                    <Button
+                      variant={action.variant}
+                      className="w-full sm:ml-auto sm:w-auto"
+                      disabled={status._tag === 'Checking'}
+                      onClick={() => send({ _tag: action.press })}
+                    >
+                      {action.label}
+                    </Button>
+                  </div>
                 )}
               </div>
             </Card>

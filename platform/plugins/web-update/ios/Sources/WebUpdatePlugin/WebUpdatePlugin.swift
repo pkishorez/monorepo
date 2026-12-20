@@ -56,8 +56,9 @@ public class WebUpdatePlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 let folder = try await updater.takeReady()
                 await MainActor.run {
-                    (self.bridge?.viewController as? CAPBridgeViewController)?
-                        .setServerBasePath(path: folder.path)
+                    guard let bridge = self.bridge else { return }
+                    bridge.setServerBasePath(folder.path)
+                    bridge.webView?.reload()
                 }
                 call.resolve()
             } catch {
