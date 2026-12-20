@@ -8,31 +8,52 @@ import {
   leftRightIn,
   nameStatusIn,
   numstatIn,
+  hostNameIn,
   originIn,
+  remoteOf,
   patchesIn,
   rawIn,
   refsIn,
-  repositoryOf,
   treeIn,
 } from '../real/parse.js';
 
 const sha = (letter: string) => letter.repeat(40);
 
 describe('git output', () => {
-  it('reads owner and repository from any GitHub remote, and nothing from another host', () => {
-    expect(repositoryOf('git@github.com:pkishorez/monorepo.git')).toBe(
-      'pkishorez/monorepo',
+  it('reads the host and repository of a remote, and whether ssh reaches it', () => {
+    expect(remoteOf('git@github.com:pkishorez/monorepo.git')).toEqual({
+      host: 'github.com',
+      repository: 'pkishorez/monorepo',
+      ssh: true,
+    });
+    expect(remoteOf('git@github-numa:numa-group/numa-web.git')).toEqual({
+      host: 'github-numa',
+      repository: 'numa-group/numa-web',
+      ssh: true,
+    });
+    expect(remoteOf('https://github.com/numa/numa-web')).toEqual({
+      host: 'github.com',
+      repository: 'numa/numa-web',
+      ssh: false,
+    });
+    expect(remoteOf('https://token@github.com/numa/numa-web.git/')).toEqual({
+      host: 'github.com',
+      repository: 'numa/numa-web',
+      ssh: false,
+    });
+    expect(remoteOf('ssh://git@github.com:22/numa/web.git')).toEqual({
+      host: 'github.com',
+      repository: 'numa/web',
+      ssh: true,
+    });
+    expect(remoteOf('/srv/git/web')).toBeNull();
+  });
+
+  it('reads the real host name an ssh alias stands for', () => {
+    expect(hostNameIn('user git\nhostname github.com\nport 22\n')).toBe(
+      'github.com',
     );
-    expect(repositoryOf('https://github.com/numa/numa-web')).toBe(
-      'numa/numa-web',
-    );
-    expect(repositoryOf('https://token@github.com/numa/numa-web.git/')).toBe(
-      'numa/numa-web',
-    );
-    expect(repositoryOf('ssh://git@github.com:22/numa/web.git')).toBe(
-      'numa/web',
-    );
-    expect(repositoryOf('git@gitlab.com:numa/web.git')).toBeNull();
+    expect(hostNameIn('user git\nport 22\n')).toBeNull();
   });
 
   it('finds the url of origin in .git/config, past other remotes', () => {

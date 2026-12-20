@@ -8,15 +8,23 @@ export const DELETED = 'deleted';
 
 const fields = (text: string) => text.split('\0').filter((one) => one !== '');
 
-export const repositoryOf = (url: string) => {
-  const found =
-    /^(?:[\w.-]+@)?github\.com:(.+?)(?:\.git)?\/?$/.exec(url) ??
-    /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?github\.com(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(
+export const remoteOf = (url: string) => {
+  const web =
+    /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([\w.-]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(
       url,
     );
-  const path = found?.[1];
-  return path !== undefined && /^[\w.-]+\/[\w.-]+$/.test(path) ? path : null;
+  const found = web ?? /^(?:[\w.-]+@)?([\w.-]+):(.+?)(?:\.git)?\/?$/.exec(url);
+  const host = found?.[1];
+  const path = found?.[2];
+  return host !== undefined &&
+    path !== undefined &&
+    /^[\w.-]+\/[\w.-]+$/.test(path)
+    ? { host, repository: path, ssh: web === null || url.startsWith('ssh:') }
+    : null;
 };
+
+export const hostNameIn = (sshConfig: string) =>
+  /^hostname\s+(\S+)\s*$/m.exec(sshConfig)?.[1]?.toLowerCase() ?? null;
 
 export const originIn = (config: string) => {
   let inOrigin = false;
