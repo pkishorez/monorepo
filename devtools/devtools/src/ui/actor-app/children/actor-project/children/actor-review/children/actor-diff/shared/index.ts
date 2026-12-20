@@ -6,6 +6,7 @@ export {
   splitOf,
   fileIn,
   filesIn,
+  readyOf,
   folderIn,
   hasNextIn,
   hasPreviousIn,

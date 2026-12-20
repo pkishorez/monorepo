@@ -1,11 +1,14 @@
 import { Scene } from '@kestack/kabuki/fake';
 import {
+  approvedScenes,
   bigReviewScenes,
   changedSinceScenes,
   emptyReviewScenes,
   failedReviewScenes,
   loadingReviewScenes,
+  ownVerdictScenes,
   reviewScenes,
+  verdictScenes,
   wholeRepositoryScenes,
 } from '../children/actor-review/scenes/index.js';
 import { Project } from '../index.js';
@@ -260,5 +263,28 @@ export const bigProjectScenes = [
   reviews(
     'reviews a pull request with a big folder',
     scene.route('Review', bigReviewScenes),
+  ),
+];
+
+export const verdictProjectScenes = [
+  reviews(
+    'reviews the pull request I reviewed whole',
+    scene.route('Review', verdictScenes),
+  ),
+  scene('reviews my own pull request', {
+    steps: [
+      scene.send({
+        _tag: 'ReviewAsked',
+        source: { _tag: 'PullRequest', number: 212 },
+      }),
+    ],
+    next: [scene.route('Review', ownVerdictScenes)],
+  }),
+];
+
+export const approvedProjectScenes = [
+  reviews(
+    'reviews the pull request I approved',
+    scene.route('Review', approvedScenes),
   ),
 ];

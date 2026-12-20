@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
+import { MyReviewSchema } from './pull-requests.js';
+
 export const SourceSchema = Schema.Union([
   Schema.TaggedStruct('PullRequest', { number: Schema.Number }),
   Schema.TaggedStruct('Uncommitted', { worktree: Schema.String }),
@@ -112,6 +114,17 @@ export const ResolvedCommitsSchema = Schema.Struct({
 });
 export type ResolvedCommits = typeof ResolvedCommitsSchema.Type;
 
+export const ReviewerSchema = Schema.Struct({
+  account: Schema.String,
+  mine: Schema.Boolean,
+  myReview: Schema.NullOr(MyReviewSchema),
+}).annotate({
+  title: 'Reviewer',
+  description:
+    'Who reviews a pull request here: the GitHub account DevTools reads it as, whether that account opened it, and its last review of it.',
+});
+export type Reviewer = typeof ReviewerSchema.Type;
+
 export const ChangedFilesSchema = Schema.Struct({
   title: Schema.String,
   range: Schema.String,
@@ -120,10 +133,11 @@ export const ChangedFilesSchema = Schema.Struct({
   files: Schema.Array(ChangedFileSchema),
   context: Schema.Array(Schema.String),
   commits: Schema.NullOr(ResolvedCommitsSchema),
+  reviewer: Schema.NullOr(ReviewerSchema),
 }).annotate({
   title: 'Changed files',
   description:
-    'The files a source changes, with a line that sums them up, and the path of every other file at its head, to show the whole repository around them.',
+    'The files a source changes, with a line that sums them up, and the path of every other file at its head, to show the whole repository around them; for a pull request, who reviews it here.',
 });
 export type ChangedFiles = typeof ChangedFilesSchema.Type;
 

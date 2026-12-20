@@ -5,13 +5,15 @@ import {
   type Asked,
   type Checks,
   type Decision,
+  type MyReview,
   type PullRequest,
+  type Verdict,
 } from '../../../rpc/contract/index.js';
 import type { Account } from './accounts.js';
 import { gh } from './gh.js';
 
 export const FIELDS =
-  'number,title,author,headRefName,baseRefName,headRefOid,createdAt,updatedAt,isDraft,changedFiles,additions,deletions,url,assignees,reviewRequests,reviewDecision,statusCheckRollup';
+  'number,title,author,headRefName,baseRefName,headRefOid,createdAt,updatedAt,isDraft,changedFiles,additions,deletions,url,assignees,reviewRequests,reviewDecision,statusCheckRollup,latestReviews';
 
 const Login = Schema.Struct({ login: Schema.optionalKey(Schema.String) });
 
@@ -61,6 +63,36 @@ const decisionOf = (decision: string): Decision | null =>
       ? 'changes-requested'
       : null;
 
+const VERDICTS: Readonly<Record<string, Verdict>> = {
+  APPROVED: 'approved',
+  CHANGES_REQUESTED: 'changes-requested',
+  COMMENTED: 'commented',
+};
+
+const Review = Schema.Struct({
+  author: Schema.NullOr(Login),
+  state: Schema.String,
+  submittedAt: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+
+const myReviewOf = (
+  reviews: ReadonlyArray<typeof Review.Type>,
+  login: string,
+): MyReview | null =>
+  reviews
+    .flatMap(({ author, state, submittedAt }) => {
+      const verdict = VERDICTS[state];
+      return author?.login === login &&
+        verdict !== undefined &&
+        submittedAt != null
+        ? [{ verdict, at: Date.parse(submittedAt) }]
+        : [];
+    })
+    .reduce<MyReview | null>(
+      (last, review) => (last === null || review.at > last.at ? review : last),
+      null,
+    );
+
 const Listed = Schema.Struct({
   number: Schema.Number,
   title: Schema.String,
@@ -79,6 +111,7 @@ const Listed = Schema.Struct({
   reviewRequests: Schema.Array(Login),
   reviewDecision: Schema.optionalKey(Schema.String),
   statusCheckRollup: Schema.optionalKey(Schema.Array(Check)),
+  latestReviews: Schema.optionalKey(Schema.Array(Review)),
 });
 
 const decode = Schema.decodeUnknownEffect(
@@ -113,6 +146,7 @@ const pullRequestOf = (
   decision: decisionOf(listed.reviewDecision ?? ''),
   checks: checksOf(listed.statusCheckRollup ?? []),
   progress: null,
+  myReview: myReviewOf(listed.latestReviews ?? [], login),
 });
 
 export const pullRequestsIn = (json: string, login: string) =>

@@ -26,7 +26,8 @@ import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { useLarge } from '@kestack/web-platform/ui/foundations';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import type { ReviewShape } from '../shape.js';
-import { reloadingOf, valueOf } from '../shared/index.js';
+import { reloadingOf, valueOf, verdictOf } from '../shared/index.js';
+import { Ready, ReviewButton, VerdictDialog } from './verdict.js';
 
 type Self = ViewPropsOf<typeof ReviewShape> & {
   readonly tree: ReactNode;
@@ -38,8 +39,10 @@ export function Body(self: Self) {
   const { root, props, model, send } = self;
   const large = useLarge();
   useShortcut('j', () => send({ _tag: 'NextAsked' }), model.opened === null);
+  const panel = verdictOf(self, Date.now());
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
+      {panel !== null && <VerdictDialog {...self} panel={panel} />}
       {props.source === null ? (
         <>
           <Head {...self} />
@@ -114,6 +117,7 @@ function Split(self: Self) {
 function Head(self: Self) {
   const { data, state, send } = self;
   const changed = valueOf(data.files.value);
+  const panel = verdictOf(self, Date.now());
   return (
     <>
       <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-1">
@@ -140,6 +144,7 @@ function Head(self: Self) {
           )}
         </div>
         {self.progress}
+        {panel !== null && <ReviewButton {...self} panel={panel} />}
         <Button
           variant="quiet"
           size="icon"
@@ -163,11 +168,12 @@ function Head(self: Self) {
             size="sm"
             render={<a href={changed.url} target="_blank" rel="noreferrer" />}
           >
-            GitHub
+            <span className="max-sm:sr-only">GitHub</span>
             <ExternalLinkIcon aria-hidden />
           </Button>
         )}
       </div>
+      {panel?.ready === true && <Ready {...self} panel={panel} />}
       {state._tag === 'ReloadFailed' && (
         <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
           <div className="min-w-0 flex-1">

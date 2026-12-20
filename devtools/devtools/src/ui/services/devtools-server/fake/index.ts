@@ -9,6 +9,8 @@ import {
   KeptFakeAppSchema,
   ProjectSchema,
   ReviewMarksSchema,
+  ReviewRefused,
+  VerdictSchema,
   changesOf,
   progressOf,
   sourceKeyOf,
@@ -54,6 +56,14 @@ const State = Schema.Struct({
   big: Schema.Boolean,
   changed: Schema.Array(Schema.String),
   marks: ReviewMarksSchema,
+  reviews: Schema.Literals(['answer', 'held', 'fail']),
+  sent: Schema.Array(
+    Schema.Struct({
+      number: Schema.Number,
+      verdict: VerdictSchema,
+      at: Schema.Number,
+    }),
+  ),
 });
 
 type Now = typeof State.Type;
@@ -190,6 +200,11 @@ const progressIn = (now: Now, project: string, number: number) => {
   return { total, reviewed, changed };
 };
 
+const reviewsAre = (how: Now['reviews'], description: string) =>
+  Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
+    SubscriptionRef.update(state, (now) => ({ ...now, reviews: how })),
+  );
+
 const builds = (how: typeof State.Type.builds) =>
   Fake.control(State, Schema.Struct({}), (_, state) =>
     SubscriptionRef.update(state, (now) => ({ ...now, builds: how })),
@@ -213,6 +228,8 @@ export const devtoolsServer = Fake.make({
     big: false,
     changed: [],
     marks: [],
+    reviews: 'answer',
+    sent: [],
   },
   controls: {
     HoldBuilds: builds('held'),
@@ -438,6 +455,26 @@ export const devtoolsServer = Fake.make({
           };
         }),
     ),
+    HoldReviews: reviewsAre(
+      'held',
+      'Holds back what GitHub answers to a review, until let go',
+    ),
+    AnswerReviews: reviewsAre('answer', 'GitHub takes every review'),
+    RefuseReviews: reviewsAre('fail', 'GitHub refuses every review'),
+    SendReview: Fake.control(
+      State,
+      Schema.Struct({ number: Schema.Number, verdict: VerdictSchema }).annotate(
+        { description: 'I sent a review of a pull request on GitHub before' },
+      ),
+      ({ number, verdict }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          sent: [
+            ...now.sent,
+            { number, verdict, at: Date.now() - 3 * 60 * 60 * 1000 },
+          ],
+        })),
+    ),
     StopAnswering: Fake.control(State, Schema.Struct({}), (_, state) =>
       SubscriptionRef.update(state, (now) => ({ ...now, answering: false })),
     ),
@@ -565,10 +602,12 @@ export const devtoolsServer = Fake.make({
                     name: one.name,
                     account: ACCOUNT,
                     message: null,
-                    pullRequests: wantedOf(filter).map((pullRequest) => ({
-                      ...pullRequest,
-                      progress: progressIn(now, one.id, pullRequest.number),
-                    })),
+                    pullRequests: wantedOf(filter, now.sent).map(
+                      (pullRequest) => ({
+                        ...pullRequest,
+                        progress: progressIn(now, one.id, pullRequest.number),
+                      }),
+                    ),
                   }
                 : {
                     project: one.id,
@@ -597,7 +636,9 @@ export const devtoolsServer = Fake.make({
       listBranches: (_, remote) => answered(state, () => branchesOf(remote)),
       listCommits: (_, branch) => answered(state, () => commitsOf(branch)),
       listChangedFiles: (_, source) =>
-        answered(state, (now) => changedFilesOf(source, now.changed, now.big)),
+        answered(state, (now) =>
+          changedFilesOf(source, now.changed, now.big, now.sent),
+        ),
       readDiff: (_, __, path) =>
         Effect.flatMap(
           Effect.andThen(diffsSettled(state), () =>
@@ -618,6 +659,32 @@ export const devtoolsServer = Fake.make({
         Effect.map(SubscriptionRef.get(state), (now) =>
           now.marks.filter(
             ({ value }) => value.project === project && value.source === source,
+          ),
+        ),
+      submitReview: (_, number, verdict) =>
+        SubscriptionRef.changes(state).pipe(
+          Stream.filter((now) => now.reviews !== 'held'),
+          Stream.runHead,
+          Effect.flatMap(Effect.fromOption),
+          Effect.orDie,
+          Effect.flatMap((now) =>
+            now.reviews === 'fail'
+              ? Effect.fail(
+                  new ReviewRefused({
+                    message:
+                      'GraphQL: Could not resolve to a PullRequest with the number of 214. (repository.pullRequest)',
+                  }),
+                )
+              : SubscriptionRef.modify(state, (latest) => {
+                  const review = { verdict, at: Date.now() };
+                  return [
+                    review,
+                    {
+                      ...latest,
+                      sent: [...latest.sent, { number, ...review }],
+                    },
+                  ];
+                }),
           ),
         ),
       setReviewed: (project, source, marks) =>

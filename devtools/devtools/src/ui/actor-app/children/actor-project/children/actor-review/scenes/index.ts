@@ -384,3 +384,101 @@ export const emptyReviewScenes = [
     },
   }),
 ];
+
+const myReviewOf = (one: One) => {
+  const read = filesOf(one);
+  return read?._tag === 'Success'
+    ? (read.value.reviewer?.myReview ?? null)
+    : null;
+};
+
+const sendingOf = (one: One) => one.data?.sending?.value ?? [];
+
+const dialogOpen = (one: One) => one.model.verdict.open;
+
+const sent = (verdict: string) => (one: One) =>
+  !dialogOpen(one) &&
+  one.model.verdict.text === '' &&
+  myReviewOf(one)?.verdict === verdict;
+
+const COMMENT = 'The picker keys feel right. Name the second filter.';
+
+export const verdictScenes = [
+  scene('offers to send a review, every file reviewed', {
+    expect: (one) =>
+      reviewedOf(one).length > 0 &&
+      myReviewOf(one) === null &&
+      !dialogOpen(one),
+    next: [
+      scene('opens the review', {
+        steps: [scene.send({ _tag: 'VerdictAsked' })],
+        expect: (one) =>
+          dialogOpen(one) && one.model.verdict.chosen === 'approved',
+        next: [
+          scene('approves while GitHub is slow', {
+            steps: [
+              server('HoldReviews'),
+              scene.send({ _tag: 'VerdictTyped', text: COMMENT }),
+              scene.send({ _tag: 'VerdictSent' }),
+            ],
+            expect: (one) =>
+              dialogOpen(one) &&
+              sendingOf(one).some(({ status }) => status === 'pending'),
+            next: [
+              scene('GitHub refuses it, and says why', {
+                steps: [server('RefuseReviews')],
+                expect: (one) =>
+                  dialogOpen(one) &&
+                  one.model.verdict.text === COMMENT &&
+                  sendingOf(one).some(({ status }) => status === 'failed'),
+                next: [
+                  scene('retries, and GitHub takes it', {
+                    steps: [
+                      server('AnswerReviews'),
+                      scene.send({ _tag: 'VerdictSent' }),
+                    ],
+                    expect: sent('approved'),
+                  }),
+                ],
+              }),
+            ],
+          }),
+          scene('requests changes', {
+            steps: [
+              scene.send({
+                _tag: 'VerdictChosen',
+                verdict: 'changes-requested',
+              }),
+              scene.send({ _tag: 'VerdictTyped', text: COMMENT }),
+              scene.send({ _tag: 'VerdictSent' }),
+            ],
+            expect: sent('changes-requested'),
+          }),
+          scene('closes it, and keeps what I typed', {
+            steps: [
+              scene.send({ _tag: 'VerdictTyped', text: COMMENT }),
+              scene.send({ _tag: 'VerdictDismissed' }),
+              scene.send({ _tag: 'VerdictAsked' }),
+            ],
+            expect: (one) =>
+              dialogOpen(one) && one.model.verdict.text === COMMENT,
+          }),
+        ],
+      }),
+    ],
+  }),
+];
+
+export const ownVerdictScenes = [
+  scene('opens the review of my own pull request', {
+    steps: [scene.send({ _tag: 'VerdictAsked' })],
+    expect: (one) =>
+      dialogOpen(one) && one.model.verdict.chosen === 'commented',
+  }),
+];
+
+export const approvedScenes = [
+  scene('says I approved it', {
+    expect: (one) => myReviewOf(one)?.verdict === 'approved',
+  }),
+];

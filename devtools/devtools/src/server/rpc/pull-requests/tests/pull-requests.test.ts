@@ -42,6 +42,7 @@ const pullRequest = (
   decision: null,
   checks: null,
   progress: null,
+  myReview: null,
   ...how,
 });
 
@@ -109,6 +110,53 @@ describe('Pull requests RPC', () => {
               pullRequest(2, { mine: true }),
               pullRequest(1, { assigned: true }),
             ],
+          },
+        }),
+      ),
+      Effect.provide(kabukiLive({ origin: 'http://devtools' })),
+      Effect.provide(NodeServices.layer),
+      Effect.scoped,
+      Effect.runPromise,
+    ));
+
+  it('sends a review to the pull request of a project, or says why it could not', () =>
+    Effect.gen(function* () {
+      const projects = yield* RpcTest.makeClient(ProjectsRpc);
+      yield* projects.AddProject({
+        folder: repository('shop', 'git@github.com:kestack/shop.git'),
+      });
+      yield* projects.AddProject({ folder: repository('local', null) });
+      const client = yield* RpcTest.makeClient(PullRequestsRpc);
+      const before = Date.now();
+      const sent = yield* client.SubmitReview({
+        project: 'shop',
+        number: 3,
+        verdict: 'changes-requested',
+        body: 'Fix the picker.',
+      });
+      expect(sent.verdict).toBe('changes-requested');
+      expect(sent.at).toBeGreaterThanOrEqual(before);
+      const refused = (project: string, number: number) =>
+        Effect.flip(
+          client.SubmitReview({
+            project,
+            number,
+            verdict: 'approved',
+            body: '',
+          }),
+        );
+      expect((yield* refused('shop', 99))._tag).toBe('ReviewRefused');
+      expect((yield* refused('local', 3)).message).toContain(
+        'no origin on GitHub',
+      );
+      expect((yield* refused('gone', 3)).message).toContain('no project gone');
+    }).pipe(
+      Effect.provide(Layer.merge(projectsRpcLive, pullRequestsRpcLive)),
+      Effect.provide(
+        gitHub({
+          'kestack/shop': {
+            account: 'pkishorez',
+            pullRequests: [pullRequest(3)],
           },
         }),
       ),

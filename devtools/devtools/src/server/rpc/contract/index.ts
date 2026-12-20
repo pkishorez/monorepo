@@ -20,6 +20,7 @@ export {
   BranchesSchema,
   ChangedFileSchema,
   ChangedFilesSchema,
+  ReviewerSchema,
   ResolvedCommitsSchema,
   ChangesRefused,
   ChangesRpc,
@@ -61,6 +62,9 @@ export {
   PullRequestSchema,
   PullRequestsRpc,
   PullRequestsSchema,
+  MyReviewSchema,
+  ReviewRefused,
+  VerdictSchema,
   isWanted,
 } from './pull-requests.js';
 export {
@@ -90,6 +94,7 @@ export type {
   ChangedFile,
   ChangedFiles,
   ResolvedCommits,
+  Reviewer,
   Commit,
   Commits,
   Diff,
@@ -124,7 +129,9 @@ export type {
   Decision,
   PullRequestFilter,
   PullRequests,
+  MyReview,
   ReviewProgress,
+  Verdict,
 } from './pull-requests.js';
 export type {
   FileReview,

@@ -6,6 +6,7 @@ import {
   Contents as ContentsData,
   Patch,
   ReviewedFiles,
+  SubmitReview,
 } from '../../../../../replica/index.js';
 import { routes } from '../../../../../routes.js';
 import { Contents, ContentsView } from './children/actor-contents/index.js';
@@ -22,19 +23,28 @@ import {
   changesIn,
   folderReviewOf,
   keysOf,
+  mineIn,
   nextFileOf,
+  numberOf,
   nextFolderOf,
   openedTo,
   pinnedIn,
   previousFileOf,
   previousFolderOf,
   rootIn,
+  sendingOf,
   viewed,
 } from './shared/index.js';
 import { Body } from './view/index.js';
 
 export const Review = ReviewShape.build({
-  init: () => ({ model: { opened: null }, state: { _tag: 'Idle' } }),
+  init: () => ({
+    model: {
+      opened: null,
+      verdict: { open: false, chosen: 'approved', text: '' },
+    },
+    state: { _tag: 'Idle' },
+  }),
   on: {
     FileOpened: ({ path }, self) =>
       openedTo(
@@ -91,6 +101,49 @@ export const Review = ReviewShape.build({
       return path === null ? {} : openedTo(self, { _tag: 'Diff', path });
     },
     DiffClosed: () => ({ model: { opened: null } }),
+    VerdictAsked: (_, self) => ({
+      model: {
+        verdict: {
+          ...self.model.verdict,
+          open: true,
+          chosen: mineIn(self) ? 'commented' : self.model.verdict.chosen,
+        },
+      },
+    }),
+    VerdictDismissed: (_, { model }) => ({
+      model: { verdict: { ...model.verdict, open: false } },
+    }),
+    VerdictChosen: ({ verdict }, { model }) => ({
+      model: { verdict: { ...model.verdict, chosen: verdict } },
+    }),
+    VerdictTyped: ({ text }, { model }) => ({
+      model: { verdict: { ...model.verdict, text } },
+    }),
+    VerdictSent: (_, self) => {
+      const number = numberOf(self);
+      const { chosen, text } = self.model.verdict;
+      return number === null
+        ? {}
+        : {
+            command: [
+              ...sendingOf(self)
+                .filter(({ status }) => status === 'failed')
+                .map(({ id }) => SubmitReview.dismiss(id)),
+              SubmitReview.run(
+                {
+                  project: self.props.project,
+                  number,
+                  verdict: chosen,
+                  body: text.trim(),
+                },
+                { done: () => ({ _tag: 'VerdictTaken' as const }) },
+              ),
+            ],
+          };
+    },
+    VerdictTaken: (_, { model }) => ({
+      model: { verdict: { ...model.verdict, open: false, text: '' } },
+    }),
     Closed: (_, { props }) => ({
       command: Router.push(routes.Project({ id: props.project })),
     }),
@@ -145,6 +198,7 @@ export const Review = ReviewShape.build({
       source: props.source,
     })),
     marks: ReviewedFiles.read((self) => keysOf(self)),
+    sending: SubmitReview.transactions.read(),
   },
   children: {
     tree: Actor.child(Tree, {

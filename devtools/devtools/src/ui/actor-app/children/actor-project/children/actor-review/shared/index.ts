@@ -20,6 +20,7 @@ export { marked } from './mark.js';
 export {
   NO_CHANGES,
   changesIn,
+  readyIn,
   marksIn,
   progressIn,
   reloadingOf,
@@ -35,4 +36,6 @@ export {
   previousFolderOf,
   treeOf,
 } from './tree.js';
+export { mineIn, numberOf, sendingOf, verdictOf } from './verdict.js';
 export type { Colour, Folder, Leaf } from './tree.js';
+export type { VerdictPanel } from './verdict.js';

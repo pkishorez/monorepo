@@ -20,6 +20,7 @@ import {
   PullRequestsSchema,
   SourceSchema,
   UncommittedSchema,
+  VerdictSchema,
   WorktreesSchema,
 } from '../../server/rpc/contract/index.js';
 import { DevtoolsServer } from '../services/devtools-server/contract/index.js';
@@ -156,6 +157,7 @@ const EMPTY = {
   files: [],
   context: [],
   commits: null,
+  reviewer: null,
 };
 
 export const ChangedFiles = Replica.single('changed-files', {
@@ -231,7 +233,7 @@ export const ReviewedFiles = Replica.query('ReviewedFiles', {
 });
 
 export const SetReviewed = Replica.mutation('SetReviewed', {
-  requires: { marks: ReviewMarks },
+  requires: { marks: ReviewMarks, pullRequests: PullRequests },
   args: Schema.Struct({
     project: Schema.String,
     source: Schema.String,
@@ -264,8 +266,28 @@ export const SetReviewed = Replica.mutation('SetReviewed', {
     Effect.flatMap(DevtoolsServer, (server) =>
       server.setReviewed(project, source, [...inserted, ...updated]),
     ),
-  commit: (written, { project, source }, { marks }) => {
+  commit: (written, { project, source }, { marks, pullRequests }) => {
     marks.at({ project, source }).upsert(written.map(stdRow));
+    pullRequests.group({}).refresh();
+  },
+});
+
+export const SubmitReview = Replica.mutation('SubmitReview', {
+  requires: { pullRequests: PullRequests, files: ChangedFiles },
+  args: Schema.Struct({
+    project: Schema.String,
+    number: Schema.Number,
+    verdict: VerdictSchema,
+    body: Schema.String,
+  }),
+  optimistic: () => {},
+  run: ({ project, number, verdict, body }) =>
+    Effect.flatMap(DevtoolsServer, (server) =>
+      server.submitReview(project, number, verdict, body),
+    ),
+  commit: (_, { project, number }, { pullRequests, files }) => {
+    pullRequests.group({}).refresh();
+    files.at({ project, source: { _tag: 'PullRequest', number } }).refresh();
   },
 });
 

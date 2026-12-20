@@ -22,6 +22,7 @@ export const NO_CHANGES: ChangedFiles = {
   files: [],
   context: [],
   commits: null,
+  reviewer: null,
 };
 
 export const NO_MARKS: ReadonlyArray<Mark> = [];
@@ -36,6 +37,16 @@ export const progressIn = lastOf(
   (files: ReadonlyArray<ChangedFile>, marks: ReadonlyArray<Mark>) =>
     progressOf(files, marks),
 );
+
+export const readyIn = (changes: ChangedFiles, marks: ReadonlyArray<Mark>) => {
+  const { total, reviewed } = progressIn(changes.files, marks);
+  return (
+    changes.reviewer !== null &&
+    changes.reviewer.myReview === null &&
+    total > 0 &&
+    reviewed === total
+  );
+};
 
 export const reloadingOf = ({
   state,

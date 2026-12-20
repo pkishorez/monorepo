@@ -40,6 +40,7 @@ export const changesRpcLive = ChangesRpc.toLayer(
             title: source.head,
             rangeText: `${source.base}…${source.head}`,
             url: null,
+            reviewer: null,
           };
         }
         if (source._tag === 'Uncommitted') {
@@ -56,17 +57,22 @@ export const changesRpcLive = ChangesRpc.toLayer(
             title: worktree.name,
             rangeText: `${worktree.branch ?? 'HEAD'} · uncommitted`,
             url: null,
+            reviewer: null,
           };
         }
         const repository = yield* git.origin(folder);
         if (repository === null)
           return yield* refused('This project has no origin on GitHub.');
-        const { value } = yield* gitHub.pullRequest(repository, source.number);
+        const { account, value } = yield* gitHub.pullRequest(
+          repository,
+          source.number,
+        );
         return {
           range: yield* git.pullRequest(folder, value),
           title: `#${value.number} ${value.title}`,
           rangeText: `${value.base}…${value.head}`,
           url: value.url,
+          reviewer: { account, mine: value.mine, myReview: value.myReview },
         };
       });
 
@@ -116,12 +122,12 @@ export const changesRpcLive = ChangesRpc.toLayer(
       ListChangedFiles: ({ project, source }) =>
         Effect.gen(function* () {
           const folder = yield* folderOf(project);
-          const { range, title, rangeText, url } = yield* opened(
+          const { range, title, rangeText, url, reviewer } = yield* opened(
             folder,
             source,
           );
           const changes = yield* git.changes(folder, range);
-          return { title, range: rangeText, url, ...changes };
+          return { title, range: rangeText, url, reviewer, ...changes };
         }),
       ReadDiff: ({ project, source, path }) =>
         Effect.gen(function* () {

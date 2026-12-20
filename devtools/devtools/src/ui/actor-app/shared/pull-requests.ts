@@ -1,4 +1,5 @@
 import type {
+  MyReview,
   ProjectPullRequests,
   PullRequest,
   PullRequestFilter,
@@ -113,6 +114,24 @@ const DECISIONS = {
   'changes-requested': 'Changes requested',
 } as const;
 
+const VERDICTS = {
+  approved: 'You approved',
+  'changes-requested': 'You requested changes',
+  commented: 'You commented',
+} as const;
+
+export const myReviewOf = (myReview: MyReview | null, now: number) =>
+  myReview === null
+    ? null
+    : {
+        tag: myReview.verdict,
+        said: VERDICTS[myReview.verdict],
+        ago: agoOf(myReview.at, now),
+        full: fullTimeOf(myReview.at),
+      };
+
+export type MyReviewRow = NonNullable<ReturnType<typeof myReviewOf>>;
+
 export const pullRequestRowOf = (pullRequest: PullRequest, now: number) => ({
   number: `#${pullRequest.number}`,
   title: pullRequest.title,
@@ -135,6 +154,7 @@ export const pullRequestRowOf = (pullRequest: PullRequest, now: number) => ({
   removed: `−${linesOf(pullRequest.removed)}`,
   files: plural(pullRequest.files, 'file'),
   progress: progressRowOf(pullRequest),
+  myReview: myReviewOf(pullRequest.myReview, now),
   decision:
     pullRequest.decision === null
       ? null

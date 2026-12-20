@@ -22,6 +22,7 @@ import {
   tabsOpenIn,
 } from '../children/actor-fake-apps/index.js';
 import {
+  approvedProjectScenes,
   bigProjectScenes,
   branchesScenes,
   changedSinceProjectScenes,
@@ -31,6 +32,7 @@ import {
   offlineScenes,
   projectScenes as oneProjectScenes,
   signedOutScenes,
+  verdictProjectScenes,
   wholeRepositoryProjectScenes,
 } from '../children/actor-project/scenes/index.js';
 import {
@@ -178,6 +180,27 @@ export const scenes = [
       scene('opens the Project', {
         steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],
         next: [scene.route('Project', changedSinceProjectScenes)],
+      }),
+    ],
+  }),
+  opensProject(
+    'Opens a Project whose pull request I reviewed whole',
+    [server('ReviewWhole', { number: 214 })],
+    scene.route('Project', verdictProjectScenes),
+  ),
+  scene.opens('Opens DevTools after I approved a pull request', {
+    steps: [
+      server('KeepProject', { folder: KESTACK }),
+      server('ReviewWhole', { number: 214 }),
+      server('SendReview', { number: 214, verdict: 'approved' }),
+    ],
+    expect: (app) =>
+      pullRequestsOf(app.children.projects)[0]?.pullRequests[0]?.myReview
+        ?.verdict === 'approved',
+    next: [
+      scene('opens the Project', {
+        steps: [scene.send({ _tag: 'ProjectOpened', id: 'kestack' })],
+        next: [scene.route('Project', approvedProjectScenes)],
       }),
     ],
   }),

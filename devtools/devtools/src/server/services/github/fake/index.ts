@@ -37,5 +37,9 @@ export const gitHub = (
         ? Effect.fail(refused(repository))
         : Effect.succeed({ account: found.account, value: pullRequest });
     },
+    review: (repository, number) =>
+      readable[repository]?.pullRequests.some((one) => one.number === number)
+        ? Effect.void
+        : Effect.fail(refused(repository)),
   });
 };

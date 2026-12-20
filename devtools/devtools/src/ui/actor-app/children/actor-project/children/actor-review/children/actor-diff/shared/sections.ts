@@ -1,6 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   changesIn,
+  readyIn,
   folderAtPath,
   marksIn,
   nextFileOf,
@@ -22,6 +23,9 @@ export const filesIn = ({ data }: Pick<Seen, 'data'>) =>
 
 export const marksOf = ({ data }: Pick<Seen, 'data'>) =>
   marksIn(data.marks.value);
+
+export const readyOf = ({ data }: Pick<Seen, 'data'>) =>
+  readyIn(changesIn(data.files.value), marksIn(data.marks.value));
 
 export const statesIn = (seen: Pick<Seen, 'data'>) =>
   progressIn(filesIn(seen), marksOf(seen)).states;

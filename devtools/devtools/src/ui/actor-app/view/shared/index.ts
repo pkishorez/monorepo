@@ -8,6 +8,7 @@ export { optionId } from './palette.js';
 export {
   FilterChoice,
   Lines,
+  MyReviewSaid,
   NoPullRequests,
   PullRequestList,
   PullRequestsLoading,

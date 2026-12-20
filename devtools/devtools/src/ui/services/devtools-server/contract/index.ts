@@ -13,11 +13,14 @@ import type {
   Fetched,
   FileContents,
   Mark,
+  MyReview,
   PullRequestFilter,
   PullRequests,
   ReviewMarks,
+  ReviewRefused,
   ReviewsFailed,
   Source,
+  Verdict,
   Uncommitted,
   FakeApp,
   FakeAppRefused,
@@ -116,6 +119,12 @@ export interface DevtoolsServerShape {
     source: string,
     marks: ReadonlyArray<Mark>,
   ) => Effect.Effect<ReviewMarks, ReviewsFailed | ServerUnreachable>;
+  readonly submitReview: (
+    project: string,
+    number: number,
+    verdict: Verdict,
+    body: string,
+  ) => Effect.Effect<MyReview, ReviewRefused | ServerUnreachable>;
 }
 
 export type {

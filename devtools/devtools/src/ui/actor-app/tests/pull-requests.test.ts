@@ -27,6 +27,7 @@ const pullRequest = (how: Partial<PullRequest> = {}): PullRequest => ({
   decision: null,
   checks: null,
   progress: null,
+  myReview: null,
   ...how,
 });
 
@@ -120,5 +121,20 @@ describe('a pull request row', () => {
       said: 'Changes requested',
     });
     expect(row.checks).toEqual({ tag: 'failing', said: 'Checks fail' });
+  });
+
+  it('says what I last sent GitHub about it, and when', () => {
+    const myReviewOf = (myReview: PullRequest['myReview']) =>
+      pullRequestRowOf(pullRequest({ myReview }), NOW).myReview;
+    expect(myReviewOf(null)).toBeNull();
+    expect(myReviewOf({ verdict: 'approved', at: NOW - 10_000 })).toMatchObject(
+      { tag: 'approved', said: 'You approved', ago: 'just now' },
+    );
+    expect(
+      myReviewOf({ verdict: 'changes-requested', at: NOW - 3 * HOUR }),
+    ).toMatchObject({ said: 'You requested changes', ago: '3h ago' });
+    expect(myReviewOf({ verdict: 'commented', at: NOW })?.said).toBe(
+      'You commented',
+    );
   });
 });

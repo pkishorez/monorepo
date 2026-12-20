@@ -121,6 +121,8 @@ export const devtoolsServerLayer = (origin: string) =>
           reached(client.ListReviewed({ project, source })),
         setReviewed: (project, source, marks) =>
           reached(client.SetReviewed({ project, source, marks })),
+        submitReview: (project, number, verdict, body) =>
+          reached(client.SubmitReview({ project, number, verdict, body })),
       });
     }),
   ).pipe(

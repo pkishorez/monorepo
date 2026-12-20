@@ -1,7 +1,10 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
-import { SourceSchema } from '../../../../../../server/rpc/contract/index.js';
+import {
+  SourceSchema,
+  VerdictSchema,
+} from '../../../../../../server/rpc/contract/index.js';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   ChangedFiles,
@@ -9,6 +12,8 @@ import {
   Patch,
   ReviewFolders,
   ReviewedFiles,
+  SetReviewed,
+  SubmitReview,
 } from '../../../../../replica/index.js';
 import { DevtoolsServer } from '../../../../../services/devtools-server/contract/index.js';
 
@@ -39,14 +44,27 @@ export const ReviewShape = Actor.define('Review', {
       ReviewFolders,
       Patch,
       Contents,
+      SetReviewed,
+      SubmitReview,
     ),
   ],
   props: {
     project: Schema.String,
     source: Schema.NullOr(SourceSchema),
   },
-  data: { files: ChangedFiles.data, marks: ReviewedFiles.data },
-  model: { opened: Schema.NullOr(OpenedSchema) },
+  data: {
+    files: ChangedFiles.data,
+    marks: ReviewedFiles.data,
+    sending: SubmitReview.transactions.data,
+  },
+  model: {
+    opened: Schema.NullOr(OpenedSchema),
+    verdict: Schema.Struct({
+      open: Schema.Boolean,
+      chosen: VerdictSchema,
+      text: Schema.String,
+    }),
+  },
   state: {
     Idle: {},
     Reloading: {},
@@ -102,6 +120,33 @@ export const ReviewShape = Actor.define('Review', {
         examples: ['git could not reach origin.'],
       }),
     }),
+    VerdictAsked: Schema.Struct({}).annotate({
+      title: 'Review the pull request',
+      description:
+        'Opens the review of the whole pull request on GitHub: approve it, request changes or comment',
+    }),
+    VerdictDismissed: Schema.Struct({}).annotate({
+      title: 'Close the review dialog',
+      description: 'Closes it, keeping what was typed until the review closes',
+    }),
+    VerdictChosen: Schema.Struct({ verdict: VerdictSchema }).annotate({
+      title: 'Choose a verdict',
+      description:
+        'Approve, request changes or comment; on my own pull request GitHub takes only a comment',
+    }),
+    VerdictTyped: Schema.Struct({
+      text: Schema.String.annotate({ examples: ['', 'Looks good.'] }),
+    }).annotate({
+      title: 'Write the review',
+      description:
+        'The text sent with the review: GitHub needs it to request changes or comment, not to approve',
+    }),
+    VerdictSent: Schema.Struct({}).annotate({
+      title: 'Send the review',
+      description:
+        'Sends the verdict and its text to GitHub as the account that reads the pull request, and waits for GitHub to take it',
+    }),
+    VerdictTaken: Schema.Struct({}),
     Closed: Schema.Struct({}).annotate({
       title: 'Close the review',
       description: 'Goes back to the Project',

@@ -5,6 +5,7 @@ import {
   CircleDotIcon,
   CircleXIcon,
   GitPullRequestIcon,
+  MessageSquareIcon,
   MessageSquareWarningIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -43,6 +44,7 @@ import {
   FILTERS,
   linesOf,
   pullRequestRowOf,
+  type MyReviewRow,
   type ProgressRow,
   type PullRequestRow,
 } from '../../shared/index.js';
@@ -86,6 +88,44 @@ export function Lines({
       </span>
       <span className="w-[6ch] text-right text-destructive">
         {removed > 0 && `−${linesOf(removed)}`}
+      </span>
+    </span>
+  );
+}
+
+const SAID_ICONS = {
+  approved: CheckIcon,
+  'changes-requested': MessageSquareWarningIcon,
+  commented: MessageSquareIcon,
+} as const;
+
+export function MyReviewSaid({
+  review,
+  ago = false,
+  className,
+}: {
+  readonly review: MyReviewRow;
+  readonly ago?: boolean;
+  readonly className?: string;
+}) {
+  const Icon = SAID_ICONS[review.tag];
+  return (
+    <span
+      title={review.full}
+      className={cn(
+        'flex min-w-0 items-center gap-1 text-caption whitespace-nowrap',
+        review.tag === 'approved'
+          ? 'text-(--change-added)'
+          : review.tag === 'changes-requested'
+            ? 'text-(--change-modified)'
+            : 'text-muted-foreground',
+        className,
+      )}
+    >
+      <Icon aria-hidden className="size-3.5 shrink-0" />
+      <span className="truncate">
+        {review.said}
+        {ago && ` · ${review.ago}`}
       </span>
     </span>
   );
@@ -138,7 +178,13 @@ function Signals({ row }: { readonly row: PullRequestRow }) {
   );
 }
 
-function Reviewing({ progress }: { readonly progress: ProgressRow }) {
+function Reviewing({
+  progress,
+  myReview,
+}: {
+  readonly progress: ProgressRow;
+  readonly myReview: MyReviewRow | null;
+}) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1 @2xl/page:w-40 @2xl/page:flex-none">
       <span
@@ -162,7 +208,9 @@ function Reviewing({ progress }: { readonly progress: ProgressRow }) {
       <span
         className={cn(
           'h-[18px] items-center gap-2',
-          progress._tag === 'Reviewing' ? 'flex' : 'hidden @2xl/page:flex',
+          progress._tag === 'Reviewing' || myReview !== null
+            ? 'flex'
+            : 'hidden @2xl/page:flex',
         )}
       >
         {progress._tag === 'Reviewing' && (
@@ -183,6 +231,10 @@ function Reviewing({ progress }: { readonly progress: ProgressRow }) {
             )}
           </>
         )}
+        {myReview !== null &&
+          (progress._tag !== 'Reviewing' || progress.changed === null) && (
+            <MyReviewSaid review={myReview} />
+          )}
       </span>
     </span>
   );
@@ -268,7 +320,7 @@ function Row({
             </span>
           </span>
           <span className="flex items-start gap-4 @2xl/page:contents">
-            <Reviewing progress={row.progress} />
+            <Reviewing progress={row.progress} myReview={row.myReview} />
             <Size row={row} />
             <When row={row} />
           </span>

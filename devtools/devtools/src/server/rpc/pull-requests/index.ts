@@ -6,6 +6,7 @@ import { GitHub } from '../../services/github/contract/index.js';
 import { Reviews } from '../../services/reviews/contract/index.js';
 import {
   PullRequestsRpc,
+  ReviewRefused,
   isWanted,
   progressOf,
   sourceKeyOf,
@@ -82,6 +83,27 @@ export const pullRequestsRpcLive = PullRequestsRpc.toLayer(
           (one) => read(one, filter),
           { concurrency: 4 },
         ).pipe(Effect.map((projects) => ({ projects }))),
+      SubmitReview: ({ project, number, verdict, body }) =>
+        Effect.gen(function* () {
+          const found = fakeApps.model.projects.find(
+            (one) => one.id === project,
+          );
+          if (found === undefined)
+            return yield* new ReviewRefused({
+              message: `DevTools keeps no project ${project}.`,
+            });
+          const repository = yield* git.origin(found.folder);
+          if (repository === null)
+            return yield* new ReviewRefused({
+              message: 'This project has no origin on GitHub.',
+            });
+          yield* gitHub
+            .review(repository, number, verdict, body)
+            .pipe(
+              Effect.mapError(({ message }) => new ReviewRefused({ message })),
+            );
+          return { verdict, at: Date.now() };
+        }),
     };
   }),
 );

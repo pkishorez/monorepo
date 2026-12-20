@@ -4,9 +4,15 @@ import { Effect } from 'effect';
 
 import { ChangesRefused } from '../../../rpc/contract/index.js';
 
-export const gh = (args: ReadonlyArray<string>, token?: string) =>
+export type Gh = (
+  args: ReadonlyArray<string>,
+  token?: string,
+  input?: string,
+) => Effect.Effect<string, ChangesRefused>;
+
+export const gh: Gh = (args, token, input) =>
   Effect.callback<string, ChangesRefused>((resume) => {
-    execFile(
+    const child = execFile(
       'gh',
       args,
       {
@@ -30,4 +36,5 @@ export const gh = (args: ReadonlyArray<string>, token?: string) =>
               ),
         ),
     );
+    if (input !== undefined) child.stdin?.end(input);
   });

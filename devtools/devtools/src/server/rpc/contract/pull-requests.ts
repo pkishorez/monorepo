@@ -40,6 +40,30 @@ export const DecisionSchema = Schema.Literals([
 ]);
 export type Decision = typeof DecisionSchema.Type;
 
+export const VerdictSchema = Schema.Literals([
+  'approved',
+  'changes-requested',
+  'commented',
+]).annotate({
+  title: 'Verdict',
+  description:
+    'What a review of a whole pull request says: approve it, ask for changes before it merges, or comment without a verdict.',
+});
+export type Verdict = typeof VerdictSchema.Type;
+
+export const MyReviewSchema = Schema.Struct({
+  verdict: VerdictSchema,
+  at: Schema.Number,
+}).annotate({
+  title: 'My review',
+  description: 'The last review I sent on a pull request, and when.',
+});
+export type MyReview = typeof MyReviewSchema.Type;
+
+export class ReviewRefused extends Schema.TaggedError<ReviewRefused>(
+  'ReviewRefused',
+)('ReviewRefused', { message: Schema.String }) {}
+
 export const ChecksSchema = Schema.Literals(['passing', 'failing', 'pending']);
 export type Checks = typeof ChecksSchema.Type;
 
@@ -65,10 +89,11 @@ export const PullRequestSchema = Schema.Struct({
   decision: Schema.NullOr(DecisionSchema),
   checks: Schema.NullOr(ChecksSchema),
   progress: Schema.NullOr(ReviewProgressSchema),
+  myReview: Schema.NullOr(MyReviewSchema),
 }).annotate({
   title: 'Pull request',
   description:
-    "An open pull request: who opened it, why it is on my list and who put it there, its size, GitHub's review decision and checks, and, once I have started reviewing it, how far I am.",
+    "An open pull request: who opened it, why it is on my list and who put it there, its size, GitHub's review decision and checks, my last review of it, and, once I have started reviewing it, how far I am.",
 });
 export type PullRequest = typeof PullRequestSchema.Type;
 
@@ -97,6 +122,16 @@ export const PullRequestsRpc = RpcGroup.make(
       project: Schema.optionalKey(Schema.String),
     },
     success: PullRequestsSchema,
+  }),
+  Rpc.make('SubmitReview', {
+    payload: {
+      project: Schema.String,
+      number: Schema.Number,
+      verdict: VerdictSchema,
+      body: Schema.String,
+    },
+    success: MyReviewSchema,
+    error: ReviewRefused,
   }),
 );
 

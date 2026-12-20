@@ -2,7 +2,9 @@ import { Effect, Layer } from 'effect';
 
 import { GitHub } from '../contract/index.js';
 import { accountFor, type Account } from './accounts.js';
+import { gh } from './gh.js';
 import { listed, viewed } from './pull-requests.js';
+import { reviewed } from './review.js';
 
 export const gitHubLayer = Layer.sync(GitHub)(() => {
   const accountCache = new Map<string, Account>();
@@ -28,6 +30,10 @@ export const gitHubLayer = Layer.sync(GitHub)(() => {
           account: account.name,
           value,
         })),
+      ),
+    review: (repository, number, verdict, body) =>
+      Effect.flatMap(reader(repository), (account) =>
+        reviewed(gh, repository, number, verdict, body, account.token),
       ),
   };
 });

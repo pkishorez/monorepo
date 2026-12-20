@@ -16,6 +16,7 @@ import { COLOUR, Since } from '../../../view/shared/index.js';
 import type { DiffShape } from '../shape.js';
 import {
   fileIn,
+  readyOf,
   folderIn,
   hasNextIn,
   hasPreviousIn,
@@ -98,7 +99,7 @@ function FileHead(self: Self) {
       )}
       <Button
         size="sm"
-        variant={reviewed ? 'primary' : 'secondary'}
+        variant={reviewed && !readyOf(self) ? 'primary' : 'secondary'}
         aria-pressed={reviewed}
         className="w-24 justify-center"
         onClick={() =>
@@ -171,6 +172,7 @@ function Foot(self: Self & { readonly large: boolean }) {
         {large && 'Previous'}
       </Button>
       <Button
+        variant={readyOf(self) ? 'secondary' : 'primary'}
         disabled={open === null}
         className={cn('w-36 justify-center', !large && 'flex-1')}
         onClick={() => send({ _tag: 'ViewedNext' })}

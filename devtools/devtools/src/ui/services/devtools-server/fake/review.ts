@@ -4,6 +4,7 @@ import type {
   ChangedFiles,
   Commit,
   FileContents,
+  MyReview,
   PullRequest,
   PullRequestFilter,
   ReviewMarks,
@@ -52,6 +53,7 @@ const pullRequest = (
   decision: null,
   checks: 'passing',
   progress: null,
+  myReview: null,
   ...how,
 });
 
@@ -95,8 +97,17 @@ export const pullRequestsOf = (): ReadonlyArray<PullRequest> => [
   ),
 ];
 
-export const wantedOf = (filter: PullRequestFilter) =>
-  pullRequestsOf().filter((one) => isWanted(filter, one));
+export type MyReviews = ReadonlyArray<MyReview & { readonly number: number }>;
+
+const myReviewIn = (reviews: MyReviews, number: number): MyReview | null => {
+  const found = reviews.findLast((one) => one.number === number);
+  return found === undefined ? null : { verdict: found.verdict, at: found.at };
+};
+
+export const wantedOf = (filter: PullRequestFilter, reviews: MyReviews) =>
+  pullRequestsOf()
+    .filter((one) => isWanted(filter, one))
+    .map((one) => ({ ...one, myReview: myReviewIn(reviews, one.number) }));
 
 const worktree = (
   name: string,
@@ -283,7 +294,7 @@ const CONTEXT: ReadonlyArray<string> = [
   'README.md',
 ];
 
-const titleOf = (source: Source) => {
+const titleOf = (source: Source, reviews: MyReviews) => {
   if (source._tag === 'PullRequest') {
     const found = pullRequestsOf().find(
       ({ number }) => number === source.number,
@@ -293,6 +304,11 @@ const titleOf = (source: Source) => {
       range: `main…${found?.head ?? 'feat/branch'}`,
       url: found?.url ?? null,
       summary: '9 commits · 12 files',
+      reviewer: {
+        account: ACCOUNT,
+        mine: found?.mine ?? false,
+        myReview: myReviewIn(reviews, source.number),
+      },
     };
   }
   if (source._tag === 'Uncommitted')
@@ -301,12 +317,14 @@ const titleOf = (source: Source) => {
       range: 'uncommitted',
       url: null,
       summary: '12 files · 6 folders',
+      reviewer: null,
     };
   return {
     title: source.head,
     range: `${source.base}…${source.head}`,
     url: null,
     summary: '9 commits · 12 files',
+    reviewer: null,
   };
 };
 
@@ -325,11 +343,12 @@ export const changedFilesOf = (
   source: Source,
   changed: ReadonlyArray<string>,
   big = false,
+  reviews: MyReviews = [],
 ): ChangedFiles =>
   source._tag === 'Compare' && source.base === source.head
-    ? { ...titleOf(source), files: [], context: [], commits: null }
+    ? { ...titleOf(source, reviews), files: [], context: [], commits: null }
     : {
-        ...titleOf(source),
+        ...titleOf(source, reviews),
         files: filesOf(big).map((one) =>
           changed.includes(one.path) ? { ...one, hash: `h2:${one.path}` } : one,
         ),

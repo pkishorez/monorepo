@@ -14,6 +14,11 @@ export {
   agoOf,
   filteredOf,
   linesOf,
+  myReviewOf,
   pullRequestRowOf,
 } from './pull-requests.js';
-export type { ProgressRow, PullRequestRow } from './pull-requests.js';
+export type {
+  MyReviewRow,
+  ProgressRow,
+  PullRequestRow,
+} from './pull-requests.js';

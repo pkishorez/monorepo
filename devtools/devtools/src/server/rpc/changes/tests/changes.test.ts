@@ -51,6 +51,7 @@ const pullRequest = (headOid: string): PullRequest => ({
   decision: null,
   checks: null,
   progress: null,
+  myReview: null,
 });
 
 describe('Changes RPC', () => {
@@ -182,6 +183,7 @@ describe('Changes RPC', () => {
             range: 'main…feat/hats',
             summary: '1 commit · 1 file',
             url: null,
+            reviewer: null,
           });
           const pulled = yield* client.ListChangedFiles({
             project,
@@ -191,7 +193,9 @@ describe('Changes RPC', () => {
             title: '#7 Shop sells hats',
             range: 'main…feat/hats',
             summary: '1 commit · 1 file',
+            reviewer: { mine: false, myReview: null },
           });
+          expect(pulled.reviewer?.account).toBe('ada');
           expect(pulled.files.map(({ path }) => path)).toEqual(['src/hats.ts']);
           const { commits } = yield* client.ListCommits({
             project,
