@@ -226,7 +226,13 @@ describe('Git', () => {
     git('config', 'remote.origin.url', join(place, 'nowhere'));
     const refused = await run((one) => Effect.flip(one.fetch(repo)));
     expect(refused.message).toContain('does not appear to be a git repository');
-    execFileSync('git', ['init', '-q', '--bare', join(place, 'origin')]);
+    execFileSync('git', [
+      'init',
+      '-q',
+      '--bare',
+      '--initial-branch=main',
+      join(place, 'origin'),
+    ]);
     git('config', 'remote.origin.url', join(place, 'origin'));
     git('push', '-q', 'origin', 'main');
     const { fetchedAt } = await run((one) => one.fetch(repo));

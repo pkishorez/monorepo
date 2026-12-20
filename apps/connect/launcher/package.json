@@ -20,6 +20,8 @@
   },
   "files": [
     "dist/connect.mjs",
+    "src/",
+    "!src/**/tests/**",
     "README.md"
   ],
   "scripts": {
