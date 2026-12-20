@@ -11,6 +11,7 @@ export const ProjectsShape = Actor.define('Projects', {
   model: {
     opened: Schema.Number,
     highlighted: Schema.NullOr(Schema.String),
+    hidden: Schema.Boolean,
   },
   state: {
     Idle: {},
@@ -29,6 +30,7 @@ export const ProjectsShape = Actor.define('Projects', {
     FolderOpened: {
       folder: Schema.String.annotate({ examples: ['~/code/kestack'] }),
     },
+    HiddenShown: { shown: Schema.Boolean },
     Added: { id: Schema.String.annotate({ examples: ['kestack'] }) },
     Refused: {
       message: Schema.String.annotate({

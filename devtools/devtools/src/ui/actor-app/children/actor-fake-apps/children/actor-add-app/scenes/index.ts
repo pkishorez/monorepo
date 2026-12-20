@@ -1,6 +1,6 @@
 import { Scene } from '@kestack/kabuki/fake';
 import { AddApp } from '../index.js';
-import { packagesOf, worktreesOf } from '../shared/index.js';
+import { activeOf, packagesOf, worktreesOf } from '../shared/index.js';
 
 const scene = Scene.for(AddApp);
 
@@ -23,6 +23,15 @@ export const addAppScenes = [
         expect: (one) =>
           packagesOf(one).apps.length === 0 &&
           packagesOf(one).others.length === 2,
+      }),
+      scene('highlights the next Fake App', {
+        steps: [
+          scene.send({
+            _tag: 'EntryPointed',
+            key: `${CONNECT.folder}/apps/hybrid`,
+          }),
+        ],
+        expect: (one) => activeOf(one) === `${CONNECT.folder}/apps/hybrid`,
       }),
       scene('goes back to the worktrees', {
         steps: [scene.send({ _tag: 'WentBack', to: 'Worktrees' })],

@@ -5,10 +5,14 @@ import { FolderPickerShape } from './shape.js';
 import { Body } from './view/index.js';
 
 export const FolderPicker = FolderPickerShape.build({
-  init: () => ({ model: { path: '~', filter: '' } }),
+  init: () => ({ model: { path: '~', filter: '', active: null } }),
   on: {
-    FolderEntered: ({ path }) => ({ model: { path, filter: '' } }),
-    FilterChanged: ({ filter }) => ({ model: { filter } }),
+    FolderEntered: ({ path }) => ({
+      model: { path, filter: '', active: null },
+    }),
+    FilterChanged: ({ filter }) => ({ model: { filter, active: null } }),
+    FolderPointed: ({ path }) => ({ model: { active: path } }),
+    HiddenShown: ({ shown }) => ({ emit: { _tag: 'HiddenShown', shown } }),
     OpenAsked: (_, self) => {
       const folder = openableOf(self);
       return folder === null || self.props.opening

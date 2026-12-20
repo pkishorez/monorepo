@@ -5,6 +5,7 @@ import {
   GitBranchIcon,
   PackageIcon,
 } from 'lucide-react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
@@ -21,13 +22,19 @@ import {
   Entry,
   Filter,
   GoIn,
+  optionId,
 } from '../../../../../view/shared/index.js';
 import {
+  activeOf,
   addedOf,
+  backOf,
+  chosenOf,
   crumbsOf,
+  filterLabelOf,
   packagesOf,
   projectsOf,
   readOf,
+  steppedOf,
   worktreesOf,
 } from '../shared/index.js';
 import type { AddAppShape } from '../shape.js';
@@ -40,7 +47,9 @@ const SCROLL =
 const HEADING = 'text-caption font-medium text-muted-foreground';
 
 export function Body(self: Self) {
-  const { root, props, send, state, model } = self;
+  const { root, props, send, model } = self;
+  const list = useId();
+  const active = activeOf(self);
   return (
     <div {...root} className="flex min-h-0 flex-col gap-3">
       <DialogBar>
@@ -55,14 +64,28 @@ export function Body(self: Self) {
           },
         }))}
       />
-      {state._tag === 'Packages' && (
-        <Filter
-          label="Filter packages"
-          value={model.filter}
-          onChange={(filter) => send({ _tag: 'FilterChanged', filter })}
-        />
-      )}
-      <Step {...self} />
+      <Filter
+        label={filterLabelOf(self)}
+        value={model.filter}
+        onChange={(filter) => send({ _tag: 'FilterChanged', filter })}
+        palette={{
+          list,
+          active: active === null ? undefined : optionId(list, active),
+          onMove: (by) => {
+            const key = steppedOf(self, by);
+            if (key !== null) send({ _tag: 'EntryPointed', key });
+          },
+          onChoose: () => {
+            const chosen = chosenOf(self);
+            if (chosen !== null) send(chosen);
+          },
+          onBack: () => {
+            const back = backOf(self);
+            if (back !== null) send(back);
+          },
+        }}
+      />
+      <Step {...self} list={list} active={active} />
       {props.refused !== null && (
         <p role="alert" className="text-label font-normal text-destructive">
           {props.refused.split('\n')[0]}
@@ -72,7 +95,12 @@ export function Body(self: Self) {
   );
 }
 
-function Step(self: Self) {
+type Listed = Self & {
+  readonly list: string;
+  readonly active: string | null;
+};
+
+function Step(self: Listed) {
   const read = readOf(self);
   if (read._tag === 'Pending') return <Loading />;
   if (read._tag === 'Failure' && read.value === null)
@@ -91,19 +119,26 @@ function Step(self: Self) {
   }
 }
 
-function ProjectList(self: Self) {
-  const { send } = self;
+function ProjectList(self: Listed) {
+  const { send, list, active } = self;
   const projects = projectsOf(self);
   if (projects.length === 0)
-    return <Note>No projects yet. Add one on Home, by its top folder.</Note>;
+    return (
+      <Note>
+        {self.model.filter.trim() === ''
+          ? 'No projects yet. Add one on Home, by its top folder.'
+          : 'No project has that name or path.'}
+      </Note>
+    );
   return (
     <div className={SCROLL}>
-      <Entries label="Projects">
+      <Entries id={list} label="Projects">
         {projects.map((project) => {
           const { id, name, path, worktrees, found } = project;
           return (
             <Entry
               key={id}
+              id={optionId(list, id)}
               icon={<FolderGit2Icon />}
               tone={found ? 'strong' : 'faint'}
               title={name}
@@ -114,7 +149,9 @@ function ProjectList(self: Self) {
               }
               end={found && <GoIn />}
               disabled={!found}
-              onClick={() => send({ _tag: 'ProjectChosen', project })}
+              active={id === active}
+              onPick={() => send({ _tag: 'ProjectChosen', project })}
+              onPoint={() => send({ _tag: 'EntryPointed', key: id })}
             />
           );
         })}
@@ -123,16 +160,20 @@ function ProjectList(self: Self) {
   );
 }
 
-function WorktreeList(self: Self) {
-  const { send } = self;
+function WorktreeList(self: Listed) {
+  const { send, list, active } = self;
+  const worktrees = worktreesOf(self);
+  if (worktrees.length === 0)
+    return <Note>No worktree has that name, branch or path.</Note>;
   return (
     <div className={SCROLL}>
-      <Entries label="Worktrees">
-        {worktreesOf(self).map((worktree) => {
+      <Entries id={list} label="Worktrees">
+        {worktrees.map((worktree) => {
           const { name, folder, path, branch, main } = worktree;
           return (
             <Entry
               key={folder}
+              id={optionId(list, folder)}
               icon={<GitBranchIcon />}
               title={name}
               caption={
@@ -150,7 +191,9 @@ function WorktreeList(self: Self) {
                   <GoIn />
                 </>
               }
-              onClick={() => send({ _tag: 'WorktreeChosen', worktree })}
+              active={folder === active}
+              onPick={() => send({ _tag: 'WorktreeChosen', worktree })}
+              onPoint={() => send({ _tag: 'EntryPointed', key: folder })}
             />
           );
         })}
@@ -159,8 +202,8 @@ function WorktreeList(self: Self) {
   );
 }
 
-function PackageList(self: Self) {
-  const { props, send } = self;
+function PackageList(self: Listed) {
+  const { props, send, list, active } = self;
   const { apps, others } = packagesOf(self);
   if (apps.length === 0 && others.length === 0)
     return (
@@ -171,7 +214,7 @@ function PackageList(self: Self) {
       </Note>
     );
   return (
-    <div className={cn(SCROLL, 'flex flex-col gap-5')}>
+    <div className={cn(SCROLL, 'flex flex-col gap-4')}>
       <section aria-labelledby="fake-apps" className="flex flex-col gap-2">
         <h3 id="fake-apps" className={HEADING}>
           Fake Apps
@@ -179,12 +222,13 @@ function PackageList(self: Self) {
         {apps.length === 0 ? (
           <Note>No package here has a build:fake script.</Note>
         ) : (
-          <Entries label="Fake Apps">
+          <Entries id={list} label="Fake Apps">
             {apps.map(({ name, path, folder }) => {
               const added = addedOf(self, folder) !== null;
               return (
                 <Entry
                   key={folder}
+                  id={optionId(list, folder)}
                   icon={<AppWindowIcon />}
                   tone="strong"
                   title={name}
@@ -196,7 +240,9 @@ function PackageList(self: Self) {
                       adding={props.adding === folder}
                     />
                   }
-                  onClick={() => send({ _tag: 'PackageChosen', folder })}
+                  active={folder === active}
+                  onPick={() => send({ _tag: 'PackageChosen', folder })}
+                  onPoint={() => send({ _tag: 'EntryPointed', key: folder })}
                 />
               );
             })}
@@ -211,7 +257,7 @@ function PackageList(self: Self) {
           <h3 id="other-packages" className={HEADING}>
             Other packages
           </h3>
-          <Entries label="Other packages">
+          <Entries still label="Other packages">
             {others.map(({ name, folder }) => (
               <Entry
                 key={folder}

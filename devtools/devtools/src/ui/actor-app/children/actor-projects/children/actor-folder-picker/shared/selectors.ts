@@ -1,11 +1,17 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { activeIn, steppedIn } from '../../../../../shared/index.js';
 import type { FolderPickerShape } from '../shape.js';
 
 type FolderPicker = InstanceOf<typeof FolderPickerShape>;
 type Read = FolderPicker['data']['folders']['value'];
 
 interface Seen {
-  readonly model: { readonly path: string; readonly filter: string };
+  readonly model: {
+    readonly path: string;
+    readonly filter: string;
+    readonly active: string | null;
+  };
+  readonly props?: { readonly hidden: boolean } | undefined;
   readonly data?: { readonly folders?: { readonly value: Read } };
 }
 
@@ -21,10 +27,22 @@ export const listOf = (seen: Seen) => {
 
 export const shownOf = (seen: Seen) => {
   const wanted = seen.model.filter.trim().toLowerCase();
-  return (listOf(seen)?.folders ?? NONE).filter(({ name }) =>
-    name.toLowerCase().includes(wanted),
+  return (listOf(seen)?.folders ?? NONE).filter(
+    ({ name, hidden }) =>
+      (seen.props?.hidden === true || !hidden) &&
+      name.toLowerCase().includes(wanted),
   );
 };
+
+const pathsOf = (seen: Seen) => shownOf(seen).map(({ path }) => path);
+
+export const activeOf = (seen: Seen) =>
+  activeIn(pathsOf(seen), seen.model.active);
+
+export const steppedOf = (seen: Seen, by: 1 | -1) =>
+  steppedIn(pathsOf(seen), seen.model.active, by);
+
+export const upOf = (seen: Seen) => listOf(seen)?.parent ?? null;
 
 export const openableOf = (seen: Seen) => {
   const list = listOf(seen);

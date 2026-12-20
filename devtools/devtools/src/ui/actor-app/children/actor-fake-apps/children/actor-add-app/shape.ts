@@ -43,7 +43,11 @@ export const AddAppShape = Actor.define('AddApp', {
     adding: Schema.NullOr(Schema.String),
     refused: Schema.NullOr(Schema.String),
   },
-  model: { only: Schema.Boolean, filter: Schema.String },
+  model: {
+    only: Schema.Boolean,
+    filter: Schema.String,
+    active: Schema.NullOr(Schema.String),
+  },
   state: {
     Projects: {},
     Worktrees: { project: ProjectSchema },
@@ -73,9 +77,18 @@ export const AddAppShape = Actor.define('AddApp', {
     FilterChanged: Schema.Struct({
       filter: Schema.String.annotate({ examples: ['hyb', ''] }),
     }).annotate({
-      title: 'Filter packages',
+      title: 'Filter',
       description:
-        'Shows only the packages whose name or path holds this text, in any case',
+        'Shows only the Projects, worktrees or packages of this step whose name, branch or path holds this text, in any case',
+    }),
+    EntryPointed: Schema.Struct({
+      key: Schema.String.annotate({
+        examples: ['kestack', '/Users/ada/code/kestack/apps/hybrid'],
+      }),
+    }).annotate({
+      title: 'Highlight an entry',
+      description:
+        'Marks a Project by its id, or a worktree or Fake App by its folder, as the one Enter chooses, as the arrow keys and the pointer do',
     }),
     PackageChosen: Schema.Struct({
       folder: Schema.String.annotate({

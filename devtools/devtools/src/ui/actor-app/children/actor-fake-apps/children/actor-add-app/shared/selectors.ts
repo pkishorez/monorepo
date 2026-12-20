@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { activeIn, steppedIn } from '../../../../../shared/index.js';
 import type { AddAppShape } from '../shape.js';
 
 type AddApp = InstanceOf<typeof AddAppShape>;
@@ -22,18 +23,26 @@ const valueOf = <A, E>(
     | undefined,
 ) => (read === undefined || read._tag === 'Pending' ? null : read.value);
 
-export const projectsOf = ({ data }: Seen) =>
-  valueOf(data?.known?.value)?.projects ?? NONE;
+const matches =
+  ({ model }: Seen) =>
+  (...words: ReadonlyArray<string | null>) => {
+    const wanted = model.filter.trim().toLowerCase();
+    return words.some((word) => word?.toLowerCase().includes(wanted) === true);
+  };
 
-export const worktreesOf = ({ data }: Seen) =>
-  valueOf(data?.worktrees?.value)?.worktrees ?? NONE;
+export const projectsOf = (seen: Seen) =>
+  (valueOf(seen.data?.known?.value)?.projects ?? NONE).filter(
+    ({ name, path }) => matches(seen)(name, path),
+  );
+
+export const worktreesOf = (seen: Seen) =>
+  (valueOf(seen.data?.worktrees?.value)?.worktrees ?? NONE).filter(
+    ({ name, branch, path }) => matches(seen)(name, branch, path),
+  );
 
 export const packagesOf = (seen: Seen) => {
-  const wanted = seen.model.filter.trim().toLowerCase();
   const shown = (valueOf(seen.data?.packages?.value)?.packages ?? NONE).filter(
-    ({ name, path }) =>
-      name.toLowerCase().includes(wanted) ||
-      path.toLowerCase().includes(wanted),
+    ({ name, path }) => matches(seen)(name, path),
   );
   return {
     apps: shown.filter(({ fakeApp }) => fakeApp),
@@ -64,3 +73,59 @@ export const crumbsOf = ({ model, state }: Seen) => [
     ? [{ label: state.worktree.name, to: null }]
     : []),
 ];
+
+const keysOf = (seen: Seen): ReadonlyArray<string> => {
+  switch (seen.state._tag) {
+    case 'Projects':
+      return projectsOf(seen)
+        .filter(({ found }) => found)
+        .map(({ id }) => id);
+    case 'Worktrees':
+      return worktreesOf(seen).map(({ folder }) => folder);
+    case 'Packages':
+      return packagesOf(seen).apps.map(({ folder }) => folder);
+  }
+};
+
+export const activeOf = (seen: Seen) =>
+  activeIn(keysOf(seen), seen.model.active);
+
+export const steppedOf = (seen: Seen, by: 1 | -1) =>
+  steppedIn(keysOf(seen), seen.model.active, by);
+
+export const chosenOf = (seen: Seen) => {
+  const active = activeOf(seen);
+  if (active === null) return null;
+  switch (seen.state._tag) {
+    case 'Projects': {
+      const project = projectsOf(seen).find(({ id }) => id === active);
+      return project === undefined
+        ? null
+        : { _tag: 'ProjectChosen' as const, project };
+    }
+    case 'Worktrees': {
+      const worktree = worktreesOf(seen).find(
+        ({ folder }) => folder === active,
+      );
+      return worktree === undefined
+        ? null
+        : { _tag: 'WorktreeChosen' as const, worktree };
+    }
+    case 'Packages':
+      return { _tag: 'PackageChosen' as const, folder: active };
+  }
+};
+
+export const backOf = ({ model, state }: Seen) =>
+  state._tag === 'Packages'
+    ? { _tag: 'WentBack' as const, to: 'Worktrees' as const }
+    : state._tag === 'Worktrees' && !model.only
+      ? { _tag: 'WentBack' as const, to: 'Projects' as const }
+      : null;
+
+export const filterLabelOf = ({ state }: Seen) =>
+  state._tag === 'Projects'
+    ? 'Filter projects'
+    : state._tag === 'Worktrees'
+      ? 'Filter worktrees'
+      : 'Filter packages';

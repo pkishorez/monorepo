@@ -19,7 +19,7 @@ describe('Projects', () => {
         {
           key: '1',
           input: undefined,
-          props: { opening: false, refused: null },
+          props: { hidden: false, opening: false, refused: null },
         },
       ]);
       s.send({ _tag: 'Dismissed' }).send({ _tag: 'AddAsked' });
@@ -34,12 +34,24 @@ describe('Projects', () => {
       });
       expect(s.state).toEqual({ _tag: 'Adding', folder: KESTACK });
       expect(s.children.picker?.[0]?.props).toEqual({
+        hidden: false,
         opening: true,
         refused: null,
       });
       s.resolve('add', { _tag: 'Added', id: 'kestack' });
       expect(s.state).toEqual({ _tag: 'Idle' });
       expect(s.model.highlighted).toBe('kestack');
+    }));
+
+  it('remembers hidden folders shown, for every picker it opens after', () =>
+    story((s) => {
+      s.send({ _tag: 'AddAsked' }).childEmit('picker', '1', {
+        _tag: 'HiddenShown',
+        shown: true,
+      });
+      expect(s.children.picker?.[0]?.props.hidden).toBe(true);
+      s.send({ _tag: 'Dismissed' }).send({ _tag: 'AddAsked' });
+      expect(s.children.picker?.[0]?.props.hidden).toBe(true);
     }));
 
   it('says why a folder was refused, and lets another be opened', () =>

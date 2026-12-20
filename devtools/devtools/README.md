@@ -76,10 +76,15 @@ DevTools forgets the Project, and its Fake Apps stay. A row whose folder is gone
 says **Folder not found** and has **Remove** on it.
 
 **Add a project** browses the folders of this computer, from your home folder.
-Tap a folder to go in, or a part of the path above the list to go back up; on a
-phone the path shows its last parts after "…". The filter keeps the folders
+Tap a folder to go in, or a part of the path above the list to go back up; when
+the path is too long for the dialog, its middle folders fold into "…". A folder
+that is a git repository is badged **Repository**. The filter keeps the folders
 here whose name holds what you type. `node_modules`, `.git` and `dist` are left
-out, and other folders that start with a dot are dimmed. **Open** is on only at
+out; folders that start with a dot show, dimmed, only while **Show hidden** is
+on, which DevTools remembers until it reloads. From the keys, the filter keeps
+focus: ↓ and ↑ (or Ctrl+N and Ctrl+P) move the highlight, Enter goes into the
+folder highlighted, Backspace in an empty filter goes up, and Cmd+Enter (Ctrl+Enter)
+presses **Open**. **Open** is on only at
 the top folder of a git repository, which the line under the list names, such
 as **A git repository: kestack, 4 worktrees**. Opening a Project you have
 already added just highlights it.
@@ -108,8 +113,10 @@ of `pnpm-workspace.yaml`, else of `package.json`'s `workspaces`, else the
 repository is one package. Fake Apps, the packages with a `build:fake` script,
 are on top; the others are listed below and can't be picked. Tap a Fake App to
 add it and open its page, which builds it; one already added says **Added**,
-and opens its page. It is served at `/fakes/<id>/`. An agent starts one over
-MCP.
+and opens its page. Each step has a filter that works from the keys like the
+folder picker's: the arrows or Ctrl+N and Ctrl+P move the highlight, skipping
+what can't be picked, Enter chooses, and Backspace in an empty filter goes back
+a step. It is served at `/fakes/<id>/`. An agent starts one over MCP.
 
 Open one for its page, over the whole window. On a desktop the Panel is on the
 left, under ← and the app's name and where it lives, and the app fills the right in a browser

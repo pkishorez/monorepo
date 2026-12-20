@@ -9,12 +9,13 @@ import { Body } from './view/index.js';
 
 export const AddApp = AddAppShape.build({
   init: ({ project }) => ({
-    model: { only: project !== null, filter: '' },
+    model: { only: project !== null, filter: '', active: null },
     state:
       project === null ? { _tag: 'Projects' } : { _tag: 'Worktrees', project },
   }),
   on: {
-    FilterChanged: ({ filter }) => ({ model: { filter } }),
+    FilterChanged: ({ filter }) => ({ model: { filter, active: null } }),
+    EntryPointed: ({ key }) => ({ model: { active: key } }),
   },
   data: {
     known: KnownFakeApps.read(() => ({})),
@@ -29,18 +30,26 @@ export const AddApp = AddAppShape.build({
     Projects: {
       on: {
         ProjectChosen: ({ project }) =>
-          project.found ? { state: { _tag: 'Worktrees', project } } : {},
+          project.found
+            ? {
+                model: { filter: '', active: null },
+                state: { _tag: 'Worktrees', project },
+              }
+            : {},
       },
     },
     Worktrees: {
       on: {
         WorktreeChosen: ({ worktree }, { state }) => ({
-          model: { filter: '' },
+          model: { filter: '', active: null },
           state: { _tag: 'Packages', project: state.project, worktree },
         }),
         WentBack: ({ to }, { model }) =>
           to === 'Projects' && !model.only
-            ? { state: { _tag: 'Projects' } }
+            ? {
+                model: { filter: '', active: null },
+                state: { _tag: 'Projects' },
+              }
             : {},
       },
     },
@@ -50,10 +59,16 @@ export const AddApp = AddAppShape.build({
           props.adding === null ? { emit: { _tag: 'Picked', folder } } : {},
         WentBack: ({ to }, { model, state }) =>
           to === 'Worktrees'
-            ? { state: { _tag: 'Worktrees', project: state.project } }
+            ? {
+                model: { filter: '', active: null },
+                state: { _tag: 'Worktrees', project: state.project },
+              }
             : model.only
               ? {}
-              : { state: { _tag: 'Projects' } },
+              : {
+                  model: { filter: '', active: null },
+                  state: { _tag: 'Projects' },
+                },
       },
     },
   },

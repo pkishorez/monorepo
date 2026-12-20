@@ -1,4 +1,5 @@
 import { CheckIcon, FolderGit2Icon, FolderIcon } from 'lucide-react';
+import { useId } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -7,6 +8,7 @@ import {
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   Crumbs,
@@ -14,13 +16,17 @@ import {
   Entry,
   Filter,
   GoIn,
+  optionId,
 } from '../../../../../view/shared/index.js';
 import {
+  activeOf,
   crumbsOf,
   openableOf,
   readOf,
   shownOf,
   statusOf,
+  steppedOf,
+  upOf,
 } from '../shared/index.js';
 import type { FolderPickerShape } from '../shape.js';
 
@@ -29,6 +35,8 @@ type Self = ViewPropsOf<typeof FolderPickerShape>;
 export function Body(self: Self) {
   const { root, model, props, send } = self;
   const status = statusOf(self);
+  const list = useId();
+  const active = activeOf(self);
   return (
     <div {...root} className="flex min-h-0 flex-col gap-3">
       <DialogBar>
@@ -48,12 +56,42 @@ export function Body(self: Self) {
           onClick: () => send({ _tag: 'FolderEntered', path }),
         }))}
       />
-      <Filter
-        label="Filter folders"
-        value={model.filter}
-        onChange={(filter) => send({ _tag: 'FilterChanged', filter })}
-      />
-      <Folders {...self} />
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <Filter
+            label="Filter folders"
+            value={model.filter}
+            onChange={(filter) => send({ _tag: 'FilterChanged', filter })}
+            palette={{
+              list,
+              active: active === null ? undefined : optionId(list, active),
+              onMove: (by) => {
+                const path = steppedOf(self, by);
+                if (path !== null) send({ _tag: 'FolderPointed', path });
+              },
+              onChoose: () => {
+                if (active !== null)
+                  send({ _tag: 'FolderEntered', path: active });
+              },
+              onBack: () => {
+                const path = upOf(self);
+                if (path !== null) send({ _tag: 'FolderEntered', path });
+              },
+              onOpen: () => send({ _tag: 'OpenAsked' }),
+            }}
+          />
+        </div>
+        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-label text-muted-foreground select-none">
+          <Switch
+            checked={props.hidden}
+            onCheckedChange={(shown: boolean) =>
+              send({ _tag: 'HiddenShown', shown })
+            }
+          />
+          Show hidden
+        </label>
+      </div>
+      <Folders {...self} list={list} />
       {props.refused !== null ? (
         <p role="alert" className="text-label font-normal text-destructive">
           {props.refused}
@@ -80,8 +118,9 @@ export function Body(self: Self) {
   );
 }
 
-function Folders(self: Self) {
-  const { send } = self;
+function Folders(self: Self & { readonly list: string }) {
+  const { send, list } = self;
+  const active = activeOf(self);
   const read = readOf(self);
   const shown = shownOf(self);
   if (read._tag === 'Pending')
@@ -108,27 +147,25 @@ function Folders(self: Self) {
     );
   return (
     <div className="max-h-[min(24rem,50dvh)] min-w-0 overflow-y-auto overscroll-contain">
-      <Entries label="Folders">
+      <Entries id={list} label="Folders">
         {shown.map(({ name, path, hidden, repository }) => (
           <Entry
             key={path}
+            id={optionId(list, path)}
             icon={repository ? <FolderGit2Icon /> : <FolderIcon />}
             tone={repository ? 'strong' : hidden ? 'faint' : 'plain'}
             title={name}
-            caption={
-              repository
-                ? 'Go in, then Open'
-                : hidden
-                  ? 'Hidden folder'
-                  : 'Folder'
-            }
+            dim={hidden}
+            {...(repository && { caption: 'Go in, then Open' })}
             end={
               <>
                 {repository && <Badge variant="outline">Repository</Badge>}
                 <GoIn />
               </>
             }
-            onClick={() => send({ _tag: 'FolderEntered', path })}
+            active={path === active}
+            onPick={() => send({ _tag: 'FolderEntered', path })}
+            onPoint={() => send({ _tag: 'FolderPointed', path })}
           />
         ))}
       </Entries>

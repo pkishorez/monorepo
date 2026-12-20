@@ -11,7 +11,7 @@ import { AddProject, Body } from './view/index.js';
 
 export const Projects = ProjectsShape.build({
   init: () => ({
-    model: { opened: 0, highlighted: null },
+    model: { opened: 0, highlighted: null, hidden: false },
     state: { _tag: 'Idle' },
   }),
   on: {
@@ -22,17 +22,20 @@ export const Projects = ProjectsShape.build({
       command: remove({ id }),
     }),
     Removed: () => ({}),
+    HiddenShown: ({ shown }) => ({ model: { hidden: shown } }),
   },
   data: { known: KnownFakeApps.read(() => ({})) },
   children: {
     picker: Actor.child(FolderPicker, {
       each: ({ model }) => [`${model.opened}`],
-      props: ({ state }) => ({
+      props: ({ state, model }) => ({
+        hidden: model.hidden,
         opening: state._tag === 'Adding',
         refused: state._tag === 'Choosing' ? state.refused : null,
       }),
       emits: {
         Opened: ({ folder }) => ({ _tag: 'FolderOpened', folder }),
+        HiddenShown: ({ shown }) => ({ _tag: 'HiddenShown', shown }),
       },
     }),
   },

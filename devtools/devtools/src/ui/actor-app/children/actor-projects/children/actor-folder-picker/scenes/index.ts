@@ -1,6 +1,6 @@
 import { Scene } from '@kestack/kabuki/fake';
 import { FolderPicker } from '../index.js';
-import { listOf, openableOf, shownOf } from '../shared/index.js';
+import { activeOf, listOf, openableOf, shownOf } from '../shared/index.js';
 
 const scene = Scene.for(FolderPicker);
 
@@ -36,5 +36,15 @@ export const folderPickerScenes = [
       }),
     ],
     expect: (one) => shownOf(one).length === 1,
+  }),
+  scene('shows hidden folders', {
+    steps: [scene.send({ _tag: 'HiddenShown', shown: true })],
+    expect: (one) => shownOf(one).some(({ hidden }) => hidden),
+    next: [
+      scene('highlights a hidden folder', {
+        steps: [scene.send({ _tag: 'FolderPointed', path: '~/.config' })],
+        expect: (one) => activeOf(one) === '~/.config',
+      }),
+    ],
   }),
 ];
