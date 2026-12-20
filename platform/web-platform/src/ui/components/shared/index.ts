@@ -1,6 +1,11 @@
 export { CLOSES, nearly, OPENS } from './arrive.ts';
 export { OVERLAY_CLASS, Overlay } from './overlay.tsx';
-export { matches, SELECTABLE, still, useLarge } from './screen.ts';
+export {
+  matches,
+  SELECTABLE,
+  still,
+  useLarge,
+} from '../../foundations/screen/index.ts';
 export { refuseWhenDisabled, shake, SHAKE_MS } from './refuse.ts';
 export {
   ACTIONS,

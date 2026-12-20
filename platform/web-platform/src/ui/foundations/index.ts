@@ -8,6 +8,7 @@ export {
   useKeyboard,
   watchKeyboard,
 } from './keyboard/index.ts';
+export { useLarge } from './screen/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
