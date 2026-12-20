@@ -243,9 +243,12 @@ describe('status', () => {
   it('asks a worker which version it holds, and each file with its size', async () => {
     controlled();
     const waiting = new FakeWorker();
-    waiting.reply = commandReply.version(BuildId.make('b2'), [
-      { url: '/assets/app.js', bytes: 120 },
-    ]);
+    waiting.reply = commandReply.version({
+      buildId: BuildId.make('b2'),
+      builtAt: '2026-12-20T10:00:00.000Z',
+      downloadedAt: '2026-12-20T10:05:00.000Z',
+      files: [{ url: '/assets/app.js', bytes: 120 }],
+    });
     browser.container.registration.waiting = waiting;
     const [held, none] = await run(
       Effect.gen(function* () {
@@ -259,6 +262,8 @@ describe('status', () => {
     expect(held).toEqual(
       Option.some({
         buildId: 'b2',
+        builtAt: '2026-12-20T10:00:00.000Z',
+        downloadedAt: '2026-12-20T10:05:00.000Z',
         files: [{ url: '/assets/app.js', bytes: 120 }],
       }),
     );

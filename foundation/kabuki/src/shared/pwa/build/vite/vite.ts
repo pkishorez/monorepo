@@ -4,6 +4,7 @@ import { PwaOptions, resolvePwaConfig } from '../index.ts';
 import {
   buildPlugin,
   makeBuildState,
+  type PwaWritten,
   type WorkerScript,
 } from './build/index.ts';
 import { clientModulePlugin } from './client/index.ts';
@@ -15,6 +16,8 @@ export interface PwaExtras {
   readonly workerPlugins?: WorkerHalves;
   /** Told the Build ID once the client is built: Start writes it into the Pages manifest. */
   readonly built?: (buildId: string) => void;
+  /** Told what the build wrote once the worker is written, and awaited: a platform writes its own files from it. */
+  readonly written?: (pwa: PwaWritten) => Promise<void> | void;
 }
 
 const none: WorkerHalves = () => [];
@@ -46,7 +49,7 @@ export const pwa = (options: PwaOptions, extras: PwaExtras = {}): Plugin[] => {
         });
   return [
     clientModulePlugin(config, state),
-    buildPlugin(config, state, script, extras.built),
+    buildPlugin(config, state, script, extras.built, extras.written),
     devPlugin(config, halves),
   ];
 };

@@ -65,6 +65,10 @@ export const PwaStatus = Data.taggedEnum<PwaStatus>();
 /** The build a worker holds: its Build ID, and each file with its size. */
 export interface WorkerVersion {
   readonly buildId: string;
+  /** When it was built, ISO 8601; `null` from a worker too old to say. */
+  readonly builtAt: string | null;
+  /** When its last file was saved, ISO 8601; `null` while it downloads. */
+  readonly downloadedAt: string | null;
   readonly files: ReadonlyArray<VersionFile>;
 }
 
@@ -225,6 +229,8 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
             reply.type === 'kabuki:version'
               ? Option.some<WorkerVersion>({
                   buildId: reply.buildId,
+                  builtAt: reply.builtAt ?? null,
+                  downloadedAt: reply.downloadedAt ?? null,
                   files: reply.files,
                 })
               : Option.none(),

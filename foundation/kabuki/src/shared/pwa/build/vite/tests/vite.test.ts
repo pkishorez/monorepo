@@ -7,7 +7,7 @@ import { build, createBuilder, defaultClientConditions } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { WorkerBuildInfo } from '../../config/index.ts';
 import type { PwaOptions } from '../../config/index.ts';
-import { noPwa, pwa } from '../index.ts';
+import { noPwa, type PwaExtras, type PwaWritten, pwa } from '../index.ts';
 import { defaultEntrySource } from '../worker/index.ts';
 
 const root = fileURLToPath(new URL('./fixture', import.meta.url));
@@ -27,6 +27,7 @@ const buildFixture = async (
   options: PwaOptions,
   withServer = false,
   at: { root: string; conditions?: Array<string>; base?: string } = { root },
+  extras: PwaExtras = {},
 ) => {
   const outDir = join(temp, name);
   const server = withServer
@@ -54,7 +55,7 @@ const buildFixture = async (
       },
     },
     build: { outDir, assetsInlineLimit: 0, sourcemap: true },
-    plugins: [pwa(options)],
+    plugins: [pwa(options, extras)],
     ...server,
     ...(at.conditions === undefined
       ? {}
@@ -208,6 +209,31 @@ describe('pwa() build', () => {
     const id = async (out: typeof a) =>
       ((await out.runWorker())['__PWA_INFO__'] as WorkerBuildInfo).buildId;
     expect(await id(a)).toBe(await id(b));
+  });
+
+  it('tells the platform what it wrote, once the worker is beside the files', async () => {
+    const told: Array<PwaWritten> = [];
+    const out = await buildFixture(
+      'written',
+      { name: 'Fixture', worker: 'src/sw.js' },
+      false,
+      { root },
+      {
+        written: async (pwa) => {
+          told.push(pwa);
+          await readFile(join(pwa.outDir, 'sw.js'));
+        },
+      },
+    );
+    const info = (await out.runWorker())['__PWA_INFO__'] as WorkerBuildInfo;
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({
+      buildId: info.buildId,
+      outDir: join(temp, 'written'),
+      base: '/',
+      precache: info.precache,
+    });
+    expect(Number.isNaN(Date.parse(told[0]!.builtAt))).toBe(false);
   });
 
   it('hands the Build ID to the server environment', async () => {

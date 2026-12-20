@@ -9,6 +9,7 @@ export {
 } from './pages.ts';
 export {
   deleteOtherPrecaches,
+  downloadedAt,
   installPrecache,
   matchPrecache,
   precachedUrls,

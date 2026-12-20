@@ -14,6 +14,7 @@ import { makeFakeGlobal, settle, text } from './fake-global.ts';
 
 const build: WorkerBuildInfo = {
   buildId: BuildId.make('b1'),
+  builtAt: '2026-12-20T10:00:00.000Z',
   precache: [],
   config: workerConfigOf(resolvePwaConfig({ name: 'App' })),
 };

@@ -23,6 +23,7 @@ const build = (
   options: Omit<typeof PwaOptions.Type, 'name'> = {},
 ): WorkerBuildInfo => ({
   buildId: BUILD,
+  builtAt: '2026-12-20T10:00:00.000Z',
   precache: [
     { url: '/assets/app.js', revision: 'a1', bytes: 1 },
     { url: '/_shell.html', revision: 's1', bytes: 1 },
@@ -144,6 +145,7 @@ describe('install', () => {
     fake.setNetwork(startNetwork);
     await settle(fake.dispatch('install'));
     expect(fake.caches.urls(PRECACHE).sort()).toEqual([
+      '/__kabuki/downloaded-at',
       '/_shell.html',
       '/assets/app.js',
     ]);
@@ -199,6 +201,32 @@ describe('install', () => {
     await settle(fake.dispatch('install'));
     expect(fake.requests.map((r) => r.url)).toEqual(['/assets/app.js']);
     expect(fake.told.at(-1)).toEqual(makeProgress(BUILD, 2, 2));
+  });
+
+  it('notes when its last file was saved, and keeps that time on a later install', async () => {
+    const fake = start();
+    fake.setNetwork(startNetwork);
+    const stamp = async () =>
+      (
+        await (
+          await fake.caches.open(PRECACHE)
+        ).match('/__kabuki/downloaded-at')
+      )?.text();
+    await settle(fake.dispatch('install'));
+    const first = await stamp();
+    expect(Number.isNaN(Date.parse(first ?? ''))).toBe(false);
+    fake.caches.seed(PRECACHE, {
+      '/__kabuki/downloaded-at': new Response('2026-12-20T09:00:00.000Z'),
+    });
+    await settle(fake.dispatch('install'));
+    expect(await stamp()).toBe('2026-12-20T09:00:00.000Z');
+  });
+
+  it('notes no time when a file fails to download', async () => {
+    const fake = start();
+    fake.setNetwork(() => new Response('', { status: 500 }));
+    await settle(fake.dispatch('install')).catch(() => {});
+    expect(fake.caches.urls(PRECACHE)).not.toContain('/__kabuki/downloaded-at');
   });
 
   it('waits for SKIP_WAITING when an older version is active', async () => {
@@ -618,19 +646,31 @@ describe('commands', () => {
     expect(fake.calls.skipWaiting).toBe(1);
   });
 
-  it('answers which version it holds, with each file and its size', async () => {
+  it('answers which version it holds, when it was built, and each file with its size', async () => {
     const fake = start();
     expect(await send(fake, makeCommand({ type: 'kabuki:version' }))).toEqual([
       {
         __pwaToolkit: 1,
         type: 'kabuki:version',
         buildId: BUILD,
+        builtAt: '2026-12-20T10:00:00.000Z',
         files: [
           { url: '/assets/app.js', bytes: 1 },
           { url: '/_shell.html', bytes: 1 },
         ],
       },
     ]);
+  });
+
+  it('answers when it finished downloading, once it has', async () => {
+    const fake = start();
+    fake.setNetwork(startNetwork);
+    await settle(fake.dispatch('install'));
+    const [reply] = (await send(
+      fake,
+      makeCommand({ type: 'kabuki:version' }),
+    )) as Array<{ downloadedAt?: string }>;
+    expect(Number.isNaN(Date.parse(reply?.downloadedAt ?? ''))).toBe(false);
   });
 
   it('ignores unknown types and foreign messages', async () => {

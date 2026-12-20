@@ -60,8 +60,9 @@ than the page. So every worker ever shipped must understand it: a field is
 never changed or removed, and a new `type` is added instead.
 
 - `SKIP_WAITING`: the waiting worker takes over.
-- `kabuki:version`: a worker answers its Build ID and each file it holds,
-  with its size. `versionOf('active' | 'waiting' | 'installing')` asks.
+- `kabuki:version`: a worker answers its Build ID, when it was built
+  (`builtAt`), when its last file was saved (`downloadedAt`, once it has
+  been), and each file it holds, with its size. `versionOf('active' | 'waiting' | 'installing')` asks.
 - `kabuki:progress`, from the worker: while it installs, a worker tells
   every open page, the ones an older worker serves included, how many of
   its files it has saved, after each one. A page opened mid-download hears

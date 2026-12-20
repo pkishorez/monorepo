@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type { Plugin, Rolldown, ViteDevServer } from 'vite';
 import { fnv1a64 } from '../../pwa/build/index.ts';
 import type { PwaOptions } from '../../pwa/build/index.ts';
-import { noPwa, pwa } from '../../pwa/vite.ts';
+import { noPwa, type PwaWritten, pwa } from '../../pwa/vite.ts';
 import type { ClientAssets } from '../app/index.ts';
 import type { CdnOptions, Renderer } from '../render/index.ts';
 import {
@@ -34,6 +34,8 @@ export interface StartOptions {
   readonly site?: string;
   /** The worker halves of the plugins the app at `root` depends on, for the PWA's Service Worker: what a platform built on Kabuki adds. */
   readonly workerPlugins?: (root: string) => ReadonlyArray<string>;
+  /** Told what the PWA build wrote, once its worker is written, and awaited: what a platform built on Kabuki adds. */
+  readonly pwaWritten?: (pwa: PwaWritten) => Promise<void> | void;
 }
 
 /**
@@ -364,6 +366,7 @@ export const startWith =
           built: (id) => {
             buildId = id;
           },
+          ...(options.pwaWritten && { written: options.pwaWritten }),
         })
       : [noPwa()];
     return [own, ...pwaPlugins];

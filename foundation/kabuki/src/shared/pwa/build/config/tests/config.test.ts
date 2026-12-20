@@ -144,6 +144,7 @@ describe('virtual module shapes', () => {
     const config = resolvePwaConfig(decodeOptions({ name: 'Todo' }));
     const worker = {
       buildId: 'abc',
+      builtAt: '2026-12-20T10:00:00.000Z',
       precache: [{ url: '/assets/app.js', revision: 'r1', bytes: 1 }],
       config: workerConfigOf(config),
     };

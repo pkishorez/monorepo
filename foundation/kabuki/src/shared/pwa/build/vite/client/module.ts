@@ -12,7 +12,7 @@ const PACKAGE = '@kestack/kabuki';
 
 export const clientModulePlugin = (
   config: ResolvedPwaConfig,
-  state: { readonly buildId: BuildId | null },
+  state: { readonly buildId: BuildId | null; builtAt: string | null },
 ): Plugin => {
   let version: BuildVersion | undefined;
   return {
@@ -21,6 +21,7 @@ export const clientModulePlugin = (
     sharedDuringBuild: true,
     configResolved(resolved) {
       version ??= resolveBuildVersion(config, resolved.root);
+      state.builtAt = version.builtAt;
     },
     configEnvironment(name, environment) {
       const consumer =

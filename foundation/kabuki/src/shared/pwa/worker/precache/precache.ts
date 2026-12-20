@@ -112,6 +112,22 @@ const downloadEntry = (
     yield* attempt(() => cache.put(url, withRevision(response, entry)));
   });
 
+const DOWNLOADED_AT = '/__kabuki/downloaded-at';
+
+const downloadedAtKey = (origin: string) => new URL(DOWNLOADED_AT, origin).href;
+
+export const downloadedAt = (
+  buildId: BuildId,
+): Effect.Effect<string | null, never, GlobalScope> =>
+  Effect.gen(function* () {
+    const scope = yield* GlobalScope;
+    const cache = yield* openCache(precacheCacheName(buildId));
+    const held = yield* attempt(() =>
+      cache.match(downloadedAtKey(scope.origin)),
+    );
+    return held === undefined ? null : yield* attempt(() => held.text());
+  }).pipe(Effect.orElseSucceed(() => null));
+
 export const installPrecache = (
   info: WorkerBuildInfo,
 ): Effect.Effect<void, Error, GlobalScope> =>
@@ -139,6 +155,11 @@ export const installPrecache = (
         ),
       { discard: true, concurrency: 8 },
     );
+    const key = downloadedAtKey(scope.origin);
+    if ((yield* attempt(() => cache.match(key))) === undefined)
+      yield* attempt(() =>
+        cache.put(key, new Response(new Date().toISOString())),
+      );
   });
 
 export const precachedUrls = (

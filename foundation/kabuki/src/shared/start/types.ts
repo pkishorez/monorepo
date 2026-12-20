@@ -22,4 +22,5 @@ export type {
   StaticRoutes,
   Statics,
 } from './render/index.ts';
+export type { PwaWritten } from '../pwa/vite.ts';
 export type { StartOptions } from './vite/index.ts';

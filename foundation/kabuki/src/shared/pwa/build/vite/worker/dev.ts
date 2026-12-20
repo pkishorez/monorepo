@@ -25,6 +25,7 @@ export const devPlugin = (
               killSwitch: false,
               info: {
                 buildId: BuildId.make('dev'),
+                builtAt: new Date().toISOString(),
                 precache: [],
                 config: workerConfigOf(config),
               },

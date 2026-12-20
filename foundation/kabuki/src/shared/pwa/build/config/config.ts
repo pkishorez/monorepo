@@ -146,6 +146,7 @@ export const workerConfigOf = (config: ResolvedPwaConfig): WorkerConfig => ({
 
 export const WorkerBuildInfo = Schema.Struct({
   buildId: BuildId,
+  builtAt: Schema.String,
   precache: PrecacheList,
   config: WorkerConfig,
 });

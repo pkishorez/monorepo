@@ -7,6 +7,7 @@ import {
   computeBuildId,
   MANIFEST_URL,
   manifestIconUrls,
+  type PrecacheList,
   type ResolvedPwaConfig,
   withManifestDefaults,
   type WorkerBuildInfo,
@@ -23,12 +24,28 @@ import {
 export interface BuildState {
   assets: Selection | null;
   buildId: BuildId | null;
+  builtAt: string | null;
 }
 
 export const makeBuildState = (): BuildState => ({
   assets: null,
   buildId: null,
+  builtAt: null,
 });
+
+/** What a PWA build wrote, once its worker is beside the client's files. */
+export interface PwaWritten {
+  readonly buildId: BuildId;
+  /** When the build ran, ISO 8601, as the pages' `web-platform:built-at` says. */
+  readonly builtAt: string;
+  /** The app's folder, Vite's `root`. */
+  readonly root: string;
+  /** The client's output folder, where every precached file is. */
+  readonly outDir: string;
+  /** The path the app is served under, `/` or `/docs/`. */
+  readonly base: string;
+  readonly precache: PrecacheList;
+}
 
 const BEGIN = '# web-platform pwa: begin';
 const END = '# web-platform pwa: end';
@@ -112,6 +129,7 @@ export const buildPlugin = (
   state: BuildState,
   workerScript: WorkerScript,
   built: (buildId: BuildId) => void = () => {},
+  written: (pwa: PwaWritten) => Promise<void> | void = () => {},
 ): Plugin => {
   let vite: ResolvedConfig;
 
@@ -125,10 +143,11 @@ export const buildPlugin = (
     const outDir = resolve(client.config.root, client.config.build.outDir);
     if (state.assets)
       state.assets = await withShell(state.assets, outDir, client.config.base);
+    const info = config.enabled ? finalBuildInfo() : null;
     const script = await workerScript(
-      config.enabled
+      info
         ? {
-            info: finalBuildInfo(),
+            info,
             root: client.config.root,
             mode: vite.mode,
             alias: vite.resolve.alias,
@@ -146,6 +165,15 @@ export const buildPlugin = (
         MANIFEST_URL,
       ]),
     );
+    if (info)
+      await written({
+        buildId: info.buildId,
+        builtAt: info.builtAt,
+        root: client.config.root,
+        outDir,
+        base: normalizeBase(client.config.base),
+        precache: info.precache,
+      });
   };
 
   const finalBuildInfo = () => {
@@ -162,6 +190,7 @@ export const buildPlugin = (
     }
     return {
       buildId,
+      builtAt: state.builtAt ?? new Date().toISOString(),
       precache: assets.entries,
       config: workerConfigOf(config),
     };

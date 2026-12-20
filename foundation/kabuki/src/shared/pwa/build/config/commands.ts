@@ -58,6 +58,8 @@ export const CommandReply = Schema.Union([
     ...Envelope,
     type: Schema.Literal('kabuki:version'),
     buildId: Schema.String,
+    builtAt: Schema.optional(Schema.String),
+    downloadedAt: Schema.optional(Schema.String),
     files: Schema.Array(VersionFile),
   }),
 ]);
@@ -89,14 +91,20 @@ export const commandReply = {
     type: 'kabuki:pages:kept',
     paths,
   }),
-  version: (
-    buildId: string,
-    files: ReadonlyArray<VersionFile>,
-  ): CommandReply => ({
+  version: (version: {
+    readonly buildId: string;
+    readonly builtAt: string;
+    readonly downloadedAt: string | null;
+    readonly files: ReadonlyArray<VersionFile>;
+  }): CommandReply => ({
     [COMMAND_KEY]: 1,
     type: 'kabuki:version',
-    buildId,
-    files,
+    buildId: version.buildId,
+    builtAt: version.builtAt,
+    ...(version.downloadedAt !== null && {
+      downloadedAt: version.downloadedAt,
+    }),
+    files: version.files,
   }),
 };
 

@@ -17,6 +17,7 @@ import {
   cachePages,
   deleteCaches,
   deleteOtherPrecaches,
+  downloadedAt,
   dropPages,
   GlobalScope,
   installPrecache,
@@ -110,11 +111,13 @@ const answer = (command: Command, build: WorkerBuildInfo) => {
     case 'kabuki:pages:list':
       return Effect.map(keptPages, commandReply.kept);
     case 'kabuki:version':
-      return Effect.succeed(
-        commandReply.version(
-          build.buildId,
-          build.precache.map(({ url, bytes }) => ({ url, bytes })),
-        ),
+      return Effect.map(downloadedAt(build.buildId), (at) =>
+        commandReply.version({
+          buildId: build.buildId,
+          builtAt: build.builtAt,
+          downloadedAt: at,
+          files: build.precache.map(({ url, bytes }) => ({ url, bytes })),
+        }),
       );
   }
 };
