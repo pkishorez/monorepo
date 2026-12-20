@@ -53,11 +53,11 @@ button for each.
 
 ## One manifest
 
-The build writes `/__manifest.json`: the app's id, its version, every file
-of the bundle with its sha256 and size, and for mobile and the desktop the
-oldest native build that can run it (`needsBuild`). Each version's files
-stay on the site under `/__app/<version>/`, where a native app downloads
-them.
+The build writes `/__manifest.json`: the app's id, its version, when it was
+built, every file of the bundle with its sha256 and size, and for mobile and
+the desktop the oldest native build that can run it (`needsBuild`). The site
+serves one version, the latest; a native app downloads its files from where
+the web serves them.
 
 The service worker carries its own version's file list, written by the same
 build step, so the two never disagree.
@@ -89,13 +89,16 @@ Rules for the worker:
 No service worker. The bundle the app shipped with is always there; a
 downloaded version sits in the app's data folder, with a marker written once
 its last file is checked. The app is served from one or the other: by
-Capacitor's local server on mobile, by an `app://` protocol on the desktop.
+Capacitor's local server on mobile, and on the desktop by the scheme the
+app names in its config, which also opens its deep links.
 
 - **Launch:** run the downloaded version if it is complete, otherwise the
   built-in one, then check for a newer version.
 - **`check`:** read the manifest. A version that needs a newer native build
   answers `StoreUpdate`. Otherwise download the changed files into a new
-  folder; unchanged ones are copied from the running version.
+  folder, checking each against its sha256; unchanged ones are copied from
+  the running version. A file that does not match means the site moved on:
+  start again from the new manifest.
 - **`switchToNew`:** point the app at the new folder and reload the web
   view. The native side keeps running.
 
@@ -119,6 +122,9 @@ Capacitor's local server on mobile, by an `app://` protocol on the desktop.
   covered without it. It can be added later without breaking anything.
 - **Progress as part of `check`**: rejected. A download outlives the page
   that started it.
+- **Keep every version on the site** (`/__app/<version>/`): rejected. A
+  download that meets a newer version starts again, which is simpler than
+  keeping old files and knowing when they can go.
 - **Keep the last version for a rollback**: rejected. One version at rest is
   simpler, and the shipped bundle is the floor.
 
@@ -126,7 +132,7 @@ Capacitor's local server on mobile, by an `app://` protocol on the desktop.
 
 - `ShellUpdate` and `minBuild` in the app's config go; the manifest's
   `needsBuild` and `StoreUpdate` replace them.
-- The site keeps every version's files under `/__app/<version>/` while any
-  installed app may still run it.
+- The site keeps no old versions. A native app that is offline or behind
+  simply downloads the latest when it can.
 - The web side is built first. The mobile and desktop Layers come with
   their bundled apps (ADR 0027).
