@@ -1,4 +1,9 @@
-export { Resizable, ResizableHandle, ResizablePanel } from './resizable.tsx';
+export {
+  Resizable,
+  ResizableHandle,
+  ResizablePanel,
+  useDefaultLayout,
+} from './resizable.tsx';
 
 export type {
   ResizableHandleProps,

@@ -1,7 +1,12 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Resizable, ResizableHandle, ResizablePanel } from '../index.ts';
+import {
+  Resizable,
+  ResizableHandle,
+  ResizablePanel,
+  useDefaultLayout,
+} from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -59,5 +64,27 @@ describe('Resizable', () => {
     expect(handle.className).toContain('bg-border');
     expect(handle.className.split(' ')).toContain('pointer-fine:after:w-2');
     expect(handle.className.endsWith('mx-1')).toBe(true);
+  });
+});
+
+describe('useDefaultLayout', () => {
+  it('gives a Resizable the layout it saved last, by its id', () => {
+    const saved = new Map([
+      [
+        'react-resizable-panels:review',
+        JSON.stringify({ 'list,file': { layout: [25, 75] } }),
+      ],
+    ]);
+    const storage = {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => void saved.set(key, value),
+    };
+    const seen: Array<unknown> = [];
+    function Probe() {
+      seen.push(useDefaultLayout({ id: 'review', storage }).defaultLayout);
+      return null;
+    }
+    act(() => root.render(<Probe />));
+    expect(seen.at(-1)).toEqual({ list: 25, file: 75 });
   });
 });

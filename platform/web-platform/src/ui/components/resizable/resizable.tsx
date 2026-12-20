@@ -58,3 +58,5 @@ export function ResizableHandle({ className, ...props }: ResizableHandleProps) {
     />
   );
 }
+
+export { useDefaultLayout } from 'react-resizable-panels';
