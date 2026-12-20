@@ -8,6 +8,7 @@ import {
   previousFileOf,
   progressIn,
   treeOf,
+  unreviewedAfterOf,
   valueOf,
 } from '../../../shared/index.js';
 import type { DiffShape } from '../shape.js';
@@ -42,14 +43,8 @@ export const sectionAfter = (seen: Seen, step: 1 | -1) => {
   return paths[at + step] ?? null;
 };
 
-export const unreviewedAfter = (seen: Seen) => {
-  const paths = pathsIn(seen);
-  const states = statesIn(seen);
-  const at = paths.indexOf(openIn(seen) ?? '');
-  return (
-    paths.slice(at + 1).find((path) => states.get(path) !== 'reviewed') ?? null
-  );
-};
+export const unreviewedAfter = (seen: Seen) =>
+  unreviewedAfterOf(pathsIn(seen), statesIn(seen), openIn(seen));
 
 export const hasNextIn = (seen: Seen) =>
   seen.props.kind === 'file'

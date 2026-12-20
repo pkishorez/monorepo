@@ -130,7 +130,7 @@ function Rows(self: Self) {
           total={row.kind === 'folder' ? row.total : 0}
           state={row.kind === 'file' ? row.state : null}
           opened={props.opened === row.path}
-          active={props.active === row.path}
+          active={props.active === row.path && props.opened !== row.path}
           selected={model.selected === row.path}
           dim={unchanged === 'dim'}
           swipe={swipe}

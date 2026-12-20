@@ -63,6 +63,11 @@ export const ReviewShape = Actor.define('Review', {
       description:
         'Shows the files a folder changes one under another, the first not reviewed open',
     }),
+    Viewed: Schema.Struct({ path: PATH }).annotate({
+      title: 'Viewed, next',
+      description:
+        'Marks the open file reviewed, as it is now, and opens the next changed file; in a folder, the next one in it not reviewed, and past its last the next folder',
+    }),
     SectionChosen: Schema.Struct({ path: Schema.NullOr(PATH) }).annotate({
       title: 'Open a file in the folder',
       description:

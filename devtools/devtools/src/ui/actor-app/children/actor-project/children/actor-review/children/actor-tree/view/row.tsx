@@ -18,7 +18,7 @@ type Send = (
     | { readonly _tag: 'FileChosen'; readonly path: string }
     | { readonly _tag: 'ReviewChosen'; readonly path: string }
     | { readonly _tag: 'FileHovered'; readonly path: string }
-    | { readonly _tag: 'FolderOpenedAlone'; readonly path: string }
+    | { readonly _tag: 'FolderOpenedByLevel'; readonly path: string }
     | {
         readonly _tag: 'Marked';
         readonly path: string;
@@ -92,7 +92,7 @@ export const Row = memo(function Row(row: RowProps) {
           kind === 'folder'
             ? (event) => {
                 event.preventDefault();
-                send({ _tag: 'FolderOpenedAlone', path });
+                send({ _tag: 'FolderOpenedByLevel', path });
               }
             : undefined
         }

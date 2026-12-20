@@ -8,15 +8,15 @@ import {
   ReviewOptions,
   ReviewedFiles,
 } from '../../../../../../../replica/index.js';
-import {
-  changesIn,
-  folderAtPath,
-  foldersInside,
-  marked,
-  treeOf,
-} from '../../shared/index.js';
+import { changesIn, folderAtPath, marked, treeOf } from '../../shared/index.js';
 import { TreeShape } from './shape.js';
-import { OPTIONS, filesIn, marksOf, optionsOf } from './shared/index.js';
+import {
+  OPTIONS,
+  filesIn,
+  levelStepIn,
+  marksOf,
+  optionsOf,
+} from './shared/index.js';
 import { Body, Progress } from './view/index.js';
 
 const keysOf = (props: {
@@ -45,26 +45,27 @@ export const Tree = TreeShape.build({
       emit: { _tag: 'ReviewChosen', path },
     }),
     FileHovered: ({ path }) => ({ emit: { _tag: 'FileHovered', path } }),
-    FolderOpenedAlone: ({ path }, self) => ({
+    FolderOpenedByLevel: ({ path }, self) => ({
       model: { selected: path },
-      command: ReviewFolders.upsert(keysOf(self.props), [
-        { path, open: true },
-        ...foldersInside(treeOf(changesIn(self.data.files.value)), path).map(
-          (inside) => ({ path: inside, open: false }),
-        ),
-      ]),
-    }),
-    Marked: ({ path, reviewed }, self) => ({
-      command: marked(
-        self.props.project,
-        self.props.source,
-        filesIn(self),
-        marksOf(self),
-        folderAtPath(treeOf(changesIn(self.data.files.value)), path)
-          ?.changed ?? [path],
-        reviewed,
+      command: ReviewFolders.upsert(
+        keysOf(self.props),
+        levelStepIn(self, path),
       ),
     }),
+    Marked: ({ path, reviewed }, self) =>
+      reviewed && path === self.props.active
+        ? { emit: { _tag: 'Viewed', path } }
+        : {
+            command: marked(
+              self.props.project,
+              self.props.source,
+              filesIn(self),
+              marksOf(self),
+              folderAtPath(treeOf(changesIn(self.data.files.value)), path)
+                ?.changed ?? [path],
+              reviewed,
+            ),
+          },
     FilterChanged: ({ filter }) => ({ model: { filter } }),
     HideReviewedChosen: ({ hidden }, self) => ({
       command: ReviewOptions.upsert([

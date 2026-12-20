@@ -1,12 +1,20 @@
-export { ancestorsIn, firstSectionOf, pinnedOf, revealed } from './follow.js';
+export {
+  ancestorsIn,
+  firstSectionOf,
+  pinnedOf,
+  revealed,
+  unreviewedAfterOf,
+} from './follow.js';
 export { lastOf } from './last.js';
 export {
   activeOf,
   folderReviewOf,
   keysOf,
+  afterViewed,
   openedTo,
   pinnedIn,
   rootIn,
+  viewed,
 } from './review.js';
 export { marked } from './mark.js';
 export {

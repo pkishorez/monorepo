@@ -70,10 +70,10 @@ export const TreeShape = Actor.define('Tree', {
       description:
         'Rests the pointer on a file, to read its diff before it opens',
     }),
-    FolderOpenedAlone: Schema.Struct({ path: PATH }).annotate({
-      title: 'Open a folder alone',
+    FolderOpenedByLevel: Schema.Struct({ path: PATH }).annotate({
+      title: 'Open a folder a level at a time',
       description:
-        'Opens a folder and closes every folder inside it, to see its own files and folders at a glance',
+        'Opens a folder with only its first level showing; when it shows just that, opens every folder inside it instead',
     }),
     Marked: Schema.Struct({ path: PATH, reviewed: Schema.Boolean }).annotate({
       title: 'Mark reviewed',
@@ -102,5 +102,6 @@ export const TreeShape = Actor.define('Tree', {
     FileChosen: { path: Schema.String },
     ReviewChosen: { path: Schema.String },
     FileHovered: { path: Schema.String },
+    Viewed: { path: Schema.String },
   },
 });

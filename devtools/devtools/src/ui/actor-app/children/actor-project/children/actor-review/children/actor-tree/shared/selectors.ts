@@ -7,7 +7,7 @@ import {
   valueOf,
 } from '../../../shared/index.js';
 import type { TreeShape } from '../shape.js';
-import { openOf, rowsOf } from './rows.js';
+import { levelStepOf, openOf, rowsOf } from './rows.js';
 
 type Instance = InstanceOf<typeof TreeShape>;
 
@@ -51,6 +51,13 @@ export const changedOptionsOf = (seen: Pick<Seen, 'data'>) => {
     Number(options.unchanged !== DEFAULTS.unchanged)
   );
 };
+
+export const levelStepIn = (seen: Pick<Seen, 'data'>, path: string) =>
+  levelStepOf(
+    treeOf(changesIn(seen.data.files.value)),
+    openOf(valueOf(seen.data.folders.value) ?? NO_FOLDERS),
+    path,
+  );
 
 export const rowsIn = (seen: Seen) => {
   const options = optionsOf(seen);

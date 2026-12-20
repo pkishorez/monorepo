@@ -75,9 +75,8 @@ describe('following the review in the tree', () => {
   });
 
   it('finds every folder inside one, to close them', () => {
-    expect(foldersInside(treeOf(REVIEW), 'lib')).toEqual([
-      'lib/old',
-      'lib/old/deep',
-    ]);
+    const { folder, inside } = foldersInside(treeOf(REVIEW), 'lib');
+    expect(folder?.path).toBe('lib');
+    expect(inside.map(({ path }) => path)).toEqual(['lib/old', 'lib/old/deep']);
   });
 });

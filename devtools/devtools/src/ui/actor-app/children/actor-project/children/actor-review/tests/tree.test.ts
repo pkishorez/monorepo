@@ -3,7 +3,7 @@ import type {
   ChangedFile,
   ChangedFiles,
 } from '../../../../../../../server/rpc/contract/index.js';
-import { rowsOf } from '../children/actor-tree/shared/index.js';
+import { levelStepOf, rowsOf } from '../children/actor-tree/shared/index.js';
 import {
   nextFileOf,
   nextFolderOf,
@@ -85,6 +85,26 @@ describe('treeOf', () => {
     ]);
   });
 
+  it('hides every unchanged file and folder, those beside a changed file too', () => {
+    const root = treeOf(
+      changes(
+        [file('mixed/changed.ts')],
+        [
+          'mixed/one.ts',
+          'mixed/two.ts',
+          'mixed/three.ts',
+          'quiet/four.ts',
+          'root.md',
+        ],
+      ),
+    );
+    expect(
+      rowsOf(root, new Map(), '', false, true, new Map()).map(
+        ({ path }) => path,
+      ),
+    ).toEqual(['mixed', 'mixed/changed.ts']);
+  });
+
   it('colours a folder by every file under it', () => {
     const root = treeOf(REVIEW);
     expect(find(root, 'projects').colour).toBe('added');
@@ -142,6 +162,47 @@ describe('treeOf', () => {
 
   it('is made once for one answer', () => {
     expect(treeOf(REVIEW)).toBe(treeOf(REVIEW));
+  });
+});
+
+describe('a right-click on a folder', () => {
+  const root = treeOf(
+    changes(
+      [file('app/a.ts')],
+      ['lib/one/x.ts', 'lib/one/deep/y.ts', 'lib/two/z.ts', 'lib/w.ts'],
+    ),
+  );
+  const after = (opened: ReadonlyMap<string, boolean>) =>
+    new Map([
+      ...opened,
+      ...levelStepOf(root, opened, 'lib').map(
+        ({ path, open }) => [path, open] as const,
+      ),
+    ]);
+  const FIRST = new Map([
+    ['lib', true],
+    ['lib/one', false],
+    ['lib/one/deep', false],
+    ['lib/two', false],
+  ]);
+  const ALL = new Map([
+    ['lib', true],
+    ['lib/one', true],
+    ['lib/one/deep', true],
+    ['lib/two', true],
+  ]);
+
+  it('opens it with only its first level, from any state', () => {
+    expect(after(new Map())).toEqual(FIRST);
+    expect(after(new Map([['lib/one', true]]))).toEqual(FIRST);
+  });
+
+  it('opens everything inside it when it shows its first level only', () => {
+    expect(after(FIRST)).toEqual(ALL);
+  });
+
+  it('goes back to its first level when everything inside it is open', () => {
+    expect(after(ALL)).toEqual(FIRST);
   });
 });
 

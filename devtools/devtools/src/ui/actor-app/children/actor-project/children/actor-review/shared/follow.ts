@@ -28,6 +28,15 @@ export const firstSectionOf = (
   );
 };
 
+export const unreviewedAfterOf = (
+  paths: ReadonlyArray<string>,
+  states: ReadonlyMap<string, FileReview>,
+  path: string | null,
+) =>
+  paths
+    .slice(paths.indexOf(path ?? '') + 1)
+    .find((one) => states.get(one) !== 'reviewed') ?? null;
+
 export const ancestorsIn = (root: Folder, path: string) =>
   foldersOf(root)
     .filter((one) => path.startsWith(`${one.path}/`))

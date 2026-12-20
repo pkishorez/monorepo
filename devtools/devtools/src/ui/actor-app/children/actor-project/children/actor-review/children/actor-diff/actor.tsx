@@ -7,13 +7,7 @@ import {
 import { sourceKeyOf } from '../../../../../../../../server/rpc/contract/index.js';
 import { marked } from '../../shared/index.js';
 import { DiffShape } from './shape.js';
-import {
-  filesIn,
-  marksOf,
-  openIn,
-  sectionAfter,
-  unreviewedAfter,
-} from './shared/index.js';
+import { filesIn, marksOf, openIn, sectionAfter } from './shared/index.js';
 import { Body } from './view/index.js';
 
 export const Diff = DiffShape.build({
@@ -25,37 +19,24 @@ export const Diff = DiffShape.build({
         path: openIn(self) === path ? null : path,
       },
     }),
-    Marked: ({ paths, reviewed }, self) => ({
-      command: marked(
-        self.props.project,
-        self.props.source,
-        filesIn(self),
-        marksOf(self),
-        paths,
-        reviewed,
-      ),
-    }),
-    ViewedNext: (_, self) => {
+    Marked: ({ paths, reviewed }, self) => {
       const open = openIn(self);
-      const command =
-        open === null
-          ? []
-          : marked(
+      return reviewed && paths.length === 1 && paths[0] === open
+        ? { emit: { _tag: 'Viewed', path: open } }
+        : {
+            command: marked(
               self.props.project,
               self.props.source,
               filesIn(self),
               marksOf(self),
-              [open],
-              true,
-            );
-      const next = self.props.kind === 'folder' ? unreviewedAfter(self) : null;
-      return {
-        command,
-        emit:
-          next === null
-            ? { _tag: 'Next' }
-            : { _tag: 'SectionChosen', path: next },
-      };
+              paths,
+              reviewed,
+            ),
+          };
+    },
+    ViewedNext: (_, self) => {
+      const open = openIn(self);
+      return open === null ? {} : { emit: { _tag: 'Viewed', path: open } };
     },
     NextAsked: (_, self) => {
       if (self.props.kind === 'file') return { emit: { _tag: 'Next' } };

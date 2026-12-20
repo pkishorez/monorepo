@@ -234,8 +234,26 @@ const FOUNDATION = ['foundation', 'foundation/kabuki', 'foundation/kabuki/src'];
 
 const TOP = 'devtools/devtools';
 
-const openIn = (one: One, path: string) =>
-  rowsOf(one).find((row) => row.path === path);
+const openIn = (one: One, path: string) => {
+  const row = rowsOf(one).find((found) => found.path === path);
+  return row?.kind === 'folder' ? row.open : undefined;
+};
+
+const rightClick = scene.send('tree', {
+  _tag: 'FolderOpenedByLevel',
+  path: 'foundation',
+});
+
+const firstLevel = (one: One) =>
+  openIn(one, 'foundation') === true &&
+  openIn(one, 'foundation/kabuki') === false &&
+  openIn(one, 'foundation/kabuki/src') === undefined;
+
+const allOpen = (one: One) =>
+  openIn(one, 'foundation') === true &&
+  openIn(one, 'foundation/kabuki') === true &&
+  openIn(one, 'foundation/kabuki/src') === true &&
+  openIn(one, 'foundation/replica/src') === true;
 
 export const wholeRepositoryScenes = [
   scene('shows the whole repository, a big unchanged folder open', {
@@ -251,20 +269,21 @@ export const wholeRepositoryScenes = [
       );
     },
     next: [
-      scene('opens a folder alone, closing every folder inside it', {
-        steps: [
-          scene.send('tree', { _tag: 'FolderOpenedAlone', path: 'foundation' }),
+      scene('right-clicks a folder: its first level only', {
+        steps: [rightClick],
+        expect: firstLevel,
+        next: [
+          scene('right-clicks it again: everything inside it open', {
+            steps: [rightClick],
+            expect: allOpen,
+            next: [
+              scene('right-clicks it once more: its first level again', {
+                steps: [rightClick],
+                expect: firstLevel,
+              }),
+            ],
+          }),
         ],
-        expect: (one) => {
-          const top = openIn(one, 'foundation');
-          const inside = openIn(one, 'foundation/kabuki');
-          return (
-            top?.kind === 'folder' &&
-            top.open &&
-            inside?.kind === 'folder' &&
-            !inside.open
-          );
-        },
       }),
     ],
   }),

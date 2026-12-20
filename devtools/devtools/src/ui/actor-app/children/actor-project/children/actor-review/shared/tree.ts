@@ -166,15 +166,17 @@ export const foldersOf = lastOf((root: Folder): ReadonlyArray<Folder> => {
 });
 
 export const foldersInside = (root: Folder, path: string) => {
-  const inside: Array<string> = [];
+  const inside: Array<Folder> = [];
+  let found: Folder | undefined;
   const walk = (folder: Folder, under: boolean) => {
     for (const one of folder.folders) {
-      if (under) inside.push(one.path);
+      if (under) inside.push(one);
+      if (one.path === path) found = one;
       walk(one, under || one.path === path);
     }
   };
   walk(root, path === '');
-  return inside;
+  return { folder: found, inside };
 };
 
 export const folderAtPath = (root: Folder, path: string) =>

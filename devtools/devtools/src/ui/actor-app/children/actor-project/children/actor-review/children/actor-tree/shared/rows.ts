@@ -1,5 +1,5 @@
 import type { FileReview } from '../../../../../../../../../server/rpc/contract/index.js';
-import { lastOf } from '../../../shared/index.js';
+import { foldersInside, lastOf } from '../../../shared/index.js';
 import type { Colour, Folder } from '../../../shared/index.js';
 
 export interface FolderRow {
@@ -69,6 +69,7 @@ export const rowsOf = lastOf(
       for (const leaf of folder.files) {
         if (wanted !== '' && !leaf.path.toLowerCase().includes(wanted))
           continue;
+        if (hideUnchanged && leaf.file === null) continue;
         const state =
           leaf.file === null ? null : (states.get(leaf.path) ?? null);
         if (hideReviewed && state === 'reviewed') continue;
@@ -86,6 +87,23 @@ export const rowsOf = lastOf(
     return rows;
   },
 );
+
+export const levelStepOf = (
+  root: Folder,
+  opened: ReadonlyMap<string, boolean>,
+  path: string,
+) => {
+  const { folder, inside } = foldersInside(root, path);
+  const isOpen = (one: Folder) => opened.get(one.path) ?? one.opens;
+  const firstLevel =
+    folder !== undefined &&
+    isOpen(folder) &&
+    inside.every((one) => !isOpen(one));
+  return [
+    { path, open: true },
+    ...inside.map((one) => ({ path: one.path, open: firstLevel })),
+  ];
+};
 
 export const checkOf = ({ done, total }: Pick<FolderRow, 'done' | 'total'>) =>
   done === 0 ? false : done === total ? true : ('indeterminate' as const);

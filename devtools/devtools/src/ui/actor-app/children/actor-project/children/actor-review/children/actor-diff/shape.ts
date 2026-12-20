@@ -69,6 +69,7 @@ export const DiffShape = Actor.define('Diff', {
   },
   emits: {
     SectionChosen: { path: Schema.NullOr(Schema.String) },
+    Viewed: { path: Schema.String },
     Next: {},
     Previous: {},
     Closed: {},

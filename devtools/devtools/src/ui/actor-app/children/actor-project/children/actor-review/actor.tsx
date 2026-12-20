@@ -29,6 +29,7 @@ import {
   previousFileOf,
   previousFolderOf,
   rootIn,
+  viewed,
 } from './shared/index.js';
 import { Body } from './view/index.js';
 
@@ -46,6 +47,7 @@ export const Review = ReviewShape.build({
       ),
     ReviewOpened: ({ path }, self) =>
       openedTo(self, folderReviewOf(self, path)),
+    Viewed: ({ path }, self) => viewed(self, self.model.opened, path),
     SectionChosen: ({ path }, self) => {
       const opened = self.model.opened;
       return opened?._tag === 'FolderReview'
@@ -150,13 +152,13 @@ export const Review = ReviewShape.build({
         project: props.project,
         source: props.source,
         opened: model.opened?.path ?? null,
-        active:
-          model.opened?._tag === 'FolderReview' ? model.opened.section : null,
+        active: activeOf(model.opened),
       }),
       emits: {
         FileChosen: ({ path }) => ({ _tag: 'FileOpened', path }),
         ReviewChosen: ({ path }) => ({ _tag: 'ReviewOpened', path }),
         FileHovered: ({ path }) => ({ _tag: 'FileHovered', path }),
+        Viewed: ({ path }) => ({ _tag: 'Viewed', path }),
       },
     }),
     diff: Actor.child(Diff, {
@@ -175,6 +177,7 @@ export const Review = ReviewShape.build({
       }),
       emits: {
         SectionChosen: ({ path }) => ({ _tag: 'SectionChosen', path }),
+        Viewed: ({ path }) => ({ _tag: 'Viewed', path }),
         Next: () => ({ _tag: 'NextAsked' }),
         Previous: () => ({ _tag: 'PreviousAsked' }),
         Closed: () => ({ _tag: 'DiffClosed' }),
