@@ -14,6 +14,8 @@ const Status = Schema.TaggedUnion({
   Failed: { why: Schema.String },
 });
 
+export type UpdateShown = typeof Status.Type;
+
 const Version = Schema.Struct({
   id: Schema.String,
   builtAt: Schema.NullOr(Schema.String),

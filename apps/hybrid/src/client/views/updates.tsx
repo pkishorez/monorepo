@@ -1,14 +1,26 @@
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CloudDownloadIcon,
+  type LucideIcon,
+  SparklesIcon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from '@kestack/web-platform/ui/components/collapsible';
-import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { Progress } from '@kestack/web-platform/ui/components/progress';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { Pages } from '../../pages/index.ts';
-import { Card, Hint, Screen, Section } from './shared/index.ts';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import type { Version } from '@kestack/web-platform/updates';
+import { Pages, type UpdateShown } from '../../pages/index.ts';
+import { Card, Screen, Section } from './shared/index.ts';
 
 const size = (bytes: number) =>
   bytes < 1024
@@ -19,27 +31,149 @@ const size = (bytes: number) =>
 
 const short = (version: string) => version.slice(0, 8);
 
-const When = ({ at }: { readonly at: string | null }) =>
-  at === null ? (
-    <span className="text-muted-foreground">not known</span>
+interface Said {
+  readonly icon: LucideIcon | 'spinner';
+  readonly tone: 'muted' | 'primary' | 'error';
+  readonly title: string;
+  readonly line: string;
+}
+
+const said = (status: UpdateShown, note: string | null): Said => {
+  switch (status._tag) {
+    case 'Checking':
+      return {
+        icon: 'spinner',
+        tone: 'muted',
+        title: 'Checking for updates',
+        line: 'Asking for a newer version.',
+      };
+    case 'Downloading':
+      return {
+        icon: CloudDownloadIcon,
+        tone: 'primary',
+        title: `Downloading ${short(status.version)}`,
+        line: 'Keep using the app. You can switch once it is ready.',
+      };
+    case 'Downloaded':
+      return {
+        icon: SparklesIcon,
+        tone: 'primary',
+        title: `${short(status.version)} is ready`,
+        line: 'Switching reloads every page of the app.',
+      };
+    case 'Failed':
+      return {
+        icon: CircleAlertIcon,
+        tone: 'error',
+        title: 'Download stopped',
+        line: `${status.why} Check again to pick up where it stopped.`,
+      };
+    case 'Idle':
+      return {
+        icon: CircleCheckIcon,
+        tone: 'muted',
+        title: 'Up to date',
+        line:
+          note ??
+          'A newer version downloads by itself, and opens the next time the app does.',
+      };
+  }
+};
+
+const TONES = {
+  muted: 'bg-muted text-muted-foreground',
+  primary: 'bg-primary/10 text-primary',
+  error: 'bg-destructive/10 text-destructive',
+} as const;
+
+function StatusIcon({ said }: { readonly said: Said }) {
+  const Icon = said.icon;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-10 shrink-0 items-center justify-center rounded-full',
+        TONES[said.tone],
+      )}
+    >
+      {Icon === 'spinner' ? <Spinner /> : <Icon className="size-5" />}
+    </span>
+  );
+}
+
+function Row({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4">
+      <dt className="text-label text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-label tabular-nums">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+const Placeholder = () => <Skeleton className="ml-auto h-4 w-24" />;
+
+function When({ at }: { readonly at: string | null }) {
+  return at === null ? (
+    <span className="text-muted-foreground">Not known</span>
   ) : (
     <Freshness at={Date.parse(at)} />
   );
+}
+
+function Files({ version }: { readonly version: Version | null }) {
+  if (version !== null && version.files.length === 0)
+    return (
+      <p className="flex min-h-11 items-center text-caption text-pretty text-muted-foreground">
+        Nothing is kept for offline here, as in development or a browser without
+        service workers.
+      </p>
+    );
+  const files =
+    version === null
+      ? []
+      : [...version.files].sort((a, b) => b.bytes - a.bytes);
+  return (
+    <Collapsible>
+      <CollapsibleTrigger
+        disabled={version === null}
+        className="min-h-11 w-full text-label"
+      >
+        Files kept for offline
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <ul className="divide-y divide-border">
+          {files.map((file) => (
+            <li
+              key={file.path}
+              className="flex min-h-11 items-center gap-3 text-caption"
+            >
+              <span className="min-w-0 flex-1 truncate font-mono">
+                {file.path}
+              </span>
+              <span className="text-muted-foreground tabular-nums">
+                {size(file.bytes)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
 
 export const UpdatesView = View.make(
   Pages.UpdatesLive,
   ({ root, model, send }) => {
     const { status, current, note } = model;
-    const line =
-      status._tag === 'Checking'
-        ? 'Checking for a newer version…'
-        : status._tag === 'Downloading'
-          ? `Downloading version ${short(status.version)}: ${status.done} of ${status.total} files`
-          : status._tag === 'Downloaded'
-            ? `Version ${short(status.version)} is ready. Switching reloads every page of the app.`
-            : status._tag === 'Failed'
-              ? `${status.why} Check again to pick up where it stopped.`
-              : 'A newer version downloads by itself, and is used the next time the app opens.';
+    const now = said(status, note);
     return (
       <Screen
         title="Updates"
@@ -47,87 +181,99 @@ export const UpdatesView = View.make(
       >
         <div {...root} className="space-y-8">
           <Section title="Update">
-            <Card className="space-y-3">
-              <p
-                aria-live="polite"
-                className="text-body text-pretty tabular-nums"
-              >
-                {line}
-              </p>
-              {note !== null && <Hint>{note}</Hint>}
-              <div className="flex flex-wrap gap-2">
-                {status._tag === 'Downloaded' ? (
-                  <Button onClick={() => send({ _tag: 'SwitchPressed' })}>
+            <Card className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <StatusIcon said={now} />
+                <div role="status" className="min-w-0 flex-1">
+                  <p className="text-control font-medium tabular-nums">
+                    {now.title}
+                  </p>
+                  <p
+                    className={cn(
+                      'min-h-[2lh] text-caption text-pretty',
+                      now.tone === 'error'
+                        ? 'text-destructive'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {now.line}
+                  </p>
+                </div>
+              </div>
+              <div className="flex min-h-11 items-center gap-3">
+                {status._tag === 'Downloading' ? (
+                  <>
+                    <Progress
+                      value={status.done}
+                      max={status.total}
+                      label={`Downloading version ${short(status.version)}`}
+                      className="flex-1"
+                    />
+                    <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+                      {status.done} of {status.total} files
+                    </span>
+                  </>
+                ) : status._tag === 'Downloaded' ? (
+                  <Button
+                    className="w-full sm:ml-auto sm:w-auto"
+                    onClick={() => send({ _tag: 'SwitchPressed' })}
+                  >
                     Switch to new version
                   </Button>
                 ) : (
                   <Button
                     variant="secondary"
-                    disabled={
-                      status._tag === 'Checking' ||
-                      status._tag === 'Downloading'
-                    }
+                    className="w-full sm:ml-auto sm:w-auto"
+                    disabled={status._tag === 'Checking'}
                     onClick={() => send({ _tag: 'CheckPressed' })}
                   >
-                    Check for updates
+                    {status._tag === 'Failed'
+                      ? 'Check again'
+                      : 'Check for updates'}
                   </Button>
                 )}
               </div>
             </Card>
           </Section>
           <Section title="This version">
-            {current === null ? (
-              <Skeleton className="h-row-2 rounded-2xl" />
-            ) : (
-              <Card className="space-y-2">
-                <p className="text-control tabular-nums">
-                  {short(current.id)}
-                  <span className="text-muted-foreground">
-                    {' '}
-                    · {current.files.length} files · {size(current.bytes)}
-                  </span>
-                </p>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-caption tabular-nums">
-                  <dt className="text-muted-foreground">Built</dt>
-                  <dd>
+            <Card
+              aria-busy={current === null}
+              className="flex flex-col py-1 sm:py-1"
+            >
+              <dl className="divide-y divide-border">
+                <Row label="Version">
+                  {current === null ? (
+                    <Placeholder />
+                  ) : (
+                    <span className="font-mono">{short(current.id)}</span>
+                  )}
+                </Row>
+                <Row label="Built">
+                  {current === null ? (
+                    <Placeholder />
+                  ) : (
                     <When at={current.builtAt} />
-                  </dd>
-                  <dt className="text-muted-foreground">Downloaded</dt>
-                  <dd>
+                  )}
+                </Row>
+                <Row label="Downloaded">
+                  {current === null ? (
+                    <Placeholder />
+                  ) : (
                     <When at={current.downloadedAt} />
-                  </dd>
-                </dl>
-                {current.files.length === 0 ? (
-                  <Hint>
-                    Nothing is kept for offline here, as in development or a
-                    browser without service workers.
-                  </Hint>
-                ) : (
-                  <Collapsible>
-                    <CollapsibleTrigger>
-                      Files kept for offline
-                    </CollapsibleTrigger>
-                    <CollapsiblePanel>
-                      <ul className="divide-y divide-border pt-2">
-                        {current.files.map((file) => (
-                          <li
-                            key={file.path}
-                            className="flex min-h-11 items-center gap-3 text-caption"
-                          >
-                            <span className="min-w-0 flex-1 truncate font-mono">
-                              {file.path}
-                            </span>
-                            <span className="text-muted-foreground tabular-nums">
-                              {size(file.bytes)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </CollapsiblePanel>
-                  </Collapsible>
-                )}
-              </Card>
-            )}
+                  )}
+                </Row>
+                <Row label="Size">
+                  {current === null ? (
+                    <Placeholder />
+                  ) : (
+                    `${size(current.bytes)} · ${current.files.length} files`
+                  )}
+                </Row>
+              </dl>
+              <div className="border-t border-border">
+                <Files version={current} />
+              </div>
+            </Card>
           </Section>
         </div>
       </Screen>
