@@ -13,6 +13,9 @@
   "exports": {
     ".": {
       "@kestack/source": "./src/index.ts"
+    },
+    "./fake": {
+      "@kestack/source": "./src/fake.ts"
     }
   },
   "scripts": {

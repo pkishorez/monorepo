@@ -167,6 +167,23 @@ describe('fake', () => {
       }),
     ));
 
+  it('serves one host on many ports, each its own, and a cut host on none', () =>
+    within(
+      Effect.gen(function* () {
+        const plain = yield* listening(netHttpServerLayer('10.0.0.9'));
+        const other = yield* listening(netHttpServerLayer('10.0.0.9', 41000));
+        expect(other).toBe('http://10.0.0.9:41000');
+        expect(yield* overHttp(plain)).toBe('Hello, Ada');
+        expect(yield* overSocket(other, KEY)).toBe('Hello, Ada');
+        expect(
+          Exit.isFailure(yield* Effect.exit(overHttp('http://10.0.0.9:41001'))),
+        ).toBe(true);
+        yield* control('Cut', { host: '10.0.0.9' });
+        expect(Exit.isFailure(yield* Effect.exit(overHttp(other)))).toBe(true);
+        yield* control('Restore', { host: '10.0.0.9' });
+      }).pipe(Effect.provide(world.layer)),
+    ));
+
   it('serves and calls with only its network services', () =>
     within(
       Effect.gen(function* () {

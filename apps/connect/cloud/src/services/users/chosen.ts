@@ -81,15 +81,16 @@ export const listWantedApps = (
     for (const { id, version } of chosen.apps.filter((app) =>
       isWantedOn(app, computerId),
     )) {
-      const sha256 = (yield* catalog.app(id, version))?.sha256['server.mjs'];
-      if (sha256 === undefined) {
+      const manifest = yield* catalog.app(id, version);
+      const sha256 = manifest?.sha256['server.mjs'];
+      if (manifest === null || sha256 === undefined) {
         yield* Effect.logWarning(`${id} ${version} is chosen but not there`);
         continue;
       }
       wanted.push({
         id,
         version,
-        manifest: catalog.url(id, version, 'app.json'),
+        manifest,
         server: { url: catalog.url(id, version, 'server.mjs'), sha256 },
       });
     }

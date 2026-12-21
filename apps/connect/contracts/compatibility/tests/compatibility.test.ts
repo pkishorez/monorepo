@@ -52,6 +52,17 @@ describe('what an App needs, against what Connect provides', () => {
     ).toEqual(['compatible', 'compatible']);
   });
 
+  it('knows no contract named like a property every object has', () => {
+    expect(checkNeeds({ toString: '1.0' }, provides)).toEqual([
+      {
+        contract: 'toString',
+        builtWith: '1.0',
+        provider: null,
+        compatibility: 'provider-too-old',
+      },
+    ]);
+  });
+
   it('says who is too old, contract by contract', () => {
     expect(
       checkNeeds({ 'a/for-b': '1.4', 'c/for-d': '1.0' }, provides),

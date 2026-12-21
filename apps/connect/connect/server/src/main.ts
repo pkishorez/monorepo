@@ -2,8 +2,10 @@ import { createServer } from 'node:http';
 import { hostname } from 'node:os';
 import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
 import { Config, Effect, Layer } from 'effect';
+import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import { runServer } from './run-server.ts';
+import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
 import { cloudflareTunnelLayer } from './services/tunnel/real/index.ts';
 
@@ -27,9 +29,17 @@ const program = Effect.gen(function* () {
         : cloudflareTunnelLayer(local).pipe(
             Layer.provide(CliPlatform.layer({ app: 'connect', environment })),
           ),
+    computer: (environment) =>
+      Layer.merge(
+        CliPlatform.layer({ app: 'connect', environment }),
+        nodeForwardingLayer,
+      ),
   }).pipe(
     Effect.provide(
-      NodeHttpServer.layer(createServer, { host: '127.0.0.1', port }),
+      Layer.merge(
+        NodeHttpServer.layer(createServer, { host: '127.0.0.1', port }),
+        Socket.layerWebSocketConstructorGlobal,
+      ),
     ),
   );
 });

@@ -1,5 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
+import type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
 import type { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
@@ -17,6 +18,12 @@ export class Cloud extends Context.Service<
     readonly updateComputer: (
       computer: ComputerSaid,
     ) => Effect.Effect<void, CloudUnreachable | CloudRefused>;
+    readonly wantedApps: (
+      computerId: string,
+    ) => Effect.Effect<
+      ReadonlyArray<WantedApp>,
+      CloudUnreachable | CloudRefused
+    >;
   }
 >()('Server/service/Cloud') {}
 
@@ -30,3 +37,5 @@ export interface ComputerSaid {
   readonly connectVersion: string;
   readonly status: StatusSaid;
 }
+
+export type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';

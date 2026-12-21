@@ -1,6 +1,6 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src", "about", "compatibility", "generate"],
+  "covers": ["src", "about", "app-manifest", "compatibility", "generate"],
   "exports": {
     "./cloud/for-launcher": {
       "for": ["@kestack/connect-cloud", "@kestack/connect"],
@@ -51,6 +51,10 @@
     "about": {
       "for": ["src", "compatibility", "generate"],
       "why": "The one call every contract shares, and that never changes."
+    },
+    "app-manifest": {
+      "for": ["src"],
+      "why": "What an App says about itself, the same in every contract that carries it."
     }
   }
 }

@@ -11,6 +11,7 @@ const Input = {
   computerId: Schema.String,
   name: Schema.String,
   version: Schema.String,
+  connect: Schema.String,
   pace: Pace,
 };
 

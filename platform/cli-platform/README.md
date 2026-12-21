@@ -26,19 +26,20 @@ It needs Node 24, and `tar` to unpack an archive.
 
 ### `@kestack/cli-platform`
 
-| Export                 | What it does                                                                                                                                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Folder`               | `path` gives where a name is in the app's folder, the folders above it made; `json` is a small key-value file with a Schema and defaults, whose `set` changes only the keys given.                                   |
-| `FolderFailed`         | Error when a name is outside the folder, a value does not fit its Schema, or the disk refuses.                                                                                                                       |
-| `Downloads`            | `get` gives a file exactly as downloaded and `getUnpacked` the folder an archive held, each downloaded once; `list` says what is kept, `cleanUp` deletes what was unused for a while, and `sha256` reads any file's. |
-| `DownloadFailed`       | Error with a `reason`: `not-asked-right`, `not-downloaded`, `wrong-sha256`, `not-unpacked` or `disk`.                                                                                                                |
-| `Database`             | `open` opens a SQLite file in the app's folder, as `SQLite.bind` takes it, until the Scope closes.                                                                                                                   |
-| `DatabaseFailed`       | Error when the file cannot be opened.                                                                                                                                                                                |
-| `Background`           | `turnOn` runs a program in the background from now on, or updates the one there; `turnOff` stops it; `status` is `off`, `running` or `stopped`.                                                                      |
-| `BackgroundFailed`     | Error saying what could not be done and why.                                                                                                                                                                         |
-| `SingleInstance`       | `claim` makes this program the one running, until the Scope closes or it dies.                                                                                                                                       |
-| `AlreadyRunning`       | Error when another instance is running.                                                                                                                                                                              |
-| `SingleInstanceFailed` | Error when that could not be told.                                                                                                                                                                                   |
+| Export                 | What it does                                                                                                                                                                                                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Folder`               | `path` gives where a name is in the app's folder, the folders above it made; `directory` makes a folder there, `list` names what one holds and `remove` deletes one with all it holds; `json` is a small key-value file with a Schema and defaults, whose `set` changes only the keys given.               |
+| `FolderFailed`         | Error when a name is outside the folder, a value does not fit its Schema, or the disk refuses.                                                                                                                                                                                                             |
+| `Downloads`            | `get` gives a file exactly as downloaded and `getUnpacked` the folder an archive held, each downloaded once; `getAt` puts a file at a name in the app's folder, checked before it takes that name; `list` says what is kept, `cleanUp` deletes what was unused for a while, and `sha256` reads any file's. |
+| `DownloadFailed`       | Error with a `reason`: `not-asked-right`, `not-downloaded`, `wrong-sha256`, `not-unpacked` or `disk`.                                                                                                                                                                                                      |
+| `Database`             | `open` opens a SQLite file in the app's folder, as `SQLite.bind` takes it, until the Scope closes.                                                                                                                                                                                                         |
+| `DatabaseFailed`       | Error when the file cannot be opened.                                                                                                                                                                                                                                                                      |
+| `Background`           | `turnOn` runs a program in the background from now on, or updates the one there; `turnOff` stops it; `status` is `off`, `running` or `stopped`.                                                                                                                                                            |
+| `BackgroundFailed`     | Error saying what could not be done and why.                                                                                                                                                                                                                                                               |
+| `SingleInstance`       | `claim` makes this program the one running, until the Scope closes or it dies.                                                                                                                                                                                                                             |
+| `AlreadyRunning`       | Error when another instance is running.                                                                                                                                                                                                                                                                    |
+| `SingleInstanceFailed` | Error when that could not be told.                                                                                                                                                                                                                                                                         |
+| `Processes`            | `start` runs a JavaScript file on this Node with the environment given, until the Scope closes; its `ended` gives the last lines it printed. `freePort` finds a port nobody uses on `host`.                                                                                                                |
 
 ### `@kestack/cli-platform/node`
 
@@ -48,10 +49,12 @@ It needs Node 24, and `tar` to unpack an archive.
 
 ### `@kestack/cli-platform/fake`
 
-| Export        | What it does                                                                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cliPlatform` | Every Fake, in the order a FakeWorld needs: `network`, `folder`, `downloads`, `database`, `background` and `singleInstance`, before the app's own. |
-| `Network`     | The internet of a FakeWorld: an app's own Fake asks its `online`, so one control takes it from all of them.                                        |
+| Export        | What it does                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cliPlatform` | Every Fake, in the order a FakeWorld needs: `network`, `folder`, `downloads`, `database`, `background` and `singleInstance`, before the app's own.              |
+| `Network`     | The internet of a FakeWorld: an app's own Fake asks its `online`, so one control takes it from all of them.                                                     |
+| `processes`   | A Fake of `Processes` that runs an Effect for each program name it is given. `Crash`, `BreakEveryStart` and `HoldAnswers` reach what is hard to reach for real. |
+| `processes`   | A Fake of `Processes` that runs an Effect for each program name it is given. `Crash`, `BreakEveryStart` and `HoldAnswers` reach what is hard to reach for real. |
 
 ## Usage
 

@@ -36,6 +36,15 @@ export const cloudLayer = ({
         orElse: () => unreachable(`no answer in ${PATIENCE}`),
       }),
     );
+  const answered = {
+    Refused: ({ why }: { readonly why: string }) => refused(why),
+    Unauthenticated: () => refused('This computer is signed out'),
+    AccountChanged: () => refused('This computer is signed out'),
+    Forbidden: ({ reason }: { readonly reason: string }) => unreachable(reason),
+    Unavailable: () => unreachable('it could not check the sign-in'),
+    RpcClientError: ({ message }: { readonly message: string }) =>
+      unreachable(message),
+  };
   return Layer.effect(Cloud)(
     Effect.map(RpcClient.make(CloudForConnectServer), (cloud) => ({
       about: cloud.About().pipe(
@@ -54,17 +63,11 @@ export const cloudLayer = ({
                 ? { ...status, key: Redacted.value(key) }
                 : status,
           })
-          .pipe(
-            Effect.catchTags({
-              Refused: ({ why }) => refused(why),
-              Unauthenticated: () => refused('This computer is signed out'),
-              AccountChanged: () => refused('This computer is signed out'),
-              Forbidden: ({ reason }) => unreachable(reason),
-              Unavailable: () => unreachable('it could not check the sign-in'),
-              RpcClientError: ({ message }) => unreachable(message),
-            }),
-            patiently,
-          ),
+          .pipe(Effect.catchTags(answered), patiently),
+      wantedApps: (computerId) =>
+        cloud
+          .WantedApps({ computerId })
+          .pipe(Effect.catchTags(answered), patiently),
     })),
   ).pipe(
     Layer.provide(

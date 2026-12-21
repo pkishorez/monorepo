@@ -11,6 +11,7 @@ export {
   Downloads,
 } from './services/downloads/contract/index.ts';
 export { Folder, FolderFailed } from './services/folder/contract/index.ts';
+export { Processes } from './services/processes/contract/index.ts';
 export {
   AlreadyRunning,
   SingleInstance,
@@ -29,6 +30,11 @@ export type {
   DownloadsShape,
   Wanted,
 } from './services/downloads/contract/index.ts';
+export type {
+  NodeProgram,
+  ProcessesShape,
+  StartedProgram,
+} from './services/processes/contract/index.ts';
 export type {
   FolderShape,
   JsonFile,

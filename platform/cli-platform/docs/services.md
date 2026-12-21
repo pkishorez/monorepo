@@ -35,7 +35,15 @@ What each service promises, and how.
 - What is downloaded arrives in a hidden folder, is checked, and only then takes its name.
 - Every downloaded file can be run, as a file alone does not say whether it is a program.
 - An archive is anything the system's `tar` opens. `.tar.gz` opens everywhere and keeps which files are programs.
+- `getAt` keeps no `info.json` and is never cleaned up: the file is the caller's. It arrives beside its name as a `.part` file, is checked, and only then takes the name, so a half download never looks finished.
 - Every `get` and `getUnpacked` marks the download as used. Nothing is deleted until `cleanUp` is called, and what it deleted is downloaded again when next needed.
+
+## Processes
+
+- A program runs on the Node running now, as `node <file>`.
+- It gets the environment given, and of this program's own only the names in `passOn`, or all of it when `passOn` is `everything`.
+- What it prints goes to this program's output, each line marked with its name. The last 20 lines are kept for `ended`.
+- Closing the Scope asks it to stop, and kills it when it has not stopped within `stopWithin`.
 
 ## Background
 

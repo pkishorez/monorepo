@@ -10,6 +10,7 @@ import type { Keeper } from './services/background/real/index.ts';
 import { databaseLayer } from './services/database/real/index.ts';
 import { downloadsLayer } from './services/downloads/real/index.ts';
 import { folderLayer, folderPathOf } from './services/folder/real/index.ts';
+import { processesLayer } from './services/processes/real/index.ts';
 import { singleInstanceLayer } from './services/single-instance/real/index.ts';
 
 const keeperHere = (home: string): Keeper => {
@@ -59,10 +60,14 @@ const layer = ({ app, environment = 'production' }: CliPlatformOptions) => {
     keeper: keeperHere(home),
     env: passedOn(),
   });
-  return Layer.mergeAll(background, databaseLayer, singleInstanceLayer).pipe(
-    Layer.provideMerge(downloadsLayer),
-    Layer.provideMerge(folder),
-  );
+  return Layer.mergeAll(
+    background,
+    databaseLayer,
+    processesLayer,
+    singleInstanceLayer,
+  ).pipe(Layer.provideMerge(downloadsLayer), Layer.provideMerge(folder));
 };
 
 export const CliPlatform = { layer };
+
+export { processesLayer };

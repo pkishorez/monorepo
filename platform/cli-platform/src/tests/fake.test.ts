@@ -162,3 +162,26 @@ it('keeps what a database held while the world is open', async () => {
   );
   expect(result).toEqual({ refused: 'DatabaseFailed', rows: [] });
 });
+
+it('puts a download at a name in the folder only once it arrived', async () => {
+  const seen = await inWorld((press) =>
+    Effect.gen(function* () {
+      const downloads = yield* Downloads;
+      const folder = yield* Folder;
+      yield* press('downloads', 'HoldDownloads');
+      const held = yield* Effect.forkChild(
+        downloads.getAt(wanted, 'apps/todos/1.0.0/server.mjs'),
+      );
+      yield* Effect.yieldNow;
+      const before = yield* folder.list('apps/todos');
+      yield* press('downloads', 'LetDownloadsArrive');
+      const path = yield* Fiber.join(held);
+      return { before, path, after: yield* folder.list('apps/todos') };
+    }),
+  );
+  expect(seen).toEqual({
+    before: [],
+    path: '/fake/apps/todos/1.0.0/server.mjs',
+    after: ['1.0.0'],
+  });
+});

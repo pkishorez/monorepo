@@ -10,6 +10,10 @@
       "for": ["../../.."],
       "why": "How the Actors reach the other parts."
     },
-    "src/**/actor-*/shape.ts": "*"
+    "src/**/actor-*/shape.ts": "*",
+    "src/actor-server/index.ts": {
+      "for": ["src/rpc", "src/http"],
+      "why": "Handlers ask the Server's Instances, through their Operations."
+    }
   }
 }

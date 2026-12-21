@@ -6,17 +6,31 @@ Connect's half on a Computer: runs each app's server, and answers the Connect UI
 
 Half of Connect; [`connect/ui`](../ui/README.md) is the other, and both are one
 version. It is a Kabuki app with no screen: its root Actor asks Cloud and the
-Launcher, and `src/rpc/` answers the Connect UI and each app's server.
+Launcher, and runs the Apps Cloud wants on this Computer. `src/rpc/` answers
+the Connect UI and each App's server, and `src/http/` forwards an App's UI to
+its server.
 
 ```
 src/
-├── actor-server/   Starting → Connecting → Online, or Outdated, or Stopping
-├── rpc/            answers the Connect UI and each app's server
+├── actor-server/        Starting → Connecting → Online, or Outdated, or Stopping
+│   └── children/
+│       └── actor-apps/  Recovering → Watching: which Apps Cloud wants, and the data left behind
+│           └── children/
+│               └── actor-app/   one App: Downloading → Starting → Running → Crashed
+├── rpc/
+│   ├── for-connect-ui/  About, Hello, Apps, CheckWithCloud, DeleteData
+│   └── for-app-server/  Setup and Report, guarded by each App's pass
+├── http/
+│   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
-│   ├── cloud/      tells Cloud how to reach this Computer
-│   ├── launcher/   gets the setup, and asks the Launcher to check with Cloud
-│   └── tunnel/     the free Cloudflare tunnel, through cloudflared
-└── main.ts         gets its setup from the Launcher, then runs the Actor
+│   ├── app-files/       apps/<id>/<version>/ for each version, and apps/<id>/data/ beside them
+│   ├── app-keys/        each start's pass and key, made from a secret of this run
+│   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
+│   ├── forwarding/      an App's HTTP and WebSockets: raw bytes on Node, message by message on the fake net
+│   ├── launcher/        gets the setup, and asks the Launcher to check with Cloud
+│   └── tunnel/          the free Cloudflare tunnel, through cloudflared
+├── tests/               the server's handlers and one App, end to end
+└── main.ts              gets its setup from the Launcher, then runs the Actor
 ```
 
 It starts with only the Launcher's address and a key. With them it asks the
@@ -24,7 +38,25 @@ Launcher for the rest, and stops at once if it cannot: the Launcher then starts
 it again. It meets Cloud and the Launcher, opens a tunnel to its own port, and
 tells Cloud the address once cloudflared is connected, with a key made fresh on
 each start. cloudflared is downloaded once, pinned to one version by its
-SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md). The words are in
+SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md).
+
+Once Cloud knows the Computer, it asks Cloud which Apps to run: at start,
+every hour, and when the Connect UI calls `CheckWithCloud`. Each version of an App
+is kept in `apps/<id>/<version>/`, its `server.mjs` downloaded beside a
+temporary name and renamed only once its SHA-256 is checked. A version no
+longer wanted is deleted at once, an updated App's old one once the new one
+runs; `apps/<id>/data/` stays until `DeleteData`. Each App is started through
+cli-platform's `Processes` with `node` and only two variables: `CONNECT_URL`, this server's own address, and `APP_PASS`, which
+names that one start. The App's server subscribes to `Setup` with its pass,
+and gets its port, its key and its data folder; the App is Running from then
+on. The Connect key never reaches an App: an App's pass and key are made from
+a secret Connect makes at each start, so no Actor holds either, and an App
+that ends is started again, ever more slowly. `for-app-server` is on the same
+port as the Connect UI's calls, guarded by the pass instead of the key. An
+App's UI reaches its server at `/apps/<id>/`, which Connect forwards to the
+App's port without the prefix, adding `x-forwarded-prefix`; the App checks
+its own key. What is not done yet is in
+[docs/apps.md](../../docs/apps.md#known-gaps-connect-server). The words are in
 [CONTEXT.md](../../CONTEXT.md), and the rules in [AGENTS.md](../../AGENTS.md).
 
 ## Usage
@@ -38,7 +70,9 @@ pnpm -F @kestack/connect-ui dev
 - The Connect UI's fake runs this Connect server in the page, started by the
   Launcher, with Cloud, over a fake network. Its tunnel is the local one.
 - `runServer`, from this package, is the whole program without Node, so the
-  page runs it as a computer would.
+  page runs it as a computer would. `@kestack/connect-server/fake` gives
+  `relayForwardingLayer`, which reaches an App's server over the fake net;
+  cli-platform's `processes` Fake runs that server as a program in the page.
 
 ### Run it for real
 

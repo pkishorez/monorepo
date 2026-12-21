@@ -1,0 +1,107 @@
+import { Cause, Duration, Effect, Stream } from 'effect';
+import { Processes } from '@kestack/cli-platform';
+import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
+import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
+import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
+import type { AppShape } from './shape.ts';
+import { portOf, startOf, waitAfter } from './shared/index.ts';
+
+type Self = SelfOf<typeof AppShape>;
+
+const PASSED_ON = ['PATH', 'HOME', 'LANG', 'TMPDIR'];
+
+const sleep = (millis: number) => Effect.sleep(Duration.millis(millis));
+
+const refused = (why: string) => Effect.fail({ _tag: 'Refused', why } as const);
+
+export const download = (self: Self) =>
+  Effect.gen(function* () {
+    const { model, props } = yield* self.get;
+    yield* sleep(waitAfter(model.pace, model.downloads));
+    const file = yield* (yield* AppFiles).install({
+      id: model.id,
+      version: props.version,
+      manifest: props.manifest,
+      server: props.server,
+    });
+    yield* self.send({ _tag: 'Downloaded', version: props.version, file });
+  }).pipe(
+    Effect.catchCause((cause) =>
+      self.send({ _tag: 'DownloadFailed', why: Cause.pretty(cause) }),
+    ),
+  );
+
+export const run = (self: Self) =>
+  Effect.gen(function* () {
+    const { model, state } = yield* self.get;
+    if (state._tag !== 'Starting' && state._tag !== 'Running') return;
+    const { start, file } = state;
+    const why = yield* Effect.gen(function* () {
+      const apps = yield* Processes;
+      const port = state.port ?? (yield* apps.freePort);
+      yield* self.send({ _tag: 'Launched', start, port });
+      const pass = yield* (yield* AppKeys).pass({ id: model.id, start });
+      const { ended } = yield* apps.start({
+        name: model.id,
+        file,
+        env: { CONNECT_URL: model.connect, APP_PASS: pass },
+        passOn: PASSED_ON,
+        stopWithin: '10 seconds',
+      });
+      return yield* ended;
+    }).pipe(Effect.catchCause((cause) => Effect.succeed(Cause.pretty(cause))));
+    yield* self.send({ _tag: 'Ended', start, why });
+  });
+
+export const restart = (self: SelfOf<typeof AppShape, 'Crashed'>) =>
+  Effect.gen(function* () {
+    const { model } = yield* self.get;
+    yield* sleep(waitAfter(model.pace, model.crashes));
+    yield* self.send({ _tag: 'RestartDue' });
+  });
+
+const startPassed = (self: Self, pass: string) =>
+  Effect.gen(function* () {
+    const { model, state } = yield* self.get;
+    const start = startOf(state);
+    const isPass =
+      start !== null &&
+      (yield* (yield* AppKeys).isPass({ id: model.id, start }, pass));
+    return isPass
+      ? start
+      : yield* refused(`This pass does not start ${model.id} now`);
+  });
+
+export const operations = {
+  setup: (self, { pass }) =>
+    Effect.gen(function* () {
+      const start = yield* startPassed(self, pass);
+      const { model, state } = yield* self.until(
+        ({ state }) =>
+          portOf(state, start) !== null || startOf(state) !== start,
+      );
+      const port = portOf(state, start);
+      if (port === null) return yield* refused(`${model.id} was started again`);
+      yield* self.send({ _tag: 'Subscribed', start });
+      const dataFolder = yield* (yield* AppFiles)
+        .dataFolder(model.id)
+        .pipe(
+          Effect.catchTag('AppFilesFailed', ({ message }) => refused(message)),
+        );
+      const key = yield* (yield* AppKeys).key({ id: model.id, start });
+      return yield* Stream.concat(
+        Stream.succeed({ port, key, dataFolder }),
+        Stream.never,
+      ).pipe(
+        Stream.interruptWhen(
+          self.until(({ state }) => startOf(state) !== start),
+        ),
+        Stream.toQueue({ capacity: 'unbounded' }),
+      );
+    }),
+  report: (self, { pass, why }) =>
+    Effect.gen(function* () {
+      const start = yield* startPassed(self, pass);
+      yield* self.send({ _tag: 'Reported', start, why });
+    }),
+} satisfies OperationsOf<typeof AppShape>;

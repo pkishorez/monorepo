@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz } from '@kestack/auth-toolkit';
 import { AboutCall } from '../../../about/index.ts';
+import { AppManifest, Versions } from '../../../app-manifest/index.ts';
 
 export const PATH = '/rpc/for-connect-ui';
 
@@ -22,18 +23,6 @@ const Computer = Schema.Struct({
   computerId: Schema.String,
   name: Schema.String,
   status: Status,
-});
-
-const Versions = Schema.Record(Schema.String, Schema.String);
-
-const AppManifest = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  icon: Schema.String,
-  description: Schema.String,
-  version: Schema.String,
-  needs: Versions,
-  sha256: Versions,
 });
 
 const ConnectRelease = Schema.Struct({
@@ -78,7 +67,6 @@ export const CloudForConnectUi = RpcGroup.make(
   Rpc.make('Choose', { payload: Chosen, error: Refused }).pipe(Authz.required),
 );
 
-export type AppManifest = typeof AppManifest.Type;
 export type Catalog = typeof Catalog.Type;
 export type Chosen = typeof Chosen.Type;
 export type ChosenApp = typeof ChosenApp.Type;

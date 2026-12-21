@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz } from '@kestack/auth-toolkit';
 import { AboutCall } from '../../../about/index.ts';
+import { AppManifest } from '../../../app-manifest/index.ts';
 
 export const PATH = '/rpc/for-connect-server';
 
@@ -30,7 +31,7 @@ const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 const WantedApp = Schema.Struct({
   id: Schema.String,
   version: Schema.String,
-  manifest: Schema.String,
+  manifest: AppManifest,
   server: AppFile,
 });
 

@@ -200,6 +200,68 @@ describe('get', () => {
   );
 });
 
+describe('getAt', () => {
+  const wanted = (url: string, sha256Of = SERVER) => ({
+    name: 'todos',
+    url,
+    sha256: sha256(sha256Of),
+  });
+
+  it('puts the file at the name given, and nothing beside it', async () => {
+    const root = emptyPlace();
+    const { url } = await site({ '/server.mjs': SERVER });
+    const path = await using(root, (downloads) =>
+      downloads.getAt(
+        wanted(url('/server.mjs')),
+        'apps/todos/1.0.0/server.mjs',
+      ),
+    );
+    expect(path).toBe(join(root, 'apps/todos/1.0.0/server.mjs'));
+    expect(readFileSync(path, 'utf8')).toBe(SERVER);
+    expect(readdirSync(dirname(path))).toEqual(['server.mjs']);
+  });
+
+  it('leaves nothing there when the file is not the one expected', async () => {
+    const root = emptyPlace();
+    const { url } = await site({ '/server.mjs': SERVER });
+    const failed = await using(root, (downloads) =>
+      Effect.flip(
+        downloads.getAt(
+          wanted(url('/server.mjs'), 'another file'),
+          'apps/todos/1.0.0/server.mjs',
+        ),
+      ),
+    );
+    expect(failed.reason).toBe('wrong-sha256');
+    expect(readdirSync(join(root, 'apps/todos/1.0.0'))).toEqual([]);
+  });
+
+  it('keeps a file already there with the SHA-256 expected', async () => {
+    const root = emptyPlace();
+    mkdirSync(join(root, 'apps/todos/1.0.0'), { recursive: true });
+    writeFileSync(join(root, 'apps/todos/1.0.0/server.mjs'), SERVER);
+    const path = await using(root, (downloads) =>
+      downloads.getAt(
+        wanted('http://127.0.0.1:9/server.mjs'),
+        'apps/todos/1.0.0/server.mjs',
+      ),
+    );
+    expect(readFileSync(path, 'utf8')).toBe(SERVER);
+  });
+
+  it("refuses a name outside the app's folder", async () => {
+    const failed = await using(emptyPlace(), (downloads) =>
+      Effect.flip(
+        downloads.getAt(
+          wanted('http://127.0.0.1:9/server.mjs'),
+          '../server.mjs',
+        ),
+      ),
+    );
+    expect(failed.reason).toBe('disk');
+  });
+});
+
 describe('getUnpacked', () => {
   it('gives the folder of what it held, unpacked once', async () => {
     const content = archive();

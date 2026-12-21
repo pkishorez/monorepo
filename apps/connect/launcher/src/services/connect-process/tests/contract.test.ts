@@ -1,9 +1,18 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Context, Deferred, Effect, Exit, Fiber, Option, Scope } from 'effect';
-import type { Layer } from 'effect';
+import {
+  Context,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Option,
+  Scope,
+} from 'effect';
 import { describe, expect, it } from 'vitest';
+import { processesLayer } from '@kestack/cli-platform/node';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { ConnectProcess } from '../contract/index.ts';
 import type { ConnectProgram } from '../contract/index.ts';
@@ -84,7 +93,7 @@ describe('real', () => {
     return { file: path, env: {} };
   };
   keepsTheContract({
-    layer: connectProcessLayer,
+    layer: Layer.provide(connectProcessLayer, processesLayer),
     keepsRunning: file('runs.mjs', 'setInterval(() => {}, 1000);'),
     endsByItself: file('ends.mjs', 'process.exit(1);'),
   });

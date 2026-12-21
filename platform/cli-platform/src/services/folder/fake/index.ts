@@ -8,7 +8,10 @@ const ROOT = '/fake';
 
 const State = Schema.Struct({
   files: Schema.Record(Schema.String, Schema.String),
+  folders: Schema.Array(Schema.String),
 });
+
+type State = typeof State.Type;
 
 const at = (name: string) => {
   const path = within(ROOT, name);
@@ -22,10 +25,35 @@ const at = (name: string) => {
     : Effect.succeed(path);
 };
 
+const isIn = (path: string, folder: string) =>
+  path === folder || path.startsWith(`${folder}/`);
+
+const everyPath = ({ files, folders }: State) => [
+  ...folders,
+  ...Object.keys(files).flatMap((name) => within(ROOT, name) ?? []),
+];
+
+const namesIn = (state: State, folder: string) => [
+  ...new Set(
+    everyPath(state)
+      .filter((path) => path.startsWith(`${folder}/`))
+      .map((path) => path.slice(folder.length + 1).split('/')[0]!),
+  ),
+];
+
+const without = (state: State, gone: string): State => ({
+  files: Object.fromEntries(
+    Object.entries(state.files).filter(
+      ([name]) => !isIn(within(ROOT, name) ?? '', gone),
+    ),
+  ),
+  folders: state.folders.filter((path) => !isIn(path, gone)),
+});
+
 export const folder = Fake.make({
   name: 'folder',
   state: State,
-  initial: { files: {} },
+  initial: { files: {}, folders: [] },
   controls: {
     DamageFile: Fake.control(
       State,
@@ -33,9 +61,9 @@ export const folder = Fake.make({
         description: 'Leaves a JSON file unreadable, by its name there.',
       }),
       ({ name }, state) =>
-        SubscriptionRef.updateEffect(state, ({ files }) =>
-          Object.hasOwn(files, name)
-            ? Effect.succeed({ files: { ...files, [name]: '{' } })
+        SubscriptionRef.updateEffect(state, (now) =>
+          Object.hasOwn(now.files, name)
+            ? Effect.succeed({ ...now, files: { ...now.files, [name]: '{' } })
             : Effect.fail(`There is no file named ${name}`),
         ),
     ),
@@ -45,11 +73,12 @@ export const folder = Fake.make({
         description: 'Deletes a JSON file, by its name there.',
       }),
       ({ name }, state) =>
-        SubscriptionRef.updateEffect(state, ({ files }) =>
-          Object.hasOwn(files, name)
+        SubscriptionRef.updateEffect(state, (now) =>
+          Object.hasOwn(now.files, name)
             ? Effect.succeed({
+                ...now,
                 files: Object.fromEntries(
-                  Object.entries(files).filter(([each]) => each !== name),
+                  Object.entries(now.files).filter(([each]) => each !== name),
                 ),
               })
             : Effect.fail(`There is no file named ${name}`),
@@ -59,6 +88,29 @@ export const folder = Fake.make({
   layer: (state) =>
     Layer.succeed(Folder)({
       path: at,
+      directory: (name) =>
+        Effect.tap(at(name), (path) =>
+          SubscriptionRef.update(state, (now) =>
+            now.folders.includes(path)
+              ? now
+              : { ...now, folders: [...now.folders, path] },
+          ),
+        ),
+      list: (name) =>
+        Effect.flatMap(at(name), (path) =>
+          Effect.map(SubscriptionRef.get(state), (now) => namesIn(now, path)),
+        ),
+      remove: (name) =>
+        Effect.flatMap(at(name), (path) =>
+          path === ROOT
+            ? Effect.fail(
+                new FolderFailed({
+                  path,
+                  message: "The app's own folder cannot be removed",
+                }),
+              )
+            : SubscriptionRef.update(state, (now) => without(now, path)),
+        ),
       json: (name, options) => ({
         get: Effect.flatMap(at(name), () =>
           Effect.map(
@@ -68,12 +120,15 @@ export const folder = Fake.make({
         ),
         set: (change) =>
           Effect.flatMap(at(name), (path) =>
-            SubscriptionRef.modifyEffect(state, ({ files }) =>
+            SubscriptionRef.modifyEffect(state, (now) =>
               Effect.try({
                 try: () => {
-                  const before = readJson(options, files[name] ?? null);
+                  const before = readJson(options, now.files[name] ?? null);
                   const after = changeJson(options, before, change);
-                  const next = { files: { ...files, [name]: after.text } };
+                  const next = {
+                    ...now,
+                    files: { ...now.files, [name]: after.text },
+                  };
                   return [after.value, next] as const;
                 },
                 catch: (cause) =>

@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { messageOf } from '../../../shared/index.ts';
@@ -36,8 +36,37 @@ export const folderLayer = (given: string) => {
   const path = (name: string) =>
     Effect.tap(at(name), (full) => trying(full, () => makeRoomFor(full)));
 
+  const isMissing = (cause: unknown) =>
+    cause instanceof Error && 'code' in cause && cause.code === 'ENOENT';
+
   return Layer.succeed(Folder)({
     path,
+    directory: (name) =>
+      Effect.tap(at(name), (full) =>
+        trying(full, () => mkdirSync(full, { recursive: true, mode: 0o700 })),
+      ),
+    list: (name) =>
+      Effect.flatMap(at(name), (full) =>
+        trying(full, () => {
+          try {
+            return readdirSync(full);
+          } catch (cause) {
+            if (isMissing(cause)) return [];
+            throw cause;
+          }
+        }),
+      ),
+    remove: (name) =>
+      Effect.flatMap(at(name), (full) =>
+        full === root
+          ? Effect.fail(
+              new FolderFailed({
+                path: full,
+                message: "The app's own folder cannot be removed",
+              }),
+            )
+          : trying(full, () => rmSync(full, { recursive: true, force: true })),
+      ),
     json: (name, options) => ({
       get: Effect.flatMap(at(name), (file) =>
         Effect.map(
