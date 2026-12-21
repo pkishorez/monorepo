@@ -142,3 +142,50 @@
 - **The handlers' tests are in `src/tests/`, not beside each group.** They
   share one Connect on the fake net, which serves every route, so a helper
   beside a group would import the groups beside it.
+
+## Known gaps: Connect UI
+
+- **A refused choice is a line on the Apps tab, not a Toast.** A Toast is
+  raised by a call, and an Actor has no way to make one; the line reads
+  "Cloud kept your last choice: …" until the next choice.
+- **Left-behind data is on the Computers tab.** Each Computer lists the Apps
+  it keeps data for but no longer runs, with "Delete data". The Apps tab
+  shows only what Cloud offers.
+- **Deleting data asks in a Drawer.** It cannot be undone, so it asks, as the
+  guidelines say; there is nothing to type.
+- **An opened App covers the Apps tab, not the tab bar.** It is a Stack page
+  inside the Apps panel.
+- **The frame is found by its element id.** The View draws
+  `<div id="connect-app-<id>">`, and the OpenApp Worker waits for it with a
+  `MutationObserver`. A Worker has no other way to reach what its View drew.
+- **`ui.mjs` is written twice.** `services/app-frames/real` names the file
+  the SDK's build writes and the path Cloud serves it at.
+- **The fake catalog is a Fake in `world.ts`.** `published` packs Todos with
+  placeholder files for each version its `PublishTodos` Control adds; it
+  cannot fail or hold an answer.
+- **A new version shows late.** The catalog is asked again only once it is a
+  minute old and the page regains focus, so no Scene plays an update: no
+  Control makes the page ask sooner. Update by hand in DevTools: publish,
+  wait a minute, leave and come back to the tab.
+- **An App's data lasts one start, in the fake world.** Each start of Todos
+  binds a new `Memory` table.
+- **The App's styles reach the page in the fake world.** Todos' UI is drawn
+  in the page itself, not in a frame, so its CSS loads into the Connect UI.
+- **The in-page App has its own React root,** with its own id prefix so its
+  labels do not take Connect's ids.
+- **No Scene adds a todo.** In jsdom, pressing "Add" in Todos' Dialog never
+  reaches Todos' `onSubmit`, though the field takes the text; the cause was
+  not found. Adding, seeing it, and seeing it again after a reopen was
+  checked by hand in the browser.
+- **The Scenes test waits 5 seconds, not 1.** An App's UI loads in the page
+  beside Connect and takes longer than a second in jsdom. The test stubs
+  `matchMedia` and `getAnimations`, which jsdom lacks.
+- **jsdom never loads a `srcdoc` frame.** The AppFrames contract test sends
+  the frame's `load` itself.
+- **Computer keys are in DevTools.** `checkWithCloud`'s args hold each
+  online Computer's address and key, as Commands' args are shown. They never
+  reach an App: an App gets only its own server's address and its own key.
+- **Apps and OpenApp have one State each,** so they have no Story tests;
+  their Scenes cover them.
+- **Computers are sorted by name** in the Apps tab and the switcher, so the
+  first one an App opens on is always the same.

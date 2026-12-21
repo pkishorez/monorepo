@@ -1,7 +1,15 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
+import type {
+  Catalog,
+  Chosen,
+} from '@kestack/connect-contracts/cloud/for-connect-ui';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
+  readonly message: string;
+}> {}
+
+export class ChoiceRefused extends Data.TaggedError('ChoiceRefused')<{
   readonly message: string;
 }> {}
 
@@ -12,6 +20,11 @@ export class Cloud extends Context.Service<
       ReadonlyArray<Computer>,
       CloudUnreachable
     >;
+    readonly catalog: Effect.Effect<Catalog, CloudUnreachable>;
+    readonly chosen: Effect.Effect<Chosen, CloudUnreachable>;
+    readonly choose: (
+      chosen: Chosen,
+    ) => Effect.Effect<void, ChoiceRefused | CloudUnreachable>;
   }
 >()('App/service/Cloud') {}
 
@@ -24,3 +37,10 @@ export interface Computer {
   readonly name: string;
   readonly status: Status;
 }
+
+export type {
+  AppManifest,
+  Catalog,
+  Chosen,
+  ChosenApp,
+} from '@kestack/connect-contracts/cloud/for-connect-ui';

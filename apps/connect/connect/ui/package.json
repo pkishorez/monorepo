@@ -20,21 +20,27 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/core": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/plugin-haptics": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@kestack/cli-platform": "workspace:*",
     "@kestack/connect": "workspace:*",
+    "@kestack/connect-app-todos": "workspace:*",
     "@kestack/connect-cloud": "workspace:*",
+    "@kestack/connect-sdk": "workspace:*",
     "@kestack/connect-server": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

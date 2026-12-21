@@ -1,5 +1,4 @@
-import { Effect, Layer } from 'effect';
-import type { Context } from 'effect';
+import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { HttpEffect } from 'effect/http';
 import {
   fakeDeviceSigning,
@@ -14,17 +13,21 @@ import {
   LAUNCHER_VERSION,
   runLauncher,
 } from '@kestack/connect';
+import * as todos from '@kestack/connect-app-todos';
 import {
   catalogLayer,
   cloudHandler,
   connectTable,
   memoryBucket,
+  packApp,
   releasesLayer,
 } from '@kestack/connect-cloud';
+import type { AppsBucket } from '@kestack/connect-cloud';
 import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
+import { runAppServer } from '@kestack/connect-sdk/server';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import { relayForwardingLayer } from '@kestack/connect-server/fake';
-import { FakeWorld } from '@kestack/kabuki/fake';
+import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import {
   Net,
   net,
@@ -33,8 +36,13 @@ import {
 } from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { scenes } from './actor-app/scenes/index.ts';
+import {
+  drawnInPage,
+  inPageAppFramesLayer,
+} from './services/app-frames/in-page/index.tsx';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { connectServerLayer } from './services/connect-server/real/index.ts';
+import { haptics } from './services/haptics/fake/index.ts';
 
 const CLOUD = 'http://cloud.test';
 
@@ -62,10 +70,81 @@ const RELEASES = {
   launcher: { version: LAUNCHER_VERSION },
 } as const;
 
+class PublishedApps extends Context.Service<PublishedApps, AppsBucket>()(
+  'World/PublishedApps',
+) {}
+
+const Published = Schema.Struct({ todos: Schema.Array(Schema.String) });
+
+const packedTodos = (versions: ReadonlyArray<string>) =>
+  Effect.map(
+    Effect.forEach(versions, (version) =>
+      packApp({
+        manifest: { ...todos.manifest, version },
+        files: {
+          'server.mjs': `Todos ${version}, run in the page`,
+          'ui.mjs': `Todos ${version}, drawn in the page`,
+        },
+      }),
+    ),
+    (packed) => memoryBucket(Object.assign({}, ...packed)),
+  );
+
+const published = Fake.make({
+  name: 'published',
+  state: Published,
+  initial: { todos: [todos.manifest.version] },
+  controls: {
+    PublishTodos: Fake.control(
+      Published,
+      Schema.Struct({
+        version: Schema.String.annotate({ examples: ['9.0.0'] }),
+      }).annotate({
+        description: 'Publishes the same Todos again, as a newer version.',
+      }),
+      ({ version }, state) =>
+        SubscriptionRef.update(state, ({ todos }) => ({
+          todos: [...todos, version],
+        })),
+    ),
+  },
+  layer: (state) => {
+    const bucketNow = () =>
+      Effect.runPromise(
+        Effect.flatMap(SubscriptionRef.get(state), ({ todos }) =>
+          packedTodos(todos),
+        ),
+      );
+    return Layer.succeed(PublishedApps)({
+      list: (options) => bucketNow().then((bucket) => bucket.list(options)),
+      get: (key) => bucketNow().then((bucket) => bucket.get(key)),
+    });
+  },
+});
+
 const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
   ...cliPlatform,
   signIn(),
-  processes({ host: address, gives: netServices, programs: {} }),
+  processes({
+    host: address,
+    gives: netServices,
+    programs: {
+      todos: ({ env }) =>
+        Effect.flatMap(Effect.context<Net>(), (onNet) =>
+          runAppServer(todos.server, {
+            connect: {
+              url: env['CONNECT_URL'] ?? '',
+              pass: env['APP_PASS'] ?? '',
+            },
+            listen: (port) =>
+              netHttpServerLayer(address, port).pipe(
+                Layer.provide(Layer.succeedContext(onNet)),
+              ),
+            bindTable: (table) => Memory.bind(table),
+          }),
+        ),
+    },
+  }),
   connectProcess({
     gives: [...netServices, Folder, Downloads, Processes],
     run: ({ env }) =>
@@ -93,7 +172,7 @@ const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
   }),
 ];
 
-export const world = FakeWorld.make([net, signIn()], {
+export const world = FakeWorld.make([net, signIn(), haptics, published], {
   machines: {
     'ada-macbook': computer(COMPUTERS['ada-macbook']),
     'ada-mini': computer(COMPUTERS['ada-mini']),
@@ -102,8 +181,10 @@ export const world = FakeWorld.make([net, signIn()], {
 });
 
 const fakeCloudLayer = Layer.effectDiscard(
-  Effect.flatMap(Net, ({ serve }) =>
-    serve(
+  Effect.gen(function* () {
+    const { serve } = yield* Net;
+    const bucket = yield* PublishedApps;
+    yield* serve(
       new URL(CLOUD).hostname,
       HttpEffect.fromWebHandler(
         cloudHandler(
@@ -111,12 +192,12 @@ const fakeCloudLayer = Layer.effectDiscard(
           Layer.mergeAll(
             Memory.bind(connectTable).layer,
             releasesLayer(Effect.succeed(RELEASES), CLOUD),
-            catalogLayer(memoryBucket({}), CLOUD),
+            catalogLayer(bucket, CLOUD),
           ),
         ),
       ),
-    ),
-  ),
+    );
+  }),
 );
 
 const launcherOn = (machine: Machine) =>
@@ -139,6 +220,7 @@ const launcherOn = (machine: Machine) =>
 export const worldLayer = Layer.mergeAll(
   cloudLayer(CLOUD),
   connectServerLayer,
+  inPageAppFramesLayer({ [todos.manifest.id]: drawnInPage(todos.ui) }),
   fakeCloudLayer,
   launcherOn('ada-macbook'),
   launcherOn('ada-mini'),

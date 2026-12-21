@@ -1,8 +1,14 @@
 import { Schema } from 'effect';
 import { RpcGroup } from 'effect/rpc';
 import type { Rpc } from 'effect/rpc';
+import { APP_SERVER_VERSION, APP_UI_VERSION } from '../connect/index.ts';
 
 export const APP_PATH = '/rpc';
+
+export const NEEDS = {
+  'connect-server/for-app-server': APP_SERVER_VERSION,
+  'connect-ui/for-app-ui': APP_UI_VERSION,
+} as const;
 
 export class Refused extends Schema.TaggedError<Refused>()('Refused', {
   why: Schema.String,

@@ -10,7 +10,7 @@ const Why = Schema.String.annotate({
 
 export const AppShape = Actor.define('App', {
   description:
-    'Connect: signs the User in, then says hello to each of their Computers',
+    'Connect: signs the User in, then shows their Apps and their Computers',
   requires: [Accounts],
   state: {
     Checking: {},

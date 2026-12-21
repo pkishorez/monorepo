@@ -543,6 +543,9 @@ importers:
 
   apps/connect/connect/ui:
     dependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/auth-toolkit
@@ -555,18 +558,27 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/haptics
       '@kestack/replica-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/replica-toolkit
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../../../platform/web-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -580,9 +592,15 @@ importers:
       '@kestack/connect':
         specifier: workspace:*
         version: link:../../launcher
+      '@kestack/connect-app-todos':
+        specifier: workspace:*
+        version: link:../../apps/todos
       '@kestack/connect-cloud':
         specifier: workspace:*
         version: link:../../cloud
+      '@kestack/connect-sdk':
+        specifier: workspace:*
+        version: link:../../sdk
       '@kestack/connect-server':
         specifier: workspace:*
         version: link:../server
