@@ -41,27 +41,53 @@ const refusal = <A>(exit: Exit.Exit<A, { readonly message: string }>) =>
 describe('what a User chose', () => {
   it('starts as the newest Connect and no Apps', async () => {
     expect(await run(readChosen(ADA))).toEqual(
-      Exit.succeed({ connect: '2.0.0', apps: [] }),
+      Exit.succeed({ revision: 0, connect: '2.0.0', apps: [] }),
     );
   });
 
-  it('is saved whole when everything fits', async () => {
-    const chosen = { connect: '2.0.0', apps: [todos('1.10.0')] };
+  it('is saved whole when everything fits, one revision on', async () => {
+    const choice = { connect: '2.0.0', apps: [todos('1.10.0')] };
     expect(
-      await run(Effect.andThen(choose(ADA, chosen), readChosen(ADA))),
-    ).toEqual(Exit.succeed(chosen));
+      await run(
+        Effect.andThen(choose(ADA, { basedOn: 0, ...choice }), readChosen(ADA)),
+      ),
+    ).toEqual(Exit.succeed({ revision: 1, ...choice }));
   });
 
   it('keeps the Apps when only Connect is chosen again', async () => {
-    const chosen = { connect: '2.0.0', apps: [todos('1.0.0')] };
+    const choice = { connect: '2.0.0', apps: [todos('1.0.0')] };
     expect(
       await run(
-        choose(ADA, chosen).pipe(
+        choose(ADA, { basedOn: 0, ...choice }).pipe(
           Effect.andThen(chooseConnect(ADA, '1.0.0')),
           Effect.andThen(readChosen(ADA)),
         ),
       ),
-    ).toEqual(Exit.succeed({ ...chosen, connect: '1.0.0' }));
+    ).toEqual(Exit.succeed({ ...choice, revision: 2, connect: '1.0.0' }));
+  });
+
+  it('refuses a choice made on an older read, and keeps the newer one', async () => {
+    const onPhone = { connect: '2.0.0', apps: [todos('1.0.0')] };
+    const onLaptop = { connect: '2.0.0', apps: [todos('1.10.0')] };
+    const exit = await run(
+      readChosen(ADA).pipe(
+        Effect.andThen(choose(ADA, { basedOn: 0, ...onPhone })),
+        Effect.andThen(choose(ADA, { basedOn: 0, ...onLaptop })),
+        Effect.flip,
+        Effect.flatMap((refused) =>
+          Effect.map(readChosen(ADA), (kept) => ({
+            why: refused.message,
+            kept,
+          })),
+        ),
+      ),
+    );
+    expect(exit).toEqual(
+      Exit.succeed({
+        why: expect.stringContaining('The choice changed since it was read'),
+        kept: { revision: 1, ...onPhone },
+      }),
+    );
   });
 });
 
@@ -70,25 +96,25 @@ describe('a choice that is refused', () => {
     refusal(await run(choose(ADA, chosen)));
 
   it('names a Connect that is not there', async () => {
-    expect(await refused({ connect: '9.0.0', apps: [] })).toContain(
+    expect(await refused({ basedOn: 0, connect: '9.0.0', apps: [] })).toContain(
       'Connect 9.0.0 is not there to choose',
     );
   });
 
   it('names an App version that is not there', async () => {
     expect(
-      await refused({ connect: '2.0.0', apps: [todos('1.5.0')] }),
+      await refused({ basedOn: 0, connect: '2.0.0', apps: [todos('1.5.0')] }),
     ).toContain('todos 1.5.0 is not there to choose');
   });
 
   it('says an App needs a newer Connect', async () => {
     expect(
-      await refused({ connect: '2.0.0', apps: [todos('3.0.0')] }),
+      await refused({ basedOn: 0, connect: '2.0.0', apps: [todos('3.0.0')] }),
     ).toContain(
       'Connect 2.0.0 must be updated: Todos 3.0.0 needs connect-server/for-app-server 1.5',
     );
     expect(
-      await refused({ connect: '1.0.0', apps: [todos('1.0.0')] }),
+      await refused({ basedOn: 0, connect: '1.0.0', apps: [todos('1.0.0')] }),
     ).toContain(
       'connect-ui/for-app-ui 1.0, and Connect 1.0.0 does not answer it',
     );
@@ -97,12 +123,14 @@ describe('a choice that is refused', () => {
   it('refuses an App or a Computer named twice', async () => {
     expect(
       await refused({
+        basedOn: 0,
         connect: '2.0.0',
         apps: [todos('1.0.0'), todos('1.0.0')],
       }),
     ).toContain('todos is chosen more than once');
     expect(
       await refused({
+        basedOn: 0,
         connect: '2.0.0',
         apps: [
           todos('1.0.0', {
@@ -119,12 +147,13 @@ describe('a choice that is refused', () => {
   it('saves nothing', async () => {
     expect(
       await run(
-        choose(ADA, { connect: '2.0.0', apps: [todos('3.0.0')] }).pipe(
-          Effect.ignore,
-          Effect.andThen(readChosen(ADA)),
-        ),
+        choose(ADA, {
+          basedOn: 0,
+          connect: '2.0.0',
+          apps: [todos('3.0.0')],
+        }).pipe(Effect.ignore, Effect.andThen(readChosen(ADA))),
       ),
-    ).toEqual(Exit.succeed({ connect: '2.0.0', apps: [] }));
+    ).toEqual(Exit.succeed({ revision: 0, connect: '2.0.0', apps: [] }));
   });
 });
 
@@ -156,6 +185,7 @@ describe('which Computers an App runs on', () => {
       checkedIn('macbook').pipe(
         Effect.andThen(
           choose(ADA, {
+            basedOn: 0,
             connect: '2.0.0',
             apps: [
               todos('1.0.0', {
@@ -194,6 +224,7 @@ describe('which Computers an App runs on', () => {
       checkedIn('mini').pipe(
         Effect.andThen(
           choose(ADA, {
+            basedOn: 0,
             connect: '2.0.0',
             apps: [
               todos('1.0.0', {

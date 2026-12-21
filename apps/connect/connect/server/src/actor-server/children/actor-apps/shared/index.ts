@@ -2,7 +2,7 @@ export {
   appsSeen,
   installedKey,
   leftBehind,
-  misfitOf,
+  misfit,
   runnable,
   unkept,
   waitAfter,

@@ -1,4 +1,5 @@
 import { Actor } from '@kestack/kabuki';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { App } from './children/actor-app/index.ts';
 import {
   check,
@@ -8,6 +9,7 @@ import {
   removeVersion,
 } from './effects.ts';
 import { AppsShape, CHECK_EVERY } from './shape.ts';
+import type { Wanted } from './shape.ts';
 import {
   installedKey,
   leftBehind,
@@ -16,6 +18,37 @@ import {
   waitAfter,
 } from './shared/index.ts';
 
+type Model = InstanceOf<typeof AppsShape>['model'];
+
+const wantedHeard = (heard: ReadonlyArray<Wanted>, model: Model) => {
+  const wanted = heard.filter(
+    (app, at) => heard.findIndex(({ id }) => id === app.id) === at,
+  );
+  return {
+    wanted,
+    statuses: Object.fromEntries(
+      Object.entries(model.statuses).filter(([id]) =>
+        wanted.some((app) => app.id === id),
+      ),
+    ),
+    checks: model.checks + 1,
+    checkIn: CHECK_EVERY,
+    checkTries: 0,
+  };
+};
+
+const wantedNotHeard = (model: Model) => {
+  const tries =
+    waitAfter(model.pace, model.checkTries) === model.pace.longest
+      ? model.checkTries
+      : model.checkTries + 1;
+  return {
+    checks: model.checks + 1,
+    checkIn: waitAfter(model.pace, tries),
+    checkTries: tries,
+  };
+};
+
 export const Apps = AppsShape.build({
   init: (input) => ({
     model: {
@@ -23,7 +56,6 @@ export const Apps = AppsShape.build({
       wanted: [],
       withData: [],
       onDisk: [],
-      wantedHeard: false,
       deleting: [],
       statuses: {},
       checks: 0,
@@ -33,51 +65,43 @@ export const Apps = AppsShape.build({
     state: { _tag: 'Recovering' },
   }),
   operations,
+  workers: {
+    check: {
+      each: ({ model, state }) =>
+        state._tag === 'Asking' || state._tag === 'Watching'
+          ? [`${model.checks}`]
+          : [],
+      run: check,
+    },
+  },
   states: {
     Recovering: {
       on: {
         Recovered: ({ withData, onDisk }) => ({
           model: { withData, onDisk },
-          state: { _tag: 'Watching' },
+          state: { _tag: 'Asking' },
         }),
       },
       workers: { recover: { run: recover } },
     },
+    Asking: {
+      on: {
+        WantedHeard: ({ wanted }, { model }) => ({
+          model: wantedHeard(wanted, model),
+          state: { _tag: 'Watching' },
+        }),
+        WantedNotHeard: (_, { model }) => ({ model: wantedNotHeard(model) }),
+        CheckAsked: (_, { model }) => ({
+          model: { checks: model.checks + 1, checkIn: 0 },
+        }),
+      },
+    },
     Watching: {
       on: {
-        WantedHeard: (heard, { model }) => {
-          const wanted = heard.wanted.filter(
-            (app, at) =>
-              heard.wanted.findIndex(({ id }) => id === app.id) === at,
-          );
-          return {
-            model: {
-              wanted,
-              wantedHeard: true,
-              statuses: Object.fromEntries(
-                Object.entries(model.statuses).filter(([id]) =>
-                  wanted.some((app) => app.id === id),
-                ),
-              ),
-              checks: model.checks + 1,
-              checkIn: CHECK_EVERY,
-              checkTries: 0,
-            },
-          };
-        },
-        WantedNotHeard: (_, { model }) => {
-          const tries =
-            waitAfter(model.pace, model.checkTries) === model.pace.longest
-              ? model.checkTries
-              : model.checkTries + 1;
-          return {
-            model: {
-              checks: model.checks + 1,
-              checkIn: waitAfter(model.pace, tries),
-              checkTries: tries,
-            },
-          };
-        },
+        WantedHeard: ({ wanted }, { model }) => ({
+          model: wantedHeard(wanted, model),
+        }),
+        WantedNotHeard: (_, { model }) => ({ model: wantedNotHeard(model) }),
         CheckAsked: (_, { model }) => ({
           model: { checks: model.checks + 1, checkIn: 0 },
         }),
@@ -120,7 +144,6 @@ export const Apps = AppsShape.build({
         }),
       },
       workers: {
-        check: { each: ({ model }) => [`${model.checks}`], run: check },
         deleteData: { each: ({ model }) => model.deleting, run: deleteData },
         removeVersion: {
           each: ({ model }) => unkept(model).map(installedKey),

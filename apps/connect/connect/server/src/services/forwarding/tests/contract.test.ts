@@ -220,7 +220,7 @@ const keepsTheContract = <R>(subject: Subject<R>) => {
     ));
 };
 
-const placeOf = (address: string) => {
+const hostAndPort = (address: string) => {
   const { hostname, port } = new URL(address);
   return { host: hostname, port: Number(port) };
 };
@@ -240,7 +240,7 @@ const real: Subject<never> = {
           Layer.provide(Layer.succeedContext(node)),
         ),
       );
-      return placeOf(
+      return hostAndPort(
         HttpServer.formatAddress(
           Context.get(node, HttpServer.HttpServer).address,
         ),

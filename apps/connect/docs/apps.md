@@ -20,8 +20,11 @@ One version of an App is three files, kept in Cloud's R2 bucket under
 A version is written once and never changed. Cloud serves each file at
 `<cloud>/apps/<id>/<version>/<file>`, open to every origin and cached for
 ever. `needs` says which version of each Connect contract the App was built
-with; the shape of `app.json` is in
-[`contracts/app-manifest/`](../contracts/app-manifest/index.ts).
+with. Each Cloud contract that carries `app.json`, `cloud/for-connect-server`
+and `cloud/for-connect-ui`, holds its own copy of its shape. An id is lowercase
+letters, digits and dashes, and a version is numbers between dots, so neither
+can be `data`, `.` or `..` and leave its folder. Cloud, the publish plan, the
+SDK's build and the Connect server each refuse any other.
 
 ## 2. How an App is made
 
@@ -74,6 +77,7 @@ Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
 
 ```ts
 {
+  revision: 7,
   connect: '1.4.0',
   apps: [
     {
@@ -88,6 +92,11 @@ Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
 
 - `Choose` refuses a version that is not in the Catalog, and an App whose
   `needs` that Connect's `provides` do not fit.
+- `Choose` sends `basedOn`, the `revision` it was made from. Cloud writes it
+  only when the stored revision is still that one, and counts one on;
+  otherwise it refuses, and the Connect UI reads the choice again. A choice
+  made on a phone is never undone by one made on a laptop showing an older
+  read.
 - **An App runs on a Computer** that is listed and enabled, or that is not
   listed when `onNewComputers` ("Add to new Computers") is true. A Computer
   that signs in later gets those Apps with no write.
@@ -168,6 +177,12 @@ made on purpose, to come back to.
   App with no data still names one.
 - **A `Setup` that moves the port or the data folder ends the App server.**
   Only a new key is taken without a restart.
+- **The live key swap is not used yet.** The Connect server sends one key per
+  start, and a new start is a new process, so the SDK's handling of a second
+  `Setup` never runs today. It is kept for when keys rotate while an App runs.
+- **The SDK's build checks the id and version with its own patterns.** The SDK
+  packs only the two contracts for Apps, not Cloud's, so it cannot read
+  Cloud's copy; the patterns are the same.
 - **The App UI keeps its rows in memory.** Its sandboxed frame has no
   storage, so nothing shows before the server answers and nothing works
   offline.
@@ -226,13 +241,8 @@ made on purpose, to come back to.
 - **Choosing a Connect by itself skips the checks.** `chooseConnect`, which
   only `dev:test`'s Publish buttons use, keeps the Apps without asking
   whether they still fit.
-- **Version order is by the numbers in it.** Anything else in a version, such
-  as `beta`, counts as 0.
-- **Two contracts share `app-manifest`.** `cloud/for-connect-ui` and
-  `cloud/for-connect-server` both carry the manifest from
-  `contracts/app-manifest/`, as it is the shape of one published file. The
-  rule is that contracts repeat a shape rather than share it; this one is
-  shared and waits for the user's word.
+- **A version is numbers between dots, and a missing number counts as 0.**
+  `1.0` and `1.0.0` are the same version; no version can say `beta`.
 
 ### The Connect server
 
@@ -281,8 +291,12 @@ made on purpose, to come back to.
   inside the Apps panel.
 - **The frame is found by its element id.** The View draws
   `<div id="connect-app-<id>">`, and the OpenApp Worker waits for it.
-- **`ui.mjs` is named twice.** `services/app-frames/real` names the file the
-  SDK's build writes and the path Cloud serves it at.
+- **The three file names are written in three parts.** The SDK's `./contract`
+  names them for the build and the Connect UI; Cloud's catalog and the
+  Connect server's `AppFiles` name them again, as neither depends on the SDK.
+- **Two quick choices can race.** Each sends the revision its optimistic
+  write counted to; if the second reaches Cloud first, it is refused and the
+  choice is read again.
 - **A new version shows late.** The catalog is asked again only once it is a
   minute old and the page regains focus, so no Scene plays an update.
 - **No Scene adds a todo.** In jsdom, pressing "Add" in Todos' Dialog never
@@ -293,8 +307,8 @@ made on purpose, to come back to.
   the AppFrames contract test sends its `load` itself.
 - **Computer keys are in DevTools.** `checkWithCloud`'s args hold each online
   Computer's address and key. They never reach an App.
-- **Apps and OpenApp have one State each,** so their Scenes cover them, with
-  no Story tests.
+- **Apps and OpenApp have one State each,** so their Scenes cover them. Apps
+  has Stories only for the revision a choice carries and a refused choice.
 - **Computers are sorted by name**, so the first one an App opens on is
   always the same.
 

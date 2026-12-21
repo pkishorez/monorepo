@@ -8,5 +8,24 @@ it('reads a User saved before Apps, with no Apps chosen', async () => {
     await Effect.runPromise(
       Schema.decodeUnknownEffect(UserRecord.schema)(before),
     ),
-  ).toEqual({ userId: 'ada', chosen: { connect: '1.0.0', apps: [] } });
+  ).toEqual({
+    userId: 'ada',
+    chosen: { revision: 0, connect: '1.0.0', apps: [] },
+  });
+});
+
+it('reads a choice saved before it had a revision, as revision 0', async () => {
+  const before = {
+    _v: 'v2',
+    userId: 'ada',
+    chosen: { connect: '1.0.0', apps: [] },
+  };
+  expect(
+    await Effect.runPromise(
+      Schema.decodeUnknownEffect(UserRecord.schema)(before),
+    ),
+  ).toEqual({
+    userId: 'ada',
+    chosen: { revision: 0, connect: '1.0.0', apps: [] },
+  });
 });

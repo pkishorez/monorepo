@@ -26,8 +26,8 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
     ConnectServerForAppServer.toLayer(
       Effect.gen(function* () {
         const keys = yield* AppKeys;
-        const appOf = (pass: string) => {
-          const start = keys.startOf(pass);
+        const findApp = (pass: string) => {
+          const start = keys.claimedStart(pass);
           const app =
             start === null
               ? undefined
@@ -41,7 +41,7 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
           Setup: ({ pass }) =>
             Stream.unwrap(
               Effect.gen(function* () {
-                const app = yield* appOf(pass);
+                const app = yield* findApp(pass);
                 const setups = yield* app.operations
                   .setup({ pass })
                   .pipe(Effect.timeout('1 minute'), Effect.mapError(refused));
@@ -49,7 +49,7 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
               }),
             ),
           Report: ({ pass, why }) =>
-            Effect.flatMap(appOf(pass), (app) =>
+            Effect.flatMap(findApp(pass), (app) =>
               app.operations
                 .report({ pass, why })
                 .pipe(Effect.timeout('10 seconds'), Effect.mapError(refused)),

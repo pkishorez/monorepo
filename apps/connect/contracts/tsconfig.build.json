@@ -11,11 +11,6 @@
     "moduleResolution": "nodenext",
     "rewriteRelativeImportExtensions": true
   },
-  "include": [
-    "src/**/*",
-    "about/**/*",
-    "app-manifest/**/*",
-    "compatibility/**/*"
-  ],
+  "include": ["src/**/*", "about/**/*", "compatibility/**/*"],
   "exclude": ["node_modules", "dist", "**/tests/**"]
 }

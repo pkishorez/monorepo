@@ -4,10 +4,10 @@ import type { AppShape } from '../shape.ts';
 type App = Pick<InstanceOf<typeof AppShape>, 'model' | 'state' | 'props'>;
 type State = App['state'];
 
-export const startOf = (state: State) =>
+export const currentStart = (state: State) =>
   state._tag === 'Starting' || state._tag === 'Running' ? state.start : null;
 
-export const portOf = (state: State, start: number) =>
+export const listeningPort = (state: State, start: number) =>
   (state._tag === 'Starting' || state._tag === 'Running') &&
   state.start === start
     ? state.port

@@ -4,7 +4,7 @@ import { Apps, appCards } from '../index.ts';
 
 const scene = Scene.for(Apps);
 
-const todosOf = (apps: Parameters<typeof appCards>[0]) =>
+const todosCard = (apps: Parameters<typeof appCards>[0]) =>
   appCards(apps).find(({ id }) => id === 'todos');
 
 const switchFor = (computer: string) =>
@@ -17,7 +17,7 @@ export const scenes = [
       scene.click(switchFor('Ada-Mini')),
     ],
     expect: (apps) =>
-      todosOf(apps)?.computers.every(({ enabled }) => enabled) === true,
+      todosCard(apps)?.computers.every(({ enabled }) => enabled) === true,
     see: [Locator.role('button', { name: 'Open' })],
     next: [
       scene('opens Todos', {

@@ -128,7 +128,7 @@ describe('Crashed', () => {
       });
       crashed(s, REPORTED);
       expect(s.running).toEqual([{ kind: 'worker', name: 'restart' }]);
-      started(s.resolve('restart', { _tag: 'RestartDue' }), '1.4.0', 2);
+      started(s.resolve('restart', { _tag: 'RestartWaited' }), '1.4.0', 2);
       expect(s.model).toMatchObject({ starts: 2, crashes: 1, reported: null });
       s.expectRunning('run', '1.4.0#2');
     }));
@@ -136,7 +136,7 @@ describe('Crashed', () => {
   it('hears nothing from an earlier start', () =>
     story((s) => {
       crashed(downloaded(s), CRASHED);
-      started(s.resolve('restart', { _tag: 'RestartDue' }), '1.4.0', 2);
+      started(s.resolve('restart', { _tag: 'RestartWaited' }), '1.4.0', 2);
       s.send({ _tag: 'Reported', start: 1, why: REPORTED })
         .send({ _tag: 'Ended', start: 1, why: CRASHED })
         .send({ _tag: 'Subscribed', start: 1 });
@@ -186,7 +186,7 @@ describe('Updating', () => {
 });
 
 describe('in any order', () => {
-  const startOfKey = (key = '') => Number(key.split('#')[1]);
+  const startInKey = (key = '') => Number(key.split('#')[1]);
 
   const rules = {
     props: [release('1.4.0'), release('1.5.0')],
@@ -196,10 +196,10 @@ describe('in any order', () => {
         { _tag: 'DownloadFailed', why: 'Not found' },
       ],
       run: (key?: string) => [
-        { _tag: 'Launched', start: startOfKey(key), port: 41000 },
-        { _tag: 'Ended', start: startOfKey(key), why: CRASHED },
+        { _tag: 'Launched', start: startInKey(key), port: 41000 },
+        { _tag: 'Ended', start: startInKey(key), why: CRASHED },
       ],
-      restart: [{ _tag: 'RestartDue' }],
+      restart: [{ _tag: 'RestartWaited' }],
     },
     invariant: ({ state, model, props, running }) => {
       const runs = running.filter(({ name }) => name === 'run');

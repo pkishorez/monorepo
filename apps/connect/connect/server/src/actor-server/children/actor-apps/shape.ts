@@ -1,5 +1,9 @@
 import { Schema } from 'effect';
-import { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
+import {
+  AppId,
+  AppManifest,
+  AppVersion,
+} from '@kestack/connect-contracts/cloud/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
@@ -7,9 +11,9 @@ import { AppStatus } from './children/actor-app/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
-const Id = Schema.String.annotate({ examples: ['todos', 'notes'] });
+const Id = AppId.annotate({ examples: ['todos', 'notes'] });
 
-const Version = Schema.String.annotate({ examples: ['1.4.0', '1.5.0'] });
+const Version = AppVersion.annotate({ examples: ['1.4.0', '1.5.0'] });
 
 const Installed = Schema.Struct({ id: Id, version: Version });
 
@@ -54,7 +58,6 @@ export const AppsShape = Actor.define('Apps', {
     wanted: Schema.Array(Wanted),
     withData: Schema.Array(Schema.String),
     onDisk: Schema.Array(Installed),
-    wantedHeard: Schema.Boolean,
     deleting: Schema.Array(Schema.String),
     statuses: Schema.Record(Schema.String, AppStatus),
     checks: Schema.Finite,
@@ -63,6 +66,7 @@ export const AppsShape = Actor.define('Apps', {
   },
   state: {
     Recovering: {},
+    Asking: {},
     Watching: {},
   },
   message: {

@@ -52,7 +52,7 @@ export const secretAppKeysLayer = (secret: Redacted.Redacted<string>) =>
         key: (start) => signed('key', start),
         isPass: (start, given) =>
           Effect.map(pass(start), (expected) => sameText(given, expected)),
-        startOf: (given) => {
+        claimedStart: (given) => {
           const found = PASS.exec(given);
           return found === null
             ? null

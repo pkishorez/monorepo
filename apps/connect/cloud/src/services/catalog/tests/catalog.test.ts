@@ -1,7 +1,26 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { bucket, SITE } from '../../../tests/fixture.ts';
-import { Catalog, catalogLayer, memoryBucket } from '../index.ts';
+import {
+  Catalog,
+  catalogLayer,
+  memoryBucket,
+  newestFirst,
+  packApp,
+} from '../index.ts';
+
+const shortTodos = (version: string) =>
+  packApp({
+    manifest: {
+      id: 'todos',
+      name: 'Todos',
+      icon: 'check',
+      description: '',
+      version,
+      needs: {},
+    },
+    files: { 'server.mjs': '', 'ui.mjs': '' },
+  });
 
 const inCatalog = <A>(work: Effect.Effect<A, never, Catalog>, from = bucket) =>
   Effect.runPromise(Effect.provide(work, catalogLayer(from, SITE)));
@@ -15,6 +34,64 @@ describe('the catalog', () => {
       '1.10.0',
       '1.0.0',
     ]);
+  });
+
+  it('counts a missing part of a version as 0', async () => {
+    const versions = await Effect.runPromise(
+      Effect.map(
+        Effect.all([shortTodos('1.0'), shortTodos('1.0.1'), shortTodos('1')]),
+        (packed) => memoryBucket(Object.assign({}, ...packed)),
+      ),
+    );
+    const apps = await inCatalog(
+      Effect.flatMap(Catalog, ({ apps }) => apps),
+      versions,
+    );
+    expect(apps[0]!.versions.map(({ version }) => version)).toEqual([
+      '1.0.1',
+      '1.0',
+      '1',
+    ]);
+    expect(newestFirst({ version: '1.0.1' }, { version: '1.0' })).toBeLessThan(
+      0,
+    );
+    expect(newestFirst({ version: '1.0' }, { version: '1.0.0' })).toBe(0);
+  });
+
+  it('leaves out an App whose id or version is not a plain one', async () => {
+    const strange = (id: string, version: string) =>
+      JSON.stringify({
+        id,
+        name: 'Strange',
+        icon: 'check',
+        description: '',
+        version,
+        needs: {},
+        sha256: {},
+      });
+    const shelf = memoryBucket({
+      'apps/todos/data/app.json': strange('todos', 'data'),
+      'apps/todos/../app.json': strange('todos', '..'),
+      'apps/Todos/1.0.0/app.json': strange('Todos', '1.0.0'),
+    });
+    expect(
+      await inCatalog(
+        Effect.flatMap(Catalog, ({ apps }) => apps),
+        shelf,
+      ),
+    ).toEqual([]);
+    expect(
+      await inCatalog(
+        Effect.flatMap(Catalog, ({ app }) => app('todos', 'data')),
+        shelf,
+      ),
+    ).toBeNull();
+    expect(
+      await inCatalog(
+        Effect.flatMap(Catalog, ({ file }) => file('todos', '..', 'app.json')),
+        shelf,
+      ),
+    ).toBeNull();
   });
 
   it('gives a version with the SHA-256 of each file', async () => {

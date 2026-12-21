@@ -416,6 +416,97 @@
               }
             ]
           }
+        },
+        {
+          "version": "v3",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "chosen",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "apps",
+                      "type": {
+                        "type": "array",
+                        "element": {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "computers",
+                              "type": {
+                                "type": "array",
+                                "element": {
+                                  "type": "struct",
+                                  "fields": [
+                                    {
+                                      "name": "computerId",
+                                      "type": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    {
+                                      "name": "enabled",
+                                      "type": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "name": "id",
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "name": "onNewComputers",
+                              "type": {
+                                "type": "boolean"
+                              }
+                            },
+                            {
+                              "name": "version",
+                              "type": {
+                                "type": "string"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "name": "connect",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "revision",
+                      "type": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "check": "int"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
       ]
     },

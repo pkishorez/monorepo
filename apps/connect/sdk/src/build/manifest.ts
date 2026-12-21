@@ -1,13 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Schema } from 'effect';
-import { NEEDS } from '../app-contract/index.ts';
-
-export const SERVER_FILE = 'server.mjs';
-export const UI_FILE = 'ui.mjs';
-export const MANIFEST_FILE = 'app.json';
+import { NEEDS, SERVER_FILE, UI_FILE } from '../app-contract/index.ts';
 
 export const AppPackage = Schema.Struct({
-  version: Schema.String,
+  version: Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/)),
   connect: Schema.Struct({
     id: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/)),
     name: Schema.String,

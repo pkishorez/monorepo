@@ -1,1 +1,6 @@
-export { isDownloadWanted, portOf, startOf, waitAfter } from './selectors.ts';
+export {
+  isDownloadWanted,
+  listeningPort,
+  currentStart,
+  waitAfter,
+} from './selectors.ts';

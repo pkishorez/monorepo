@@ -2,6 +2,7 @@ import { checkNeeds } from '@kestack/connect-contracts/compatibility';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   Catalog,
+  Choice,
   Chosen,
   ChosenApp,
   Computer,
@@ -50,11 +51,11 @@ const known = <A>(read: Read<A> | undefined): A | null =>
 const failed = <A>(read: Read<A> | undefined) =>
   read?._tag === 'Failure' ? read.error.message : null;
 
-const catalogOf = ({ data }: Seen) => known(data?.catalog?.value);
+const seenCatalog = ({ data }: Seen) => known(data?.catalog?.value);
 
-const chosenOf = ({ data }: Seen) => known(data?.chosen?.value);
+const seenChosen = ({ data }: Seen) => known(data?.chosen?.value);
 
-const computersOf = ({ data }: Seen): ReadonlyArray<Computer> =>
+const seenComputers = ({ data }: Seen): ReadonlyArray<Computer> =>
   [...(known(data?.known?.value)?.computers ?? [])].sort((one, other) =>
     one.name.localeCompare(other.name),
   );
@@ -105,9 +106,9 @@ const changed = (app: ChosenApp, change: Change): ChosenApp | null => {
   }
 };
 
-export const chosenWith = (seen: Seen, change: Change): Chosen | null => {
-  const catalog = catalogOf(seen);
-  const chosen = chosenOf(seen);
+export const chosenWith = (seen: Seen, change: Change): Choice | null => {
+  const catalog = seenCatalog(seen);
+  const chosen = seenChosen(seen);
   if (catalog === null || chosen === null) return null;
   const newest = newestFitting(catalog, chosen, change.id);
   const was = chosen.apps.find(({ id }) => id === change.id);
@@ -127,15 +128,16 @@ export const chosenWith = (seen: Seen, change: Change): Chosen | null => {
   );
   const others = chosen.apps.filter(({ id }) => id !== change.id);
   return {
+    basedOn: chosen.revision,
     connect: chosen.connect,
     apps: next === null ? others : [...others, next],
   };
 };
 
 export const openTargets = (seen: Seen, id: string) => {
-  const app = chosenOf(seen)?.apps.find((one) => one.id === id);
+  const app = seenChosen(seen)?.apps.find((one) => one.id === id);
   if (app === undefined) return [];
-  return computersOf(seen).flatMap(({ computerId, name, status }) =>
+  return seenComputers(seen).flatMap(({ computerId, name, status }) =>
     status._tag === 'Online' && isEnabledOn(app, computerId)
       ? [{ computerId, name, address: status.address, key: status.key }]
       : [],
@@ -143,17 +145,17 @@ export const openTargets = (seen: Seen, id: string) => {
 };
 
 export const onlineReaches = (seen: Seen) =>
-  computersOf(seen).flatMap(({ status }) =>
+  seenComputers(seen).flatMap(({ status }) =>
     status._tag === 'Online'
       ? [{ address: status.address, key: status.key }]
       : [],
   );
 
 export const appCards = (seen: Seen) => {
-  const catalog = catalogOf(seen);
-  const chosen = chosenOf(seen);
+  const catalog = seenCatalog(seen);
+  const chosen = seenChosen(seen);
   if (catalog === null || chosen === null) return [];
-  const computers = computersOf(seen);
+  const computers = seenComputers(seen);
   return catalog.apps.flatMap(({ id, versions }) => {
     const app = chosen.apps.find((one) => one.id === id) ?? null;
     const shown =

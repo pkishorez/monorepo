@@ -44,7 +44,10 @@ export const Apps = AppsShape.build({
     ChoiceKept: (_, seen) => ({
       command: checkWithCloud({ at: onlineReaches(seen) }),
     }),
-    ChoiceRefused: ({ why }) => ({ model: { refused: why } }),
+    ChoiceRefused: ({ why }) => ({
+      model: { refused: why },
+      command: ChosenApps.refresh({}),
+    }),
   },
   children: {
     openApp: Actor.child(OpenApp, {

@@ -9,10 +9,10 @@ interface Seen {
 
 const NONE = [] as const;
 
-export const readOf = ({ data }: Seen): Read => data.todos.value;
+export const todosRead = ({ data }: Seen): Read => data.todos.value;
 
 export const todosIn = (seen: Seen) => {
-  const read = readOf(seen);
+  const read = todosRead(seen);
   return read._tag === 'Pending' ? NONE : (read.value ?? NONE);
 };
 

@@ -38,6 +38,15 @@ describe('publishing Apps', () => {
     ]);
   });
 
+  it('refuses a version or an id that could leave its folder', () => {
+    expect(
+      planned([todos('data'), todos('..')]).map(({ _tag }) => _tag),
+    ).toEqual(['Refuse', 'Refuse']);
+    expect(planned([{ ...todos('1.0.0'), id: '../todos' }])[0]?._tag).toBe(
+      'Refuse',
+    );
+  });
+
   it('uploads the first version of a new App', () => {
     expect(planned([todos('0.0.1')])).toEqual([
       { _tag: 'Upload', id: 'todos', version: '0.0.1' },

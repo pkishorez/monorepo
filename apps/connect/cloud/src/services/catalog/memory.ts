@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-ui';
+import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 import type { AppsBucket, AppsShelf } from './catalog.ts';
 
 export const memoryBucket = (given: {

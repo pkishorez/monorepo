@@ -82,7 +82,7 @@ The packages that may import a contract: the one that answers it and the one tha
 A part provides the contracts it answers, and depends on the contracts it asks by.
 
 **Chosen**:
-The one record of what the User picked, kept by Cloud and written whole by `Choose`: the version of Connect, and each App with its version, its Computers turned on or off, and whether to add it to new Computers. Every Computer moves to it.
+The one record of what the User picked, kept by Cloud and written whole by `Choose`: the version of Connect, and each App with its version, its Computers turned on or off, and whether to add it to new Computers, with a revision that counts each write. A `Choose` names the revision it was made from, and is refused when Cloud holds a newer one. Every Computer moves to it.
 _Avoid_: target, desired, pinned, installed
 
 **Version** of a contract:

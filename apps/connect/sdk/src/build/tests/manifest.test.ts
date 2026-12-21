@@ -48,4 +48,11 @@ describe('AppPackage', () => {
       }),
     ).toThrow();
   });
+
+  it('refuses a version that is not numbers between dots', () => {
+    for (const version of ['data', '..', '1.0.0-beta'])
+      expect(() =>
+        Schema.decodeUnknownSync(AppPackage)({ ...found, version }),
+      ).toThrow();
+  });
 });

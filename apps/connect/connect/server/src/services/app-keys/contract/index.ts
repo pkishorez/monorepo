@@ -7,7 +7,7 @@ export class AppKeys extends Context.Service<
     readonly pass: (start: AppStart) => Effect.Effect<string>;
     readonly key: (start: AppStart) => Effect.Effect<string>;
     readonly isPass: (start: AppStart, given: string) => Effect.Effect<boolean>;
-    readonly startOf: (pass: string) => AppStart | null;
+    readonly claimedStart: (pass: string) => AppStart | null;
   }
 >()('Server/service/AppKeys') {}
 

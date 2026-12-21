@@ -1,5 +1,9 @@
 import { Context, Effect, Layer, Option, Schema } from 'effect';
-import { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
+import {
+  AppId,
+  AppManifest,
+  AppVersion,
+} from '@kestack/connect-contracts/cloud/for-connect-server';
 
 const CONTENT_TYPES = {
   'app.json': 'application/json',
@@ -64,16 +68,22 @@ export const keyFor = (id: string, version: string, name: string) =>
 const isAppFileName = (name: string): name is AppFileName =>
   Object.hasOwn(CONTENT_TYPES, name);
 
-const numbers = (version: string) =>
-  version.split(/[.-]/).map((part) => Number.parseInt(part, 10) || 0);
+const isAppVersion = (id: string, version: string) =>
+  Schema.is(AppId)(id) && Schema.is(AppVersion)(version);
+
+const numbers = (version: string) => version.split('.').map(Number);
 
 export const newestFirst = (
   a: { readonly version: string },
   b: { readonly version: string },
 ) => {
   const [left, right] = [numbers(a.version), numbers(b.version)];
-  const at = left.findIndex((part, index) => part !== (right[index] ?? 0));
-  return at === -1 ? right.length - left.length : right[at]! - left[at]!;
+  const length = Math.max(left.length, right.length);
+  const differing = Array.from(
+    { length },
+    (_, at) => (right[at] ?? 0) - (left[at] ?? 0),
+  ).find((difference) => difference !== 0);
+  return differing ?? 0;
 };
 
 const fromBucket = <A>(work: () => Promise<A>) =>
@@ -134,13 +144,15 @@ export const catalogLayer = (bucket: AppsBucket, site: string) =>
   Layer.succeed(Catalog)({
     apps: listCatalog(bucket),
     app: (id, version) =>
-      Effect.map(
-        readManifest(bucket, keyFor(id, version, MANIFEST)),
-        Option.getOrNull,
-      ),
+      isAppVersion(id, version)
+        ? Effect.map(
+            readManifest(bucket, keyFor(id, version, MANIFEST)),
+            Option.getOrNull,
+          )
+        : Effect.succeed(null),
     file: (id, version, name) =>
       Effect.gen(function* () {
-        if (!isAppFileName(name)) return null;
+        if (!isAppFileName(name) || !isAppVersion(id, version)) return null;
         const object = yield* fromBucket(() =>
           bucket.get(keyFor(id, version, name)),
         );

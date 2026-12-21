@@ -1,5 +1,11 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
+import {
+  Catalog,
+  Choice,
+  Chosen,
+} from '@kestack/connect-contracts/cloud/for-connect-ui';
+import type { ChosenApp } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
 
@@ -13,41 +19,6 @@ const Computer = Schema.Struct({
     }),
     Schema.TaggedStruct('Offline', { why: Schema.String }),
   ]),
-});
-
-const Versions = Schema.Record(Schema.String, Schema.String);
-
-const AppManifest = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  icon: Schema.String,
-  description: Schema.String,
-  version: Schema.String,
-  needs: Versions,
-  sha256: Versions,
-});
-
-const Catalog = Schema.Struct({
-  connect: Schema.Array(
-    Schema.Struct({ version: Schema.String, provides: Versions }),
-  ),
-  apps: Schema.Array(
-    Schema.Struct({ id: Schema.String, versions: Schema.Array(AppManifest) }),
-  ),
-});
-
-const ChosenApp = Schema.Struct({
-  id: Schema.String,
-  version: Schema.String,
-  onNewComputers: Schema.Boolean,
-  computers: Schema.Array(
-    Schema.Struct({ computerId: Schema.String, enabled: Schema.Boolean }),
-  ),
-});
-
-const Chosen = Schema.Struct({
-  connect: Schema.String,
-  apps: Schema.Array(ChosenApp),
 });
 
 const AppStatus = Schema.Union([
@@ -125,10 +96,11 @@ export const ComputerApps = Replica.single('computer-apps', {
 
 export const Choose = Replica.mutation('Choose', {
   requires: { chosen: ChosenApps },
-  args: Chosen,
+  args: Choice,
   error: Schema.Struct({ message: Schema.String }),
   optimistic: (next, { chosen }) => {
     chosen.at({}).update((now) => {
+      now.revision = next.basedOn + 1;
       now.connect = next.connect;
       now.apps = next.apps.map((app) => ({
         ...app,
@@ -140,8 +112,8 @@ export const Choose = Replica.mutation('Choose', {
     Effect.flatMap(Cloud, ({ choose }) => choose(next)).pipe(
       Effect.mapError(({ message }) => ({ message })),
     ),
-  commit: (_, next, { chosen }) => {
-    chosen.at({}).upsert(next);
+  commit: (_, { basedOn, connect, apps }, { chosen }) => {
+    chosen.at({}).upsert({ revision: basedOn + 1, connect, apps });
   },
 });
 
@@ -155,7 +127,5 @@ export const replicaLayer = Layer.mergeAll(
 
 export type AppsSeen = typeof AppsSeen.Type;
 export type AppStatus = typeof AppStatus.Type;
-export type Catalog = typeof Catalog.Type;
-export type Chosen = typeof Chosen.Type;
-export type ChosenApp = typeof ChosenApp.Type;
+export type { Catalog, Choice, Chosen, ChosenApp };
 export type Computer = typeof Computer.Type;
