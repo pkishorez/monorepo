@@ -18,7 +18,7 @@ describe('Checking', () => {
     story((s) => {
       s.send({ _tag: 'SignedInSeen', name: 'Ada' });
       expect(s.state).toEqual({ _tag: 'SignedIn', name: 'Ada' });
-      expect(Object.keys(s.children)).toEqual(['computers']);
+      expect(Object.keys(s.children)).toEqual(['apps', 'computers']);
     }));
 });
 
@@ -73,7 +73,8 @@ describe('in any order', () => {
       ],
     },
     invariant: ({ state, children }: StoryRecord<typeof App>) =>
-      (state._tag === 'SignedIn') === 'computers' in children,
+      (state._tag === 'SignedIn') === 'computers' in children &&
+      (state._tag === 'SignedIn') === 'apps' in children,
   };
 
   it('places the Computers only while signed in, in every Story of eight steps', () => {

@@ -18,7 +18,7 @@ export const memoryBucket = (objects: {
       text === undefined
         ? null
         : {
-            body: new Blob([text]).stream(),
+            body: new Response(text).body!,
             text: () => Promise.resolve(text),
           },
     );

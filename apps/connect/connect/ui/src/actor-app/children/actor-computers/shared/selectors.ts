@@ -1,10 +1,15 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ComputersShape } from '../shape.ts';
 
-type Known = InstanceOf<typeof ComputersShape>['data']['known']['value'];
+type Data = InstanceOf<typeof ComputersShape>['data'];
+
+type Known = Data['known']['value'];
 
 interface Seen {
-  readonly data?: { readonly known?: { readonly value: Known } };
+  readonly data?: {
+    readonly known?: { readonly value: Known };
+    readonly catalog?: { readonly value: Data['catalog']['value'] };
+  };
 }
 
 const readOf = ({ data }: Seen): Known =>
@@ -42,3 +47,14 @@ export const isEmpty = (seen: Seen) =>
   computerRows(seen).length === 0;
 
 export type Row = ReturnType<typeof computerRows>[number];
+
+export const appNames = ({ data }: Seen): Readonly<Record<string, string>> => {
+  const read = data?.catalog?.value;
+  const catalog =
+    read === undefined || read._tag === 'Pending' ? null : read.value;
+  return Object.fromEntries(
+    (catalog?.apps ?? []).flatMap(({ id, versions }) =>
+      versions[0] === undefined ? [] : [[id, versions[0].name]],
+    ),
+  );
+};

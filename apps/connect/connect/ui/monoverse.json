@@ -3,8 +3,8 @@
   "covers": ["src"],
   "folders": {
     "src/replica": {
-      "for": ["src/actor-app"],
-      "why": "What the other parts answered, read by any Actor."
+      "for": ["src/actor-app", "src/rpc"],
+      "why": "What the other parts answered, read by any Actor, and by the answers the Connect UI gives."
     },
     "src/services/*/contract": {
       "for": ["../../.."],
@@ -14,6 +14,14 @@
     "src/**/actor-*/shared": {
       "for": [".."],
       "why": "What an Actor's View reads of its data."
+    },
+    "src/rpc/for-app-ui": {
+      "for": ["src/actor-app"],
+      "why": "An open App's Actor serves the Connect UI's contract to the App's UI it shows."
+    },
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What the Connect UI says about itself, in every contract it answers."
     }
   },
   "exceptions": [

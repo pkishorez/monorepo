@@ -1,6 +1,6 @@
 # @kestack/connect-ui
 
-Shows your Computers, and says hello to each one that is online
+Shows your Apps and your Computers, and opens an App on any of them
 
 ## Big picture
 
@@ -9,7 +9,10 @@ are one version. It signs in with the browser's account, asks Cloud which
 Computers are yours, and opens a WebSocket to each online one with the address
 and key Cloud gives it.
 
-For now it calls one thing on each Computer, `Hello`, and shows the answer.
+The Apps tab lists every App Cloud offers, with a switch for each Computer,
+and opens one on a chosen Computer in a sandboxed frame. The Computers tab
+says hello to each Computer and shows its Apps. How Apps work is in
+[docs/apps.md](../../docs/apps.md).
 The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 [AGENTS.md](../../AGENTS.md).
 
@@ -30,11 +33,15 @@ pnpm -F @kestack/connect-ui dev
   `10.0.0.5`). Each Computer's Fakes are named for it, such as
   `ada-mini.signIn`, whose `SignInElsewhere` signs Ada in on that Computer.
 - Its Scenes, in DevTools, play signing in on a Computer and here, on one
-  Computer or two, Connect crashing and starting again, a Computer or Cloud
+  Computer or two, choosing Todos, opening it, it crashing, deleting its data, Connect crashing and starting again, a Computer or Cloud
   going away, a slow network, and every start breaking. The controls `Cut`,
   `Restore`, `HoldAnswers` and `LetAnswersGo` on `net` take `cloud.test` or
   an address above; `Crash` and `BreakEveryStart` are on each Computer's
   `connectProcess`.
+- Each Computer runs Todos in the page when it is chosen; `Crash` on that
+  Computer's `processes` takes `todos`. `published`'s `PublishTodos` adds a
+  Todos version to the catalog, and `haptics` stands for the device's.
+  Todos' UI is drawn in the page, not in a frame.
 
 ### Run all of Connect for real
 

@@ -40,11 +40,12 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/contract`
 
-| Export              | What it does                                                        |
-| ------------------- | ------------------------------------------------------------------- |
-| `defineAppContract` | Makes an App's RPC group from its calls.                            |
-| `Refused`           | The error an App's call fails with, saying why in words for a User. |
-| `APP_PATH`          | Where an App's server answers its contract, under its own address.  |
+| Export              | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| `defineAppContract` | Makes an App's RPC group from its calls.                                |
+| `Refused`           | The error an App's call fails with, saying why in words for a User.     |
+| `APP_PATH`          | Where an App's server answers its contract, under its own address.      |
+| `NEEDS`             | The version of each Connect contract this SDK speaks: an App's `needs`. |
 
 ### `@kestack/connect-sdk/server`
 
@@ -64,12 +65,12 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/ui`
 
-| Export           | What it does                                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------------------- |
-| `defineAppUi`    | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.             |
-| `AppUi`          | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do. |
-| `Haptics`        | The Service that plays a haptic on the User's device through the Connect UI.                    |
-| `keepSubscribed` | Keeps a subscription to the App's server going across reconnects, from where it last was.       |
+| Export           | What it does                                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defineAppUi`    | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                        |
+| `AppUi`          | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do; `sockets` opens its server's WebSocket some other way, as a fake net does. |
+| `Haptics`        | The Service that plays a haptic on the User's device through the Connect UI.                                                                                               |
+| `keepSubscribed` | Keeps a subscription to the App's server going across reconnects, from where it last was.                                                                                  |
 
 ### `@kestack/connect-sdk/ui/browser`
 
@@ -79,13 +80,12 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/build`
 
-| Export                                    | What it does                                                                              |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `buildApp`                                | Builds the App in a folder into `dist/app.json`, `server.mjs` and `ui.mjs`.               |
-| `appManifest`                             | Makes `app.json` from the App's `package.json` and the two files it hashes.               |
-| `AppPackage`                              | The Schema of the `package.json` fields an App needs, `connect` and `version`.            |
-| `NEEDS`                                   | The version of each Connect contract this SDK speaks, written into `app.json` as `needs`. |
-| `MANIFEST_FILE`, `SERVER_FILE`, `UI_FILE` | The names of the three files a build writes.                                              |
+| Export                                    | What it does                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `buildApp`                                | Builds the App in a folder into `dist/app.json`, `server.mjs` and `ui.mjs`.    |
+| `appManifest`                             | Makes `app.json` from the App's `package.json` and the two files it hashes.    |
+| `AppPackage`                              | The Schema of the `package.json` fields an App needs, `connect` and `version`. |
+| `MANIFEST_FILE`, `SERVER_FILE`, `UI_FILE` | The names of the three files a build writes.                                   |
 
 ## Usage
 

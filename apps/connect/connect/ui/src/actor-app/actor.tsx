@@ -1,5 +1,6 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Apps, AppsView } from './children/actor-apps/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
 import { signIn, watchAccounts } from './effects.ts';
 import { AppShape } from './shape.ts';
@@ -34,7 +35,10 @@ export const App = AppShape.build({
         SignedInSeen: ({ name }) => ({ state: { _tag: 'SignedIn', name } }),
         SignedOutSeen: () => ({ state: { _tag: 'SignedOut', why: null } }),
       },
-      children: { computers: Actor.child(Computers, {}) },
+      children: {
+        apps: Actor.child(Apps, {}),
+        computers: Actor.child(Computers, {}),
+      },
     },
   },
 });
@@ -42,6 +46,11 @@ export const App = AppShape.build({
 export const AppView = View.make(App, (self) => (
   <Body
     {...self}
+    apps={
+      self._tag === 'SignedIn' ? (
+        <AppsView instance={self.children.apps} />
+      ) : null
+    }
     computers={
       self._tag === 'SignedIn' ? (
         <ComputersView instance={self.children.computers} />

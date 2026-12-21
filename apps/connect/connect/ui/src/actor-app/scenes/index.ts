@@ -3,6 +3,7 @@ import {
   failureMessage,
   isLoading,
 } from '../children/actor-computers/index.ts';
+import { scenes as appsScenes } from '../children/actor-apps/scenes/index.ts';
 import {
   connectProcess,
   scenes as computersScenes,
@@ -118,6 +119,7 @@ export const scenes = [
           Locator.text('Hello from Ada-MacBook'),
           Locator.text('Hello from Ada-Mini'),
         ],
+        next: [scene.child('apps', appsScenes)],
       }),
       scene('her Mac mini drops off the network', {
         steps: [Scene.control('net', 'Cut', { host: '10.0.0.5' })],
