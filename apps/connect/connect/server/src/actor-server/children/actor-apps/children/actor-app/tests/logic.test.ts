@@ -21,6 +21,7 @@ const mounted = {
     id: 'todos',
     connect: 'http://127.0.0.1:4000',
     pace: { again: 50, longest: 1_000 },
+    startsBefore: 0,
   },
   props: release('1.4.0'),
 };
@@ -82,6 +83,35 @@ describe('Downloading', () => {
       expect(s.state._tag).toBe('Downloading');
       s.expectRunning('download', '1.4.0#1');
     }));
+
+  it('keeps downloading at the longest wait, however often the download fails', () =>
+    story((s) => {
+      for (let tries = 0; tries < 8; tries++)
+        s.resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
+      s.expectRunning('download', '1.4.0#8');
+    }));
+
+  it('numbers its first start after the starts before it, so a pass is never given twice', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(
+          Story.make(App, {
+            ...mounted,
+            input: { ...mounted.input, startsBefore: 3 },
+          }),
+          (s) =>
+            started(
+              s.resolve('download', {
+                _tag: 'Downloaded',
+                version: '1.4.0',
+                file: FILE,
+              }),
+              '1.4.0',
+              4,
+            ),
+        ),
+      ),
+    ));
 });
 
 describe('Starting', () => {
@@ -216,7 +246,6 @@ describe('in any order', () => {
       if (state._tag === 'Starting' || state._tag === 'Running')
         expect(state.start).toBe(model.starts);
       expect(model.crashes).toBeLessThanOrEqual(6);
-      expect(model.downloads).toBeLessThanOrEqual(6);
     },
     transition: ({ before, after }) => {
       if (after.state._tag === 'Running')

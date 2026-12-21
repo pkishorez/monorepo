@@ -13,3 +13,5 @@ An App's id and version can no longer name a folder outside it: every part refus
 An App server serves with the key of the first `Setup` it is sent, one per start, and rpc-toolkit's `route` takes its key as a string again. `WantedApps` gives each App's `needs` and where to get its `app.json` and `server.mjs`, each with its SHA-256, and the Connect server downloads both. The Connect UI reads Computers, the Catalog and the User's choice from Cloud on one 5-second timer.
 
 Ships its `src/` too, so every export it names is in the package.
+
+An App server whose `Setup` fails before it gives a port now stops and tells Connect why, instead of waiting for ever.

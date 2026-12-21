@@ -52,7 +52,11 @@ export const runAppServer = <Rpcs extends Rpc.Any, Name extends string>(
           Deferred.succeed(first, setup),
         ),
       );
-      yield* serve(definition, given, yield* Deferred.await(first));
+      const setup = yield* Effect.raceFirst(
+        Deferred.await(first),
+        Effect.andThen(Fiber.join(following), Effect.never),
+      );
+      yield* serve(definition, given, setup);
       return yield* Fiber.join(following);
     });
     return yield* program.pipe(

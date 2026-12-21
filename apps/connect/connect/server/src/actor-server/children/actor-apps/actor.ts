@@ -58,6 +58,7 @@ export const Apps = AppsShape.build({
       onDisk: [],
       deleting: [],
       statuses: {},
+      starts: {},
       checks: 0,
       checkIn: 0,
       checkTries: 0,
@@ -110,6 +111,10 @@ export const Apps = AppsShape.build({
             ? {
                 model: {
                   statuses: { ...model.statuses, [id]: status },
+                  starts:
+                    status._tag === 'Crashed'
+                      ? model.starts
+                      : { ...model.starts, [id]: status.start },
                   onDisk: model.onDisk.some(
                     (one) => one.id === id && one.version === status.version,
                   )
@@ -158,6 +163,7 @@ export const Apps = AppsShape.build({
             id: row.id,
             connect: model.connect,
             pace: model.pace,
+            startsBefore: model.starts[row.id] ?? 0,
           }),
           props: ({ row }) => ({
             version: row.version,

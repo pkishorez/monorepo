@@ -1,4 +1,4 @@
-import { Effect, Exit, Fiber, Queue, Ref, Stream } from 'effect';
+import { Cause, Effect, Exit, Fiber, Queue, Ref, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { route } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -108,6 +108,17 @@ describe('runAppServer', () => {
         expect(Exit.isFailure(exit)).toBe(true);
         const [why] = yield* Ref.get(reports);
         expect(why).toBeDefined();
+      }),
+    ));
+
+  it('stops, and tells Connect why, when Setup fails before it gives a port', () =>
+    run(
+      Effect.gen(function* () {
+        const { setups, reports, running } = yield* started;
+        yield* Queue.failCause(setups, Cause.die('no data folder'));
+        const exit = yield* Fiber.await(running);
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(yield* Ref.get(reports)).toHaveLength(1);
       }),
     ));
 });
