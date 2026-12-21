@@ -1,13 +1,12 @@
 import { Schema } from 'effect';
 import {
   AppId,
-  AppManifest,
   AppVersion,
 } from '@kestack/connect-contracts/cloud/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
-import { AppStatus } from './children/actor-app/index.ts';
+import { AppDownload, AppStatus } from './children/actor-app/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
@@ -20,8 +19,9 @@ const Installed = Schema.Struct({ id: Id, version: Version });
 const Wanted = Schema.Struct({
   id: Id,
   version: Version,
-  manifest: AppManifest,
-  server: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
+  needs: Schema.Record(Schema.String, Schema.String),
+  manifest: AppDownload,
+  server: AppDownload,
 });
 
 const Input = {

@@ -25,14 +25,10 @@ const wanted = (
 ) => ({
   id,
   version,
+  needs,
   manifest: {
-    id,
-    name: id,
-    icon: 'icon.svg',
-    description: `The ${id} App`,
-    version,
-    needs,
-    sha256: { 'server.mjs': `sha-${id}-${version}` },
+    url: `https://apps.kestack.dev/${id}/${version}/app.json`,
+    sha256: `sha-${id}-${version}-manifest`,
   },
   server: {
     url: `https://apps.kestack.dev/${id}/${version}/server.mjs`,

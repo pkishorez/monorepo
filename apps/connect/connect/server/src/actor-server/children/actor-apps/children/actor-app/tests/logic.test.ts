@@ -7,13 +7,8 @@ import { App } from '../index.ts';
 const release = (version: string) => ({
   version,
   manifest: {
-    id: 'todos',
-    name: 'Todos',
-    icon: 'icon.svg',
-    description: 'Things to do',
-    version,
-    needs: { 'connect-server/for-app-server': '1.0' },
-    sha256: { 'server.mjs': `sha-${version}` },
+    url: `https://apps.kestack.dev/todos/${version}/app.json`,
+    sha256: `sha-${version}-manifest`,
   },
   server: {
     url: `https://apps.kestack.dev/todos/${version}/server.mjs`,

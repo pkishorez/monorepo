@@ -2,7 +2,6 @@ import { Effect, Layer, Schema } from 'effect';
 import { Downloads, Folder } from '@kestack/cli-platform';
 import {
   AppId,
-  AppManifest,
   AppVersion,
 } from '@kestack/connect-contracts/cloud/for-connect-server';
 import { AppFiles, AppFilesFailed } from '../contract/index.ts';
@@ -47,12 +46,10 @@ export const appFilesLayer = Layer.effect(AppFiles)(
                 { name: `${id}-${version}`, ...server },
                 `${at}/server.mjs`,
               );
-              yield* folder
-                .json(`${at}/app.json`, {
-                  schema: AppManifest,
-                  default: manifest,
-                })
-                .set(manifest);
+              yield* downloads.getAt(
+                { name: `${id}-${version}-manifest`, ...manifest },
+                `${at}/app.json`,
+              );
               return file;
             }),
           ),

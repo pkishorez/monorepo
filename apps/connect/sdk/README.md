@@ -20,8 +20,8 @@ and browser entries around them.
 
 The App's server asks the Connect server for its `Setup` over
 [`connect-server/for-app-server`](../contracts/README.md), with the pass in
-`APP_PASS`, and is sent a new key whenever Connect makes one: the server
-refuses the old key from then on, without a restart. The App's UI asks the
+`APP_PASS`, and serves with the key it is sent, which is new at every start.
+The App's UI asks the
 Connect UI for its server's address over
 [`connect-ui/for-app-ui`](../contracts/README.md), on a MessagePort, and
 reconnects whenever it changes. How an App goes from here to a Computer is

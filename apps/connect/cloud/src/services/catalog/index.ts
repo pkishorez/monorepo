@@ -10,6 +10,8 @@ export {
 export { memoryBucket, packApp } from './memory.ts';
 
 export type {
+  AppDownload,
+  AppRelease,
   AppFile,
   AppFileName,
   AppsBucket,

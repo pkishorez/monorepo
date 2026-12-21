@@ -10,4 +10,4 @@ export {
 } from './contract.ts';
 export const VERSION = versions[0]!.version;
 
-export type { Computer, Status, WantedApp } from './contract.ts';
+export type { AppFile, Computer, Status, WantedApp } from './contract.ts';

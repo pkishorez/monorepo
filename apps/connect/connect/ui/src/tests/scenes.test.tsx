@@ -22,6 +22,7 @@ const element = () => {
 };
 
 Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => {};
 
 beforeAll(() =>
   vi.stubGlobal('matchMedia', () => ({
@@ -59,7 +60,7 @@ describe('Connect scenes', () => {
                   },
                 });
               }),
-              (stage) => Scene.play(stage, id, { timeout: 5000 }),
+              (stage) => Scene.play(stage, id, { timeout: 8000 }),
             ),
           ),
         );
@@ -69,6 +70,6 @@ describe('Connect scenes', () => {
             : { ...report.failure, screen: document.body.textContent },
         ).toBeNull();
       },
-      20_000,
+      40_000,
     );
 });

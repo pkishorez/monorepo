@@ -6,10 +6,7 @@ const NOTES = wanted('notes', '2.0.0');
 
 const TOO_NEW = {
   ...NOTES,
-  manifest: {
-    ...NOTES.manifest,
-    needs: { ...NEEDS, 'connect-server/for-app-server': '9.0' },
-  },
+  needs: { ...NEEDS, 'connect-server/for-app-server': '9.0' },
 };
 
 describe('Apps', () => {

@@ -136,11 +136,17 @@ describe('the catalog', () => {
     expect(await opened('secrets.txt')).toBeNull();
   });
 
-  it('says where each file is', async () => {
-    expect(
-      await inCatalog(
-        Effect.map(Catalog, ({ url }) => url('todos', '1.0.0', 'server.mjs')),
-      ),
-    ).toBe('https://cloud.test/apps/todos/1.0.0/server.mjs');
+  it('gives where app.json and server.mjs are, each with its SHA-256', async () => {
+    const release = await inCatalog(
+      Effect.flatMap(Catalog, ({ release }) => release('todos', '1.0.0')),
+    );
+    expect(release?.manifest.url).toBe(
+      'https://cloud.test/apps/todos/1.0.0/app.json',
+    );
+    expect(release?.manifest.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(release?.server.url).toBe(
+      'https://cloud.test/apps/todos/1.0.0/server.mjs',
+    );
+    expect(release?.server.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 });

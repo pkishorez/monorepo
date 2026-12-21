@@ -43,10 +43,12 @@ const AppsSeen = Schema.Struct({
 
 const Reach = Schema.Struct({ address: Schema.String, key: Schema.String });
 
+const READ_CLOUD_EVERY = '5 seconds';
+
 export const KnownComputers = Replica.single('computers', {
   schema: Schema.Struct({ computers: Schema.Array(Computer) }),
   persist: false,
-  pollEvery: '5 seconds',
+  pollEvery: READ_CLOUD_EVERY,
   fetch: () =>
     Effect.flatMap(Cloud, ({ computers }) =>
       Effect.map(computers, (computers) => ({ computers })),
@@ -67,15 +69,14 @@ export const Hello = Replica.single('hello', {
 export const AppCatalog = Replica.single('catalog', {
   schema: Catalog,
   persist: false,
-  staleTime: '1 minute',
-  refetchOnFocus: true,
+  pollEvery: READ_CLOUD_EVERY,
   fetch: () => Effect.flatMap(Cloud, ({ catalog }) => catalog),
 });
 
 export const ChosenApps = Replica.single('chosen', {
   schema: Chosen,
   persist: false,
-  pollEvery: '30 seconds',
+  pollEvery: READ_CLOUD_EVERY,
   fetch: () => Effect.flatMap(Cloud, ({ chosen }) => chosen),
 });
 

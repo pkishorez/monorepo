@@ -10,8 +10,8 @@ type Instance = InstanceOf<typeof AppsShape>;
 type Model = Instance['model'];
 type Seen = AppsSeen['apps'][number];
 
-export const misfit = ({ id, manifest }: Wanted) => {
-  const misfit = checkNeeds(manifest.needs, PROVIDED_TO_APPS).find(
+export const misfit = ({ id, needs }: Wanted) => {
+  const misfit = checkNeeds(needs, PROVIDED_TO_APPS).find(
     ({ compatibility }) => compatibility !== 'compatible',
   );
   return misfit === undefined ? null : needsMessage(id, 'This Connect', misfit);

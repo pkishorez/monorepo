@@ -14,6 +14,7 @@ const CONTENT_TYPES = {
 export const contentType = (name: AppFileName) => CONTENT_TYPES[name];
 
 export const MANIFEST: AppFileName = 'app.json';
+const SERVER: AppFileName = 'server.mjs';
 const ROOT = 'apps/';
 
 export interface AppsList {
@@ -58,7 +59,10 @@ export class Catalog extends Context.Service<
       version: string,
       name: string,
     ) => Effect.Effect<AppFile | null>;
-    readonly url: (id: string, version: string, name: AppFileName) => string;
+    readonly release: (
+      id: string,
+      version: string,
+    ) => Effect.Effect<AppRelease | null>;
   }
 >()('Cloud/service/Catalog') {}
 
@@ -85,6 +89,17 @@ export const newestFirst = (
   ).find((difference) => difference !== 0);
   return differing ?? 0;
 };
+
+export const sha256 = (text: string) =>
+  Effect.map(
+    Effect.promise(() =>
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
+    ),
+    (digest) =>
+      [...new Uint8Array(digest)]
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join(''),
+  );
 
 const fromBucket = <A>(work: () => Promise<A>) =>
   Effect.orDie(Effect.tryPromise(work));
@@ -118,7 +133,8 @@ const readManifest = (bucket: AppsList, key: string) =>
       return Option.none();
     }
     const { id, version } = manifest.value;
-    if (keyFor(id, version, MANIFEST) === key) return manifest;
+    if (keyFor(id, version, MANIFEST) === key)
+      return Option.some({ manifest: manifest.value, text });
     yield* Effect.logWarning(`${key} says it is ${id} ${version}`);
     return Option.none();
   });
@@ -130,7 +146,9 @@ export const listCatalog = (bucket: AppsList) =>
     );
     const manifests = (yield* Effect.forEach(keys, (key) =>
       readManifest(bucket, key),
-    )).flatMap((manifest) => Option.toArray(manifest));
+    ))
+      .flatMap((read) => Option.toArray(read))
+      .map(({ manifest }) => manifest);
     const ids = [...new Set(manifests.map(({ id }) => id))].sort();
     return ids.map((id): CatalogApp => ({
       id,
@@ -147,7 +165,7 @@ export const catalogLayer = (bucket: AppsBucket, site: string) =>
       isAppVersion(id, version)
         ? Effect.map(
             readManifest(bucket, keyFor(id, version, MANIFEST)),
-            Option.getOrNull,
+            (read) => (Option.isSome(read) ? read.value.manifest : null),
           )
         : Effect.succeed(null),
     file: (id, version, name) =>
@@ -160,13 +178,41 @@ export const catalogLayer = (bucket: AppsBucket, site: string) =>
           ? null
           : { body: object.body, contentType: contentType(name) };
       }),
-    url: (id, version, name) =>
-      new URL(`/${keyFor(id, version, name)}`, site).href,
+    release: (id, version) =>
+      Effect.gen(function* () {
+        if (!isAppVersion(id, version)) return null;
+        const read = yield* readManifest(bucket, keyFor(id, version, MANIFEST));
+        if (Option.isNone(read)) return null;
+        const server = read.value.manifest.sha256[SERVER];
+        if (server === undefined) return null;
+        return {
+          needs: read.value.manifest.needs,
+          manifest: {
+            url: urlFor(site, id, version, MANIFEST),
+            sha256: yield* sha256(read.value.text),
+          },
+          server: { url: urlFor(site, id, version, SERVER), sha256: server },
+        };
+      }),
   });
+
+const urlFor = (site: string, id: string, version: string, name: AppFileName) =>
+  new URL(`/${keyFor(id, version, name)}`, site).href;
 
 export interface CatalogApp {
   readonly id: string;
   readonly versions: ReadonlyArray<AppManifest>;
+}
+
+export interface AppDownload {
+  readonly url: string;
+  readonly sha256: string;
+}
+
+export interface AppRelease {
+  readonly needs: AppManifest['needs'];
+  readonly manifest: AppDownload;
+  readonly server: AppDownload;
 }
 
 export interface AppFile {

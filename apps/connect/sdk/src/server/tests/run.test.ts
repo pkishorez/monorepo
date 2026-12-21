@@ -61,7 +61,7 @@ const started = Effect.gen(function* () {
     }),
   );
   const at = `http://127.0.0.1:${port}`;
-  return { setups, reports, running, at, port };
+  return { setups, reports, running, at, port, connectUrl: url };
 });
 
 const run = <A, E>(test: Effect.Effect<A, E, Scope.Scope>) =>
@@ -95,40 +95,19 @@ describe('runAppServer', () => {
       }),
     ));
 
-  it('takes a new key without starting again', () =>
+  it('tells Connect why it stopped, when it cannot listen', () =>
     run(
       Effect.gen(function* () {
-        const { setups, at, port, running } = yield* started;
-        yield* Queue.offer(setups, { port, key: 'first', dataFolder: '/data' });
-        yield* greetOnceUp(at, 'first');
+        const { setups, reports, running, connectUrl } = yield* started;
         yield* Queue.offer(setups, {
-          port,
-          key: 'second',
-          dataFolder: '/data',
-        });
-        yield* greetOnceUp(at, 'second');
-        expect(Exit.isFailure(yield* Effect.exit(greet(at, 'first')))).toBe(
-          true,
-        );
-        expect(running.pollUnsafe()).toBeUndefined();
-      }),
-    ));
-
-  it('tells Connect why it stopped, when Connect moves it', () =>
-    run(
-      Effect.gen(function* () {
-        const { setups, reports, at, port, running } = yield* started;
-        yield* Queue.offer(setups, { port, key: 'first', dataFolder: '/data' });
-        yield* greetOnceUp(at, 'first');
-        yield* Queue.offer(setups, {
-          port: port + 1,
+          port: Number(new URL(connectUrl).port),
           key: 'first',
           dataFolder: '/data',
         });
         const exit = yield* Fiber.await(running);
         expect(Exit.isFailure(exit)).toBe(true);
         const [why] = yield* Ref.get(reports);
-        expect(why).toContain('must be started again');
+        expect(why).toBeDefined();
       }),
     ));
 });

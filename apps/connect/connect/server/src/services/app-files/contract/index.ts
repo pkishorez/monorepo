@@ -1,6 +1,5 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
-import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 
 export class AppFilesFailed extends Data.TaggedError('AppFilesFailed')<{
   readonly message: string;
@@ -26,9 +25,14 @@ export interface Installed {
   readonly version: string;
 }
 
+export interface AppDownload {
+  readonly url: string;
+  readonly sha256: string;
+}
+
 export interface AppRelease extends Installed {
-  readonly manifest: AppManifest;
-  readonly server: { readonly url: string; readonly sha256: string };
+  readonly manifest: AppDownload;
+  readonly server: AppDownload;
 }
 
 export interface OnDisk {
