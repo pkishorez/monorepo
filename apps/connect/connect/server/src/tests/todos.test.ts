@@ -70,7 +70,7 @@ it(
         );
         const data = mkdtempSync(join(tmpdir(), 'connect-todos-'));
         const apps = yield* Ref.make<ReadonlyArray<WantedApp>>([
-          { ...wanted('todos', manifest.version), manifest },
+          { ...wanted('todos', manifest.version), needs: manifest.needs },
         ]);
         const server = yield* HttpServer.HttpServer;
         const local = HttpServer.formatAddress(server.address);

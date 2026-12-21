@@ -46,7 +46,8 @@ const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 const WantedApp = Schema.Struct({
   id: AppId,
   version: AppVersion,
-  manifest: AppManifest,
+  needs: Versions,
+  manifest: AppFile,
   server: AppFile,
 });
 
@@ -65,6 +66,7 @@ export const CloudForConnectServer = RpcGroup.make(
   }).pipe(Authz.required),
 );
 
+export type AppFile = typeof AppFile.Type;
 export type AppManifest = typeof AppManifest.Type;
 export type Computer = typeof Computer.Type;
 export type Status = typeof Status.Type;

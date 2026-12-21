@@ -48,14 +48,10 @@ export const NEEDS: Readonly<Record<string, string>> = {
 export const wanted = (id: string, version = '1.0.0'): WantedApp => ({
   id,
   version,
+  needs: NEEDS,
   manifest: {
-    id,
-    name: id,
-    icon: 'icon.svg',
-    description: `The ${id} App`,
-    version,
-    needs: NEEDS,
-    sha256: { 'server.mjs': 'a'.repeat(64) },
+    url: `https://apps.kestack.dev/${id}/${version}/app.json`,
+    sha256: 'b'.repeat(64),
   },
   server: {
     url: `https://apps.kestack.dev/${id}/${version}/server.mjs`,

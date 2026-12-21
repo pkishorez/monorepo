@@ -35,6 +35,23 @@ export const scenes = [
     steps: [scene.click(switchFor('Ada-Mini'))],
     see: [Locator.text('Running 0.0.1')],
     next: [
+      scene('Cloud publishes Todos 0.0.2', {
+        steps: [
+          Scene.control('published', 'PublishTodos', { version: '0.0.2' }),
+        ],
+        expect: (apps) => todosCard(apps)?.update === '0.0.2',
+        next: [
+          scene('updates Todos', {
+            steps: [
+              scene.click(Locator.role('button', { name: 'More for Todos' })),
+              scene.click(
+                Locator.role('menuitem', { name: 'Update to 0.0.2' }),
+              ),
+            ],
+            see: [Locator.text('Running 0.0.2')],
+          }),
+        ],
+      }),
       scene('turns it off again', {
         steps: [scene.click(switchFor('Ada-Mini'))],
         see: [Locator.text('Not running here. Its data is kept.')],

@@ -107,8 +107,8 @@ Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
 ## 5. How an App runs on a Computer
 
 The Connect server asks Cloud's `WantedApps({ computerId })`, which answers
-each App's manifest and where to download its `server.mjs`. Its Apps Actor
-keeps one App Actor for each.
+each App's `needs` and where to download its `app.json` and `server.mjs`, each
+with its sha256. Its Apps Actor keeps one App Actor for each.
 
 ```
 <Launcher's folder>/apps/<id>/
@@ -119,14 +119,14 @@ keeps one App Actor for each.
 - **There is no Connect database.** The folder is the record: at start, the
   Apps Actor reads `apps/` to find what is installed and what data is left
   behind.
-- **Download**: `server.mjs` is saved to a `.part` file, checked against its
-  sha256, then renamed. `app.json` is written from the manifest.
+- **Download**: `server.mjs` and `app.json` are each saved to a `.part` file,
+  checked against their sha256, then renamed.
 - **Start**: the Connect server starts the App server through cli-platform's
   `Processes`, with only `CONNECT_URL` and `APP_PASS`. The pass is for that
   App and that start, never the Computer's key.
 - **Setup**: the App server subscribes to `Setup` on
   `connect-server/for-app-server` and gets `{ port, key, dataFolder }`. The key
-  is new at every start, and can change while the App runs without a restart.
+  is new at every start, and stays the same until the App stops.
   A crash is told with `Report({ why })`.
 - **Forwarding**: `<Computer>/apps/<id>/*` is forwarded to the App's port with
   the prefix taken off, plain HTTP and WebSocket alike. An unknown id is
@@ -175,11 +175,10 @@ made on purpose, to come back to.
   Connect server sees only what `Report` sends when the App crashes.
 - **An App needs a table.** `defineAppServer` takes one std-toolkit table; an
   App with no data still names one.
-- **A `Setup` that moves the port or the data folder ends the App server.**
-  Only a new key is taken without a restart.
-- **The live key swap is not used yet.** The Connect server sends one key per
-  start, and a new start is a new process, so the SDK's handling of a second
-  `Setup` never runs today. It is kept for when keys rotate while an App runs.
+- **One key per start.** `Setup` is a subscription, but the App server serves
+  with the first `Setup` it is sent and ignores any later one. Changing a key
+  while an App runs means handling a second `Setup` in the SDK; `Setup` stays a
+  subscription so that can come without changing the contract.
 - **The SDK's build checks the id and version with its own patterns.** The SDK
   packs only the two contracts for Apps, not Cloud's, so it cannot read
   Cloud's copy; the patterns are the same.
@@ -246,8 +245,6 @@ made on purpose, to come back to.
 
 ### The Connect server
 
-- **`app.json` is written from Cloud's answer, not downloaded.** It holds the
-  same keys as the published one, not necessarily the same bytes.
 - **A download stopped half way leaves an empty version folder.** The
   `.part` file is removed, but the folder is deleted only at the next start,
   as is a version folder that could not be deleted.
@@ -297,13 +294,15 @@ made on purpose, to come back to.
 - **Two quick choices can race.** Each sends the revision its optimistic
   write counted to; if the second reaches Cloud first, it is refused and the
   choice is read again.
-- **A new version shows late.** The catalog is asked again only once it is a
-  minute old and the page regains focus, so no Scene plays an update.
+- **The Connect UI asks Cloud again every 5 seconds.** Computers, the
+  Catalog and the User's choice are read on the same timer, so a new version
+  or Computer shows within 5 seconds. Nothing is pushed.
 - **No Scene adds a todo.** In jsdom, pressing "Add" in Todos' Dialog never
   reaches its `onSubmit`; the cause was not found. Adding a todo was checked
   by hand in the browser.
-- **The Scenes test waits 5 seconds, not 1**, and stubs `matchMedia` and
-  `getAnimations`, which jsdom lacks. jsdom never loads a `srcdoc` frame, so
+- **The Scenes test waits 8 seconds, not 1**, longer than the 5 seconds
+  between two reads of Cloud, and stubs `matchMedia`,
+  `getAnimations` and `scrollIntoView`, which jsdom lacks. jsdom never loads a `srcdoc` frame, so
   the AppFrames contract test sends its `load` itself.
 - **Computer keys are in DevTools.** `checkWithCloud`'s args hold each online
   Computer's address and key. They never reach an App.

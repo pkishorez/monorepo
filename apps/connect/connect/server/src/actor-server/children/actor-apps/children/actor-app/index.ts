@@ -1,2 +1,2 @@
 export { App } from './actor.ts';
-export { AppStatus } from './shape.ts';
+export { AppDownload, AppStatus } from './shape.ts';

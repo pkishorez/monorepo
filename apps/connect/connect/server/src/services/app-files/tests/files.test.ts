@@ -1,8 +1,7 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Ref } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Folder } from '@kestack/cli-platform';
+import { Downloads, Folder } from '@kestack/cli-platform';
 import { cliPlatform } from '@kestack/cli-platform/fake';
-import { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { AppFiles } from '../contract/index.ts';
 import { appFilesLayer } from '../real/index.ts';
@@ -11,13 +10,8 @@ const release = (version: string) => ({
   id: 'todos',
   version,
   manifest: {
-    id: 'todos',
-    name: 'Todos',
-    icon: 'icon.svg',
-    description: 'Things to do',
-    version,
-    needs: { 'connect-server/for-app-server': '1.0' },
-    sha256: { 'server.mjs': 'a'.repeat(64) },
+    url: `https://apps.kestack.dev/todos/${version}/app.json`,
+    sha256: 'b'.repeat(64),
   },
   server: {
     url: `https://apps.kestack.dev/todos/${version}/server.mjs`,
@@ -25,10 +19,35 @@ const release = (version: string) => ({
   },
 });
 
-const withFiles = <A, E>(use: Effect.Effect<A, E, AppFiles | Folder>) => {
+const asked = Ref.makeUnsafe<
+  ReadonlyArray<{ readonly url: string; readonly at: string }>
+>([]);
+
+const recordingLayer = Layer.effect(
+  Downloads,
+  Effect.map(Downloads, (downloads) => ({
+    ...downloads,
+    getAt: (wanted, at) =>
+      Effect.andThen(
+        Ref.update(asked, (all) => [...all, { url: wanted.url, at }]),
+        downloads.getAt(wanted, at),
+      ),
+  })),
+);
+
+const withFiles = <A, E>(
+  use: Effect.Effect<A, E, AppFiles | Folder | Downloads>,
+) => {
   const world = FakeWorld.make(cliPlatform);
   return Effect.runPromise(
-    use.pipe(Effect.provide(Layer.provideMerge(appFilesLayer, world.layer))),
+    Effect.andThen(Ref.set(asked, []), use).pipe(
+      Effect.provide(
+        Layer.provideMerge(
+          appFilesLayer,
+          Layer.provideMerge(recordingLayer, world.layer),
+        ),
+      ),
+    ),
   );
 };
 
@@ -37,26 +56,22 @@ const sorted = (versions: ReadonlyArray<{ id: string; version: string }>) =>
 
 describe('app files', () => {
   it('installs each version of an App in a folder of its own, beside its data', async () => {
-    const { first, again, manifest, scanned } = await withFiles(
+    const { first, again, scanned } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
         const first = yield* files.install(release('1.4.0'));
         const again = yield* files.install(release('1.4.0'));
         yield* files.install(release('1.5.0'));
         yield* files.dataFolder('todos');
-        const manifest = yield* (yield* Folder).json(
-          'apps/todos/1.4.0/app.json',
-          {
-            schema: AppManifest,
-            default: release('0.0.0').manifest,
-          },
-        ).get;
-        return { first, again, manifest, scanned: yield* files.scan };
+        return { first, again, scanned: yield* files.scan };
       }),
     );
     expect(first).toMatch(/\/apps\/todos\/1\.4\.0\/server\.mjs$/);
     expect(again).toBe(first);
-    expect(manifest).toEqual(release('1.4.0').manifest);
+    expect(Ref.getUnsafe(asked)).toContainEqual({
+      url: 'https://apps.kestack.dev/todos/1.4.0/app.json',
+      at: 'apps/todos/1.4.0/app.json',
+    });
     expect(scanned.withData).toEqual(['todos']);
     expect(sorted(scanned.versions)).toEqual(['todos/1.4.0', 'todos/1.5.0']);
   });

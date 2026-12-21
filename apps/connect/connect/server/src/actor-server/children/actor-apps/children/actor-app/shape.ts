@@ -1,11 +1,15 @@
 import { Schema } from 'effect';
 import { Processes } from '@kestack/cli-platform';
-import { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
+
+export const AppDownload = Schema.Struct({
+  url: Schema.String,
+  sha256: Schema.String,
+});
 
 const Version = Schema.String.annotate({ examples: ['1.4.0', '1.5.0'] });
 const Start = Schema.Finite.annotate({ examples: [1, 2] });
@@ -51,8 +55,8 @@ export const AppShape = Actor.define('App', {
   input: Input,
   props: {
     version: Schema.String,
-    manifest: AppManifest,
-    server: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
+    manifest: AppDownload,
+    server: AppDownload,
   },
   model: {
     ...Input,

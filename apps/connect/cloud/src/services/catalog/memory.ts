@@ -1,5 +1,6 @@
 import { Effect } from 'effect';
 import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
+import { sha256 } from './catalog.ts';
 import type { AppsBucket, AppsShelf } from './catalog.ts';
 
 export const memoryBucket = (given: {
@@ -31,17 +32,6 @@ export const memoryBucket = (given: {
     },
   };
 };
-
-const sha256 = (text: string) =>
-  Effect.map(
-    Effect.promise(() =>
-      crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
-    ),
-    (digest) =>
-      [...new Uint8Array(digest)]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join(''),
-  );
 
 export const packApp = ({
   manifest,
