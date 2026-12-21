@@ -26,7 +26,12 @@
     "dist/",
     "README.md",
     "SKILL.md",
-    "LICENSE"
+    "LICENSE",
+    "src/",
+    "!src/**/tests/**",
+    "!src/**/__tests__/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx"
   ],
   "exports": {
     ".": {

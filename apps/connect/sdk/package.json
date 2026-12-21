@@ -22,7 +22,13 @@
   "files": [
     "bin/",
     "dist/",
-    "README.md"
+    "README.md",
+    "src/",
+    "!src/**/tests/**",
+    "!src/**/__tests__/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "package.json"
   ],
   "exports": {
     "./contract": {
