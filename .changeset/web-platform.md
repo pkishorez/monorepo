@@ -3,3 +3,35 @@
 ---
 
 **Breaking:** `@kestack/web-platform/config` gives `defineApp`, which an app's `app.config.ts` default-exports: its id, name and url, and its `mobile` and `desktop` parts. It replaces `defineShell` from `shell/config`, and `ShellUpdate` takes the app as `app`.
+
+`updates` gives `Updates`, one service for an app's updates on every platform: the version it runs with its files and sizes, `check`, `switchToNew`, and a `status` stream with download progress. `webUpdates` is its Layer on the web, over the service worker.
+
+`app()` writes `/__manifest.json` for an app with an `app.config.ts`: its id, version, build time, every file with its sha256 and size, and each native part's `needsBuild`. `AppManifest` in `updates` is its schema. `Version` gains `builtAt` and `downloadedAt`, and `AppConfig`'s `mobile` and `desktop` are typed `NativeBuilds`.
+
+`ui/components/progress` gives `Progress`: a thin bar that fills as work goes on, read out as a progress bar, keeping the same room at every value. Its fill slides to each new value by `transform`, and steps under reduced motion.
+
+Breaking: `Pwa` tells of a new version only when the app asks. `prompts.update` gains `off`, its new default; pass `prompt` to keep the toast, or `reload`.
+
+Tabs have two looks, `pill` and `highlight`. The `line` look is gone: a `TabsList` with `variant="line"` no longer type-checks; use the default `pill`, or `highlight` for the one row on a screen that should stand out.
+
+A tab's mark now slides in 150ms on `ease-out`, not 200ms on `ease-in-out`, so it answers a press at once. With reduced motion it still jumps.
+
+Only a finger or a pen scrubs a row of tabs. A mouse press no longer moves the mark; a click selects the tab, and the mark slides there once.
+
+`platform()` answers one tagged union of where the page runs: `IosApp`, `AndroidApp`, `DesktopApp` with its `os`, an installed `Pwa` or a `Browser` tab, each with its `device`. `Shell`, `Os`, `Unavailable` and `unavailable` are gone; match the union with Effect's `Match.valueTags`.
+
+`ContextMenu` takes `align`: `end` lines its menu up with the end of the "⋯" that opens it, so a "⋯" at the end of a row opens its menu toward the room on its left. `start` stays the default.
+
+Updates fit a website to the native app it runs in. `/__manifest.json` names the version of each native plugin the website uses, under `plugins`, in place of `mobile` and `desktop`. A new door, `@kestack/web-platform/app-update`, declares `AppUpdate` (the app's `info`, `check` against its store, `openStore`) and `pluginsFit`. Given `AppUpdate`, `Updates.check` asks the store first and answers `StoreUpdate`, then downloads a newer website only when the app's plugins fit it, else answers `NeedsNewerApp`; `status` shows both. `pluginPackages` reports each plugin's `version`, and `nativePluginVersions` lists them. `minBuild`, `NativeNeeds`, `ShellUpdate`, `installedBuild` and `shellBehind` are gone.
+
+`nativePlugin(name)` gives the shell's own half of a plugin, or none; it replaces `plugin()` and `hasNativeVersion`. `AppUpdate` is a union, `Available` with its methods or `Unavailable` with a `reason`. `Updates` no longer asks the store: an app asks `AppUpdate` and `Updates` in its own order, and compares `servedManifest`'s plugins with `pluginsFit`. `Checked` and `UpdateStatus` drop `StoreUpdate` and `NeedsNewerApp`.
+
+`ui/foundations` exports `useLarge`: whether the screen is `md` or wider, where a Stack shows a panel beside its list, following it as it changes.
+
+`ui/components/resizable` exports `useDefaultLayout`, so a Resizable remembers its layout between loads.
+
+`SwipeRow` takes `returns`: after its action the row springs back to rest instead of sliding out and closing its gap, for what is not a delete, such as marking it.
+
+The `updates` and `app-update` doors are gone: `WebUpdate` is in `@kestack/plugin-web-update`, and `AppUpdate` in `@kestack/plugin-app-update`. A new door, `manifest`, gives `AppManifest`, `MANIFEST_PATH` and `ManifestFile`; the manifest names its `entry`, the page that opens every path. `app/website` gives `copyWebsite`, which copies the built website into a native app. `Pwa` registers no service worker in a native app.
+
+`Progress` fills on a Motion spring with no bounce in place of a 300ms CSS transition: a value that arrives mid-slide turns the fill without stopping, so quick steps, such as files downloading one after another, read as one smooth fill.
