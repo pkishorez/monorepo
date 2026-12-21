@@ -69,10 +69,10 @@ export const cloudLayer = (url: string) =>
       computers: asked(cloud.Computers()),
       catalog: asked(cloud.Catalog()),
       chosen: asked(cloud.Chosen()),
-      choose: (chosen) =>
+      choose: (choice) =>
         asked(
           cloud
-            .Choose(chosen)
+            .Choose(choice)
             .pipe(
               Effect.catchTag('Refused', ({ why }) =>
                 Effect.fail(new ChoiceRefused({ message: why })),

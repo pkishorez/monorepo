@@ -2,6 +2,7 @@ import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
 import type {
   Catalog,
+  Choice,
   Chosen,
 } from '@kestack/connect-contracts/cloud/for-connect-ui';
 
@@ -23,7 +24,7 @@ export class Cloud extends Context.Service<
     readonly catalog: Effect.Effect<Catalog, CloudUnreachable>;
     readonly chosen: Effect.Effect<Chosen, CloudUnreachable>;
     readonly choose: (
-      chosen: Chosen,
+      choice: Choice,
     ) => Effect.Effect<void, ChoiceRefused | CloudUnreachable>;
   }
 >()('App/service/Cloud') {}
@@ -41,6 +42,7 @@ export interface Computer {
 export type {
   AppManifest,
   Catalog,
+  Choice,
   Chosen,
   ChosenApp,
 } from '@kestack/connect-contracts/cloud/for-connect-ui';

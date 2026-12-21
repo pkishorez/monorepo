@@ -90,4 +90,42 @@ describe('app files', () => {
     expect(scanned.withData).toEqual(['notes']);
     expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
   });
+
+  it('refuses an id or a version that is not plain, and the data stays', async () => {
+    const { refused, scanned } = await withFiles(
+      Effect.gen(function* () {
+        const files = yield* AppFiles;
+        yield* files.install(release('1.4.0'));
+        yield* files.dataFolder('todos');
+        const tries = [
+          files.install({ ...release('1.4.0'), version: 'data' }),
+          files.install({ ...release('1.4.0'), version: '..' }),
+          files.removeVersion({ id: 'todos', version: 'data' }),
+          files.removeVersion({ id: 'todos', version: '..' }),
+          files.removeData('../todos'),
+          files.dataFolder('..'),
+        ];
+        const refused = yield* Effect.forEach(tries, (attempt) =>
+          Effect.map(Effect.flip(attempt), ({ _tag }) => _tag),
+        );
+        return { refused, scanned: yield* files.scan };
+      }),
+    );
+    expect(new Set(refused)).toEqual(new Set(['AppFilesFailed']));
+    expect(scanned.withData).toEqual(['todos']);
+    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
+  });
+
+  it('finds only plain ids and versions on disk', async () => {
+    const scanned = await withFiles(
+      Effect.gen(function* () {
+        const folder = yield* Folder;
+        yield* folder.directory('apps/todos/1.4.0');
+        yield* folder.directory('apps/todos/notes.txt');
+        yield* folder.directory('apps/Odd Name/1.0.0');
+        return yield* (yield* AppFiles).scan;
+      }),
+    );
+    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
+  });
 });

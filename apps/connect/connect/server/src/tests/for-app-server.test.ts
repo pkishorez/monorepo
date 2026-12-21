@@ -11,9 +11,9 @@ import {
 
 const REPORTED = 'The table could not be opened';
 
-const passOf = (program: NodeProgram) => program.env['APP_PASS'] ?? '';
+const appPass = (program: NodeProgram) => program.env['APP_PASS'] ?? '';
 
-const setupOf = (pass: string) =>
+const askSetup = (pass: string) =>
   Effect.flatMap(followSetup(CONNECT, pass), ({ first }) => first);
 
 describe('Setup', () => {
@@ -27,7 +27,7 @@ describe('Setup', () => {
             programs: {
               echo: (program) =>
                 Effect.andThen(
-                  Ref.update(passes, (all) => [...all, passOf(program)]),
+                  Ref.update(passes, (all) => [...all, appPass(program)]),
                   echoApp(program),
                 ),
             },
@@ -38,7 +38,7 @@ describe('Setup', () => {
                 ({ apps }) => apps[0]?.status._tag === 'Running',
               );
               const [pass = ''] = yield* Ref.get(passes);
-              const setup = yield* setupOf(pass);
+              const setup = yield* askSetup(pass);
               expect(setup).toMatchObject({
                 port: 41000,
                 dataFolder: '/data/echo',
@@ -62,7 +62,7 @@ describe('Setup', () => {
             programs: {
               echo: (program) =>
                 Effect.andThen(
-                  Deferred.succeed(pass, passOf(program)),
+                  Deferred.succeed(pass, appPass(program)),
                   echoApp(program),
                 ),
             },
@@ -71,8 +71,8 @@ describe('Setup', () => {
             Effect.gen(function* () {
               yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
               const given = yield* Deferred.await(pass);
-              const first = yield* setupOf(given);
-              const again = yield* setupOf(given);
+              const first = yield* askSetup(given);
+              const again = yield* askSetup(given);
               expect(again).toEqual(first);
             }),
         );
@@ -85,7 +85,7 @@ describe('Setup', () => {
         Effect.gen(function* () {
           yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
           for (const pass of ['nonsense', 'notes.1.abc', 'echo.1.forged'])
-            expect(yield* Effect.exit(setupOf(pass))).toMatchObject(
+            expect(yield* Effect.exit(askSetup(pass))).toMatchObject(
               Exit.fail({ _tag: 'Refused' }),
             );
         }),
@@ -102,7 +102,7 @@ describe('Setup', () => {
             programs: {
               echo: (program) =>
                 Effect.andThen(
-                  Ref.update(passes, (all) => [...all, passOf(program)]),
+                  Ref.update(passes, (all) => [...all, appPass(program)]),
                   echoApp(program),
                 ),
             },
@@ -115,7 +115,7 @@ describe('Setup', () => {
               yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
               const [earlier = '', now = ''] = yield* Ref.get(passes);
               expect(earlier).not.toBe(now);
-              expect(yield* Effect.exit(setupOf(earlier))).toMatchObject(
+              expect(yield* Effect.exit(askSetup(earlier))).toMatchObject(
                 Exit.fail({ _tag: 'Refused' }),
               );
             }),
@@ -135,10 +135,10 @@ describe('Report', () => {
               Effect.gen(function* () {
                 const { first, rpc } = yield* followSetup(
                   CONNECT,
-                  passOf(program),
+                  appPass(program),
                 );
                 yield* first;
-                yield* rpc.Report({ pass: passOf(program), why: REPORTED });
+                yield* rpc.Report({ pass: appPass(program), why: REPORTED });
                 return yield* Effect.fail('it gave up');
               }),
           },

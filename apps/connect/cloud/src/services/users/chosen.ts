@@ -4,6 +4,7 @@ import {
   needsMessage,
 } from '@kestack/connect-contracts/compatibility';
 import type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
+import type { Choice } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import { connectTable } from '../../db/index.ts';
 import type { Chosen } from '../../db/index.ts';
 import { Catalog } from '../catalog/index.ts';
@@ -31,7 +32,7 @@ export const readCatalog = Effect.gen(function* () {
   return { connect, apps: yield* (yield* Catalog).apps };
 });
 
-export const choose = (userId: string, chosen: Chosen) =>
+export const choose = (userId: string, chosen: Choice) =>
   Effect.gen(function* () {
     const release = yield* (yield* Releases).connect(chosen.connect);
     if (release === null)

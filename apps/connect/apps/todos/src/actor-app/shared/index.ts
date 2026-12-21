@@ -1,1 +1,1 @@
-export { isBlank, readOf, todosIn } from './selectors.ts';
+export { isBlank, todosRead, todosIn } from './selectors.ts';

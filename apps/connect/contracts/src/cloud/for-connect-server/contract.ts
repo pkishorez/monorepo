@@ -2,7 +2,6 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz } from '@kestack/auth-toolkit';
 import { AboutCall } from '../../../about/index.ts';
-import { AppManifest } from '../../../app-manifest/index.ts';
 
 export const PATH = '/rpc/for-connect-server';
 
@@ -26,14 +25,32 @@ const Computer = Schema.Struct({
   status: Status,
 });
 
+const AppId = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/));
+
+const AppVersion = Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/));
+
+const Versions = Schema.Record(Schema.String, Schema.String);
+
+const AppManifest = Schema.Struct({
+  id: AppId,
+  name: Schema.String,
+  icon: Schema.String,
+  description: Schema.String,
+  version: AppVersion,
+  needs: Versions,
+  sha256: Versions,
+});
+
 const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 
 const WantedApp = Schema.Struct({
-  id: Schema.String,
-  version: Schema.String,
+  id: AppId,
+  version: AppVersion,
   manifest: AppManifest,
   server: AppFile,
 });
+
+export { AppId, AppManifest, AppVersion };
 
 export const CloudForConnectServer = RpcGroup.make(
   AboutCall,
@@ -48,6 +65,7 @@ export const CloudForConnectServer = RpcGroup.make(
   }).pipe(Authz.required),
 );
 
+export type AppManifest = typeof AppManifest.Type;
 export type Computer = typeof Computer.Type;
 export type Status = typeof Status.Type;
 export type WantedApp = typeof WantedApp.Type;

@@ -89,7 +89,7 @@ export const AppShape = Actor.define('App', {
     Subscribed: { start: Start },
     Reported: { start: Start, why: Why },
     Ended: { start: Start, why: Why },
-    RestartDue: {},
+    RestartWaited: {},
   },
   emits: { Changed: { status: AppStatus } },
   operations: {

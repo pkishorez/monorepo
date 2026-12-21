@@ -67,7 +67,7 @@ export const removeVersion = (self: Self, key: string) =>
 export const operations = {
   apps: (self) =>
     Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
-      Stream.map(({ model }) => appsSeen(model)),
+      Stream.map(appsSeen),
       Stream.changesWith(
         (before, after) => JSON.stringify(before) === JSON.stringify(after),
       ),

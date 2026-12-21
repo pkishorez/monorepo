@@ -46,13 +46,13 @@ const statusLine = (version: string, status: Status) => {
   }
 };
 
-const nameOf = (names: Readonly<Record<string, string>>, id: string) =>
+const computerName = (names: Readonly<Record<string, string>>, id: string) =>
   names[id] ?? id;
 
 export const appLines = (seen: Seen, names: Readonly<Record<string, string>>) =>
   (appsSeen(seen)?.apps ?? []).map(({ id, version, status }) => ({
     id,
-    name: nameOf(names, id),
+    name: computerName(names, id),
     line: statusLine(version, status),
     crashed: status._tag === 'Crashed' || status._tag === 'Outdated',
   }));
@@ -64,7 +64,7 @@ export const leftBehind = (
 ) =>
   (appsSeen(seen)?.leftBehind ?? []).map((id) => ({
     id,
-    name: nameOf(names, id),
+    name: computerName(names, id),
     deleting: deleting.includes(id),
   }));
 

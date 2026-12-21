@@ -5,6 +5,12 @@ import { APP_SERVER_VERSION, APP_UI_VERSION } from '../connect/index.ts';
 
 export const APP_PATH = '/rpc';
 
+export const MANIFEST_FILE = 'app.json';
+
+export const SERVER_FILE = 'server.mjs';
+
+export const UI_FILE = 'ui.mjs';
+
 export const NEEDS = {
   'connect-server/for-app-server': APP_SERVER_VERSION,
   'connect-ui/for-app-ui': APP_UI_VERSION,

@@ -32,7 +32,14 @@ const readBuiltApp = (folder: URL) =>
     const text = readFileSync(new URL('app.json', dist), 'utf8');
     const manifest = yield* Schema.decodeUnknownEffect(
       Schema.fromJsonString(AppManifest),
-    )(text).pipe(Effect.orDie);
+    )(text).pipe(
+      Effect.mapError(
+        (error) =>
+          new CannotPublish({
+            why: `${name} ${version} has an app.json Connect cannot read: ${error.message}`,
+          }),
+      ),
+    );
     if (manifest.version !== version)
       return yield* notBuilt(`was built as ${manifest.version}`);
     const [server, ui] = FILES.map((file) =>

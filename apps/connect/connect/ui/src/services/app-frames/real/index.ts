@@ -1,9 +1,8 @@
 import { Effect, Layer } from 'effect';
 import { HANDSHAKE } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import { UI_FILE } from '@kestack/connect-sdk/contract';
 import { AppFrames } from '../contract/index.ts';
 import type { Frame } from '../contract/index.ts';
-
-const UI_FILE = 'ui.mjs';
 
 const attribute = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');

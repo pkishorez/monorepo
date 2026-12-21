@@ -39,7 +39,7 @@ const notAnswered = HttpServerResponse.text('The App did not answer', {
   status: 502,
 });
 
-const closeOf = (error: Socket.SocketError) =>
+const closeEvent = (error: Socket.SocketError) =>
   error.reason._tag === 'SocketCloseError'
     ? new Socket.CloseEvent(error.reason.code, error.reason.closeReason)
     : new Socket.CloseEvent(1011, 'The App closed the connection');
@@ -48,7 +48,7 @@ const relay = (from: Socket.Reader, to: Socket.Writer) =>
   from.pull.pipe(
     Effect.flatMap(to.writeAll),
     Effect.forever,
-    Effect.catch((error) => to.write(closeOf(error))),
+    Effect.catch((error) => to.write(closeEvent(error))),
   );
 
 const forwardSocket = (

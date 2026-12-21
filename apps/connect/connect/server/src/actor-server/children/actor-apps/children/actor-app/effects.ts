@@ -4,7 +4,7 @@ import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import type { AppShape } from './shape.ts';
-import { portOf, startOf, waitAfter } from './shared/index.ts';
+import { listeningPort, currentStart, waitAfter } from './shared/index.ts';
 
 type Self = SelfOf<typeof AppShape>;
 
@@ -57,13 +57,13 @@ export const restart = (self: SelfOf<typeof AppShape, 'Crashed'>) =>
   Effect.gen(function* () {
     const { model } = yield* self.get;
     yield* sleep(waitAfter(model.pace, model.crashes));
-    yield* self.send({ _tag: 'RestartDue' });
+    yield* self.send({ _tag: 'RestartWaited' });
   });
 
 const startPassed = (self: Self, pass: string) =>
   Effect.gen(function* () {
     const { model, state } = yield* self.get;
-    const start = startOf(state);
+    const start = currentStart(state);
     const isPass =
       start !== null &&
       (yield* (yield* AppKeys).isPass({ id: model.id, start }, pass));
@@ -78,9 +78,9 @@ export const operations = {
       const start = yield* startPassed(self, pass);
       const { model, state } = yield* self.until(
         ({ state }) =>
-          portOf(state, start) !== null || startOf(state) !== start,
+          listeningPort(state, start) !== null || currentStart(state) !== start,
       );
-      const port = portOf(state, start);
+      const port = listeningPort(state, start);
       if (port === null) return yield* refused(`${model.id} was started again`);
       yield* self.send({ _tag: 'Subscribed', start });
       const dataFolder = yield* (yield* AppFiles)
@@ -94,7 +94,7 @@ export const operations = {
         Stream.never,
       ).pipe(
         Stream.interruptWhen(
-          self.until(({ state }) => startOf(state) !== start),
+          self.until(({ state }) => currentStart(state) !== start),
         ),
         Stream.toQueue({ capacity: 'unbounded' }),
       );

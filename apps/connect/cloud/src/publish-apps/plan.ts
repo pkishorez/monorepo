@@ -1,3 +1,8 @@
+import { Schema } from 'effect';
+import {
+  AppId,
+  AppVersion,
+} from '@kestack/connect-contracts/cloud/for-connect-server';
 import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 import {
   checkNeeds,
@@ -26,6 +31,10 @@ export const publishingPlan = ({
       version,
       why: `${id} ${version} cannot be published: ${why}`,
     });
+    if (!Schema.is(AppId)(id) || !Schema.is(AppVersion)(version))
+      return refuse(
+        'an id is lowercase letters, digits and dashes, and a version is numbers between dots',
+      );
     if (built.filter((other) => other.id === id).length > 1)
       return refuse(`more than one App package is ${id}`);
     const versions = published.find((app) => app.id === id)?.versions ?? [];

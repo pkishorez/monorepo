@@ -6,10 +6,11 @@ import {
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { AppsSeen, AppsShape, Installed, Wanted } from '../shape.ts';
 
-type Model = InstanceOf<typeof AppsShape>['model'];
+type Instance = InstanceOf<typeof AppsShape>;
+type Model = Instance['model'];
 type Seen = AppsSeen['apps'][number];
 
-export const misfitOf = ({ id, manifest }: Wanted) => {
+export const misfit = ({ id, manifest }: Wanted) => {
   const misfit = checkNeeds(manifest.needs, PROVIDED_TO_APPS).find(
     ({ compatibility }) => compatibility !== 'compatible',
   );
@@ -17,7 +18,7 @@ export const misfitOf = ({ id, manifest }: Wanted) => {
 };
 
 export const runnable = ({ wanted, deleting }: Model) =>
-  wanted.filter((app) => misfitOf(app) === null && !deleting.includes(app.id));
+  wanted.filter((app) => misfit(app) === null && !deleting.includes(app.id));
 
 export const leftBehind = ({
   wanted,
@@ -26,7 +27,7 @@ export const leftBehind = ({
   withData.filter((id) => !wanted.some((app) => app.id === id));
 
 const seen = (app: Wanted, { statuses }: Model): Seen => {
-  const why = misfitOf(app);
+  const why = misfit(app);
   if (why !== null)
     return {
       id: app.id,
@@ -65,21 +66,19 @@ const seen = (app: Wanted, { statuses }: Model): Seen => {
   }
 };
 
-export const appsSeen = (model: Model): AppsSeen => ({
+export const appsSeen = ({ model, state }: Instance): AppsSeen => ({
   apps: model.wanted.map((app) => seen(app, model)),
-  leftBehind: leftBehind(model),
+  leftBehind: state._tag === 'Watching' ? leftBehind(model) : [],
 });
 
 export const installedKey = ({ id, version }: Installed) => `${id}/${version}`;
 
 export const unkept = ({
   wanted,
-  wantedHeard,
   statuses,
   onDisk,
-}: Pick<Model, 'wanted' | 'wantedHeard' | 'statuses' | 'onDisk'>) =>
+}: Pick<Model, 'wanted' | 'statuses' | 'onDisk'>) =>
   onDisk.filter(({ id, version }) => {
-    if (!wantedHeard) return false;
     const app = wanted.find((one) => one.id === id);
     if (app === undefined) return true;
     const status = statuses[id];

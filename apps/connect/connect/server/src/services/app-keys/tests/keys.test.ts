@@ -31,20 +31,20 @@ describe('app keys', () => {
   });
 
   it('knows a pass it gave, and which start of which App it is for', async () => {
-    const [startOf, isPass, other, notAPass] = await withKeys(
+    const [claimed, isPass, other, notAPass] = await withKeys(
       'a-secret',
       Effect.gen(function* () {
         const keys = yield* AppKeys;
         const pass = yield* keys.pass(todos);
         return [
-          keys.startOf(pass),
+          keys.claimedStart(pass),
           yield* keys.isPass(todos, pass),
           yield* keys.isPass({ id: 'notes', start: 3 }, pass),
-          keys.startOf('not a pass'),
+          keys.claimedStart('not a pass'),
         ];
       }),
     );
-    expect([startOf, isPass, other, notAPass]).toEqual([
+    expect([claimed, isPass, other, notAPass]).toEqual([
       todos,
       true,
       false,

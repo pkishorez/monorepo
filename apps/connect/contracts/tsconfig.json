@@ -5,12 +5,6 @@
     "target": "ESNext",
     "rootDir": "."
   },
-  "include": [
-    "src/**/*",
-    "about/**/*",
-    "app-manifest/**/*",
-    "compatibility/**/*",
-    "generate/**/*"
-  ],
+  "include": ["src/**/*", "about/**/*", "compatibility/**/*", "generate/**/*"],
   "exclude": ["node_modules", "dist"]
 }

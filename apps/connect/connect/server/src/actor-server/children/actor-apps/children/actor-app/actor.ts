@@ -114,7 +114,7 @@ export const App = AppShape.build({
     },
     Crashed: {
       on: {
-        RestartDue: (_, { model, state }) => ({
+        RestartWaited: (_, { model, state }) => ({
           model: { starts: model.starts + 1, reported: null },
           ...became({
             _tag: 'Starting',

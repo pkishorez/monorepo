@@ -1,6 +1,7 @@
 import { DateTime, Effect } from 'effect';
 import { Authz } from '@kestack/auth-toolkit';
 import type { CheckIn } from '@kestack/connect-contracts/cloud/for-launcher';
+import type { Choice } from '@kestack/connect-contracts/cloud/for-connect-ui';
 import type {
   Computer,
   Status,
@@ -10,7 +11,7 @@ import { connectTable } from '../../db/index.ts';
 import type { Chosen, ComputerRecord, ConnectTable } from '../../db/index.ts';
 import type { Catalog } from '../catalog/index.ts';
 import { Releases } from '../releases/index.ts';
-import { ComputerStopped } from './errors.ts';
+import { ComputerStopped, NotChoosable } from './errors.ts';
 
 const LONGEST_NAME = 200;
 const LONGEST_WHY = 4000;
@@ -31,7 +32,7 @@ export const readChosen = (userId: string) =>
     const known = yield* users.get({ userId });
     if (known !== null) return known.value.chosen;
     const { version } = yield* (yield* Releases).latestConnect;
-    const chosen: Chosen = { connect: version, apps: [] };
+    const chosen: Chosen = { revision: 0, connect: version, apps: [] };
     yield* users.insert({ userId, chosen });
     return chosen;
   }).pipe(
@@ -48,26 +49,46 @@ const expectedVersions = (userId: string) =>
     return { launcher: needsLauncher, connect: { version, url, sha256 } };
   });
 
-export const writeChosen = (userId: string, chosen: Chosen) =>
+const choiceMoved = new NotChoosable({
+  why: 'The choice changed since it was read: read it again, then choose',
+});
+
+export const writeChosen = (
+  userId: string,
+  { basedOn, connect, apps }: Choice,
+) =>
   users
-    .getAndUpdate({ userId }, () => ({ chosen }))
+    .getAndUpdate(
+      { userId },
+      ({ chosen }) => ({
+        chosen: { revision: chosen.revision + 1, connect, apps },
+      }),
+      { check: ({ chosen }) => chosen.revision === basedOn },
+    )
     .pipe(
-      Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({ userId, chosen }),
+      Effect.catchIf(
+        (error) => because('NoItemToUpdate')(error) && basedOn === 0,
+        () => users.insert({ userId, chosen: { revision: 1, connect, apps } }),
       ),
-      Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
       Effect.asVoid,
-      Effect.orDie,
+      Effect.catchIf(
+        (error) =>
+          because('CheckRefused')(error) ||
+          because('NoItemToUpdate')(error) ||
+          because('ItemAlreadyExists')(error),
+        () => Effect.fail(choiceMoved),
+      ),
+      Effect.catchTag('DatabaseError', Effect.die),
     );
 
 export const chooseConnect = (userId: string, connect: string) =>
   users
     .getAndUpdate({ userId }, ({ chosen }) => ({
-      chosen: { ...chosen, connect },
+      chosen: { ...chosen, revision: chosen.revision + 1, connect },
     }))
     .pipe(
       Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({ userId, chosen: { connect, apps: [] } }),
+        users.insert({ userId, chosen: { revision: 0, connect, apps: [] } }),
       ),
       Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
       Effect.orDie,

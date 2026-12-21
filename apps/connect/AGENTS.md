@@ -38,7 +38,6 @@ contracts/src/     everything one part may ask another, one folder for each pair
 └── connect-ui/
     └── for-app-ui
 contracts/about/   the one call they all share, which never changes
-contracts/app-manifest/  what an App's app.json says
 contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
 cloud/             on Cloudflare: introduces everyone, keeps the User's choices and every App

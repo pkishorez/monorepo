@@ -2,7 +2,6 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Authz } from '@kestack/auth-toolkit';
 import { AboutCall } from '../../../about/index.ts';
-import { AppManifest, Versions } from '../../../app-manifest/index.ts';
 
 export const PATH = '/rpc/for-connect-ui';
 
@@ -25,13 +24,29 @@ const Computer = Schema.Struct({
   status: Status,
 });
 
+const AppId = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/));
+
+const AppVersion = Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/));
+
+const Versions = Schema.Record(Schema.String, Schema.String);
+
+const AppManifest = Schema.Struct({
+  id: AppId,
+  name: Schema.String,
+  icon: Schema.String,
+  description: Schema.String,
+  version: AppVersion,
+  needs: Versions,
+  sha256: Versions,
+});
+
 const ConnectRelease = Schema.Struct({
   version: Schema.String,
   provides: Versions,
 });
 
 const CatalogApp = Schema.Struct({
-  id: Schema.String,
+  id: AppId,
   versions: Schema.Array(AppManifest),
 });
 
@@ -46,16 +61,25 @@ const ComputerChoice = Schema.Struct({
 });
 
 const ChosenApp = Schema.Struct({
-  id: Schema.String,
-  version: Schema.String,
+  id: AppId,
+  version: AppVersion,
   onNewComputers: Schema.Boolean,
   computers: Schema.Array(ComputerChoice),
 });
 
 const Chosen = Schema.Struct({
+  revision: Schema.Int,
   connect: Schema.String,
   apps: Schema.Array(ChosenApp),
 });
+
+const Choice = Schema.Struct({
+  basedOn: Schema.Int,
+  connect: Schema.String,
+  apps: Schema.Array(ChosenApp),
+});
+
+export { Catalog, Choice, Chosen };
 
 export const CloudForConnectUi = RpcGroup.make(
   AboutCall,
@@ -64,10 +88,12 @@ export const CloudForConnectUi = RpcGroup.make(
   ),
   Rpc.make('Catalog', { success: Catalog }).pipe(Authz.required),
   Rpc.make('Chosen', { success: Chosen }).pipe(Authz.required),
-  Rpc.make('Choose', { payload: Chosen, error: Refused }).pipe(Authz.required),
+  Rpc.make('Choose', { payload: Choice, error: Refused }).pipe(Authz.required),
 );
 
+export type AppManifest = typeof AppManifest.Type;
 export type Catalog = typeof Catalog.Type;
+export type Choice = typeof Choice.Type;
 export type Chosen = typeof Chosen.Type;
 export type ChosenApp = typeof ChosenApp.Type;
 export type Computer = typeof Computer.Type;

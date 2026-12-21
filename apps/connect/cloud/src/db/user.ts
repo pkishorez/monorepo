@@ -13,7 +13,13 @@ const ChosenApp = Schema.Struct({
   computers: Schema.Array(ComputerChoice),
 });
 
+const ChosenV2 = Schema.Struct({
+  connect: Schema.String,
+  apps: Schema.Array(ChosenApp),
+});
+
 const Chosen = Schema.Struct({
+  revision: Schema.Int,
   connect: Schema.String,
   apps: Schema.Array(ChosenApp),
 });
@@ -23,12 +29,16 @@ export const UserRecord = EntityESchema.make('User', 'userId', {
 })
   .evolve(
     'v2',
-    { chosenConnect: null, chosen: Chosen },
+    { chosenConnect: null, chosen: ChosenV2 },
     ({ userId, chosenConnect }) => ({
       userId,
       chosen: { connect: chosenConnect, apps: [] },
     }),
   )
+  .evolve('v3', { chosen: Chosen }, ({ userId, chosen }) => ({
+    userId,
+    chosen: { revision: 0, ...chosen },
+  }))
   .build();
 
 export type UserRecord = typeof UserRecord.Type;

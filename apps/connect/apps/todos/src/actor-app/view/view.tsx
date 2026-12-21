@@ -25,7 +25,7 @@ import {
 import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { isBlank, readOf, todosIn } from '../shared/index.ts';
+import { isBlank, todosRead, todosIn } from '../shared/index.ts';
 import type { AppShape } from '../shape.ts';
 
 type Self = ViewPropsOf<typeof AppShape>;
@@ -50,7 +50,7 @@ export function Body(self: Self) {
 function Todos(self: Self) {
   const { send } = self;
   const todos = todosIn(self);
-  if (readOf(self)._tag === 'Pending')
+  if (todosRead(self)._tag === 'Pending')
     return (
       <div className="flex flex-col gap-2" aria-hidden>
         <Skeleton className="h-10" />
