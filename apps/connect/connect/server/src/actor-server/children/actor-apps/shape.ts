@@ -60,6 +60,7 @@ export const AppsShape = Actor.define('Apps', {
     onDisk: Schema.Array(Installed),
     deleting: Schema.Array(Schema.String),
     statuses: Schema.Record(Schema.String, AppStatus),
+    starts: Schema.Record(Schema.String, Schema.Finite),
     checks: Schema.Finite,
     checkIn: Schema.Finite,
     checkTries: Schema.Finite,

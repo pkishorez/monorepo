@@ -23,7 +23,13 @@ const triedAgain = (pace: App['model']['pace'], tries: number) =>
 
 export const App = AppShape.build({
   init: (input) => ({
-    model: { ...input, starts: 0, downloads: 0, crashes: 0, reported: null },
+    model: {
+      ...input,
+      starts: input.startsBefore,
+      downloads: 0,
+      crashes: 0,
+      reported: null,
+    },
     state: { _tag: 'Downloading' },
   }),
   operations,
@@ -42,7 +48,7 @@ export const App = AppShape.build({
           }
         : {},
     DownloadFailed: (_, { model }) => ({
-      model: { downloads: triedAgain(model.pace, model.downloads) },
+      model: { downloads: model.downloads + 1 },
     }),
   },
   workers: {

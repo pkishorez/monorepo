@@ -21,6 +21,7 @@ const Input = {
   id: Schema.String,
   connect: Schema.String,
   pace: Pace,
+  startsBefore: Start,
 };
 
 export const AppStatus = Schema.Union([

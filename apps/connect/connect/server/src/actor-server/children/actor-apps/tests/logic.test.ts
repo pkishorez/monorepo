@@ -196,6 +196,19 @@ describe('Watching', () => {
       expect(s.model).toMatchObject({ withData: ['todos'], statuses: {} });
     }));
 
+  it('remembers the last start of an App it stopped, so its next run numbers on from it', () =>
+    story((s) => {
+      running(heard(asking(s), TODOS), 'todos', '1.4.0');
+      s.send({ _tag: 'CheckAsked' });
+      heard(s);
+      s.send({ _tag: 'CheckAsked' });
+      heard(s, TODOS);
+      expect(s.model.starts).toEqual({ todos: 1 });
+      expect(s.children.apps?.map(({ input }) => input.startsBefore)).toEqual([
+        1,
+      ]);
+    }));
+
   it('deletes the version of an App no longer wanted at once, and keeps its data', () =>
     story((s) => {
       running(heard(asking(s), TODOS), 'todos', '1.4.0');
