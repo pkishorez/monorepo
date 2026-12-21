@@ -24,6 +24,7 @@ src/
 │   ├── releases/       every Connect there is to download, and what it provides Apps
 │   └── catalog/        every App version, read from R2
 ├── db/                 the one table, on D1
+├── publish-apps/       the deploy's step that puts each new App version in R2
 ├── handler.ts          sends each request to its answer
 ├── worker.ts           runs it on Cloudflare
 └── test-cloud.ts       the same Cloud for tests, without Cloudflare
@@ -41,6 +42,10 @@ src/
   `server.mjs` and `ui.mjs`, written once by the deploy and never changed.
   `/apps/<id>/<version>/<file>` serves them with CORS open to every origin, to
   be kept for ever.
+- **The deploy publishes every App** with the Action `PublishApps`: a version
+  already in R2 is skipped, and one not higher than the latest, or whose
+  `needs` the latest Connect does not fit, is refused, publishing nothing.
+  How is in [docs/apps.md](../docs/apps.md#3-how-an-app-is-published).
 
 It runs only on this machine: no stage but `local` can be deployed. The words
 are in [CONTEXT.md](../CONTEXT.md), and the rules in [AGENTS.md](../AGENTS.md).
@@ -56,7 +61,8 @@ pnpm -F @kestack/connect-cloud dev
 - It listens on `localhost:14500`, with a real Worker, a real D1 in a local file,
   and nothing deployed. Signing in goes through `auth.kishore.computer`.
 - It first builds the Connect server, and serves it as the only release.
-- Its R2 bucket of Apps starts empty: nothing uploads an App to it yet.
+- It builds every App, and publishes each new version to its local R2
+  bucket.
 - `/contracts.json` is every contract, with its versions.
 
 ### Run it without Cloudflare or an account
@@ -69,7 +75,8 @@ pnpm -F @kestack/connect-cloud dev:test
   the releases are its own, in memory.
 - It listens on `localhost:14500` and signs everyone in as Ada. Nothing is kept
   when it stops.
-- It builds every App in `apps/connect/apps/` and serves each one's
-  `dist/` as the only version of it.
+- It builds every App in `apps/connect/apps/` and publishes each with the
+  deploy's own `publishApps`, into a bucket in memory, as the only version
+  of it.
 - Its page has a button for what is hard to make happen: publish a newer
   Connect, publish a broken one, or stop a Computer.

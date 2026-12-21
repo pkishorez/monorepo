@@ -21,7 +21,8 @@ connect.
 
 Cloud introduces the Connect server and the Connect UI, which then talk
 directly. The Launcher downloads the Connect server and keeps it running. Apps
-run on both.
+run on both. How an App is made, published, run and shown is the story in
+[docs/apps.md](docs/apps.md).
 
 ```
 contracts/src/     everything one part may ask another, one folder for each pair
@@ -31,25 +32,33 @@ contracts/src/     everything one part may ask another, one folder for each pair
 │   └── for-connect-ui
 ├── launcher/
 │   └── for-connect-server    (never breaks)
-└── connect-server/
-    └── for-connect-ui
+├── connect-server/
+│   ├── for-connect-ui
+│   └── for-app-server
+└── connect-ui/
+    └── for-app-ui
 contracts/about/   the one call they all share, which never changes
+contracts/app-manifest/  what an App's app.json says
 contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
-cloud/             on Cloudflare: introduces everyone, keeps the User's choices
+cloud/             on Cloudflare: introduces everyone, keeps the User's choices and every App
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
 connect/
-├── server/        on each Computer, downloaded by the Launcher
-└── ui/            what the User sees
+├── server/        on each Computer, downloaded by the Launcher; runs the Apps
+└── ui/            what the User sees, Apps included
+sdk/               the Connect SDK, the one package an App imports
+apps/<id>/         one official App each, such as apps/todos/
 ```
 
-- **Only `@kestack/connect` is published**: the Launcher, as one file with nothing
-  to install beside it. Every other package here is private.
+- **Two packages are published**: `@kestack/connect`, the Launcher, as one
+  file with nothing to install beside it, and `@kestack/connect-sdk`, the
+  Connect SDK, with its own `0.0.x` version. Every other package here is
+  private, every App included.
 - **A changeset for anything the Launcher bundles also names
   `@kestack/connect`**, such as a fix in `cli-platform`. Without it, the fix
   never reaches a User.
 - **The names are fixed**: `cloud`, `launcher`, `connect-server`,
-  `connect-ui`, `app-server`, `app-ui`. Never "the Server" or "the UI" alone,
+  `connect-ui`, `app-server`, `app-ui`, `connect-sdk`. Never "the Server" or "the UI" alone,
   as each could be two things.
 - `contracts/src/<who answers>/for-<who asks>/`. Each contract is for exactly
   those two, and holds its `contract.ts` and its `versions.json`.
@@ -72,8 +81,11 @@ src/services/<part>/    I ask this part
   real.** Its `src/world.ts` runs the real Cloud, the Launcher and the Connect
   server in the page, over rpc-toolkit's fake `net`, so their services need
   no `fake/`. What is faked is only what a computer gives: the sign-in,
-  cli-platform's folder and downloads, the network, and the Launcher's
-  `connect-process`, which starts the Connect server in the page.
+  cli-platform's folder, downloads and processes, the network, the Launcher's
+  `connect-process`, which starts the Connect server in the page, and what a
+  device gives the Connect UI: haptics, and the frame an App's UI is drawn in.
+  Each Computer of the world is a Kabuki Machine, and runs each App's server
+  in the page.
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
   take what Node gives from `main.ts`, and each package's `src/index.ts`
   is the door the Connect UI's world imports.
@@ -90,7 +102,11 @@ src/services/<part>/    I ask this part
 | `cloud/for-connect-ui`          | Cloud              | the Connect UI     |
 | `launcher/for-connect-server`   | the Launcher       | the Connect server |
 | `connect-server/for-connect-ui` | the Connect server | the Connect UI     |
+| `connect-server/for-app-server` | the Connect server | every App server   |
+| `connect-ui/for-app-ui`         | the Connect UI     | every App UI       |
 
+- An App asks only through the Connect SDK, which carries those last two
+  contracts inside it. The SDK is the guest, not the App.
 - Only those two may import a contract. Monoverse refuses anyone else, from the
   guest lists in [contracts/monoverse.json](contracts/monoverse.json). A new
   contract gets its guest list with it: one without a list is open to everyone.
@@ -110,30 +126,35 @@ written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are built:
 
-| Contract                        | Calls                        |
-| ------------------------------- | ---------------------------- |
-| `cloud/for-launcher`            | `CheckIn`                    |
-| `cloud/for-connect-server`      | `UpdateComputer`             |
-| `cloud/for-connect-ui`          | `Computers`                  |
-| `launcher/for-connect-server`   | `GetSetup`, `CheckWithCloud` |
-| `connect-server/for-connect-ui` | `Hello`                      |
+| Contract                        | Calls                                           |
+| ------------------------------- | ----------------------------------------------- |
+| `cloud/for-launcher`            | `CheckIn`                                       |
+| `cloud/for-connect-server`      | `UpdateComputer`, `WantedApps`                  |
+| `cloud/for-connect-ui`          | `Computers`, `Catalog`, `Chosen`, `Choose`      |
+| `launcher/for-connect-server`   | `GetSetup`, `CheckWithCloud`                    |
+| `connect-server/for-connect-ui` | `Hello`, `Apps`, `CheckWithCloud`, `DeleteData` |
+| `connect-server/for-app-server` | `Setup`, `Report`                               |
+| `connect-ui/for-app-ui`         | `AppServer`, `PlayHaptic`                       |
 
-These are planned. Each comes when its part is built:
-
-| Contract                        | Planned calls                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `cloud/for-connect-server`      | `Apps`                                                                                   |
-| `cloud/for-connect-ui`          | `Overview`, `Pass`, `ChooseConnect`, `ChooseApp`, `TurnApp`, `RemoveApp`, `StopComputer` |
-| `connect-server/for-connect-ui` | `Status`, `Check`                                                                        |
+`StopComputer` is planned for `cloud/for-connect-ui`. `Choose` takes the whole
+chosen record, so it replaced the planned `ChooseConnect`, `ChooseApp`,
+`TurnApp` and `RemoveApp`. No `Pass` call is needed: the Connect UI gets an
+App's address and key from the Computer's `Apps`, and gives them to the App UI
+in `AppServer`.
 
 - **Nobody keeps a line open to Cloud.** The Launcher checks in when it starts,
   once an hour, when its problem changes, and when Connect tells it to. The
   Connect server tells Cloud only when what it says changes.
 - **`CheckWithCloud` is safe to call any number of times.** It names nothing:
-  the Launcher always asks Cloud what to do.
-- **Connect never carries an app's calls.** `Reach` gives an app's UI the
-  address of its own server on one Computer, and a short-lived pass. They then
-  talk directly, in their own way, large files included.
+  whoever is told always asks Cloud what to do. The Connect UI tells each
+  Computer's Connect server after a `Choose`; a Connect server tells its
+  Launcher. Each part asks Cloud only about itself.
+- **Connect never reads an App's calls.** The Connect server forwards
+  `/apps/<id>/*` to that App server's port as bytes, its prefix taken off.
+  The App's UI and server talk in their own way, large files included.
+- **The Computer's key never reaches an App.** An App server gets a pass for
+  one start, and a key of its own; an App UI gets only its own server's
+  address and key.
 
 ## How the Launcher keeps Connect running
 
@@ -232,7 +253,8 @@ by hand, on every Computer.
 - **An app's UI never talks to another version of its server.** A Computer that has
   not caught up cannot be used in that app until it has.
 - So an app's UI and server may change how they speak to each other freely.
-- The Connect UI and every app's UI are kept on the device and open offline.
+- The Connect UI is kept on the device and opens offline. An App's UI is not
+  yet: its frame has no storage, as in [docs/apps.md](docs/apps.md#known-gaps).
 
 ## Contracts go one way
 
@@ -304,6 +326,27 @@ To build with the first production deploy:
 - The old Connect's stack on Cloudflare was named `Connect`. Never reuse that
   name, or remove what it left, without the user.
 
+## Apps
+
+- **Only official Apps, for now**: one private package each, in
+  `apps/connect/apps/<id>/`, named `@kestack/connect-app-<id>`, with `connect`
+  in its `package.json` (`id`, `name`, `icon`, `description`). An App imports
+  the Connect SDK, never another App and never a part of Connect.
+- **`connect-app build` makes the three files**, and writes `needs` from the
+  versions of the contracts the SDK carries. Nobody writes `needs` by hand.
+- **An App's version is its `package.json`'s**, moved by a changeset like any
+  package. A version is published once and never changed, so a change to an
+  App needs a changeset.
+- **Cloud's deploy publishes every App**, through `src/publish-apps/`: a
+  version already in R2 is skipped, one not higher than the latest is
+  refused, and so is one whose `needs` the latest Connect's `provides` do not
+  fit. A refusal publishes nothing.
+- **Fit is between contracts, not packages.** An App fits a Connect when each
+  contract in its `needs` is compatible with that Connect's `provides`, by
+  `checkNeeds`. The SDK's own version says nothing about it.
+- **An App's data is kept** across updates and removals, in
+  `apps/<id>/data/` beside its versions, until the User deletes it.
+
 ## Tests
 
 Connect is tested with Kabuki's tools. The Connect UI drives everything: its
@@ -320,8 +363,8 @@ Scenes play the whole of Connect, every part real but the computer around it.
   Service is fixed, with the check that shows it.
 - **An answer that guards something**, such as `GetSetup`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
-- **Cloud** is not Kabuki and has one test: `src/db/tests/`, that its table is
-  safe to ship.
+- **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
+  ship; its services and `publish-apps/` have plain tests beside them.
 
 ## Never without the user
 
