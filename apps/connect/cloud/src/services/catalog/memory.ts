@@ -1,29 +1,36 @@
 import { Effect } from 'effect';
 import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-ui';
-import type { AppsBucket } from './catalog.ts';
+import type { AppsBucket, AppsShelf } from './catalog.ts';
 
-export const memoryBucket = (objects: {
+export const memoryBucket = (given: {
   readonly [key: string]: string;
-}): AppsBucket => ({
-  list: ({ prefix }) =>
-    Promise.resolve({
-      objects: Object.keys(objects)
-        .filter((key) => key.startsWith(prefix))
-        .map((key) => ({ key })),
-      truncated: false,
-    }),
-  get: (key) => {
-    const text = objects[key];
-    return Promise.resolve(
-      text === undefined
-        ? null
-        : {
-            body: new Response(text).body!,
-            text: () => Promise.resolve(text),
-          },
-    );
-  },
-});
+}): AppsBucket & AppsShelf => {
+  const objects: { [key: string]: string } = { ...given };
+  return {
+    list: ({ prefix }) =>
+      Promise.resolve({
+        objects: Object.keys(objects)
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({ key })),
+        truncated: false,
+      }),
+    get: (key) => {
+      const text = objects[key];
+      return Promise.resolve(
+        text === undefined
+          ? null
+          : {
+              body: new Response(text).body!,
+              text: () => Promise.resolve(text),
+            },
+      );
+    },
+    put: (key, text) => {
+      objects[key] = text;
+      return Promise.resolve();
+    },
+  };
+};
 
 const sha256 = (text: string) =>
   Effect.map(

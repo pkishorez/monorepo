@@ -24,8 +24,14 @@ The App's server asks the Connect server for its `Setup` over
 refuses the old key from then on, without a restart. The App's UI asks the
 Connect UI for its server's address over
 [`connect-ui/for-app-ui`](../contracts/README.md), on a MessagePort, and
-reconnects whenever it changes. What is not done yet is listed in
-[docs/apps.md](../docs/apps.md#known-gaps-sdk-and-todos).
+reconnects whenever it changes. How an App goes from here to a Computer is
+the story in [docs/apps.md](../docs/apps.md); what is not done yet is in
+[its known gaps](../docs/apps.md#the-connect-sdk-and-todos).
+
+It is published to npm with the other packages when **Deploy to production**
+merges, on its own `0.0.x` version, and carries Connect's two contracts for
+Apps inside it. Whether an App fits a Connect is told by those contracts'
+versions, in `needs`, never by the SDK's version.
 
 ## Install
 

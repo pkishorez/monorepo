@@ -24,11 +24,40 @@ _Avoid_: Hub, UI alone, frontend, dashboard
 The Connect server and the Connect UI together, as one version the User chooses.
 
 **App**:
-Something the User adds to Connect, as one version: an app UI, and an app server if it needs one.
+Something the User adds to Connect, as one version of three files: `app.json`, `server.mjs` and `ui.mjs`. Only official Apps, from this repo, for now.
 _Avoid_: plug-in, plugin, extension
 
 **App server** and **App UI**:
-An app's two halves. The app server runs inside the Connect server, and the app UI shows inside the Connect UI.
+An App's two halves. The App server is a program the Connect server starts on each Computer the App runs on, and the App UI shows in a sandboxed frame inside the Connect UI. They talk directly, through the Computer's address, at `/apps/<id>`.
+_Avoid_: backend and frontend, app process
+
+**Connect SDK**:
+`@kestack/connect-sdk`, the one package an App imports: it defines each half, runs it, and builds the three files. It carries Connect's two contracts for Apps inside it.
+_Avoid_: framework, runtime
+
+**Needs**:
+The version of each Connect contract an App was built with, written into its `app.json` by the build. An App runs only on a Connect whose provides fit them.
+_Avoid_: requires, peer
+
+**Catalog**:
+Every App version Cloud keeps, read from R2. A version is published once and never changed.
+_Avoid_: store, marketplace, registry
+
+**Pass**:
+What the Connect server gives an App server when it starts it, in `APP_PASS`, to ask for its `Setup`. One App, one start; never the Computer's key.
+_Avoid_: token, secret
+
+**Key** of an App:
+What the App server asks of every caller, made fresh at each start and sent in `Setup`. The App UI gets it through `AppServer`. It may change while the App runs.
+_Avoid_: password, token
+
+**Left behind**:
+An App's data folder on a Computer where the App no longer runs. It is kept until the User chooses "Delete data".
+_Avoid_: orphaned, stale
+
+**Add to new Computers**:
+An App's `onNewComputers`: the App runs on a Computer that is not yet in its list, such as one that signs in later.
+_Avoid_: default, auto-install
 
 **Computer**:
 A machine of the User's running the Launcher.
@@ -53,8 +82,8 @@ The packages that may import a contract: the one that answers it and the one tha
 A part provides the contracts it answers, and depends on the contracts it asks by.
 
 **Chosen**:
-The version the User picked, kept by Cloud. Every Computer moves to it.
-_Avoid_: target, desired, pinned
+The one record of what the User picked, kept by Cloud and written whole by `Choose`: the version of Connect, and each App with its version, its Computers turned on or off, and whether to add it to new Computers. Every Computer moves to it.
+_Avoid_: target, desired, pinned, installed
 
 **Version** of a contract:
 One entry in its `versions.json`: what it changes, what it breaks, and why. A minor breaks nobody, a major does.

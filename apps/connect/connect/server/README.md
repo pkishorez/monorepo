@@ -56,7 +56,7 @@ port as the Connect UI's calls, guarded by the pass instead of the key. An
 App's UI reaches its server at `/apps/<id>/`, which Connect forwards to the
 App's port without the prefix, adding `x-forwarded-prefix`; the App checks
 its own key. What is not done yet is in
-[docs/apps.md](../../docs/apps.md#known-gaps-connect-server). The words are in
+[docs/apps.md](../../docs/apps.md#the-connect-server). The words are in
 [CONTEXT.md](../../CONTEXT.md), and the rules in [AGENTS.md](../../AGENTS.md).
 
 ## Usage

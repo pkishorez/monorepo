@@ -1,17 +1,5 @@
 import { Context, Effect, Layer, Option, Schema } from 'effect';
-import type { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-ui';
-
-const Versions = Schema.Record(Schema.String, Schema.String);
-
-const Manifest = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  icon: Schema.String,
-  description: Schema.String,
-  version: Schema.String,
-  needs: Versions,
-  sha256: Versions,
-});
+import { AppManifest } from '@kestack/connect-contracts/cloud/for-connect-server';
 
 const CONTENT_TYPES = {
   'app.json': 'application/json',
@@ -19,10 +7,12 @@ const CONTENT_TYPES = {
   'ui.mjs': 'text/javascript',
 } as const;
 
-const MANIFEST: AppFileName = 'app.json';
+export const contentType = (name: AppFileName) => CONTENT_TYPES[name];
+
+export const MANIFEST: AppFileName = 'app.json';
 const ROOT = 'apps/';
 
-export interface AppsBucket {
+export interface AppsList {
   readonly list: (options: {
     readonly prefix: string;
     readonly cursor?: string;
@@ -31,10 +21,24 @@ export interface AppsBucket {
     readonly truncated: boolean;
     readonly cursor?: string;
   }>;
+  readonly get: (
+    key: string,
+  ) => Promise<{ readonly text: () => Promise<string> } | null>;
+}
+
+export interface AppsBucket extends AppsList {
   readonly get: (key: string) => Promise<{
     readonly body: ReadableStream;
     readonly text: () => Promise<string>;
   } | null>;
+}
+
+export interface AppsShelf extends AppsList {
+  readonly put: (
+    key: string,
+    text: string,
+    options: { readonly httpMetadata: { readonly contentType: string } },
+  ) => Promise<unknown>;
 }
 
 export class Catalog extends Context.Service<
@@ -54,7 +58,7 @@ export class Catalog extends Context.Service<
   }
 >()('Cloud/service/Catalog') {}
 
-const keyFor = (id: string, version: string, name: string) =>
+export const keyFor = (id: string, version: string, name: string) =>
   `${ROOT}${id}/${version}/${name}`;
 
 const isAppFileName = (name: string): name is AppFileName =>
@@ -63,7 +67,10 @@ const isAppFileName = (name: string): name is AppFileName =>
 const numbers = (version: string) =>
   version.split(/[.-]/).map((part) => Number.parseInt(part, 10) || 0);
 
-const byNewest = (a: AppManifest, b: AppManifest) => {
+export const newestFirst = (
+  a: { readonly version: string },
+  b: { readonly version: string },
+) => {
   const [left, right] = [numbers(a.version), numbers(b.version)];
   const at = left.findIndex((part, index) => part !== (right[index] ?? 0));
   return at === -1 ? right.length - left.length : right[at]! - left[at]!;
@@ -72,7 +79,7 @@ const byNewest = (a: AppManifest, b: AppManifest) => {
 const fromBucket = <A>(work: () => Promise<A>) =>
   Effect.orDie(Effect.tryPromise(work));
 
-const everyKey = (bucket: AppsBucket) =>
+const everyKey = (bucket: AppsList) =>
   Effect.gen(function* () {
     const keys: Array<string> = [];
     let cursor: string | undefined;
@@ -88,13 +95,13 @@ const everyKey = (bucket: AppsBucket) =>
     return keys;
   });
 
-const readManifest = (bucket: AppsBucket, key: string) =>
+const readManifest = (bucket: AppsList, key: string) =>
   Effect.gen(function* () {
     const object = yield* fromBucket(() => bucket.get(key));
     if (object === null) return Option.none();
     const text = yield* fromBucket(() => object.text());
     const manifest = yield* Schema.decodeUnknownEffect(
-      Schema.fromJsonString(Manifest),
+      Schema.fromJsonString(AppManifest),
     )(text).pipe(Effect.option);
     if (Option.isNone(manifest)) {
       yield* Effect.logWarning(`${key} is not an App's manifest`);
@@ -106,23 +113,26 @@ const readManifest = (bucket: AppsBucket, key: string) =>
     return Option.none();
   });
 
+export const listCatalog = (bucket: AppsList) =>
+  Effect.gen(function* () {
+    const keys = (yield* everyKey(bucket)).filter((key) =>
+      key.endsWith(`/${MANIFEST}`),
+    );
+    const manifests = (yield* Effect.forEach(keys, (key) =>
+      readManifest(bucket, key),
+    )).flatMap((manifest) => Option.toArray(manifest));
+    const ids = [...new Set(manifests.map(({ id }) => id))].sort();
+    return ids.map((id): CatalogApp => ({
+      id,
+      versions: manifests
+        .filter((manifest) => manifest.id === id)
+        .sort(newestFirst),
+    }));
+  });
+
 export const catalogLayer = (bucket: AppsBucket, site: string) =>
   Layer.succeed(Catalog)({
-    apps: Effect.gen(function* () {
-      const keys = (yield* everyKey(bucket)).filter((key) =>
-        key.endsWith(`/${MANIFEST}`),
-      );
-      const manifests = (yield* Effect.forEach(keys, (key) =>
-        readManifest(bucket, key),
-      )).flatMap((manifest) => Option.toArray(manifest));
-      const ids = [...new Set(manifests.map(({ id }) => id))].sort();
-      return ids.map((id) => ({
-        id,
-        versions: manifests
-          .filter((manifest) => manifest.id === id)
-          .sort(byNewest),
-      }));
-    }),
+    apps: listCatalog(bucket),
     app: (id, version) =>
       Effect.map(
         readManifest(bucket, keyFor(id, version, MANIFEST)),
@@ -136,7 +146,7 @@ export const catalogLayer = (bucket: AppsBucket, site: string) =>
         );
         return object === null
           ? null
-          : { body: object.body, contentType: CONTENT_TYPES[name] };
+          : { body: object.body, contentType: contentType(name) };
       }),
     url: (id, version, name) =>
       new URL(`/${keyFor(id, version, name)}`, site).href,
