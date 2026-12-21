@@ -14,6 +14,7 @@ const mounted = {
     computerId: 'ada-macbook',
     name: 'Ada-MacBook',
     version: '1.4.0',
+    connect: 'http://127.0.0.1:4000',
     pace: { again: 50, longest: 1_000 },
   },
 };
@@ -52,6 +53,11 @@ describe('Starting', () => {
       met(s);
       expect(s.state).toEqual({ _tag: 'Connecting', tries: 0, why: null });
       expect(workersOf(s)).toEqual(['tunnel 0']);
+    }));
+
+  it('runs no App before it met Cloud', () =>
+    story((s) => {
+      expect(s.children.apps).toBeUndefined();
     }));
 
   it('meets Cloud again, ever more slowly, while it is away', () =>
@@ -129,6 +135,21 @@ describe('Online', () => {
       expect(s.state).toEqual({ _tag: 'Connecting', tries: 1, why: BROKE });
       s.expectRunning('tunnel', '1');
     }));
+
+  it('keeps the Apps running through it all, as Cloud knows the Computer', () =>
+    story((s) => {
+      met(s);
+      const apps = {
+        input: {
+          computerId: 'ada-macbook',
+          connect: 'http://127.0.0.1:4000',
+          pace: mounted.input.pace,
+        },
+      };
+      expect(s.children.apps).toMatchObject(apps);
+      s.resolve('tunnel', { _tag: 'TunnelOpened', address: ADDRESS });
+      expect(s.children.apps).toMatchObject(apps);
+    }));
 });
 
 describe('Stopping', () => {
@@ -139,6 +160,7 @@ describe('Stopping', () => {
         .resolve('tell', { _tag: 'StopAsked', why: STOPPED });
       expect(s.state).toEqual({ _tag: 'Stopping', why: STOPPED });
       expect(workersOf(s)).toEqual(['check Stopping#0']);
+      expect(s.children.apps).toBeUndefined();
       s.resolve('check', { _tag: 'CheckedWithCloud' });
     }));
 });

@@ -1,0 +1,61 @@
+import { Effect, Stream } from 'effect';
+import {
+  ConnectServerForAppServer,
+  PATH,
+  Refused,
+  VERSION,
+} from '@kestack/connect-contracts/connect-server/for-app-server';
+import type { LiveInstance } from '@kestack/kabuki/types';
+import { route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { about } from '../../about.ts';
+import type { Server } from '../../actor-server/index.ts';
+import { AppKeys } from '../../services/app-keys/contract/index.ts';
+
+const NOT_A_PASS = 'This pass starts no App on this Computer';
+
+const NOT_RUNNING = 'The App is not running';
+
+const refused = (error: { readonly _tag: string; readonly why?: string }) =>
+  new Refused({
+    why: error._tag === 'Refused' ? (error.why ?? NOT_RUNNING) : NOT_RUNNING,
+  });
+
+export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
+  route(
+    ConnectServerForAppServer,
+    ConnectServerForAppServer.toLayer(
+      Effect.gen(function* () {
+        const keys = yield* AppKeys;
+        const appOf = (pass: string) => {
+          const start = keys.startOf(pass);
+          const app =
+            start === null
+              ? undefined
+              : server.children.apps?.child('apps', start.id);
+          return app === undefined
+            ? Effect.fail(new Refused({ why: NOT_A_PASS }))
+            : Effect.succeed(app);
+        };
+        return {
+          About: () => Effect.succeed({ ...about, version: VERSION }),
+          Setup: ({ pass }) =>
+            Stream.unwrap(
+              Effect.gen(function* () {
+                const app = yield* appOf(pass);
+                const setups = yield* app.operations
+                  .setup({ pass })
+                  .pipe(Effect.timeout('1 minute'), Effect.mapError(refused));
+                return Stream.fromQueue(setups).pipe(Stream.mapError(refused));
+              }),
+            ),
+          Report: ({ pass, why }) =>
+            Effect.flatMap(appOf(pass), (app) =>
+              app.operations
+                .report({ pass, why })
+                .pipe(Effect.timeout('10 seconds'), Effect.mapError(refused)),
+            ),
+        };
+      }),
+    ),
+    { path: PATH },
+  );

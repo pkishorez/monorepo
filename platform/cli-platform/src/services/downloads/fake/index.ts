@@ -120,6 +120,16 @@ export const downloads = Fake.make({
         );
 
         return {
+          getAt: (given, at) =>
+            Effect.gen(function* () {
+              const wanted = yield* checked(given);
+              const path = yield* Effect.orDie(folder.path(at));
+              const folderOf = at.split('/').slice(0, -1).join('/');
+              yield* arrived(wanted);
+              if (folderOf !== '')
+                yield* Effect.orDie(folder.directory(folderOf));
+              return path;
+            }),
           get: (wanted) =>
             Effect.flatMap(got(wanted), (one) => pathOf(one, fileNameOf(one))),
           getUnpacked: (wanted) =>

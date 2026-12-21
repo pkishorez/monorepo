@@ -172,7 +172,14 @@ describe('which Computers an App runs on', () => {
         {
           id: 'todos',
           version: '1.0.0',
-          manifest: 'https://cloud.test/apps/todos/1.0.0/app.json',
+          manifest: expect.objectContaining({
+            id: 'todos',
+            version: '1.0.0',
+            needs: {
+              'connect-server/for-app-server': '1.2',
+              'connect-ui/for-app-ui': '1.0',
+            },
+          }),
           server: {
             url: 'https://cloud.test/apps/todos/1.0.0/server.mjs',
             sha256: expect.stringMatching(/^[0-9a-f]{64}$/),

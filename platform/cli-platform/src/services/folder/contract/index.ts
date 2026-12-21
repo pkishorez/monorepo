@@ -12,6 +12,11 @@ export class Folder extends Context.Service<Folder, FolderShape>()(
 
 export interface FolderShape {
   readonly path: (name: string) => Effect.Effect<string, FolderFailed>;
+  readonly directory: (name: string) => Effect.Effect<string, FolderFailed>;
+  readonly list: (
+    name: string,
+  ) => Effect.Effect<ReadonlyArray<string>, FolderFailed>;
+  readonly remove: (name: string) => Effect.Effect<void, FolderFailed>;
   readonly json: <T extends object>(
     name: string,
     options: JsonOptions<T>,

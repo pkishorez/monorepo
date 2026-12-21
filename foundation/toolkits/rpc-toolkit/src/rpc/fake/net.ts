@@ -209,17 +209,18 @@ export const net = Fake.make({
         }>();
         const scope = yield* Effect.scope;
 
-        const reached = (host: string) =>
+        const reached = ({ host, hostname }: URL) =>
           Effect.gen(function* () {
             yield* Fake.until(state, ({ held }) => !held);
             const { cut } = yield* SubscriptionRef.get(state);
-            return cut.includes(host) ? undefined : served.get(host);
+            return cut.includes(hostname) || cut.includes(host)
+              ? undefined
+              : served.get(host);
           });
 
         const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
           const request = new Request(input, init);
-          const host = new URL(request.url).hostname;
-          return Effect.runPromise(reached(host), {
+          return Effect.runPromise(reached(new URL(request.url)), {
             signal: request.signal,
           }).then((server) => {
             if (server === undefined) throw unreachable(request.url);
@@ -234,11 +235,11 @@ export const net = Fake.make({
           server: SocketEnd,
         ) =>
           Effect.gen(function* () {
-            const host = new URL(url).hostname;
-            const there = yield* reached(host);
+            const dialed = new URL(url);
+            const there = yield* reached(dialed);
             if (there === undefined) return client.refuse();
             const open = { done: false };
-            const socket = { host, end: client };
+            const socket = { host: dialed.hostname, end: client };
             const request = upgradeable(
               url.replace(/^ws/, 'http'),
               protocols,
@@ -353,14 +354,19 @@ export const netServices = [
 
 export const netHttpServerLayer = (
   ip: string,
+  port = 80,
 ): Layer.Layer<HttpServer.HttpServer, never, Net> =>
   Layer.effect(HttpServer.HttpServer)(
     Effect.gen(function* () {
       const { serve } = yield* Net;
+      const host = port === 80 ? ip : `${ip}:${port}`;
       return HttpServer.make({
         serve: (app, middleware?: HttpMiddleware.HttpMiddleware) =>
-          serve(ip, middleware === undefined ? app : (middleware(app) as App)),
-        address: NetAddress.inetAddressFromIpStringUnsafe(ip, 80),
+          serve(
+            host,
+            middleware === undefined ? app : (middleware(app) as App),
+          ),
+        address: NetAddress.inetAddressFromIpStringUnsafe(ip, port),
       });
     }),
   );

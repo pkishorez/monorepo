@@ -18,6 +18,10 @@ export class Downloads extends Context.Service<Downloads, DownloadsShape>()(
 
 export interface DownloadsShape {
   readonly get: (wanted: Wanted) => Effect.Effect<string, DownloadFailed>;
+  readonly getAt: (
+    wanted: Wanted,
+    at: string,
+  ) => Effect.Effect<string, DownloadFailed>;
   readonly getUnpacked: (
     wanted: Wanted,
   ) => Effect.Effect<string, DownloadFailed>;

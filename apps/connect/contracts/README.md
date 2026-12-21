@@ -47,12 +47,12 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud/for-connect-server`
 
-| Export                  | What it does                                                                                                                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, `UpdateComputer`, with its name, version and how to reach it, and `WantedApps`, the Apps this Computer should run with where to get each. |
-| `PATH`                  | Where it is answered.                                                                                                                                                                     |
-| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                                                                                                   |
-| `VERSION`               | The contract's version when this was built.                                                                                                                                               |
+| Export                  | What it does                                                                                                                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, `UpdateComputer`, with its name, version and how to reach it, and `WantedApps`, the Apps this Computer should run, each with its whole manifest and where to get its server. |
+| `PATH`                  | Where it is answered.                                                                                                                                                                                                        |
+| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                                                                                                                                      |
+| `VERSION`               | The contract's version when this was built.                                                                                                                                                                                  |
 
 ### `@kestack/connect-contracts/cloud/for-connect-ui`
 
@@ -74,11 +74,12 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
-| Export                      | What it does                                                                                                |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server, over a WebSocket opened with its key: `About`, and `Hello`. |
-| `PATH`                      | Where it is answered.                                                                                       |
-| `VERSION`                   | The contract's version when this was built.                                                                 |
+| Export                      | What it does                                                                                                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server, over a WebSocket opened with its key: `About`, `Hello`, `Apps`, which streams each App on the Computer with its status and key, `CheckWithCloud`, and `DeleteData`, for an App's data left behind. |
+| `PATH`                      | Where it is answered.                                                                                                                                                                                                                              |
+| `Refused`                   | Why the Connect server said no, such as data that belongs to an App still chosen.                                                                                                                                                                  |
+| `VERSION`                   | The contract's version when this was built.                                                                                                                                                                                                        |
 
 ### `@kestack/connect-contracts/connect-server/for-app-server`
 

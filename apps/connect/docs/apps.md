@@ -87,3 +87,58 @@
 - **Version order is by the numbers in it.** The catalog sorts versions by
   their dot- and dash-separated numbers; anything else in a version, such as
   `beta`, counts as 0.
+
+## Known gaps: Connect server
+
+- **`app.json` is written from Cloud's answer, not downloaded.** `WantedApps`
+  carries each App's manifest, so the Connect server writes
+  `apps/<id>/<version>/app.json` from it, beside the `server.mjs` it
+  downloads. The file holds the same keys as the published one, not
+  necessarily the same bytes.
+- **A download stopped half way leaves an empty version folder.** The
+  `.part` file is removed, but the folder is only seen, and deleted if no
+  longer wanted, at the next start. So is a version folder that could not
+  be deleted: the warning is logged and it is tried again at the next start.
+- **An updated App's old version is deleted once the new one runs.** There
+  is no going back to it: a new version that keeps crashing stays Crashed
+  until Cloud names another.
+- **Updating and Outdated are not States of the App.** An App that fits no
+  `needs` gets no App Actor at all, and the Apps Actor says it is Outdated.
+  Updating is Running while Cloud wants another version: the App's download
+  Worker runs beside its server, and the App starts the new version once the
+  download is done.
+- **The Apps folder is read once, at start.** Data left behind is what
+  `apps/` held then, and every App that has run since; a folder made by hand
+  meanwhile is not seen until the next start. A folder that cannot be read
+  counts as empty, with a warning.
+- **`for-app-server` is reachable through the tunnel.** It shares the port
+  of the Connect UI's calls, so anyone with the address can ask it. Only a
+  pass made by this run of Connect, for a start now running, is answered.
+- **The Launcher keeps a Fake of its own for Connect.** Both it and the
+  Connect server start programs through cli-platform's `Processes`. The
+  Launcher's `connect-process` adds only one-at-a-time, but keeps its own
+  Fake, because the Connect UI's Scenes press its controls.
+- **A free port can be taken before the App listens.** `freePort` listens on
+  port 0 and closes; another program may take the port before the App's
+  server opens it. The App then ends, and is started again on a new port.
+- **Running means the App's server subscribed to `Setup`, not that it
+  listens.** It opens its port just after, so a request in that moment is
+  answered 502; the App's UI connects again, as it does after any drop.
+- **Only HTTP/1.1 is forwarded.** On a real Computer the bytes are piped
+  as they come, the WebSocket upgrade included, so every header crosses.
+  Bytes a client sends after the upgrade request but before the answer are
+  lost, as Effect does not give them; no WebSocket client sends any.
+- **On the fake net, Apps are reached message by message.** The fake net
+  carries no raw sockets, so its `Forwarding` reads each request and frame and
+  sends it again: compression is undone, several `set-cookie` headers arrive
+  joined, and of a WebSocket's headers only the subprotocols cross. The real
+  and the fake pass one contract test; what only the real one does is tested
+  on its own.
+- **The Apps subscription sends the whole list on every change** of the
+  Apps Actor, such as a check with Cloud that changed nothing it shows. Only
+  a list equal to the last one is held back.
+- **`WantedApp` carries the whole manifest.** Cloud reads it anyway, so the
+  Connect server needs no second request before it starts an App.
+- **The handlers' tests are in `src/tests/`, not beside each group.** They
+  share one Connect on the fake net, which serves every route, so a helper
+  beside a group would import the groups beside it.

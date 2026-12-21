@@ -1,5 +1,7 @@
 import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
+import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Apps } from './children/actor-apps/index.ts';
 import {
   checkWithCloud,
   meetCloud,
@@ -52,6 +54,17 @@ export const Server = ServerShape.build({
     }),
     CheckFailed: (_, { model: { tries } }) => ({
       model: { tries: { ...tries, check: tries.check + 1 } },
+    }),
+  },
+  children: {
+    apps: Actor.child(Apps, {
+      while: ({ state }) =>
+        state._tag === 'Connecting' || state._tag === 'Online',
+      input: ({ model }) => ({
+        computerId: model.computerId,
+        connect: model.connect,
+        pace: model.pace,
+      }),
     }),
   },
   workers: {

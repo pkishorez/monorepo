@@ -220,9 +220,54 @@ export const downloadsLayer = Layer.effect(Downloads)(
       }
     });
 
+    const getAt = (given: Wanted, at: string) =>
+      Effect.gen(function* () {
+        const wanted = yield* checked(given);
+        const path = yield* Effect.mapError(
+          folder.path(at),
+          failed(wanted.name, 'disk', `use ${at}`),
+        );
+        if (existsSync(path)) {
+          const there = yield* Effect.tryPromise({
+            try: (signal) => sha256Of(path, signal),
+            catch: failed(wanted.name, 'disk', `read ${at}`),
+          });
+          if (there === wanted.sha256) return path;
+        }
+        return yield* Effect.acquireUseRelease(
+          Effect.succeed(`${path}.${randomUUID()}.part`),
+          (part) =>
+            Effect.gen(function* () {
+              const got = yield* Effect.tryPromise({
+                try: (signal) => save(wanted.url, part, signal),
+                catch: failed(
+                  wanted.name,
+                  'not-downloaded',
+                  `download ${wanted.name} from ${wanted.url}`,
+                ),
+              });
+              if (got.sha256 !== wanted.sha256)
+                return yield* new DownloadFailed({
+                  name: wanted.name,
+                  reason: 'wrong-sha256',
+                  message: `${wanted.url} is not the file expected: its SHA-256 is ${got.sha256}, not ${wanted.sha256}`,
+                });
+              yield* onDisk(wanted.name, `put ${at} in place`, () =>
+                rename(part, path),
+              );
+              return path;
+            }),
+          (part) =>
+            Effect.ignore(
+              onDisk(part, 'tidy up', () => rm(part, { force: true })),
+            ),
+        );
+      });
+
     return {
       get: (wanted) =>
         Effect.map(got(wanted), (one) => join(one.path, one.info.file)),
+      getAt,
       getUnpacked: (wanted) =>
         Effect.flatMap(got(wanted), (one) => {
           const into = join(one.path, UNPACKED);

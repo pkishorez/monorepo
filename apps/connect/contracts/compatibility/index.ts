@@ -58,7 +58,9 @@ export const checkNeeds = (
   provides: Versions,
 ): ReadonlyArray<CheckedNeed> =>
   Object.entries(needs).map(([contract, builtWith]) => {
-    const provider = provides[contract] ?? null;
+    const provider = Object.hasOwn(provides, contract)
+      ? (provides[contract] ?? null)
+      : null;
     return {
       contract,
       builtWith,

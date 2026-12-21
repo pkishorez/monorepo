@@ -1,11 +1,13 @@
 import { Effect, Layer } from 'effect';
+import type { Context } from 'effect';
 import { HttpEffect } from 'effect/http';
 import {
   fakeDeviceSigning,
   fakeGuard,
   signIn,
 } from '@kestack/auth-toolkit/fake';
-import { cliPlatform } from '@kestack/cli-platform/fake';
+import { Downloads, Folder, Processes } from '@kestack/cli-platform';
+import { cliPlatform, processes } from '@kestack/cli-platform/fake';
 import {
   cloudLayer as launcherCloudLayer,
   connectProcess,
@@ -21,6 +23,7 @@ import {
 } from '@kestack/connect-cloud';
 import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
+import { relayForwardingLayer } from '@kestack/connect-server/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import {
   Net,
@@ -62,16 +65,30 @@ const RELEASES = {
 const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
   ...cliPlatform,
   signIn(),
+  processes({ host: address, gives: netServices, programs: {} }),
   connectProcess({
-    gives: netServices,
+    gives: [...netServices, Folder, Downloads, Processes],
     run: ({ env }) =>
-      runServer({
-        name,
-        launcher: {
-          url: env['LAUNCHER_URL'] ?? '',
-          key: env['LAUNCHER_KEY'] ?? '',
-        },
-        tunnel: (local) => localTunnelLayer(local),
+      Effect.gen(function* () {
+        const machine = yield* Effect.context<
+          | Folder
+          | Downloads
+          | Processes
+          | Context.Service.Identifier<(typeof netServices)[number]>
+        >();
+        return yield* runServer({
+          name,
+          launcher: {
+            url: env['LAUNCHER_URL'] ?? '',
+            key: env['LAUNCHER_KEY'] ?? '',
+          },
+          tunnel: (local) => localTunnelLayer(local),
+          computer: () =>
+            Layer.provideMerge(
+              relayForwardingLayer,
+              Layer.succeedContext(machine),
+            ),
+        });
       }).pipe(Effect.provide(netHttpServerLayer(address))),
   }),
 ];

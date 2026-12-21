@@ -7,10 +7,13 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Schema } from 'effect';
+import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { FakeWorld } from '@kestack/kabuki/fake';
 import { emptyPlace } from '../../../tests/fixtures/place.ts';
 import { Folder } from '../contract/index.ts';
 import type { FolderShape } from '../contract/index.ts';
+import { folder as fakeFolder } from '../fake/index.ts';
 import { folderLayer, folderPathOf } from '../real/index.ts';
 
 const settings = {
@@ -164,5 +167,62 @@ describe('json', () => {
       ).pipe(Effect.andThen(folder.json('counts.json', counts).get)),
     );
     expect(Object.keys(value)).toHaveLength(20);
+  });
+});
+
+describe.each([
+  { kind: 'real', layer: (): Layer.Layer<Folder> => folderLayer(emptyPlace()) },
+  { kind: 'fake', layer: () => FakeWorld.make([fakeFolder]).layer },
+])('folders, $kind', ({ layer }) => {
+  const inFolder = <A, E>(use: (folder: FolderShape) => Effect.Effect<A, E>) =>
+    Effect.runPromise(
+      Effect.flatMap(Folder, use).pipe(Effect.provide(layer())),
+    );
+
+  it('makes a folder, with the folders above it, and lists what is in one', async () => {
+    const names = await inFolder((folder) =>
+      Effect.gen(function* () {
+        yield* folder.directory('apps/todos/data');
+        yield* folder.directory('apps/notes/data');
+        yield* folder.json('apps/notes/data/kept.json', settings).set({});
+        return [
+          yield* folder.list('apps'),
+          yield* folder.list('apps/notes/data'),
+          yield* folder.list('nothing-here'),
+        ];
+      }),
+    );
+    expect(names.map((each) => [...each].sort())).toEqual([
+      ['notes', 'todos'],
+      ['kept.json'],
+      [],
+    ]);
+  });
+
+  it('removes a folder and all it holds, and nothing outside it', async () => {
+    const names = await inFolder((folder) =>
+      Effect.gen(function* () {
+        yield* folder.directory('apps/todos/data');
+        yield* folder.json('apps/todos/data/kept.json', settings).set({});
+        yield* folder.directory('apps/notes');
+        yield* folder.remove('apps/todos');
+        yield* folder.remove('apps/never-made');
+        return yield* folder.list('apps');
+      }),
+    );
+    expect(names).toEqual(['notes']);
+  });
+
+  it('refuses to remove its own folder, or anything outside it', async () => {
+    const errors = await inFolder((folder) =>
+      Effect.all([
+        Effect.flip(folder.remove('.')),
+        Effect.flip(folder.remove('../other')),
+      ]),
+    );
+    expect(errors.map(({ _tag }) => _tag)).toEqual([
+      'FolderFailed',
+      'FolderFailed',
+    ]);
   });
 });
