@@ -41,7 +41,7 @@ Direct calls the builder once per View template on first use and clones its DOM 
 
 A Message wakes the Instance’s own Views. Direct batches notifications in a microtask, checks which top-level fields the View read and reevaluates its bindings if needed. It skips unchanged DOM writes. Two bindings that both read the Model can both run when one Model field changes.
 
-Each draw tracks reads against its own snapshot. Direct creates the Message sender on first use and reuses it across draws. Each template records which bindings need cleanup once for all its clones.
+Each draw tracks reads against its own snapshot. Direct creates the Message sender on first use and reuses it across draws. Event listeners are kept on their element, not in a `WeakMap`, because a map with an entry for every row slows each garbage collection. Each template records which bindings need cleanup once for all its clones.
 
 Use `h.child` for one optional Child. Direct keeps its nodes while the Instance stays the same and releases its View when it changes or disappears. Use `h.children` for a keyed list that can reorder.
 

@@ -96,6 +96,16 @@ export interface Held {
   subscribe(listener: () => void): () => void;
 }
 
+export interface Watched extends Held {
+  deliver(message: Tagged, from: unknown): unknown;
+  watch(watcher: Watcher): void;
+  unwatch(watcher: Watcher): void;
+}
+
+interface Watcher {
+  changed(): void;
+}
+
 interface Kept {
   readonly key: number;
   readonly send: (message: Tagged) => void;

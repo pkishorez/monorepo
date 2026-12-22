@@ -17,3 +17,5 @@ Reduce Direct HTML memory use by sharing cleanup information across template clo
 Check plain structs, lists and unions against their Schema faster. The same values are accepted and refused, with the same errors.
 
 Use less memory and time for each Instance: its lifetime, `send` and subscriptions are made when first used.
+
+Use less memory and time for each Direct HTML View: it watches its Instance itself and keeps event listeners on their elements.

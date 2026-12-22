@@ -15,6 +15,7 @@ export type {
   Drawable,
   Handle,
   Held,
+  Watched,
   ViewProps,
   ViewPropsOf,
 } from './instance.ts';

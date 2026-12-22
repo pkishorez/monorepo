@@ -46,6 +46,7 @@ export interface Tag {
   readonly contents: readonly Content[];
 }
 export class Region {
+  readonly kind = 'region';
   constructor(readonly attach: (owner: Drawn, end: Comment) => Part) {}
 }
 export class Children {

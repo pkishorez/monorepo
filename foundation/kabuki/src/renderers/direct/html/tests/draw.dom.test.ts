@@ -368,7 +368,8 @@ describe('a View drawn with no view library', () => {
     const held = {
       stopped: false,
       state: { _tag: 'Live' },
-      subscribe: () => leave,
+      watch: () => {},
+      unwatch: leave,
     };
     const view = View.make(Counter, (h) => h.p);
     const drawn = new Drawn(
@@ -514,6 +515,20 @@ it('handles focus, stopped clicks, SVG branches and ARIA false', async () => {
   expect(document.body.textContent).toBe('1');
   expect(find('circle').namespaceURI).toBe('http://www.w3.org/2000/svg');
   expect(find('circle').getAttribute('aria-hidden')).toBe('false');
+});
+
+it('leaves an event another listener on its host stopped', async () => {
+  const stop = (event: Event) => event.stopPropagation();
+  document.body.addEventListener('click', stop);
+  mounted.push(() => document.body.removeEventListener('click', stop));
+  draw(
+    View.make(Counter, (h) =>
+      h.button.on('click', { _tag: 'Bumped' }).children((s) => s.model.count),
+    ),
+  );
+  click('button');
+  await flush();
+  expect(document.body.textContent).toBe('0');
 });
 
 it('retries the failed branch with the same Actor', async () => {
