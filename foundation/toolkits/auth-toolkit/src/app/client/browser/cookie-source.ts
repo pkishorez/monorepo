@@ -5,6 +5,7 @@ import {
   type AccountsState,
   authWorkerApi,
   codeFromSheet,
+  SignInCancelled,
   signedOut,
   type SignInOptions,
   type SignInSheet,
@@ -49,9 +50,16 @@ export const makeCookieSource = (
       options.returnTo ?? returnTo ?? window.location.href;
 
     const leave = (to: string) =>
-      Effect.sync(() => window.location.assign(to)).pipe(
-        Effect.andThen(Effect.never),
-      );
+      Effect.callback<never, SignInCancelled>((resume) => {
+        const cameBack = ({ persisted }: PageTransitionEvent) => {
+          if (persisted) resume(Effect.fail(new SignInCancelled()));
+        };
+        window.addEventListener('pageshow', cameBack);
+        window.location.assign(to);
+        return Effect.sync(() =>
+          window.removeEventListener('pageshow', cameBack),
+        );
+      });
 
     const signedInHere = (state: AccountsState) =>
       state._tag === 'Checking' ? [] : state.accounts;

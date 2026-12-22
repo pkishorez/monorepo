@@ -14,7 +14,9 @@ export const watchAccounts = (self: SelfOf<typeof AppShape>) =>
   );
 
 export const signIn = (self: SelfOf<typeof AppShape>) =>
-  Effect.flatMap(Accounts, (accounts) => accounts.signIn()).pipe(
+  Effect.flatMap(Accounts, (accounts) =>
+    accounts.signIn({ provider: 'google' }),
+  ).pipe(
     Effect.match({
       onSuccess: () => null,
       onFailure: ({ message }) => message,

@@ -104,12 +104,10 @@ export class Accounts
       /**
        * Signs one more Account in and makes it active.
        *
-       * A Browser leaves the page for the Login Screen, or for the identity
-       * provider at once (`provider`), so it never completes, unless it has a
-       * sign-in sheet (a native app's), where it completes in place once the
-       * person signs in there, or fails `SignInCancelled` when they close it;
-       * a Device completes once its Device Login is approved, or, with a
-       * sign-in sheet, once the person signs in there.
+       * A Browser leaves for the Login Screen, or with `provider` for that
+       * provider, so it completes only with a sign-in sheet. A Device completes
+       * once its Device Login or its sheet does. Closing the sheet, or coming
+       * back to the page with Back, fails `SignInCancelled`.
        */
       readonly signIn: (
         options?: SignInOptions,

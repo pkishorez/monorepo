@@ -15,6 +15,7 @@ import {
   type NativeAuthApi,
 } from './browser/index.js';
 import {
+  isFakeGoogle,
   resolveConfig,
   trustedOriginPatterns,
   type AuthWorkerConfig,
@@ -143,6 +144,9 @@ export const makeAuthWorker = (
     ],
     disabledPaths: authorizationServer?.disabledPaths,
     advanced: {
+      ...(isFakeGoogle(config.google)
+        ? { cookiePrefix: `fake-auth.${resolved.domain}` }
+        : {}),
       crossSubDomainCookies: { enabled: true, domain: resolved.domain },
     },
   }) as Auth<BetterAuthOptions>;

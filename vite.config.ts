@@ -11,11 +11,11 @@ const noUseEffect = {
     'Derive during render, use an event handler, useSyncExternalStore, a Lifetime, or useMotionValueEvent. If an effect is truly needed, disable this line and say why.',
 };
 
-const noTestSignIn = {
-  name: '@kestack/auth-toolkit/worker/testing',
+const noTestSignIn = ['testing', 'fake-google'].map((door) => ({
+  name: `@kestack/auth-toolkit/worker/${door}`,
   message:
     'Test sign-in runs only on a developer machine: nothing deployed ever imports it.',
-};
+}));
 
 const draws = [
   'react',
@@ -36,7 +36,7 @@ const banned = (
     'no-restricted-imports': [
       'error',
       {
-        paths: [noTestSignIn, ...names.map((name) => ({ name, message }))],
+        paths: [...noTestSignIn, ...names.map((name) => ({ name, message }))],
         patterns: names.includes('lit-html')
           ? [{ group: ['@lit-labs/*'], message }]
           : [],
@@ -86,7 +86,7 @@ export default defineConfig({
     options: { reportUnusedDisableDirectives: 'error' },
     rules: {
       ...monoverseRules,
-      'no-restricted-imports': ['error', { paths: [noTestSignIn] }],
+      'no-restricted-imports': ['error', { paths: noTestSignIn }],
     },
     ignorePatterns: [
       '.claude/worktrees/**',
@@ -118,7 +118,7 @@ export default defineConfig({
         rules: {
           'no-restricted-imports': [
             'error',
-            { paths: [noUseEffect, noTestSignIn] },
+            { paths: [noUseEffect, ...noTestSignIn] },
           ],
         },
       },

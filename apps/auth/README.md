@@ -12,7 +12,8 @@ app under it, and has its own accounts:
 | --------- | ----------------------- | ------------------------------------------------- |
 | `prod`    | `auth.kishore.app`      | production                                        |
 | `staging` | `auth.kestack.dev`      | staging, and every pull request's preview         |
-| `local`   | `auth.kishore.computer` | every worktree on this machine, never one per app |
+| `local`   | `auth.kishore.computer` | an app on this machine that needs the real Google |
+| `fake`    | any local address       | one worktree's apps, with a fake Google           |
 
 It moved here from `pkishorez/mine`'s `packages/auth` with its Alchemy names
 unchanged: the Stack `KishoreAuth`, the Stage `prod`, and the resources
@@ -27,18 +28,35 @@ cookie's domain (`COOKIE_DOMAIN`) is trusted, and no other is. The Hybrid and
 Connect apps sign their web views in through the system's sheet, so the Worker
 lists their schemes.
 
-The code is three files. `alchemy.run.ts` says what is deployed and with which
-settings, `src/worker.ts` hands every path to auth-toolkit, Better Auth under
+`alchemy.run.ts` says what is deployed and with which
+settings, `src/config.ts` holds what the real and the fake Worker share, `src/worker.ts` hands every path to auth-toolkit, Better Auth under
 `/api/auth` and the pages' JSON under `/pages/api`, and `vite.config.ts` is for local
-development only. A setting goes in the first, and what signing in does goes in
+development only. `src/worker.fake.ts` is the same Worker with a fake Google, and runs
+only on the Stage `fake`, which refuses to deploy. A setting goes in the first, and what signing in does goes in
 auth-toolkit.
 
 ## Usage
 
-### Run the local Auth Worker
+### Run it without Google
 
-Copy `.env.example` to `.env` and fill it, then start it once for every
-worktree:
+```sh
+pnpm -F "auth-worker^..." build
+cd apps/auth && portless auth.my-branch.kishore pnpm start:fake
+```
+
+- It needs no `.env`, and any address works: it takes its own from portless,
+  and its cookie covers everything beside it, here `*.my-branch.kishore.computer`.
+- "Continue with Google" opens a page to pick Ada, Ben or any name.
+- An agent signs in with no clicks by opening
+  `https://auth.my-branch.kishore.computer/api/auth/fake/sign-in?as=ada&return_to=<the app's page>`.
+- Its data is in `.alchemy/`, apart from the Stage `local`'s. A restart keeps
+  everyone signed in.
+- Anyone who can open its address can be anyone on it, and
+  `PORTLESS_TAILSCALE=1` opens it to your tailnet, so keep real data out.
+
+### Run it with the real Google
+
+Copy `.env.example` to `.env` and fill it, then start it:
 
 ```sh
 pnpm -F auth-worker dev

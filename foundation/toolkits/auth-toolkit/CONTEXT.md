@@ -88,6 +88,10 @@ _Avoid_: Local mode (the former name), mock auth, sandbox, dev login
 The Fake (`signIn()`, a Fake as `@kestack/kabuki/fake` makes one, for an app's FakeWorld) that plays the Auth Worker and the identity provider for one browser: its state is who is signed in on it, and the sign-in waiting to be told who. Its controls answer that sign-in, as someone (`SignInAs`) or nobody (`Cancel`), or sign someone in without being asked, as another program on the same Device does (`SignInElsewhere`), and the sign-in ends on the page that asked: it never leaves for a provider and comes back. The real Accounts client runs over it. Each page load starts with nobody signed in.
 _Avoid_: fake chooser, sign-in dialog, Test Sign-In (gone)
 
+**Fake Google**:
+What stands in for Google on a real Auth Worker that runs on a developer's machine (`fakeGoogle()`): a page to pick anyone at `kestack.test`, and a link that signs in as them with no clicks. Only Google is replaced; the Auth Worker, its database and its cookies are real, and no app knows. Not the Fake, which has no Auth Worker.
+_Avoid_: fake auth, test login, Test Sign-In (gone)
+
 **Fake Account**:
 An Account the Fake signs in by naming an email at `kestack.test`, with no Auth Worker and no identity provider. The same email is always the same User, and only such an email names one. Switching and signing out work as they would with a real sign-in.
 _Avoid_: Local Account, Named Account (the former names), test account, Test User (gone)

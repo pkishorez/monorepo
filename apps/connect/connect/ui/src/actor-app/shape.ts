@@ -22,7 +22,7 @@ export const AppShape = Actor.define('App', {
     SignedInSeen: { name: Name },
     SignedOutSeen: {},
     SignInAsked: Schema.Struct({}).annotate({
-      title: 'Sign in',
+      title: 'Continue with Google',
       description: 'Leaves for the sign-in page, and comes back signed in.',
     }),
     SignInEnded: { why: Schema.NullOr(Why) },

@@ -51,7 +51,8 @@ const fakeAccounts = Effect.gen(function* () {
     state: SubscriptionRef.changes(ref),
     current: SubscriptionRef.get(ref),
     check: SubscriptionRef.get(ref),
-    signIn: () => Effect.sync(() => void asked.push('signIn')),
+    signIn: (options) =>
+      Effect.sync(() => void asked.push(`signIn ${options?.provider}`)),
     signOut: () =>
       Effect.gen(function* () {
         asked.push('signOut');
@@ -262,6 +263,16 @@ describe('one action at a time', () => {
         yield* wait(20);
         expect(model(app).busy).toBeNull();
         expect(active(app)).toBe('bob');
+      }),
+    ));
+
+  it('adds an Account through Google at once, with no Login Screen', () =>
+    run(
+      Effect.gen(function* () {
+        const { send, asked } = yield* opened;
+        send({ _tag: 'SignIn' });
+        yield* wait(20);
+        expect(asked).toEqual(['signIn google']);
       }),
     ));
 

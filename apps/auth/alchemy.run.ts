@@ -16,6 +16,8 @@ const ZONES: Record<string, string> = {
   prod: 'kishore.app',
 };
 
+const compatibility = { date: '2025-07-04', flags: ['nodejs_compat'] };
+
 const settings = Effect.gen(function* () {
   const stage = yield* Stage;
   const isLocal = stage === 'local';
@@ -52,7 +54,7 @@ const settings = Effect.gen(function* () {
   return {
     ...(isLocal ? { dev: { port: authPort } } : { domain }),
     workersDev: false,
-    compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
+    compatibility,
     env: {
       DB: db,
       AUTH_URL: `https://${domain}`,
@@ -92,6 +94,33 @@ export const AuthWorker = Effect.gen(function* () {
 
 export type WorkerEnv = Cloudflare.InferEnv<typeof AuthWorker>;
 
+const FakeAuthWorker = Cloudflare.Worker(
+  'Worker',
+  Effect.gen(function* () {
+    const { dev } = yield* AlchemyContext;
+    if (!dev) {
+      return yield* Effect.die(
+        new Error('Auth with the fake Google runs only on this machine'),
+      );
+    }
+    const url = yield* Config.URL('PORTLESS_URL');
+    return {
+      main: './src/worker.fake.ts',
+      dev: { port: yield* Config.Number('PORT') },
+      workersDev: false,
+      compatibility,
+      env: {
+        DB: yield* d1Database('authv2'),
+        AUTH_SECRET: yield* makeRandom('AuthSecret'),
+        AUTH_URL: url.origin,
+        COOKIE_DOMAIN: url.hostname.slice(url.hostname.indexOf('.')),
+      },
+    };
+  }),
+);
+
+export type FakeWorkerEnv = Cloudflare.InferEnv<typeof FakeAuthWorker>;
+
 export default Stack(
   'KishoreAuth',
   {
@@ -102,5 +131,9 @@ export default Stack(
       ),
     ),
   },
-  AuthWorker,
+  Effect.gen(function* () {
+    return (yield* Stage) === 'fake'
+      ? yield* FakeAuthWorker
+      : yield* AuthWorker;
+  }),
 );
