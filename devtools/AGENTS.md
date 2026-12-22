@@ -15,6 +15,9 @@ see it run.
 - `kabuki/`: `@kestack/devtools-kabuki`, the DevTools Overlay and Inspector of Kabuki apps. A running
   Kabuki app answers its calls, in the page or through the DevTools
   server.
+- `workbench/`: `@kestack/workbench`, the `app()` and `workbench()` a
+  project writes its `workbench.ts` with, and the Schema DevTools' Workbench
+  reads it by. Its words are in [workbench/CONTEXT.md](workbench/CONTEXT.md).
 
 ## What belongs here
 
@@ -36,4 +39,4 @@ its own job belongs in `platform/` or `foundation/`.
   `kabuki-guidelines` skill.
 - A change to the rules in `monoverse/` changes every package's lint. Run
   `pnpm lint` at the root, not only Monoverse's own tests.
-- `devtools` and `devtools-kabuki` release in one version.
+- `devtools`, `devtools-kabuki` and `workbench` release in one version.

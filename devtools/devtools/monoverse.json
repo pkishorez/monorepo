@@ -26,6 +26,18 @@
       "for": ["src/ui/actor-app"],
       "why": "The Kabuki apps tool's Sidebar section, which the shell places."
     },
+    "src/server/workbench/rpc/*/contract": {
+      "for": ["src/server/workbench"],
+      "why": "What the Workbench's server and its screens agree on: the shapes and errors."
+    },
+    "src/server/workbench/mcp/*/contract": {
+      "for": ["src/server/workbench"],
+      "why": "One MCP toolkit of the Workbench, for its handlers and tests."
+    },
+    "src/server/workbench/services/*/contract": {
+      "for": ["src/server/workbench"],
+      "why": "How the Workbench's handlers call one of its services."
+    },
     "src/**/actor-*/shape.ts": "*",
     "src/**/actor-*/shared": "*"
   },
