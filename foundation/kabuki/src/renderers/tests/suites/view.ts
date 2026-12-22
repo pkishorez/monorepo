@@ -3,15 +3,17 @@ import { Runtime, Snapshot } from '../../../core/index.ts';
 import type { AnyLazyView } from '../../../shared/app/index.ts';
 import { Greeting, Lamp, List, Page } from '../fixture/actors.ts';
 import { drawn, forgetDraws } from '../fixture/seen.ts';
-import type { RendererUnderTest } from '../renderer.ts';
+import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
 import { stageOf, textOf } from '../stage.ts';
 
 const LIST = 'List';
 const HEADER = 'List/header';
 const row = (key: string) => `List/rows[${key}]`;
 
-export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
-  const { views, app, kabuki, html, flush, lazyTicker, preload } = renderer;
+export const viewSuite = <Node>(
+  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
+) => {
+  const { views, app, kabuki, flush } = renderer;
   const stage = stageOf(renderer);
 
   describe('a View', () => {
@@ -200,6 +202,10 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
     });
   });
 
+  it('draws a View of the Actor it is given', () =>
+    expect(views.list.actor).toBe(List));
+  if (!('lazyTicker' in renderer)) return;
+  const { html, lazyTicker, preload } = renderer;
   describe('a lazy View', () => {
     it('is loaded by preload, and says so', async () => {
       const ticker = lazyTicker({ id: 'ticker-loaded' });
@@ -212,7 +218,7 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
     it('once loaded, is drawn by a server, which is told which lazy Views it drew', async () => {
       const ticker = lazyTicker({ id: 'ticker-served' });
       await ticker.preload();
-      const page = app(views.page(ticker));
+      const page = app(renderer.views.page(ticker));
       const used = new Set<AnyLazyView>();
       const served = html(page({ onLazyView: (view) => used.add(view) }));
       expect(textOf(served)).toBe('0');
@@ -223,14 +229,14 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
       const id = 'ticker-hydrated';
       const first = lazyTicker({ id });
       await first.preload();
-      const served = html(app(views.page(first))());
+      const served = html(app(renderer.views.page(first))());
       const ticker = lazyTicker({ id });
       await preload([id, 'not-a-lazy-view']);
       expect(ticker.loaded).toBe(true);
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       await stage.takeOver(
         served,
-        app(views.page(ticker))({ fallback: 'loading' }),
+        app(renderer.views.page(ticker))({ fallback: 'loading' }),
       );
       expect(errors).not.toHaveBeenCalled();
       expect(stage.find('output').textContent).toBe('0');
@@ -240,7 +246,9 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
       let letThrough = () => {};
       const held = new Promise<void>((done) => (letThrough = done));
       const ticker = lazyTicker({ held });
-      await stage.show(app(views.page(ticker))({ fallback: 'loading' }));
+      await stage.show(
+        app(renderer.views.page(ticker))({ fallback: 'loading' }),
+      );
       expect(stage.text()).toBe('loading');
       letThrough();
       await stage.until(() => stage.text() === '0');
@@ -252,8 +260,7 @@ export const viewSuite = <Node>(renderer: RendererUnderTest<Node>) => {
     });
   });
 
-  it('draws a View of the Actor it is given', () => {
-    expect(views.list.actor).toBe(List);
-    expect(views.page(lazyTicker()).actor).toBe(Page);
+  it('draws a lazy Child', () => {
+    expect(renderer.views.page(lazyTicker()).actor).toBe(Page);
   });
 };

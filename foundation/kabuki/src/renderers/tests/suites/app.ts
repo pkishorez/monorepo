@@ -5,7 +5,7 @@ import type { SavedSnapshot } from '../../../core/index.ts';
 import type { AnySetup, AppRuntime } from '../../../shared/app/index.ts';
 import { registry } from '../../../shared/app/registry.ts';
 import { Counter } from '../fixture/actors.ts';
-import type { RendererUnderTest } from '../renderer.ts';
+import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
 import { ours, running, stageOf, textOf } from '../stage.ts';
 
 const BUMPED = { _tag: 'Bumped' } as const;
@@ -25,8 +25,10 @@ const Other = Actor.define('Other', {}).build({});
 const ofAnotherApp = () =>
   Snapshot.init(Other) as unknown as Snapshot<typeof Counter>;
 
-export const appSuite = <Node>(renderer: RendererUnderTest<Node>) => {
-  const { views, html, flush } = renderer;
+export const appSuite = <Node>(
+  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
+) => {
+  const { views, flush } = renderer;
   const stage = stageOf(renderer);
   const counter = (setup?: AnySetup) => renderer.app(views.counter, setup);
   const bump = () => stage.send('Counter', BUMPED);
@@ -76,28 +78,30 @@ export const appSuite = <Node>(renderer: RendererUnderTest<Node>) => {
     });
   });
 
-  describe('an app drawn by a server', () => {
-    it('gives each request its own Snapshot, and runs nothing', () => {
-      const App = counter();
-      const drawn = [
-        html(App({ saved: saved(3) })),
-        html(App({ saved: saved(7) })),
-        html(App()),
-      ];
-      expect(drawn.map(textOf)).toEqual(['3', '7', '0']);
-      expect(registry.left('Counter')).toBeUndefined();
-    });
+  if ('html' in renderer)
+    describe('an app drawn by a server', () => {
+      const { html } = renderer;
+      it('gives each request its own Snapshot, and runs nothing', () => {
+        const App = counter();
+        const drawn = [
+          html(App({ saved: saved(3) })),
+          html(App({ saved: saved(7) })),
+          html(App()),
+        ];
+        expect(drawn.map(textOf)).toEqual(['3', '7', '0']);
+        expect(registry.left('Counter')).toBeUndefined();
+      });
 
-    it('is taken over by the browser as it is, then runs', async () => {
-      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const served = html(counter()({ saved: saved(4) }));
-      await stage.takeOver(served, counter()({ saved: saved(4) }));
-      expect(stage.text()).toBe('4');
-      expect(errors).not.toHaveBeenCalled();
-      await bump();
-      expect(stage.text()).toBe('5');
+      it('is taken over by the browser as it is, then runs', async () => {
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const served = html(counter()({ saved: saved(4) }));
+        await stage.takeOver(served, counter()({ saved: saved(4) }));
+        expect(stage.text()).toBe('4');
+        expect(errors).not.toHaveBeenCalled();
+        await bump();
+        expect(stage.text()).toBe('5');
+      });
     });
-  });
 
   describe('an app mounted again', () => {
     it('carries on as it was left', async () => {

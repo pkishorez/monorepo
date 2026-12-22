@@ -285,6 +285,46 @@
       "@kestack/source": "./src/renderers/snabbdom/pwa/public.ts",
       "types": "./dist/renderers/snabbdom/pwa/public.d.ts",
       "default": "./dist/renderers/snabbdom/pwa/public.js"
+    },
+    "./direct/html": {
+      "@kestack/source": "./src/renderers/direct/html/view/public.ts",
+      "types": "./dist/renderers/direct/html/view/public.d.ts",
+      "default": "./dist/renderers/direct/html/view/public.js"
+    },
+    "./direct/html/types": {
+      "@kestack/source": "./src/renderers/direct/html/view/types.ts",
+      "types": "./dist/renderers/direct/html/view/types.d.ts",
+      "default": "./dist/renderers/direct/html/view/types.js"
+    },
+    "./direct/html/routing": {
+      "@kestack/source": "./src/renderers/direct/html/routing/public.ts",
+      "types": "./dist/renderers/direct/html/routing/public.d.ts",
+      "default": "./dist/renderers/direct/html/routing/public.js"
+    },
+    "./direct/html/routing/types": {
+      "@kestack/source": "./src/renderers/direct/html/routing/types.ts",
+      "types": "./dist/renderers/direct/html/routing/types.d.ts",
+      "default": "./dist/renderers/direct/html/routing/types.js"
+    },
+    "./direct": {
+      "@kestack/source": "./src/renderers/direct/html/view/public.ts",
+      "types": "./dist/renderers/direct/html/view/public.d.ts",
+      "default": "./dist/renderers/direct/html/view/public.js"
+    },
+    "./direct/types": {
+      "@kestack/source": "./src/renderers/direct/html/view/types.ts",
+      "types": "./dist/renderers/direct/html/view/types.d.ts",
+      "default": "./dist/renderers/direct/html/view/types.js"
+    },
+    "./direct/routing": {
+      "@kestack/source": "./src/renderers/direct/html/routing/public.ts",
+      "types": "./dist/renderers/direct/html/routing/public.d.ts",
+      "default": "./dist/renderers/direct/html/routing/public.js"
+    },
+    "./direct/routing/types": {
+      "@kestack/source": "./src/renderers/direct/html/routing/types.ts",
+      "types": "./dist/renderers/direct/html/routing/types.d.ts",
+      "default": "./dist/renderers/direct/html/routing/types.js"
     }
   },
   "scripts": {

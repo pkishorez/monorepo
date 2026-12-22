@@ -23,7 +23,7 @@ export interface AppProps {
   readonly onLazyView?: OnLazyView;
 }
 
-export interface SuiteViews {
+export interface BrowserViews {
   readonly counter: AnyView<any>;
   readonly list: AnyView<any>;
   readonly holding: AnyView<any>;
@@ -33,6 +33,9 @@ export interface SuiteViews {
   readonly lamp: AnyView<any>;
   readonly editor: AnyView<any>;
   readonly greeting: AnyView<any>;
+}
+
+export interface SuiteViews extends BrowserViews {
   readonly page: (ticker: AnyView<any>) => AnyView<any>;
 }
 
@@ -73,4 +76,11 @@ export interface RendererUnderTest<
     ) => ReturnType<MakeRenderer<any>>;
   };
   readonly pwa: () => Node;
+}
+
+export interface BrowserRenderer<Node> extends Pick<
+  RendererUnderTest<Node>,
+  'name' | 'routed' | 'app' | 'kabuki' | 'mount' | 'flush'
+> {
+  readonly views: BrowserViews;
 }

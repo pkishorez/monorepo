@@ -1,55 +1,86 @@
-# Drawing with no view library
+# Direct HTML
 
-`src/renderers/direct/` is a proof of concept: Kabuki drawing the page itself. It is in no path of the package and is not published. It is here to show how fast a Renderer can be, and for its API to be tried. Once an app draws with it, it becomes a Renderer like the others, as [renderers.md](renderers.md) describes, or it goes.
+Direct draws a Kabuki Actor tree in the browser. An Actor can still run on a server without a DOM. Only its View imports Direct. The renderer supports client routing and live or saved state. It has no SSR, hydration, lazy Views, Start or PWA entry points.
+
+Use `@kestack/kabuki/direct/html` for HTML and SVG. Existing imports of `View` through `@kestack/kabuki/direct` work unchanged. The corresponding `/types` and `/routing/types` paths provide types.
+
+The `direct/shared` folder schedules updates, tracks Instance reads and subscriptions, and computes which keyed rows can stay in place. The `direct/html` folder owns DOM templates, element types, event delivery, node movement and browser routing.
+
+## Mount a View
 
 ```ts
-const RowView = View.make(
-  Row,
-  (html) => html`
-    <li class=${({ props }) => (props.selected ? 'on' : 'off')}>
-      <span>${({ model }) => model.text}</span>
-      <button @click=${({ send }) => send({ _tag: 'Bumped' })}>Bump</button>
-    </li>
-  `,
-);
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { Html } from '@kestack/kabuki/direct/html';
 
-const NoteView = View.make(Note, {
-  Reading: (html) => html`<p>…</p>`,
-  Writing: (html) => html`<form>…</form>`,
+const Counter = Actor.define('Counter', {
+  model: { count: Schema.Number },
+  message: { Bumped: {} },
+}).build({
+  init: () => ({ model: { count: 0 } }),
+  on: { Bumped: (_, { model }) => ({ model: { count: model.count + 1 } }) },
 });
 
-const ListView = View.make(
-  List,
-  (html) => html`
-    <ul>
-      ${children((self) => self.children.rows, RowView)}
-    </ul>
-  `,
+const CounterView = Html.make(Counter, (h) =>
+  h.button
+    .type('button')
+    .on('click', { _tag: 'Bumped' })
+    .children('Count ', (self) => self.model.count),
 );
 
-const { runtime, unmount } = View.mount(document.body, ListView);
+const mounted = Html.mount(document.body, CounterView);
 ```
 
-## How it draws
+Call `mounted.unmount()` when the host goes away. To share an app across mounts, make `const App = Html.app(CounterView)` once and mount `App()` in each host. The last unmount releases the app. Pass a Layer in the setup when the Actor requires one. Set `inspect: true` there to register DOM locations for DevTools.
 
-- A template is written once. What may change is a function in a hole; all else never changes.
-- An Instance is drawn as a clone of its template, with one record for it: its nodes, and what each hole last gave.
-- When an Instance changes, its holes are read again, once for a burst of Messages, and only those that give something else are written. No other Instance is looked at.
-- A hole for Children compares which Instances it holds with those it held, then adds, moves and removes only what differs.
-- `.value` and `.checked` are what the Model says each time the View is drawn, and a View is drawn after each event it listens for: an edit it heard and the app did not take is put back. They are written last, so a select finds its options.
-- A View that throws is drawn again at its Instance's next change. A list or a new State is shown whole or not at all, so a row that throws as it is added is tried again when the list next changes. Holes written before the one that threw stay written.
-- One listener for each kind of event is on the host. Which element an event is for is worked out when it comes, so a row has no listener of its own.
+To display an existing Runtime or Snapshot, import `Kabuki` from the same path and mount `Kabuki({ of: runtime, view: CounterView })`. The caller owns that Runtime. A Snapshot ignores Messages. Use `isLive(self)` to distinguish the two.
 
-## Why it is faster than a Renderer over a library
+## What changes
 
-Every library keeps a tree of its own, so a row is held twice: by its Instance and by the library. Adding 5,000 rows, Lit and Snabbdom take about 15 and 14 ms of script with no View at all, only their own templates; this takes about 10 with a View for each. The core is the same for both.
+Direct calls the builder once per View template on first use and clones its DOM for each Instance. Put changing values in functions. For distinct State layouts, pass a record of builders keyed by State tag to `Html.make`. A switch to a different builder replaces that View’s nodes.
 
-## What it lacks
+A Message wakes the Instance’s own Views. Direct batches notifications in a microtask, checks which top-level fields the View read and reevaluates its bindings if needed. It skips unchanged DOM writes. Two bindings that both read the Model can both run when one Model field changes.
 
-- Pages drawn at the build, and taking them over in the browser.
-- Lazy Views, error Views, Routes, the PWA's parts, and reading a Child from its parent's View.
-- A Snapshot drawn as it was, and an app that opens again on another Runtime.
-- Events that do not bubble, or are not in `EVENTS`, and stopping one on its way up.
-- Two apps on one host, or one mounted inside another.
-- Radio buttons of one group in several rows: refusing a pick does not put the other row's back.
-- A hole for part of an attribute, a listener after Children in the same element, and more than one root element. Each is refused with an error.
+```ts
+const RowView = Html.make(Row, (h) =>
+  h.li
+    .class((s) => (s.props.selected ? 'on' : 'off'))
+    .children(
+      h.button.on('click', { _tag: 'Bumped' }).children(
+        (s) => s.model.text,
+        ' ',
+        (s) => s.model.bumps,
+      ),
+    ),
+);
+const ListView = Html.make(List, (h) =>
+  h.ul.children(h.children((s) => s.children.rows, RowView)),
+);
+```
+
+Use `h.child` for a single optional Child. Direct keys by Instance, so a reorder moves existing nodes. Every listed Child mounts. Use `readChild(self, handle, select)` or `readChildren(self, handles, select)` when a parent displays Child data.
+
+## Elements and events
+
+- Build HTML and SVG with `h.div`, `h.svg`, `h.circle` and the other tag names. Strings become text. Use `.attr`, `.prop`, `.style` and `.class` for dynamic values.
+- Use `.role('status')` and `.aria('live', 'polite')` for accessibility. Literal `role` and `aria-*` attributes have the same checks. Other `.attr` names remain open for custom attributes. Use `.prop` to check a DOM property name and its value against the element type.
+- Element helpers follow the tag, so `h.input.value('')` and `h.a.href('/')` are valid. Void elements such as `input` cannot take children.
+- `.on` accepts a Message or a function of the event payload and current View data. Return `undefined` to send nothing. For example, `h.input.value(s => s.model.draft).on('input', ({ value }) => ({ _tag: 'Typed', draft: value }))`. Handled submits prevent the browser default.
+- `.value` and `.checked` keep controls in sync with the Model, including rejected edits. Text composition can finish before Direct restores a value.
+- Use `h.fragment(...items)` for several roots, `h.when(test, yes, no)` for a branch and `h.portal(() => target, content)` for another host. A live element’s `.ref(element => cleanup)` runs after insertion and may return a cleanup function.
+- `h.boundary(content, (error, retry) => fallback)` handles errors drawing that branch. Event handlers and asynchronous work are outside the boundary.
+
+## Routes
+
+Import `Router` from `@kestack/kabuki/direct/html/routing`. Use the shared `Router.define` and `Router.browser` or `Router.memory`. Give `Router.mount(routes, tree)` the Views and layouts, then mount the returned View with the navigation Layer.
+
+```ts
+const ShellView = Html.make(ShellLive, (h) =>
+  h.main.children(
+    Router.link(h, { to: routes.Settings({}), children: 'Settings' }),
+    Router.outlet(h, h.p.children('Home')),
+  ),
+);
+```
+
+Read navigation and metadata with `Router.state<typeof routes>(self)`. Use `Router.blocker(h, when, draw)` for unsaved work. The [routing fixture](../src/renderers/direct/html/tests/routed.ts) shows nested outlets, layouts, pending content, errors and retry.

@@ -1,0 +1,371 @@
+import { placed } from '../../../../shared/app/index.ts';
+import type { Held } from '../../../../shared/app/index.ts';
+import { Reaction, longestRun } from '../../shared/index.ts';
+import { Children, Region } from './html.ts';
+import type { Content, Part } from './html.ts';
+import { Events, setField } from './events.ts';
+import { field, prepare, write, inSvg } from './template.ts';
+import type { Template } from './template.ts';
+import type { ViewOf } from './view.ts';
+
+export interface Self {
+  readonly place: Drawn;
+}
+
+export class Drawn extends Reaction {
+  #template!: Template;
+  #nodes!: Node[];
+  #last!: unknown[];
+  #parts: Part[] = [];
+
+  #first!: Node;
+  #end!: Node;
+  constructor(
+    instance: Held,
+    readonly view: ViewOf<any>,
+    readonly events: Events,
+    live: boolean,
+    readonly parent?: Drawn,
+    readonly failed?: (error: unknown) => void,
+    readonly svg = false,
+  ) {
+    super(instance, live);
+    this.subscribe();
+    try {
+      this.#make(view.templateFor(instance.state._tag, svg));
+    } catch (error) {
+      super.leave();
+      throw error;
+    }
+    if (events.inspect && parent?.instance !== instance) {
+      const elements = () => {
+        const found: Element[] = [];
+        for (
+          let node: Node | null = this.#first;
+          node;
+          node = node.nextSibling
+        ) {
+          if (node instanceof Element) found.push(node);
+          if (node === this.#end) break;
+        }
+        return found;
+      };
+      const forget = placed(instance, {
+        boxes: () =>
+          elements().flatMap((el) =>
+            Array.from(el.getClientRects(), ({ x, y, width, height }) => ({
+              x,
+              y,
+              width,
+              height,
+            })),
+          ),
+        reveal: () => elements()[0]?.scrollIntoView({ block: 'nearest' }),
+      });
+      const stop = this.stop;
+      this.stop = () => {
+        forget();
+        stop();
+      };
+    }
+  }
+  get first() {
+    return this.#first;
+  }
+  get active() {
+    return (
+      !this.left &&
+      this.live &&
+      !this.instance.stopped &&
+      this.view.templateFor(this.instance.state._tag, this.svg) ===
+        this.#template
+    );
+  }
+  after(run: () => void) {
+    const parts = this.#parts;
+    queueMicrotask(() => {
+      if (!this.left && parts === this.#parts) run();
+    });
+  }
+  draw() {
+    if (!this.begin()) return;
+    try {
+      const template = this.view.templateFor(
+        this.instance.state._tag,
+        this.svg,
+      );
+      if (!this.update(template !== this.#template)) return;
+      if (template === this.#template) {
+        this.#fill(false);
+        return;
+      }
+      const old = this.#first,
+        end = this.#end,
+        parts = this.#parts;
+      this.#make(template);
+      this.insert(old);
+      for (const part of parts) part.leave?.();
+      remove(old, end);
+    } catch (error) {
+      this.invalidate();
+      if (!this.failed) throw error;
+      this.failed(error);
+    }
+  }
+  insert(before: Node) {
+    const parent = before.parentNode!;
+    let node = this.#first;
+    for (;;) {
+      const next = node.nextSibling;
+      parent.insertBefore(node, before);
+      if (node === this.#end) return;
+      node = next!;
+    }
+  }
+  remove() {
+    this.leave();
+    remove(this.#first, this.#end);
+  }
+  override leave() {
+    if (this.left) return;
+    super.leave();
+    for (const part of this.#parts) part.leave?.();
+  }
+  #make(template: Template) {
+    const root = template.root.cloneNode(true);
+    const nodes = template.bindings.map(({ path }) => {
+      let node = root;
+      for (const index of path) {
+        node = index === 0 ? node.firstChild! : node.childNodes[index]!;
+      }
+      return node;
+    });
+    const old = this.#template,
+      parts = this.#parts,
+      previous = this.#nodes,
+      last = this.#last;
+    this.#parts = [];
+    this.#template = template;
+    this.#nodes = nodes;
+    this.#last = [];
+    try {
+      this.#fill(true);
+    } catch (error) {
+      for (const part of this.#parts) part.leave?.();
+      this.unwatch();
+      this.#template = old;
+      this.#nodes = previous;
+      this.#last = last;
+      this.#parts = parts;
+      throw error;
+    }
+    if (root instanceof DocumentFragment) {
+      this.#first = root.insertBefore(
+        document.createComment(''),
+        root.firstChild,
+      );
+      this.#end = root.appendChild(document.createComment(''));
+    } else this.#first = this.#end = root;
+  }
+  #fill(first: boolean) {
+    const bindings = this.#template.bindings;
+    for (let i = 0; i < bindings.length; i++) {
+      const { binding: b } = bindings[i]!;
+      const node = this.#nodes[i]!;
+      if (b instanceof Children || b instanceof Region) {
+        if (first) {
+          const part =
+            b instanceof Children
+              ? new List(this, node as Comment, b)
+              : b.attach(this, node as Comment);
+          this.#last[i] = part;
+          this.#parts.push(part);
+        }
+        (this.#last[i] as Part).update?.();
+      } else if (b.kind === 'attach' || b.kind === 'event') {
+        if (first) {
+          const part =
+            b.kind === 'event'
+              ? this.events.on(node as Element, this, b.name, b.handler)
+              : b.attach(this, node as Element);
+          if (part) {
+            this.#parts.push(part);
+            this.#last[i] = part;
+          }
+        }
+        (this.#last[i] as Part | undefined)?.update?.();
+      } else {
+        const next =
+          typeof b.value === 'function' ? b.value(this.self) : b.value;
+        if (b.kind === 'prop' && field(b.name)) {
+          if (first) this.events.field(node as Element, this);
+          setField(node as Element, b.name, next);
+        } else if (first || !Object.is(next, this.#last[i])) {
+          write(node, b.kind, b.name, next);
+          this.#last[i] = next;
+        }
+      }
+    }
+  }
+  slot(end: Comment, host?: Element, failed = this.failed) {
+    const events = host ? new Events(host, this.events.inspect) : this.events;
+    let current: Drawn | undefined;
+    let previous: Content;
+    return {
+      show: (content: Content) => {
+        if (content === previous) return;
+        const svg = inSvg(end.parentElement, this.svg);
+        const template = prepare(content, svg);
+        const next = new Drawn(
+          this.instance,
+          { actor: this.view.actor, templateFor: () => template },
+          events,
+          this.live,
+          this,
+          failed,
+          svg,
+        );
+        next.insert(end);
+        current?.remove();
+        current = next;
+        previous = content;
+      },
+      leave: () => {
+        current?.remove();
+        current = undefined;
+        previous = undefined;
+        if (host) events.leave();
+      },
+    };
+  }
+}
+
+const remove = (first: Node, end: Node) => {
+  let node = first;
+  for (;;) {
+    const next = node.nextSibling;
+    node.parentNode?.removeChild(node);
+    if (node === end) return;
+    node = next!;
+  }
+};
+
+type Shown = Held | ReadonlyArray<Held> | undefined;
+
+const listOf = (shown: Shown): ReadonlyArray<Held> =>
+  shown === undefined
+    ? []
+    : Array.isArray(shown)
+      ? (shown as ReadonlyArray<Held>)
+      : [shown as Held];
+
+class List {
+  readonly #end: Comment;
+  readonly #binding: Children;
+  readonly #svg: boolean;
+  readonly #owner: Drawn;
+  #instances: ReadonlyArray<Held> = [];
+  #drawn: ReadonlyArray<Drawn> = [];
+
+  constructor(owner: Drawn, end: Comment, binding: Children) {
+    this.#owner = owner;
+    this.#svg = inSvg(end.parentElement, owner.svg);
+    this.#end = end;
+    this.#binding = binding;
+  }
+
+  update(): void {
+    const shown = this.#binding.read(this.#owner.self) as Shown;
+    if (shown === this.#instances) return;
+    const was = this.#instances;
+    const old = this.#drawn;
+    const next = listOf(shown);
+    const drawn: Array<Drawn> = Array.from({ length: next.length });
+    let from = 0;
+    let wasTo = was.length;
+    let to = next.length;
+    let before: Node = this.#end;
+    while (from < wasTo && from < to && was[from] === next[from]) {
+      drawn[from] = old[from]!;
+      from++;
+    }
+    while (wasTo > from && to > from && was[wasTo - 1] === next[to - 1]) {
+      drawn[--to] = old[--wasTo]!;
+      before = drawn[to]!.first;
+    }
+    const places = new Map<Held, number>();
+    if (from < wasTo)
+      for (let at = from; at < to; at++) places.set(next[at]!, at);
+    const stays: Array<number> = [];
+    const gone: Array<Drawn> = [];
+    for (let at = from; at < wasTo; at++) {
+      const place = places.get(was[at]!);
+      if (place === undefined) gone.push(old[at]!);
+      else {
+        drawn[place] = old[at]!;
+        stays.push(place);
+      }
+    }
+    this.#make(next, drawn, from, to);
+    this.#remove(gone);
+    this.#arrange(drawn, from, to, before, stays);
+    this.#instances = next;
+    this.#drawn = drawn;
+  }
+
+  leave(): void {
+    for (const drawn of this.#drawn) drawn.leave();
+  }
+
+  #make(
+    next: ReadonlyArray<Held>,
+    drawn: Array<Drawn>,
+    from: number,
+    to: number,
+  ): void {
+    const made: Array<Drawn> = [];
+    try {
+      for (let at = from; at < to; at++)
+        if (!drawn[at])
+          made.push(
+            (drawn[at] = new Drawn(
+              next[at]!,
+              this.#binding.view,
+              this.#owner.events,
+              this.#owner.live,
+              this.#owner,
+              this.#owner.failed,
+              this.#svg,
+            )),
+          );
+    } catch (error) {
+      for (const one of made) one.leave();
+      throw error;
+    }
+  }
+
+  #remove(gone: ReadonlyArray<Drawn>): void {
+    for (const drawn of gone) drawn.leave();
+    const parent = this.#end.parentNode!;
+    if (gone.length > 0 && parent.childNodes.length === gone.length + 1)
+      parent.replaceChildren(this.#end);
+    else for (const one of gone) one.remove();
+  }
+
+  #arrange(
+    drawn: ReadonlyArray<Drawn>,
+    from: number,
+    to: number,
+    end: Node,
+    stays: ReadonlyArray<number>,
+  ): void {
+    const still = longestRun(stays);
+    let before = end;
+    for (let at = to - 1; at >= from; at--) {
+      const element = drawn[at]!.first;
+      if (still.at(-1) === at) still.pop();
+      else drawn[at]!.insert(before);
+      before = element;
+    }
+  }
+}
