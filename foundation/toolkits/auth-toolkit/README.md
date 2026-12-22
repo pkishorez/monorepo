@@ -128,6 +128,15 @@ Published as source alone, and read from `src`. A deployment's
 | -------- | ----------------------------------------------------------------------------------- |
 | `memory` | Builds an in-memory SQLite Primary Database migrated with the shipped `.sql` files. |
 
+### `@kestack/auth-toolkit/worker/fake-google`
+
+For an Auth Worker on a developer's machine only. Nothing deployed may import
+it; in this monorepo, lint refuses it.
+
+| Export       | What it does                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeGoogle` | Stands in for Google, as `authWorker({ google: fakeGoogle() })`: "Continue with Google" opens a page to pick anyone at `kestack.test`, and `/api/auth/fake/sign-in?as=ada&return_to=<url>` signs in with no clicks. Everything else is the real Auth Worker ([ADR 0032](./docs/adr/0032-local-development-signs-in-with-a-fake-google.md)). |
+
 ### `@kestack/auth-toolkit/worker/testing`
 
 For tests on a developer's machine only. Nothing deployed may import it; in
@@ -249,7 +258,7 @@ const whoAmI = Effect.gen(function* () {
 - `browser` sends the cookie (`credentials: 'include'`) and an `expect-user` header naming the Active Account on every guarded call; the transport needs no options.
 - When another tab switched Accounts, the backend fails the call `AccountChanged` before the handler runs, and `Accounts` checks again by itself.
 - A Batched RPC Request is verified once, and the cookies the Auth Worker refreshed go on its response.
-- `signIn()` leaves the page for the Login Screen and never completes in place; `signIn({ provider: 'google', returnTo })` leaves for Google at once, from the app's own screen, as the Login Screen's button does, a failure landing on the Login Screen, and past `browser({ maxAccounts })` (5 unless given) fails `AccountLimitReached`.
+- `signIn()` leaves the page for the Login Screen and never completes in place; `signIn({ provider: 'google', returnTo })` leaves for Google at once, from the app's own screen, as the Login Screen's button does, a failure landing on the Login Screen, and past `browser({ maxAccounts })` (5 unless given) fails `AccountLimitReached`. Coming back to the page with the browser's Back button fails either `SignInCancelled`.
 - In a native app's web view, which Google refuses to sign in, `browser({ url, sheet })` signs in through the system's sign-in sheet and `signIn` completes in place; closing the sheet fails `SignInCancelled`. The app adapts its native plugin to `SignInSheet` (`scheme`, `available`, `open`), and the Auth Worker lists the scheme in `nativeSchemes` ([ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
 - In fake mode, the Sign-in fake's Layer (`signIn({ cache })` in the app's FakeWorld) replaces `browser({ url })` and `fakeGuard.rpc()` replaces `auth.rpc({ url })`; the contract and the app's calls stay the same, and `signIn()` waits on the same page for the fake's `SignInAs` or `Cancel` control instead of leaving it.
 - `switchTo(userId)` is a round trip: until it is confirmed the state is `SignedIn` with `switchingTo`, and calls still act as the Account before; one that fails leaves the state as it was and fails ([ADR 0021](./docs/adr/0021-an-account-switch-under-way-is-state.md)).

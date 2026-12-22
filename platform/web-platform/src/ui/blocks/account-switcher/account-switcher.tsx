@@ -106,7 +106,9 @@ const settle =
 
 const signIn = Command.make('signIn', {
   run: () =>
-    Effect.flatMap(Accounts, (a) => settle("Couldn't sign in.")(a.signIn())),
+    Effect.flatMap(Accounts, (a) =>
+      settle("Couldn't sign in.")(a.signIn({ provider: 'google' })),
+    ),
 });
 
 const switchTo = Command.make('switchTo', {

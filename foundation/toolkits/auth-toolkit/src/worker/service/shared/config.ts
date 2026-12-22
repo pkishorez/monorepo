@@ -1,4 +1,5 @@
-import type { BetterAuthOptions } from 'better-auth';
+import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
+
 type Awaitable<T> = T | Promise<T>;
 
 export interface Brand {
@@ -16,6 +17,19 @@ export type OAuthResources = Readonly<
   Record<string, Readonly<Record<string, string>>>
 >;
 
+/** What `fakeGoogle()` gives in place of Google's client. */
+export interface FakeGoogle {
+  readonly _tag: 'FakeGoogle';
+  readonly plugin: BetterAuthPlugin;
+}
+
+export type Google =
+  | FakeGoogle
+  | { readonly clientId: string; readonly clientSecret: string };
+
+export const isFakeGoogle = (google: Google): google is FakeGoogle =>
+  '_tag' in google;
+
 export interface AuthWorkerConfig {
   /** The Auth Worker's own public URL. */
   url: string;
@@ -25,7 +39,8 @@ export interface AuthWorkerConfig {
    * Rotating it signs every User out.
    */
   secret: string;
-  google: { clientId: string; clientSecret: string };
+  /** Google's OAuth client, or `fakeGoogle()` on a developer's machine. */
+  google: Google;
   /** The Primary Database: `d1(env.DB)`, or `memory()` in tests. */
   database: BetterAuthOptions['database'];
   /**

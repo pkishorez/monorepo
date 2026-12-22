@@ -48,6 +48,11 @@
       "types": "./dist/worker/service/database/memory.d.ts",
       "default": "./dist/worker/service/database/memory.js"
     },
+    "./worker/fake-google": {
+      "@kestack/source": "./src/worker/service/fake-google/index.ts",
+      "types": "./dist/worker/service/fake-google/index.d.ts",
+      "default": "./dist/worker/service/fake-google/index.js"
+    },
     "./worker/testing": {
       "@kestack/source": "./src/worker/service/testing.ts",
       "types": "./dist/worker/service/testing.d.ts",

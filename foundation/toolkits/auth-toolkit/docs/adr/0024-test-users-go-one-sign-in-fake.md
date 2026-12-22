@@ -4,7 +4,7 @@ Date: 2026-11-22
 
 ## Status
 
-Accepted. Supersedes the Test Users of [ADR 0022](./0022-test-users-at-the-auth-worker-local-mode-becomes-the-fake.md); its fake stays, reshaped.
+Accepted. Supersedes the Test Users of [ADR 0022](./0022-test-users-at-the-auth-worker-local-mode-becomes-the-fake.md); its fake stays, reshaped. Extended by [ADR 0032](./0032-local-development-signs-in-with-a-fake-google.md): a real Auth Worker on a developer's machine signs in with a fake Google.
 
 ## Context
 

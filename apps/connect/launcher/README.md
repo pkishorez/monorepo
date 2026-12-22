@@ -70,7 +70,8 @@ CLOUD_URL=http://localhost:14500 AUTH_URL=http://localhost:14500 pnpm -F @kestac
   with the same env.
 - It stays in this window, and Ctrl+C stops it and its Connect.
 - `CLOUD_URL` and `AUTH_URL` have no default. With Cloud's real `dev`, set
-  `AUTH_URL=https://auth.kishore.computer`, and sign in with an account there.
+  `AUTH_URL` to an Auth Worker of your own
+  ([apps/auth](../../auth/README.md#run-it-without-google)), and sign in there.
 - It keeps its files in the `local` environment's folder, apart from a Connect
   in use. Set `KESTACK_HOME` to another folder to run one more Launcher, as
   another Computer.

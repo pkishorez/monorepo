@@ -3,15 +3,16 @@
 One word means one thing in every `package.json`, so a person, an agent, CI
 and the Workbench all run any package the same way.
 
-| Script     | What it does                                                        |
-| ---------- | ------------------------------------------------------------------- |
-| `lint`     | Checks format, lint rules, types (`lint:tsc`) and `monoverse lint`  |
-| `test`     | Runs the tests once                                                 |
-| `build`    | Makes what ships                                                    |
-| `start`    | Runs what `build` made, with every setting from its env             |
-| `dev`      | Runs it for real while you write it. It never reaches production    |
-| `dev:fake` | Runs it in fake mode: no network, no sign-in, nothing else to start |
-| `generate` | Writes files that are kept in Git                                   |
+| Script       | What it does                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `lint`       | Checks format, lint rules, types (`lint:tsc`) and `monoverse lint`                                  |
+| `test`       | Runs the tests once                                                                                 |
+| `build`      | Makes what ships                                                                                    |
+| `start`      | Runs what `build` made, with every setting from its env                                             |
+| `start:fake` | The same, with a fake in place of an outside service it cannot do without: the Auth Worker's Google |
+| `dev`        | Runs it for real while you write it. It never reaches production                                    |
+| `dev:fake`   | Runs it in fake mode: no network, no sign-in, nothing else to start                                 |
+| `generate`   | Writes files that are kept in Git                                                                   |
 
 - **`dev` is always real.** An app that has only a fake mode to develop in has
   `dev:fake` and no `dev`.
@@ -36,6 +37,8 @@ and the Workbench all run any package the same way.
 - A static site has no `start`: a static server serves the files `build` made.
 - A deployed app is built and deployed by Alchemy in CI. It has a `build` only
   when something else needs one.
+- The Auth Worker's `start:fake` is `alchemy dev` too, over what its packages'
+  `build` made.
 - A program that only another program runs, such as the Connect server, has no
   `start`.
 - Cloud's `start` is `alchemy dev`, which is how a Worker runs on this machine.

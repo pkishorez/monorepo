@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { GoogleButton } from '@kestack/auth-toolkit/google-button';
 import { GestureProvider } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
   EmptyActions,
@@ -54,12 +54,12 @@ export function Body({
                 'Use the account you signed in with on each Computer.'}
             </EmptyDescription>
             <EmptyActions>
-              <Button
+              <GoogleButton
+                theme="auto"
+                label="Continue with Google"
                 disabled={state._tag === 'SigningIn'}
                 onClick={() => send({ _tag: 'SignInAsked' })}
-              >
-                Sign in
-              </Button>
+              />
             </EmptyActions>
           </Empty>
         )}

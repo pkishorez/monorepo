@@ -34,6 +34,9 @@ import {
 } from '../index.js';
 
 const url = 'https://auth.example.com';
+
+const pageAt = (href: string, assign: (to: string) => void) =>
+  Object.assign(new EventTarget(), { location: { href, assign } });
 const ada = {
   id: 'ada',
   email: 'ada@x.com',
@@ -365,9 +368,10 @@ describe('browser', () => {
 
   it('leaves for the Login Screen, coming back here, adding an Account when signed in', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/notes?id=1', assign },
-    });
+    vi.stubGlobal(
+      'window',
+      pageAt('https://app.example.com/notes?id=1', assign),
+    );
     const signIn = Effect.gen(function* () {
       const accounts = yield* Accounts;
       yield* settled;
@@ -390,9 +394,10 @@ describe('browser', () => {
 
   it('comes back where the Layer says, unless a sign-in names its own place', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/notes?id=1', assign },
-    });
+    vi.stubGlobal(
+      'window',
+      pageAt('https://app.example.com/notes?id=1', assign),
+    );
     const home = 'https://app.example.com/';
     const leave = (options?: { readonly returnTo: string }) =>
       Effect.gen(function* () {
@@ -425,9 +430,7 @@ describe('browser', () => {
 
   it('signs in with Google at once, from the app’s page, as the Login Screen does, adding an Account when signed in', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/a/ada', assign },
-    });
+    vi.stubGlobal('window', pageAt('https://app.example.com/a/ada', assign));
     const back = 'https://app.example.com/a/ada';
     const signIn = Effect.gen(function* () {
       const accounts = yield* Accounts;
@@ -471,11 +474,36 @@ describe('browser', () => {
     ]);
   });
 
+  it('is cancelled when the person comes back to the page with Back', async () => {
+    const page = pageAt('https://app.example.com/', vi.fn());
+    vi.stubGlobal('window', page);
+    await run(
+      fakeAuthWorker([], null),
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        yield* settled;
+        const fiber = yield* Effect.forkChild(
+          accounts.signIn({ provider: 'google' }),
+          { startImmediately: true },
+        );
+        yield* Effect.sleep(5);
+        const show = (persisted: boolean) =>
+          page.dispatchEvent(
+            Object.assign(new Event('pageshow'), { persisted }),
+          );
+        show(false);
+        yield* Effect.sleep(5);
+        expect(fiber.pollUnsafe()).toBeUndefined();
+        show(true);
+        const error = yield* Effect.flip(Fiber.join(fiber));
+        expect(error._tag).toBe('SignInCancelled');
+      }),
+    );
+  });
+
   it('asks Google for no Account past the most the Auth Worker holds', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/', assign },
-    });
+    vi.stubGlobal('window', pageAt('https://app.example.com/', assign));
     const worker = fakeAuthWorker();
     const exit = await Effect.runPromiseExit(
       Effect.scoped(
@@ -503,9 +531,7 @@ describe('browser', () => {
 
   it('counts the Accounts still signed in with none active toward the most', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/', assign },
-    });
+    vi.stubGlobal('window', pageAt('https://app.example.com/', assign));
     const worker = fakeAuthWorker([ada, bob], null);
     const exit = await Effect.runPromiseExit(
       Effect.scoped(
@@ -644,7 +670,7 @@ describe('browser with a sign-in sheet', () => {
 
   it('signs in through the sheet and completes in place, with a PKCE-bound code', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', { location: { href: 'https://x/', assign } });
+    vi.stubGlobal('window', pageAt('https://x/', assign));
     const worker = fakeAuthWorker();
     const { sheet, opened } = sheetOf(signedInAs);
 
@@ -717,9 +743,7 @@ describe('browser with a sign-in sheet', () => {
 
   it('leaves the page as before when no sheet is available here', async () => {
     const assign = vi.fn();
-    vi.stubGlobal('window', {
-      location: { href: 'https://app.example.com/', assign },
-    });
+    vi.stubGlobal('window', pageAt('https://app.example.com/', assign));
     const { sheet, opened } = sheetOf(signedInAs, false);
     const worker = fakeAuthWorker();
     await runWith(

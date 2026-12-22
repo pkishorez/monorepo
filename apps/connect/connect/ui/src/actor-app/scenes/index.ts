@@ -15,7 +15,7 @@ const scene = Scene.for(App);
 
 const ada = { email: 'ada@kestack.test', name: 'Ada' };
 
-const signInButton = Locator.role('button', { name: 'Sign in' });
+const signInButton = Locator.role('button', { name: 'Continue with Google' });
 
 const onBoth = (world: { readonly [fake: string]: unknown }) =>
   connectProcess(world, 'ada-macbook').running !== null &&
@@ -29,7 +29,7 @@ const isAsking = (world: { readonly [fake: string]: unknown }) =>
 type Next = NonNullable<NonNullable<Parameters<typeof scene>[1]>['next']>;
 
 const tapsSignIn = (next: Next) =>
-  scene('taps Sign in', {
+  scene('taps Continue with Google', {
     steps: [scene.click(signInButton)],
     expect: (_, world) => isAsking(world),
     next,
