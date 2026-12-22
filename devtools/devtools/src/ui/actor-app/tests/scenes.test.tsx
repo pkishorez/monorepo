@@ -7,12 +7,13 @@ import type { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { replicaLayer } from '../../replica/index.js';
+import { workbenchLayer } from '../../workbench/replica/index.js';
 import { Routed } from '../../routed.js';
 import { world } from '../../world.js';
 
 vi.mock('../../styles.css', () => ({}));
 
-const layer = replicaLayer.pipe(
+const layer = Layer.merge(replicaLayer, workbenchLayer).pipe(
   Layer.provideMerge(world.layer),
   Layer.provideMerge(ReplicaMemory.layer()),
 );

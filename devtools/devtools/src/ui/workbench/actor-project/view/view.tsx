@@ -1,0 +1,138 @@
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router } from '@kestack/kabuki/react/routing';
+import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
+import {
+  List,
+  ListCaption,
+  ListChevron,
+  ListDot,
+  ListItem,
+  ListSection,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
+import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import { SidebarButton } from '../../../actor-app/view/shared/index.js';
+import { routes } from '../../../routes.js';
+import { rowsIn } from '../../replica/index.js';
+import { worktreesByState } from '../shared/index.js';
+import type { ListedWorktree } from '../shared/index.js';
+import type { ProjectShape } from '../shape.js';
+import { ProjectMenu } from './project-menu.js';
+
+function Worktrees({
+  title,
+  project,
+  shown,
+  worktrees,
+}: {
+  readonly title: string;
+  readonly project: string;
+  readonly shown: string | null;
+  readonly worktrees: ReadonlyArray<ListedWorktree>;
+}) {
+  if (worktrees.length === 0) return null;
+  return (
+    <ListSection title={title}>
+      <List navigable>
+        {worktrees.map(({ id, branch, summary, apps }) => (
+          <ListItem key={id} divider="dot">
+            <Router.Link
+              {...ROW_DATA}
+              to={routes.Workbench.Worktree({ project, worktree: id })}
+              aria-current={id === shown ? 'page' : undefined}
+              aria-label={`${branch}, ${summary.text}`}
+              className={rowClass({ lines: apps === '' ? 1 : 2 })}
+            >
+              <ListDot tone={summary.tone} />
+              <ListText>
+                <ListTitle>
+                  <span
+                    className={
+                      apps === '' ? 'text-muted-foreground' : undefined
+                    }
+                  >
+                    {branch}
+                  </span>
+                </ListTitle>
+                {apps !== '' && (
+                  <ListCaption>
+                    {summary.text} · {apps}
+                  </ListCaption>
+                )}
+              </ListText>
+              <ListChevron />
+            </Router.Link>
+          </ListItem>
+        ))}
+      </List>
+    </ListSection>
+  );
+}
+
+export function Body({
+  root,
+  props,
+  data,
+  send,
+}: ViewPropsOf<typeof ProjectShape>) {
+  const { route } = Router.useRouter<typeof routes>();
+  const project = rowsIn(data.projects.value).find(
+    ({ id }) => id === props.project,
+  );
+  const worktrees =
+    project === undefined
+      ? null
+      : worktreesByState(project, rowsIn(data.instances.value));
+  const shown =
+    route?._tag === 'Workbench' ? (route.child?.params.worktree ?? null) : null;
+  return (
+    <div {...root} className="flex min-h-0 flex-1 flex-col">
+      <Trail
+        name={props.project}
+        align="center"
+        over={shown !== null ? <Router.Outlet /> : null}
+        onBack={() => send({ _tag: 'WorktreeClosed' })}
+      >
+        <Page
+          header={
+            <Header>
+              <SidebarButton />
+              <HeaderTitle subtitle="Worktrees">{props.project}</HeaderTitle>
+              {project !== undefined && (
+                <ProjectMenu
+                  name={props.project}
+                  onRemove={() => send({ _tag: 'Removed' })}
+                />
+              )}
+            </Header>
+          }
+        >
+          {worktrees === null ? (
+            <p className="px-4 py-6 text-control text-muted-foreground">
+              {props.project} is not on the Workbench. Add it from the sidebar.
+            </p>
+          ) : (
+            <>
+              <Worktrees
+                title="Running"
+                project={props.project}
+                shown={shown}
+                worktrees={worktrees.running}
+              />
+              <Worktrees
+                title="Not running"
+                project={props.project}
+                shown={shown}
+                worktrees={worktrees.notRunning}
+              />
+            </>
+          )}
+        </Page>
+      </Trail>
+    </div>
+  );
+}

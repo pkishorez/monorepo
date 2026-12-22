@@ -20,5 +20,12 @@ export const AppShape = Actor.define('App', {
       description:
         'Goes to the page of one Kabuki Session, by its name, to see and control the app',
     }),
+    ProjectOpened: Schema.Struct({
+      project: Schema.String.annotate({ examples: ['monorepo'] }),
+    }).annotate({
+      title: 'Open a project',
+      description:
+        'Goes to the worktrees of one project in the Workbench, to run its apps',
+    }),
   },
 });

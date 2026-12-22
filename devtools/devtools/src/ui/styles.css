@@ -5,11 +5,11 @@
 @import '@kestack/devtools-kabuki/styles.css';
 
 :root {
-  --status-ready: oklch(0.6 0.15 150);
+  --status-ready: oklch(0.55 0.2 260);
   --status-busy: oklch(0.65 0.13 70);
 
   @variant dark {
-    --status-ready: oklch(0.74 0.15 150);
+    --status-ready: oklch(0.7 0.16 255);
     --status-busy: oklch(0.8 0.13 75);
   }
 }
