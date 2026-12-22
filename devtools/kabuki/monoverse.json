@@ -2,10 +2,6 @@
   "$schema": "../monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/**/http/*/contract": {
-      "for": ["../../.."],
-      "why": "One HTTP group, for the code beside it."
-    },
     "src/**/actor-*/shape.ts": "*",
     "src/**/actor-*/shared": "*",
     "src/**/mcp/*/contract": {
@@ -32,7 +28,7 @@
   "exceptions": [
     {
       "from": "**/scenes/**",
-      "to": "src/actor-devtools/**",
+      "to": "src/actor-overlay/**",
       "why": "A Scene plays the Actor it is kept beside, and goes on into its children's."
     },
     {

@@ -41,6 +41,10 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const isStill = () =>
+  reducedMotion() ||
+  (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches);
+
 const valueOf = (element: HTMLElement) => element.dataset['value'];
 
 const SETTLE_MS = DURATIONS.find((duration) => duration.title === 'Float')!.ms;
@@ -318,7 +322,7 @@ export function createTabsMotion(): TabsMotion {
     if (list !== null) {
       move = { from: at, start: list.scrollLeft, to: index };
     }
-    if (reducedMotion()) scrollTo(index, 'instant');
+    if (isStill()) scrollTo(index, 'instant');
     else slideTo(index);
   };
 
@@ -427,7 +431,7 @@ export function createTabsMotion(): TabsMotion {
     heading = panel;
     rest = panel;
     move = null;
-    if (reducedMotion()) scrollTo(panel, 'instant');
+    if (isStill()) scrollTo(panel, 'instant');
     else slideTo(panel);
   };
 

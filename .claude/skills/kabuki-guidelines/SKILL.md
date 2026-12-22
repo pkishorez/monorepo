@@ -567,9 +567,10 @@ The review checks, one per rule:
 3. **Review.** A fresh subagent, given this skill and the diff (not your
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
-4. **Verify.** Run the app in fake mode, play each new Scene from
-   DevTools, and use the change as a user would. Write what
-   you did and saw in the PR's `## Verification`.
+4. **Verify.** Run the app with `pnpm dev`, open it in the browser with
+   DevTools running, play each new Scene from DevTools, and use the change
+   as a user would. Write what you did and saw in the PR's
+   `## Verification`.
 
 When a mistake repeats, make a check catch it, in
 [@kestack/monoverse](../../../devtools/monoverse/README.md), then shorten this file.

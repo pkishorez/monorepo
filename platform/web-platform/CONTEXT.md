@@ -36,14 +36,6 @@ a desktop.
 `components/launcher`.
 _Avoid_: FAB, floating button
 
-**Tray**:
-A panel of tools beside a page that stays in use, such as DevTools: on a phone
-a sheet at the bottom, minimized, half or full, and on a desktop a column on
-the right that the page makes room for. One thing in it opens in a TrayDrawer
-over it.
-`components/tray`.
-_Avoid_: drawer (it asks something, and the page waits), dock, panel
-
 **Sidebar Effect**:
 How a narrow screen's Sidebar opens: Overlay, over the page behind a scrim; Push, the page moving aside with it; Reveal, the page sliding off one already beneath; Scale, the page shrinking aside; or Door, the page turning on its edge. Each opens with a swipe right and closes with a swipe left.
 _Avoid_: drawer mode, sidebar mode

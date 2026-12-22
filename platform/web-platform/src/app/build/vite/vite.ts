@@ -27,7 +27,11 @@ export interface AppOptions extends Omit<
   readonly pwa?: Omit<PwaOptions, 'name'> | false;
   /** React's plugin's options, such as `include` for MDX. */
   readonly react?: Parameters<typeof react>[0];
-  /** The DevTools Server a Kabuki Session reaches at `/__devtools/kabuki/connect` under `vite dev`, `http://127.0.0.1:14400` by default; `false` for none. */
+  /**
+   * The DevTools Server a Kabuki Session reaches at `/__devtools/kabuki/connect` under `vite dev`, `http://127.0.0.1:14400` by default; `false` for none.
+   *
+   * Only a page of this site passes, and DevTools hears it as this server.
+   */
   readonly devtools?: string | false;
 }
 
@@ -68,6 +72,26 @@ const connectOf = (url: string | undefined) => {
   return rest === '' || rest.startsWith('?') ? `${CONNECT_PATH}${rest}` : null;
 };
 
+type AllowedHosts = ReadonlyArray<string> | true | undefined;
+
+const isAllowedHost = (hostname: string, allowed: AllowedHosts) =>
+  allowed === true ||
+  isIP(withoutIpv6Brackets(hostname)) !== 0 ||
+  hostname === 'localhost' ||
+  hostname.endsWith('.localhost') ||
+  (allowed ?? []).some((entry) =>
+    entry.startsWith('.')
+      ? hostname === entry.slice(1) || hostname.endsWith(entry)
+      : hostname === entry,
+  );
+
+const isOwnPage = (request: IncomingMessage, allowed: AllowedHosts) => {
+  const { origin, host } = request.headers;
+  if (origin === undefined || !URL.canParse(origin)) return false;
+  const page = new URL(origin);
+  return page.host === host && isAllowedHost(page.hostname, allowed);
+};
+
 const withoutIpv6Brackets = (hostname: string) =>
   hostname.replace(/^\[(.*)\]$/, '$1');
 
@@ -91,6 +115,7 @@ const pipeUpgrade = (
   const lines = [`GET ${target.pathname.replace(/\/$/, '')}${path} HTTP/1.1`];
   for (let i = 0; i < request.rawHeaders.length; i += 2) {
     const key = request.rawHeaders[i]!;
+    if (key.toLowerCase() === 'origin') continue;
     lines.push(
       `${key}: ${key.toLowerCase() === 'host' ? target.host : request.rawHeaders[i + 1]}`,
     );
@@ -126,7 +151,9 @@ export const devtools = (target: string): Plugin => ({
       const [request, socket, head] = args as [IncomingMessage, Duplex, Buffer];
       const path = event === 'upgrade' ? connectOf(request.url) : null;
       if (path === null) return emit(event, ...args);
-      pipeUpgrade(to, path, request, socket, head);
+      if (isOwnPage(request, viteServer.config.server.allowedHosts))
+        pipeUpgrade(to, path, request, socket, head);
+      else socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return true;
     }) as typeof http.emit;
   },

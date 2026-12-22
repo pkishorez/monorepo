@@ -80,6 +80,16 @@ under the server's own path, with the server's Host. Nothing else of
 DevTools is reachable there: its API reads files and runs things, and a
 tunnel is public. `devtools: false` turns the route off.
 
+The route takes only a page of its own site: a browser lets any site open
+a WebSocket to any other, so an upgrade whose `Origin` names another host,
+or that has no `Origin`, is refused with 403, and so is one whose host Vite
+would not serve (`server.allowedHosts`, besides `localhost` and an IP),
+which keeps out a site that points its own name at this computer. A tunnel
+keeps the page's Host for this, as Vite asks of it anyway; one that
+rewrites the Host to `localhost` is refused. The route dials DevTools
+without the page's `Origin`, so DevTools takes it as a process on this
+computer, with no `--origin` to set for a tunnel.
+
 The upgrade is kept from every other upgrade listener. The app's own
 Worker answers every upgrade too, and would write its 404 page into the
 socket.

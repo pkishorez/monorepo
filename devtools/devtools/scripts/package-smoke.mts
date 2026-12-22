@@ -24,17 +24,10 @@ try {
     endpoints: Record<string, string>;
   };
   assert.deepEqual(about, { name: 'devtools', version });
-  assert.deepEqual(
-    { '/': endpoints['/'], '/fake-apps': endpoints['/fake-apps'] },
-    {
-      '/': 'DevTools, home.',
-      '/fake-apps': 'DevTools: the Fake Apps kept, adding one and removing it.',
-    },
-  );
+  assert.equal(endpoints['/'], 'DevTools, home: the Kabuki apps open now.');
   for (const endpoint of [
-    '/rpc',
     '/mcp',
-    '/fakes/:id/',
+    '/kabuki-apps/:name',
     '/kabuki/connect',
     '/kabuki/sessions',
     '/kabuki/session/:name',
@@ -46,7 +39,7 @@ try {
     );
   }
 
-  for (const route of ['/', '/fake-apps', '/not-found']) {
+  for (const route of ['/', '/kabuki-apps/calm-otter', '/not-found']) {
     const response = await fetch(`${origin}${route}`, {
       headers: { accept: 'text/html' },
     });
@@ -66,8 +59,7 @@ try {
     assert.match(response.headers.get('cache-control') ?? '', /immutable/);
   }
 
-  assert.equal((await fetch(`${origin}/rpc/not-found`)).status, 404);
-  assert.equal((await fetch(`${origin}/fakes/not-running/`)).status, 404);
+  assert.equal((await fetch(`${origin}/kabuki/not-found`)).status, 404);
   assert.equal(
     (
       await fetch(`${origin}/health`, {

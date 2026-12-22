@@ -2,7 +2,7 @@
   "name": "@kestack/devtools-kabuki",
   "version": "0.0.19",
   "private": false,
-  "description": "DevTools for Kabuki apps: a drawer over the running app with its Actors, what each can do now and its fake world, and the same for an app open elsewhere, through the DevTools Server",
+  "description": "DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, its Actors in full, its Scenes, its fake world and a console, and the same Inspector for an app open elsewhere, through the DevTools Server",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -46,12 +46,14 @@
     "test:watch": "vp test src --watch"
   },
   "dependencies": {
+    "@ui-sdk/core": "catalog:",
     "lucide-react": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -67,6 +69,7 @@
   },
   "peerDependencies": {
     "@kestack/kabuki": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5",
     "react": "^19.0.0",

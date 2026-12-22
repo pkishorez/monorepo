@@ -8,6 +8,7 @@ dist
 .coordination.*
 .wrangler
 .shots
+.lotel
 .claude/settings.local.json
 .claude/prds
 /apps/finances/.claude/prds

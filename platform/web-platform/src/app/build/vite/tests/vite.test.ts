@@ -56,12 +56,19 @@ describe('app()', () => {
     expect(apply({}, { command: 'build' })).toBe(false);
   });
 
-  it("pipes only a Kabuki Session's socket to DevTools, under its path, and keeps it from the app's own upgrade listeners", async () => {
-    const seen: Array<{ url?: string | undefined; host?: string | undefined }> =
-      [];
+  it("pipes only a Kabuki Session's socket from a page of this site, at a host it allows, to DevTools, as this server, and keeps it from the app's own upgrade listeners", async () => {
+    const seen: Array<{
+      url?: string | undefined;
+      host?: string | undefined;
+      origin?: string | undefined;
+    }> = [];
     const target = createServer();
     target.on('upgrade', (request, socket) => {
-      seen.push({ url: request.url, host: request.headers.host });
+      seen.push({
+        url: request.url,
+        host: request.headers.host,
+        origin: request.headers.origin,
+      });
       socket.end(
         'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\nfrom-devtools',
       );
@@ -79,13 +86,21 @@ describe('app()', () => {
     const port = (server: typeof site) =>
       (server.address() as AddressInfo).port;
     const plugin = devtoolsPlugin(`http://127.0.0.1:${port(target)}/team/`);
-    (plugin.configureServer as (server: unknown) => void)({ httpServer: site });
+    (plugin.configureServer as (server: unknown) => void)({
+      httpServer: site,
+      config: { server: { allowedHosts: ['app.test'] } },
+    });
 
-    const upgrade = (path: string) =>
+    const upgrade = (
+      path: string,
+      origin: string | null = 'https://app.test',
+      host = 'app.test',
+    ) =>
       new Promise<string>((done) => {
+        const from = origin === null ? '' : `Origin: ${origin}\r\n`;
         const client = connect(port(site), '127.0.0.1', () =>
           client.write(
-            `GET ${path} HTTP/1.1\r\nHost: app.test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n`,
+            `GET ${path} HTTP/1.1\r\nHost: ${host}\r\n${from}Upgrade: websocket\r\nConnection: Upgrade\r\n\r\n`,
           ),
         );
         let got = '';
@@ -100,8 +115,18 @@ describe('app()', () => {
       {
         url: '/team/kabuki/connect?name=a',
         host: `127.0.0.1:${port(target)}`,
+        origin: undefined,
       },
     ]);
+    const connecting = '/__devtools/kabuki/connect?name=b';
+    expect(await upgrade(connecting, 'https://elsewhere.test')).toContain(
+      '403',
+    );
+    expect(await upgrade(connecting, null)).toContain('403');
+    expect(
+      await upgrade(connecting, 'https://rebound.test', 'rebound.test'),
+    ).toContain('403');
+    expect(seen).toHaveLength(1);
     expect(await upgrade('/__devtools/rpc')).toContain('not-found');
     expect(await upgrade('/__devtools/kabuki/connectx')).toContain('not-found');
     expect(seen).toHaveLength(1);

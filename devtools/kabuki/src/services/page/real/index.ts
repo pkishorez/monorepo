@@ -4,8 +4,9 @@ import type { Kept } from '../contract/index.ts';
 
 const Stored = Schema.fromJsonString(
   Schema.Struct({
-    size: Schema.Literals(['min', 'half', 'full']),
-    tab: Schema.Literals(['scenes', 'world', 'inside', 'remote']),
+    open: Schema.Boolean,
+    width: Schema.Number,
+    tab: Schema.String,
   }),
 );
 

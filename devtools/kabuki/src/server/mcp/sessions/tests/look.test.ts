@@ -5,9 +5,9 @@ import type {
   Stepped,
   Work,
 } from '../../../rpc/session/contract/index.ts';
-import { failuresOf, lookOf } from '../real/look.ts';
-import { nameOf } from '../real/names.ts';
-import { settle } from '../real/settle.ts';
+import { failuresOf, lookOf } from '../real/app/now/look.ts';
+import { nameOf } from '../real/words/names.ts';
+import { settle } from '../real/app/now/settle.ts';
 import { TUNNEL, root } from './history.ts';
 
 const work: Work = {

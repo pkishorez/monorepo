@@ -1,53 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { besideName, fakeAppAt, openOf } from '../shared/index.js';
+import { home, isStale } from '../shared/index.js';
 
-const tab = (name: string, url: string, leftAt: number | null = null) => ({
+const session = (
+  name: string,
+  app: string,
+  leftAt: number | null = null,
+  status: 'Connected' | 'Reconnecting' = 'Connected',
+) => ({
   name,
-  app: 'docs',
-  environment: 'default',
-  url,
+  app,
+  environment: 'localhost:5173',
+  url: 'http://localhost:5173/',
   origin: null,
   connectedAt: 0,
+  status,
   leftAt,
 });
 
-describe('fakeAppAt', () => {
-  it('finds no Fake App in an app that has no address', () => {
-    expect(fakeAppAt('')).toBeNull();
-  });
+const read = (sessions: ReadonlyArray<ReturnType<typeof session>>) => ({
+  _tag: 'Success' as const,
+  value: { sessions },
+  fetching: false,
+  stale: false,
+  paused: false,
+  hasOlder: false,
+  loadingOlder: false,
+  at: 0,
+});
 
-  it('finds the Fake App a page is served from, by its id', () => {
-    expect(fakeAppAt('http://127.0.0.1:14400/fakes/docs/notes?x=1')).toBe(
-      'docs',
-    );
-    expect(fakeAppAt('http://localhost:5173/')).toBeNull();
+const down = {
+  _tag: 'Failure' as const,
+  error: { _tag: 'ReplicaSyncError' as const, message: 'down' },
+  value: null,
+  fetching: false,
+  failures: 1,
+};
+
+describe('home', () => {
+  it('says what Home shows, from what DevTools answered', () => {
+    expect(home({ _tag: 'Pending' })).toBe('loading');
+    expect(home(down)).toBe('unreachable');
+    expect(home(read([]))).toBe('none');
+    expect(home(read([session('calm-otter', 'hybrid')]))).toBe('some');
   });
 });
 
-describe('openOf', () => {
-  it('leaves out the app a Fake App’s page shows beside its Panel, there or gone', () => {
-    const open = openOf({
-      data: {
-        open: {
-          value: {
-            _tag: 'Success',
-            value: {
-              tabs: [
-                tab('calm-otter', 'http://127.0.0.1:14400/fakes/docs/'),
-                tab(besideName('docs'), 'http://127.0.0.1:14400/fakes/docs/'),
-                tab(
-                  besideName('docs'),
-                  'http://127.0.0.1:14400/fakes/docs/notes',
-                  1,
-                ),
-              ],
-            },
-            fetching: false,
-            stale: false,
-          },
-        },
-      },
-    });
-    expect(open.map(({ name }) => name)).toEqual(['calm-otter']);
+describe('isStale', () => {
+  it('is true only when DevTools stopped answering after it listed something', () => {
+    expect(isStale({ ...down, value: { sessions: [] } })).toBe(true);
+    expect(isStale(down)).toBe(false);
+    expect(isStale(read([]))).toBe(false);
+    expect(isStale({ _tag: 'Pending' })).toBe(false);
   });
 });

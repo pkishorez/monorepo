@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Shape } from '../../../server/rpc/session/contract/index.ts';
-import { payloadOf, shapeOf, textOf } from '../real/shape.ts';
+import { payloadOf, shapeOf, textOf } from '../real/app/shapes/shape.ts';
 
 const field = (
   name: string,

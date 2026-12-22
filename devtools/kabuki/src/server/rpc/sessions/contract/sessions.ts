@@ -11,6 +11,7 @@ export const KabukiSessionSummary = Schema.Struct({
   url: Schema.String,
   origin: Schema.NullOr(Schema.String),
   connectedAt: Schema.Number,
+  status: Schema.Literals(['Connected', 'Reconnecting']),
   leftAt: Schema.NullOr(Schema.Number),
 });
 export type KabukiSessionSummary = typeof KabukiSessionSummary.Type;

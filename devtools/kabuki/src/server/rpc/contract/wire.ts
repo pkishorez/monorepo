@@ -20,22 +20,31 @@ export const sessionPath = (name: string) =>
 
 export const serialization = RpcSerialization.layerJson;
 
+export const PROTOCOL = 1;
+
+export const Refusal = Schema.Literals([
+  'Taken',
+  'TakenOver',
+  'PageOlder',
+  'PageNewer',
+]);
+export type Refusal = typeof Refusal.Type;
+
 export const TabRpcs = RpcGroup.make(
-  Rpc.make('named', {
-    payload: {
-      name: Schema.String,
-      devtools: Schema.optionalKey(Schema.String),
-    },
+  Rpc.make('held', {
+    payload: { devtools: Schema.optionalKey(Schema.String) },
   }),
   Rpc.make('page', { success: Schema.String, stream: true }),
+  Rpc.make('ping'),
+  Rpc.make('refused', { payload: { why: Refusal } }),
 );
 
 export const ServedRpcs = KabukiSessionRpcs.merge(TabRpcs);
 
-export type TabClient = RpcClient.RpcClient<
+export interface TabClient extends RpcClient.RpcClient<
   RpcGroup.Rpcs<typeof ServedRpcs>,
   RpcClientError.RpcClientError
->;
+> {}
 
 const socketUrl = (origin: string, path: string) => {
   const url = new URL(path, origin);

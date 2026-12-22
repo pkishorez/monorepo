@@ -2,33 +2,9 @@
   "$schema": "../monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/server": {
-      "for": ["src/cli"],
-      "why": "The CLI starts the server, and works out where it listens."
-    },
-    "src/server/kabuki": {
-      "for": ["src/server"],
-      "why": "The core: MCP and RPC call its Operations, and the web serves the builds it holds."
-    },
-    "src/server/services/*/contract": {
-      "for": ["src/server"],
-      "why": "What the server does to the machine: the core's Actors and the RPC handlers call it, and its fake and real answer it. RPC takes the shots of a URL that is no Fake App, for the CLI, and reads the folders, worktrees and packages on disk, which nothing owns."
-    },
-    "src/server/services/*/real": {
-      "for": ["src/server/kabuki"],
-      "why": "The core builds the real services once, and hands them to the RPC handlers with itself."
-    },
-    "src/server/db": {
-      "for": ["src/server"],
-      "why": "The server's table: the RPC contract names its rows, and the Reviews service reads and writes them."
-    },
-    "src/server/rpc/contract": {
-      "for": ["src/server", "src/ui", "src/cli"],
-      "why": "What the server answers over RPC: its handlers answer it, and the UI and the CLI call it."
-    },
     "src/ui/replica": {
       "for": ["src/ui"],
-      "why": "What the server says is running, read by any Actor."
+      "why": "The Kabuki Sessions the server lists, and the choices kept on this device, read by any Actor."
     },
     "src/ui/routes.ts": {
       "for": ["src/ui"],
@@ -38,13 +14,17 @@
       "for": ["src/ui"],
       "why": "How the screens call what is behind them."
     },
-    "src/**/children/*": {
-      "for": ["../.."],
-      "why": "A child Actor, for the logic and the Scenes of the Actor that holds it."
+    "src/ui/actor-app/children/shared/*": {
+      "for": ["src/ui"],
+      "why": "An Actor more than one tool places, such as a Kabuki Session's Inspector, by its name."
     },
-    "src/**/view/shared": {
-      "for": ["../.."],
-      "why": "What an Actor's view shares with the views of its children."
+    "src/ui/actor-app/view/shared": {
+      "for": ["src/ui"],
+      "why": "The app's own small components, such as a Kabuki Session's status dot, for every tool."
+    },
+    "src/ui/kabuki-apps/actor-kabuki-apps/index.ts": {
+      "for": ["src/ui/actor-app"],
+      "why": "The Kabuki apps tool's Sidebar section, which the shell places."
     },
     "src/**/actor-*/shape.ts": "*",
     "src/**/actor-*/shared": "*"

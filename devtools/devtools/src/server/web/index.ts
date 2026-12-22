@@ -2,7 +2,6 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Effect, Layer } from 'effect';
 
-import { fakesLive } from './fakes.js';
 import { guardLive } from './guard.js';
 import { uiLive } from './ui.js';
 
@@ -10,6 +9,7 @@ export { isServerPath, pagePaths } from './ui.js';
 
 export function webLive(options: {
   readonly port: number;
+  readonly hosts: ReadonlyArray<string>;
   readonly ownOrigins: ReadonlyArray<string>;
   readonly uiRoot: string;
   readonly skipUiCheck: boolean;
@@ -19,7 +19,7 @@ export function webLive(options: {
   return Layer.unwrap(
     Effect.gen(function* () {
       if (!options.skipUiCheck) yield* assertUi(options.uiRoot);
-      return Layer.mergeAll(uiLive(options), fakesLive, guardLive(options));
+      return Layer.mergeAll(uiLive(options), guardLive(options));
     }),
   );
 }

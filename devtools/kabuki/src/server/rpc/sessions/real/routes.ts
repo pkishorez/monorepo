@@ -3,19 +3,20 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcServer } from 'effect/rpc';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import { KabukiSession } from '../../../../services/kabuki-session/contract/index.ts';
-import { Registry } from '../../../services/registry/contract/index.ts';
-import type { Registered } from '../../../services/registry/contract/index.ts';
+import type { KabukiSessionCalls } from '../../../../services/kabuki-session/contract/index.ts';
+import { KabukiSessions } from '../../../services/kabuki-sessions/contract/index.ts';
+import type { KabukiSessionsCalls } from '../../../services/kabuki-sessions/contract/index.ts';
 import {
   SESSION_PATH,
   SESSIONS_PATH,
   serialization,
 } from '../../contract/index.ts';
+import type { TabClient } from '../../contract/index.ts';
 import { KabukiSessionRpcs } from '../../session/contract/index.ts';
 import {
   KabukiSessionNotFound,
   KabukiSessionsRpcs,
 } from '../contract/index.ts';
-import type { KabukiSessionSummary } from '../contract/index.ts';
 
 export interface SessionsOptions {
   readonly origins: ReadonlyArray<string>;
@@ -39,31 +40,43 @@ const guarded =
           );
     });
 
-const summaryOf = ({
-  name,
-  app,
-  environment,
-  url,
-  origin,
-  connectedAt,
-  leftAt,
-}: Registered): KabukiSessionSummary => ({
-  name,
-  app,
-  environment,
-  url,
-  origin,
-  connectedAt,
-  leftAt,
-});
-
-const summaries = (sessions: ReadonlyArray<Registered>) =>
-  sessions.map(summaryOf);
+const reaching = (
+  sessions: KabukiSessionsCalls,
+  name: string,
+): KabukiSessionCalls => {
+  const on = <A, E>(call: (client: TabClient) => Effect.Effect<A, E>) =>
+    sessions
+      .ask(name, call)
+      .pipe(Effect.catchTag('KabukiSessionNotFound', Effect.die));
+  const along = <A>(call: (client: TabClient) => Stream.Stream<A, unknown>) =>
+    Stream.orDie(sessions.follow(name, call));
+  return {
+    history: (asked) => along((client) => client.history(asked)),
+    step: (asked) => on((client) => client.step(asked)),
+    look: (asked) => on((client) => client.look(asked)),
+    outline: () => along((client) => client.outline()),
+    actions: (asked) => along((client) => client.actions(asked)),
+    mark: (asked) => along((client) => client.mark(asked)),
+    send: (asked) => on((client) => client.send(asked)),
+    world: () => along((client) => client.world()),
+    control: (asked) => on((client) => client.control(asked)),
+    startOver: () => on((client) => client.startOver()),
+    link: () => along((client) => client.link()),
+    scenes: () => on((client) => client.scenes()),
+    play: (asked) => on((client) => client.play(asked)),
+    evaluate: (asked) => on((client) => client.evaluate(asked)),
+    takeOver: () => on((client) => client.takeOver()),
+    rename: (asked) => on((client) => client.rename(asked)),
+    retry: () => on((client) => client.retry()),
+    dialAt: (asked) => on((client) => client.dialAt(asked)),
+    pick: () => on((client) => client.pick()),
+  };
+};
 
 export const sessionsRoutes = (options: SessionsOptions, answered: Answered) =>
   HttpRouter.use((router) =>
     Effect.gen(function* () {
-      const registry = yield* Registry;
+      const sessions = yield* KabukiSessions;
       const guard = guarded(new Set(options.origins));
 
       const listed = yield* RpcServer.toHttpEffectWebsocket(
@@ -71,8 +84,8 @@ export const sessionsRoutes = (options: SessionsOptions, answered: Answered) =>
       ).pipe(
         Effect.provide(
           yield* KabukiSessionsRpcs.toHandlers({
-            list: () => Effect.map(registry.list, summaries),
-            watch: () => Stream.map(registry.watch, summaries),
+            list: () => sessions.list,
+            watch: () => sessions.watch,
           }),
         ),
         Effect.provide(serialization),
@@ -85,17 +98,17 @@ export const sessionsRoutes = (options: SessionsOptions, answered: Answered) =>
         guard(
           Effect.gen(function* () {
             const name = (yield* HttpRouter.params).name ?? '';
-            const session = yield* registry.find(name);
-            if (session === undefined) {
-              const available = (yield* registry.list).map((one) => one.name);
+            const available = (yield* sessions.list).map((one) => one.name);
+            if (!available.includes(name))
               return yield* HttpServerResponse.json(
                 new KabukiSessionNotFound({ name, available }),
                 { status: 404 },
               );
-            }
             const handlers = yield* Layer.build(
               answered.pipe(
-                Layer.provide(Layer.succeed(KabukiSession)(session.client)),
+                Layer.provide(
+                  Layer.succeed(KabukiSession)(reaching(sessions, name)),
+                ),
               ),
             );
             const forwarded = yield* RpcServer.toHttpEffectWebsocket(
@@ -104,7 +117,7 @@ export const sessionsRoutes = (options: SessionsOptions, answered: Answered) =>
             ).pipe(Effect.provide(handlers), Effect.provide(serialization));
             return yield* Effect.raceFirst(
               forwarded,
-              Effect.as(registry.gone(session), HttpServerResponse.empty()),
+              Effect.as(sessions.waitGone(name), HttpServerResponse.empty()),
             );
           }),
         ),

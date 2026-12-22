@@ -6,12 +6,11 @@ ways the app is opened. Read from an opening, one path is a story: "Opens
 Connect for the first time, then the sign-in service goes down, then
 chooses Google."
 
-The same Scenes are played four ways:
+The same Scenes are played three ways:
 
 1. by a test, with no browser, every path one test;
 2. by a person, from DevTools' Scenes panel: one click puts the app there;
-3. by an agent, through `kabuki_scenes` and `kabuki_play`;
-4. by `devtools kabuki <url> --shots`, which saves a picture of each.
+3. by an agent, through `kabuki_scenes` and `kabuki_play`.
 
 Scenes exist only in fake mode: only a FakeWorld can be built anew and
 driven.

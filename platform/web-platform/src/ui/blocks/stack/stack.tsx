@@ -32,7 +32,7 @@ const COMES = { ...SPRING, visualDuration: 0.25 };
 const ASIDE = -25;
 
 const OVERLAYS =
-  '[role="dialog"]:not([data-slot="tray-drawer"]),[role="alertdialog"],[role="menu"],[role="listbox"]';
+  '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
 
 const Opened = createContext<{
   readonly back: () => void;

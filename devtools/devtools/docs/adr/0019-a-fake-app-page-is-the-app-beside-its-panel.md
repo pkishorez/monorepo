@@ -1,6 +1,6 @@
 # A Fake App's page is the app beside its Panel
 
-**Status:** accepted
+**Status:** accepted. Replaced by [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md)
 
 A Fake App is opened to use it and play its Scenes, so its page shows the app
 itself and the Kabuki Panel that drives it, not pictures of it.

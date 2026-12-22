@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@kestack/kabuki';
-import { recorderOf } from '../real/index.ts';
+import { startRecorder } from '../real/index.ts';
 import { started } from './diary.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -19,7 +19,7 @@ const textsOf = (snapshot: Snapshot) =>
 
 const writing = Effect.gen(function* () {
   const diary = yield* started;
-  const recorder = recorderOf(diary.app);
+  const recorder = startRecorder(diary.app);
   const live: Array<Snapshot> = [diary.runtime.snapshot];
   const write = (text: string) =>
     Effect.gen(function* () {
@@ -35,7 +35,7 @@ describe('the Recorder', () => {
     run(
       Effect.gen(function* () {
         const diary = yield* started;
-        const recorder = recorderOf(diary.app);
+        const recorder = startRecorder(diary.app);
         const read = vi.spyOn(diary.runtime, 'snapshot', 'get');
         diary.write('first', 0);
         diary.bump();

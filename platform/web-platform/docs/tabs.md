@@ -61,6 +61,10 @@ them is in [composition.md](../src/ui/composition.md#tabs).
   and when it lets go they slide to the nearest panel, or the next one on a
   flick, in 200ms, easing out, with no bounce. Snap is off while they slide,
   or it would pull each frame back to a panel.
+- Under a mouse (`pointer: fine`), a click or a key goes straight to its
+  panel, with no slide, as under reduced motion: a desktop switches views,
+  and a slide there only delays what was asked for. The slide is a phone's,
+  where it follows on from the finger.
 - A trackpad or a wheel scrolls them as the browser does, and `snap-always`
   on each panel stops a hard flick from skipping a tab.
 - Up and down stays the browser's: only a finger moving sideways first takes

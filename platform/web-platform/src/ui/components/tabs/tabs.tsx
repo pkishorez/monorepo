@@ -36,6 +36,7 @@ import { createTabsMotion, type Select, type TabsMotion } from './motion.ts';
 import {
   FILL_CLASS,
   FILL_PANELS_CLASS,
+  FILL_ZONE_CLASS,
   FILL_PANEL_CLASS,
   PANELS_CLASS,
   PANEL_CLASS,
@@ -276,7 +277,7 @@ export function TabsPanels({
   return (
     <InPanelsContext value={true}>
       <GestureProvider>
-        <GestureZone className="contents">
+        <GestureZone className={fill ? FILL_ZONE_CLASS : undefined}>
           <PanelsSwipe
             motion={motion}
             value={value}

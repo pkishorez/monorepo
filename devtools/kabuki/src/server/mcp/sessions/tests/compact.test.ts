@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from '../../../rpc/session/contract/index.ts';
 import { trimmed } from '../../../rpc/contract/index.ts';
-import { treeOf } from '../real/look.ts';
-import { addressOf, namesOf } from '../real/names.ts';
-import { named, signature } from '../real/signature.ts';
-import { brief } from '../real/text.ts';
+import { treeOf } from '../real/app/now/look.ts';
+import { addressOf, namesOf } from '../real/words/names.ts';
+import { named, signature } from '../real/words/signature.ts';
+import { brief } from '../real/words/text.ts';
 
 describe('signature', () => {
   it('writes a Shape as one line of TypeScript', () => {

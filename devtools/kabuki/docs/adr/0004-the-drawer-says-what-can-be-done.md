@@ -1,6 +1,6 @@
 # The drawer says what can be done
 
-**Status:** accepted
+**Status:** replaced by [ADR 0006](./0006-an-overlay-with-the-inspector.md)
 
 Replaces [ADR 0003](./0003-the-inspector-is-one-board.md), and what
 [ADR 0002](./0002-a-step-shows-what-its-message-did.md) says of the panel; what
@@ -10,7 +10,7 @@ The Inspector showed everything: a Board of cards, every value, a Timeline,
 World and Stories. It was too much to read on a desktop and no use on a phone.
 What people did with it was press things: move an Actor, change a Fake, play a
 Story. So it is gone, and a drawer with an Outline, the Fake world and Remote
-is in its place. What it shows is in [drawer.md](../drawer.md).
+is in its place. What it shows is in [inspector.md](../inspector.md).
 
 - **The tree and the next actions, nothing else.** Values, Workers and Changes
   are read by agents over MCP, which is where they were used.

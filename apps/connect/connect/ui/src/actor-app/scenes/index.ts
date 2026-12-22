@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import {
   failureMessage,
@@ -20,10 +21,21 @@ const onBoth = (world: { readonly [fake: string]: unknown }) =>
   connectProcess(world, 'ada-macbook').running !== null &&
   connectProcess(world, 'ada-mini').running !== null;
 
-const signingIn = [
-  scene.click(signInButton),
-  Scene.control('signIn', 'SignInAs', ada),
-];
+const SignIn = Schema.Struct({ asking: Schema.NullOr(Schema.Unknown) });
+
+const isAsking = (world: { readonly [fake: string]: unknown }) =>
+  Schema.decodeUnknownSync(SignIn)(world.signIn).asking !== null;
+
+type Next = NonNullable<NonNullable<Parameters<typeof scene>[1]>['next']>;
+
+const tapsSignIn = (next: Next) =>
+  scene('taps Sign in', {
+    steps: [scene.click(signInButton)],
+    expect: (_, world) => isAsking(world),
+    next,
+  });
+
+const signingIn = [Scene.control('signIn', 'SignInAs', ada)];
 
 export const scenes = [
   scene.opens('Opens Connect signed out', {
@@ -35,33 +47,40 @@ export const scenes = [
         expect: (_, world) =>
           connectProcess(world, 'ada-macbook').running !== null,
         next: [
-          scene('signs in as Ada', {
-            steps: signingIn,
-            expect: (app) => app._tag === 'SignedIn',
-            next: [scene.child('computers', computersScenes)],
-          }),
+          tapsSignIn([
+            scene('signs in as Ada', {
+              steps: signingIn,
+              expect: (app) => app._tag === 'SignedIn',
+              next: [scene.child('computers', computersScenes)],
+            }),
+          ]),
           scene('her Computer drops off the network', {
             steps: [Scene.control('net', 'Cut', { host: '10.0.0.3' })],
             next: [
-              scene('signs in as Ada', {
-                steps: signingIn,
-                expect: (app) => app._tag === 'SignedIn',
-                see: [
-                  Locator.text(
-                    'Can’t reach it: Could not open a connection to http://10.0.0.3',
-                  ),
-                ],
-              }),
+              tapsSignIn([
+                scene('signs in as Ada', {
+                  steps: signingIn,
+                  expect: (app) => app._tag === 'SignedIn',
+                  see: [
+                    Locator.text(
+                      'Can’t reach it: Could not open a connection to http://10.0.0.3',
+                    ),
+                  ],
+                }),
+              ]),
             ],
           }),
           scene('the network slows down', {
             steps: [Scene.control('net', 'HoldAnswers', {})],
             next: [
-              scene('signs in as Ada', {
-                steps: signingIn,
-                expect: (app) =>
-                  app._tag === 'SignedIn' && isLoading(app.children.computers),
-              }),
+              tapsSignIn([
+                scene('signs in as Ada', {
+                  steps: signingIn,
+                  expect: (app) =>
+                    app._tag === 'SignedIn' &&
+                    isLoading(app.children.computers),
+                }),
+              ]),
             ],
           }),
         ],
@@ -69,17 +88,19 @@ export const scenes = [
       scene('Cloud goes away', {
         steps: [Scene.control('net', 'Cut', { host: 'cloud.test' })],
         next: [
-          scene('signs in as Ada', {
-            steps: signingIn,
-            expect: (app) =>
-              app._tag === 'SignedIn' &&
-              failureMessage(app.children.computers) !== null,
-            see: [
-              Locator.text(
-                'Couldn’t reach Cloud: HttpError: Transport error (POST http://cloud.test/rpc/for-connect-ui/). Trying again.',
-              ),
-            ],
-          }),
+          tapsSignIn([
+            scene('signs in as Ada', {
+              steps: signingIn,
+              expect: (app) =>
+                app._tag === 'SignedIn' &&
+                failureMessage(app.children.computers) !== null,
+              see: [
+                Locator.text(
+                  'Couldn’t reach Cloud: HttpError: Transport error (POST http://cloud.test/rpc/for-connect-ui/). Trying again.',
+                ),
+              ],
+            }),
+          ]),
         ],
       }),
       scene('every Connect start breaks', {
@@ -94,11 +115,13 @@ export const scenes = [
             expect: (_, world) =>
               connectProcess(world, 'ada-macbook').starts >= 2,
             next: [
-              scene('signs in as Ada', {
-                steps: signingIn,
-                expect: (app) => app._tag === 'SignedIn',
-                see: [Locator.text('Connect has not started on it yet')],
-              }),
+              tapsSignIn([
+                scene('signs in as Ada', {
+                  steps: signingIn,
+                  expect: (app) => app._tag === 'SignedIn',
+                  see: [Locator.text('Connect has not started on it yet')],
+                }),
+              ]),
             ],
           }),
         ],
@@ -111,29 +134,34 @@ export const scenes = [
       Scene.control('ada-mini.signIn', 'SignInElsewhere', ada),
     ],
     expect: (app, world) => app._tag === 'SignedOut' && onBoth(world),
+    see: [signInButton],
     next: [
-      scene('signs in as Ada', {
-        steps: signingIn,
-        expect: (app) => app._tag === 'SignedIn',
-        see: [
-          Locator.text('Hello from Ada-MacBook'),
-          Locator.text('Hello from Ada-Mini'),
-        ],
-        next: [scene.child('apps', appsScenes)],
-      }),
+      tapsSignIn([
+        scene('signs in as Ada', {
+          steps: signingIn,
+          expect: (app) => app._tag === 'SignedIn',
+          see: [
+            Locator.text('Hello from Ada-MacBook'),
+            Locator.text('Hello from Ada-Mini'),
+          ],
+          next: [scene.child('apps', appsScenes)],
+        }),
+      ]),
       scene('her Mac mini drops off the network', {
         steps: [Scene.control('net', 'Cut', { host: '10.0.0.5' })],
         next: [
-          scene('signs in as Ada', {
-            steps: signingIn,
-            expect: (app) => app._tag === 'SignedIn',
-            see: [
-              Locator.text('Hello from Ada-MacBook'),
-              Locator.text(
-                'Can’t reach it: Could not open a connection to http://10.0.0.5',
-              ),
-            ],
-          }),
+          tapsSignIn([
+            scene('signs in as Ada', {
+              steps: signingIn,
+              expect: (app) => app._tag === 'SignedIn',
+              see: [
+                Locator.text('Hello from Ada-MacBook'),
+                Locator.text(
+                  'Can’t reach it: Could not open a connection to http://10.0.0.5',
+                ),
+              ],
+            }),
+          ]),
         ],
       }),
     ],

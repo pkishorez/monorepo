@@ -17,7 +17,7 @@ const Text = Schema.String;
 export const SessionsTools = Toolkit.make(
   Tool.make('kabuki_sessions', {
     description:
-      'The Kabuki apps connected, by the name every kabuki_* tool takes as session. Then kabuki_look, kabuki_timeline, kabuki_step; kabuki_send acts.',
+      'The Kabuki apps connected, by the name every kabuki_* tool takes as session; one Reconnecting says so. Then kabuki_look, kabuki_timeline, kabuki_step; kabuki_send acts.',
     success: Text,
   }).annotate(Tool.Readonly, true),
   Tool.make('kabuki_look', {
@@ -27,6 +27,21 @@ export const SessionsTools = Toolkit.make(
       session: Schema.String,
       at: Schema.optionalKey(At),
       open: Schema.optionalKey(Schema.Array(Schema.String)),
+    }),
+    success: Text,
+    failure: Schema.Union([
+      KabukiSessionNotFound,
+      StepNotFound,
+      InstanceNotFound,
+    ]),
+  }).annotate(Tool.Readonly, true),
+  Tool.make('kabuki_instance', {
+    description:
+      'One Instance whole: State, Model, Props, Workers, the Messages it takes now.',
+    parameters: Schema.Struct({
+      session: Schema.String,
+      instance: Schema.String,
+      at: Schema.optionalKey(At),
     }),
     success: Text,
     failure: Schema.Union([
@@ -106,5 +121,12 @@ export const SessionsTools = Toolkit.make(
     parameters: Schema.Struct({ session: Schema.String, id: Schema.String }),
     success: Text,
     failure: Schema.Union([KabukiSessionNotFound, SceneRefused]),
+  }),
+  Tool.make('js_eval', {
+    description:
+      'Runs code in the page: an expression answers its value; anything else runs as an async function body, answering what it returns. JSON-safe, or what it threw.',
+    parameters: Schema.Struct({ session: Schema.String, code: Schema.String }),
+    success: Text,
+    failure: KabukiSessionNotFound,
   }),
 );

@@ -5,7 +5,7 @@ to use each is in [composition.md](../src/ui/composition.md#over-the-page).
 
 ## Its frame
 
-Every Dialog, Drawer and TrayDrawer has the same one, drawn for it:
+Every Dialog and Drawer has the same one, drawn for it:
 
 - **Its title at the top left, an × at the top right,** always in the same
   place, 44px under a thumb. It holds at the top as the rest scrolls, and is
