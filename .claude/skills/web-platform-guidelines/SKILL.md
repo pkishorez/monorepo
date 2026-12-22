@@ -20,25 +20,26 @@ enough on its own; three files hold the detail, read when you need it:
 
 The user says these words and means exactly these things. Use them back.
 
-| Word             | What it is for                                                   | On a phone                                                        | On a desktop                                        |
-| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
-| **Page**         | One place, with its title and its one main action                | Full screen                                                       | The middle column, or beside a Sidebar              |
-| **Tabs**         | 2 to 5 views of one place                                        | Swipe between them, or tap                                        | Click                                               |
-| **Stack**        | Opening one thing from a list, and going back                    | A whole page slides in; swipe right is back                       | A large page over the list; Back, or Esc, leaves    |
-| **Sidebar**      | Going between many places                                        | A drawer from the left                                            | Always beside the page                              |
-| **Drawer**       | A question, or a few choices, answered by tapping                | A sheet from the bottom; swipe down closes                        | A small dialog in the middle                        |
-| **Dialog**       | Anything with a field to type in                                 | At the top, clear of the keyboard                                 | In the middle                                       |
-| **Menu**         | A few actions behind a "⋯" button                                | Beside its button                                                 | Beside its button                                   |
-| **Context menu** | The same actions, from the thing itself                          | Long press                                                        | Right-click                                         |
-| **Popover**      | A little more about one control                                  | Beside it                                                         | Beside it                                           |
-| **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right |
-| **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
-| **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
-| **Launcher**     | A companion to the whole page, such as a chat with its agent     | The whole screen, in from the right; swipe right closes           | A panel on the right, from the same header button   |
+| Word             | What it is for                                                   | On a phone                                                        | On a desktop                                                                                 |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Page**         | One place, with its title and its one main action                | Full screen                                                       | The middle column, or beside a Sidebar                                                       |
+| **Tabs**         | 2 to 5 views of one place                                        | Swipe between them, or tap                                        | Click                                                                                        |
+| **Stack**        | Opening one thing from a list, and going back                    | A whole page slides in; swipe right is back                       | A large page over the list; Back, or Esc, leaves                                             |
+| **Trail**        | Going deeper, level after level, and moving between the levels   | A Stack: swipe right is back                                      | The newest largest, earlier ones smaller behind it; the cursor on one slides the later aside |
+| **Sidebar**      | Going between many places                                        | A drawer from the left                                            | Always beside the page                                                                       |
+| **Drawer**       | A question, or a few choices, answered by tapping                | A sheet from the bottom; swipe down closes                        | A small dialog in the middle                                                                 |
+| **Dialog**       | Anything with a field to type in                                 | At the top, clear of the keyboard                                 | In the middle                                                                                |
+| **Menu**         | A few actions behind a "⋯" button                                | Beside its button                                                 | Beside its button                                                                            |
+| **Context menu** | The same actions, from the thing itself                          | Long press                                                        | Right-click                                                                                  |
+| **Popover**      | A little more about one control                                  | Beside it                                                         | Beside it                                                                                    |
+| **Watch**        | A video, with more about it, that keeps playing while you browse | Pinned at the top, details under it; swipe down for a mini player | A large page; minimized, a card at the bottom right                                          |
+| **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                                                                 |
+| **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                                                                      |
+| **Launcher**     | A companion to the whole page, such as a chat with its agent     | The whole screen, in from the right; swipe right closes           | A panel on the right, from the same header button                                            |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
 `Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
-`List`, `Stack` and `Watch` are `ui/blocks/*`.
+`List`, `Stack`, `Trail` and `Watch` are `ui/blocks/*`.
 
 ## Which one
 
@@ -47,7 +48,8 @@ Ask in this order and stop at the first yes.
 1. Can it happen at once and be undone? **Do it, and say so in a Toast** with
    Undo. Never ask first.
 2. Is it a video to watch, with more about it? **Watch.**
-3. Is it opening one thing to look at? **Stack.**
+3. Is it opening one thing to look at? **Stack.** Is it one of several levels
+   people move between, such as project, worktree, app? **Trail.**
 4. Is it another view of the same place? **Tabs.**
 5. Is there anything to type, even after a tap? **Dialog**, `phone="top"`.
 6. Is it one question, or a choice made by tapping? **Drawer.**
@@ -145,7 +147,11 @@ page, or a drawer from the left.
 
 - Every row has a right-click, every page in a Stack closes with Esc, and
   everything is reached with Tab.
-- Hover is a faint wash. Nothing grows or moves.
+- Hover is a faint wash. Nothing grows or moves. The one exception is a
+  Trail, which slides the later screens off the one under the cursor; its rules are
+  in [trail.md](../../../platform/web-platform/docs/trail.md).
+- **Going back costs a move, never a hunt.** Nobody should aim for a Back
+  button at the top left to pick the next row of a list.
 - What a phone shows as a full page, a desktop shows large, near full height,
   centred over what it came from. Use the room: a phone's column stretched
   across a wide window is not a desktop screen.
@@ -214,12 +220,32 @@ the calls to make every time, with Connect's Settings as the example.
   safe areas), 32px on a wide page. Its title and its content start on
   the same line: Settings' `COLUMN_CLASS` is shared by `PlaceHeader` and
   every place under it.
+- Nothing touches the top of the window. `Header` and `SidebarHeader` keep
+  8px above their row, 16px from `md`, or the notch where it is taller: put a screen's
+  buttons in one of them, and never add top padding of your own.
 - A page title has room above it: 24px under the notch, or a 44px Back
   row then the title. Title to first section: about 20px. Section to
   section: 28px (`ListSection`). Inside a card: 12px top and bottom,
   16px at the sides.
 - Gaps follow how close things belong: a caption sits under its title
   with no gap, a card's parts 12px apart, cards 16px apart.
+
+**Fill a wide window by its kind.** Width first, then height.
+
+- One list or form alone is a column of about 55% of the room, up to 760px;
+  text to read, up to 65 characters a line; a table or an output, all of it.
+  Never a phone's 360px alone in a wide window.
+- One thing alone lies in the centre. Two or more stay around the
+  centre as one group. Never leave the left empty while the right is full.
+- Room above is one number, the `Header`'s, on every page and in every layout,
+  so titles side by side, the sidebar's included, lie on one line. It never
+  grows with the window or changes with a mode.
+- Lines between columns run from the top of the window to the bottom.
+- **Never centre a list from top to bottom.** It would jump with every row
+  that comes or goes. Only what has one fixed size is centred that way, such
+  as a sign-in or an empty state, and a little above the middle.
+- Empty room under a short list is fine: it is where the list grows. Don't
+  fill it. If a page always looks empty, show the next level beside it.
 
 **Hierarchy by subtraction.** Make the one thing that matters plain and
 let the rest recede, never everything louder.

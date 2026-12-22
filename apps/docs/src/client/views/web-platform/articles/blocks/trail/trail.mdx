@@ -1,0 +1,69 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+import { Library } from './components/examples.tsx';
+
+A trail is for going deeper, one screen from another, and moving between the
+levels. On a phone it is a [Stack](/web-platform/stack). On a wide screen the
+newest is the largest, and each one before it lies behind it, a step smaller.
+Rest the cursor on one to slide the later ones aside, or right-click it to
+close them.
+
+<ThemeSwitch />
+
+<Lab hint="Open a shelf, then a book. Now rest the cursor on the shelves: the later screens slide aside. On a phone, swipe right.">
+  <Library />
+</Lab>
+
+## How it works
+
+```tsx
+import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+
+<Trail
+  name="Shelves"
+  onBack={() => closeShelf()}
+  over={
+    shelf && (
+      <Trail
+        name={shelf.name}
+        onBack={() => closeBook()}
+        over={
+          book && (
+            <Trail name={book.name}>
+              <BookPage book={book} />
+            </Trail>
+          )
+        }
+      >
+        <ShelfPage shelf={shelf} />
+      </Trail>
+    )
+  }
+>
+  <ShelvesPage />
+</Trail>;
+```
+
+Every screen is a Trail, the last too. `name` is what it is called: it is
+written along it while only a strip shows. Give `over` a Trail to open it, and
+take it away in `onBack`. In a routed app, `over` is the Outlet and `onBack`
+goes to the Route of the screen before. Put a `TrailBack` first in each opened
+screen's header. It needs a `GestureProvider` above it.
+
+Every screen is 55% of the room, from 360px to 760px, so lay it out as you
+would for a phone. Mark the row that is open with `aria-current="page"`.
+
+## In the centre
+
+Give the outermost Trail `align="center"` when it has the page to itself. One
+screen alone lies in the centre, and each one more makes the group wider at
+both sides, like the Dock on a Mac.
+
+<Lab hint="Open a shelf, then a book, then close them again.">
+  <Library align="center" />
+</Lab>
+
+## When to use it
+
+Use it for two to four levels people move between: a project, its worktrees,
+an app in one of them. To open one thing from a list and go back, use a Stack.
+For views of one place, use Tabs.

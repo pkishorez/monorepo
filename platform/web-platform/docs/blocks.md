@@ -3,7 +3,8 @@
 How the smaller blocks behave, and why. The larger ones have pages of their
 own: [chat.md](./chat.md), [code.md](./code.md),
 [markdown.md](./markdown.md), [sidebar.md](./sidebar.md),
-[swipe-row.md](./swipe-row.md) and [watch.md](./watch.md).
+[swipe-row.md](./swipe-row.md), [trail.md](./trail.md) and
+[watch.md](./watch.md).
 
 ## Page and Header
 
@@ -14,8 +15,10 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   container. Write `@md/page:`, never `md:`, to change its layout.
 - A `Header` is one row, 52px at every pointer, holding what the app puts in
   it, in order: a `SidebarTrigger` or a back button, a `HeaderTitle`, then
-  `HeaderActions`. It is a plain element in the flow, above what scrolls, and
-  starts below the notch.
+  `HeaderActions`. It is a plain element in the flow, above what scrolls.
+- The room above that row is the `Header`'s: 8px, 16px from
+  `md`, or the notch where that is taller, so no button touches the top of the window. `SidebarHeader` keeps
+  the same room. A page never adds its own.
 - The header's hairline shows once anything has scrolled under it.
 - The page's scroller never hands a scroll on to what is around it.
 - A dock's key presses its button, but not while focus is in a field, and

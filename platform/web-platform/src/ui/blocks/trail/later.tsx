@@ -1,0 +1,98 @@
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { Opened, still, useEscape } from '../../components/shared/index.ts';
+import { SPRING } from '../../foundations/index.ts';
+import { Around, type Surroundings } from './around.ts';
+import { COMES, LEAVES, useDrawn } from './slide.ts';
+import { LATER_CLASS } from './styles.ts';
+
+const COMES_FROM = 32;
+const LEAVES_TO = 16;
+
+export function Later({
+  around,
+  level,
+  enters,
+  isLeaving,
+  onLeave,
+  onBack,
+  children,
+}: {
+  readonly around: Surroundings;
+  readonly level: number;
+  readonly enters: boolean;
+  readonly isLeaving: boolean;
+  readonly onLeave: () => void;
+  readonly onBack: () => void;
+  readonly children: ReactNode;
+}) {
+  const { layout: lies, leaves, isMeasured, left: before, target } = around;
+  const screen = useRef<HTMLDivElement>(null);
+  const isDrawn = useDrawn();
+  const comesFrom = useRef(enters ? COMES_FROM : 0);
+  const opacity = useMotionValue(enters ? 0 : 1);
+  const place = lies.places[level]?.left;
+  const last = useRef(place ?? 0);
+  if (place !== undefined) last.current = place;
+  const left = useMotionValue(place ?? 0);
+  const x = useTransform(() => left.get() - before.get());
+  const leavingX = useMotionValue(0);
+  useEscape(screen, onBack);
+
+  useLayoutEffect(() => {
+    if (!isMeasured || place === undefined) return;
+    if (!isDrawn.current) {
+      animate(opacity, 1, COMES);
+      left.jump(
+        still() ? place : before.get() + place - target + comesFrom.current,
+      );
+    }
+    if (still()) {
+      left.jump(place);
+      return;
+    }
+    const going = animate(left, place, SPRING);
+    return () => going.stop();
+  }, [left, before, target, opacity, place, isMeasured, isDrawn]);
+
+  const leave = () => {
+    if (isLeaving) return;
+    leavingX.jump(x.get());
+    onLeave();
+    if (!still()) animate(leavingX, x.get() + LEAVES_TO, LEAVES);
+    animate(opacity, 0, { ...LEAVES, onComplete: onBack });
+  };
+
+  useLayoutEffect(() => {
+    const all = leaves.current;
+    all.set(level, leave);
+    return () => {
+      all.delete(level);
+    };
+  });
+
+  const isPlaced = useCallback(() => isDrawn.current, [isDrawn]);
+  const inside = useMemo(
+    () => ({ ...around, level, left, target: last.current, isPlaced }),
+    [around, level, left, isPlaced],
+  );
+
+  return (
+    <motion.div
+      ref={screen}
+      data-slot="stack-over"
+      style={{ x: isLeaving ? leavingX : x, width: lies.width, opacity }}
+      className={LATER_CLASS}
+    >
+      <Around value={inside}>
+        <Opened value={{ back: leave, closes: true }}>{children}</Opened>
+      </Around>
+    </motion.div>
+  );
+}

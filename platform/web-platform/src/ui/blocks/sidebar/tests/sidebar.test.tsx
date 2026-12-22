@@ -138,6 +138,9 @@ describe('Sidebar on a phone', () => {
     expect(title.textContent).toBe('Chats');
     expect(title.className).toContain('text-bar');
     expect(title.parentElement?.className).toContain('h-13');
+    expect(title.parentElement?.className).toContain(
+      'pt-[max(0.5rem,env(safe-area-inset-top))]',
+    );
   });
 
   it('is an inert drawer while shut, and the trigger opens it as a modal dialog', () => {
