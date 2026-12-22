@@ -198,6 +198,7 @@ export class Drawn extends Reaction {
           (this.#last[i] as Part | undefined)?.update?.();
       }
     }
+    this.releaseSelf();
   }
   #part(
     b: Exclude<Binding, { kind: 'text' | 'attr' | 'prop' | 'style' }>,
