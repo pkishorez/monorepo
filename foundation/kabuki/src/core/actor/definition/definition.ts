@@ -212,6 +212,7 @@ export interface ActorDefinition {
   readonly stateProvides: Readonly<
     Record<string, ProvideDefinition | undefined>
   >;
+  readonly hasWork: boolean;
   /** The Children of each State: the top-level ones, then the State's own. */
   readonly children: Readonly<
     Record<string, Readonly<Record<string, SlotDefinition>> | undefined>

@@ -7,9 +7,7 @@ import {
   sameProps,
 } from '../../snapshot/index.ts';
 import type { Instance } from '../../snapshot/index.ts';
-import { Effects } from './effects/index.ts';
-import type { Place } from './effects/index.ts';
-import { build, listOf } from './instance.ts';
+import { build, eachKid, isEmpty, listOf } from './instance.ts';
 import type { Live, Own } from './instance.ts';
 
 export interface Plan {
@@ -35,7 +33,6 @@ interface Stays {
 interface Moves {
   readonly stays: false;
   readonly many: boolean;
-  readonly lasting: boolean;
   readonly items: ReadonlyArray<Item>;
 }
 
@@ -49,7 +46,8 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
   const removed: Array<Live> = [];
   const slots: Array<SlotPlan> = [];
   const wanted = definition.children[next.state._tag] ?? {};
-  for (const [slot, child] of Object.entries(wanted)) {
+  for (const slot in wanted) {
+    const child = wanted[slot]!;
     const lasting = definition.lasting.includes(slot);
     const current = Object.hasOwn(live.children, slot)
       ? listOf(live.children[slot])
@@ -91,11 +89,12 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       return { made };
     });
     const many = child.kind === 'each';
-    slots.push({ slot, listed, stays: false, many, lasting, items });
+    slots.push({ slot, listed, stays: false, many, items });
     for (const kid of left.values()) if (kid !== 'taken') removed.push(kid);
   }
-  for (const [slot, gone] of Object.entries(live.children))
-    if (!Object.hasOwn(wanted, slot)) removed.push(...listOf(gone));
+  for (const slot in live.children)
+    if (!Object.hasOwn(wanted, slot))
+      removed.push(...listOf(live.children[slot]));
   return {
     live,
     next,
@@ -150,12 +149,20 @@ export const commit = (plan: Plan): void => {
   };
   for (const gone of plan.removed) guard(() => stop(gone));
   live.write(plan.next, plan.held);
-  const effects = live.effects;
+  const effects = live.working;
   if (effects) {
     if (plan.entered) guard(() => effects.leave());
     guard(() => effects.sync(live.held, plan.own));
     if (plan.entered) guard(() => effects.enter(live.state._tag));
   }
+  if (plan.slots.length > 0 || !isEmpty(live.children))
+    settleChildren(plan, guard);
+  live.notify();
+  if (failure) throw failure.error;
+};
+
+const settleChildren = (plan: Plan, guard: (run: () => void) => void): void => {
+  const { live } = plan;
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
   const listed: Record<string, Listed> = {};
   for (const planned of plan.slots) {
@@ -169,7 +176,7 @@ export const commit = (plan: Plan): void => {
       if (same) children[slot] = same;
       continue;
     }
-    const { many, lasting, items } = planned;
+    const { many, items } = planned;
     const lives = items.map((item) => {
       if ('kept' in item) {
         const { kept, handed } = item;
@@ -183,8 +190,8 @@ export const commit = (plan: Plan): void => {
         live,
         slot,
       );
-      if (effects)
-        guard(() => start(made, lasting ? effects.top : effects.state));
+      made.unshow();
+      if (live.started) guard(() => start(made));
       return made;
     });
     if (many) children[slot] = lives;
@@ -192,33 +199,26 @@ export const commit = (plan: Plan): void => {
   }
   live.listed = listed;
   live.hold(children);
-  live.notify();
-  if (failure) throw failure.error;
 };
 
-export const start = (live: Live, place: Place): void => {
-  const effects = new Effects(live.tree.host!, live.definition, live, place);
-  live.effects = effects;
-  const { lasting } = live.definition;
-  const kids = Object.entries(live.children);
-  for (const [slot, held] of kids)
-    if (lasting.includes(slot))
-      for (const kid of listOf(held)) start(kid, effects.top);
-  effects.enter(live.state._tag);
-  for (const [slot, held] of kids)
-    if (!lasting.includes(slot))
-      for (const kid of listOf(held)) start(kid, effects.state);
+export const start = (live: Live): void => {
+  live.started = true;
+  const { lasting, hasWork } = live.definition;
+  const effects = hasWork ? live.effects : undefined;
+  if (lasting.length > 0)
+    eachKid(live, start, (slot) => lasting.includes(slot));
+  effects?.enter(live.state._tag);
+  eachKid(live, start, (slot) => !lasting.includes(slot));
 };
 
 export const drop = (live: Live): void => {
-  live.effects?.cancel();
-  live.effects = undefined;
-  for (const held of Object.values(live.children))
-    for (const kid of listOf(held)) drop(kid);
+  live.working?.cancel();
+  live.rest();
+  eachKid(live, drop);
 };
 
 export const stop = (live: Live): void => {
-  const effects = live.effects;
+  const effects = live.working;
   drop(live);
   effects?.end();
   halt(live);
@@ -227,7 +227,6 @@ export const stop = (live: Live): void => {
 export const halt = (live: Live): void => {
   if (live.stopped) return;
   live.stopped = true;
-  for (const held of Object.values(live.children))
-    for (const kid of listOf(held)) halt(kid);
+  eachKid(live, halt);
   live.notify();
 };

@@ -634,6 +634,11 @@ const definitionOf = (
     operations,
     provides,
     stateProvides,
+    hasWork:
+      provides !== undefined ||
+      Object.values(stateProvides).some((each) => each !== undefined) ||
+      Object.keys(data).length > 0 ||
+      Object.keys(workers).length > 0,
     children,
     lasting,
   };

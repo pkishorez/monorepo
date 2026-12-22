@@ -15,3 +15,5 @@ Reduce memory used by Direct HTML conditional text by sharing the parent View’
 Reduce Direct HTML memory use by sharing cleanup information across template clones, deferring Message senders and handling single Children without a list.
 
 Check plain structs, lists and unions against their Schema faster. The same values are accepted and refused, with the same errors.
+
+Use less memory and time for each Instance: its lifetime, `send` and subscriptions are made when first used.
