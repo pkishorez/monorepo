@@ -33,7 +33,7 @@ const keeperHere = (home: string): Keeper => {
 
 const passedOn = () =>
   Object.fromEntries(
-    ['PATH', 'XDG_DATA_HOME'].flatMap((name) => {
+    ['PATH', 'KESTACK_HOME', 'XDG_DATA_HOME'].flatMap((name) => {
       const value = process.env[name];
       return value === undefined ? [] : [[name, value]];
     }),
@@ -51,6 +51,7 @@ const layer = ({ app, environment = 'production' }: CliPlatformOptions) => {
       app,
       environment,
       home,
+      kestackHome: process.env['KESTACK_HOME'],
       dataHome: process.env['XDG_DATA_HOME'],
     }),
   );

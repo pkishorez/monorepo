@@ -42,8 +42,10 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Validate configuration
         run: |
@@ -85,7 +87,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - uses: ./.github/actions/setup
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter auth-worker...

@@ -64,7 +64,7 @@ its own key. What is not done yet is in
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-ui dev
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
 - The Connect UI's fake runs this Connect server in the page, started by the
@@ -77,19 +77,19 @@ pnpm -F @kestack/connect-ui dev
 ### Run it for real
 
 ```sh
-pnpm -F @kestack/connect-cloud dev:test
-pnpm -F @kestack/connect-server dev:real
+PORT=14500 pnpm -F @kestack/connect-cloud dev:test
+CLOUD_URL=http://localhost:14500 AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev
 ```
 
 - Only the Launcher can start it, as only the Launcher holds its setup, so
-  `dev:real` runs the real Launcher. It downloads this Connect from the test
+  this runs the real Launcher. It downloads this Connect from the test
   Cloud, which built it, and runs it.
 - It opens no tunnel: locally its address is its own `http://127.0.0.1:<port>`.
 
 ### Build the file the Launcher downloads
 
 ```sh
-pnpm -F @kestack/connect-server bundle
+pnpm -F @kestack/connect-server build
 ```
 
 - `dist/connect-server.mjs` is all of it in one file, and `dist/release.json`

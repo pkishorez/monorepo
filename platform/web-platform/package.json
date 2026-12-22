@@ -114,13 +114,12 @@
     }
   },
   "scripts": {
-    "generate": "node scripts/generate-css.ts",
     "build": "pnpm generate && vp pack",
     "dev": "cosmos",
-    "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate": "node scripts/generate-css.ts"
   },
   "dependencies": {
     "@capacitor/core": "catalog:",
@@ -148,6 +147,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@tailwindcss/vite": "catalog:",

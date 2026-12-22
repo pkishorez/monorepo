@@ -48,7 +48,7 @@ When a package moves:
 
 - Update `repository.directory` in its `package.json`.
 - Update every relative path that crosses the package: `tsconfig.json`
-  `extends`, `vitest.config.ts`, the `lint` script, `monoverse.json`
+  `extends`, `vitest.config.ts`, `monoverse.json`
   `$schema`, and Markdown links.
 - Update the Xcode projects in `apps/*/ios/App/App.xcodeproj/project.pbxproj`
   when a Shell Plugin moves. Their paths are relative to `ios/App/`.
@@ -107,6 +107,9 @@ whether it is pure, does IO, runs forever, or is a Layer.
 
 ## Rules
 
+- Every `package.json` script and GitHub workflow follows
+  [docs/scripts.md](docs/scripts.md): `dev` is always real, `dev:fake` is fake
+  mode, and `start` runs what `build` made.
 - Before designing, building or reviewing a screen, use the
   `web-platform-guidelines` skill. It holds the words the user names UI by.
 - A drawer holds nothing to type in. Anything with a field is

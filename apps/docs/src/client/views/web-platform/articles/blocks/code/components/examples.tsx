@@ -135,7 +135,7 @@ end`,
   {
     language: 'Shell',
     code: `# Start a second Computer beside the first
-pnpm dev:real laptop --port 4100 && echo "ready"`,
+pnpm dev laptop --port 4100 && echo "ready"`,
   },
   {
     language: 'JSON',

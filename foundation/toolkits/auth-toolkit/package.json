@@ -90,12 +90,11 @@
     }
   },
   "scripts": {
-    "build": "rm -rf ./dist && vp build --config vite.app.config.ts && node scripts/bundle-app.mts && tsc -p tsconfig.build.json && cp -R src/worker/service/database/migrations dist/worker/service/database/",
-    "db:generate": "auth generate --config ./auth.generate.ts --output ./src/worker/service/database/schema.generated.ts -y && pnpm fmt && drizzle-kit generate",
-    "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "build": "rm -rf dist && vp build --config vite.app.config.ts && node scripts/bundle-app.mts && tsc -p tsconfig.build.json && cp -R src/worker/service/database/migrations dist/worker/service/database/",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.app.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate:db": "auth generate --config ./auth.generate.ts --output ./src/worker/service/database/schema.generated.ts -y && vp fmt && drizzle-kit generate"
   },
   "dependencies": {
     "@better-auth/cimd": "catalog:",

@@ -46,7 +46,7 @@ interface Published {
 
 class TestCloud extends Context.Service<TestCloud>()('Cloud/Test', {
   make: Effect.gen(function* () {
-    const port = yield* Config.Number('PORT').pipe(Config.withDefault(14500));
+    const port = yield* Config.Number('PORT');
     const site = `http://localhost:${port}`;
     const signIns = authWorker({
       url: site,

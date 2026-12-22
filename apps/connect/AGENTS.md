@@ -47,8 +47,13 @@ connect/
 └── ui/            what the User sees, Apps included
 sdk/               the Connect SDK, the one package an App imports
 apps/<id>/         one official App each, such as apps/todos/
+workbench.ts       how DevTools' Workbench runs Cloud, Launchers and the Connect UI on this machine
 ```
 
+- **Run locally, a part takes its addresses only from its env**: `PORT`,
+  `CLOUD_URL`, `AUTH_URL` (`VITE_CLOUD_URL` and `VITE_AUTH_URL` in the Connect UI) and, for the
+  Launcher's files, `KESTACK_HOME`. None has a default address of another
+  part; `workbench.ts` says which part gets what.
 - **Two packages are published**: `@kestack/connect`, the Launcher, as one
   file with nothing to install beside it, and `@kestack/connect-sdk`, the
   Connect SDK, with its own `0.0.x` version. Every other package here is

@@ -55,25 +55,26 @@ are in [CONTEXT.md](../CONTEXT.md), and the rules in [AGENTS.md](../AGENTS.md).
 ### Run it
 
 ```sh
-pnpm -F @kestack/connect-cloud dev
+PORT=14500 AUTH_URL=https://auth.kishore.computer pnpm -F @kestack/connect-cloud dev
 ```
 
-- It listens on `localhost:14500`, with a real Worker, a real D1 in a local file,
-  and nothing deployed. Signing in goes through `auth.kishore.computer`.
-- It first builds the Connect server, and serves it as the only release.
-- It builds every App, and publishes each new version to its local R2
-  bucket.
+- It listens on `PORT`, with a real Worker, a real D1 in a local file, and
+  nothing deployed. Signing in goes through the Auth Worker at `AUTH_URL`.
+  It has no default for either.
+- It first runs `build`: the Connect server, which Cloud serves as the only
+  release, and every App. `start` runs what is already built.
+- It publishes each new App version to its local R2 bucket.
 - `/contracts.json` is every contract, with its versions.
 
 ### Run it without Cloudflare or an account
 
 ```sh
-pnpm -F @kestack/connect-cloud dev:test
+PORT=14500 pnpm -F @kestack/connect-cloud dev:test
 ```
 
 - It is the real Cloud, not a stand-in for it: only the table, the sign-in and
   the releases are its own, in memory.
-- It listens on `localhost:14500` and signs everyone in as Ada. Nothing is kept
+- It listens on `PORT` and signs everyone in as Ada. Nothing is kept
   when it stops.
 - It builds every App in `apps/connect/apps/` and publishes each with the
   deploy's own `publishApps`, into a bucket in memory, as the only version

@@ -34,7 +34,12 @@ const using = <A, E>(
   );
 
 describe('where the folder is', () => {
-  const connect = { app: 'connect', environment: 'pr173', home: '/home/ada' };
+  const connect = {
+    app: 'connect',
+    environment: 'pr173',
+    home: '/home/ada',
+    kestackHome: undefined,
+  };
 
   it('is in the standard data folder, one for each environment', () => {
     expect(folderPathOf({ ...connect, dataHome: undefined })).toBe(
@@ -48,6 +53,16 @@ describe('where the folder is', () => {
     );
     expect(folderPathOf({ ...connect, dataHome: 'data' })).toContain(
       '/home/ada/',
+    );
+  });
+
+  it('is right in KESTACK_HOME when set, unless it is not a whole path', () => {
+    const both = { ...connect, dataHome: '/data' };
+    expect(folderPathOf({ ...both, kestackHome: '/state' })).toBe(
+      '/state/connect/pr173',
+    );
+    expect(folderPathOf({ ...both, kestackHome: 'state' })).toBe(
+      '/data/kestack/connect/pr173',
     );
   });
 

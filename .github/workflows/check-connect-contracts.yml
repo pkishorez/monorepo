@@ -1,4 +1,4 @@
-name: 🤝 connect:contracts
+name: 🤝 check:connect-contracts
 
 # Generates every versions.json of Connect's contracts from what production
 # publishes, and fails when one in Git differs in anything but its
@@ -22,10 +22,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - uses: ./.github/actions/setup
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @kestack/connect-contracts...
 
       - name: Check the versions against production
-        run: pnpm -F @kestack/connect-contracts check
+        run: pnpm --filter @kestack/connect-contracts run generate:check

@@ -26,8 +26,9 @@
   ],
   "scripts": {
     "build": "tsx --conditions=@kestack/source scripts/bundle.ts",
-    "dev:real": "PORT=14501 TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/main.ts --env local --foreground",
-    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "start": "node dist/connect.mjs --env local --foreground",
+    "dev": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx src/main.ts --env local --foreground",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },

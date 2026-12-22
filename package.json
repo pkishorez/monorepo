@@ -29,6 +29,7 @@
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
+    "@kestack/workbench": "workspace:*",
     "del-cli": "catalog:",
     "pkg-pr-new": "catalog:",
     "syncpack": "catalog:",

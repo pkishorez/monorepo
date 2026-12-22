@@ -71,24 +71,25 @@ app runs, each holding the Layer it runs on.
 
 ### Fake and real
 
-Every Kabuki app runs two ways on a dev machine. Production is always
+Every Kabuki app runs two ways on a dev machine, with the scripts
+[docs/scripts.md](../../../docs/scripts.md) names. Production is always
 real.
 
 | Script          | The app's Layer                                   | Reaches                                                                              |
 | --------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `pnpm dev`      | every Service's `fake/`, in one FakeWorld         | nothing: no network, no sign-in, no account                                          |
-| `pnpm dev:real` | every Service's `real/`, built as production does | the dev world: the dev Auth, its own Workers run by their `pnpm dev`, real databases |
+| `pnpm dev:fake` | every Service's `fake/`, in one FakeWorld         | nothing: no network, no sign-in, no account                                          |
+| `pnpm dev`      | every Service's `real/`, built as production does | the dev world: the dev Auth, its own Workers run by their `pnpm dev`, real databases |
 
-- `pnpm dev` is the one to reach for, so every Service an Actor uses has
+- `pnpm dev:fake` is the one to reach for, so every Service an Actor uses has
   a `fake/` beside its `real/`. A Service that only other `real/`s use
   needs none, and neither does one whose `real/` runs in the page over
   faked edges, such as an RPC client over rpc-toolkit's `net`, with the
   programs it calls running in the same FakeWorld, as Connect's UI does.
 - Both show the app in DevTools.
-- `dev:real` never reaches production, and names what it keeps on the
+- `dev` never reaches production, and names what it keeps on the
   machine for dev, so it never touches a copy the User runs for real.
 - A package with no Actors, such as a Worker, has no fakes and no
-  `dev:real`: its one `pnpm dev` runs it for real on this machine. The
+  `dev:fake`. The
   Kabuki app that calls it has it as a Service with a `fake/`.
 
 ### Scenes
@@ -567,7 +568,7 @@ The review checks, one per rule:
 3. **Review.** A fresh subagent, given this skill and the diff (not your
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
-4. **Verify.** Run the app with `pnpm dev`, open it in the browser with
+4. **Verify.** Run the app with `pnpm dev:fake`, open it in the browser with
    DevTools running, play each new Scene from DevTools, and use the change
    as a user would. Write what you did and saw in the PR's
    `## Verification`.

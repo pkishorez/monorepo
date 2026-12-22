@@ -1,38 +1,70 @@
 import type { Definition } from './definition.ts';
 
-export interface AppInput {
-  readonly run: {
-    readonly folder: string;
-    readonly build?: string;
-    readonly command: string;
-    readonly serves?: boolean;
-  };
-  readonly takes?: Readonly<Record<string, string | Reference>>;
-  readonly instances?: { readonly many: { readonly state?: string } };
-}
-
 export interface Reference {
   readonly _tag: 'Reference';
   readonly app: object;
   readonly of: 'url' | 'port';
 }
 
+export interface UrlReference extends Reference {
+  readonly of: 'url';
+}
+
+export interface PortReference extends Reference {
+  readonly of: 'port';
+}
+
+type Env = Readonly<Record<string, string | Reference>>;
+
+export interface CommandInput {
+  readonly run: {
+    readonly folder: string;
+    readonly build?: string;
+    readonly command: string;
+    readonly serves?: boolean;
+  };
+  readonly staticSite?: never;
+  readonly env?: Env;
+  readonly instances?: { readonly many: { readonly state?: string } };
+}
+
+export interface StaticSiteInput {
+  readonly staticSite: {
+    readonly folder: string;
+    readonly build: string;
+    readonly files: string;
+    readonly routes?: Readonly<Record<string, string | UrlReference>>;
+  };
+  readonly run?: never;
+  readonly env?: Env;
+  readonly instances?: never;
+}
+
+export type AppInput = CommandInput | StaticSiteInput;
+
 interface Addresses {
-  readonly url: Reference;
-  readonly port: Reference;
+  readonly url: UrlReference;
+  readonly port: PortReference;
 }
 
 export type App<I extends AppInput> = { readonly input: I } & (I extends {
-  readonly run: { readonly serves: true };
+  readonly instances: object;
 }
-  ? I extends { readonly instances: object }
-    ? unknown
-    : Addresses
-  : unknown);
+  ? unknown
+  : I extends
+        | { readonly staticSite: object }
+        | { readonly run: { readonly serves: true } }
+    ? Addresses
+    : unknown);
+
+const hasAddress = ({ run, instances }: AppInput) =>
+  instances === undefined && (run === undefined || run.serves === true);
 
 export const app = <const I extends AppInput>(input: I): App<I> => {
-  const made: { input: I; url?: Reference; port?: Reference } = { input };
-  if (input.run.serves === true && input.instances === undefined) {
+  const made: { input: I; url?: UrlReference; port?: PortReference } = {
+    input,
+  };
+  if (hasAddress(input)) {
     made.url = { _tag: 'Reference', app: made, of: 'url' };
     made.port = { _tag: 'Reference', app: made, of: 'port' };
   }
@@ -53,24 +85,37 @@ export const workbench = (
       );
     return name;
   };
+  const named = (given: Env = {}) =>
+    Object.fromEntries(
+      Object.entries(given).map(([key, taken]) => [
+        key,
+        typeof taken === 'string'
+          ? taken
+          : {
+              _tag: 'Reference' as const,
+              app: nameOfTarget(key, taken.app),
+              of: taken.of,
+            },
+      ]),
+    );
   return {
     apps: Object.fromEntries(
       Object.entries(apps).map(([name, { input }]) => [
         name,
         {
-          run: { ...input.run, serves: input.run.serves ?? false },
-          takes: Object.fromEntries(
-            Object.entries(input.takes ?? {}).map(([key, taken]) => [
-              key,
-              typeof taken === 'string'
-                ? taken
-                : {
-                    _tag: 'Reference' as const,
-                    app: nameOfTarget(key, taken.app),
-                    of: taken.of,
-                  },
-            ]),
-          ),
+          run:
+            input.run === undefined
+              ? {
+                  _tag: 'StaticSite' as const,
+                  ...input.staticSite,
+                  routes: named(input.staticSite.routes),
+                }
+              : {
+                  _tag: 'Command' as const,
+                  ...input.run,
+                  serves: input.run.serves ?? false,
+                },
+          env: named(input.env),
           instances:
             input.instances === undefined
               ? { _tag: 'One' as const }

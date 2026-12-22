@@ -114,7 +114,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 ### `@kestack/connect-contracts/contracts.json`
 
 Every contract as it is now, with its versions. Only Cloud reads it, to publish
-it. `pnpm -F @kestack/connect-contracts bundle` makes it, and dates each version
+it. `pnpm -F @kestack/connect-contracts build:json` makes it, and dates each version
 that has no date with the time of the build. A deploy to production runs `generate` just before
 it, so a version that is already live keeps its date.
 
@@ -183,7 +183,7 @@ Then say why in the new entry, in place of `Missing notes`:
 ### Check the versions
 
 ```sh
-CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts check
+CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts generate:check
 ```
 
 - It writes nothing, and fails when a `versions.json` differs in anything but

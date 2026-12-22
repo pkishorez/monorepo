@@ -19,7 +19,7 @@ staging deploy fails `Checks` too. Package releases require passing checks.
 
 **Contracts** compares the versions of Connect's contracts with what
 production publishes, and is in
-[`connect-contracts.yml`](../.github/workflows/connect-contracts.yml). What it
+[`check-connect-contracts.yml`](../.github/workflows/check-connect-contracts.yml). What it
 checks is in [their README](../apps/connect/contracts/README.md).
 
 ## Paused while Connect is built
@@ -105,6 +105,9 @@ to staging, until main's next push replaces it. A manual run never publishes
 packages and never reaches production.
 
 ## Scripts
+
+How workflows are named and written is in
+[scripts.md](scripts.md#github-actions).
 
 - **`pipeline.mjs`** selects apps and test groups from the event and
   affected workspaces. **`checks-scope.mjs`** skips lint and tests for

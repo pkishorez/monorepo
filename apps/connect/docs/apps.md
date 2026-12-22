@@ -208,7 +208,7 @@ made on purpose, to come back to.
   manifest and `needs`, not `buildApp` itself.
 - **Todos adds through a Dialog**, has one list, `inbox`, and gives an
   optimistic todo an empty `_u` until the server answers.
-- **Todos has no `pnpm dev` and no Scenes of its own.** It runs in the
+- **Todos has no `dev` or `dev:fake` and no Scenes of its own.** It runs in the
   Connect UI's fake world or in Connect; its logic is tested by Stories, its
   server by a real client and server.
 
@@ -220,7 +220,7 @@ made on purpose, to come back to.
 - **`PublishApps` runs when the list of App versions changes.** It is an
   Alchemy Action whose input is each App's id and version. A bucket emptied
   by hand is filled again only with `alchemy dev --force` or a new version.
-- **Every App is built before the plan.** `pnpm bundle` builds each
+- **Every App is built before the plan.** Cloud's `build` builds each
   `@kestack/connect-app-*`, published or not.
 - **A version built again with other files is skipped, with a warning.** It
   is not refused: a build that is not byte for byte the same would then stop

@@ -118,11 +118,12 @@ pnpm --filter @kestack/std-toolkit test
 pnpm --filter @kestack/web-platform lint
 ```
 
+What each script means in every package is in [docs/scripts.md](docs/scripts.md).
+
 Other useful repository commands:
 
 | Command          | Purpose                                                           |
 | ---------------- | ----------------------------------------------------------------- |
-| `pnpm dev`       | Start the development tasks exposed by the workspaces.            |
 | `pnpm clean`     | Remove generated `dist` directories and installed `node_modules`. |
 | `pnpm changeset` | Describe a publishable package change.                            |
 | `pnpm version`   | Apply pending changesets and update package versions.             |

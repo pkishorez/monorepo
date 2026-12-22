@@ -38,16 +38,14 @@ const inEnvironment =
       environment: Environment,
     ) => Effect.Effect<A, E, Layer.Success<ReturnType<typeof servicesOf>>>,
   ) =>
-  ({ env: name }: { readonly env: string }) => {
-    const environment = environmentNamed(name);
-    return environment === null
-      ? told({ message: `There is no environment named ${name}` })
-      : work(environment).pipe(
-          Effect.provide(servicesOf(environment)),
-          Effect.catch(told),
-          Effect.provideService(References.MinimumLogLevel, 'Warn'),
-        );
-  };
+  ({ env: name }: { readonly env: string }) =>
+    environmentNamed(name).pipe(
+      Effect.flatMap((environment) =>
+        Effect.provide(work(environment), servicesOf(environment)),
+      ),
+      Effect.catch(told),
+      Effect.provideService(References.MinimumLogLevel, 'Warn'),
+    );
 
 const inThisWindow = inEnvironment((environment) =>
   Effect.andThen(signedIn, background(environment)),

@@ -23,7 +23,7 @@ the code must work around, it is written here. How each one is set up is in
   table is deployed.
 
 The types of DynamoDB's API are generated from AWS's model by
-`pnpm dynamodb:generate`, which fetches it and writes
+`pnpm generate:dynamodb`, which fetches it and writes
 `src/db/dynamodb/shared/client/generated/`.
 
 ## SQLite

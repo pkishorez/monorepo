@@ -5,19 +5,18 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "dev": "portless alias api-hybrid.kishore 4591 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
     "build": "vp build",
-    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
+    "build:android": "cd android && ./gradlew assembleDebug",
+    "build:desktop": "kestack-desktop build",
+    "build:ios": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
+    "dev": "portless alias api-hybrid.kishore 4591 --force && TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force alchemy dev",
+    "dev:desktop": "kestack-desktop dev --url $(portless get hybrid.kishore)",
+    "dev:mobile": "kestack-mobile sync --url $(portless get hybrid.kishore)",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
-    "deploy": "alchemy deploy",
-    "android:apk": "cd android && ./gradlew assembleDebug",
-    "ios:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
-    "mobile": "kestack-mobile sync",
-    "dev:mobile": "kestack-mobile sync --url $(portless get hybrid.kishore)",
-    "dev:desktop": "kestack-desktop dev --url $(portless get hybrid.kishore)",
-    "desktop:build": "kestack-desktop build",
-    "desktop:package": "kestack-desktop package"
+    "package:desktop": "kestack-desktop package",
+    "sync:mobile": "kestack-mobile sync"
   },
   "dependencies": {
     "@capacitor/app": "catalog:",

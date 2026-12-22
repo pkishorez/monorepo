@@ -22,7 +22,7 @@ How an App is made, published, chosen, run and shown is told in
 ## Try it
 
 ```sh
-pnpm -F @kestack/connect-ui dev
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
 Opens the Connect UI on a fake world: two Computers of Ada's, each with its

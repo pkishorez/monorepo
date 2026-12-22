@@ -134,16 +134,12 @@
     }
   },
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
-    "build:watch": "tsc -p tsconfig.build.json --watch",
-    "dynamodb:generate": "bun scripts/dynamodb/generate.ts",
-    "dynamodb:local": "docker run --rm -p 8090:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory",
-    "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && pnpm lint:monoverse",
-    "lint:monoverse": "node ../../../devtools/monoverse/src/cli/main.ts lint",
-    "lint:tsc": "tsc",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev:dynamodb": "docker run --rm -p 8090:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
     "test": "DYNAMODB_LOCAL_ENDPOINT=http://localhost:8090 REQUIRE_DYNAMODB_LOCAL=true vitest run",
-    "test:watch": "vitest"
+    "generate:dynamodb": "bun scripts/dynamodb/generate.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",

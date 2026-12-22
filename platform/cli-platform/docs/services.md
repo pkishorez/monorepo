@@ -53,7 +53,7 @@ What each service promises, and how.
 | Linux  | systemd, as a User's service | `~/.config/systemd/user/kestack-<app>-<environment>.service` |
 
 - The program is one JavaScript file that needs no other beside it.
-- It gets the `PATH` and `XDG_DATA_HOME` of the terminal that turned it on, and no other variable.
+- It gets the `PATH`, `KESTACK_HOME` and `XDG_DATA_HOME` of the terminal that turned it on, and no other variable.
 - On Linux the service is asked to run with nobody logged in, so it stays up on a server after the terminal closes. Where that is refused, a warning gives the command that allows it.
 - A Linux without systemd, such as Alpine or most containers, is refused with the reason.
 - `turnOn` ends when the computer says the program is running, which is before the program itself is ready.

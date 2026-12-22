@@ -9,17 +9,22 @@ const nameOf = (kind: string, name: string) => {
   );
 };
 
+const wholePath = (path: string | undefined) =>
+  path !== undefined && isAbsolute(path) ? path : undefined;
+
 export const folderPathOf = (of: {
   readonly app: string;
   readonly environment: string;
+  readonly kestackHome: string | undefined;
   readonly dataHome: string | undefined;
   readonly home: string;
 }) =>
   join(
-    of.dataHome !== undefined && isAbsolute(of.dataHome)
-      ? of.dataHome
-      : join(of.home, '.local', 'share'),
-    'kestack',
+    wholePath(of.kestackHome) ??
+      join(
+        wholePath(of.dataHome) ?? join(of.home, '.local', 'share'),
+        'kestack',
+      ),
     nameOf('app', of.app),
     nameOf('environment', of.environment),
   );

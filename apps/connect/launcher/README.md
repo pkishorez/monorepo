@@ -51,7 +51,7 @@ npx @kestack/connect stop
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-ui dev
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
 - The Connect UI's fake runs this Launcher in the page, with Cloud and the
@@ -62,12 +62,15 @@ pnpm -F @kestack/connect-ui dev
 ### Run it for real
 
 ```sh
-pnpm -F @kestack/connect-cloud dev:test
-AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev:real
+PORT=14500 pnpm -F @kestack/connect-cloud dev:test
+CLOUD_URL=http://localhost:14500 AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev
 ```
 
+- `dev` runs the source. `build` then `start` runs the one file npm gets,
+  with the same env.
 - It stays in this window, and Ctrl+C stops it and its Connect.
-- With Cloud's real `dev`, leave `AUTH_URL` out, and sign in with an account of
-  `auth.kishore.computer`.
+- `CLOUD_URL` and `AUTH_URL` have no default. With Cloud's real `dev`, set
+  `AUTH_URL=https://auth.kishore.computer`, and sign in with an account there.
 - It keeps its files in the `local` environment's folder, apart from a Connect
-  in use.
+  in use. Set `KESTACK_HOME` to another folder to run one more Launcher, as
+  another Computer.

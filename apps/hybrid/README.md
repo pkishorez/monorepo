@@ -64,7 +64,7 @@ src/
   api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
 app.config.ts          what the app is: id, name, URL, and each native app's build
-android/, ios/         the Capacitor projects; `pnpm mobile` keeps them in step with app.config.ts
+android/, ios/         the Capacitor projects; `pnpm sync:mobile` keeps them in step with app.config.ts
 ```
 
 ### Run locally
@@ -85,21 +85,21 @@ needs a secure origin, which Portless's HTTPS gives.
 ### Build the desktop app
 
 `pnpm dev:desktop` builds the desktop app and runs it with Electron on
-the dev server, so run `pnpm dev` first. `pnpm desktop:package` makes
+the dev server, so run `pnpm dev` first. `pnpm package:desktop` makes
 `Hybrid.app` in `.shell/desktop-app`, registered for the app's scheme so
 the browser's sign-in comes back to it; it loads
 `https://hybrid.kishore.app` unless `SHELL_URL` names another site, such
 as a PR's preview:
 
 ```bash
-SHELL_URL=https://pr12-hybrid.kestack.dev pnpm --filter hybrid desktop:package
+SHELL_URL=https://pr12-hybrid.kestack.dev pnpm --filter hybrid package:desktop
 ```
 
 If Electron says it failed to install, run `pnpm rebuild electron` once.
 
 ### Build the Android and iOS apps
 
-`pnpm mobile` points both shells at a live site and syncs every
+`pnpm sync:mobile` points both shells at a live site and syncs every
 plugin's native half into them. The site is `https://hybrid.kishore.app`
 unless `SHELL_URL` names another, such as a PR's preview; its pages call
 the API Worker and Auth Worker that site was deployed with:
@@ -117,7 +117,7 @@ xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
 ```
 
 A native change ships in a new build: raise `build` in `app.config.ts`'s `mobile` or `desktop` part
-(`pnpm mobile` stamps it on both projects, and the desktop build carries
+(`pnpm sync:mobile` stamps it on both projects, and the desktop build carries
 it), and raise the version of each plugin it changes, so older apps ask for
 the store's newer app instead of a site they cannot run. Sign-in in a shell needs the Auth Worker to list the shells'
 scheme, `app.kishore.hybrid`, in `nativeSchemes`.
@@ -127,7 +127,7 @@ scheme, `app.kishore.hybrid`, in `nativeSchemes`.
 
 ```bash
 export ANDROID_HOME=~/Library/Android/sdk
-pnpm --filter hybrid android:apk
+pnpm --filter hybrid build:android
 adb install -r apps/hybrid/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -135,7 +135,7 @@ adb install -r apps/hybrid/android/app/build/outputs/apk/debug/app-debug.apk
 `ios/build`:
 
 ```bash
-pnpm --filter hybrid ios:sim
+pnpm --filter hybrid build:ios
 xcrun simctl install booted apps/hybrid/ios/build/Build/Products/Debug-iphonesimulator/App.app
 xcrun simctl launch booted app.kishore.hybrid
 ```

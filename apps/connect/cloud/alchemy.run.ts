@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { Action, localState, Stack, Stage } from 'alchemy';
 import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import { Effect, Layer } from 'effect';
+import { Config, Effect, Layer } from 'effect';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { backend } from '@kestack/web-platform/app/alchemy';
 import { connectTable } from './src/db/index.ts';
@@ -86,11 +86,11 @@ export const CloudWorker = Cloudflare.Worker(
       ...backend({ dev: true }),
       assets: './dist/site',
       workersDev: false,
-      dev: { port: Number(process.env['PORT']) },
+      dev: { port: yield* Config.Number('PORT') },
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },
       env: {
         APPS: apps,
-        AUTH_URL: 'https://auth.kishore.computer',
+        AUTH_URL: yield* Config.String('AUTH_URL'),
         DB: database,
         RELEASES: yield* Effect.promise(() =>
           readFile('./dist/releases.json', 'utf8'),

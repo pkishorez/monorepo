@@ -16,9 +16,9 @@
     }
   },
   "scripts": {
-    "brand": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source' tsx scripts/generate.ts",
-    "lint": "vp check && pnpm lint:tsc && node ../../devtools/monoverse/src/cli/main.ts lint",
-    "lint:tsc": "tsc --noEmit"
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "generate": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source' tsx scripts/generate.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0"
