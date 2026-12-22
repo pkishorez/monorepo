@@ -60,6 +60,7 @@ Effect.gen(function* () {
   console.log(`devtools dev running on ${url}`);
   yield* Effect.never;
 }).pipe(
+  Effect.ensuring(Effect.promise(() => vite.close())),
   Effect.provide(
     makeDevtoolsServer({
       port,
@@ -69,7 +70,6 @@ Effect.gen(function* () {
       createServer: () => new DevServer(),
     }),
   ),
-  Effect.ensuring(Effect.promise(() => vite.close())),
   Effect.provideService(References.MinimumLogLevel, 'None'),
   NodeRuntime.runMain,
 );

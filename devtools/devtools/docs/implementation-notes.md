@@ -27,6 +27,10 @@ address. The server still answers `/__devtools/kabuki/connect` as well, for
 an app that dials `/__devtools` on its own origin through a proxy; so
 `/__devtools` is a server path too, in dev as in production.
 
+On the way out Vite closes first. A Node server does not finish closing while
+a socket is open, and a DevTools tab holds Vite's hot reload socket open for as
+long as it is.
+
 Vite takes a path with no extension for a module unless the request says it
 wants a page: a page path could resolve to a file of that name. A browser
 says so with `Sec-Fetch-Dest: document`; `curl` and agents do not, so the
