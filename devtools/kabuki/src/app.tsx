@@ -5,7 +5,7 @@ import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/app/types';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { linkCalls, makeLink } from './actor-tab/index.ts';
+import { isSwitched, linkCalls, makeLink } from './actor-tab/index.ts';
 import type { KabukiLink } from './actor-tab/index.ts';
 import { answered } from './server/rpc/session/real/index.ts';
 import type { KabukiSession } from './services/kabuki-session/contract/index.ts';
@@ -156,7 +156,7 @@ export function KabukiDevtools({
   return (
     <>
       {children}
-      {runtime !== null && (
+      {runtime !== null && (import.meta.env?.PROD !== true || isSwitched()) && (
         <Over
           runtime={runtime}
           world={world}

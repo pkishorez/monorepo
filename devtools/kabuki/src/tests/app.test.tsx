@@ -204,3 +204,27 @@ it('draws the Inspector where a page puts it', async () => {
   await press('Open Note');
   await until(() => document.querySelector('h2')?.textContent === 'Note');
 });
+
+it('has no DevTools in a build until the page is opened with the switch', async () => {
+  vi.stubEnv('PROD', true);
+  const App = View.app(NoteView, { name: `note-${Math.random()}` });
+  const Page = () => (
+    <KabukiDevtools runtime={App.useRuntime()} storageKey={KEY}>
+      <App />
+    </KabukiDevtools>
+  );
+  try {
+    await act(async () => root.render(<Page />));
+    await shortcut();
+    expect(document.querySelector('[data-slot="devtools-overlay"]')).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+    history.replaceState(null, '', '/?devtools=secret');
+    await act(async () => root.render(<Page />));
+    await until(() => document.querySelector('[data-slot="devtools-overlay"]'));
+  } finally {
+    history.replaceState(null, '', '/');
+    sessionStorage.clear();
+    vi.unstubAllEnvs();
+  }
+});
