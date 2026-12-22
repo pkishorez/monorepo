@@ -2,13 +2,14 @@ import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { AppRuntime, Attachment } from '../../shared/app/index.ts';
 import { registry } from '../../shared/app/registry.ts';
 import { sendTo, startAfresh } from './fixture/seen.ts';
-import type { Drawn, RendererUnderTest } from './renderer.ts';
+import type { Drawn, BrowserRenderer, RendererUnderTest } from './renderer.ts';
 
 export const stageOf = <Node>({
   mount,
   hydrate,
   flush,
-}: RendererUnderTest<Node>) => {
+}: BrowserRenderer<Node> &
+  Partial<Pick<RendererUnderTest<Node>, 'hydrate'>>) => {
   let host = document.createElement('div');
   let drawn: Drawn<Node> | undefined;
 
@@ -55,6 +56,7 @@ export const stageOf = <Node>({
     },
     takeOver: async (html: string, node: Node) => {
       host.innerHTML = html;
+      if (!hydrate) throw new Error('Renderer does not support hydration');
       drawn = hydrate(host, node);
       await flush();
     },

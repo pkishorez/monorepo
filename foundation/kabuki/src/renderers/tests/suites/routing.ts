@@ -6,7 +6,7 @@ import { memoryAdapter } from '../../../shared/routing/router/index.ts';
 import type { Blocker } from '../../../shared/routing/types.ts';
 import { fakeData } from '../fixture/routes.ts';
 import { seen } from '../fixture/seen.ts';
-import type { RendererUnderTest } from '../renderer.ts';
+import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
 import { stageOf, textOf } from '../stage.ts';
 
 const STATE = '@kestack/kabuki/routing';
@@ -17,8 +17,10 @@ const kept = () =>
 const scrollTo = (y: number) =>
   Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
-export const routingSuite = <Node>(renderer: RendererUnderTest<Node>) => {
-  const { routed, html, flush, kabuki } = renderer;
+export const routingSuite = <Node>(
+  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
+) => {
+  const { routed, flush, kabuki } = renderer;
   const stage = stageOf(renderer);
   const scrolled: Array<[number, number]> = [];
   let made = 0;
@@ -153,11 +155,12 @@ export const routingSuite = <Node>(renderer: RendererUnderTest<Node>) => {
       await reads('mended');
     });
 
-    it('draws a lazy Route once its code has loaded', async () => {
-      await open('/');
-      await click(link('lab'));
-      await reads('the lab');
-    });
+    if ('lazyTicker' in renderer)
+      it('draws a lazy Route once its code has loaded', async () => {
+        await open('/');
+        await click(link('lab'));
+        await reads('the lab');
+      });
 
     it('warns once when a View with a child Route never draws its Outlet', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -185,7 +188,8 @@ export const routingSuite = <Node>(renderer: RendererUnderTest<Node>) => {
         mode: 'snapshot',
       });
       const node = kabuki(past.snapshot, routed.app);
-      expect(textOf(html(node))).toContain('blog of 1 Then');
+      if ('html' in renderer)
+        expect(textOf(renderer.html(node))).toContain('blog of 1 Then');
       await stage.show(node);
       expect(stage.find('article').textContent).toBe('Then');
       expect(document.title).toBe('');

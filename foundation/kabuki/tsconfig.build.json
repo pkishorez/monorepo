@@ -12,5 +12,5 @@
     "sourceMap": true
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/tests/**", "src/renderers/direct/**"]
+  "exclude": ["src/**/tests/**"]
 }

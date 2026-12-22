@@ -6,7 +6,7 @@ An app as one tree of Actors outside the view library: each Actor a small state 
 
 Kabuki is the Elm architecture, as [Foldkit](https://github.com/foldkit/foldkit)
 builds it on Effect, organized as a tree of Actors and drawn by React, Preact,
-Lit or Snabbdom. Each Actor is a state machine and an actor at once: Messages are the only way it
+Lit, Snabbdom or Direct. Each Actor is a state machine and an actor at once: Messages are the only way it
 changes, and its State decides which Children it Invokes, which Capabilities
 it Provides to them and which Workers run. Leaving a State stops all of it.
 Any fact in the Model can own a Worker too: an upload runs for as long as its
@@ -87,8 +87,8 @@ Each Part above core has two halves: what decides, which no view library
 touches, and what draws, under the renderer's own path, such as
 `@kestack/kabuki/react/routing`. An app chooses its renderer by what it
 imports, so it carries no other. This page writes React; each of the others has
-a page of its own: [Preact](./docs/preact.md), [Lit](./docs/lit.md) and
-[Snabbdom](./docs/snabbdom.md). Why is
+a page of its own: [Preact](./docs/preact.md), [Lit](./docs/lit.md),
+[Snabbdom](./docs/snabbdom.md) and [Direct](./docs/direct.md). Why is
 [ADR 0061](./docs/adr/0061-a-renderer-is-a-folder-over-a-shared-half.md), and
 how one is written is in [docs/renderers.md](./docs/renderers.md).
 
@@ -279,6 +279,32 @@ half `start` uses, and `@kestack/kabuki/pwa/fake` a new build, faked. See
 
 The PWA as React reads it: `PwaProvider`, `usePwa`, `useDisplayMode`,
 `useInstall`, `useOnline`, `useStoragePersistence` and `PwaHead`.
+
+### `@kestack/kabuki/direct/html`
+
+[Direct](./docs/direct.md) draws in the browser using the DOM. It needs no extra peer dependency. The shorter `/direct` and `/direct/routing` paths remain aliases.
+
+| Export                      | What it does                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| `Html.make`                 | Describes an Actor’s HTML or SVG, optionally by State.            |
+| `Html.app`                  | Makes a mountable app with a shared Runtime.                      |
+| `Html.mount`                | Draws a View or app and returns its Runtime and unmount function. |
+| `View`                      | Alias for `Html`.                                                 |
+| `Kabuki`                    | Draws an existing Runtime or Snapshot with a View.                |
+| `html`                      | Builds static content such as a pending Route.                    |
+| `isLive`                    | Tells whether the View is live.                                   |
+| `readChild`, `readChildren` | Follow selected data of one or more Children.                     |
+
+### `@kestack/kabuki/direct/html/routing`
+
+| Export                                                                                                                                                     | What it does                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `Router.define`, `Router.NotLoaded`, `Router.memory`, `Router.browser`, `Router.push`, `Router.replace`, `Router.back`, `Router.forward`, `Router.preload` | Use the shared Router API described above.       |
+| `Router.mount`                                                                                                                                             | Connects the Routes to Direct Views and layouts. |
+| `Router.link`                                                                                                                                              | Draws a link that navigates within the app.      |
+| `Router.outlet`                                                                                                                                            | Draws the matched Child Route.                   |
+| `Router.state`                                                                                                                                             | Reads the current navigation state.              |
+| `Router.blocker`                                                                                                                                           | Lets a View confirm a move before leaving.       |
 
 ### `@kestack/kabuki/preact`, `/lit` and `/snabbdom`
 

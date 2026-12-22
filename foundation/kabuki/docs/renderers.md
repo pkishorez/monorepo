@@ -13,6 +13,8 @@ src/renderers/<name>    drawing, and nothing else
 
 `core ← shared ← renderers`, and no renderer imports another. `monoverse.json` refuses anything else, a view library imported outside `src/renderers/` included.
 
+[Direct](./direct.md) uses the browser DOM itself. It implements the View and routing paths and runs the browser subset of the shared tests. The Start, server, hydration, lazy View and PWA sections below apply to the other renderers.
+
 ## The files
 
 `package.json` already names these, for each renderer:
