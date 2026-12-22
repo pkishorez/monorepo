@@ -20,6 +20,7 @@ export const Project = Schema.Struct({
 export const Way = Schema.Struct({
   name: Schema.String,
   address: Schema.NullOr(Schema.String),
+  isWebApp: Schema.Boolean,
   missingSecrets: Schema.Array(Schema.String),
 });
 
@@ -52,6 +53,51 @@ export const Instance = Schema.Struct({
   uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
   startedAt: Schema.Number,
 });
+
+export const BROWSER_SIZE = { width: 1280, height: 800 };
+
+export const withoutToken = (text: string) =>
+  text.replaceAll(/[?&]devtools=[^&#\s]*/g, '');
+
+export const Browser = Schema.Struct({
+  id: Schema.String,
+  project: Schema.String,
+  worktree: Schema.String,
+  instance: Schema.String,
+  number: Schema.Number,
+  status: Schema.Literals([
+    'Downloading',
+    'Opening',
+    'Open',
+    'Closing',
+    'Failed',
+  ]),
+  problem: Schema.NullOr(Schema.String),
+  url: Schema.String,
+  picture: Schema.String,
+  inspector: Schema.String,
+});
+
+const At = { x: Schema.Number, y: Schema.Number };
+
+const Click = {
+  ...At,
+  button: Schema.Literals(['left', 'middle', 'right']),
+  clicks: Schema.Number,
+};
+
+export const BrowserAct = Schema.Union([
+  Schema.TaggedStruct('Moved', At),
+  Schema.TaggedStruct('Pressed', Click),
+  Schema.TaggedStruct('Released', Click),
+  Schema.TaggedStruct('Scrolled', At),
+  Schema.TaggedStruct('KeyPressed', { key: Schema.String }),
+  Schema.TaggedStruct('KeyReleased', { key: Schema.String }),
+  Schema.TaggedStruct('TextPasted', { text: Schema.String }),
+  Schema.TaggedStruct('Left', {}),
+  Schema.TaggedStruct('WentBack', {}),
+  Schema.TaggedStruct('Reloaded', {}),
+]);
 
 export const Asked = Schema.Union([
   Schema.TaggedStruct('App', { app: Schema.String, way: Schema.String }),
@@ -162,6 +208,19 @@ export const WorkbenchRpcs = RpcGroup.make(
     success: Log,
     error: InstanceRefused,
   }),
+  Rpc.make('browsers', { success: Schema.Array(Browser) }),
+  Rpc.make('openBrowser', {
+    payload: InstanceAt,
+    success: Browser,
+    error: InstanceRefused,
+  }),
+  Rpc.make('closeBrowser', {
+    payload: { id: Schema.String },
+    success: Schema.String,
+  }),
+  Rpc.make('actInBrowser', {
+    payload: { id: Schema.String, acts: Schema.Array(BrowserAct) },
+  }),
   Rpc.make('keepSecrets', {
     payload: {
       project: Schema.String,
@@ -179,6 +238,8 @@ export type Project = typeof Project.Type;
 export type Worktree = typeof Worktree.Type;
 export type App = typeof App.Type;
 export type Instance = typeof Instance.Type;
+export type Browser = typeof Browser.Type;
+export type BrowserAct = typeof BrowserAct.Type;
 export type Asked = typeof Asked.Type;
 export type StartAsked = typeof StartAsked.Type;
 export type StopAsked = typeof StopAsked.Type;

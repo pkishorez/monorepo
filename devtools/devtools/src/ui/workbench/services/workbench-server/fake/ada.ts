@@ -1,5 +1,6 @@
 import type {
   App,
+  Browser,
   Folder,
   FolderList,
   Instance,
@@ -9,9 +10,12 @@ import type {
 const HOME = '/Users/ada';
 const CODE = `${HOME}/code`;
 
+const WEB_APPS = ['connect/ui', 'web', 'notes'];
+
 const way = (id: string, name = 'default', missing: Array<string> = []) => ({
   name,
   address: `https://${id.split('/').toReversed().join('.')}.main.monorepo.kishore.computer`,
+  isWebApp: WEB_APPS.includes(id),
   missingSecrets: missing,
 });
 
@@ -47,6 +51,7 @@ export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
         {
           name: 'google',
           address: GOOGLE,
+          isWebApp: false,
           missingSecrets: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
         },
       ],
@@ -54,7 +59,14 @@ export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
     app('connect/cloud', { uses: ['auth'] }),
     app('connect/ui', { uses: ['auth', 'connect/cloud'], data: null }),
     app('connect/launcher', {
-      ways: [{ name: 'default', address: null, missingSecrets: [] }],
+      ways: [
+        {
+          name: 'default',
+          address: null,
+          isWebApp: false,
+          missingSecrets: [],
+        },
+      ],
       uses: ['auth', 'connect/cloud'],
       instances: 'many-per-worktree',
       data: 'KESTACK_HOME',
@@ -222,3 +234,31 @@ export const INSTANCES: ReadonlyArray<Instance> = [
   }),
   instance('notes main', 'notes', 'Running'),
 ];
+
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="system-ui"><rect width="1280" height="800" fill="#fff"/><rect width="280" height="800" fill="#f4f4f5"/><g fill="#d4d4d8"><rect x="32" y="40" width="120" height="16" rx="8"/><rect x="32" y="96" width="200" height="12" rx="6"/><rect x="32" y="128" width="168" height="12" rx="6"/><rect x="32" y="160" width="184" height="12" rx="6"/></g><text x="780" y="380" text-anchor="middle" font-size="32" font-weight="600" fill="#18181b">Good morning, Ada</text><rect x="680" y="420" width="200" height="48" rx="24" fill="#18181b"/><text x="780" y="451" text-anchor="middle" font-size="18" fill="#fff">New chat</text></svg>`,
+)}`;
+
+export const browserIn = (
+  { project: projectId, worktree, name, address }: Instance,
+  number: number,
+  status: Browser['status'],
+): Browser => {
+  const id = `browser-${number}.${name}.${worktree}.${projectId}`;
+  return {
+    id,
+    project: projectId,
+    worktree,
+    instance: name,
+    number,
+    status,
+    problem: null,
+    url: `${address ?? `https://${name}.${worktree}.${projectId}.kishore.computer`}/chats`,
+    picture: PICTURE,
+    inspector: `/browsers/${id}/inspector`,
+  };
+};
+
+export const BROWSERS: ReadonlyArray<Browser> = INSTANCES.filter(
+  ({ name }) => name === 'connect-ui',
+).map((one) => browserIn(one, 1, 'Open'));

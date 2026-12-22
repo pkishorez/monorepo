@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPS,
+  BROWSERS,
   INSTANCES,
   PROJECTS,
 } from '../../../../../../services/workbench-server/fake/ada.js';
@@ -35,6 +36,7 @@ const seen = (instance: string, instances = INSTANCES) => ({
       },
     },
     instances: { value: read(instances) },
+    browsers: { value: read(BROWSERS) },
   },
 });
 

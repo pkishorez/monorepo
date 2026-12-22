@@ -14,6 +14,7 @@ const plan: Plan = {
   env: {},
   secrets: {},
   address: null,
+  webApp: null,
   uses: [],
   waitsFor: [],
 };

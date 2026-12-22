@@ -39,7 +39,11 @@ const endpoints: Readonly<Record<string, string>> = {
   '/kabuki/session/:name':
     "WebSocket RPC: one Kabuki Session's calls, passed to its app.",
   '/rpc/workbench':
-    'RPC: the projects of the Workbench, their worktrees and apps, starting and stopping them, and their logs.',
+    'RPC: the projects of the Workbench, their worktrees and apps, starting and stopping them, their logs and their browsers.',
+  '/browsers/:id/picture':
+    'The page in a browser the Workbench opened, as a live picture (MJPEG).',
+  '/browsers/:id/inspector':
+    'The same page in Chrome’s own remote view, to use and inspect in a tab.',
   [MCP_PATH]: 'MCP over Streamable HTTP: tools for AI agents.',
 };
 
@@ -84,6 +88,9 @@ export function makeDevtoolsServer(options: Options) {
       workbenchRoutes({
         dataFolder: options.dataFolder ?? dataFolderForThisUser(),
         conditions: options.conditions ?? [],
+        devtools: url,
+        token: options.token || null,
+        evaluate: options.evaluate ?? true,
       }),
       webLive({
         port: options.port,

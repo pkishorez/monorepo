@@ -95,7 +95,18 @@ function Facts({
           name="Address"
           end={<CopyButton text={address} label="Copy the address" />}
         >
-          {address.replace('https://', '')}
+          {instance.status === 'Running' ? (
+            <a
+              href={address}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-inset underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {address.replace('https://', '')}
+            </a>
+          ) : (
+            address.replace('https://', '')
+          )}
         </Fact>
       )}
     </dl>
@@ -103,7 +114,7 @@ function Facts({
 }
 
 function Actions({
-  shown: { instance, address },
+  shown: { instance, address, isWebApp },
   send,
 }: {
   readonly shown: Shown;
@@ -121,13 +132,19 @@ function Actions({
             {instance.status === 'Failed' ? 'Try again' : 'Start'}
           </Button>
         )}
-        {instance.status === 'Running' && address !== null && (
-          <Button
-            render={<a href={address} target="_blank" rel="noreferrer" />}
-          >
-            Open
-          </Button>
-        )}
+        {instance.status === 'Running' &&
+          address !== null &&
+          (isWebApp ? (
+            <Button onClick={() => send({ _tag: 'BrowserAsked' })}>
+              Open a browser
+            </Button>
+          ) : (
+            <Button
+              render={<a href={address} target="_blank" rel="noreferrer" />}
+            >
+              Open
+            </Button>
+          ))}
       </div>
     </Dock>
   );

@@ -1,10 +1,18 @@
 import { join } from 'node:path';
+import { DEVTOOLS_PATH } from '@kestack/devtools-kabuki/devtools';
 import type { Definition } from '@kestack/workbench';
 import { isUp } from '../../../rpc/workbench/contract/index.js';
 import type { Instance } from '../../../rpc/workbench/contract/index.js';
 import type { Plan } from './actor-workbench/index.js';
 import { dataIn, logIn } from './kept.js';
-import { appsUsedBy, hostFor, instanceName, portFor } from './naming.js';
+import {
+  appsUsedBy,
+  hostFor,
+  instanceName,
+  isWebApp,
+  placeName,
+  portFor,
+} from './naming.js';
 import type { App, Place, Way } from './naming.js';
 
 export const urlFor = (host: string) => `https://${host}`;
@@ -17,6 +25,7 @@ export interface PlanAsked {
   readonly name: string;
   readonly folder: string;
   readonly certificate: string | null;
+  readonly devtools: string;
   readonly current: (app: string) => Instance | null;
 }
 
@@ -31,6 +40,7 @@ export const planFor = ({
   name,
   folder,
   certificate,
+  devtools,
   current,
 }: PlanAsked): Plan => {
   const served = (id: string) => {
@@ -66,12 +76,15 @@ export const planFor = ({
         : {
             _tag: 'StaticSite',
             files: join(at, run.files),
-            routes: Object.fromEntries(
-              Object.entries(run.routes).map(([path, to]) => [
-                path,
-                valued(to),
-              ]),
-            ),
+            routes: {
+              ...Object.fromEntries(
+                Object.entries(run.routes).map(([path, to]) => [
+                  path,
+                  valued(to),
+                ]),
+              ),
+              [DEVTOOLS_PATH]: `${devtools}${DEVTOOLS_PATH}`,
+            },
           },
     env: {
       ...(certificate === null ? {} : { NODE_EXTRA_CA_CERTS: certificate }),
@@ -93,6 +106,12 @@ export const planFor = ({
       ),
     ),
     address: host === null ? null : { host, port },
+    webApp: isWebApp(way)
+      ? {
+          name: placeName(place, app, name),
+          folder,
+        }
+      : null,
     uses: used.flatMap((id) => {
       const other = served(id);
       return other === null ? [] : [{ app: id, url: other.url }];

@@ -1,5 +1,6 @@
 import { Layer } from 'effect';
 import { browser } from '@kestack/auth-toolkit/client/browser';
+import { connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { AppView } from './actor-app/index.ts';
@@ -34,6 +35,7 @@ const Connect = View.app(AppView, {
   layer,
   input: () => ({}),
   name: 'Connect',
+  attach: [connect()],
 });
 
 draw(<Connect />);

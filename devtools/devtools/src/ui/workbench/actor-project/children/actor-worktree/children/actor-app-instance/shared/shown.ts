@@ -23,6 +23,7 @@ export interface Shown extends Pick<Summary, 'tone' | 'text'> {
   readonly instance: WorkbenchInstance;
   readonly address: string | null;
   readonly missing: string | null;
+  readonly isWebApp: boolean;
 }
 
 export const shownInstance = (self: Seen): Shown | null => {
@@ -32,17 +33,16 @@ export const shownInstance = (self: Seen): Shown | null => {
   );
   const app = place.apps.find(({ id }) => id === instance?.app);
   if (instance === undefined || app === undefined) return null;
+  const way = app.ways.find(({ name }) => name === instance.way);
   return {
     ...instanceStatus(place, instance),
     title: instanceTitle(app, instance),
     worktree: place.title,
     app,
     instance,
-    address:
-      instance.address ??
-      app.ways.find(({ name }) => name === instance.way)?.address ??
-      null,
+    address: instance.address ?? way?.address ?? null,
     missing: missingApps(place, instance),
+    isWebApp: way?.isWebApp ?? false,
   };
 };
 

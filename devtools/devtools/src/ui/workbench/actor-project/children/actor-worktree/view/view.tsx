@@ -20,9 +20,7 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
   const { root, model, props, send } = self;
   const { route } = Router.useRouter<typeof routes>();
   const shown =
-    route?._tag === 'Workbench'
-      ? (route.child?.child?.params.instance ?? null)
-      : null;
+    route?._tag === 'Workbench' ? (route.child?.child ?? null) : null;
   const place = placeIn(self);
   const worktree = worktreeShown(self);
   const groups = appGroups(place);
@@ -37,7 +35,7 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
       <Trail
         name={place.title}
         over={shown !== null ? <Router.Outlet /> : null}
-        onBack={() => send({ _tag: 'InstanceClosed' })}
+        onBack={() => send({ _tag: 'Returned' })}
       >
         <Page
           header={

@@ -15,7 +15,8 @@ const packed = (entry: Record<string, string>) => ({
   publint: false,
   outputOptions: { inlineDynamicImports: true },
   deps: {
-    alwaysBundle: [/./],
+    alwaysBundle: [/^(?!playwright-core)/],
+    neverBundle: ['playwright-core'],
     onlyBundle: false as const,
   },
 });

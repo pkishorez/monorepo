@@ -8,6 +8,7 @@ import {
 } from '../../../../replica/index.js';
 import type {
   WorkbenchApp,
+  WorkbenchBrowser,
   WorkbenchInstance,
   WorkbenchProject,
 } from '../../../../replica/index.js';
@@ -28,6 +29,9 @@ interface Seen {
     readonly instances: {
       readonly value: ReplicaResult<ReadonlyArray<WorkbenchInstance>>;
     };
+    readonly browsers: {
+      readonly value: ReplicaResult<ReadonlyArray<WorkbenchBrowser>>;
+    };
   };
 }
 
@@ -37,6 +41,7 @@ export interface Place {
   readonly title: string;
   readonly apps: ReadonlyArray<WorkbenchApp>;
   readonly instances: ReadonlyArray<WorkbenchInstance>;
+  readonly browsers: ReadonlyArray<WorkbenchBrowser>;
 }
 
 const worktreeIn = ({ props, data }: Seen) =>
@@ -47,15 +52,17 @@ const worktreeIn = ({ props, data }: Seen) =>
 const appsRead = ({ data }: Seen) =>
   data.apps.value._tag === 'Pending' ? null : data.apps.value.value;
 
+const isHere =
+  ({ props }: Seen) =>
+  (one: { readonly project: string; readonly worktree: string }) =>
+    one.project === props.project && one.worktree === props.worktree;
+
 export const placeIn = (seen: Seen): Place => ({
   ...seen.props,
   title: worktreeIn(seen)?.name ?? seen.props.worktree,
   apps: appsRead(seen)?.apps ?? [],
-  instances: rowsIn(seen.data.instances.value).filter(
-    (instance) =>
-      instance.project === seen.props.project &&
-      instance.worktree === seen.props.worktree,
-  ),
+  instances: rowsIn(seen.data.instances.value).filter(isHere(seen)),
+  browsers: rowsIn(seen.data.browsers.value).filter(isHere(seen)),
 });
 
 export type Shown =
@@ -137,6 +144,14 @@ export const instanceTitle = (
   instances === 'many-per-worktree'
     ? `${name} ${instance.name.split('-').at(-1)}`
     : name;
+
+export const browsersIn = (
+  { browsers }: Place,
+  { name }: WorkbenchInstance,
+): ReadonlyArray<WorkbenchBrowser> =>
+  browsers
+    .filter(({ instance }) => instance === name)
+    .toSorted((a, b) => a.number - b.number);
 
 const appName = ({ apps }: Place, id: string) =>
   apps.find((app) => app.id === id)?.name ?? id;

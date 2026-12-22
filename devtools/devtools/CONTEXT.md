@@ -74,6 +74,13 @@ its process is alive, Failed when its build fails or it ends by itself, and
 Stopped when someone stopped it or DevTools itself stopped.
 _Avoid_: process, service, container.
 
+**Browser**:
+One Chrome the Workbench opened on a running web app, without a window and
+with a sign-in of its own, until it is stopped or its app is. Its name says
+where it runs, such as `browser-1.ui.connect.main.shop`, and is its Kabuki
+Session's name.
+_Avoid_: preview, tab, window.
+
 **Process**:
 One command, or one server of static files, that ends with DevTools. It knows
 nothing of Apps; an Instance has one at a time.

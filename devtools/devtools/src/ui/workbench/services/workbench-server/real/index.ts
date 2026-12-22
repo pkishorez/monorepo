@@ -33,6 +33,13 @@ export const workbenchServerLayer = (origin: string) =>
         deleteInstance: (asked) =>
           client.deleteInstance(asked).pipe(Effect.mapError(refused)),
         log: (asked) => client.log(asked).pipe(Effect.mapError(refused)),
+        browsers: client.browsers().pipe(Effect.mapError(refused)),
+        openBrowser: (asked) =>
+          client.openBrowser(asked).pipe(Effect.mapError(refused)),
+        closeBrowser: (id) =>
+          client.closeBrowser({ id }).pipe(Effect.mapError(refused)),
+        actInBrowser: (asked) =>
+          client.actInBrowser(asked).pipe(Effect.mapError(refused)),
         keepSecrets: (asked) =>
           client.keepSecrets(asked).pipe(Effect.mapError(refused)),
       }),

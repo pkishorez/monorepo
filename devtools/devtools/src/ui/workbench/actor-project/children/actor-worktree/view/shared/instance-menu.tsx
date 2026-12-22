@@ -48,6 +48,7 @@ export function InstanceMenu({
               variant="ghost"
               size="icon-sm"
               aria-label={`More for ${name}`}
+              className="text-muted-foreground"
             />
           }
         >

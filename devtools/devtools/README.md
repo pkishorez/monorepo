@@ -132,6 +132,26 @@ How it works:
 - A `secret()` is typed once for a project, and kept in a file only this user
   can read. DevTools never shows it or gives it to an agent.
 
+### Use a web app in its own browsers
+
+Every `staticSite` is a web app, and so is a command with
+`serves: 'web-app'`. Press **+** beside a running one in its worktree. Its
+browsers are listed under it: click one to watch it beside the apps.
+
+- The first browser downloads Chrome, once for every project. On a Mac only,
+  for now.
+- The browser has no window. Its page shows in DevTools: click it, then type.
+  Shift+Tab leaves it. **Open in Chrome** opens the same running page in a
+  tab.
+- Each browser has its own sign-in, kept in `.workbench/` for the next one with
+  its number. Open two to be two people.
+- Going back leaves it open. **Stop browser**, stopping the app, or DevTools
+  stopping closes it.
+- It is a Kabuki Session by its name, such as `browser-1.ui.connect.main.shop`,
+  when the app calls `connect()`. **Inspect** opens its Inspector beside the
+  page. An app run by a command must pass `/__devtools` on to DevTools for
+  that.
+
 ### Run a project's apps from an agent
 
 ```text
@@ -142,10 +162,17 @@ workbench_start         all, a group, an app or one Instance, built and started
 workbench_stop          the same, stopped
 workbench_log           what one printed, and what it prints next
 workbench_delete        an Instance deleted, with its data
+workbench_browser_open  one more browser on a running web app, named as its
+                        Kabuki Session
+workbench_browser_run   Playwright code run on a browser's page
+workbench_browser_screenshot  what a browser shows now, or at a phone's size
+workbench_browser_log   what its pages printed, and what failed
+workbench_browser_close a browser closed, its sign-in kept
 ```
 
 - `folder` is any folder in the worktree, such as the one the agent works in.
-- `workbench_start` answers once each app runs or failed.
+- `workbench_start` answers once each app answers at its address or failed, and
+  reloads the browsers open on it.
 
 ### Give an AI agent Kabuki over MCP
 

@@ -7,7 +7,12 @@ export const routes = Router.define(
     Workbench: Route.at('/workbench/:project', {
       children: {
         Worktree: Route.at('/:worktree', {
-          children: { Instance: Route.at('/:instance') },
+          children: {
+            Instance: Route.at('/:instance'),
+            Browser: Route.at('/:instance/browsers/:browser', {
+              children: { Kabuki: Route.at('/kabuki') },
+            }),
+          },
         }),
       },
     }),

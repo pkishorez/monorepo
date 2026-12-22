@@ -1,6 +1,6 @@
 import type { Definition } from '@kestack/workbench';
 import type { App } from '../../../rpc/workbench/contract/index.js';
-import { appsUsedBy, hostFor, instanceName } from './naming.js';
+import { appsUsedBy, hostFor, instanceName, isWebApp } from './naming.js';
 import type { Place, Way } from './naming.js';
 import { urlFor } from './plan.js';
 
@@ -36,6 +36,7 @@ export const appsIn = (
         return {
           name: way.name,
           address: host === null ? null : urlFor(host),
+          isWebApp: isWebApp(way),
           missingSecrets: missingSecrets(way, secrets),
         };
       }),

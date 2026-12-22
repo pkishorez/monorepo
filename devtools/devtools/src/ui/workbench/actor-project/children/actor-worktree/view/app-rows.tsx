@@ -1,12 +1,19 @@
+import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../../routes.js';
 import { isUp } from '../../../../replica/index.js';
-import type { WorkbenchInstance } from '../../../../replica/index.js';
+import type {
+  WorkbenchBrowser,
+  WorkbenchInstance,
+} from '../../../../replica/index.js';
 import { summary } from '../../../shared/index.js';
 import {
+  browserStatus,
+  browserTitle,
+  browsersIn,
   instanceStatus,
   instanceTitle,
   latestInstance,
@@ -14,12 +21,19 @@ import {
 } from '../shared/index.js';
 import type { AppCard, Place } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
+import { InstanceMenu } from './shared/index.js';
 import { Row, ROW_TEXT, RowText } from './row.js';
+
+const LINK =
+  'outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/5 pointer-fine:hover:bg-foreground/5';
 
 interface Shared {
   readonly place: Place;
   readonly card: AppCard;
-  readonly shown: string | null;
+  readonly shown: {
+    readonly _tag: 'Instance' | 'Browser';
+    readonly params: { readonly instance: string; readonly browser?: string };
+  } | null;
   readonly send: ViewPropsOf<typeof WorktreeShape>['send'];
 }
 
@@ -47,6 +61,49 @@ function RowButton({
   );
 }
 
+function BrowserRow({
+  shown,
+  browser,
+  send,
+}: Pick<Shared, 'shown' | 'send'> & { readonly browser: WorkbenchBrowser }) {
+  const { id, project, worktree, instance, number, status } = browser;
+  const { tone, text } = browserStatus(browser);
+  const title = browserTitle(browser);
+  const isShown =
+    shown?._tag === 'Browser' &&
+    shown.params.instance === instance &&
+    shown.params.browser === `${number}`;
+  return (
+    <Row
+      isShown={isShown}
+      text={
+        <Router.Link
+          to={routes.Workbench.Worktree.Browser({
+            project,
+            worktree,
+            instance,
+            browser: `${number}`,
+          })}
+          aria-current={isShown ? 'page' : undefined}
+          aria-label={`Watch ${title}, ${text}`}
+          className={cn(ROW_TEXT, LINK)}
+        >
+          <RowText tone={tone} title={title} caption={text} />
+        </Router.Link>
+      }
+      action={
+        status !== 'Closing' && (
+          <RowButton
+            verb="Stop"
+            name={title}
+            onPress={() => send({ _tag: 'BrowserStopped', id })}
+          />
+        )
+      }
+    />
+  );
+}
+
 function InstanceRow({
   place,
   card,
@@ -59,50 +116,77 @@ function InstanceRow({
   const needed = neededText(place, card);
   const { tone, text } = instanceStatus(place, instance);
   const title = instanceTitle(app, instance);
+  const isShown = shown?._tag === 'Instance' && shown.params.instance === name;
+  const isWebApp = app.ways.some((one) => one.name === way && one.isWebApp);
+  const browsers = browsersIn(place, instance);
   const caption = [text, app.ways.length > 1 ? way : null, needed]
     .filter((part) => part !== null)
     .join(' · ');
+  const what = { _tag: 'Instance', name } as const;
+  const start = () => send({ _tag: 'Started', what });
+  const stop = () => send({ _tag: 'Stopped', what });
   return (
-    <Row
-      isShown={name === shown}
-      text={
-        <Router.Link
-          to={routes.Workbench.Worktree.Instance({
-            project: place.project,
-            worktree: place.worktree,
-            instance: name,
-          })}
-          aria-current={name === shown ? 'page' : undefined}
-          aria-label={`Open ${title}, ${caption}`}
-          className={cn(
-            ROW_TEXT,
-            'outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/5 pointer-fine:hover:bg-foreground/5',
-          )}
-        >
-          <RowText tone={tone} title={title} caption={caption} />
-        </Router.Link>
-      }
-      action={
-        isUp(instance) ? (
-          <RowButton
-            verb="Stop"
-            name={title}
-            onPress={() =>
-              send({ _tag: 'Stopped', what: { _tag: 'Instance', name } })
-            }
-          />
-        ) : (
-          <RowButton
-            verb={status === 'Failed' ? 'Try again' : 'Start'}
-            name={title}
-            isWanted={needed !== null}
-            onPress={() =>
-              send({ _tag: 'Started', what: { _tag: 'Instance', name } })
-            }
-          />
-        )
-      }
-    />
+    <>
+      <Row
+        isShown={isShown}
+        text={
+          <Router.Link
+            to={routes.Workbench.Worktree.Instance({
+              project: place.project,
+              worktree: place.worktree,
+              instance: name,
+            })}
+            aria-current={isShown ? 'page' : undefined}
+            aria-label={`Open ${title}, ${caption}`}
+            className={cn(ROW_TEXT, LINK)}
+          >
+            <RowText tone={tone} title={title} caption={caption} />
+          </Router.Link>
+        }
+        action={
+          <>
+            {isWebApp && status === 'Running' && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Open a browser on ${title}`}
+                className="text-muted-foreground"
+                onClick={() => send({ _tag: 'BrowserAdded', instance: name })}
+              >
+                <PlusIcon aria-hidden />
+              </Button>
+            )}
+            {isUp(instance) ? (
+              <RowButton verb="Stop" name={title} onPress={stop} />
+            ) : (
+              <RowButton
+                verb={status === 'Failed' ? 'Try again' : 'Start'}
+                name={title}
+                isWanted={needed !== null}
+                onPress={start}
+              />
+            )}
+            <InstanceMenu
+              name={title}
+              data={app.data}
+              isUp={isUp(instance)}
+              onStart={start}
+              onStop={stop}
+              onDelete={() => send({ _tag: 'Deleted', instance: name })}
+            />
+          </>
+        }
+      />
+      {browsers.length > 0 && (
+        <ul aria-label={`Browsers of ${title}`} className="ps-5">
+          {browsers.map((browser) => (
+            <li key={browser.id}>
+              <BrowserRow shown={shown} browser={browser} send={send} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

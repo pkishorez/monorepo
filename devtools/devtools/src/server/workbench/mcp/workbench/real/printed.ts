@@ -5,6 +5,7 @@ import {
 } from '../../../rpc/workbench/contract/index.js';
 import type {
   App,
+  Browser,
   Instance,
   Project,
 } from '../../../rpc/workbench/contract/index.js';
@@ -37,6 +38,23 @@ export const printedInstance = (
     .join('  ');
 };
 
+export const printedBrowser = (
+  { id, status, problem, url }: Browser,
+  sessions: ReadonlySet<string>,
+) =>
+  [
+    id,
+    status,
+    problem ?? url,
+    sessions.has(id)
+      ? '[Kabuki Session connected]'
+      : status === 'Open'
+        ? '[no Kabuki Session]'
+        : null,
+  ]
+    .filter((part) => part !== null)
+    .join('  ');
+
 const printedWay = ({ name, missingSecrets }: App['ways'][number]) =>
   missingSecrets.length === 0
     ? name
@@ -45,6 +63,8 @@ const printedWay = ({ name, missingSecrets }: App['ways'][number]) =>
 export const printedApps = (
   apps: ReadonlyArray<App>,
   instances: ReadonlyArray<Instance>,
+  browsers: ReadonlyArray<Browser>,
+  sessions: ReadonlySet<string>,
 ) =>
   apps
     .map((app) => {
@@ -55,7 +75,12 @@ export const printedApps = (
         ...(app.ways.length > 1
           ? [`  ways: ${app.ways.map(printedWay).join(', ')}`]
           : []),
-        ...own.map((instance) => `  ${printedInstance(instances, instance)}`),
+        ...own.flatMap((instance) => [
+          `  ${printedInstance(instances, instance)}`,
+          ...browsers
+            .filter((browser) => browser.instance === instance.name)
+            .map((browser) => `    ${printedBrowser(browser, sessions)}`),
+        ]),
         ...(own.some(isUp) || needing.length === 0
           ? []
           : [

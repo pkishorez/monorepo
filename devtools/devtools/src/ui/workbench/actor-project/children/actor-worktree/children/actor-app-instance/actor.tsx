@@ -3,12 +3,18 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import {
   StopInstances,
   WorkbenchApps,
+  WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchLog,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
 import { placeIn, startAsked, stopAsked } from '../../shared/index.js';
-import { deleteThenLeave, keepSecrets, startThenShow } from './effects.js';
+import {
+  deleteThenLeave,
+  keepSecrets,
+  openThenShow,
+  startThenShow,
+} from './effects.js';
 import { AppInstanceShape } from './shape.js';
 import {
   holderOfAddress,
@@ -19,6 +25,11 @@ import {
 import { Body } from './view/index.js';
 
 type Self = InstanceOf<typeof AppInstanceShape>;
+
+const failed = ({ message }: { readonly message: string }) => ({
+  _tag: 'Refused' as const,
+  message,
+});
 
 const start = (self: Self, way: string, takeOver: boolean) => ({
   model: { refused: null },
@@ -55,8 +66,16 @@ export const AppInstance = AppInstanceShape.build({
           _tag: 'Instance',
           name: self.props.instance,
         }),
-        { failed: ({ message }) => ({ _tag: 'Refused' as const, message }) },
+        { failed },
       ),
+    }),
+    BrowserAsked: (_, { props }) => ({
+      model: { refused: null },
+      command: openThenShow({
+        project: props.project,
+        worktree: props.worktree,
+        name: props.instance,
+      }),
     }),
     Deleted: (_, { props }) => ({
       command: deleteThenLeave({
@@ -74,6 +93,7 @@ export const AppInstance = AppInstanceShape.build({
       worktree: props.worktree,
     })),
     instances: WorkbenchInstances.read(() => ({})),
+    browsers: WorkbenchBrowsers.read(() => ({})),
     log: WorkbenchLog.read(({ props }) => ({
       project: props.project,
       worktree: props.worktree,

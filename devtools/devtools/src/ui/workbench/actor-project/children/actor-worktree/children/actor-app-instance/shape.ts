@@ -4,9 +4,11 @@ import { Navigation } from '@kestack/kabuki/routing';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   DeleteInstance,
+  OpenBrowser,
   StartInstances,
   StopInstances,
   WorkbenchApps,
+  WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchLog,
   WorkbenchProjects,
@@ -25,10 +27,12 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       WorkbenchProjects,
       WorkbenchApps,
       WorkbenchInstances,
+      WorkbenchBrowsers,
       WorkbenchLog,
       StartInstances,
       StopInstances,
       DeleteInstance,
+      OpenBrowser,
     ),
   ],
   props: {
@@ -40,6 +44,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
     projects: WorkbenchProjects.data,
     apps: WorkbenchApps.data,
     instances: WorkbenchInstances.data,
+    browsers: WorkbenchBrowsers.data,
     log: WorkbenchLog.data,
   },
   model: { refused: Schema.NullOr(Schema.String) },
@@ -66,6 +71,11 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       title: 'Switch the way it runs',
       description:
         'Stops this way, keeping its data, and starts the app the other way',
+    }),
+    BrowserAsked: Schema.Struct({}).annotate({
+      title: 'Open a browser',
+      description:
+        'Opens one more browser on this web app, with a sign-in of its own, and shows its page',
     }),
     SecretsEntered: Schema.Struct({
       values: Schema.Record(Schema.String, Schema.Redacted(Schema.String)),

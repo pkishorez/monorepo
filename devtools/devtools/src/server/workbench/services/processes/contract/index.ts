@@ -27,6 +27,7 @@ export interface CommandAsked {
 
 export interface StaticSiteAsked {
   readonly files: string;
+  readonly host: string | null;
   readonly port: number;
   readonly routes: Readonly<Record<string, string>>;
   readonly certificate: string | null;

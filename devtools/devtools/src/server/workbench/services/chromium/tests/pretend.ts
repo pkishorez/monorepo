@@ -1,0 +1,53 @@
+import { Deferred, Effect, Layer, Stream } from 'effect';
+import type { BrowserAct } from '../../../rpc/workbench/contract/index.js';
+import { Chromium } from '../contract/index.js';
+import type { OpenAsked } from '../contract/index.js';
+
+export interface Pretended {
+  readonly asked: OpenAsked;
+  readonly acts: Array<BrowserAct>;
+  readonly crash: Effect.Effect<void>;
+  isOpen: boolean;
+}
+
+export const pretendChromium = () => {
+  const opened: Array<Pretended> = [];
+  const layer = Layer.succeed(Chromium)({
+    isDownloaded: Effect.succeed(true),
+    download: Effect.succeed('/chrome'),
+    open: (asked) =>
+      Effect.gen(function* () {
+        const over = yield* Deferred.make<void>();
+        const one: Pretended = {
+          asked,
+          acts: [],
+          crash: Effect.asVoid(Deferred.succeed(over, undefined)),
+          isOpen: true,
+        };
+        yield* Effect.acquireRelease(
+          Effect.sync(() => opened.push(one)),
+          () =>
+            Effect.sync(() => {
+              one.isOpen = false;
+            }),
+        );
+        return {
+          addresses: Stream.make(asked.url, 'https://web/orders'),
+          lines: Stream.make('[page] https://web/orders', '[error] No stock'),
+          pictures: Stream.concat(
+            Stream.make(new TextEncoder().encode('one')),
+            Stream.never,
+          ),
+          act: (acts) => Effect.sync(() => void one.acts.push(...acts)),
+          screenshot: ({ isPhone }) =>
+            Effect.succeed(
+              new TextEncoder().encode(isPhone ? 'phone' : 'desktop'),
+            ),
+          run: (code) => Effect.succeed(`ran ${code}`),
+          inspector: Effect.succeed('http://127.0.0.1:9/inspector'),
+          ended: Deferred.await(over),
+        };
+      }),
+  });
+  return { layer, opened };
+};

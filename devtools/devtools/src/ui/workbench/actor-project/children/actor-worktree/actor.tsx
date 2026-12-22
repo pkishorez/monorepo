@@ -2,9 +2,13 @@ import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/routing';
 import { routes } from '../../../../routes.js';
 import {
+  CloseBrowser,
+  DeleteInstance,
+  OpenBrowser,
   StartInstances,
   StopInstances,
   WorkbenchApps,
+  WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../../../replica/index.js';
@@ -35,7 +39,33 @@ export const Worktree = WorktreeShape.build({
       model: { refused: null },
       command: StopInstances.run(stopAsked(placeIn(self), what), { failed }),
     }),
-    InstanceClosed: (_, { props }) => ({
+    Deleted: ({ instance }, { props }) => ({
+      model: { refused: null },
+      command: DeleteInstance.run(
+        {
+          project: props.project,
+          worktree: props.worktree,
+          name: instance,
+        },
+        { failed },
+      ),
+    }),
+    BrowserAdded: ({ instance }, { props }) => ({
+      model: { refused: null },
+      command: OpenBrowser.run(
+        {
+          project: props.project,
+          worktree: props.worktree,
+          name: instance,
+        },
+        { failed },
+      ),
+    }),
+    BrowserStopped: ({ id }) => ({
+      model: { refused: null },
+      command: CloseBrowser.run({ id }, { failed }),
+    }),
+    Returned: (_, { props }) => ({
       command: Router.replace(
         routes.Workbench.Worktree({
           project: props.project,
@@ -51,6 +81,7 @@ export const Worktree = WorktreeShape.build({
       worktree: props.worktree,
     })),
     instances: WorkbenchInstances.read(() => ({})),
+    browsers: WorkbenchBrowsers.read(() => ({})),
   },
 });
 

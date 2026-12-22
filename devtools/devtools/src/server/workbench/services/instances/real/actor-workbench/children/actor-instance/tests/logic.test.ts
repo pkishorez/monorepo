@@ -15,6 +15,7 @@ const plan = (command: string): Plan => ({
   env: {},
   secrets: {},
   address: null,
+  webApp: null,
   uses: [],
   waitsFor: [],
 });
@@ -41,7 +42,10 @@ describe('Building', () => {
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Building' });
       s.expectRunning('life', '1');
-      expect(running(s).state).toEqual({ _tag: 'Running' });
+      expect(running(s).state).toEqual({
+        _tag: 'Running',
+        isAnswering: false,
+      });
       s.expectRunning('life', '1');
     }));
 
@@ -70,6 +74,17 @@ describe('Running', () => {
       running(s);
       ended(s, 1, 'It stopped by itself, with code 0.');
       expect(s.state._tag).toBe('Failed');
+    }));
+
+  it('answers a while after it runs, and waits anew after a restart', () =>
+    story((s) => {
+      s.send({ _tag: 'Answered' });
+      expect(s.state).toEqual({ _tag: 'Building' });
+      running(s).send({ _tag: 'Answered' });
+      expect(s.state).toEqual({ _tag: 'Running', isAnswering: true });
+      s.send({ _tag: 'StartAsked', plan: SECOND });
+      ended(s, 1, null);
+      expect(running(s).state).toEqual({ _tag: 'Running', isAnswering: false });
     }));
 
   it('restarts only once the run before is gone', () =>

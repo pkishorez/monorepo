@@ -39,22 +39,33 @@ export const instanceName = (id: string, { ways }: App, way: Way) =>
     ? id.replace('/', '-')
     : `${id.replace('/', '-')}-${way.name}`;
 
-export const hostFor = (
+export const isWebApp = ({ run }: Way) =>
+  run._tag === 'StaticSite' || run.serves === 'web-app';
+
+export const placeName = (
   { project, worktree }: Place,
   { name, group, instances }: App,
+  instance: string,
+) => {
+  const first =
+    instances === 'many-per-worktree'
+      ? `${name}-${instance.split('-').at(-1)}`
+      : name;
+  return [first, group, label(worktree), label(project)]
+    .filter((part) => part !== null)
+    .join('.');
+};
+
+export const hostFor = (
+  place: Place,
+  app: App,
   way: Way,
   instance: string,
 ): string | null => {
   if (way.run._tag === 'Command' && !way.run.serves) return null;
   if (way.run._tag === 'Command' && way.run.address !== undefined)
     return way.run.address;
-  const first =
-    instances === 'many-per-worktree'
-      ? `${name}-${instance.split('-').at(-1)}`
-      : name;
-  return [first, group, label(worktree), label(project), DOMAIN]
-    .filter((part) => part !== null)
-    .join('.');
+  return `${placeName(place, app, instance)}.${DOMAIN}`;
 };
 
 export const portFor = ({ project, worktree }: Place, instance: string) =>

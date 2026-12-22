@@ -9,7 +9,7 @@ const Secret = Schema.TaggedStruct('Secret', { name: Schema.String });
 
 const Command = Schema.TaggedStruct('Command', {
   command: Schema.String,
-  serves: Schema.Boolean,
+  serves: Schema.Union([Schema.Boolean, Schema.Literal('web-app')]),
   address: Schema.optionalKey(Schema.String),
 });
 
@@ -65,7 +65,7 @@ const referenceProblem = (
   if (target.instances === 'many-per-worktree')
     return `"${app}" has many instances, so it has no ${of}`;
   const quiet = target.ways.find(
-    ({ run }) => run._tag === 'Command' && !run.serves,
+    ({ run }) => run._tag === 'Command' && run.serves === false,
   );
   return quiet === undefined
     ? null
@@ -106,7 +106,7 @@ const addressProblem = (
   if (address === undefined) return null;
   if (!HOST.test(address))
     return `"${address}" is not an address: write it as "auth.example.com"`;
-  if (!serves) return 'an app that serves nothing has no address';
+  if (serves === false) return 'an app that serves nothing has no address';
   return instances === 'many-per-worktree'
     ? 'many instances cannot share one address'
     : null;
