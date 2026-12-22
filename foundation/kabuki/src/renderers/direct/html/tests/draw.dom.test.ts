@@ -6,7 +6,7 @@ import { placesOf, registry } from '../../../../shared/app/index.ts';
 import type { Held } from '../../../../shared/app/index.ts';
 import { Counter, Header, List, Row } from '../../../tests/fixture/actors.ts';
 import { Drawn, Events, appOf, mountRoot } from '../view/index.ts';
-import { View } from '../view/public.ts';
+import { View, readChild } from '../view/public.ts';
 import type { ViewOf } from '../view/types.ts';
 
 const mounted: Array<() => void> = [];
@@ -663,4 +663,227 @@ it('prepares separate HTML and SVG instances of the same conditional content', (
   );
   expect(find('div > a').namespaceURI).toBe('http://www.w3.org/1999/xhtml');
   expect(find('svg > a').namespaceURI).toBe('http://www.w3.org/2000/svg');
+});
+
+it('updates only the text in a retained conditional element and releases the old branch', async () => {
+  const gone = vi.fn();
+  const { runtime } = draw(
+    View.make(Counter, (h) =>
+      h.when(
+        (s) => s.model.count % 3 !== 2,
+        h.div.children(
+          'count ',
+          h.span.children((s) => s.model.count),
+        ),
+        h.button
+          .ref(() => gone)
+          .on('click', { _tag: 'Bumped' })
+          .children('next'),
+      ),
+    ),
+  );
+  const text = find('span').firstChild;
+  runtime.root.send({ _tag: 'Bumped' });
+  await flush();
+  expect(find('span').firstChild).toBe(text);
+  expect(find('div').textContent).toBe('count 1');
+  runtime.root.send({ _tag: 'Bumped' });
+  await flush();
+  expect(text?.isConnected).toBe(false);
+  click('button');
+  await flush();
+  expect(find('div').textContent).toBe('count 3');
+  expect(gone).toHaveBeenCalledTimes(1);
+});
+
+it('tracks text even when the condition reads no fields and clears false values', async () => {
+  const { runtime } = draw(
+    View.make(Counter, (h) =>
+      h.svg.children(
+        h.when(
+          () => true,
+          h.text.children((s) => s.model.count % 2 === 0 && s.model.count),
+        ),
+      ),
+    ),
+  );
+  const label = find('text');
+  expect(label.namespaceURI).toBe('http://www.w3.org/2000/svg');
+  expect(label.textContent).toBe('0');
+  for (const expected of ['', '2']) {
+    runtime.root.send({ _tag: 'Bumped' });
+    await flush();
+    expect(label.textContent).toBe(expected);
+  }
+});
+
+it('retries a failed conditional text read inside the nearest boundary', async () => {
+  let broken = true;
+  const { runtime } = draw(
+    View.make(Counter, (h) =>
+      h.boundary(
+        h.when(
+          () => true,
+          h.output.children((s) => {
+            if (broken && s.model.count > 0) throw new Error('failed');
+            return s.model.count;
+          }),
+        ),
+        (_, retry) =>
+          h.button.on('click', () => {
+            broken = false;
+            retry();
+            return undefined;
+          }),
+      ),
+    ),
+  );
+  runtime.root.send({ _tag: 'Bumped' });
+  await flush();
+  expect(document.querySelector('output')).toBeNull();
+  click('button');
+  await flush();
+  expect(find('output').textContent).toBe('1');
+});
+
+it('replaces a static branch with a fragment and removes every node on teardown', async () => {
+  const app = draw(
+    View.make(Counter, (h) =>
+      h.when(
+        (s) => s.model.count % 2 === 0,
+        h.b.children('one'),
+        h.fragment(h.i.children('two'), h.i.children('three')),
+      ),
+    ),
+  );
+  const first = find('b');
+  app.runtime.root.send({ _tag: 'Bumped' });
+  await flush();
+  expect(first.isConnected).toBe(false);
+  expect(document.body.textContent).toBe('twothree');
+  app.runtime.root.send({ _tag: 'Bumped' });
+  await flush();
+  expect(document.body.textContent).toBe('one');
+  expect(find('b')).not.toBe(first);
+  app.unmount();
+  expect(document.body.childNodes).toHaveLength(0);
+});
+
+it('stops following a Child once the conditional text leaves', async () => {
+  const select = vi.fn();
+  const { runtime } = draw(
+    View.make(List, (h) =>
+      h.when(
+        (s) => s.model.selected === 'a',
+        h.output.children((s) =>
+          readChild(s, s.children.header, (header) => {
+            select();
+            return header.model.clicks;
+          }),
+        ),
+      ),
+    ),
+  );
+  const header = runtime.root.children.header;
+  header.send({ _tag: 'Clicked' });
+  await flush();
+  expect(find('output').textContent).toBe('1');
+  runtime.root.send({ _tag: 'Selected', id: 'b' });
+  await flush();
+  select.mockClear();
+  header.send({ _tag: 'Clicked' });
+  await flush();
+  expect(document.querySelector('output')).toBeNull();
+  expect(select).not.toHaveBeenCalled();
+  runtime.root.send({ _tag: 'Selected', id: 'a' });
+  await flush();
+  expect(find('output').textContent).toBe('2');
+});
+
+describe('Direct View lifetimes', () => {
+  it('keeps the selected Child until it changes and releases each removed View once', async () => {
+    const gone = vi.fn();
+    const choice = View.make(Row, (h) =>
+      h.button
+        .ref(() => gone)
+        .on('click', { _tag: 'Bumped' })
+        .children(
+          (s) => s.model.text,
+          (s) => s.model.bumps,
+        ),
+    );
+    const { runtime } = draw(
+      View.make(List, (h) =>
+        h.main.children(
+          h.child(
+            (s) => s.children.rows[s.model.ids.indexOf(s.model.selected)],
+            choice,
+          ),
+        ),
+      ),
+    );
+    await flush();
+    const first = find('button');
+    click('button');
+    runtime.root.send({ _tag: 'Retitled', title: 'Other' });
+    await flush();
+    expect(find('button')).toBe(first);
+    expect(first.textContent).toBe('a1');
+    expect(gone).not.toHaveBeenCalled();
+    const select = async (id: string) => {
+      runtime.root.send({ _tag: 'Selected', id });
+      await flush();
+    };
+    await select('b');
+    expect(find('button').textContent).toBe('b0');
+    expect(gone).toHaveBeenCalledTimes(1);
+    await select('missing');
+    expect(document.querySelector('button')).toBeNull();
+    expect(gone).toHaveBeenCalledTimes(2);
+    await select('a');
+    expect(find('button')).not.toBe(first);
+    expect(find('button').textContent).toBe('a1');
+  });
+
+  it('keeps a stable sender and the Model captured by each draw', async () => {
+    const reads: Array<() => { count: number; send: unknown }> = [];
+    const { runtime } = draw(
+      View.make(Counter, (h) =>
+        h.p.children((s) => {
+          reads.push(() => ({ count: s.model.count, send: { ...s }.send }));
+          return s.model.count;
+        }),
+      ),
+    );
+    runtime.root.send({ _tag: 'Bumped' });
+    await flush();
+    const first = reads[0]!();
+    expect(first.count).toBe(0);
+    expect(first.send).toBeTypeOf('function');
+    expect(reads.at(-1)!()).toEqual({ count: 1, send: first.send });
+    runtime.root.send({ _tag: 'Bumped' });
+    await flush();
+    expect(reads.at(-1)!()).toEqual({ count: 2, send: first.send });
+  });
+
+  it('tracks a Model first read after an update that skipped the View', async () => {
+    const reads: Array<() => number> = [];
+    const { runtime } = draw(
+      View.make(Counter, (h) =>
+        h.p.children((s) => {
+          reads.push(() => s.model.count);
+          return s._tag;
+        }),
+      ),
+    );
+    runtime.root.send({ _tag: 'Bumped' });
+    await flush();
+    expect(reads).toHaveLength(1);
+    expect(reads[0]!()).toBe(1);
+    runtime.root.send({ _tag: 'Bumped' });
+    await flush();
+    expect(reads).toHaveLength(2);
+    expect(reads[0]!()).toBe(1);
+    expect(reads[1]!()).toBe(2);
+  });
 });

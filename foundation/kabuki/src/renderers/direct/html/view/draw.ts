@@ -5,21 +5,28 @@ import { Children, Region } from './html.ts';
 import type { Content, Part } from './html.ts';
 import { Events, setField } from './events.ts';
 import { field, branch, write, inSvg } from './template.ts';
-import type { Template } from './template.ts';
+import type { Template, TextBinding } from './template.ts';
 import type { ViewOf } from './view.ts';
 
 export interface Self {
   readonly place: Drawn;
 }
 
-const release = (parts: readonly Part[] | undefined) => {
-  if (parts) for (const part of parts) part.leave?.();
+const nodeAt = (root: Node, path: readonly number[]) => {
+  let node = root;
+  for (const index of path)
+    node = index === 0 ? node.firstChild! : node.childNodes[index]!;
+  return node;
+};
+
+const release = (template: Template, values: readonly unknown[]) => {
+  for (const index of template.partIndices)
+    (values[index] as Part | undefined)?.leave?.();
 };
 export class Drawn extends Reaction {
   #template!: Template;
   #nodes!: Node[];
   #last!: unknown[];
-  #parts: Part[] | undefined;
 
   #first!: Node;
   #end!: Node;
@@ -104,10 +111,11 @@ export class Drawn extends Reaction {
       }
       const old = this.#first,
         end = this.#end,
-        parts = this.#parts;
+        templateBefore = this.#template,
+        valuesBefore = this.#last;
       this.#make(template);
       this.insert(old);
-      release(parts);
+      release(templateBefore, valuesBefore);
       remove(old, end);
     } catch (error) {
       this.invalidate();
@@ -132,34 +140,25 @@ export class Drawn extends Reaction {
   override leave() {
     if (this.left) return;
     super.leave();
-    release(this.#parts);
+    release(this.#template, this.#last);
   }
   #make(template: Template) {
     const root = template.root.cloneNode(true);
-    const nodes = template.bindings.map(({ path }) => {
-      let node = root;
-      for (const index of path) {
-        node = index === 0 ? node.firstChild! : node.childNodes[index]!;
-      }
-      return node;
-    });
+    const nodes = template.bindings.map(({ path }) => nodeAt(root, path));
     const old = this.#template,
-      parts = this.#parts,
       previous = this.#nodes,
       last = this.#last;
-    this.#parts = undefined;
     this.#template = template;
     this.#nodes = nodes;
     this.#last = template.bindings.map(() => undefined);
     try {
       this.#fill(true);
     } catch (error) {
-      release(this.#parts);
+      release(this.#template, this.#last);
       this.unwatch();
       this.#template = old;
       this.#nodes = previous;
       this.#last = last;
-      this.#parts = parts;
       throw error;
     }
     if (root instanceof DocumentFragment) {
@@ -177,12 +176,11 @@ export class Drawn extends Reaction {
       const node = this.#nodes[i]!;
       if (b instanceof Children || b instanceof Region) {
         if (first) {
-          const part =
-            b instanceof Children
-              ? new List(this, node as Comment, b)
-              : b.attach(this, node as Comment);
-          this.#last[i] = part;
-          (this.#parts ??= []).push(part);
+          const end = node as Comment;
+          if (b instanceof Region) this.#last[i] = b.attach(this, end);
+          else if (b.kind === 'single')
+            this.#last[i] = new SingleChild(this, end, b);
+          else this.#last[i] = new List(this, end, b);
         }
         (this.#last[i] as Part).update?.();
       } else if (b.kind === 'attach' || b.kind === 'event') {
@@ -191,10 +189,7 @@ export class Drawn extends Reaction {
             b.kind === 'event'
               ? this.events.on(node as Element, this, b.name, b.handler)
               : b.attach(this, node as Element);
-          if (part) {
-            (this.#parts ??= []).push(part);
-            this.#last[i] = part;
-          }
+          this.#last[i] = part;
         }
         (this.#last[i] as Part | undefined)?.update?.();
       } else {
@@ -212,11 +207,14 @@ export class Drawn extends Reaction {
   }
   slot(end: Comment, host?: Element, failed = this.failed) {
     const events = host ? new Events(host, this.events.inspect) : this.events;
-    let current: Drawn | undefined;
+    let current: Drawn | InlineBranch | undefined;
     let previous: Content;
     return {
-      show: (content: Content) => {
-        if (content === previous) return;
+      show: (content: Content, mode?: 'conditional') => {
+        if (content === previous) {
+          if (current instanceof InlineBranch) current.update(this);
+          return;
+        }
         if (content == null || content === false) {
           current?.remove();
           current = undefined;
@@ -225,15 +223,18 @@ export class Drawn extends Reaction {
         }
         const svg = inSvg(end.parentElement, this.svg);
         const template = branch(content, svg);
-        const next = new Drawn(
-          this.instance,
-          { actor: this.view.actor, templateFor: () => template },
-          events,
-          this.live,
-          this,
-          failed,
-          svg,
-        );
+        const inline = mode === 'conditional' && template.inline;
+        const next = inline
+          ? new InlineBranch(template.root, inline.text, this)
+          : new Drawn(
+              this.instance,
+              { actor: this.view.actor, templateFor: () => template },
+              events,
+              this.live,
+              this,
+              failed,
+              svg,
+            );
         next.insert(end);
         current?.remove();
         current = next;
@@ -249,6 +250,40 @@ export class Drawn extends Reaction {
   }
 }
 
+class InlineBranch {
+  readonly #root: Node;
+  readonly #text: Node | undefined;
+  #last: unknown;
+
+  constructor(
+    root: Node,
+    readonly binding: TextBinding | undefined,
+    owner: Drawn,
+  ) {
+    this.#root = root.cloneNode(true);
+    if (binding) {
+      this.#text = nodeAt(this.#root, binding.path);
+      this.update(owner);
+    }
+  }
+
+  update(owner: Drawn) {
+    if (!this.binding || !this.#text) return;
+    const next = this.binding.read(owner.self);
+    if (Object.is(next, this.#last)) return;
+    write(this.#text, 'text', '', next);
+    this.#last = next;
+  }
+
+  insert(before: Node) {
+    before.parentNode!.insertBefore(this.#root, before);
+  }
+
+  remove() {
+    this.#root.parentNode?.removeChild(this.#root);
+  }
+}
+
 const remove = (first: Node, end: Node) => {
   let node = first;
   for (;;) {
@@ -259,14 +294,38 @@ const remove = (first: Node, end: Node) => {
   }
 };
 
-type Shown = Held | ReadonlyArray<Held> | undefined;
-
-const listOf = (shown: Shown): ReadonlyArray<Held> =>
-  shown === undefined
-    ? []
-    : Array.isArray(shown)
-      ? (shown as ReadonlyArray<Held>)
-      : [shown as Held];
+class SingleChild {
+  #current: Drawn | undefined;
+  readonly #svg: boolean;
+  constructor(
+    readonly owner: Drawn,
+    readonly end: Comment,
+    readonly binding: Children,
+  ) {
+    this.#svg = inSvg(end.parentElement, owner.svg);
+  }
+  update() {
+    const instance = this.binding.read(this.owner.self) as Held | undefined;
+    if (this.#current?.instance === instance) return;
+    const next =
+      instance &&
+      new Drawn(
+        instance,
+        this.binding.view,
+        this.owner.events,
+        this.owner.live,
+        this.owner,
+        this.owner.failed,
+        this.#svg,
+      );
+    this.#current?.remove();
+    next?.insert(this.end);
+    this.#current = next;
+  }
+  leave() {
+    this.#current?.leave();
+  }
+}
 
 class List {
   readonly #end: Comment;
@@ -284,11 +343,12 @@ class List {
   }
 
   update(): void {
-    const shown = this.#binding.read(this.#owner.self) as Shown;
-    if (shown === this.#instances) return;
+    const next = (this.#binding.read(this.#owner.self) ??
+      []) as ReadonlyArray<Held>;
+    if (next === this.#instances) return;
     const was = this.#instances;
     const old = this.#drawn;
-    const next = listOf(shown);
+
     if (next.length === 0) {
       this.#remove(old);
       this.#instances = next;

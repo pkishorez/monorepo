@@ -41,6 +41,12 @@ Direct calls the builder once per View template on first use and clones its DOM 
 
 A Message wakes the Instance’s own Views. Direct batches notifications in a microtask, checks which top-level fields the View read and reevaluates its bindings if needed. It skips unchanged DOM writes. Two bindings that both read the Model can both run when one Model field changes.
 
+Each draw tracks reads against its own snapshot. Direct creates the Message sender on first use and reuses it across draws. Each template records which bindings need cleanup once for all its clones.
+
+Use `h.child` for one optional Child. Direct keeps its nodes while the Instance stays the same and releases its View when it changes or disappears. Use `h.children` for a keyed list that can reorder.
+
+A single-root `h.when` branch with static content needs no subscription of its own. When its only dynamic value is text, the parent tracks that text alongside the condition. While the branch stays active, Direct updates the same text node. Branches with events, refs, multiple bindings or nested Views keep their own subscriptions and cleanup.
+
 ```ts
 const RowView = Html.make(Row, (h) =>
   h.li

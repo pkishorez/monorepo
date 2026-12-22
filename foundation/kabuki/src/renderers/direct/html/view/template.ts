@@ -1,13 +1,19 @@
 import { Children, Region } from './html.ts';
 import type { Content, Setting, Tag } from './html.ts';
 
-type Write = {
-  kind: 'attr' | 'prop' | 'style' | 'text';
+type TextValue = {
+  kind: 'text';
   name: string;
-  value: unknown;
+  value: (self: unknown) => unknown;
 };
-export type Binding = Setting | Write | Children | Region;
+export type Binding = Setting | TextValue | Children | Region;
+export interface TextBinding {
+  readonly path: readonly number[];
+  readonly read: TextValue['value'];
+}
 export interface Template {
+  readonly inline?: { readonly text?: TextBinding };
+  readonly partIndices: readonly number[];
   readonly root: Node;
   readonly bindings: readonly { path: readonly number[]; binding: Binding }[];
 }
@@ -16,7 +22,7 @@ export const field = (name: string) =>
   name === 'value' || name === 'checked' || name === 'selected';
 export const write = (
   node: Node,
-  kind: Write['kind'],
+  kind: 'attr' | 'prop' | 'style' | 'text',
   name: string,
   value: unknown,
 ) => {
@@ -95,14 +101,36 @@ export const prepare = (content: Content, svgRoot = false): Template => {
   };
   append(top, content, [], svgRoot);
   bindings.push(...fields);
+  const partIndices: number[] = [];
+  bindings.forEach(({ binding }, index) => {
+    if (
+      binding instanceof Children ||
+      binding instanceof Region ||
+      binding.kind === 'attach' ||
+      binding.kind === 'event'
+    )
+      partIndices.push(index);
+  });
   if (
     top.childNodes.length === 1 &&
     top.firstChild?.nodeType !== Node.COMMENT_NODE
   ) {
     for (const entry of bindings) entry.path = entry.path.slice(1);
-    return { root: top.firstChild!, bindings };
+    const root = top.firstChild!;
+    if (!bindings.length) return { root, partIndices, bindings, inline: {} };
+    const only = bindings.length === 1 ? bindings[0] : undefined;
+    if (only && 'kind' in only.binding && only.binding.kind === 'text') {
+      const read = only.binding.value;
+      return {
+        root,
+        partIndices,
+        bindings,
+        inline: { text: { path: only.path, read } },
+      };
+    }
+    return { root, partIndices, bindings };
   }
-  return { root: top, bindings };
+  return { root: top, partIndices, bindings };
 };
 
 const htmlBranches = new WeakMap<object, Template>();

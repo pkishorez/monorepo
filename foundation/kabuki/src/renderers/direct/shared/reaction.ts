@@ -1,4 +1,5 @@
-import { Reading, childReader } from '../../../shared/app/index.ts';
+import { ViewReading } from './reading.ts';
+import { childReader } from '../../../shared/app/index.ts';
 import type {
   Held,
   Drawable,
@@ -30,8 +31,7 @@ interface Watch {
 }
 
 export abstract class Reaction {
-  #reading: Reading | undefined;
-  #self: (Drawable & ReadingSelf<this>) | undefined;
+  #reading: ViewReading<this> | undefined;
   protected stop!: () => void;
   protected left = false;
   #waits = false;
@@ -45,11 +45,7 @@ export abstract class Reaction {
     this.stop = this.instance.subscribe(() => this.#mark());
   }
   get self(): Drawable & ReadingSelf<this> {
-    if (!this.#self) {
-      this.#reading = new Reading(this.instance);
-      this.#self = this.#reading.self({ place: this });
-    }
-    return this.#self;
+    return (this.#reading ??= new ViewReading(this)).self;
   }
   watch(follow: Follow, read: () => unknown) {
     const watch: Watch = {
@@ -84,7 +80,6 @@ export abstract class Reaction {
     this.#force = false;
     this.unwatch();
     this.#reading = undefined;
-    this.#self = undefined;
     return true;
   }
   protected invalidate() {

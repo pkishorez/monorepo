@@ -52,6 +52,7 @@ export class Children {
   constructor(
     readonly read: (self: any) => unknown,
     readonly view: ViewOf<any>,
+    readonly kind: 'single' | 'list' = 'list',
   ) {}
 }
 export type Content<S = any> =
@@ -228,17 +229,17 @@ export type Html<S = never> = {
   fragment(...content: Content<S>[]): readonly Content<S>[];
 };
 
-const child = (read: (self: any) => unknown, view: ViewOf<any>) =>
-  new Children(read, view);
 const tags = {
-  child,
-  children: child,
+  child: (read: (self: any) => unknown, view: ViewOf<any>) =>
+    new Children(read, view, 'single'),
+  children: (read: (self: any) => unknown, view: ViewOf<any>) =>
+    new Children(read, view),
   fragment: (...content: Content[]) => content,
   when: (test: (self: any) => boolean, yes: Content, no?: Content) =>
     new Region((owner, end) => {
       const slot = owner.slot(end);
       return {
-        update: () => slot.show(test(owner.self) ? yes : no),
+        update: () => slot.show(test(owner.self) ? yes : no, 'conditional'),
         leave: () => slot.leave(),
       };
     }),
