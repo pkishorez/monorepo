@@ -34,6 +34,10 @@
       "for": ["src/ui"],
       "why": "The projects and Instances of the Workbench, read by its Actors and layered by the entry files."
     },
+    "src/ui/workbench/services/*/contract": {
+      "for": ["src/ui/workbench"],
+      "why": "How the Workbench's screens call what is behind them."
+    },
     "src/ui/workbench/actor-project/shared": {
       "for": ["src/ui/workbench"],
       "why": "How many Instances run, said the same in the Sidebar and on every page."
@@ -43,7 +47,7 @@
       "why": "An Instance's menu, on its row and on its own page."
     },
     "src/server/workbench/rpc/*/contract": {
-      "for": ["src/server/workbench"],
+      "for": ["src/server/workbench", "src/ui/workbench"],
       "why": "What the Workbench's server and its screens agree on: the shapes and errors."
     },
     "src/server/workbench/mcp/*/contract": {

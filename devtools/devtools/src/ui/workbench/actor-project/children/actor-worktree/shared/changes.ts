@@ -33,15 +33,16 @@ const newInstance = (
   way: string | null,
 ): WorkbenchInstance => {
   const isMany =
-    apps.find(({ name }) => name === app)?.instances === 'many-per-worktree';
+    apps.find(({ id }) => id === app)?.instances === 'many-per-worktree';
+  const base = app.replace('/', '-');
   const numbers = instances
     .filter((instance) => instance.app === app)
-    .map(({ name }) => Number(name.slice(app.length + 1)));
+    .map(({ name }) => Number(name.slice(base.length + 1)));
   const name = isMany
-    ? `${app}-${Math.max(0, ...numbers) + 1}`
+    ? `${base}-${Math.max(0, ...numbers) + 1}`
     : way === null
-      ? app
-      : `${app}-${way}`;
+      ? base
+      : `${base}-${way}`;
   return {
     id: `${project}/${worktree}/${name}`,
     project,
@@ -55,7 +56,7 @@ const newInstance = (
 };
 
 const everythingUsed = (place: Place, app: string): ReadonlyArray<string> => {
-  const uses = place.apps.find(({ name }) => name === app)?.uses ?? [];
+  const uses = place.apps.find(({ id }) => id === app)?.uses ?? [];
   return [
     ...new Set(uses.flatMap((used) => [...everythingUsed(place, used), used])),
   ];
@@ -66,7 +67,7 @@ const instanceToStart = (place: Place, app: string) =>
   newInstance(
     place,
     app,
-    place.apps.find(({ name }) => name === app)?.ways[0] ?? null,
+    place.apps.find(({ id }) => id === app)?.ways[0] ?? null,
   );
 
 const isAppUp = ({ instances }: Place, app: string) =>
@@ -128,8 +129,8 @@ export const allStarted = (place: Place) =>
   change(
     place,
     place.apps
-      .filter(({ name }) => !isAppUp(place, name))
-      .map(({ name }) => running(instanceToStart(place, name))),
+      .filter(({ id }) => !isAppUp(place, id))
+      .map(({ id }) => running(instanceToStart(place, id))),
   );
 
 export const allStopped = (place: Place) =>

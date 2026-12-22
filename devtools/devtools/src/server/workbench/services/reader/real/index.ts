@@ -7,7 +7,11 @@ import { Reader } from '../contract/index.js';
 
 const PRINT_DEFAULT_EXPORT = [
   "const { pathToFileURL } = await import('node:url');",
-  'const { default: written } = await import(pathToFileURL(process.argv[1]).href);',
+  'const { default: written } = await import(pathToFileURL(process.argv[1]).href).catch((error) => {',
+  "  const lines = (error?.stack ?? String(error)).split('\\n');",
+  "  process.stderr.write(lines.filter((line) => !line.includes('node:internal')).join('\\n'));",
+  '  process.exit(1);',
+  '});',
   'process.stdout.write(JSON.stringify(written));',
 ].join('\n');
 

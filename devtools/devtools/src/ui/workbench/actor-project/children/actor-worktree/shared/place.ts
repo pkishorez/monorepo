@@ -14,6 +14,12 @@ interface Seen {
     readonly projects: {
       readonly value: ReplicaResult<ReadonlyArray<WorkbenchProject>>;
     };
+    readonly apps: {
+      readonly value: ReplicaResult<
+        { readonly apps: ReadonlyArray<WorkbenchApp> },
+        { readonly message: string }
+      >;
+    };
     readonly instances: {
       readonly value: ReplicaResult<ReadonlyArray<WorkbenchInstance>>;
     };
@@ -23,26 +29,50 @@ interface Seen {
 export interface Place {
   readonly project: string;
   readonly worktree: string;
-  readonly branch: string;
+  readonly title: string;
   readonly apps: ReadonlyArray<WorkbenchApp>;
   readonly instances: ReadonlyArray<WorkbenchInstance>;
 }
 
-export const placeIn = ({ props, data }: Seen): Place => {
-  const project = rowsIn(data.projects.value).find(
-    ({ id }) => id === props.project,
-  );
+const worktreeIn = ({ props, data }: Seen) =>
+  rowsIn(data.projects.value)
+    .find(({ id }) => id === props.project)
+    ?.worktrees.find(({ id }) => id === props.worktree);
+
+const appsRead = ({ data }: Seen) =>
+  data.apps.value._tag === 'Pending' ? null : data.apps.value.value;
+
+export const placeIn = (seen: Seen): Place => ({
+  ...seen.props,
+  title: worktreeIn(seen)?.name ?? seen.props.worktree,
+  apps: appsRead(seen)?.apps ?? [],
+  instances: rowsIn(seen.data.instances.value).filter(
+    (instance) =>
+      instance.project === seen.props.project &&
+      instance.worktree === seen.props.worktree,
+  ),
+});
+
+export type Shown =
+  | { readonly _tag: 'Loading' }
+  | { readonly _tag: 'Gone' }
+  | { readonly _tag: 'Unreachable'; readonly message: string }
+  | { readonly _tag: 'NoWorkbench'; readonly path: string }
+  | { readonly _tag: 'Apps'; readonly unreadable: string | null };
+
+export const worktreeShown = (seen: Seen): Shown => {
+  const { projects, apps } = seen.data;
+  if (projects.value._tag === 'Pending') return { _tag: 'Loading' };
+  if (projects.value._tag === 'Failure' && projects.value.value === null)
+    return { _tag: 'Unreachable', message: projects.value.error.message };
+  const worktree = worktreeIn(seen);
+  if (worktree === undefined) return { _tag: 'Gone' };
+  if (!worktree.hasWorkbench)
+    return { _tag: 'NoWorkbench', path: worktree.path };
+  if (apps.value._tag === 'Pending') return { _tag: 'Loading' };
   return {
-    ...props,
-    branch:
-      project?.worktrees.find(({ id }) => id === props.worktree)?.branch ??
-      props.worktree,
-    apps: project?.apps ?? [],
-    instances: rowsIn(data.instances.value).filter(
-      (instance) =>
-        instance.project === props.project &&
-        instance.worktree === props.worktree,
-    ),
+    _tag: 'Apps',
+    unreadable: apps.value._tag === 'Failure' ? apps.value.error.message : null,
   };
 };
 
@@ -66,7 +96,7 @@ export const appGroups = ({
       .filter(({ group }) => group === name)
       .map((app) => ({
         app,
-        instances: instances.filter((instance) => instance.app === app.name),
+        instances: instances.filter((instance) => instance.app === app.id),
       })),
   }));
 
@@ -81,7 +111,7 @@ export const instanceTitle = (
   instance: WorkbenchInstance,
 ) =>
   instances === 'many-per-worktree'
-    ? instance.name.replace(`${name}-`, `${name} `)
+    ? `${name} ${instance.name.split('-').at(-1)}`
     : name;
 
 export const instanceStatus = (
@@ -93,11 +123,14 @@ export const instanceStatus = (
     return { tone: 'busy', text: 'Starting…' };
   if (instance.status === 'Stopped') return { tone: 'idle', text: 'Stopped' };
   const missing = apps
-    .find(({ name }) => name === instance.app)
+    .find(({ id }) => id === instance.app)
     ?.uses.find(
       (used) => !instances.some((other) => other.app === used && isUp(other)),
     );
   return missing === undefined
     ? { tone: 'ready', text: 'Running' }
-    : { tone: 'busy', text: `Running, but ${missing} is stopped` };
+    : {
+        tone: 'busy',
+        text: `Running, but ${apps.find(({ id }) => id === missing)?.name ?? missing} is stopped`,
+      };
 };

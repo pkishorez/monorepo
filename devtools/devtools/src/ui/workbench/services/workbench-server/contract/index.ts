@@ -1,0 +1,33 @@
+import { Context, Data } from 'effect';
+import type { Effect } from 'effect';
+import type {
+  App,
+  FolderList,
+  Instance,
+  InstancesChange,
+  Project,
+} from '../../../../../server/workbench/rpc/workbench/contract/index.js';
+
+export class WorkbenchRefused extends Data.TaggedError('WorkbenchRefused')<{
+  readonly message: string;
+}> {}
+
+export class WorkbenchServer extends Context.Service<
+  WorkbenchServer,
+  WorkbenchServerCalls
+>()('Projects/service/WorkbenchServer') {}
+
+type Answer<A> = Effect.Effect<A, WorkbenchRefused>;
+
+export interface WorkbenchServerCalls {
+  readonly projects: Answer<ReadonlyArray<Project>>;
+  readonly addProject: (folder: string) => Answer<Project>;
+  readonly removeProject: (id: string) => Answer<void>;
+  readonly apps: (asked: {
+    readonly project: string;
+    readonly worktree: string;
+  }) => Answer<ReadonlyArray<App>>;
+  readonly folders: (path: string | null) => Answer<FolderList>;
+  readonly instances: Answer<ReadonlyArray<Instance>>;
+  readonly changeInstances: (change: InstancesChange) => Answer<void>;
+}

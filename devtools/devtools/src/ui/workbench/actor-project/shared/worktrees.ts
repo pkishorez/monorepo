@@ -7,7 +7,7 @@ import type { Summary } from './summary.js';
 
 export interface ListedWorktree {
   readonly id: string;
-  readonly branch: string;
+  readonly name: string;
   readonly summary: Summary;
   readonly apps: string;
 }
@@ -16,7 +16,7 @@ export const worktreesByState = (
   project: WorkbenchProject,
   instances: ReadonlyArray<WorkbenchInstance>,
 ) => {
-  const listed = project.worktrees.map(({ id, branch }): ListedWorktree => {
+  const listed = project.worktrees.map(({ id, name, hasWorkbench }) => {
     const active = instances.filter(
       (instance) =>
         instance.project === project.id &&
@@ -25,13 +25,18 @@ export const worktreesByState = (
     );
     return {
       id,
-      branch,
+      name,
+      hasWorkbench,
       summary: summary(active),
-      apps: [...new Set(active.map(({ app }) => app))].join(', '),
+      apps: [...new Set(active.map(({ app }) => app.split('/').at(-1)))].join(
+        ', ',
+      ),
     };
   });
+  const idle = listed.filter(({ summary: { tone } }) => tone === 'idle');
   return {
-    running: listed.filter((worktree) => worktree.summary.tone !== 'idle'),
-    notRunning: listed.filter((worktree) => worktree.summary.tone === 'idle'),
+    running: listed.filter(({ summary: { tone } }) => tone !== 'idle'),
+    notRunning: idle.filter(({ hasWorkbench }) => hasWorkbench),
+    withoutWorkbench: idle.filter(({ hasWorkbench }) => !hasWorkbench),
   };
 };

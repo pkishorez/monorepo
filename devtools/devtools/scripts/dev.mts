@@ -13,7 +13,8 @@ import {
   pagePaths,
 } from '../src/server/index.js';
 
-const port = 14400;
+const port = Number(process.env['DEVTOOLS_PORT'] ?? 14400);
+const sourceCondition = '@kestack/source';
 const viteSockets = new Set(['vite-hmr', 'vite-ping']);
 const url = `http://127.0.0.1:${port}`;
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -27,7 +28,7 @@ const vite = await createViteServer({
   configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
   appType: 'spa',
   server: { middlewareMode: true, hmr: { server: hmr } },
-  resolve: { conditions: ['@kestack/source', ...defaultClientConditions] },
+  resolve: { conditions: [sourceCondition, ...defaultClientConditions] },
 });
 
 class DevServer extends Server {
@@ -64,6 +65,7 @@ Effect.gen(function* () {
       port,
       version,
       skipUiCheck: true,
+      conditions: [sourceCondition],
       createServer: () => new DevServer(),
     }),
   ),

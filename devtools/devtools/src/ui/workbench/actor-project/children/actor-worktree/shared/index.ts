@@ -4,6 +4,7 @@ export {
   instanceTitle,
   latestInstance,
   placeIn,
+  worktreeShown,
 } from './place.js';
 export {
   allStarted,
@@ -13,4 +14,4 @@ export {
   instanceStarted,
   instanceStopped,
 } from './changes.js';
-export type { AppCard, AppGroup, Place } from './place.js';
+export type { AppCard, AppGroup, Place, Shown } from './place.js';

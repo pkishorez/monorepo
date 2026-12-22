@@ -15,7 +15,7 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   );
 
 export const isServerPath = (pathname: string) =>
-  under(['/mcp', '/health', '/kabuki', '/__devtools'], pathname);
+  under(['/mcp', '/health', '/kabuki', '/rpc', '/__devtools'], pathname);
 
 export function uiLive({
   uiRoot,

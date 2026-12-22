@@ -7,12 +7,14 @@ import {
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../replica/index.js';
+import { WorkbenchServer } from '../services/workbench-server/contract/index.js';
 
 export const ProjectShape = Actor.define('Project', {
   description:
     'One project’s worktrees, those with something running first, and the one opened over them',
   requires: [
     Navigation,
+    WorkbenchServer,
     ...Replica.requires(WorkbenchProjects, WorkbenchInstances, RemoveProject),
   ],
   props: { project: Schema.String },

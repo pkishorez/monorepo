@@ -1,25 +1,51 @@
 import { Effect, Layer, Schema } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
 import type { ReplicaResult } from '@kestack/replica-toolkit';
-import { addedProject, INSTANCES, PROJECTS } from './dummy.js';
-import { WorkbenchInstance, WorkbenchProject } from './rows.js';
+import {
+  App,
+  FolderList,
+  Instance,
+  InstancesChange,
+  Project,
+} from '../../../server/workbench/rpc/workbench/contract/index.js';
+import { WorkbenchServer } from '../services/workbench-server/contract/index.js';
 
 const Projects = Replica.collection('workbench-projects', {
-  schema: WorkbenchProject,
+  schema: Project,
   id: 'id',
   sync: () =>
-    Sync.snapshot<WorkbenchProject, never>({
-      fetch: () => Effect.succeed(PROJECTS),
+    Sync.snapshot<Project, WorkbenchServer>({
+      fetch: () => Effect.flatMap(WorkbenchServer, (server) => server.projects),
+      pollEvery: '2 seconds',
     }),
 });
 
 const Instances = Replica.collection('workbench-instances', {
-  schema: WorkbenchInstance,
+  schema: Instance,
   id: 'id',
   sync: () =>
-    Sync.snapshot<WorkbenchInstance, never>({
-      fetch: () => Effect.succeed(INSTANCES),
+    Sync.snapshot<Instance, WorkbenchServer>({
+      fetch: () =>
+        Effect.flatMap(WorkbenchServer, (server) => server.instances),
     }),
+});
+
+export const WorkbenchApps = Replica.single('workbench-apps', {
+  args: Schema.Struct({ project: Schema.String, worktree: Schema.String }),
+  schema: Schema.Struct({ apps: Schema.Array(App) }),
+  refetchOnFocus: true,
+  fetch: (asked) =>
+    Effect.flatMap(WorkbenchServer, (server) =>
+      Effect.map(server.apps(asked), (apps) => ({ apps })),
+    ),
+});
+
+export const Folders = Replica.single('workbench-folders', {
+  args: Schema.Struct({ path: Schema.NullOr(Schema.String) }),
+  schema: FolderList,
+  persist: false,
+  fetch: ({ path }) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.folders(path)),
 });
 
 export const WorkbenchProjects = Replica.query('WorkbenchProjects', {
@@ -46,44 +72,37 @@ export const WorkbenchInstances = Replica.query('WorkbenchInstances', {
 
 export const AddProject = Replica.mutation('AddProject', {
   requires: { projects: Projects },
-  args: Schema.Struct({ id: Schema.String }),
-  optimistic: ({ id }, { projects }) => {
-    projects.at({}).insert(addedProject(id));
-  },
-  run: () => Effect.void,
-  commit: (_, { id }, { projects }) => {
-    projects.at({}).upsert([addedProject(id)]);
+  args: Schema.Struct({ folder: Schema.String }),
+  optimistic: () => undefined,
+  run: ({ folder }) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.addProject(folder)),
+  commit: (added, _, { projects }) => {
+    projects.at({}).upsert([added]);
   },
 });
 
 export const RemoveProject = Replica.mutation('RemoveProject', {
   requires: { projects: Projects, instances: Instances },
-  args: Schema.Struct({
-    id: Schema.String,
-    stopped: Schema.Array(WorkbenchInstance),
-  }),
+  args: Schema.Struct({ id: Schema.String }),
   optimistic: ({ id }, { projects }) => {
     projects.at({}).delete(id);
   },
-  run: () => Effect.void,
-  commit: (_, { id, stopped }, { projects, instances }) => {
-    instances.at({}).upsert(stopped);
+  run: ({ id }) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.removeProject(id)),
+  commit: (_, { id }, { projects, instances }) => {
     projects.at({}).remove([id]);
+    instances.at({}).refresh();
   },
 });
 
-const starting = (instance: WorkbenchInstance): WorkbenchInstance =>
+const starting = (instance: Instance): Instance =>
   instance.status === 'Running'
     ? { ...instance, status: 'Starting', output: '$ pnpm build' }
     : instance;
 
 export const ChangeInstances = Replica.mutation('ChangeInstances', {
   requires: { instances: Instances },
-  args: Schema.Struct({
-    added: Schema.Array(WorkbenchInstance),
-    changed: Schema.Array(WorkbenchInstance),
-    removed: Schema.Array(Schema.String),
-  }),
+  args: InstancesChange,
   optimistic: ({ added, changed, removed }, { instances }) => {
     const rows = instances.at({});
     for (const instance of added) rows.insert(starting(instance));
@@ -93,12 +112,8 @@ export const ChangeInstances = Replica.mutation('ChangeInstances', {
       });
     for (const id of removed) rows.delete(id);
   },
-  run: ({ added, changed }) =>
-    Effect.sleep(
-      [...added, ...changed].some(({ status }) => status === 'Running')
-        ? '1200 millis'
-        : '0 millis',
-    ),
+  run: (change) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.changeInstances(change)),
   commit: (_, { added, changed, removed }, { instances }) => {
     const rows = instances.at({});
     rows.upsert([...added, ...changed]);
@@ -111,12 +126,17 @@ type Rows<A> = ReplicaResult<ReadonlyArray<A>>;
 export const rowsIn = <A>(read: Rows<A>): ReadonlyArray<A> =>
   read._tag === 'Pending' ? [] : (read.value ?? []);
 
-export const workbenchLayer = Layer.mergeAll(Projects.layer, Instances.layer);
-
-export type InstancesChange = typeof ChangeInstances.args.Type;
+export const workbenchLayer = Layer.mergeAll(
+  Projects.layer,
+  Instances.layer,
+  WorkbenchApps.layer,
+  Folders.layer,
+);
 
 export type {
-  WorkbenchApp,
-  WorkbenchInstance,
-  WorkbenchProject,
-} from './rows.js';
+  App as WorkbenchApp,
+  Instance as WorkbenchInstance,
+  InstancesChange,
+  Project as WorkbenchProject,
+  Worktree as WorkbenchWorktree,
+} from '../../../server/workbench/rpc/workbench/contract/index.js';

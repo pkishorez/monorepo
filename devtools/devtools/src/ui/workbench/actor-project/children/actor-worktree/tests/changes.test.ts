@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { INSTANCES, PROJECTS } from '../../../../replica/dummy.js';
+import {
+  APPS,
+  INSTANCES,
+  PROJECTS,
+} from '../../../../services/workbench-server/fake/ada.js';
 import {
   allStarted,
   appStarted,
@@ -7,6 +11,7 @@ import {
   instanceStatus,
   instanceStopped,
   placeIn,
+  worktreeShown,
 } from '../shared/index.js';
 
 const read = <A>(value: ReadonlyArray<A>) => ({
@@ -20,14 +25,24 @@ const read = <A>(value: ReadonlyArray<A>) => ({
   at: 0,
 });
 
+const one = <A>(value: A) => ({
+  _tag: 'Success' as const,
+  value,
+  fetching: false,
+  stale: false,
+});
+
+const seen = (worktree: string, instances = INSTANCES) => ({
+  props: { project: 'monorepo', worktree },
+  data: {
+    projects: { value: read(PROJECTS) },
+    apps: { value: one({ apps: APPS['monorepo']! }) },
+    instances: { value: read(instances) },
+  },
+});
+
 const place = (worktree: string, instances = INSTANCES) =>
-  placeIn({
-    props: { project: 'monorepo', worktree },
-    data: {
-      projects: { value: read(PROJECTS) },
-      instances: { value: read(instances) },
-    },
-  });
+  placeIn(seen(worktree, instances));
 
 const statuses = (
   instances: ReadonlyArray<{ readonly name: string; readonly status: string }>,
@@ -35,18 +50,22 @@ const statuses = (
 
 describe('starting an app', () => {
   it('starts the apps it uses first, in a worktree with none', () => {
-    const { added, changed } = appStarted(place('main'), 'ui', null);
+    const { added, changed } = appStarted(place('main'), 'connect/ui', null);
     expect(statuses(added)).toEqual([
       'auth-fake Running',
-      'cloud Running',
-      'ui Running',
+      'connect-cloud Running',
+      'connect-ui Running',
     ]);
     expect(changed).toEqual([]);
   });
 
   it('adds one more of an app with many Instances', () => {
-    const { added } = appStarted(place('feat-workbench'), 'launcher', null);
-    expect(statuses(added)).toEqual(['launcher-3 Running']);
+    const { added } = appStarted(
+      place('feat-workbench'),
+      'connect/launcher',
+      null,
+    );
+    expect(statuses(added)).toEqual(['connect-launcher-3 Running']);
   });
 
   it('stops the way that runs when another starts', () => {
@@ -64,9 +83,9 @@ describe('the whole worktree', () => {
   it('starts one of each app', () => {
     expect(statuses(allStarted(place('main')).added)).toEqual([
       'auth-fake Running',
-      'cloud Running',
-      'ui Running',
-      'launcher-1 Running',
+      'connect-cloud Running',
+      'connect-ui Running',
+      'connect-launcher-1 Running',
     ]);
   });
 });
@@ -80,15 +99,71 @@ describe('stopping and deleting', () => {
         (instance) => changed.find(({ id }) => id === instance.id) ?? instance,
       ),
     );
-    const cloud = after.instances.find(({ name }) => name === 'cloud')!;
+    const cloud = after.instances.find(({ name }) => name === 'connect-cloud')!;
     expect(instanceStatus(after, cloud).text).toBe(
       'Running, but auth is stopped',
     );
   });
 
   it('removes only the Instance deleted', () => {
-    expect(instanceDeleted(place('fix-login'), 'cloud').removed).toEqual([
-      'monorepo/fix-login/cloud',
-    ]);
+    expect(
+      instanceDeleted(place('fix-login'), 'connect-cloud').removed,
+    ).toEqual(['monorepo/fix-login/connect-cloud']);
+  });
+});
+
+describe('what a worktree shows', () => {
+  const pending = { value: { _tag: 'Pending' as const } };
+  const broken = {
+    _tag: 'Failure' as const,
+    error: { message: 'Cannot find module ./ports.ts' },
+    fetching: false,
+    failures: 1,
+  };
+
+  it('waits for the first answer', () => {
+    const { props, data } = seen('main');
+    expect(
+      worktreeShown({ props, data: { ...data, projects: pending } })._tag,
+    ).toBe('Loading');
+    expect(
+      worktreeShown({ props, data: { ...data, apps: pending } })._tag,
+    ).toBe('Loading');
+  });
+
+  it('does not call it deleted when DevTools has never answered', () => {
+    const { props, data } = seen('main');
+    const projects = {
+      value: {
+        ...broken,
+        error: { _tag: 'ReplicaSyncError' as const, message: 'down' },
+        value: null,
+      },
+    };
+    expect(worktreeShown({ props, data: { ...data, projects } })).toEqual({
+      _tag: 'Unreachable',
+      message: 'down',
+    });
+  });
+
+  it('says when it is deleted, or has no workbench.ts', () => {
+    expect(worktreeShown(seen('fix-gone'))._tag).toBe('Gone');
+    expect(worktreeShown(seen('docs-readme'))._tag).toBe('NoWorkbench');
+  });
+
+  it('keeps the apps it read before when its workbench.ts breaks', () => {
+    const { props, data } = seen('main');
+    const after = {
+      props,
+      data: {
+        ...data,
+        apps: { value: { ...broken, value: { apps: APPS['monorepo']! } } },
+      },
+    };
+    expect(worktreeShown(after)).toEqual({
+      _tag: 'Apps',
+      unreadable: 'Cannot find module ./ports.ts',
+    });
+    expect(placeIn(after).apps).toHaveLength(4);
   });
 });

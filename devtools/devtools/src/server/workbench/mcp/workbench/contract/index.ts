@@ -7,7 +7,7 @@ const Text = Schema.String;
 export const WorkbenchTools = Toolkit.make(
   Tool.make('workbench_projects', {
     description:
-      'The projects added, each with its git worktrees and the workbench.ts files in each, by absolute path. A Workbench is one workbench.ts in one worktree.',
+      'The projects added, each with its git worktrees by absolute path, and which have no workbench.ts at their root. A Workbench is the workbench.ts of one worktree.',
     success: Text,
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_add_project', {
