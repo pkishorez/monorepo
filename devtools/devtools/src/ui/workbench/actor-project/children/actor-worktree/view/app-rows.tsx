@@ -3,12 +3,14 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../../routes.js';
+import { isUp } from '../../../../replica/index.js';
 import type { WorkbenchInstance } from '../../../../replica/index.js';
-import { isUp, summary } from '../../../shared/index.js';
+import { summary } from '../../../shared/index.js';
 import {
   instanceStatus,
   instanceTitle,
   latestInstance,
+  neededText,
 } from '../shared/index.js';
 import type { AppCard, Place } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
@@ -24,18 +26,20 @@ interface Shared {
 function RowButton({
   verb,
   name,
+  isWanted = false,
   onPress,
 }: {
   readonly verb: string;
   readonly name: string;
+  readonly isWanted?: boolean;
   readonly onPress: () => void;
 }) {
   return (
     <Button
-      variant="ghost"
+      variant={isWanted ? 'secondary' : 'ghost'}
       size="sm"
       aria-label={`${verb} ${name}`}
-      className="text-muted-foreground"
+      className={isWanted ? undefined : 'text-muted-foreground'}
       onClick={onPress}
     >
       {verb}
@@ -45,15 +49,19 @@ function RowButton({
 
 function InstanceRow({
   place,
-  card: { app },
+  card,
   shown,
   instance,
   send,
 }: Shared & { readonly instance: WorkbenchInstance }) {
+  const { app } = card;
   const { name, status, way } = instance;
+  const needed = neededText(place, card);
   const { tone, text } = instanceStatus(place, instance);
   const title = instanceTitle(app, instance);
-  const caption = way === null ? text : `${text} · ${way}`;
+  const caption = [text, app.ways.length > 1 ? way : null, needed]
+    .filter((part) => part !== null)
+    .join(' · ');
   return (
     <Row
       isShown={name === shown}
@@ -79,13 +87,18 @@ function InstanceRow({
           <RowButton
             verb="Stop"
             name={title}
-            onPress={() => send({ _tag: 'InstanceStopped', name })}
+            onPress={() =>
+              send({ _tag: 'Stopped', what: { _tag: 'Instance', name } })
+            }
           />
         ) : (
           <RowButton
             verb={status === 'Failed' ? 'Try again' : 'Start'}
             name={title}
-            onPress={() => send({ _tag: 'InstanceStarted', name })}
+            isWanted={needed !== null}
+            onPress={() =>
+              send({ _tag: 'Started', what: { _tag: 'Instance', name } })
+            }
           />
         )
       }
@@ -94,9 +107,18 @@ function InstanceRow({
 }
 
 export function AppRows(shared: Shared) {
-  const { card, send } = shared;
+  const { place, card, send } = shared;
   const { app, instances } = card;
-  const start = () => send({ _tag: 'AppStarted', app: app.id, way: null });
+  const start = () =>
+    send({
+      _tag: 'Started',
+      what: {
+        _tag: 'App',
+        app: app.id,
+        way: app.ways[0]?.name ?? 'default',
+      },
+    });
+  const needed = neededText(place, card);
   const latest = latestInstance(card);
 
   if (latest === null)
@@ -104,10 +126,21 @@ export function AppRows(shared: Shared) {
       <Row
         text={
           <div className={ROW_TEXT}>
-            <RowText tone="idle" title={app.name} caption="Never started" />
+            <RowText
+              tone="idle"
+              title={app.name}
+              caption={needed ?? 'Never started'}
+            />
           </div>
         }
-        action={<RowButton verb="Start" name={app.name} onPress={start} />}
+        action={
+          <RowButton
+            verb="Start"
+            name={app.name}
+            isWanted={needed !== null}
+            onPress={start}
+          />
+        }
       />
     );
 

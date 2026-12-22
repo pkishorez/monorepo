@@ -1,38 +1,48 @@
-import { join } from 'node:path';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Record, Redacted } from 'effect';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 import { Folders } from '../../../services/folders/contract/index.js';
+import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
-import { Reader } from '../../../services/reader/contract/index.js';
-import {
-  WORKBENCH_RPC_PATH,
-  WorkbenchRpcs,
-  WorkbenchUnreadable,
-} from '../contract/index.js';
-import { appsIn } from './apps.js';
+import { Secrets } from '../../../services/secrets/contract/index.js';
+import { WORKBENCH_RPC_PATH, WorkbenchRpcs } from '../contract/index.js';
 
 const handlers = WorkbenchRpcs.toLayer(
   Effect.gen(function* () {
     const projects = yield* Projects;
     const folders = yield* Folders;
-    const reader = yield* Reader;
+    const instances = yield* Instances;
+    const secrets = yield* Secrets;
     return {
       projects: () => projects.list,
       addProject: ({ folder }) => projects.add(folder),
-      removeProject: ({ id }) => projects.remove(id),
-      folders: ({ path }) => folders.list(path),
-      apps: ({ project, worktree }) =>
+      removeProject: ({ id }) =>
         Effect.gen(function* () {
-          const found = (yield* projects.list)
-            .find(({ id }) => id === project)
-            ?.worktrees.find(({ id }) => id === worktree);
-          if (found === undefined || !found.hasWorkbench)
-            return yield* new WorkbenchUnreadable({
-              file: `${project}/${worktree}`,
-              message: `${worktree} has no workbench.ts.`,
-            });
-          return appsIn(yield* reader.read(join(found.path, 'workbench.ts')));
+          const found = (yield* projects.list).find(
+            (project) => project.id === id,
+          );
+          yield* Effect.forEach(
+            found?.worktrees ?? [],
+            (worktree) =>
+              Effect.ignore(
+                instances.stop({
+                  project: id,
+                  worktree: worktree.id,
+                  what: { _tag: 'All' },
+                }),
+              ),
+            { concurrency: 'unbounded' },
+          );
+          yield* projects.remove(id);
         }),
+      folders: ({ path }) => folders.list(path),
+      apps: instances.apps,
+      instances: () => instances.list,
+      start: instances.start,
+      stop: instances.stop,
+      deleteInstance: instances.remove,
+      log: instances.log,
+      keepSecrets: ({ project, values }) =>
+        secrets.keep(project, Record.map(values, Redacted.value)),
     };
   }),
 );

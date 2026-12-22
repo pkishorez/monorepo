@@ -1,0 +1,239 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { Effect } from 'effect';
+import { describe, expect, it } from 'vitest';
+import type { Asked } from '../../../rpc/workbench/contract/index.js';
+import { Secrets } from '../../secrets/contract/index.js';
+import { Instances } from '../contract/index.js';
+import { git, inShop } from './shop.js';
+
+const MAIN = { project: 'shop', worktree: 'main' };
+const LOGIN = { project: 'shop', worktree: 'fix-login' };
+
+const start = (what: Asked, at = MAIN, takeOver = false) =>
+  Effect.gen(function* () {
+    const instances = yield* Instances;
+    const started = yield* instances.start({ ...at, what, takeOver });
+    const names = started.map(({ name }) => name);
+    yield* Effect.forEach(names, (name) => instances.settle({ ...at, name }));
+    return names;
+  });
+
+const oneApp = (id: string, way = 'default'): Asked => ({
+  _tag: 'App',
+  app: id,
+  way,
+});
+
+const statuses = Effect.flatMap(Instances, ({ list }) =>
+  Effect.map(list, (all) =>
+    Object.fromEntries(
+      all.map(({ worktree, name, status }) => [`${worktree} ${name}`, status]),
+    ),
+  ),
+);
+
+const logSays = (name: string, words: string) =>
+  Effect.gen(function* () {
+    const { log } = yield* Instances;
+    const printed = Effect.map(log({ ...MAIN, name }), ({ text }) => text);
+    yield* Effect.promise(() =>
+      expect.poll(() => Effect.runPromise(printed)).toContain(words),
+    );
+  });
+
+describe('one app', () => {
+  it('is built, then runs with its address and the others’, whether they run or not', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const { list } = yield* Instances;
+        expect(yield* start(oneApp('shop/api'))).toEqual(['shop-api']);
+        yield* logSays(
+          'shop-api',
+          'AUTH=https://auth.main.shop.kishore.computer AT=https://api.shop.main.shop.kishore.computer',
+        );
+        yield* logSays('shop-api', '$ echo built\nbuilt\n');
+        expect(yield* list).toMatchObject([
+          {
+            status: 'Running',
+            address: 'https://api.shop.main.shop.kishore.computer',
+            uses: [
+              { app: 'auth', url: 'https://auth.main.shop.kishore.computer' },
+            ],
+          },
+        ]);
+      }),
+    ));
+
+  it('stays in the list with its log once stopped, and starts again', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        yield* start(oneApp('shop/api'));
+        yield* instances.stop({ ...MAIN, what: { _tag: 'All' } });
+        expect(yield* statuses).toEqual({ 'main shop-api': 'Stopped' });
+        yield* logSays('shop-api', 'built');
+        yield* start({ _tag: 'Instance', name: 'shop-api' });
+        expect(yield* statuses).toEqual({ 'main shop-api': 'Running' });
+      }),
+    ));
+
+  it('says why its build failed', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const { list } = yield* Instances;
+        yield* start(oneApp('shop/broken'));
+        expect(yield* list).toMatchObject([
+          { status: 'Failed', problem: 'The build failed, with code 2.' },
+        ]);
+      }),
+    ));
+
+  it('refuses an app that is not there', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const refused = yield* Effect.flip(start(oneApp('shop/web')));
+        expect(refused.message).toContain('There is no app shop/web');
+      }),
+    ));
+});
+
+describe('many Instances', () => {
+  it('each have a number and a data folder of their own', () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        yield* start(oneApp('shop/agent'));
+        yield* start(oneApp('shop/agent'));
+        const data = join(main, '.workbench', 'shop-agent-2', 'data');
+        yield* logSays('shop-agent-2', data);
+        yield* instances.remove({ ...MAIN, name: 'shop-agent-2' });
+        expect(existsSync(data)).toBe(false);
+        expect(yield* statuses).toEqual({ 'main shop-agent-1': 'Running' });
+      }),
+    ));
+});
+
+describe('ways', () => {
+  it('needs its secrets, never shows them, and stops the way that ran', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const { apps } = yield* Instances;
+        const secrets = yield* Secrets;
+        yield* start(oneApp('auth', 'fake'));
+        const refused = yield* Effect.flip(start(oneApp('auth', 'google')));
+        expect(refused.message).toContain('auth needs GOOGLE_KEY');
+        expect(yield* statuses).toEqual({ 'main auth-fake': 'Running' });
+        yield* secrets.keep('shop', { GOOGLE_KEY: 'xyz' });
+        expect((yield* apps(MAIN))[0]?.ways).toEqual([
+          {
+            name: 'fake',
+            address: 'https://auth.main.shop.kishore.computer',
+            missingSecrets: [],
+          },
+          {
+            name: 'google',
+            address: 'https://auth.example.com',
+            missingSecrets: [],
+          },
+        ]);
+        yield* start(oneApp('auth', 'google'));
+        yield* logSays('auth-google', 'KEY=xyz');
+        expect(yield* statuses).toEqual({
+          'main auth-fake': 'Stopped',
+          'main auth-google': 'Running',
+        });
+      }),
+    ));
+
+  it('run in one worktree at a time when their address is fixed, unless taken over', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const secrets = yield* Secrets;
+        yield* secrets.keep('shop', { GOOGLE_KEY: 'xyz' });
+        yield* start(oneApp('auth', 'google'));
+        const refused = yield* Effect.flip(
+          start(oneApp('auth', 'google'), LOGIN),
+        );
+        expect(refused.message).toContain('in use by auth-google in shop/main');
+        yield* start(oneApp('auth', 'google'), LOGIN, true);
+        expect(yield* statuses).toEqual({
+          'main auth-google': 'Stopped',
+          'fix-login auth-google': 'Running',
+        });
+      }),
+    ));
+});
+
+describe('all of them', () => {
+  it('starts what is not running, a group or everything, and one failing stops no other', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        yield* start({ _tag: 'Group', group: 'shop' });
+        expect(yield* statuses).toEqual({
+          'main shop-agent-1': 'Running',
+          'main shop-api': 'Running',
+          'main shop-broken': 'Failed',
+        });
+        expect(yield* start({ _tag: 'All' })).toEqual([
+          'auth-fake',
+          'shop-broken',
+        ]);
+        yield* instances.stop({
+          ...MAIN,
+          what: { _tag: 'Group', group: 'shop' },
+        });
+        expect(yield* statuses).toMatchObject({
+          'main auth-fake': 'Running',
+          'main shop-agent-1': 'Stopped',
+          'main shop-api': 'Stopped',
+        });
+      }),
+    ));
+});
+
+it('starts an app after those it uses, once they answer', () =>
+  inShop(() =>
+    Effect.gen(function* () {
+      expect(yield* start({ _tag: 'All' })).toEqual([
+        'auth-fake',
+        'shop-agent-1',
+        'shop-api',
+        'shop-broken',
+      ]);
+      yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo "AUTH');
+    }),
+  ));
+
+describe('deleting', () => {
+  it('stops it and removes its data, and keeps git clean', () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        yield* start(oneApp('auth', 'fake'));
+        expect(String(git('-C', main, 'status', '--porcelain'))).toBe('');
+        mkdirSync(join(main, 'auth-data'));
+        yield* instances.remove({ ...MAIN, name: 'auth-fake' });
+        expect(existsSync(join(main, 'auth-data'))).toBe(false);
+        expect(yield* instances.list).toEqual([]);
+      }),
+    ));
+});
+
+it('takes every app down with DevTools', async () => {
+  const pid = await inShop(() =>
+    Effect.gen(function* () {
+      const instances = yield* Instances;
+      yield* start(oneApp('shop/agent'));
+      yield* logSays('shop-agent-1', 'PID=');
+      const { text: log } = yield* instances.log({
+        ...MAIN,
+        name: 'shop-agent-1',
+      });
+      return Number(/PID=(\d+)$/m.exec(log)?.[1]);
+    }),
+  );
+  expect(pid).toBeGreaterThan(0);
+  expect(() => process.kill(pid, 0)).toThrow();
+});

@@ -8,9 +8,6 @@ export interface Summary {
   readonly text: string;
 }
 
-export const isUp = ({ status }: Pick<WorkbenchInstance, 'status'>) =>
-  status === 'Running' || status === 'Starting';
-
 export const summary = (
   instances: ReadonlyArray<Pick<WorkbenchInstance, 'status'>>,
 ): Summary => {
@@ -18,12 +15,14 @@ export const summary = (
     instances.filter((instance) => instance.status === status).length;
   const [running, starting, failed] = [
     count('Running'),
-    count('Starting'),
+    count('Starting') + count('Stopping'),
     count('Failed'),
   ];
   const said = [
     failed > 0 ? `${failed} failed` : null,
-    starting > 0 ? `${starting} starting` : null,
+    starting > 0
+      ? `${starting} ${count('Starting') > 0 ? 'starting' : 'stopping'}`
+      : null,
     running > 0 ? `${running} running` : null,
   ].filter((part) => part !== null);
   return {

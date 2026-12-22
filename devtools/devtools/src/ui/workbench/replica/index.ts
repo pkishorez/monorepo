@@ -5,8 +5,11 @@ import {
   App,
   FolderList,
   Instance,
-  InstancesChange,
+  InstanceAt,
+  Log,
   Project,
+  StartAsked,
+  StopAsked,
 } from '../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchServer } from '../services/workbench-server/contract/index.js';
 
@@ -27,6 +30,7 @@ const Instances = Replica.collection('workbench-instances', {
     Sync.snapshot<Instance, WorkbenchServer>({
       fetch: () =>
         Effect.flatMap(WorkbenchServer, (server) => server.instances),
+      pollEvery: '1 second',
     }),
 });
 
@@ -38,6 +42,15 @@ export const WorkbenchApps = Replica.single('workbench-apps', {
     Effect.flatMap(WorkbenchServer, (server) =>
       Effect.map(server.apps(asked), (apps) => ({ apps })),
     ),
+});
+
+export const WorkbenchLog = Replica.single('workbench-log', {
+  args: InstanceAt,
+  schema: Log,
+  persist: false,
+  pollEvery: '1 second',
+  fetch: (asked) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.log(asked)),
 });
 
 export const Folders = Replica.single('workbench-folders', {
@@ -95,29 +108,59 @@ export const RemoveProject = Replica.mutation('RemoveProject', {
   },
 });
 
-const starting = (instance: Instance): Instance =>
-  instance.status === 'Running'
-    ? { ...instance, status: 'Starting', output: '$ pnpm build' }
-    : instance;
-
-export const ChangeInstances = Replica.mutation('ChangeInstances', {
+export const StartInstances = Replica.mutation('StartInstances', {
   requires: { instances: Instances },
-  args: InstancesChange,
-  optimistic: ({ added, changed, removed }, { instances }) => {
-    const rows = instances.at({});
-    for (const instance of added) rows.insert(starting(instance));
-    for (const instance of changed)
-      rows.update(instance.id, (draft) => {
-        Object.assign(draft, starting(instance));
+  args: Schema.Struct({
+    ...StartAsked.fields,
+    expected: Schema.Array(Schema.String),
+  }),
+  optimistic: ({ expected }, { instances }) => {
+    for (const id of expected)
+      instances.at({}).update(id, (draft) => {
+        draft.status = 'Starting';
+        draft.problem = null;
       });
-    for (const id of removed) rows.delete(id);
   },
-  run: (change) =>
-    Effect.flatMap(WorkbenchServer, (server) => server.changeInstances(change)),
-  commit: (_, { added, changed, removed }, { instances }) => {
-    const rows = instances.at({});
-    rows.upsert([...added, ...changed]);
-    rows.remove(removed);
+  run: ({ project, worktree, what, takeOver }) =>
+    Effect.flatMap(WorkbenchServer, (server) =>
+      server.start({ project, worktree, what, takeOver }),
+    ),
+  commit: (started, _, { instances }) => {
+    instances.at({}).upsert(started);
+    instances.at({}).refresh();
+  },
+});
+
+export const StopInstances = Replica.mutation('StopInstances', {
+  requires: { instances: Instances },
+  args: Schema.Struct({
+    ...StopAsked.fields,
+    expected: Schema.Array(Schema.String),
+  }),
+  optimistic: ({ expected }, { instances }) => {
+    for (const id of expected)
+      instances.at({}).update(id, (draft) => {
+        draft.status = 'Stopping';
+      });
+  },
+  run: ({ project, worktree, what }) =>
+    Effect.flatMap(WorkbenchServer, (server) =>
+      server.stop({ project, worktree, what }),
+    ),
+  commit: (stopped, _, { instances }) => {
+    instances.at({}).upsert(stopped);
+    instances.at({}).refresh();
+  },
+});
+
+export const DeleteInstance = Replica.mutation('DeleteInstance', {
+  requires: { instances: Instances },
+  args: InstanceAt,
+  optimistic: () => undefined,
+  run: (asked) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.deleteInstance(asked)),
+  commit: (removed, _, { instances }) => {
+    instances.at({}).remove(removed);
   },
 });
 
@@ -130,13 +173,20 @@ export const workbenchLayer = Layer.mergeAll(
   Projects.layer,
   Instances.layer,
   WorkbenchApps.layer,
+  WorkbenchLog.layer,
   Folders.layer,
 );
 
+export {
+  currentInstance,
+  isUp,
+  neededBy,
+  outOfDate,
+} from '../../../server/workbench/rpc/workbench/contract/index.js';
 export type {
   App as WorkbenchApp,
+  Asked,
   Instance as WorkbenchInstance,
-  InstancesChange,
   Project as WorkbenchProject,
   Worktree as WorkbenchWorktree,
 } from '../../../server/workbench/rpc/workbench/contract/index.js';

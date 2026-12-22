@@ -1,4 +1,4 @@
-import { Effect, Fiber, Option } from 'effect';
+import { Effect, Fiber, Option, Redacted } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -18,6 +18,19 @@ const BLOG = '/Users/ada/code/blog';
 
 const projectIds = Effect.flatMap(WorkbenchServer, ({ projects }) =>
   Effect.map(projects, (all) => all.map(({ id }) => id)),
+);
+
+const MAIN = { project: 'monorepo', worktree: 'main' };
+
+const statuses = Effect.flatMap(WorkbenchServer, ({ instances }) =>
+  Effect.map(instances, (all) =>
+    all
+      .filter(
+        ({ worktree, project }) =>
+          worktree === MAIN.worktree && project === MAIN.project,
+      )
+      .map(({ status }) => status),
+  ),
 );
 
 describe('fake', () => {
@@ -57,12 +70,11 @@ describe('fake', () => {
     run(
       Effect.gen(function* () {
         const server = yield* WorkbenchServer;
-        const main = { project: 'monorepo', worktree: 'main' };
-        expect((yield* server.apps(main)).map(({ id }) => id)).toContain(
+        expect((yield* server.apps(MAIN)).map(({ id }) => id)).toContain(
           'connect/cloud',
         );
-        yield* press('BreakWorkbench', main);
-        expect((yield* Effect.flip(server.apps(main))).message).toContain(
+        yield* press('BreakWorkbench', MAIN);
+        expect((yield* Effect.flip(server.apps(MAIN))).message).toContain(
           'Cannot find module',
         );
         yield* press('DeleteWorktree', {
@@ -77,6 +89,96 @@ describe('fake', () => {
           'main',
           'docs-readme',
         ]);
+      }),
+    ));
+
+  it('starts and stops a group, answering what it changed', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        yield* press('HoldBuilds');
+        const started = yield* server.start({
+          ...MAIN,
+          what: { _tag: 'Group', group: 'connect' },
+          takeOver: false,
+        });
+        expect(started.map(({ name, status }) => [name, status])).toEqual([
+          ['connect-cloud', 'Starting'],
+          ['connect-ui', 'Starting'],
+          ['connect-launcher-1', 'Starting'],
+        ]);
+        yield* press('FinishBuilds');
+        expect(yield* statuses).toEqual(['Running', 'Running', 'Running']);
+        const stopped = yield* server.stop({
+          ...MAIN,
+          what: { _tag: 'Group', group: 'connect' },
+        });
+        expect(stopped.map(({ status }) => status)).toEqual([
+          'Stopped',
+          'Stopped',
+          'Stopped',
+        ]);
+      }),
+    ));
+
+  it('adds one more of an app that can have many', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const [added] = yield* server.start({
+          project: 'monorepo',
+          worktree: 'feat-workbench',
+          what: { _tag: 'App', app: 'connect/launcher', way: 'default' },
+          takeOver: false,
+        });
+        expect(added?.name).toBe('connect-launcher-3');
+      }),
+    ));
+
+  it('shows a crash and its log, and deletes the Instance', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const cloud = {
+          project: 'monorepo',
+          worktree: 'feat-workbench',
+          name: 'connect-cloud',
+        };
+        const id = 'monorepo/feat-workbench/connect-cloud';
+        yield* press('Crash', { id });
+        const crashed = (yield* server.instances).find((one) => one.id === id);
+        expect(crashed?.status).toBe('Failed');
+        expect(crashed?.problem).toBe('It stopped by itself, with code 1.');
+        const { text, end } = yield* server.log(cloud);
+        expect(text).toContain('$ pnpm build');
+        expect(end).toBe(text.length);
+        expect(yield* server.deleteInstance(cloud)).toEqual([id]);
+        const gone = yield* Effect.flip(server.log(cloud));
+        expect(gone.message).toContain('no Instance connect-cloud');
+      }),
+    ));
+
+  it('stops asking for a secret once it is kept', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const missing = Effect.map(server.apps(MAIN), (apps) =>
+          apps
+            .find(({ id }) => id === 'auth')
+            ?.ways.flatMap(({ missingSecrets }) => missingSecrets),
+        );
+        expect(yield* missing).toEqual([
+          'GOOGLE_CLIENT_ID',
+          'GOOGLE_CLIENT_SECRET',
+        ]);
+        yield* server.keepSecrets({
+          project: 'monorepo',
+          values: {
+            GOOGLE_CLIENT_ID: Redacted.make('an id'),
+            GOOGLE_CLIENT_SECRET: Redacted.make('a secret'),
+          },
+        });
+        expect(yield* missing).toEqual([]);
       }),
     ));
 

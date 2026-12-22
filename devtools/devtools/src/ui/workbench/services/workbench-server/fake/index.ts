@@ -5,13 +5,23 @@ import {
   Project,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchRefused, WorkbenchServer } from '../contract/index.js';
-import { ALL_PROJECTS, APPS, folderList, INSTANCES, PROJECTS } from './ada.js';
+import {
+  ALL_PROJECTS,
+  APPS,
+  folderList,
+  INSTANCES,
+  logFor,
+  PROJECTS,
+} from './ada.js';
+import { withStarted, withStatus, withStopped } from './instances.js';
 
 const State = Schema.Struct({
   answers: Schema.Literals(['answer', 'held', 'down']),
   unreadable: Schema.Array(Schema.String),
   projects: Schema.Array(Project),
   instances: Schema.Array(Instance),
+  secrets: Schema.Array(Schema.String),
+  building: Schema.Boolean,
 });
 
 type State = typeof State.Type;
@@ -26,6 +36,17 @@ const answers = (to: State['answers'], description: string) =>
     SubscriptionRef.update(state, (now) => ({ ...now, answers: to })),
   );
 
+const appsKnowing = (project: string, secrets: ReadonlyArray<string>) =>
+  (APPS[project] ?? []).map((app) => ({
+    ...app,
+    ways: app.ways.map((way) => ({
+      ...way,
+      missingSecrets: way.missingSecrets.filter(
+        (name) => !secrets.includes(name),
+      ),
+    })),
+  }));
+
 const refuse = (message: string) =>
   Effect.fail(new WorkbenchRefused({ message }));
 
@@ -37,6 +58,8 @@ export const workbenchServer = Fake.make({
     unreadable: [],
     projects: PROJECTS,
     instances: INSTANCES,
+    secrets: [],
+    building: false,
   },
   controls: {
     DeleteWorktree: Fake.control(
@@ -64,6 +87,48 @@ export const workbenchServer = Fake.make({
         SubscriptionRef.update(state, (now) => ({
           ...now,
           unreadable: [...now.unreadable, `${project}/${worktree}`],
+        })),
+    ),
+    Crash: Fake.control(
+      State,
+      Schema.Struct({
+        id: Schema.String.annotate({
+          examples: ['monorepo/feat-workbench/connect-cloud'],
+        }),
+      }).annotate({ description: 'A running app stops by itself' }),
+      ({ id }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          instances: withStatus(
+            now.instances,
+            [id],
+            'Failed',
+            'It stopped by itself, with code 1.',
+          ),
+        })),
+    ),
+    HoldBuilds: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description: 'Every build takes until it is let go',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, building: true })),
+    ),
+    FinishBuilds: Fake.control(
+      State,
+      Schema.Struct({}).annotate({ description: 'The builds finish' }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          building: false,
+          instances: withStatus(
+            now.instances,
+            now.instances
+              .filter(({ status }) => status === 'Starting')
+              .map(({ id }) => id),
+            'Running',
+          ),
         })),
     ),
     HoldAnswers: answers('held', 'Holds back every answer, until let go'),
@@ -120,7 +185,7 @@ export const workbenchServer = Fake.make({
           })),
         ),
       apps: ({ project, worktree }) =>
-        Effect.flatMap(answered, ({ projects, unreadable }) => {
+        Effect.flatMap(answered, ({ projects, unreadable, secrets }) => {
           const found = projects
             .find(({ id }) => id === project)
             ?.worktrees.find(({ id }) => id === worktree);
@@ -130,25 +195,62 @@ export const workbenchServer = Fake.make({
             ? refuse(
                 "Error: Cannot find module './ports.ts' imported from workbench.ts",
               )
-            : Effect.succeed(APPS[project] ?? []);
+            : Effect.succeed(appsKnowing(project, secrets));
         }),
-      changeInstances: ({ added, changed, removed }) =>
+      start: (asked) =>
         Effect.gen(function* () {
-          yield* answered;
-          const next = [...added, ...changed];
-          if (next.some(({ status }) => status === 'Running'))
-            yield* Effect.sleep('1200 millis');
+          const { instances: before, building } = yield* answered;
+          const { instances, started } = withStarted(
+            before,
+            APPS[asked.project] ?? [],
+            asked,
+          );
           yield* SubscriptionRef.update(state, (now) => ({
             ...now,
-            instances: [
-              ...now.instances.filter(
-                ({ id }) =>
-                  !removed.includes(id) && !next.some((one) => one.id === id),
-              ),
-              ...next,
-            ],
+            instances: building
+              ? instances
+              : withStatus(instances, started, 'Running'),
           }));
+          return instances.filter(({ id }) => started.includes(id));
         }),
+      stop: (asked) =>
+        Effect.gen(function* () {
+          const { instances: before } = yield* answered;
+          const { instances, stopped } = withStopped(before, asked);
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            instances,
+          }));
+          return instances.filter(({ id }) => stopped.includes(id));
+        }),
+      deleteInstance: ({ project, worktree, name }) =>
+        Effect.gen(function* () {
+          yield* answered;
+          const id = `${project}/${worktree}/${name}`;
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            instances: now.instances.filter((one) => one.id !== id),
+          }));
+          return [id];
+        }),
+      log: ({ project, worktree, name }) =>
+        Effect.flatMap(answered, ({ instances }) => {
+          const found = instances.find(
+            ({ id }) => id === `${project}/${worktree}/${name}`,
+          );
+          if (found === undefined)
+            return refuse(`There is no Instance ${name} in ${worktree}.`);
+          const text = logFor(found);
+          return Effect.succeed({ text, end: text.length });
+        }),
+      keepSecrets: ({ values }) =>
+        Effect.andThen(
+          answered,
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            secrets: [...now.secrets, ...Object.keys(values)],
+          })),
+        ),
     });
   },
 });

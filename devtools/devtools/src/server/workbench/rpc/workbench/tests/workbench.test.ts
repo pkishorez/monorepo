@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Schedule } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
@@ -22,6 +22,10 @@ export default { apps: {
   'connect/ui': { name: 'ui', group: 'connect', instances: 'one-per-worktree', ways: [
     { name: 'default', folder: '.', env: { AUTH_URL: reference('auth') },
       run: { _tag: 'StaticSite', files: 'dist', routes: { '/auth': reference('auth') } } },
+  ] },
+  worker: { name: 'worker', group: null, instances: 'one-per-worktree', ways: [
+    { name: 'default', folder: '.', build: 'echo built', env: {},
+      run: { _tag: 'Command', command: 'while :; do sleep 0.1; done', serves: false } },
   ] },
 } };`;
 
@@ -86,9 +90,12 @@ describe('the Workbench over RPC', () => {
               id: 'auth',
               name: 'auth',
               group: null,
-              ways: ['fake', 'google'],
+              ways: ['fake', 'google'].map((name) => ({
+                name,
+                address: 'https://auth.main.shop.kishore.computer',
+                missingSecrets: [],
+              })),
               instances: 'one-per-worktree',
-              serves: true,
               uses: [],
               data: '.data',
             },
@@ -96,13 +103,50 @@ describe('the Workbench over RPC', () => {
               id: 'connect/ui',
               name: 'ui',
               group: 'connect',
-              ways: [],
+              ways: [
+                {
+                  name: 'default',
+                  address: 'https://ui.connect.main.shop.kishore.computer',
+                  missingSecrets: [],
+                },
+              ],
               instances: 'one-per-worktree',
-              serves: true,
               uses: ['auth'],
               data: null,
             },
+            {
+              id: 'worker',
+              name: 'worker',
+              group: null,
+              ways: [{ name: 'default', address: null, missingSecrets: [] }],
+              instances: 'one-per-worktree',
+              uses: [],
+              data: null,
+            },
           ]);
+
+          const started = {
+            ...asked,
+            what: { _tag: 'App', app: 'worker', way: 'default' },
+            takeOver: false,
+          } as const;
+          expect(yield* client.start(started)).toMatchObject([
+            { name: 'worker' },
+          ]);
+          const status = Effect.map(client.instances(), (all) =>
+            all.map((one) => `${one.id} ${one.status}`),
+          );
+          yield* status.pipe(
+            Effect.repeat({
+              until: ([one]) => one === 'shop/main/worker Running',
+              schedule: Schedule.spaced('50 millis'),
+            }),
+            Effect.timeout('5 seconds'),
+          );
+          const { text } = yield* client.log({ ...asked, name: 'worker' });
+          expect(text).toContain('$ echo built\nbuilt\n$ while');
+          yield* client.stop({ ...asked, what: { _tag: 'All' } });
+          expect(yield* status).toEqual(['shop/main/worker Stopped']);
 
           yield* client.removeProject({ id: 'shop' });
           expect(yield* client.projects()).toEqual([]);

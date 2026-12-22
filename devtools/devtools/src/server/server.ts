@@ -39,7 +39,7 @@ const endpoints: Readonly<Record<string, string>> = {
   '/kabuki/session/:name':
     "WebSocket RPC: one Kabuki Session's calls, passed to its app.",
   '/rpc/workbench':
-    'RPC: the projects of the Workbench, their worktrees and apps, and the folders to add one from.',
+    'RPC: the projects of the Workbench, their worktrees and apps, starting and stopping them, and their logs.',
   [MCP_PATH]: 'MCP over Streamable HTTP: tools for AI agents.',
 };
 
