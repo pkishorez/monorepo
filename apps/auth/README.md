@@ -49,6 +49,7 @@ cd apps/auth && portless auth.my-branch.kishore pnpm start:fake
 - "Continue with Google" opens a page to pick Ada, Ben or any name.
 - An agent signs in with no clicks by opening
   `https://auth.my-branch.kishore.computer/api/auth/fake/sign-in?as=ada&return_to=<the app's page>`.
+  Its log shows this link when it starts.
 - Its data is in `.alchemy/`, apart from the Stage `local`'s. A restart keeps
   everyone signed in.
 - Anyone who can open its address can be anyone on it, and

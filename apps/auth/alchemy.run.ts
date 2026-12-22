@@ -104,6 +104,9 @@ const FakeAuthWorker = Cloudflare.Worker(
       );
     }
     const url = yield* Config.URL('PORTLESS_URL');
+    yield* Effect.logInfo(
+      `To sign in as Ada, open ${url.origin}/api/auth/fake/sign-in?as=ada and add &return_to=<page> to land on a page`,
+    );
     return {
       main: './src/worker.fake.ts',
       dev: { port: yield* Config.Number('PORT') },
