@@ -70,7 +70,8 @@ export class Live {
   #operations:
     | Readonly<Record<string, (args?: unknown) => Answering>>
     | undefined;
-  readonly #listeners = new Set<() => void>();
+  #firstListener: (() => void) | null | undefined;
+  #moreListeners: Set<() => void> | undefined;
 
   constructor(
     tree: Tree,
@@ -89,6 +90,8 @@ export class Live {
     this.state = instance.state;
     this.props = instance.props;
     this.kept = instance.data;
+    this.#snapshot = instance;
+    this.#shown = instance.children;
   }
 
   get _tag(): string {
@@ -166,9 +169,16 @@ export class Live {
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
+    if (this.#firstListener === undefined) {
+      this.#firstListener = listener;
+      return () => {
+        this.#firstListener = null;
+      };
+    }
     const once = () => listener();
-    this.#listeners.add(once);
-    return () => void this.#listeners.delete(once);
+    const more = (this.#moreListeners ??= new Set());
+    more.add(once);
+    return () => void more.delete(once);
   };
 
   until(test: (instance: Live) => boolean): Effect.Effect<Live, Stopped> {
@@ -235,7 +245,9 @@ export class Live {
   }
 
   notify(): void {
-    this.#listeners.forEach((listener) => listener());
+    const first = this.#firstListener;
+    first?.();
+    this.#moreListeners?.forEach((listener) => listener());
   }
 
   write(own: Own): void {
@@ -308,10 +320,7 @@ export const build = (
   slot = '',
 ): Live => {
   const live = new Live(tree, definition, instance, parent, slot);
-  live.become(
-    instance,
-    childrenOf(tree, live, instance, () => undefined),
-  );
+  live.children = childrenOf(tree, live, instance, () => undefined);
   return live;
 };
 

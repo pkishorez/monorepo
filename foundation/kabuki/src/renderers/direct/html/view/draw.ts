@@ -12,11 +12,14 @@ export interface Self {
   readonly place: Drawn;
 }
 
+const release = (parts: readonly Part[] | undefined) => {
+  if (parts) for (const part of parts) part.leave?.();
+};
 export class Drawn extends Reaction {
   #template!: Template;
   #nodes!: Node[];
   #last!: unknown[];
-  #parts: Part[] = [];
+  #parts: Part[] | undefined;
 
   #first!: Node;
   #end!: Node;
@@ -82,9 +85,9 @@ export class Drawn extends Reaction {
     );
   }
   after(run: () => void) {
-    const parts = this.#parts;
+    const nodes = this.#nodes;
     queueMicrotask(() => {
-      if (!this.left && parts === this.#parts) run();
+      if (!this.left && nodes === this.#nodes) run();
     });
   }
   draw() {
@@ -104,7 +107,7 @@ export class Drawn extends Reaction {
         parts = this.#parts;
       this.#make(template);
       this.insert(old);
-      for (const part of parts) part.leave?.();
+      release(parts);
       remove(old, end);
     } catch (error) {
       this.invalidate();
@@ -129,7 +132,7 @@ export class Drawn extends Reaction {
   override leave() {
     if (this.left) return;
     super.leave();
-    for (const part of this.#parts) part.leave?.();
+    release(this.#parts);
   }
   #make(template: Template) {
     const root = template.root.cloneNode(true);
@@ -144,14 +147,14 @@ export class Drawn extends Reaction {
       parts = this.#parts,
       previous = this.#nodes,
       last = this.#last;
-    this.#parts = [];
+    this.#parts = undefined;
     this.#template = template;
     this.#nodes = nodes;
-    this.#last = [];
+    this.#last = template.bindings.map(() => undefined);
     try {
       this.#fill(true);
     } catch (error) {
-      for (const part of this.#parts) part.leave?.();
+      release(this.#parts);
       this.unwatch();
       this.#template = old;
       this.#nodes = previous;
@@ -179,7 +182,7 @@ export class Drawn extends Reaction {
               ? new List(this, node as Comment, b)
               : b.attach(this, node as Comment);
           this.#last[i] = part;
-          this.#parts.push(part);
+          (this.#parts ??= []).push(part);
         }
         (this.#last[i] as Part).update?.();
       } else if (b.kind === 'attach' || b.kind === 'event') {
@@ -189,7 +192,7 @@ export class Drawn extends Reaction {
               ? this.events.on(node as Element, this, b.name, b.handler)
               : b.attach(this, node as Element);
           if (part) {
-            this.#parts.push(part);
+            (this.#parts ??= []).push(part);
             this.#last[i] = part;
           }
         }

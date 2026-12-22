@@ -604,3 +604,11 @@ it('retires a conditional branch before evaluating bindings that no longer apply
   expect(find('p').textContent).toBe('positive');
   expect(errors).toEqual([]);
 });
+
+it('cancels deferred refs when the drawing goes away before the next microtask', async () => {
+  const attach = vi.fn();
+  const app = draw(View.make(Counter, (h) => h.button.ref(attach)));
+  app.unmount();
+  await flush();
+  expect(attach).not.toHaveBeenCalled();
+});
