@@ -76,6 +76,7 @@ import stack, { headings as stackHeadings } from './blocks/stack/stack.mdx';
 import swipeRow, {
   headings as swipeRowHeadings,
 } from './blocks/swipe-row/swipe-row.mdx';
+import trail, { headings as trailHeadings } from './blocks/trail/trail.mdx';
 import watch, { headings as watchHeadings } from './blocks/watch/watch.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
@@ -199,6 +200,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   'thumb-picker': page(thumbPicker, thumbPickerHeadings),
   stack: page(stack, stackHeadings),
   'swipe-row': page(swipeRow, swipeRowHeadings),
+  trail: page(trail, trailHeadings),
   watch: page(watch, watchHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
   freshness: page(freshness, freshnessHeadings),

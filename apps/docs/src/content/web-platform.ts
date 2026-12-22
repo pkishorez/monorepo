@@ -360,6 +360,12 @@ const TABLE = [
               'One thing opened from a list: a page that slides in, and swipes back.',
           },
           {
+            slug: 'trail',
+            title: 'Trail',
+            summary:
+              'Screens opened one from another: side by side, or a swipe apart on a phone.',
+          },
+          {
             slug: 'swipe-row',
             title: 'Swipe Row',
             summary:

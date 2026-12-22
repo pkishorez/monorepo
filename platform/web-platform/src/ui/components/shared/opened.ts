@@ -1,0 +1,32 @@
+import { createContext, useEffect, useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
+
+export const Opened = createContext<{
+  readonly back: () => void;
+  readonly closes: boolean;
+} | null>(null);
+
+const OVERLAYS =
+  '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
+
+export function useEscape(
+  sheet: RefObject<HTMLElement | null>,
+  back: () => void,
+) {
+  const latest = useRef(back);
+  useLayoutEffect(() => {
+    latest.current = back;
+  });
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.isComposing || document.querySelector(OVERLAYS) !== null)
+        return;
+      if (sheet.current?.querySelector('[data-slot=stack-over]')) return;
+      event.preventDefault();
+      latest.current();
+    };
+    addEventListener('keydown', press);
+    return () => removeEventListener('keydown', press);
+  }, [sheet]);
+}

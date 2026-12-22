@@ -43,3 +43,7 @@ With a mouse, choosing a tab switches its panel at once; the panels slide, and s
 On iPhone, a swipe between tabs no longer stops halfway: the panels swipe in a zone with a box of its own, so iOS lets the swipe hold back its own scrolling.
 
 The DevTools pipe of `vite dev` takes only a page of its own site, and dials DevTools as this server, so a page on a tunnel reaches DevTools with no `--origin`.
+
+`ui/blocks/trail` gives `Trail` and `TrailBack`: screens opened one from another. On a phone it is a Stack. From `md` the newest is the largest, and each one before it lies behind it a step smaller, the far ones as strips with their names. The cursor resting on one slides the later ones aside, a right-click on one closes them, and new content fades in. `align="center"` keeps them all around the centre.
+
+`Header` and `SidebarHeader` keep 8px above their row, 16px from `md`, or the notch where that is taller, so their buttons no longer sit against the top of the window. Where there is no notch both are 60px tall, 68px from `md`. A `Launcher` that fills the screen keeps the same room.

@@ -1,11 +1,5 @@
 import { ChevronLeftIcon, XIcon } from 'lucide-react';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { GestureZone, useBackSwipe } from '@kestack/use-gesture';
 import {
@@ -17,7 +11,13 @@ import {
   type MotionValue,
 } from 'motion/react';
 import { Button } from '../../components/button/index.ts';
-import { SELECTABLE, still, useLarge } from '../../components/shared/index.ts';
+import {
+  Opened,
+  SELECTABLE,
+  still,
+  useEscape,
+  useLarge,
+} from '../../components/shared/index.ts';
 import { SPRING } from '../../foundations/index.ts';
 import {
   BASE_CLASS,
@@ -30,14 +30,6 @@ import type { StackWide } from './styles.ts';
 
 const COMES = { ...SPRING, visualDuration: 0.25 };
 const ASIDE = -25;
-
-const OVERLAYS =
-  '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
-
-const Opened = createContext<{
-  readonly back: () => void;
-  readonly closes: boolean;
-} | null>(null);
 
 export type StackProps = {
   /** The screen opened from this one, or nothing: a `Page` with a `StackBack` in its header. */
@@ -169,23 +161,7 @@ function Sheet({
         coming.current?.stop();
         swipe.back();
       };
-  const latest = useRef(back);
-  useLayoutEffect(() => {
-    latest.current = back;
-  });
-
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (event.isComposing || document.querySelector(OVERLAYS) !== null)
-        return;
-      if (sheet.current?.querySelector('[data-slot=stack-over]')) return;
-      event.preventDefault();
-      latest.current();
-    };
-    addEventListener('keydown', press);
-    return () => removeEventListener('keydown', press);
-  }, []);
+  useEscape(sheet, back);
 
   return (
     <motion.div

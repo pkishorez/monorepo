@@ -18,7 +18,7 @@ export const BOX_CLASS =
   'pointer-events-auto absolute inset-0 isolate outline-none will-change-transform';
 
 export const SCREEN_CONTENT_CLASS =
-  'keyboard-room absolute inset-0 flex flex-col bg-background pt-[var(--safe-top,env(safe-area-inset-top))] text-foreground';
+  'keyboard-room absolute inset-0 flex flex-col bg-background pt-[max(0.5rem,var(--safe-top,env(safe-area-inset-top)))] text-foreground';
 
 export const SIDE_CONTENT_CLASS =
   'keyboard-room absolute inset-y-0 right-0 flex flex-col overflow-hidden rounded-sheet border border-border bg-background text-foreground';

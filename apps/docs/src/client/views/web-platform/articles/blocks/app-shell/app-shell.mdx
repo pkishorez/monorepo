@@ -16,7 +16,8 @@ the classes the app gives it.
 
 ## The parts
 
-- **`Header`** (`ui/blocks/header`) is a screen's 52px row. It holds what
+- **`Header`** (`ui/blocks/header`) is a screen's 52px row, with 8px above it,
+  16px on a wide screen, or the notch, so its buttons never touch the top edge. It holds what
   it is given, in order: a `SidebarTrigger` or a back button, a
   `HeaderTitle` (the screen's `h1`, with an optional `subtitle`), and
   `HeaderActions`. Its hairline shows once something scrolls under it.

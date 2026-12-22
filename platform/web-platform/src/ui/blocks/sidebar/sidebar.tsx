@@ -250,8 +250,8 @@ export function SidebarClose({ onClick, render, ...props }: SidebarCloseProps) {
 
 /**
  * A sidebar's header: its title in `text-bar` on the 16px gutter, and an
- * `end` for a button or two, as tall as a screen's bar, 52px, at every
- * pointer, so the two line up side by side.
+ * `end` for a button or two, as tall as a screen's `Header` at every
+ * pointer, with the same room above it, so the two line up side by side.
  */
 export function SidebarHeader({
   end,

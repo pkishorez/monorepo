@@ -91,7 +91,7 @@ export function Chats() {
               </div>
             </SidebarPanel>
             <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex h-13 items-center gap-1 border-b border-border px-1">
+              <div className="box-content flex h-13 items-center gap-1 border-b border-border px-1 pt-2 md:pt-4">
                 <SidebarTrigger
                   aria-label="Chats"
                   render={<Button variant="ghost" size="icon" />}
@@ -147,7 +147,7 @@ export function Effects() {
                 </div>
               </SidebarPanel>
               <SidebarContent className="flex-1">
-                <div className="flex h-13 items-center gap-1 border-b border-border px-1">
+                <div className="box-content flex h-13 items-center gap-1 border-b border-border px-1 pt-2 md:pt-4">
                   <SidebarTrigger
                     aria-label="Menu"
                     render={<Button variant="ghost" size="icon" />}
