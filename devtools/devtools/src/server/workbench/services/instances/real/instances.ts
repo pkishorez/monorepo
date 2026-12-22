@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import { Clock, Effect, Layer, Result, Struct } from 'effect';
+import { Clock, Effect, Layer, Result, Semaphore, Struct } from 'effect';
 import type { Definition } from '@kestack/workbench';
 import { Runtime } from '@kestack/kabuki';
 import {
@@ -80,6 +80,7 @@ const make = ({ devtools }: InstancesOptions) =>
     const { root } = yield* Runtime.scoped(Workbench, {
       layer: Layer.succeedContext(services),
     });
+    const oneStart = yield* Semaphore.make(1);
     const live = (folder: string) => root.child('instances', folder);
 
     const row = (place: Place, kept: Kept): InstanceRow => {
@@ -284,7 +285,9 @@ const make = ({ devtools }: InstancesOptions) =>
           const definition = yield* definitionIn(place);
           const asked = yield* toStart(definition, place, rowsIn(place), what);
           const started = yield* Effect.forEach(asked, (one) =>
-            Effect.result(startOne(definition, place, one, takeOver)),
+            Effect.result(
+              oneStart.withPermit(startOne(definition, place, one, takeOver)),
+            ),
           );
           const refused = started.find(Result.isFailure);
           if (refused !== undefined) return yield* refused.failure;

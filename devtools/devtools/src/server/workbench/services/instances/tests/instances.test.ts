@@ -149,6 +149,35 @@ describe('ways', () => {
       }),
     ));
 
+  it('leave a fixed address to one of two worktrees that take it over at once', () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        git(
+          '-C',
+          main,
+          'worktree',
+          'add',
+          '-q',
+          '-b',
+          'third',
+          `${main}-third`,
+        );
+        const { keep } = yield* Secrets;
+        yield* keep('shop', { GOOGLE_KEY: 'xyz' });
+        yield* start(oneApp('auth', 'google'));
+        yield* Effect.all(
+          [LOGIN, { ...MAIN, worktree: 'third' }].map((at) =>
+            start(oneApp('auth', 'google'), at, true),
+          ),
+          { concurrency: 'unbounded' },
+        );
+        const running = Object.values(yield* statuses).filter(
+          (status) => status === 'Running',
+        );
+        expect(running).toHaveLength(1);
+      }),
+    ));
+
   it('run in one worktree at a time when their address is fixed, unless taken over', () =>
     inShop(() =>
       Effect.gen(function* () {
