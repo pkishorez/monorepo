@@ -21,3 +21,14 @@
   --color-changed: var(--changed);
   --color-linked: var(--linked);
 }
+
+@theme {
+  --animate-state-flash: state-flash 900ms ease-out;
+
+  @keyframes state-flash {
+    from {
+      background-color: var(--changed);
+      color: var(--background);
+    }
+  }
+}

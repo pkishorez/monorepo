@@ -298,6 +298,26 @@ describe('Tabs', () => {
     expect(style.getPropertyValue('scroll-snap-type')).toBe('');
   });
 
+  it('switches straight to the panel of a pressed tab under a mouse, with no slide', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({ matches: query === '(pointer: fine)' }) as MediaQueryList,
+    );
+    draw(<Swiping />);
+    lay();
+    scrollTo.mockClear();
+    act(() => tabsOf()[2]!.click());
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 600,
+      behavior: 'instant',
+    });
+    expect(viewport().scrollLeft).toBe(600);
+    expect(viewport().style.getPropertyValue('scroll-snap-type')).toBe('');
+    vi.unstubAllGlobals();
+  });
+
   it('never selects a tab while a finger holds the panels still mid-swipe', () => {
     vi.useFakeTimers({ toFake: [...CLOCK] });
     draw(<Swiping />);
@@ -889,6 +909,14 @@ describe('Tabs that fill', () => {
     draw(<Filling fill={false} value="one" />);
     for (const panel of panelsOf())
       expect(panel.className).not.toContain('overflow-y-auto');
+  });
+
+  it('swipes in a zone with a box of its own, as iOS lets only a box cancel a touchmove', () => {
+    for (const fill of [true, false]) {
+      draw(<Filling fill={fill} value="one" />);
+      const zone = viewport().closest('[data-slot="gesture-zone"]')!;
+      expect(zone.className.split(' ')).not.toContain('contents');
+    }
   });
 
   it('parts the panel in view from the tabs only while it has scrolled', () => {

@@ -8,6 +8,8 @@ import type {
   Link,
   ControlAsked,
   ControlRefused,
+  EvaluateAsked,
+  Evaluated,
   FakeNow,
   HistoryAsked,
   InstanceNotFound,
@@ -15,8 +17,11 @@ import type {
   LookAsked,
   Looked,
   MessageRefused,
+  Picked,
   PlayAsked,
   Previewing,
+  RenameAsked,
+  DialAsked,
   Report,
   SendAsked,
   Sent,
@@ -62,7 +67,20 @@ export interface KabukiSessionCalls {
   readonly play: (
     asked: PlayAsked,
   ) => Effect.Effect<Report, SceneRefused | Unreachable>;
+  readonly evaluate: (
+    asked: EvaluateAsked,
+  ) => Effect.Effect<Evaluated, Unreachable>;
+  readonly takeOver: () => Effect.Effect<void, Unreachable>;
+  readonly rename: (asked: RenameAsked) => Effect.Effect<void, Unreachable>;
+  readonly retry: () => Effect.Effect<void, Unreachable>;
+  readonly dialAt: (asked: DialAsked) => Effect.Effect<void, Unreachable>;
+  readonly pick: () => Effect.Effect<Picked, Unreachable>;
 }
+
+export type LinkCalls = Pick<
+  KabukiSessionCalls,
+  'link' | 'takeOver' | 'rename' | 'retry' | 'dialAt'
+>;
 
 export type {
   Action,
@@ -76,6 +94,8 @@ export type {
   ControlRefused,
   Cursor,
   Entry,
+  EvaluateAsked,
+  Evaluated,
   Failed,
   FakeNow,
   Field,
@@ -90,10 +110,13 @@ export type {
   Node,
   Now,
   Outcome,
+  Picked,
   PlayAsked,
   Played,
   Previewing,
   Provided,
+  RenameAsked,
+  DialAsked,
   Report,
   Runs,
   SendAsked,

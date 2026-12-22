@@ -119,17 +119,6 @@ describe('Stack', () => {
     dialog.remove();
   });
 
-  it('takes Esc while a Tray has a drawer open beside it', async () => {
-    await press('#open');
-    const drawer = document.createElement('div');
-    drawer.setAttribute('role', 'dialog');
-    drawer.dataset['slot'] = 'tray-drawer';
-    document.body.append(drawer);
-    await escape();
-    expect(left).toHaveBeenCalledTimes(1);
-    drawer.remove();
-  });
-
   it('opens a panel beside a wide screen, which stays in reach', async () => {
     act(() => root.unmount());
     wide = true;

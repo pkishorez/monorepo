@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { KabukiSession } from '../contract/index.ts';
 import type { Told } from '../contract/index.ts';
-import { inPage, recorderOf } from '../real/index.ts';
+import { inPage, startRecorder } from '../real/index.ts';
 import { running, started } from './diary.ts';
 import type { Lights } from './lamp.ts';
 import {
@@ -114,8 +114,8 @@ describe('play', () => {
         const first = app.runtime!;
         first.root.send({ _tag: 'Dimmed' });
         yield* settle;
-        const before = recorderOf(app).line;
-        expect(recorderOf(app).head).not.toBeNull();
+        const before = startRecorder(app).line;
+        expect(startRecorder(app).head).not.toBeNull();
 
         const report = yield* session.play({ id: SWITCHED_ON });
         expect(report).toEqual({
@@ -141,7 +141,7 @@ describe('play', () => {
           failure: null,
         });
         expect(app.runtime).not.toBe(first);
-        expect(recorderOf(app).line).not.toBe(before);
+        expect(startRecorder(app).line).not.toBe(before);
         expect(app.runtime!.running).toBe(true);
         expect(app.runtime!.snapshot.root.model).toEqual({
           on: true,

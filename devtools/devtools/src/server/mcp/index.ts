@@ -1,21 +1,18 @@
-import { Layer } from 'effect';
 import { McpProtocol, McpServer } from 'effect/ai';
-
-import { kabukiTools } from './kabuki-tools/index.js';
 
 export const MCP_PATH = '/mcp';
 
 const INSTRUCTIONS =
-  'DevTools for local development. To see a Kabuki app, kabuki_start_fake_app builds and runs it in fake mode, and kabuki_take_shots saves a picture of each of its Scenes. The other kabuki_* tools read and drive an app open in a browser.';
+  'DevTools for local development. Every Kabuki app open in a browser while DevTools runs is a Kabuki Session: kabuki_sessions lists them by name, the other kabuki_* tools read and drive one, and play its Scenes when it runs in fake mode, and js_eval runs code in its page.';
 
-export function mcpLive({
+export const mcpLive = ({
   version,
   ownOrigins,
 }: {
   readonly version: string;
   readonly ownOrigins: ReadonlyArray<string>;
-}) {
-  const server = McpServer.layerHttp({
+}) =>
+  McpServer.layerHttp({
     name: 'devtools',
     version,
     instructions: INSTRUCTIONS,
@@ -28,6 +25,3 @@ export function mcpLive({
     allowedOrigins: ownOrigins,
     allowSessionTermination: true,
   });
-
-  return kabukiTools.pipe(Layer.provideMerge(server));
-}

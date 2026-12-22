@@ -5,7 +5,7 @@
 how long they are kept, replaced by
 [0020](0020-a-fake-app-build-is-kept-until-removed.md); Fake Apps outside any
 project, and an empty Home, replaced by
-[0021](0021-a-fake-app-is-added-from-a-projects-worktree.md)
+[0021](0021-a-fake-app-is-added-from-a-projects-worktree.md). Replaced by [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md)
 
 DevTools runs any app in fake mode, so a person can open it and an agent can
 read its Stories and take its pictures without starting a dev server.

@@ -4,7 +4,7 @@ import type {
   Node,
   Now,
 } from '../../../rpc/session/contract/index.ts';
-import type { Detail } from '../real/details.ts';
+import type { Detail } from '../real/app/history/details.ts';
 
 export const node = (
   address: string,

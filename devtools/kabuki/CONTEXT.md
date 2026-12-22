@@ -1,7 +1,7 @@
 # DevTools Kabuki — Context
 
 How a running Kabuki app shows up in DevTools: it connects as a Kabuki
-Session and answers its calls, and DevTools, its CLI and the Panel in
+Session and answers its calls, and DevTools, its CLI and the Inspector in
 the page ask it only through them. Kabuki's own words (Snapshot,
 History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
@@ -12,15 +12,23 @@ Settled, Fake, FakeWorld, Scene) are defined in the
 ## Language
 
 **Kabuki Session**:
-One running Kabuki app connected to DevTools, under a name unique among the live ones. Two Apps in one tab are two Kabuki Sessions. It asks for a name, the page's `?kabuki-session`, else the one it is given, else the one this tab used before, else a readable one made up; DevTools answers the final one, with `-2`, `-3` added on a clash. Naming is the wire's business, not one of the calls. The app dials DevTools, then answers over that socket; DevTools keeps a Kabuki Session in memory while its socket is open, and lists it as left for a minute after. Always "Kabuki Session", never bare "session": Session already means an Account's Session.
+One running Kabuki app connected to DevTools, under a name: one name is one live Kabuki Session. Two Apps in one tab are two Kabuki Sessions. It asks for a name, the page's `?kabuki-session`, else the one it is given, else the one this tab used before, else a readable one made up; DevTools never renames it, and a page whose name another live page holds is Taken. The app dials DevTools, then answers over that socket; DevTools keeps a Kabuki Session in memory, Connected or Reconnecting, until it is Gone. Always "Kabuki Session", never bare "session": Session already means an Account's Session.
 _Avoid_: tab, connection, client, session (on its own)
+
+**Connected**, **Reconnecting**, **Gone**:
+What DevTools knows of a Kabuki Session. Connected while its page answers; Reconnecting once the socket closes or the page misses two pings 5 seconds apart, and a call to it waits; Gone 30 seconds later, when it leaves the list and a call to it is `KabukiSessionNotFound`. A page that dials back under the name while Reconnecting is the same Kabuki Session again.
+_Avoid_: left, offline, dead, disconnected
+
+**Taken**, **Take over**, **Taken over**:
+A page that asks for a name another live page holds is told it is Taken, and waits; it can Take over, which gives it the name and tells the other page it is Taken over, so that one stops dialing until asked to take the name back. A page that no longer answers within a second loses its name to the next page that asks, with nothing said.
+_Avoid_: steal, kick, duplicate, conflict
 
 **Environment**:
 Where a Kabuki Session runs, as DevTools lists it: the one `connect` is given, else the page's host (`localhost:5173`, a tunnel's host), else `default`, as on a server. Names stay unique across Environments.
 _Avoid_: host, origin, stage
 
 **The calls**:
-Everything the Panel asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark` and `send`; `world`, `control`, `startOver`, `scenes` and `play`; `link`; and, for an agent, `history`, `step` and `look`. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Panel and to an agent alike, by one printer, as indented `key: value` lines.
+Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `startOver`, `scenes` and `play`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
@@ -51,9 +59,45 @@ _Avoid_: schema (that is the Effect value), form, type
 A function Kabuki calls with each app it starts, which returns how to stop it; given through the app's `attach` option. `connect` makes one.
 _Avoid_: plugin, hook, extension
 
-**Panel**:
-This package's DevTools, a Kabuki app of its own named `Devtools`, that reads and moves one Kabuki Session only through the calls, so it is the same over the app, placed in its page, and in DevTools. Tabs: Scenes, World and Inside, and Remote over the app in its page. Minimized, half or full on a phone; a column on a desktop; inline, it fills what DevTools gives it.
-_Avoid_: drawer (the Panel's own drawer is the one over it with an Actor's actions), inspector, debugger, viewer, dock
+**Overlay**:
+DevTools over the app in its own page, drawn by `KabukiDevtools`: the whole screen on a phone, opened by a three-finger swipe up that starts in the bottom quarter of the screen, and a column on the right of a desktop that the page makes room for, opened by its shortcut, `Ctrl /` unless the app gives another, or a corner button when the app asks for one. Only its × or Escape closes it. Its header is the Link; under it, the Inspector, alive only while it is open. It steps aside on a phone while the page must be seen, for a Box or a Pick.
+_Avoid_: panel, drawer, tray, sheet, popup
+
+**Link**:
+Whether DevTools sees the app, in the Overlay's header, as the Tab says: Connected, with its name and URL there, Looking, Unreachable (DevTools isn’t running), Refused (DevTools speaks another Protocol), Taken, Taken over, Off, or Switched off in a production build without the Switch, with Retry, Change URL, Take over, Use a new name and Take back.
+_Avoid_: remote, connection, sync
+
+**Tab**:
+The page's line to DevTools, an Actor in a Runtime of its own that `makeLink()` makes and `connect` attaches the app to: where it dials, under which name, and what came of it.
+_Avoid_: dialer, connection, client
+
+**Protocol**:
+The number a page dials with, `PROTOCOL`, raised when a page and DevTools no longer understand each other. DevTools refuses a page with another one, older or newer.
+_Avoid_: version, API version
+
+**Page origin**:
+An origin whose pages may dial DevTools with no Token: a page on this computer always may, others only when DevTools is started with `--origin`.
+_Avoid_: allowed host, CORS
+
+**Switch**:
+`?devtools=<token>` in a production page's address, the only way a production build dials DevTools. `connect` keeps it for the tab and takes it out of the address.
+_Avoid_: debug mode, flag
+
+**Token**:
+The secret a DevTools Server started with `--token` asks of every dial. Whoever has it drives the page.
+_Avoid_: password, key
+
+**Inspector**:
+What DevTools shows of one Kabuki Session, a Kabuki app of its own named `Inspector` that reads and moves the app only through the calls, so it is the same in the Overlay, placed in a page with `KabukiPanel`, and in DevTools. Its tabs: Actors, Scenes, World and Console, Scenes and World only on fakes.
+_Avoid_: panel, debugger, viewer, board
+
+**Actors**:
+The tab with the app's live Instances as a tree, each with its State. A row opens its Actor in full: its State, Model, Props, Workers and Actions, as a page over the tree on a phone and beside it on a wide screen.
+_Avoid_: inside, outline (that is the call), map, graph
+
+**Pick**:
+Finding an Instance by tapping it: the next tap or click on the page does nothing to the app, and opens in Actors the innermost Instance drawn under it. Escape or Cancel stops it.
+_Avoid_: select, inspect element, choose
 
 **Scenes tab**:
 The app's Scenes, each opening a card with the Scenes that follow it, and one line saying where the app is: at a Scene, or moved on from it once anything else changed the app or its world.
@@ -63,22 +107,14 @@ _Avoid_: scenes panel, scenarios
 The tab with every Fake in the app's FakeWorld, each a card with its state now and its controls, which change the world under the app as it is.
 _Avoid_: Fake world, fake panel
 
-**Inside**:
-The app's live Instances as a tree, each with its State and how many of its Actions can run now, `n/m`. A row opens and closes; its Actions open in a drawer over the Panel.
-_Avoid_: outline (that is the call), map, board, canvas, graph
+**Console**:
+The tab that runs JavaScript in the app's page with `evaluate`, and lists what each run returned or threw, the last hundred, while the Overlay is open.
+_Avoid_: REPL, terminal, eval box
 
 **Action**:
-A Message a person may Send to an Instance from Inside: one its Actor describes, under its `title`, or its tag in words. One its State does not take is under Not now, faded, saying which State takes it; one that takes values it cannot offer as buttons asks for them in a Dialog.
+A Message a person may Send to an Instance from Actors: one its Actor describes, under its `title`, or its tag in words. One its State does not take is under Not now, faded, saying which State takes it; one that takes values it cannot offer as buttons asks for them in a Dialog.
 _Avoid_: command, button, control (a Fake's word)
 
 **Box**:
 The outline drawn on the page around one Instance, with its name, where its View put its `root`. It goes when its target is tapped again.
-_Avoid_: highlight, overlay, marker
-
-**Embedded**:
-A page DevTools opens to show the app beside its own Panel, marked by `kabuki-embedded=1` in its address, which `askingFor(page, name, { embedded: true })` adds. `KabukiDevtools` draws no Panel there.
-_Avoid_: iframe mode, headless
-
-**Remote**:
-The tab that says whether DevTools sees the app: connected, with its name and its page there, looking, or off.
-_Avoid_: connection, sync
+_Avoid_: highlight, marker

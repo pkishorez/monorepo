@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from '../../../rpc/session/contract/index.ts';
-import { chainsOf } from '../real/chains.ts';
-import { changesOf } from '../real/details.ts';
-import { type Held, heldWith, lineOf, lineThrough } from '../real/held.ts';
-import { nameOf } from '../real/names.ts';
-import { chainOf, stepOf } from '../real/step.ts';
-import { timelineOf } from '../real/timeline.ts';
+import { chainsOf } from '../real/app/history/chains.ts';
+import { changesOf } from '../real/app/history/details.ts';
+import {
+  type Held,
+  heldWith,
+  lineOf,
+  lineThrough,
+} from '../real/app/history/held.ts';
+import { nameOf } from '../real/words/names.ts';
+import { chainOf, stepOf } from '../real/app/history/step.ts';
+import { timelineOf } from '../real/app/history/timeline.ts';
 import { TUNNEL, historyOf, root } from './history.ts';
 
 const { line, now, details } = historyOf();

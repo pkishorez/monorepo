@@ -1,16 +1,23 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import {
-  ControlRefused,
+  Link,
   ListedScene,
   SceneRefused,
 } from '../../../server/rpc/session/contract/index.ts';
-import type { Branch } from '../../../server/rpc/session/contract/index.ts';
+import type {
+  Action,
+  Branch,
+  FakeNow,
+  Looked,
+} from '../../../server/rpc/session/contract/index.ts';
+import { DEVTOOLS_PATH } from '../../../server/rpc/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 
 const App = Schema.Struct({
   scenes: Schema.Array(ListedScene),
   broken: Schema.Record(Schema.String, Schema.String),
+  link: Link,
 });
 
 const listed = (
@@ -27,6 +34,20 @@ const listed = (
   kind: 'app',
 });
 
+const BARE = { kind: 'struct', fields: [] } as const;
+
+const NOTE: Branch = {
+  address: 'Notes/note',
+  actor: 'Note',
+  slot: 'note',
+  state: 'Open',
+  states: 2,
+  busy: false,
+  drawn: true,
+  actions: { can: 1, all: 1 },
+  children: [],
+};
+
 const ROOT: Branch = {
   address: 'Notes',
   actor: 'Notes',
@@ -36,8 +57,46 @@ const ROOT: Branch = {
   busy: false,
   drawn: true,
   actions: { can: 0, all: 0 },
-  children: [],
+  children: [NOTE],
 };
+
+const PIN: Action = {
+  tag: 'Pinned',
+  title: 'Pin',
+  description: 'Keeps the note on top',
+  payload: BARE,
+  can: true,
+};
+
+const CLOCK: FakeNow = {
+  name: 'clock',
+  state: BARE,
+  value: { hour: 9 },
+  initial: { hour: 8 },
+  controls: [{ name: 'SkipAnHour', payload: BARE }],
+};
+
+const lookedAt = (address: string): Looked => ({
+  at: 0,
+  address,
+  actor: address.split('/').at(-1) === 'note' ? 'Note' : 'Notes',
+  slot: null,
+  state: 'Open',
+  states: ['Open', 'Shut'],
+  data: {},
+  model: { title: 'Groceries', lines: ['Buy milk'] },
+  workers: [],
+  provides: [],
+  takes: [],
+});
+
+const named = (name: string): Link => ({
+  status: 'Connected',
+  name,
+  devtools: null,
+  url: DEVTOOLS_PATH,
+  reason: null,
+});
 
 export const session = Fake.make({
   name: 'session',
@@ -48,6 +107,7 @@ export const session = Fake.make({
       listed('opens/writes-one', 'writes one', 'opens', 'Notes'),
     ],
     broken: {},
+    link: named('notes'),
   },
   controls: {
     Broke: Fake.control(
@@ -62,23 +122,35 @@ export const session = Fake.make({
           broken: { ...app.broken, [id]: reason },
         })),
     ),
+    Linked: Fake.control(
+      App,
+      Schema.Struct({
+        status: Link.fields.status,
+        reason: Schema.optionalKey(Schema.String),
+      }).annotate({
+        description:
+          'DevTools now says this of the page: another tab holds its name, took it over, DevTools is not running, or it refused the page and why',
+      }),
+      ({ status, reason }, state) =>
+        SubscriptionRef.update(state, (app) => ({
+          ...app,
+          link: { ...app.link, status, reason: reason ?? null },
+        })),
+    ),
   },
   layer: (state) =>
     Layer.succeed(KabukiSession)({
       history: () => Stream.never,
       step: () => Effect.die('the notes app keeps no Steps'),
-      look: () => Effect.die('the notes app is not looked into'),
+      look: ({ address }) => Effect.succeed(lookedAt(address)),
       outline: () => Stream.concat(Stream.make(ROOT), Stream.never),
-      actions: () => Stream.concat(Stream.make([]), Stream.never),
+      actions: () => Stream.concat(Stream.make([PIN]), Stream.never),
       mark: () => Stream.never,
       send: () => Effect.succeed('handled' as const),
-      world: () => Stream.concat(Stream.make([]), Stream.never),
-      control: ({ fake, control }) =>
-        Effect.fail(
-          new ControlRefused({ fake, control, reason: 'The app has no Fakes' }),
-        ),
+      world: () => Stream.concat(Stream.make([CLOCK]), Stream.never),
+      control: () => Effect.succeed('done' as const),
       startOver: () => Effect.void,
-      link: () => Stream.never,
+      link: () => Stream.map(SubscriptionRef.changes(state), (app) => app.link),
       scenes: () => Effect.map(SubscriptionRef.get(state), (app) => app.scenes),
       play: ({ id }) =>
         Effect.gen(function* () {
@@ -101,5 +173,32 @@ export const session = Fake.make({
                 : { scene: id, step: null, reason, address: null },
           };
         }),
+      evaluate: ({ code }) =>
+        Effect.succeed(
+          code.trimStart().startsWith('throw')
+            ? { error: { message: 'It broke' } }
+            : { value: { lines: 2 } },
+        ),
+      takeOver: () =>
+        SubscriptionRef.update(state, (app) => ({
+          ...app,
+          link: { ...app.link, status: 'Connected' as const },
+        })),
+      rename: ({ name }) =>
+        SubscriptionRef.update(state, (app) => ({
+          ...app,
+          link: named(name ?? 'quiet-otter'),
+        })),
+      retry: () => Effect.void,
+      dialAt: ({ url }) =>
+        SubscriptionRef.update(state, (app) => ({
+          ...app,
+          link: {
+            ...app.link,
+            status: 'Connected' as const,
+            url: url ?? DEVTOOLS_PATH,
+          },
+        })),
+      pick: () => Effect.succeed({ address: NOTE.address }),
     }),
 });

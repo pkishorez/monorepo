@@ -1,30 +1,25 @@
 import { createServer, type Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
-import { RpcSerialization } from 'effect/rpc';
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
-import { kabukiRoutes } from '@kestack/devtools-kabuki/devtools';
-import { kabukiLive } from './kabuki/index.js';
+import {
+  kabukiRoutes,
+  kabukiSessionsLayer,
+} from '@kestack/devtools-kabuki/devtools';
 import { MCP_PATH, mcpLive } from './mcp/index.js';
-import { RPC_PATH } from './rpc/contract/index.js';
-import { rpcLive } from './rpc/index.js';
 import { webLive } from './web/index.js';
 
 const HOST = '127.0.0.1';
 
 export const devtoolsUrl = (port: number) => `http://${HOST}:${port}`;
 
-const UI_ROOT_BESIDE_BUNDLED_CLI = fileURLToPath(
-  new URL('../ui/', import.meta.url),
-);
+const uiBesideBundledCli = () =>
+  fileURLToPath(new URL('../ui/', import.meta.url));
 
 const endpoints: Readonly<Record<string, string>> = {
-  [RPC_PATH]:
-    'RPC: the Fake Apps kept and served, adding, building and removing one, and saving a picture of every Scene of a running Kabuki app.',
-  '/fakes/:id/': 'One Fake App, as it was built.',
   '/kabuki/connect':
-    'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=. Any origin.',
+    'WebSocket a running Kabuki app dials as a Kabuki Session: ?name=&url=&app=&protocol=. Pages on this computer, the --origin ones, or any with the token.',
   '/kabuki/sessions':
     'WebSocket RPC: the live Kabuki Sessions, listed and watched.',
   '/kabuki/session/:name':
@@ -34,35 +29,52 @@ const endpoints: Readonly<Record<string, string>> = {
 
 type Options = {
   readonly port: number;
+  readonly token?: string | undefined;
+  readonly hosts?: ReadonlyArray<string>;
+  readonly pageOrigins?: ReadonlyArray<string>;
+  readonly evaluate?: boolean;
   readonly version: string;
   readonly uiRoot?: string;
   readonly skipUiCheck?: boolean;
   readonly createServer?: () => Server;
 };
 
+export const startRefusal = ({
+  hosts = [],
+  token,
+}: Pick<Options, 'hosts' | 'token'>): string | null =>
+  hosts.length > 0 && !token
+    ? `DevTools reached at ${hosts.join(', ')} needs a token: start it with --token too.`
+    : null;
+
 export function makeDevtoolsServer(options: Options) {
   const url = devtoolsUrl(options.port);
   const ownOrigins = [url, `http://localhost:${options.port}`];
+  const refusal = startRefusal(options);
+  if (refusal !== null)
+    return Layer.effectDiscard(Effect.die(new Error(refusal)));
 
   return HttpRouter.serve(
     Layer.mergeAll(
-      rpcLive,
       kabukiRoutes({
+        ...(options.token ? { token: options.token } : {}),
+        evaluate: options.evaluate ?? true,
         origins: ownOrigins,
-        addressOf: (name) => `${url}/tabs/${encodeURIComponent(name)}`,
+        pageOrigins: options.pageOrigins ?? [],
+        addressOf: (name) => `${url}/kabuki-apps/${encodeURIComponent(name)}`,
       }),
       webLive({
         port: options.port,
+        hosts: options.hosts ?? [],
         ownOrigins,
-        uiRoot: options.uiRoot ?? UI_ROOT_BESIDE_BUNDLED_CLI,
+        uiRoot: options.uiRoot ?? uiBesideBundledCli(),
         skipUiCheck: options.skipUiCheck ?? false,
         version: options.version,
         endpoints,
       }),
     ).pipe(
       Layer.provideMerge(mcpLive({ version: options.version, ownOrigins })),
-      Layer.provide(kabukiLive({ origin: url })),
-      Layer.provide(RpcSerialization.layerNdjson),
+      Layer.provideMerge(kabukiSessionsLayer),
     ),
   ).pipe(
     Layer.provide(

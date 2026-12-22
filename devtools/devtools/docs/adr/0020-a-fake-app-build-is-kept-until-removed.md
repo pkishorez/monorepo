@@ -1,6 +1,6 @@
 # A Fake App's build is kept until it is Removed
 
-**Status:** accepted
+**Status:** accepted. Replaced by [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md)
 
 Rebuilding every app after each restart of DevTools costs minutes and gives
 nothing: the code has not changed. And one app is often open from several git

@@ -35,3 +35,11 @@ Updates fit a website to the native app it runs in. `/__manifest.json` names the
 The `updates` and `app-update` doors are gone: `WebUpdate` is in `@kestack/plugin-web-update`, and `AppUpdate` in `@kestack/plugin-app-update`. A new door, `manifest`, gives `AppManifest`, `MANIFEST_PATH` and `ManifestFile`; the manifest names its `entry`, the page that opens every path. `app/website` gives `copyWebsite`, which copies the built website into a native app. `Pwa` registers no service worker in a native app.
 
 `Progress` fills on a Motion spring with no bounce in place of a 300ms CSS transition: a value that arrives mid-slide turns the fill without stopping, so quick steps, such as files downloading one after another, read as one smooth fill.
+
+Breaking: `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`. DevTools, its one user, now draws its own Overlay. A Stack takes Escape while any Dialog is open, with no exception for a drawer in a Tray.
+
+With a mouse, choosing a tab switches its panel at once; the panels slide, and swipe, only under a finger.
+
+On iPhone, a swipe between tabs no longer stops halfway: the panels swipe in a zone with a box of its own, so iOS lets the swipe hold back its own scrolling.
+
+The DevTools pipe of `vite dev` takes only a page of its own site, and dials DevTools as this server, so a page on a tunnel reaches DevTools with no `--origin`.

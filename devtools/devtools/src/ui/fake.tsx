@@ -1,5 +1,9 @@
 import { Effect, Layer } from 'effect';
-import { KabukiDevtools, connect } from '@kestack/devtools-kabuki/app';
+import {
+  KabukiDevtools,
+  connect,
+  makeLink,
+} from '@kestack/devtools-kabuki/app';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
@@ -9,6 +13,8 @@ import { replicaLayer } from './replica/index.js';
 import { Routed } from './routed.js';
 import { draw } from './view.js';
 import { world } from './world.js';
+
+const link = makeLink();
 
 const storage = Layer.unwrap(
   Effect.map(FakeWorld.Playing, (playing) =>
@@ -28,7 +34,7 @@ const DevTools = View.app(Routed, {
   ),
   input: () => Routed.startAt(),
   name: '@kestack/devtools (fake)',
-  attach: [connect({ world })],
+  attach: [connect({ world, link })],
 });
 
 function Faked() {
@@ -36,6 +42,7 @@ function Faked() {
     <KabukiDevtools
       runtime={DevTools.useRuntime()}
       world={world}
+      link={link}
       storageKey="devtools:devtools"
     >
       <DevTools />

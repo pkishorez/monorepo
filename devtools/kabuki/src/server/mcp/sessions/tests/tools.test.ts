@@ -11,7 +11,7 @@ import { Actor, Command } from '@kestack/kabuki';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connect } from '../../../../app.tsx';
-import { kabukiRoutes } from '../../../../devtools.ts';
+import { kabukiRoutes, kabukiSessionsLayer } from '../../../../devtools.ts';
 import {
   running,
   started,
@@ -40,6 +40,7 @@ const devtools = (port: number) =>
   Layer.build(
     HttpRouter.serve(
       kabukiRoutes({ origins: [] }).pipe(
+        Layer.provide(kabukiSessionsLayer),
         Layer.provideMerge(
           McpServer.layerHttp({
             name: 'devtools',
@@ -237,8 +238,10 @@ describe('the Kabuki tools over MCP', () => {
           const { call, list } = yield* mcp(port);
           const tools = yield* list();
           expect(tools.map(({ name }) => name).sort()).toEqual([
+            'js_eval',
             'kabuki_control',
             'kabuki_fakes',
+            'kabuki_instance',
             'kabuki_look',
             'kabuki_play',
             'kabuki_scenes',
@@ -398,15 +401,53 @@ describe('the Kabuki tools over MCP', () => {
             'no Scenes: the app runs no FakeWorld, or its FakeWorld was given none',
           );
 
-          stop();
-          const left = yield* until(
-            call('kabuki_timeline', { session: 'diary' }),
-            (result) => result.isError,
+          expect(
+            textOf(
+              yield* call('kabuki_instance', {
+                session: 'diary',
+                instance: 'Counter',
+              }),
+            ),
+          ).toBe(
+            textOf(
+              yield* call('kabuki_look', {
+                session: 'diary',
+                open: ['Counter'],
+              }),
+            ),
           );
-          expect(JSON.parse(textOf(left))).toMatchObject({
-            _tag: 'KabukiSessionNotFound',
-            name: 'diary',
+          const nobody = yield* call('kabuki_instance', {
+            session: 'diary',
+            instance: 'Nobody',
           });
+          expect(nobody.isError).toBe(true);
+          expect(JSON.parse(textOf(nobody))).toMatchObject({
+            _tag: 'InstanceNotFound',
+            instance: 'Nobody',
+          });
+
+          expect(
+            textOf(
+              yield* call('js_eval', {
+                session: 'diary',
+                code: 'await null; return { sum: 1 + 2, list: [1n] }',
+              }),
+            ),
+          ).toBe('sum: 3\nlist: [1n]');
+          expect(
+            textOf(
+              yield* call('js_eval', {
+                session: 'diary',
+                code: 'throw new TypeError("no such thing")',
+              }),
+            ),
+          ).toMatch(/^threw TypeError: no such thing\n/);
+
+          stop();
+          const left = yield* until(call('kabuki_sessions'), (result) =>
+            textOf(result).endsWith('[Reconnecting]'),
+          );
+          expect(textOf(left)).toBe('diary  Diary  [Reconnecting]');
         }),
       ),
     20_000,

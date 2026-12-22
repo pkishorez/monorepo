@@ -9,7 +9,7 @@ const Demo = View.app(TodosView, { name: 'todos-demo' });
 export function Todos({ actions }: { readonly actions?: ReactNode }) {
   const runtime = Demo.useRuntime();
   return (
-    <KabukiDevtools runtime={runtime} storageKey="todos-demo:devtools">
+    <KabukiDevtools runtime={runtime} storageKey="todos-demo:devtools" button>
       <main className="flex h-dvh flex-col overflow-hidden bg-muted/30">
         <header className="flex h-16 shrink-0 items-center gap-6 px-6 max-sm:h-12 max-sm:px-4">
           <div className="flex min-w-0 flex-1 items-baseline gap-3">

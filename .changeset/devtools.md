@@ -92,3 +92,20 @@ A pull request's review sends a verdict to GitHub, and every screen sees review 
 - The header, Home and the Project's pull requests say "You approved", "You requested changes" or "You commented", read from GitHub's latest reviews in the same `gh pr list` call.
 - The server has a `SubmitReview` RPC that runs `gh pr review` as the project's account, the comment on stdin.
 - Marking a file reviewed now updates Home and the Project's pull requests without a reload.
+
+DevTools only hosts Kabuki apps now.
+
+- The Sidebar has one section, **Kabuki apps**: every Kabuki Session open now, under its app's name, each with a dot for Connected or Reconnecting; one gone leaves the list. A new one shows up by itself. Tap one for its page, `/kabuki-apps/<name>`, with the Kabuki Inspector, its tree and Instance side by side and its tab kept on the device; while its Session is gone the page says **Gone, waiting for <name>** and picks it up again when that name dials back. Home says how an app shows up there.
+- Breaking: Projects, pull request reviews, changes, the folder picker, Fake Apps and their builds, and shots are gone, with the `/rpc` routes, `/fakes/<id>/`, `/fake-apps`, `/tabs/<name>` (now `/kabuki-apps/<name>`), the `devtools kabuki` command and the MCP tools `kabuki_start_fake_app`, `kabuki_get_fake_apps`, `kabuki_get_fake_app_scenes` and `kabuki_take_shots`. `devtools` only starts the server, and the package no longer depends on `playwright-core`.
+
+The DevTools Server can be reached from your own production pages.
+
+- `--token` (or `DEVTOOLS_TOKEN`): every dial must carry it, as `?token=` or `authorization: Bearer`, or is refused with 403.
+- `--host` (repeatable, a comma list, or `DEVTOOLS_HOSTS`): another Host, such as a tunnel's, on which DevTools answers only `/kabuki/connect`. DevTools refuses to start with `--host` and no token.
+- `--no-evaluate`: `js_eval` and the Console are refused. Code runs by default.
+
+The Sidebar lists Kabuki apps as a file tree: each app a folder with its count, folded and unfolded with the keyboard and kept folded across reloads, its Sessions under it with a status dot and the page path. The page header shows the Session and its page.
+
+- `devtools --origin` (or `DEVTOOLS_ORIGINS`) lets pages from another origin dial with no token, `https://*.example.com` standing for any subdomain; pages on this computer always may, and any other is refused. The Server builds one `KabukiSessions` and gives it to the Kabuki routes.
+
+On a `--host` tunnel, DevTools also takes the dial at `/__devtools/kabuki/connect`, the path a page dials by default.

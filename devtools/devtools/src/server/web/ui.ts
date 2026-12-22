@@ -7,7 +7,7 @@ import {
   HttpStaticServer,
 } from 'effect/http';
 
-export const pagePaths: ReadonlyArray<`/${string}`> = ['/', '/fake-apps'];
+export const pagePaths: ReadonlyArray<`/${string}`> = ['/'];
 
 const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   prefixes.some(
@@ -15,10 +15,7 @@ const under = (prefixes: ReadonlyArray<string>, pathname: string) =>
   );
 
 export const isServerPath = (pathname: string) =>
-  under(
-    ['/rpc', '/mcp', '/health', '/fakes', '/kabuki', '/__devtools'],
-    pathname,
-  );
+  under(['/mcp', '/health', '/kabuki', '/__devtools'], pathname);
 
 export function uiLive({
   uiRoot,
@@ -37,8 +34,9 @@ export function uiLive({
     name: 'devtools',
     version,
     endpoints: {
-      '/': 'DevTools, home.',
-      '/fake-apps': 'DevTools: the Fake Apps kept, adding one and removing it.',
+      '/': 'DevTools, home: the Kabuki apps open now.',
+      '/kabuki-apps/:name':
+        'DevTools: one Kabuki Session, seen and controlled.',
       ...endpoints,
     },
   });

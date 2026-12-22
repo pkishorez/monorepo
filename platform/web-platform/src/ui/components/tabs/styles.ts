@@ -80,6 +80,8 @@ export const PANELS_CLASS =
 
 export const FILL_CLASS = 'group/tabs min-h-0 flex-1';
 
+export const FILL_ZONE_CLASS = 'flex min-h-0 flex-1 flex-col';
+
 export const FILL_PANELS_CLASS =
   'min-h-0 flex-1 items-stretch border-t-(length:--hairline) border-transparent transition-[border-color] duration-150 data-under:border-border';
 

@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
 import type { Plugin } from 'vite';
+import { devtools } from '@kestack/web-platform/app/vite';
 import { themeScript } from '@kestack/web-platform/theme/script';
 
 const theme: Plugin = {
@@ -31,7 +32,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: Number(process.env['PORT'] ?? 14503),
     strictPort: true,
-    allowedHosts: ['.kishore.computer'],
+    allowedHosts: ['.kishore.computer', '.trycloudflare.com'],
     proxy: {
       '/cloud': {
         target: 'http://localhost:14500',
@@ -43,6 +44,7 @@ export default defineConfig(({ mode }) => ({
     theme,
     tailwindcss(),
     viteReact(),
+    devtools('http://127.0.0.1:14400'),
     ...(mode === 'fake' ? [fakeEntry] : []),
   ],
 }));

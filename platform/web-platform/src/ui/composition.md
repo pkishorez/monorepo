@@ -293,7 +293,9 @@ Apps compose web-platform's components; they never restyle them.
   scrolls on its own.
 - **On a phone, panels swipe.** Put them in `TabsPanels`, edge to edge
   with the screen, with no border or background of their own, so the
-  content moves rather than a box.
+  content moves rather than a box. A tap there slides to its panel.
+  Under a mouse (`pointer: fine`) a click or a key switches at once, with
+  no slide, as under reduced motion.
 - **Pill by default, highlight to stand out.** Tabs keep the default
   `pill`, with panels or without. `variant="highlight"` is for the one row
   on a screen that should stand out; never two on a screen.
@@ -379,9 +381,6 @@ Apps compose web-platform's components; they never restyle them.
   page high on a phone, pulled up to fill it, and a panel that stays
   beside the page on a desktop. A chat with an agent about the page. One
   per page, and never a "+" for adding: that is a Dialog.
-- **A Tray is tools, not a task.** It stays open while the page is used:
-  nothing is dimmed, and what is pressed in it shows on the page. Keep it to
-  what develops or edits the page; an app's own choices are a Drawer.
 - **A toast tells; these ask.** Nothing that needs an answer goes in a
   toast, and nothing that only reports goes in a dialog.
 - **A tooltip is a few words, never the only way.** It names an icon

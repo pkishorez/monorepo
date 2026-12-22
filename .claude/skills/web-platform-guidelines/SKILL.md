@@ -35,10 +35,9 @@ The user says these words and means exactly these things. Use them back.
 | **Toast**        | Something happened; perhaps Undo, or one next step               | Above the bottom edge                                             | Bottom right                                        |
 | **Dock**         | The main action of a page, held in sight                         | At the thumb                                                      | At the foot of the page                             |
 | **Launcher**     | A companion to the whole page, such as a chat with its agent     | The whole screen, in from the right; swipe right closes           | A panel on the right, from the same header button   |
-| **Tray**         | Tools for the page, such as DevTools, while it stays in use      | A sheet from the bottom: minimized, half or full                  | A column on the right the page makes room for       |
 
 In code: `Tabs`, `Drawer`, `Dialog`, `Menu`, `ContextMenu`, `Popover`,
-`Launcher`, `Tray` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
+`Launcher` and `Toaster` are `@kestack/web-platform/ui/components/*`; `Page`, `Sidebar`,
 `List`, `Stack` and `Watch` are `ui/blocks/*`.
 
 ## Which one
@@ -64,8 +63,7 @@ page; a Connect App gets both from the kit, never draws its own.
 **One frame for all of them.** Every Dialog and Drawer has its title at the top
 left and an × at the top right, drawn by the component and always in the same
 place; with a `DialogBar`, the main button sits beside the ×. Never draw another
-×, and never ship one with no way out. Inside a Tray, one thing opens in a
-`TrayDrawer` over it, and closing that leaves the Tray as it was.
+×, and never ship one with no way out.
 
 Never: a field in a Drawer. A Dialog that opens because something finished.
 A Drawer over a Drawer. A Dialog where a Toast would do.
@@ -114,6 +112,9 @@ page, or a drawer from the left.
   patterns in a `GestureZone`. Never a library's own drag code, and never
   touch or pointer listeners of a component's own: two systems fight over
   one finger, and one that misses a lift is stuck until the screen closes.
+  The one exception is Kabuki DevTools' three-finger swipe and its column
+  edge, which `@kestack/use-gesture` cannot drive; why is in
+  [its ADR 0006](../../../devtools/kabuki/docs/adr/0006-an-overlay-with-the-inspector.md).
 - **Whatever stacks goes back with a swipe right,** a page, a whole-screen
   view, or a screen inside a drawer, from anywhere on it. A `GestureZone`
   inside a Dialog or Drawer sets `data-zone-gesture="auto"`, since the
@@ -121,9 +122,11 @@ page, or a drawer from the left.
 - **One meaning each way.** Swipe right is back, or Done on a row. Swipe left
   is the next tab, or puts a finished row back. Swipe down closes a Drawer.
   With a Sidebar, right opens it and left closes it.
-- **Tabs always swipe, and always stay at the top.** Every `Tabs` has its
-  panels in `TabsPanels`, and its `TabsList` right inside it, where it is
-  held at the top while the content scrolls. Tabs that are a whole page or a
+- **Tabs swipe on a phone, and always stay at the top.** Every `Tabs` has
+  its panels in `TabsPanels`, and its `TabsList` right inside it, where it
+  is held at the top while the content scrolls. A tap on a phone slides
+  to the panel; a click or a key under a mouse switches at once, with no
+  slide. Tabs that are a whole page or a
   whole Drawer take `fill`, and each panel scrolls on its own.
 - **The next swipe never waits for the last.** A page let go of is on its
   way out, and the one under it can be swiped at once.

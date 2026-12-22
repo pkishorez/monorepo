@@ -1,115 +1,39 @@
-import { createServer, request } from 'node:http';
-import { createServer as createNetServer } from 'node:net';
-import type { AddressInfo } from 'node:net';
 import {
   Context,
+  Deferred,
   Effect,
   Exit,
   Fiber,
   Layer,
-  Option,
-  Schedule,
   Schema,
   Scope,
   Stream,
   SubscriptionRef,
 } from 'effect';
-import { McpProtocol, McpServer } from 'effect/ai';
-import { HttpRouter } from 'effect/http';
-import { NodeHttpServer } from '@effect/platform-node';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import { describe, expect, it } from 'vitest';
+import { makeLink } from '../../actor-tab/index.ts';
 import { connect } from '../../app.tsx';
 import {
   KabukiSession,
   dialSessions,
-  kabukiRoutes,
-  remote,
+  remoteKabukiSessionLayer,
 } from '../../devtools.ts';
-import type { FakeNow, KabukiSessionsClient, Told } from '../../devtools.ts';
-import { recorderOf } from '../../services/kabuki-session/real/index.ts';
+import type { FakeNow, Told } from '../../devtools.ts';
+import { startRecorder } from '../../services/kabuki-session/real/index.ts';
 import { started } from '../../services/kabuki-session/tests/diary.ts';
-
-const OWN = 'http://127.0.0.1:14400';
-
-const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
-  Effect.runPromise(Effect.scoped(effect));
-
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const server = createNetServer();
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as AddressInfo;
-      server.close(() => resolve(port));
-    });
-  });
-
-const devtools = (port: number) =>
-  Layer.build(
-    HttpRouter.serve(
-      kabukiRoutes({ origins: [OWN] }).pipe(
-        Layer.provide(
-          McpServer.layerHttp({
-            name: 'devtools',
-            version: '0.0.0',
-            path: '/mcp',
-            protocols: [McpProtocol.v2025_06_18],
-          }),
-        ),
-      ),
-      {
-        disableLogger: true,
-        disableListenLog: true,
-      },
-    ).pipe(
-      Layer.provide(
-        NodeHttpServer.layer(createServer, {
-          host: '127.0.0.1',
-          port,
-          disablePreemptiveShutdown: true,
-        }),
-      ),
-    ),
-  );
-
-const get = (port: number, path: string, headers: Record<string, string>) =>
-  Effect.promise(
-    () =>
-      new Promise<{ status: number; body: string }>((resolve, reject) => {
-        const sent = request(
-          { host: '127.0.0.1', port, path, headers },
-          (response) => {
-            let body = '';
-            response.on('data', (chunk) => (body += chunk));
-            response.on('end', () =>
-              resolve({ status: response.statusCode ?? 0, body }),
-            );
-          },
-        );
-        sent.on('error', reject);
-        sent.end();
-      }),
-  );
-
-const namesOnceThere = (sessions: KabukiSessionsClient, count: number) =>
-  sessions.watch().pipe(
-    Stream.map((list) =>
-      list.filter(({ leftAt }) => leftAt === null).map(({ name }) => name),
-    ),
-    Stream.filter((names) => names.length === count),
-    Stream.runHead,
-    Effect.map(Option.getOrUndefined),
-  );
-
-const firstWhere = <A, E>(
-  stream: Stream.Stream<A, E>,
-  test: (a: A) => boolean,
-) =>
-  stream.pipe(
-    Stream.filter(test),
-    Stream.runHead,
-    Effect.map(Option.getOrThrow<A>),
-  );
+import {
+  OWN,
+  devtools,
+  firstWhere,
+  freePort,
+  get,
+  inPageOf,
+  linkedAs,
+  namesOnceThere,
+  run,
+  silentPage,
+} from './serve.ts';
 
 class Lights extends Context.Service<
   Lights,
@@ -135,7 +59,7 @@ const lights = Fake.make({
     }),
 });
 
-describe('the full path: an app connected through a DevTools Server, called through remote', () => {
+describe('the full path: an app connected through a DevTools Server, called through remoteKabukiSessionLayer', () => {
   it(
     'answers the ten calls of a live Kabuki Session by its name, Sends, runs controls and lists Scenes',
     () =>
@@ -167,7 +91,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
           });
 
           const session = Context.get(
-            yield* Layer.build(remote(origin, 'diary')),
+            yield* Layer.build(remoteKabukiSessionLayer(origin, 'diary')),
             KabukiSession,
           );
           const diaryNow = yield* session.look({ address: 'Diary' });
@@ -216,8 +140,8 @@ describe('the full path: an app connected through a DevTools Server, called thro
           const lost = yield* Effect.flip(session.step({ at: 999 }));
           expect(lost).toMatchObject({ _tag: 'StepNotFound', step: 999 });
 
-          recorderOf(diary.app).seek(null);
-          expect(recorderOf(diary.app).seeking).toBe('start');
+          startRecorder(diary.app).seek(null);
+          expect(startRecorder(diary.app).seeking).toBe('start');
           const previewing = yield* Effect.flip(
             session.send({ to: 'Diary', message: { _tag: 'Wrote' } }),
           );
@@ -257,110 +181,103 @@ describe('the full path: an app connected through a DevTools Server, called thro
             id: 'opens',
             reason: 'This app has no Scenes: its FakeWorld was given none',
           });
+          expect(
+            yield* session.evaluate({ code: 'return await 40 + 2' }),
+          ).toEqual({ value: 42 });
+          expect(
+            yield* session.evaluate({ code: 'throw new Error("no")' }),
+          ).toMatchObject({ error: { message: 'Error: no' } });
         }),
       ),
     20_000,
   );
 
   it(
-    'names each app that dials uniquely, and forgets one once its socket closes',
+    'one name, one live Session: a second page with the name is refused while the first answers, takes it over, and the first takes it back',
     () =>
       run(
         Effect.gen(function* () {
           const port = yield* Effect.promise(freePort);
           yield* devtools(port);
           const sessions = yield* dialSessions(`http://127.0.0.1:${port}`);
-          const one = yield* started;
-          const stopOne = connect({
+          const options = {
             url: `ws://127.0.0.1:${port}`,
             name: 'diary',
-          })(one.app);
+          };
+          const one = yield* started;
+          const oneLink = makeLink();
+          const twoLink = makeLink();
+          const stopOne = connect({ ...options, link: oneLink })(one.app);
           yield* Effect.addFinalizer(() => Effect.sync(stopOne));
-          yield* namesOnceThere(sessions, 1);
+          yield* linkedAs(oneLink, 'Connected');
           const two = yield* started;
-          const stopTwo = connect({
+          const stopTwo = connect({ ...options, link: twoLink })(two.app);
+          yield* Effect.addFinalizer(() => Effect.sync(stopTwo));
+          expect(yield* linkedAs(twoLink, 'Taken')).toEqual({
+            status: 'Taken',
+            name: 'diary',
+            devtools: null,
+            url: options.url,
+            reason: null,
+          });
+          expect(
+            (yield* sessions.list()).map(({ name, status }) => [name, status]),
+          ).toEqual([['diary', 'Connected']]);
+
+          yield* (yield* inPageOf(two.app, twoLink)).takeOver();
+          yield* linkedAs(twoLink, 'Connected');
+          yield* linkedAs(oneLink, 'TakenOver');
+          expect((yield* linkedAs(oneLink, 'TakenOver')).name).toBe('diary');
+          expect(oneLink.root.workers).toEqual([]);
+          const session = Context.get(
+            yield* Layer.build(
+              remoteKabukiSessionLayer(`http://127.0.0.1:${port}`, 'diary'),
+            ),
+            KabukiSession,
+          );
+          two.write('only in two', 7);
+          expect(
+            (yield* session.look({ address: 'Diary' })).model,
+          ).toMatchObject({ notes: [{ text: 'only in two' }] });
+
+          yield* (yield* inPageOf(one.app, oneLink)).takeOver();
+          yield* linkedAs(oneLink, 'Connected');
+          yield* linkedAs(twoLink, 'TakenOver');
+          expect(
+            (yield* sessions.list()).map(({ name, status }) => [name, status]),
+          ).toEqual([['diary', 'Connected']]);
+        }),
+      ),
+    20_000,
+  );
+
+  it(
+    'a page that no longer answers, as after a reload, loses its name at once to the next to dial with it',
+    () =>
+      run(
+        Effect.gen(function* () {
+          const port = yield* Effect.promise(freePort);
+          yield* devtools(port);
+          const sessions = yield* dialSessions(`http://127.0.0.1:${port}`);
+          const silent = yield* silentPage(port, 'diary');
+          yield* namesOnceThere(sessions, 1);
+          const reloaded = yield* started;
+          const link = makeLink();
+          const stop = connect({
             url: `ws://127.0.0.1:${port}`,
             name: 'diary',
-          })(two.app);
-          expect(yield* namesOnceThere(sessions, 2)).toEqual([
-            'diary',
-            'diary-2',
-          ]);
-          stopTwo();
-          expect(yield* namesOnceThere(sessions, 1)).toEqual(['diary']);
-        }),
-      ),
-    20_000,
-  );
-
-  it(
-    'a panel open on an app hears it again once the app is back under its name',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const origin = `http://127.0.0.1:${port}`;
-          const sessions = yield* dialSessions(origin);
-          const options = { url: `ws://127.0.0.1:${port}`, name: 'diary' };
-          const one = yield* started;
-          const stopOne = connect(options)(one.app);
-          yield* namesOnceThere(sessions, 1);
-          const heard = yield* Effect.gen(function* () {
-            const session = yield* KabukiSession;
-            const tree = session.outline().pipe(Stream.runHead);
-            yield* tree;
-            stopOne();
-            yield* namesOnceThere(sessions, 0);
-            expect((yield* Effect.exit(tree))._tag).toBe('Failure');
-            const two = yield* started;
-            const stopTwo = connect(options)(two.app);
-            yield* Effect.addFinalizer(() => Effect.sync(stopTwo));
-            return yield* tree.pipe(
-              Effect.retry(Schedule.spaced('200 millis')),
-            );
-          }).pipe(Effect.provide(remote(origin, 'diary')));
-          expect(Option.getOrThrow(heard).address).toBe('Diary');
-        }),
-      ),
-    20_000,
-  );
-
-  it(
-    'a panel listening when the app leaves hears it again once it is back',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const origin = `http://127.0.0.1:${port}`;
-          const sessions = yield* dialSessions(origin);
-          const options = { url: `ws://127.0.0.1:${port}`, name: 'diary' };
-          const one = yield* started;
-          const stopOne = connect(options)(one.app);
-          yield* namesOnceThere(sessions, 1);
-          yield* Effect.gen(function* () {
-            const session = yield* KabukiSession;
-            const heard = yield* SubscriptionRef.make(0);
-            yield* session.outline().pipe(
-              Stream.runForEach(() =>
-                SubscriptionRef.update(heard, (n) => n + 1),
-              ),
-              Effect.retry(Schedule.spaced('200 millis')),
-              Effect.forkChild,
-            );
-            yield* firstWhere(SubscriptionRef.changes(heard), (n) => n > 0);
-            stopOne();
-            yield* namesOnceThere(sessions, 0);
-            const before = yield* SubscriptionRef.get(heard);
-            const two = yield* started;
-            const stopTwo = connect(options)(two.app);
-            yield* Effect.addFinalizer(() => Effect.sync(stopTwo));
-            yield* firstWhere(
-              SubscriptionRef.changes(heard),
-              (n) => n > before,
-            );
-          }).pipe(Effect.provide(remote(origin, 'diary')));
+            link,
+          })(reloaded.app);
+          yield* Effect.addFinalizer(() => Effect.sync(stop));
+          yield* linkedAs(link, 'Connected');
+          expect(
+            (yield* sessions.list()).map(({ name, app, status }) => [
+              name,
+              app,
+              status,
+            ]),
+          ).toEqual([['diary', 'Diary', 'Connected']]);
+          yield* silent.closed;
         }),
       ),
     20_000,
@@ -377,19 +294,25 @@ describe('the full path: an app connected through a DevTools Server, called thro
           const sessions = yield* dialSessions(`http://127.0.0.1:${port}`);
           for (const name of ['diary', 'shop', 'notes']) {
             const { app } = yield* started;
-            const stop = connect({ url: `ws://127.0.0.1:${port}`, name })(app);
+            const stop = connect({
+              url: `ws://127.0.0.1:${port}`,
+              name,
+            })(app);
             yield* Effect.addFinalizer(() => Effect.sync(stop));
           }
           yield* namesOnceThere(sessions, 3);
           const seen: Array<number> = [];
+          const watched = yield* Deferred.make<void>();
           const watching = yield* sessions.watch().pipe(
             Stream.runForEach((list) =>
-              Effect.sync(() => seen.push(list.length)),
+              Effect.sync(() => seen.push(list.length)).pipe(
+                Effect.andThen(Deferred.succeed(watched, undefined)),
+              ),
             ),
             Effect.ignore,
             Effect.forkChild,
           );
-          yield* Effect.sleep('50 millis');
+          yield* Deferred.await(watched);
           yield* Scope.close(server, Exit.void);
           yield* Fiber.await(watching);
           expect(seen.length).toBeGreaterThan(0);
@@ -420,7 +343,7 @@ describe('the full path: an app connected through a DevTools Server, called thro
           name: 'diary',
           available: [],
         });
-        expect((yield* get(port, '/kabuki/connect', foreign)).status).toBe(426);
+        expect((yield* get(port, '/kabuki/connect', foreign)).status).toBe(403);
       }),
     ));
 });

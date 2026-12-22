@@ -16,7 +16,6 @@ const packed = (entry: Record<string, string>) => ({
   outputOptions: { inlineDynamicImports: true },
   deps: {
     alwaysBundle: [/./],
-    neverBundle: [/^playwright-core/],
     onlyBundle: false as const,
   },
 });
@@ -64,6 +63,6 @@ export default defineConfig(({ mode }) => ({
   ],
   pack: [packed({ 'cli/main': 'src/cli/main.ts' })],
   test: {
-    environment: 'node',
+    environment: 'jsdom',
   },
 }));

@@ -3,7 +3,7 @@
 **Status:** accepted; what its page holds replaced by
 [ADR 0019](./0019-a-fake-app-page-is-the-app-beside-its-panel.md); what is
 remembered, and that nothing starts by itself, replaced by
-[ADR 0020](./0020-a-fake-app-build-is-kept-until-removed.md)
+[ADR 0020](./0020-a-fake-app-build-is-kept-until-removed.md). Replaced by [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md)
 
 A Fake App is something to come back to: open it, control its tabs, look at its
 Stories, change its code and build it again.

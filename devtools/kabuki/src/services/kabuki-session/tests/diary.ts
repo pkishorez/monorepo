@@ -2,7 +2,7 @@ import { Cause, Effect, Exit, Layer, Schema, Scope } from 'effect';
 import { Actor, Runtime, Snapshot } from '@kestack/kabuki';
 import type { AnyActor, RuntimeOptions } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import { recorderOf } from '../real/index.ts';
+import { startRecorder } from '../real/index.ts';
 
 const Note = Schema.Struct({ at: Schema.DateFromString, text: Schema.String });
 
@@ -124,7 +124,7 @@ export const running = <A extends AnyActor>(
         return () => void listeners.delete(listener);
       },
     };
-    recorderOf(app);
+    startRecorder(app);
     void runtime.start();
     return {
       app,

@@ -12,7 +12,7 @@ import {
 } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 import type { Told as ToldType } from '../contract/index.ts';
-import { inPage, linkOf, recorderOf } from '../real/index.ts';
+import { inPage, startRecorder } from '../real/index.ts';
 import { Counter, running, started } from './diary.ts';
 import { Lamp, lampWorld } from './lamp.ts';
 
@@ -125,7 +125,7 @@ describe('history', () => {
         );
         yield* settle;
         const [first, second] = seen[0]!.entries;
-        recorderOf(app).fork(first!.id);
+        startRecorder(app).fork(first!.id);
         yield* settle;
         write('third', 12);
         yield* settle;
@@ -152,7 +152,7 @@ describe('history', () => {
         );
         yield* settle;
         const [, second] = seen[0]!.entries;
-        recorderOf(app).keep(1);
+        startRecorder(app).keep(1);
         yield* settle;
         expect(seen.at(-1)).toMatchObject({
           epoch: seen[0]!.epoch,
@@ -385,7 +385,7 @@ describe('step', () => {
         yield* settle;
         const session = yield* sessionOf(app);
         const head = yield* session.step({});
-        expect(head.at).toBe(recorderOf(app).head);
+        expect(head.at).toBe(startRecorder(app).head);
         expect(head.work!.instances['Broken']!.workers).toEqual([
           {
             name: 'tick',
@@ -411,7 +411,7 @@ describe('step', () => {
         ]);
         roundTrips(Stepped, head);
         expect(
-          (yield* session.step({ at: recorderOf(app).head! })).work,
+          (yield* session.step({ at: startRecorder(app).head! })).work,
         ).toBeDefined();
         const [first] = (yield* toldNow(session)).entries;
         expect((yield* session.step({ at: first!.id })).work).toBeUndefined();
@@ -486,7 +486,7 @@ describe('step', () => {
             newest: second!.id,
           },
         });
-        recorderOf(app).keep(1);
+        startRecorder(app).keep(1);
         expect(
           failure(yield* Effect.exit(session.step({ at: first!.id }))),
         ).toMatchObject({
@@ -510,7 +510,7 @@ describe('look', () => {
         const session = yield* sessionOf(diary.app);
         const looked = yield* session.look({ address: 'Diary' });
         expect(looked).toMatchObject({
-          at: recorderOf(diary.app).head,
+          at: startRecorder(diary.app).head,
           address: 'Diary',
           actor: 'Diary',
           description: 'Notes, each with when it was written',
@@ -674,7 +674,7 @@ describe('look', () => {
       Effect.gen(function* () {
         const { session, app } = yield* written;
         const [, second] = (yield* toldNow(session)).entries;
-        recorderOf(app).keep(1);
+        startRecorder(app).keep(1);
         const { entries } = yield* toldNow(session);
         expect(entries).toMatchObject([{ id: second!.id, parent: null }]);
         const start = yield* session.look({ at: 'start', address: 'Diary' });
@@ -757,20 +757,20 @@ describe('what the drawer shows', () => {
       }),
     ));
 
-  it('says whether DevTools is connected, as the app is told', () =>
+  it('says DevTools is off when no Tab dials it', () =>
     run(
       Effect.gen(function* () {
-        const { session, app } = yield* written;
+        const { app } = yield* written;
+        const session = yield* Effect.provide(
+          Effect.service(KabukiSession),
+          inPage(app),
+        );
         expect(yield* head(session.link())).toEqual({
-          status: 'off',
+          status: 'Off',
           name: null,
           devtools: null,
-        });
-        linkOf(app).tell({ status: 'connected', name: 'diary' });
-        expect(yield* head(session.link())).toEqual({
-          status: 'connected',
-          name: 'diary',
-          devtools: null,
+          url: null,
+          reason: null,
         });
       }),
     ));

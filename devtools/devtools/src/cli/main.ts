@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { exec } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { Config, Effect, References } from 'effect';
+import { Config, Effect, Option, References } from 'effect';
 import { Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { devtoolsUrl, makeDevtoolsServer } from '../server/index.js';
-import { kabukiCommand } from './kabuki/index.js';
+import {
+  devtoolsUrl,
+  makeDevtoolsServer,
+  startRefusal,
+} from '../server/index.js';
 
 const { version: VERSION } = createRequire(import.meta.url)(
   '../../package.json',
@@ -33,6 +36,43 @@ const open = Flag.Boolean('open').pipe(
   Flag.withDefault(false),
 );
 
+const token = Flag.String('token').pipe(
+  Flag.withDescription(
+    'The token every Kabuki Session must dial with; needed with --host',
+  ),
+  Flag.withFallbackConfig(Config.String('DEVTOOLS_TOKEN')),
+  Flag.optional,
+);
+
+const host = Flag.String('host').pipe(
+  Flag.withDescription(
+    'Another Host DevTools is reached at, such as a tunnel; it serves only /kabuki/connect there. Repeat it, or give a comma list, or set DEVTOOLS_HOSTS',
+  ),
+  Flag.atLeast(0),
+);
+
+const origin = Flag.String('origin').pipe(
+  Flag.withDescription(
+    'Another origin whose pages may dial DevTools with no token, such as https://*.example.com; pages on this computer always may. Repeat it, or give a comma list, or set DEVTOOLS_ORIGINS',
+  ),
+  Flag.atLeast(0),
+);
+
+const evaluate = Flag.Boolean('evaluate').pipe(
+  Flag.withDescription(
+    'Run code in a page for js_eval and the Console; --no-evaluate refuses it',
+  ),
+  Flag.withDefault(true),
+);
+
+const listed = (given: ReadonlyArray<string>, name: string) =>
+  Effect.map(Config.String(name).pipe(Config.withDefault('')), (fromEnv) =>
+    (given.length > 0 ? given : [fromEnv])
+      .flatMap((one) => one.split(','))
+      .map((one) => one.trim())
+      .filter((one) => one !== ''),
+  );
+
 const whoAnswers = (url: string) =>
   Effect.promise(() =>
     fetch(`${url}/health`, { signal: AbortSignal.timeout(1000) }).then(
@@ -48,9 +88,18 @@ const whoAnswers = (url: string) =>
 
 const command = Command.make(
   'devtools',
-  { port, open },
-  Effect.fn(function* ({ port, open }) {
+  { port, open, token, host, origin, evaluate },
+  Effect.fn(function* ({ port, open, token, host, origin, evaluate }) {
     const url = devtoolsUrl(port);
+    const given = Option.getOrUndefined(token);
+    const hosts = yield* listed(host, 'DEVTOOLS_HOSTS');
+    const pageOrigins = yield* listed(origin, 'DEVTOOLS_ORIGINS');
+    const refusal = startRefusal({ hosts, token: given });
+    if (refusal !== null) {
+      console.error(refusal);
+      process.exitCode = 1;
+      return;
+    }
     const there = yield* whoAnswers(url);
     if (there === 'devtools') {
       console.log(`devtools is already running on ${url}`);
@@ -70,13 +119,23 @@ const command = Command.make(
       console.log(`open: ${url}`);
       if (open) openInBrowser(url);
       yield* Effect.never;
-    }).pipe(Effect.provide(makeDevtoolsServer({ port, version: VERSION })));
+    }).pipe(
+      Effect.provide(
+        makeDevtoolsServer({
+          port,
+          version: VERSION,
+          token: given,
+          hosts,
+          pageOrigins,
+          evaluate,
+        }),
+      ),
+    );
   }),
 ).pipe(
   Command.withDescription(
-    'Run the DevTools Server on loopback: the app, its RPC, Kabuki Sessions and MCP',
+    'Run the DevTools Server on loopback: the app, Kabuki Sessions and MCP',
   ),
-  Command.withSubcommands([kabukiCommand(port)]),
 );
 
 command.pipe(

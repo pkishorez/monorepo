@@ -1,6 +1,6 @@
 # A Fake App is added from a Project's worktree
 
-**Status:** accepted
+**Status:** accepted. Replaced by [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md)
 
 Typing the path of an app is slow and easy to get wrong, and the same app lives
 in several worktrees of one repository, some of them far from it on disk. What a

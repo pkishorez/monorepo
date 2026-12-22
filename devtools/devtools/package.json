@@ -2,11 +2,11 @@
   "name": "@kestack/devtools",
   "version": "0.0.19",
   "private": false,
-  "description": "Local DevTools: run any app in fake mode, play its Scenes and take pictures of it, from a screen or over MCP",
+  "description": "Local DevTools: a host for Kabuki apps, to see and control each one open in a browser, from a screen or over MCP",
   "keywords": [
     "devtools",
     "effect",
-    "rpc"
+    "kabuki"
   ],
   "repository": {
     "type": "git",
@@ -32,17 +32,12 @@
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "vitest run && tsx scripts/package-smoke.mts"
   },
-  "dependencies": {
-    "playwright-core": "catalog:"
-  },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
-    "@kestack/cli-platform": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
@@ -52,9 +47,8 @@
     "@typescript/native": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
-    "fake-indexeddb": "catalog:",
+    "jsdom": "catalog:",
     "lucide-react": "catalog:",
-    "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",

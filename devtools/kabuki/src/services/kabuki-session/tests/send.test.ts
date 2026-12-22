@@ -5,7 +5,7 @@ import { Actor } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { KabukiSession } from '../contract/index.ts';
 import type { Sent } from '../contract/index.ts';
-import { inPage, recorderOf } from '../real/index.ts';
+import { inPage, startRecorder } from '../real/index.ts';
 import { running, started } from './diary.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -69,7 +69,7 @@ describe('send', () => {
         expect(diary.runtime.snapshot.root.model.notes).toEqual([
           { at: new Date(5), text: 'first' },
         ]);
-        const [recorded] = recorderOf(diary.app).entries;
+        const [recorded] = startRecorder(diary.app).entries;
         expect(recorded!.entry.from).toEqual({
           kind: 'outside',
           name: 'devtools',
@@ -188,7 +188,7 @@ describe('send', () => {
         expect(
           (bad as { readonly error: { readonly reason: string } }).error.reason,
         ).toContain('at');
-        expect(recorderOf(app).entries).toEqual([]);
+        expect(startRecorder(app).entries).toEqual([]);
       }),
     ));
 
@@ -199,7 +199,7 @@ describe('send', () => {
         diary.write('first', 5);
         yield* settle;
         const session = yield* sessionOf(diary.app);
-        recorderOf(diary.app).seek(null);
+        startRecorder(diary.app).seek(null);
         expect(
           failure(
             yield* Effect.exit(
