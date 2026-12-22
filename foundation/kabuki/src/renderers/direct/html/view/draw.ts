@@ -1,11 +1,10 @@
 import { placed } from '../../../../shared/app/index.ts';
 import type { Held } from '../../../../shared/app/index.ts';
 import { Reaction, longestRun } from '../../shared/index.ts';
-import { Children, Region } from './html.ts';
-import type { Content, Part } from './html.ts';
+import type { Children, Content, Part } from './html.ts';
 import { Events, setField } from './events.ts';
 import { field, branch, write, inSvg } from './template.ts';
-import type { Template, TextBinding } from './template.ts';
+import type { Binding, Template, TextBinding } from './template.ts';
 import type { ViewOf } from './view.ts';
 
 export interface Self {
@@ -30,6 +29,7 @@ export class Drawn extends Reaction {
 
   #first!: Node;
   #end!: Node;
+  #forget: (() => void) | undefined;
   constructor(
     instance: Held,
     readonly view: ViewOf<any>,
@@ -60,7 +60,7 @@ export class Drawn extends Reaction {
         }
         return found;
       };
-      const forget = placed(instance, {
+      this.#forget = placed(instance, {
         boxes: () =>
           elements().flatMap((el) =>
             Array.from(el.getClientRects(), ({ x, y, width, height }) => ({
@@ -72,11 +72,6 @@ export class Drawn extends Reaction {
           ),
         reveal: () => elements()[0]?.scrollIntoView({ block: 'nearest' }),
       });
-      const stop = this.stop;
-      this.stop = () => {
-        forget();
-        stop();
-      };
     }
   }
   get first() {
@@ -140,6 +135,7 @@ export class Drawn extends Reaction {
   override leave() {
     if (this.left) return;
     super.leave();
+    this.#forget?.();
     release(this.#template, this.#last);
   }
   #make(template: Template) {
@@ -174,35 +170,50 @@ export class Drawn extends Reaction {
     for (let i = 0; i < bindings.length; i++) {
       const { binding: b } = bindings[i]!;
       const node = this.#nodes[i]!;
-      if (b instanceof Children || b instanceof Region) {
-        if (first) {
-          const end = node as Comment;
-          if (b instanceof Region) this.#last[i] = b.attach(this, end);
-          else if (b.kind === 'single')
-            this.#last[i] = new SingleChild(this, end, b);
-          else this.#last[i] = new List(this, end, b);
+      switch (b.kind) {
+        case 'text': {
+          const next = b.value(this.self);
+          if (first || !Object.is(next, this.#last[i])) {
+            write(node, 'text', '', next);
+            this.#last[i] = next;
+          }
+          break;
         }
-        (this.#last[i] as Part).update?.();
-      } else if (b.kind === 'attach' || b.kind === 'event') {
-        if (first) {
-          const part =
-            b.kind === 'event'
-              ? this.events.on(node as Element, this, b.name, b.handler)
-              : b.attach(this, node as Element);
-          this.#last[i] = part;
+        case 'attr':
+        case 'prop':
+        case 'style': {
+          const next =
+            typeof b.value === 'function' ? b.value(this.self) : b.value;
+          if (b.kind === 'prop' && field(b.name)) {
+            if (first) this.events.field(node as Element, this);
+            setField(node as Element, b.name, next);
+          } else if (first || !Object.is(next, this.#last[i])) {
+            write(node, b.kind, b.name, next);
+            this.#last[i] = next;
+          }
+          break;
         }
-        (this.#last[i] as Part | undefined)?.update?.();
-      } else {
-        const next =
-          typeof b.value === 'function' ? b.value(this.self) : b.value;
-        if (b.kind === 'prop' && field(b.name)) {
-          if (first) this.events.field(node as Element, this);
-          setField(node as Element, b.name, next);
-        } else if (first || !Object.is(next, this.#last[i])) {
-          write(node, b.kind, b.name, next);
-          this.#last[i] = next;
-        }
+        default:
+          if (first) this.#last[i] = this.#part(b, node);
+          (this.#last[i] as Part | undefined)?.update?.();
       }
+    }
+  }
+  #part(
+    b: Exclude<Binding, { kind: 'text' | 'attr' | 'prop' | 'style' }>,
+    node: Node,
+  ): Part | undefined {
+    switch (b.kind) {
+      case 'event':
+        return this.events.on(node as Element, this, b.name, b.handler);
+      case 'attach':
+        return b.attach(this, node as Element);
+      case 'region':
+        return b.attach(this, node as Comment);
+      case 'single':
+        return new SingleChild(this, node as Comment, b);
+      case 'list':
+        return new List(this, node as Comment, b);
     }
   }
   slot(end: Comment, host?: Element, failed = this.failed) {

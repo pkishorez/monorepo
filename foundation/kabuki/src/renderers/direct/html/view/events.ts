@@ -1,4 +1,3 @@
-import { viewSend } from '../../../../shared/app/index.ts';
 import type { Drawn } from './draw.ts';
 import type { Part } from './html.ts';
 
@@ -36,13 +35,20 @@ const bubbles = new Set([
   'compositionstart',
   'compositionend',
 ]);
+const edits = new Set([
+  'input',
+  'change',
+  'compositionstart',
+  'compositionend',
+]);
 interface Listener {
   owner: Drawn;
   handler: unknown;
   type: string;
   next: Listener | undefined;
 }
-const listeners = new WeakMap<Element, Listener>();
+const FIRST_LISTENER = Symbol('@kestack/kabuki/listener');
+type Heard = Element & { [FIRST_LISTENER]?: Listener };
 const deliver = (
   element: Element,
   event: Event,
@@ -99,7 +105,7 @@ const deliver = (
           owner.self,
         )
       : handler;
-  if (message !== undefined) viewSend(owner.instance)(message);
+  if (message !== undefined) owner.tell(message);
 };
 
 export class Events {
@@ -109,17 +115,20 @@ export class Events {
     readonly inspect = false,
   ) {}
   readonly #hear = (event: Event) => {
-    for (const element of event.composedPath()) {
-      if (element === this.host || event.cancelBubble) return;
-      if (!(element instanceof Element)) continue;
-      const field = controlled.get(element);
+    if (event.cancelBubble) return;
+    const { type } = event;
+    let stopped = false;
+    const editing = edits.has(type);
+    for (const element of event.composedPath() as Element[]) {
+      if (element === this.host) return;
+      const field = editing ? controlled.get(element) : undefined;
       if (field?.events === this) {
-        if (event.type === 'compositionstart') composing.add(element);
-        if (event.type === 'compositionend') composing.delete(element);
+        if (type === 'compositionstart') composing.add(element);
+        if (type === 'compositionend') composing.delete(element);
         if (
-          event.type === 'input' ||
-          event.type === 'change' ||
-          event.type === 'compositionend'
+          type === 'input' ||
+          type === 'change' ||
+          type === 'compositionend'
         ) {
           field.refresh();
           if (
@@ -138,9 +147,16 @@ export class Events {
           }
         }
       }
-      for (let entry = listeners.get(element); entry; entry = entry.next)
-        if (entry.type === event.type && entry.owner.events === this)
+      for (
+        let entry = (element as Heard)[FIRST_LISTENER];
+        entry;
+        entry = entry.next
+      )
+        if (entry.type === type && entry.owner.events === this) {
           deliver(element, event, entry);
+          stopped = event.cancelBubble;
+        }
+      if (stopped) return;
     }
   };
   #listen(type: string) {
@@ -150,13 +166,7 @@ export class Events {
   }
   field(element: Element, owner: Drawn) {
     controlled.set(element, owner);
-    for (const type of [
-      'input',
-      'change',
-      'compositionstart',
-      'compositionend',
-    ])
-      this.#listen(type);
+    for (const type of edits) this.#listen(type);
   }
   on(
     element: Element,
@@ -171,11 +181,11 @@ export class Events {
       return { leave: () => element.removeEventListener(type, listen) };
     }
     this.#listen(type);
-    let last = listeners.get(element);
+    let last = (element as Heard)[FIRST_LISTENER];
     if (last) {
       while (last.next) last = last.next;
       last.next = entry;
-    } else listeners.set(element, entry);
+    } else (element as Heard)[FIRST_LISTENER] = entry;
     return undefined;
   }
   leave() {

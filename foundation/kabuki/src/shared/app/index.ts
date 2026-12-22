@@ -37,6 +37,7 @@ export type {
   Drawing,
   Handle,
   Held,
+  Watched,
   LazyCode,
   LazyOptions,
   OnLazyView,

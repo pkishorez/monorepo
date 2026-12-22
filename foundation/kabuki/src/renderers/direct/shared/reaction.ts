@@ -1,15 +1,17 @@
-import { ViewReading } from './reading.ts';
+import { Reading, seen } from './reading.ts';
 import { childReader } from '../../../shared/app/index.ts';
+import type { Tagged } from '../../../core/index.ts';
 import type {
   Held,
+  Watched,
   Drawable,
   ChildData,
   Handle,
 } from '../../../shared/app/index.ts';
-let changed: Reaction[] = [];
+let waiting: Reaction[] = [];
 const flush = () => {
-  const now = changed;
-  changed = [];
+  const now = waiting;
+  waiting = [];
   for (const drawn of now)
     try {
       drawn.draw();
@@ -31,21 +33,31 @@ interface Watch {
 }
 
 export abstract class Reaction {
-  #reading: ViewReading<this> | undefined;
-  protected stop!: () => void;
+  #reading: Reading<this> | undefined;
+  #self: Reading<this> | undefined;
   protected left = false;
   #waits = false;
   #force = false;
   #watches: Watch[] | undefined;
+  readonly instance: Watched;
   constructor(
-    readonly instance: Held,
+    instance: Held,
     readonly live: boolean,
-  ) {}
+  ) {
+    this.instance = instance as Watched;
+  }
   protected subscribe() {
-    this.stop = this.instance.subscribe(() => this.#mark());
+    this.instance.watch(this);
   }
   get self(): Drawable & ReadingSelf<this> {
-    return (this.#reading ??= new ViewReading(this)).self;
+    return (this.#self ??= new Proxy(
+      (this.#reading = new Reading(this)),
+      seen,
+    )) as unknown as Drawable & ReadingSelf<this>;
+  }
+  tell(message: Tagged) {
+    const { instance } = this;
+    instance.deliver(message, { kind: 'view', instance: instance.path });
   }
   watch(follow: Follow, read: () => unknown) {
     const watch: Watch = {
@@ -61,14 +73,14 @@ export abstract class Reaction {
     if (this.#watches) for (const watch of this.#watches) watch.leave();
     this.#watches = undefined;
   }
-  #mark() {
+  changed() {
     if (this.#waits || this.left || this.instance.stopped) return;
     this.#waits = true;
-    if (changed.push(this) === 1) queueMicrotask(flush);
+    if (waiting.push(this) === 1) queueMicrotask(flush);
   }
   refresh() {
     this.#force = true;
-    this.#mark();
+    this.changed();
   }
 
   protected begin() {
@@ -76,10 +88,16 @@ export abstract class Reaction {
     return !this.left && !this.instance.stopped;
   }
   protected update(changed: boolean) {
-    if (!changed && !this.#force && !this.#reading?.stale) return false;
+    if (
+      !changed &&
+      !this.#force &&
+      !(this.#reading && Reading.isStale(this.#reading))
+    )
+      return false;
     this.#force = false;
     this.unwatch();
     this.#reading = undefined;
+    this.#self = undefined;
     return true;
   }
   protected invalidate() {
@@ -89,7 +107,7 @@ export abstract class Reaction {
   leave() {
     if (this.left) return;
     this.left = true;
-    this.stop();
+    this.instance.unwatch(this);
     this.unwatch();
   }
 }
