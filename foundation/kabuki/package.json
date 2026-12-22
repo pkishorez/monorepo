@@ -6,9 +6,7 @@
   "keywords": [
     "effect",
     "react",
-    "preact",
     "lit",
-    "snabbdom",
     "elm",
     "state-machine",
     "actor"
@@ -151,51 +149,6 @@
       "types": "./dist/renderers/react/pwa/public.d.ts",
       "default": "./dist/renderers/react/pwa/public.js"
     },
-    "./preact": {
-      "@kestack/source": "./src/renderers/preact/view/public.ts",
-      "types": "./dist/renderers/preact/view/public.d.ts",
-      "default": "./dist/renderers/preact/view/public.js"
-    },
-    "./preact/types": {
-      "@kestack/source": "./src/renderers/preact/view/types.ts",
-      "types": "./dist/renderers/preact/view/types.d.ts",
-      "default": "./dist/renderers/preact/view/types.js"
-    },
-    "./preact/routing": {
-      "@kestack/source": "./src/renderers/preact/routing/public.ts",
-      "types": "./dist/renderers/preact/routing/public.d.ts",
-      "default": "./dist/renderers/preact/routing/public.js"
-    },
-    "./preact/routing/types": {
-      "@kestack/source": "./src/renderers/preact/routing/types.ts",
-      "types": "./dist/renderers/preact/routing/types.d.ts",
-      "default": "./dist/renderers/preact/routing/types.js"
-    },
-    "./preact/start": {
-      "@kestack/source": "./src/renderers/preact/start/public.ts",
-      "types": "./dist/renderers/preact/start/public.d.ts",
-      "default": "./dist/renderers/preact/start/public.js"
-    },
-    "./preact/start/types": {
-      "@kestack/source": "./src/renderers/preact/start/types.ts",
-      "types": "./dist/renderers/preact/start/types.d.ts",
-      "default": "./dist/renderers/preact/start/types.js"
-    },
-    "./preact/start/server": {
-      "@kestack/source": "./src/renderers/preact/start/server.ts",
-      "types": "./dist/renderers/preact/start/server.d.ts",
-      "default": "./dist/renderers/preact/start/server.js"
-    },
-    "./preact/start/vite": {
-      "@kestack/source": "./src/renderers/preact/start/vite.ts",
-      "types": "./dist/renderers/preact/start/vite.d.ts",
-      "default": "./dist/renderers/preact/start/vite.js"
-    },
-    "./preact/pwa": {
-      "@kestack/source": "./src/renderers/preact/pwa/public.ts",
-      "types": "./dist/renderers/preact/pwa/public.d.ts",
-      "default": "./dist/renderers/preact/pwa/public.js"
-    },
     "./lit": {
       "@kestack/source": "./src/renderers/lit/view/public.ts",
       "types": "./dist/renderers/lit/view/public.d.ts",
@@ -240,51 +193,6 @@
       "@kestack/source": "./src/renderers/lit/pwa/public.ts",
       "types": "./dist/renderers/lit/pwa/public.d.ts",
       "default": "./dist/renderers/lit/pwa/public.js"
-    },
-    "./snabbdom": {
-      "@kestack/source": "./src/renderers/snabbdom/view/public.ts",
-      "types": "./dist/renderers/snabbdom/view/public.d.ts",
-      "default": "./dist/renderers/snabbdom/view/public.js"
-    },
-    "./snabbdom/types": {
-      "@kestack/source": "./src/renderers/snabbdom/view/types.ts",
-      "types": "./dist/renderers/snabbdom/view/types.d.ts",
-      "default": "./dist/renderers/snabbdom/view/types.js"
-    },
-    "./snabbdom/routing": {
-      "@kestack/source": "./src/renderers/snabbdom/routing/public.ts",
-      "types": "./dist/renderers/snabbdom/routing/public.d.ts",
-      "default": "./dist/renderers/snabbdom/routing/public.js"
-    },
-    "./snabbdom/routing/types": {
-      "@kestack/source": "./src/renderers/snabbdom/routing/types.ts",
-      "types": "./dist/renderers/snabbdom/routing/types.d.ts",
-      "default": "./dist/renderers/snabbdom/routing/types.js"
-    },
-    "./snabbdom/start": {
-      "@kestack/source": "./src/renderers/snabbdom/start/public.ts",
-      "types": "./dist/renderers/snabbdom/start/public.d.ts",
-      "default": "./dist/renderers/snabbdom/start/public.js"
-    },
-    "./snabbdom/start/types": {
-      "@kestack/source": "./src/renderers/snabbdom/start/types.ts",
-      "types": "./dist/renderers/snabbdom/start/types.d.ts",
-      "default": "./dist/renderers/snabbdom/start/types.js"
-    },
-    "./snabbdom/start/server": {
-      "@kestack/source": "./src/renderers/snabbdom/start/server.ts",
-      "types": "./dist/renderers/snabbdom/start/server.d.ts",
-      "default": "./dist/renderers/snabbdom/start/server.js"
-    },
-    "./snabbdom/start/vite": {
-      "@kestack/source": "./src/renderers/snabbdom/start/vite.ts",
-      "types": "./dist/renderers/snabbdom/start/vite.d.ts",
-      "default": "./dist/renderers/snabbdom/start/vite.js"
-    },
-    "./snabbdom/pwa": {
-      "@kestack/source": "./src/renderers/snabbdom/pwa/public.ts",
-      "types": "./dist/renderers/snabbdom/pwa/public.d.ts",
-      "default": "./dist/renderers/snabbdom/pwa/public.js"
     },
     "./direct/html": {
       "@kestack/source": "./src/renderers/direct/html/view/public.ts",
@@ -338,11 +246,8 @@
     "@lit-labs/ssr-client": "^1.1.8",
     "effect": "^4.1.5",
     "lit-html": "^3.3.3",
-    "preact": "^11.3.0",
-    "preact-render-to-string": "^6.8.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "snabbdom": "^3.6.4",
     "vite": "^8.0.0"
   },
   "peerDependenciesMeta": {
@@ -355,19 +260,10 @@
     "lit-html": {
       "optional": true
     },
-    "preact": {
-      "optional": true
-    },
-    "preact-render-to-string": {
-      "optional": true
-    },
     "react": {
       "optional": true
     },
     "react-dom": {
-      "optional": true
-    },
-    "snabbdom": {
       "optional": true
     },
     "vite": {
@@ -384,11 +280,8 @@
     "jsdom": "catalog:",
     "lit-html": "catalog:",
     "motion": "catalog:",
-    "preact": "catalog:",
-    "preact-render-to-string": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "snabbdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

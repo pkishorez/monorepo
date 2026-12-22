@@ -7,3 +7,5 @@ Add Direct HTML, a browser renderer with typed HTML and SVG, keyed Child Views a
 Reduce memory used by Actor subscriptions and Direct HTML bindings. Keyed Children take a shorter path through initialization while keeping the same Paths and Snapshot format.
 
 Allocate Actor lifetimes only when needed and reuse prepared HTML for repeated conditional Views.
+
+Breaking change. Remove the Preact and Snabbdom renderers and all subpaths under `@kestack/kabuki/preact` and `@kestack/kabuki/snabbdom`. Migrate those Views to React, Lit or Direct HTML. Use React or Lit for server rendering.

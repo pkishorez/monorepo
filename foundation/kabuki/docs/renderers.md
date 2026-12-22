@@ -126,31 +126,11 @@ Each View calls `drew(self)` first, every time it draws.
 | Lab      | A lazy View with the id `lab`, reading `the lab`                                                                                                                                                                                                                                                                                              |
 | Broken   | Throws `seen.breaks` while there is one, else reads `mended`; the error View of Post                                                                                                                                                                                                                                                          |
 
-## Preact
+## Lit
 
-Preact's renderer is its own folder, written against `preact/hooks` and `preact/compat`, with `/* @jsxImportSource preact */` at the top of each file with JSX. An app then needs no alias, and one page may hold React and Preact apps side by side.
+The `Placed` directive tracks what its View reads and updates that View when those values change. It finds the app by walking up the Instances from `self`.
 
-React's files split in two, and the halves are treated differently.
+Lit draws in a microtask, parents first. This combines a burst of Messages into one update and skips Children their parent removes. A Lit View has no `root` for a ref or style.
 
-- **What is hooks alone** is in `src/renderers/hooks/`, as functions of the hooks it uses: `viewHooks({ useDrawing, useRef, useSyncExternalStore })`. Each of the two folders binds it once, in its own `hooks.ts`, and says there what each hook does, since that is what an editor shows. The folder imports no library. Each Part imports its own file of it, never one index of all, so a View does not load the PWA.
-- **The files that draw**, the rest, are Preact's own. That is where the two differ: what a parent may hand a View's root, the DOM's own event types, `render` and `hydrate` in place of a root object, `preact-render-to-string`, and how a lazy View waits.
-
-Where Preact is not React:
-
-- **`preact/compat` is there for `Suspense`.** Only it lets a late View wait for its code, and keep what a server drew of it until then. `memo` and `useSyncExternalStore` come from the same file. Loading it turns on compat's own rules for the whole page: `onChange` on a text field is heard as `onInput`.
-- **A lazy View throws its own wait**, and does not use compat's `lazy`. Preact keeps the component that waited, so one that drew `lazy` first and its View later would be drawn afresh, losing its state, the next time its parent is drawn.
-- **A View that throws stops the page a server draws.** React sends the Route's pending element and lets the browser try.
-- **`act` holds every draw until its work ends**, so a test that waits inside one `act` for the page to change waits forever. Wait in many short ones.
-
-An alias of `react` to `preact/compat` in an app's build was not taken: each app would have to set it, in Vite, its tests and its Worker, and everything else in the app would be moved to Preact with it. A build step that rewrites React's compiled files was not either: apps in this repo read Kabuki's source, where there would be nothing to read.
-
-## Lit and Snabbdom
-
-Neither has components, hooks or context, so each renderer has a small piece that stands for a View where it is drawn: `Placed`, a lit directive, and `Part`, which a plain Snabbdom node stands for among its parent's children. That node has the fields of the View's root only while Snabbdom makes or removes the element; between, it has none to compare, so a parent passes over it. Both keep what the View read, follow it while it is on the page, and draw that View alone.
-
-- **The app is found from where a View stands**, never from a global: Lit walks up the Instances from `self`, Snabbdom up the Parts.
-- **They draw in a microtask**, parents first. Drawing inside `send` would draw a View once for each Message of a burst, and a Child its parent is about to drop.
-- **They have no `root`.** Neither library has an element to hand a ref and a style to before it is made.
-- **Snabbdom's parts are imported by file**, never from `snabbdom`, whose entry reads `window`; so its style module and its printing of HTML are Kabuki's own.
 - **A lit View is a template around its directive**, never the bare directive. lit's `repeat` does not tell a directive that is a whole item that the item went, so each removed row would stay in memory, still following its Instance.
 - **`lit/start/vite.ts` picks lit's server build by hand**: a Worker's build asks for `browser` files, which need a DOM.

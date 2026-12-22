@@ -17,14 +17,7 @@ const noTestSignIn = ['testing', 'fake-google'].map((door) => ({
     'Test sign-in runs only on a developer machine: nothing deployed ever imports it.',
 }));
 
-const draws = [
-  'react',
-  'react-dom',
-  'preact',
-  'preact-render-to-string',
-  'lit-html',
-  'snabbdom',
-];
+const draws = ['react', 'react-dom', 'lit-html'];
 
 const banned = (
   files: ReadonlyArray<string>,

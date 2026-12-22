@@ -246,12 +246,6 @@ catalogs:
     playwright-core:
       specifier: 1.64.1
       version: 1.64.1
-    preact:
-      specifier: 11.3.0
-      version: 11.3.0
-    preact-render-to-string:
-      specifier: 6.8.4
-      version: 6.8.4
     react:
       specifier: 19.3.1
       version: 19.3.1
@@ -279,9 +273,6 @@ catalogs:
     shiki:
       specifier: 4.5.0
       version: 4.5.0
-    snabbdom:
-      specifier: 3.6.4
-      version: 3.6.4
     syncpack:
       specifier: 15.3.3
       version: 15.3.3
@@ -1324,21 +1315,12 @@ importers:
       motion:
         specifier: 'catalog:'
         version: 14.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      preact:
-        specifier: 'catalog:'
-        version: 11.3.0(preact-render-to-string@6.8.4)
-      preact-render-to-string:
-        specifier: 'catalog:'
-        version: 6.8.4(preact@11.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      snabbdom:
-        specifier: 'catalog:'
-        version: 3.6.4
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -9558,19 +9540,6 @@ packages:
     resolution: {integrity: sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A==}
     engines: {node: '>=20'}
 
-  preact-render-to-string@6.8.4:
-    resolution: {integrity: sha512-OsrJuD6MuGhgmrwdqjPU4iJaCLcgLLz9XUBVZmrjzqTgdLZ1dzlCOue+i2L4Tv9gSSw9rhTff5Zgu5lTfP4iZA==}
-    peerDependencies:
-      preact: '>=10 || >= 11.0.0-0'
-
-  preact@11.3.0:
-    resolution: {integrity: sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==}
-    peerDependencies:
-      preact-render-to-string: '>=6.7.0'
-    peerDependenciesMeta:
-      preact-render-to-string:
-        optional: true
-
   presentable-error@0.0.1:
     resolution: {integrity: sha512-E6rsNU1QNJgB3sjj7OANinGncFKuK+164sLXw1/CqBjj/EkXSoSdHCtWQGBNlREIGLnL7IEUEGa08YFVUbrhVg==}
     engines: {node: '>=16'}
@@ -9996,10 +9965,6 @@ packages:
   smart-buffer@4.2.0:
     resolution: {integrity: sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==}
     engines: {node: '>= 6.0.0', npm: '>= 3.0.0'}
-
-  snabbdom@3.6.4:
-    resolution: {integrity: sha512-VmxEfuw1/Y/eFj5VtMhYnukExpYiPkNzoo3+N3qwAOUDMl8wXgbli5ebR+j0knE3lZ/0eYskLxNcX64uy10N9w==}
-    engines: {node: '>=12.17.0'}
 
   socket.io-client@4.8.4:
     resolution: {integrity: sha512-7wjKAvVXYOJsbmUgkWbnhPD4bFpkqrUR0++XOjpGFmqDqsqV1CI93VTraeExLxpjxEqrWgFoSRZu1ihjLWfkAA==}
@@ -19158,14 +19123,6 @@ snapshots:
 
   powershell-utils@0.2.1: {}
 
-  preact-render-to-string@6.8.4(preact@11.3.0):
-    dependencies:
-      preact: 11.3.0(preact-render-to-string@6.8.4)
-
-  preact@11.3.0(preact-render-to-string@6.8.4):
-    optionalDependencies:
-      preact-render-to-string: 6.8.4(preact@11.3.0)
-
   presentable-error@0.0.1: {}
 
   prettier@3.9.4: {}
@@ -19790,8 +19747,6 @@ snapshots:
       is-fullwidth-code-point: 3.0.0
 
   smart-buffer@4.2.0: {}
-
-  snabbdom@3.6.4: {}
 
   socket.io-client@4.8.4(supports-color@10.2.2):
     dependencies:

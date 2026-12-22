@@ -59,9 +59,9 @@
       "why": "Start draws the Routes it is given and owns the PWA. The two have no index file beside public.ts and types.ts, since the Vite half must never load what only the page needs."
     },
     {
-      "from": "src/renderers/{react,preact}/**",
+      "from": "src/renderers/react/**",
       "to": "src/renderers/hooks/*",
-      "why": "React and Preact read an app with the same hooks, said once as functions of the library's own. They have no index file, since a View must never load the PWA."
+      "why": "React imports each hook module separately so a View never loads the PWA."
     },
     {
       "from": "src/renderers",
