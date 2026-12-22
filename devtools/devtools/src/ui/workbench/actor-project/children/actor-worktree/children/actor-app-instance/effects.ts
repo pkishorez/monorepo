@@ -4,6 +4,7 @@ import { Navigation } from '@kestack/kabuki/routing';
 import { routes } from '../../../../../../routes.js';
 import {
   DeleteInstance,
+  OpenBrowser,
   StartInstances,
   WorkbenchApps,
 } from '../../../../../replica/index.js';
@@ -39,6 +40,25 @@ export const deleteThenLeave = Command.make('deleteThenLeave', {
       const { project, worktree } = asked;
       yield* Navigation.use((navigation) =>
         navigation.replace(routes.Workbench.Worktree({ project, worktree })),
+      );
+    }).pipe(Effect.catch(refused)),
+});
+
+export const openThenShow = Command.make('openThenShow', {
+  args: OpenBrowser.args,
+  run: (asked) =>
+    Effect.gen(function* () {
+      const { number } = yield* OpenBrowser.effect.run(asked);
+      const { project, worktree, name } = asked;
+      yield* Navigation.use((navigation) =>
+        navigation.push(
+          routes.Workbench.Worktree.Browser({
+            project,
+            worktree,
+            instance: name,
+            browser: `${number}`,
+          }),
+        ),
       );
     }).pipe(Effect.catch(refused)),
 });

@@ -27,7 +27,7 @@ interface WayInputBase {
 
 export interface CommandInput extends WayInputBase {
   readonly command: string;
-  readonly serves?: boolean;
+  readonly serves?: boolean | 'web-app';
   readonly address?: string;
   readonly env?: Readonly<Record<string, string | Reference | Secret>>;
   readonly staticSite?: never;
@@ -60,7 +60,9 @@ interface Addresses {
   readonly port: PortReference;
 }
 
-type Serving = { readonly staticSite: object } | { readonly serves: true };
+type Serving =
+  | { readonly staticSite: object }
+  | { readonly serves: true | 'web-app' };
 
 type WaysIn<I> = I extends { readonly ways: infer Ways } ? Ways[keyof Ways] : I;
 
@@ -86,7 +88,8 @@ const waysIn = (input: AppInput): ReadonlyArray<readonly [string, WayInput]> =>
 const hasAddress = (input: AppInput) =>
   input.instances !== 'many-per-worktree' &&
   waysIn(input).every(
-    ([, way]) => way.staticSite !== undefined || way.serves === true,
+    ([, { staticSite, serves = false }]) =>
+      staticSite !== undefined || serves !== false,
   );
 
 /**

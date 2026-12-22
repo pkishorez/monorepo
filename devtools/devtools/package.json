@@ -32,8 +32,12 @@
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "vitest run && tsx scripts/package-smoke.mts"
   },
+  "dependencies": {
+    "playwright-core": "catalog:"
+  },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/cli-platform": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",

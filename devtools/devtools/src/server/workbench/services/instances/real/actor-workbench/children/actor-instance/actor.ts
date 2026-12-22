@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import { live, settle, stop } from './effects.js';
+import { answer, live, settle, stop } from './effects.js';
 import { InstanceShape } from './shape.js';
 
 export const Instance = InstanceShape.build({
@@ -11,6 +11,7 @@ export const Instance = InstanceShape.build({
     start: (self, { plan }) =>
       Effect.asVoid(self.send({ _tag: 'StartAsked', plan })),
     stop,
+    answer,
     settle,
   },
   workers: {
@@ -27,7 +28,7 @@ export const Instance = InstanceShape.build({
   states: {
     Building: {
       on: {
-        Built: () => ({ state: { _tag: 'Running' } }),
+        Built: () => ({ state: { _tag: 'Running', isAnswering: false } }),
         StartAsked: ({ plan }) => ({ state: { _tag: 'Stopping', next: plan } }),
         StopAsked: () => ({ state: { _tag: 'Stopping', next: null } }),
         Ended: ({ problem }) => ({
@@ -40,6 +41,7 @@ export const Instance = InstanceShape.build({
     },
     Running: {
       on: {
+        Answered: () => ({ state: { _tag: 'Running', isAnswering: true } }),
         StartAsked: ({ plan }) => ({ state: { _tag: 'Stopping', next: plan } }),
         StopAsked: () => ({ state: { _tag: 'Stopping', next: null } }),
         Ended: ({ problem }) => ({

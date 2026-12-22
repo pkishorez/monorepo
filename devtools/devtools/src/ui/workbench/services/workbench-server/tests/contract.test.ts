@@ -182,6 +182,36 @@ describe('fake', () => {
       }),
     ));
 
+  it('opens browsers on a running web app, and closes them', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const ui = {
+          project: 'monorepo',
+          worktree: 'feat-workbench',
+          name: 'connect-ui',
+        };
+        yield* press('HoldDownload');
+        const second = yield* server.openBrowser(ui);
+        expect(second).toMatchObject({ number: 2, status: 'Downloading' });
+        yield* press('FinishDownload');
+        yield* press('CrashBrowser', { id: second.id });
+        expect((yield* server.browsers).map(({ status }) => status)).toEqual([
+          'Open',
+          'Failed',
+        ]);
+        yield* server.actInBrowser({
+          id: second.id,
+          acts: [{ _tag: 'Reloaded' }],
+        });
+        expect(yield* server.closeBrowser(second.id)).toBe(second.id);
+        yield* server.stop({ ...ui, what: { _tag: 'All' } });
+        expect(yield* server.browsers).toEqual([]);
+        const refused = yield* Effect.flip(server.openBrowser(ui));
+        expect(refused.message).toContain('is not running');
+      }),
+    ));
+
   it('fails when DevTools stops running', () =>
     run(
       Effect.gen(function* () {

@@ -15,6 +15,10 @@ const folder = Schema.String.annotate({
     'The worktree, by the absolute path of any folder in it, such as the one you work in.',
 });
 
+const after = Schema.optionalKey(
+  Schema.Int.annotate({ description: 'The place an earlier call ended with.' }),
+);
+
 const what = Schema.String.annotate({
   description:
     'What: all, a group such as connect, an app such as connect/cloud, or one Instance by its name, such as connect-launcher-1.',
@@ -22,6 +26,11 @@ const what = Schema.String.annotate({
 
 const instance = Schema.String.annotate({
   description: 'An Instance by its name, such as connect-cloud.',
+});
+
+const browser = Schema.String.annotate({
+  description:
+    'A browser by its name, as workbench_apps lists it, such as browser-1.ui.connect.main.shop.',
 });
 
 export const WorkbenchTools = Toolkit.make(
@@ -39,14 +48,14 @@ export const WorkbenchTools = Toolkit.make(
   }),
   Tool.make('workbench_apps', {
     description:
-      'The apps of one worktree’s Workbench: the ways each can run, its Instances with their status and address, and what each still needs. The addresses open in a browser on this computer.',
+      'The apps of one worktree’s Workbench: the ways each can run, its Instances with their status and address, the browsers open on each, and what each still needs. The addresses open in a browser on this computer.',
     parameters: Schema.Struct({ folder }),
     success: Text,
     failure,
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_start', {
     description:
-      'Builds and starts apps, each always built first; one that runs is stopped, built and started again, so this is how a change to its code takes effect. Starts only what is asked, never what it needs: workbench_apps says what that is. An app with many Instances gets one more, and all or a group starts only what is not running. Answers once each runs or failed, which can take minutes. Running means its program is alive: read workbench_log for when it is ready, and for how to sign in.',
+      'Builds and starts apps, each always built first; one that runs is stopped, built and started again, so this is how a change to its code takes effect. Starts only what is asked, never what it needs: workbench_apps says what that is. An app with many Instances gets one more, and all or a group starts only what is not running. Open browsers on it are reloaded, so they show the new build. Answers once each failed or answers at its address, which can take minutes.',
     parameters: Schema.Struct({
       folder,
       what,
@@ -79,11 +88,7 @@ export const WorkbenchTools = Toolkit.make(
     parameters: Schema.Struct({
       folder,
       instance,
-      after: Schema.optionalKey(
-        Schema.Int.annotate({
-          description: 'The place an earlier call ended with.',
-        }),
-      ),
+      after,
       wait_seconds: Schema.optionalKey(
         Schema.Int.annotate({
           description:
@@ -101,4 +106,47 @@ export const WorkbenchTools = Toolkit.make(
     success: Text,
     failure,
   }).annotate(Tool.Destructive, true),
+  Tool.make('workbench_browser_open', {
+    description:
+      'Opens one more browser on a running web app, each signed in on its own: use two to be two people. It has no window; the user watches it in DevTools. Answers its name, which is also its Kabuki Session: the kabuki_* tools read and drive the app inside by that name. The user may use the same browser at the same time.',
+    parameters: Schema.Struct({ folder, instance }),
+    success: Text,
+    failure,
+  }),
+  Tool.make('workbench_browser_close', {
+    description:
+      'Closes a browser. Its sign-in and what it stored stay, for the next one opened with the same number.',
+    parameters: Schema.Struct({ browser }),
+    success: Text,
+    failure: InstanceRefused,
+  }),
+  Tool.make('workbench_browser_screenshot', {
+    description:
+      'What a browser shows now, as a picture, and the file it is kept in until its Instance is deleted.',
+    parameters: Schema.Struct({
+      browser,
+      phone: Schema.optionalKey(
+        Schema.Boolean.annotate({
+          description:
+            'Takes it at the size of a phone, 390 by 844, then goes back to 1280 by 800.',
+        }),
+      ),
+    }),
+    success: Text,
+    failure: InstanceRefused,
+  }).annotate(Tool.Readonly, true),
+  Tool.make('workbench_browser_log', {
+    description:
+      'What the pages in a browser said since it opened: each address gone to, the console, errors nobody caught, and requests that failed. The last 200 lines, or everything after a place given back by an earlier call.',
+    parameters: Schema.Struct({ browser, after }),
+    success: Text,
+    failure: InstanceRefused,
+  }).annotate(Tool.Readonly, true),
+  Tool.make('workbench_browser_run', {
+    description:
+      'Runs Playwright code on the page of a browser: the body of an async function that is given page, such as: await page.getByRole("button", { name: "Save" }).click(); return page.url(). Answers what it returns, as JSON. Await every step: one still going when the code returns is cut off. A size set with page.setViewportSize lasts only until it returns. 60 seconds at most.',
+    parameters: Schema.Struct({ browser, code: Schema.String }),
+    success: Text,
+    failure: InstanceRefused,
+  }),
 );

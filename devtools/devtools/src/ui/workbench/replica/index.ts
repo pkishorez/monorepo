@@ -3,6 +3,7 @@ import { Replica, Sync } from '@kestack/replica-toolkit';
 import type { ReplicaResult } from '@kestack/replica-toolkit';
 import {
   App,
+  Browser,
   FolderList,
   Instance,
   InstanceAt,
@@ -30,6 +31,16 @@ const Instances = Replica.collection('workbench-instances', {
     Sync.snapshot<Instance, WorkbenchServer>({
       fetch: () =>
         Effect.flatMap(WorkbenchServer, (server) => server.instances),
+      pollEvery: '1 second',
+    }),
+});
+
+const Browsers = Replica.collection('workbench-browsers', {
+  schema: Browser,
+  id: 'id',
+  sync: () =>
+    Sync.snapshot<Browser, WorkbenchServer>({
+      fetch: () => Effect.flatMap(WorkbenchServer, (server) => server.browsers),
       pollEvery: '1 second',
     }),
 });
@@ -81,6 +92,44 @@ export const WorkbenchInstances = Replica.query('WorkbenchInstances', {
       q
         .from({ instance: instances.at({}) })
         .orderBy(({ instance }) => instance.id, 'asc'),
+});
+
+export const WorkbenchBrowsers = Replica.query('WorkbenchBrowsers', {
+  requires: { browsers: Browsers },
+  args: Schema.Struct({}),
+  query:
+    (_, { browsers }) =>
+    (q) =>
+      q
+        .from({ browser: browsers.at({}) })
+        .orderBy(({ browser }) => browser.id, 'asc'),
+});
+
+export const OpenBrowser = Replica.mutation('OpenBrowser', {
+  requires: { browsers: Browsers },
+  args: InstanceAt,
+  optimistic: () => undefined,
+  run: (asked) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.openBrowser(asked)),
+  commit: (opened, _, { browsers }) => {
+    browsers.at({}).upsert([opened]);
+    browsers.at({}).refresh();
+  },
+});
+
+export const CloseBrowser = Replica.mutation('CloseBrowser', {
+  requires: { browsers: Browsers },
+  args: Schema.Struct({ id: Schema.String }),
+  optimistic: ({ id }, { browsers }) => {
+    browsers.at({}).update(id, (draft) => {
+      draft.status = 'Closing';
+    });
+  },
+  run: ({ id }) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.closeBrowser(id)),
+  commit: (closed, _, { browsers }) => {
+    browsers.at({}).remove([closed]);
+  },
 });
 
 export const AddProject = Replica.mutation('AddProject', {
@@ -156,7 +205,11 @@ export const StopInstances = Replica.mutation('StopInstances', {
 export const DeleteInstance = Replica.mutation('DeleteInstance', {
   requires: { instances: Instances },
   args: InstanceAt,
-  optimistic: () => undefined,
+  optimistic: ({ project, worktree, name }, { instances }) => {
+    instances.at({}).update(`${project}/${worktree}/${name}`, (draft) => {
+      draft.status = 'Stopping';
+    });
+  },
   run: (asked) =>
     Effect.flatMap(WorkbenchServer, (server) => server.deleteInstance(asked)),
   commit: (removed, _, { instances }) => {
@@ -172,6 +225,7 @@ export const rowsIn = <A>(read: Rows<A>): ReadonlyArray<A> =>
 export const workbenchLayer = Layer.mergeAll(
   Projects.layer,
   Instances.layer,
+  Browsers.layer,
   WorkbenchApps.layer,
   WorkbenchLog.layer,
   Folders.layer,
@@ -186,6 +240,8 @@ export {
 export type {
   App as WorkbenchApp,
   Asked,
+  Browser as WorkbenchBrowser,
+  BrowserAct,
   Instance as WorkbenchInstance,
   Project as WorkbenchProject,
   Worktree as WorkbenchWorktree,

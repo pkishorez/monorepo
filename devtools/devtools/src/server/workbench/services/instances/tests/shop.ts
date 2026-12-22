@@ -6,7 +6,10 @@ import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { Definition } from '@kestack/workbench';
 import { Addresses } from '../../addresses/contract/index.js';
+import { browsersLayer } from '../../browsers/real/index.js';
+import type { Browsers } from '../../browsers/contract/index.js';
 import { buildsLayer } from '../../builds/real/index.js';
+import { pretendChromium } from '../../chromium/tests/pretend.js';
 import { processesLayer } from '../../processes/real/index.js';
 import { Projects } from '../../projects/contract/index.js';
 import { projectsLayer } from '../../projects/real/index.js';
@@ -58,6 +61,11 @@ const definition = Definition.make({
     'shop/api': app('api', 'shop', [
       program(SAY, { build: 'echo built', env: { AUTH_URL: url('auth') } }),
     ]),
+    'shop/web': app('web', 'shop', [
+      program(WAIT, {
+        run: { _tag: 'Command', command: WAIT, serves: 'web-app' },
+      }),
+    ]),
     'shop/broken': app('broken', 'shop', [
       program(WAIT, { build: 'echo no; exit 2' }),
     ]),
@@ -96,16 +104,21 @@ const makeShop = () => {
   git('-C', main, 'add', '.');
   git('-C', main, 'commit', '-qm', 'one');
   git('-C', main, 'worktree', 'add', '-q', '-b', 'fix/login', other);
-  return { main, other, dataFolder: join(root, 'data') };
+  return {
+    main,
+    other,
+    dataFolder: join(root, 'data'),
+    chromium: pretendChromium(),
+  };
 };
 
-type Needs = Instances | Projects | Secrets | Scope.Scope;
+type Needs = Browsers | Instances | Projects | Secrets | Scope.Scope;
 
 export const inShop = <A, E>(
   play: (shop: ReturnType<typeof makeShop>) => Effect.Effect<A, E, Needs>,
 ) => {
   const shop = makeShop();
-  const { dataFolder } = shop;
+  const { dataFolder, chromium } = shop;
   return Effect.runPromise(
     Effect.gen(function* () {
       yield* Effect.flatMap(Projects, (projects) => projects.add(shop.main));
@@ -113,7 +126,8 @@ export const inShop = <A, E>(
     }).pipe(
       Effect.scoped,
       Effect.provide(
-        instancesLayer.pipe(
+        instancesLayer({ devtools: 'http://127.0.0.1:1' }).pipe(
+          Layer.provideMerge(browsersLayer({ token: null })),
           Layer.provideMerge(
             Layer.mergeAll(
               Layer.succeed(Addresses)({
@@ -122,6 +136,7 @@ export const inShop = <A, E>(
                 certificate: Effect.succeed(null),
               }),
               buildsLayer,
+              chromium.layer,
               processesLayer,
               projectsLayer({ dataFolder }),
               Layer.succeed(Reader)({

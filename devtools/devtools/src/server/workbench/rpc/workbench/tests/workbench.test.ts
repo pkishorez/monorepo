@@ -93,6 +93,7 @@ describe('the Workbench over RPC', () => {
               ways: ['fake', 'google'].map((name) => ({
                 name,
                 address: 'https://auth.main.shop.kishore.computer',
+                isWebApp: false,
                 missingSecrets: [],
               })),
               instances: 'one-per-worktree',
@@ -107,6 +108,7 @@ describe('the Workbench over RPC', () => {
                 {
                   name: 'default',
                   address: 'https://ui.connect.main.shop.kishore.computer',
+                  isWebApp: true,
                   missingSecrets: [],
                 },
               ],
@@ -118,7 +120,14 @@ describe('the Workbench over RPC', () => {
               id: 'worker',
               name: 'worker',
               group: null,
-              ways: [{ name: 'default', address: null, missingSecrets: [] }],
+              ways: [
+                {
+                  name: 'default',
+                  address: null,
+                  isWebApp: false,
+                  missingSecrets: [],
+                },
+              ],
               instances: 'one-per-worktree',
               uses: [],
               data: null,

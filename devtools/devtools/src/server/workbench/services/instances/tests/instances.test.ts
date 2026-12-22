@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Asked } from '../../../rpc/workbench/contract/index.js';
+import { Browsers } from '../../browsers/contract/index.js';
 import { Secrets } from '../../secrets/contract/index.js';
 import { Instances } from '../contract/index.js';
 import { git, inShop } from './shop.js';
@@ -92,8 +93,8 @@ describe('one app', () => {
   it('refuses an app that is not there', () =>
     inShop(() =>
       Effect.gen(function* () {
-        const refused = yield* Effect.flip(start(oneApp('shop/web')));
-        expect(refused.message).toContain('There is no app shop/web');
+        const refused = yield* Effect.flip(start(oneApp('shop/admin')));
+        expect(refused.message).toContain('There is no app shop/admin');
       }),
     ));
 });
@@ -129,11 +130,13 @@ describe('ways', () => {
           {
             name: 'fake',
             address: 'https://auth.main.shop.kishore.computer',
+            isWebApp: false,
             missingSecrets: [],
           },
           {
             name: 'google',
             address: 'https://auth.example.com',
+            isWebApp: false,
             missingSecrets: [],
           },
         ]);
@@ -175,6 +178,7 @@ describe('all of them', () => {
           'main shop-agent-1': 'Running',
           'main shop-api': 'Running',
           'main shop-broken': 'Failed',
+          'main shop-web': 'Running',
         });
         expect(yield* start({ _tag: 'All' })).toEqual([
           'auth-fake',
@@ -201,6 +205,7 @@ it('starts an app after those it uses, once they answer', () =>
         'shop-agent-1',
         'shop-api',
         'shop-broken',
+        'shop-web',
       ]);
       yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo "AUTH');
     }),
@@ -236,4 +241,70 @@ it('takes every app down with DevTools', async () => {
   );
   expect(pid).toBeGreaterThan(0);
   expect(() => process.kill(pid, 0)).toThrow();
+});
+
+describe('browsers', () => {
+  const WEB = { ...MAIN, name: 'shop-web' };
+
+  it('open on a running web app, named for where it runs, and close when it stops', () =>
+    inShop(({ main, chromium }) =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        const browsers = yield* Browsers;
+        yield* start(oneApp('shop/web'));
+        const { id } = yield* instances.openBrowser(WEB);
+        expect(id).toBe('browser-1.web.shop.main.shop');
+        yield* browsers.settle(id);
+        expect(chromium.opened[0]?.asked.profile).toBe(
+          join(main, '.workbench', 'shop-web', 'browsers', '1'),
+        );
+        yield* start(oneApp('shop/web'));
+        expect(yield* instances.answers(WEB)).toBe(true);
+        expect(yield* browsers.list).toHaveLength(1);
+        expect(chromium.opened[0]?.acts).toEqual([{ _tag: 'Reloaded' }]);
+        yield* instances.stop({ ...MAIN, what: { _tag: 'All' } });
+        expect(yield* browsers.list).toEqual([]);
+        expect(chromium.opened[0]?.isOpen).toBe(false);
+      }),
+    ));
+
+  it('stay with their Instance when its worktree goes to another branch', () =>
+    inShop(({ main, chromium }) =>
+      Effect.gen(function* () {
+        const instances = yield* Instances;
+        const { settle } = yield* Browsers;
+        yield* start(oneApp('shop/web'));
+        const { id } = yield* instances.openBrowser(WEB);
+        yield* settle(id);
+        git('-C', main, 'checkout', '-qb', 'other');
+        expect(yield* instances.browsers).toMatchObject([
+          { id, worktree: 'other', instance: 'shop-web' },
+        ]);
+        yield* instances.stop({
+          project: 'shop',
+          worktree: 'other',
+          what: { _tag: 'All' },
+        });
+        expect(yield* instances.browsers).toEqual([]);
+        expect(chromium.opened[0]?.isOpen).toBe(false);
+      }),
+    ));
+
+  it('are refused for what is no web app, or does not run', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const { openBrowser } = yield* Instances;
+        yield* start(oneApp('shop/api'));
+        const none = yield* Effect.flip(
+          openBrowser({ ...MAIN, name: 'shop-api' }),
+        );
+        expect(none.message).toContain('is not a web app');
+        yield* start(oneApp('shop/web'));
+        yield* Effect.flatMap(Instances, ({ stop }) =>
+          stop({ ...MAIN, what: { _tag: 'All' } }),
+        );
+        const stopped = yield* Effect.flip(openBrowser(WEB));
+        expect(stopped.message).toContain('is not running');
+      }),
+    ));
 });

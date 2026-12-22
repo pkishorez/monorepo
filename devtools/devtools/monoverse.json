@@ -50,6 +50,10 @@
       "for": ["src/server/workbench", "src/ui/workbench"],
       "why": "What the Workbench's server and its screens agree on: the shapes and errors."
     },
+    "src/server/workbench/http/*/contract": {
+      "for": ["src/server/workbench"],
+      "why": "The Workbench's plain HTTP addresses, for what hands one out."
+    },
     "src/server/workbench/mcp/*/contract": {
       "for": ["src/server/workbench"],
       "why": "One MCP toolkit of the Workbench, for its handlers and tests."

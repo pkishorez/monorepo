@@ -95,8 +95,9 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
   default, and an Instance runs one at a time.
 - `env` is given to the build and to the command. A static site has only a
   build, so its env is baked into its files, and it can take no `secret`.
-- `serves` gives a program an address, and the `PORT` to listen on. A static
-  site always has one. `address` fixes it, for a service that accepts only one;
+- `serves` gives a program an address, and the `PORT` to listen on.
+  `serves: 'web-app'` says people open it too, so DevTools can open browsers
+  for it. A static site always has an address and is always a web app. `address` fixes it, for a service that accepts only one;
   such a Way runs in one worktree at a time.
 - `data` is what Delete removes: a folder the App writes itself, or one the
   Workbench makes and gives it in an env name. Many Instances need the second.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPS,
+  BROWSERS,
   INSTANCES,
   PROJECTS,
 } from '../../../../services/workbench-server/fake/ada.js';
@@ -40,6 +41,7 @@ const seen = (worktree: string, instances = INSTANCES) => ({
     projects: { value: read(PROJECTS) },
     apps: { value: one({ apps: APPS['monorepo']! }) },
     instances: { value: read(instances) },
+    browsers: { value: read(BROWSERS) },
   },
 });
 

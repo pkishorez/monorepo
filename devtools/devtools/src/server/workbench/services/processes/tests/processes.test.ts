@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -64,7 +64,7 @@ describe('a command', () => {
   });
 
   it('keeps DevTools’ own node settings from it', async () => {
-    const given = asked('echo "[$npm_lifecycle_event$NODE_OPTIONS]"');
+    const given = asked('echo "[$npm_lifecycle_event$NODE_OPTIONS$NODE_ENV]"');
     process.env['npm_lifecycle_event'] = 'test';
     await run(command(given));
     expect(readFileSync(given.log, 'utf8')).toBe('[]\n');
@@ -121,7 +121,13 @@ describe('a command', () => {
 describe('a static site', () => {
   const site = (files: string, port: number, routes = {}) =>
     Effect.flatMap(Processes, (processes) =>
-      processes.staticSite({ files, port, routes, certificate: null }),
+      processes.staticSite({
+        files,
+        host: null,
+        port,
+        routes,
+        certificate: null,
+      }),
     );
 
   it('serves its files, index.html for other paths, and passes its routes on', async () => {
@@ -165,6 +171,61 @@ describe('a static site', () => {
     );
     cloud.close();
     await expect(get('/')).rejects.toThrow();
+  });
+
+  it('passes the WebSockets of its own pages on, without where they came from', async () => {
+    const files = folder();
+    writeFileSync(join(files, 'index.html'), '');
+    const heard: Array<string | undefined> = [];
+    const cloud = createServer().listen(0, '127.0.0.1');
+    cloud.on('upgrade', (request, socket) => {
+      heard.push(request.url, request.headers.origin);
+      socket.write(
+        'HTTP/1.1 101 Switching Protocols\r\nUpgrade: echo\r\nConnection: Upgrade\r\n\r\n',
+      );
+      socket.pipe(socket);
+    });
+    await once(cloud, 'listening');
+    const cloudAt = `http://127.0.0.1:${(cloud.address() as AddressInfo).port}`;
+    const port = await freePort();
+    const dial = (path: string, origin: string, host = `127.0.0.1:${port}`) =>
+      new Promise<string>((resolve, reject) => {
+        const asked = request(`http://127.0.0.1:${port}${path}`, {
+          headers: { connection: 'Upgrade', upgrade: 'echo', origin, host },
+        });
+        asked.on('error', reject);
+        asked.on('response', ({ statusCode }) => resolve(`${statusCode}`));
+        asked.on('upgrade', (_, socket) => {
+          socket.once('data', (data) => {
+            socket.destroy();
+            resolve(String(data));
+          });
+          socket.write('hello');
+        });
+        asked.end();
+      });
+    await run(
+      Effect.gen(function* () {
+        const serving = yield* Effect.forkChild(
+          site(files, port, { '/cloud': cloudAt }),
+        );
+        yield* Effect.promise(async () => {
+          const own = `http://127.0.0.1:${port}`;
+          await expect
+            .poll(() => dial('/cloud/live?x=1', own).catch(() => ''))
+            .toBe('hello');
+          expect(heard).toEqual(['/live?x=1', undefined]);
+          expect(await dial('/cloud/live', 'https://elsewhere')).toBe('403');
+          expect(await dial('/live', own)).toBe('403');
+          const rebound = `elsewhere:${port}`;
+          expect(await dial('/cloud/live', `http://${rebound}`, rebound)).toBe(
+            '403',
+          );
+        });
+        yield* Fiber.interrupt(serving);
+      }),
+    );
+    cloud.close();
   });
 
   it('fails without files, and when its port is taken', async () => {

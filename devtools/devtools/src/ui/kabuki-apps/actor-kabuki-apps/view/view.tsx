@@ -127,7 +127,10 @@ function Sessions({ app }: { readonly app: TreeApp }) {
             >
               <StatusDot status={status} className="size-2" />
             </span>
-            <span className="ms-1 shrink-0 font-mono text-label font-normal">
+            <span
+              title={name}
+              className="ms-1 min-w-0 truncate font-mono text-label font-normal"
+            >
               {name}
             </span>
             <span

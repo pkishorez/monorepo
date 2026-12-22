@@ -1,6 +1,8 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import {
+  Browser,
+  BrowserAct,
   Instance,
   Project,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
@@ -8,6 +10,8 @@ import { WorkbenchRefused, WorkbenchServer } from '../contract/index.js';
 import {
   ALL_PROJECTS,
   APPS,
+  BROWSERS,
+  browserIn,
   folderList,
   INSTANCES,
   logFor,
@@ -22,6 +26,9 @@ const State = Schema.Struct({
   instances: Schema.Array(Instance),
   secrets: Schema.Array(Schema.String),
   building: Schema.Boolean,
+  browsers: Schema.Array(Browser),
+  acts: Schema.Array(BrowserAct),
+  downloading: Schema.Boolean,
 });
 
 type State = typeof State.Type;
@@ -60,6 +67,9 @@ export const workbenchServer = Fake.make({
     instances: INSTANCES,
     secrets: [],
     building: false,
+    browsers: BROWSERS,
+    acts: [],
+    downloading: false,
   },
   controls: {
     DeleteWorktree: Fake.control(
@@ -128,6 +138,49 @@ export const workbenchServer = Fake.make({
               .filter(({ status }) => status === 'Starting')
               .map(({ id }) => id),
             'Running',
+          ),
+        })),
+    ),
+    CrashBrowser: Fake.control(
+      State,
+      Schema.Struct({
+        id: Schema.String.annotate({
+          examples: ['browser-1.connect-ui.feat-workbench.monorepo'],
+        }),
+      }).annotate({ description: 'Chrome closes by itself' }),
+      ({ id }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          browsers: now.browsers.map((one) =>
+            one.id === id
+              ? {
+                  ...one,
+                  status: 'Failed' as const,
+                  problem: 'Chrome closed by itself.',
+                }
+              : one,
+          ),
+        })),
+    ),
+    HoldDownload: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description: 'Chrome is not on this computer yet, and downloads slowly',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({ ...now, downloading: true })),
+    ),
+    FinishDownload: Fake.control(
+      State,
+      Schema.Struct({}).annotate({ description: 'Chrome is downloaded' }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          downloading: false,
+          browsers: now.browsers.map((one) =>
+            one.status === 'Downloading'
+              ? { ...one, status: 'Open' as const }
+              : one,
           ),
         })),
     ),
@@ -220,6 +273,10 @@ export const workbenchServer = Fake.make({
           yield* SubscriptionRef.update(state, (now) => ({
             ...now,
             instances,
+            browsers: now.browsers.filter(
+              ({ project, worktree, instance }) =>
+                !stopped.includes(`${project}/${worktree}/${instance}`),
+            ),
           }));
           return instances.filter(({ id }) => stopped.includes(id));
         }),
@@ -243,6 +300,48 @@ export const workbenchServer = Fake.make({
           const text = logFor(found);
           return Effect.succeed({ text, end: text.length });
         }),
+      browsers: Effect.map(answered, ({ browsers }) => browsers),
+      openBrowser: ({ project, worktree, name }) =>
+        Effect.gen(function* () {
+          const { instances, browsers, downloading } = yield* answered;
+          const found = instances.find(
+            ({ id }) => id === `${project}/${worktree}/${name}`,
+          );
+          if (found?.status !== 'Running')
+            return yield* refuse(`${name} is not running. Start it first.`);
+          const taken = browsers
+            .filter((one) => one.instance === name && one.project === project)
+            .map(({ number }) => number);
+          const opened = browserIn(
+            found,
+            [1, 2, 3, 4].find((number) => !taken.includes(number)) ?? 5,
+            downloading ? 'Downloading' : 'Open',
+          );
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            browsers: [...now.browsers, opened],
+          }));
+          return opened;
+        }),
+      closeBrowser: (id) =>
+        Effect.andThen(
+          answered,
+          Effect.as(
+            SubscriptionRef.update(state, (now) => ({
+              ...now,
+              browsers: now.browsers.filter((one) => one.id !== id),
+            })),
+            id,
+          ),
+        ),
+      actInBrowser: ({ acts }) =>
+        Effect.andThen(
+          answered,
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            acts: [...now.acts, ...acts],
+          })),
+        ),
       keepSecrets: ({ values }) =>
         Effect.andThen(
           answered,

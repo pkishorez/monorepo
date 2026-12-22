@@ -1,5 +1,6 @@
 import { Effect, Layer, Record, Redacted } from 'effect';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
+import { Browsers } from '../../../services/browsers/contract/index.js';
 import { Folders } from '../../../services/folders/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
@@ -12,6 +13,7 @@ const handlers = WorkbenchRpcs.toLayer(
     const folders = yield* Folders;
     const instances = yield* Instances;
     const secrets = yield* Secrets;
+    const browsers = yield* Browsers;
     return {
       projects: () => projects.list,
       addProject: ({ folder }) => projects.add(folder),
@@ -41,6 +43,13 @@ const handlers = WorkbenchRpcs.toLayer(
       stop: instances.stop,
       deleteInstance: instances.remove,
       log: instances.log,
+      browsers: () => instances.browsers,
+      openBrowser: instances.openBrowser,
+      closeBrowser: ({ id }) => Effect.as(browsers.close(id), id),
+      actInBrowser: ({ id, acts }) =>
+        Effect.ignore(
+          Effect.flatMap(browsers.page(id), ({ act }) => act(acts)),
+        ),
       keepSecrets: ({ project, values }) =>
         secrets.keep(project, Record.map(values, Redacted.value)),
     };

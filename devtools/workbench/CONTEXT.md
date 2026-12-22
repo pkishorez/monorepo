@@ -28,13 +28,18 @@ _Avoid_: mode (that is fake mode), variant, profile.
 
 **Command**:
 A Way that is a program: the command that runs it, and whether it serves an
-address others open.
+address others open, and if it does, whether that is a Web app.
 _Avoid_: process, server.
 
 **Static site**:
 A Way that is files: the folder its build writes, and its Routes. The
 Workbench serves the files, and `index.html` for any path that is not one.
 _Avoid_: SPA, frontend.
+
+**Web app**:
+A Way people open in a browser: every Static site, and a Command that says
+`serves: 'web-app'`. The Workbench opens Browsers for it.
+_Avoid_: frontend, UI.
 
 **Data**:
 What a Way keeps between runs, and Delete removes: a folder it writes itself,

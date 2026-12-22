@@ -1,4 +1,5 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
+import { browserScenes } from '../children/actor-app-browser/scenes/index.js';
 import { instanceScenes } from '../children/actor-app-instance/scenes/index.js';
 import { Worktree } from '../index.js';
 
@@ -6,6 +7,8 @@ const scene = Scene.for(Worktree);
 
 const button = (name: string) => Locator.role('button', { name });
 const link = (name: string) => Locator.role('link', { name });
+
+const watch = link('Watch Browser 1, At /chats');
 
 export const worktreeScenes = [
   scene('stops everything', {
@@ -39,6 +42,14 @@ export const worktreeScenes = [
       }),
     ],
   }),
+  scene('deletes a launcher', {
+    steps: [
+      scene.click(button('More for launcher 2')),
+      scene.click(Locator.role('menuitem', { name: 'Delete…' })),
+      scene.click(button('Delete launcher 2')),
+    ],
+    see: [Locator.text('1 of 1 running')],
+  }),
   scene('the cloud stops by itself', {
     steps: [
       Scene.control('workbenchServer', 'Crash', {
@@ -66,5 +77,43 @@ export const worktreeScenes = [
   scene('opens auth', {
     steps: [scene.click(link('Open auth, Running · fake'))],
     next: [scene.route('Instance', instanceScenes)],
+  }),
+  scene('opens the web app', {
+    steps: [scene.click(link('Open ui, Running'))],
+    see: [button('Open a browser')],
+    next: [
+      scene('opens one more browser from its page', {
+        steps: [scene.click(button('Open a browser'))],
+        see: [link('Open in Chrome'), link('Watch Browser 2, At /chats')],
+      }),
+    ],
+  }),
+  scene('watches the browser of the web app', {
+    steps: [scene.click(watch)],
+    see: [link('Open in Chrome')],
+    next: [
+      scene.route('Browser', browserScenes),
+      scene('stops it while watching', {
+        steps: [scene.click(button('Stop browser'))],
+        see: [link('Open ui, Running')],
+      }),
+    ],
+  }),
+  scene('stops the browser of the web app', {
+    steps: [scene.click(button('Stop Browser 1'))],
+    see: [link('Open ui, Running')],
+  }),
+  scene('opens a second browser before Chrome is downloaded', {
+    steps: [
+      Scene.control('workbenchServer', 'HoldDownload', {}),
+      scene.click(button('Open a browser on ui')),
+    ],
+    see: [link('Watch Browser 2, Downloading Chrome, once…')],
+    next: [
+      scene('the download finishes', {
+        steps: [Scene.control('workbenchServer', 'FinishDownload', {})],
+        see: [button('Stop Browser 2')],
+      }),
+    ],
   }),
 ];

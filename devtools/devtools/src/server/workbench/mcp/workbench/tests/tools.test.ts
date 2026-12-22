@@ -1,19 +1,36 @@
-import { Effect, Stream } from 'effect';
+import { readFileSync } from 'node:fs';
+import { Effect, Layer, Stream } from 'effect';
 import { expect, it } from 'vitest';
+import {
+  KabukiSessionNotFound,
+  KabukiSessions,
+} from '@kestack/devtools-kabuki/devtools';
 import { inShop } from '../../../services/instances/tests/shop.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { WorkbenchTools } from '../contract/index.js';
 import { handlers } from '../real/index.js';
 
+const noSessions = Layer.succeed(KabukiSessions)({
+  list: Effect.succeed([]),
+  waitFor: (name: string) =>
+    Effect.fail(new KabukiSessionNotFound({ name, available: [] })),
+} as never);
+
 type Name = keyof typeof WorkbenchTools.tools;
 
-const call = (name: Name, params: Record<string, unknown> = {}) =>
+const call = (
+  name: Name,
+  params: Record<string, unknown> = {},
+  evaluate = true,
+) =>
   Effect.gen(function* () {
     const toolkit = yield* WorkbenchTools;
     const results = yield* toolkit.handle(name, params as never);
     const all = yield* Stream.runCollect(results);
     return all.at(-1)?.result;
-  }).pipe(Effect.provide(handlers));
+  }).pipe(
+    Effect.provide(handlers({ evaluate }).pipe(Layer.provide(noSessions))),
+  );
 
 it('lists nothing until a project is added, then its worktrees', () =>
   inShop(({ main, other }) =>
@@ -46,6 +63,8 @@ it('starts, reads and stops the apps of the worktree a folder is in', () =>
           '  never started',
           'shop/api  [uses auth]',
           '  shop-api  Running  https://api.shop.main.shop.kishore.computer',
+          'shop/web',
+          '  never started',
           'shop/broken',
           '  never started',
           'shop/agent  [many Instances]',
@@ -78,8 +97,54 @@ it('says what there is when asked for what is not', () =>
   inShop(({ main }) =>
     Effect.gen(function* () {
       const { message } = yield* Effect.flip(
-        call('workbench_start', { folder: main, what: 'web' }),
+        call('workbench_start', { folder: main, what: 'admin' }),
       );
       expect(message).toContain('There are: all, shop, auth, shop/api');
+    }),
+  ));
+
+it('opens a browser on a web app, looks at it, uses it and closes it', () =>
+  inShop(({ main: folder }) =>
+    Effect.gen(function* () {
+      const browser = 'browser-1.web.shop.main.shop';
+      yield* call('workbench_start', { folder, what: 'shop/web' });
+      expect(
+        yield* call('workbench_browser_open', { folder, instance: 'shop-web' }),
+      ).toContain(`${browser}  Open  https://web`);
+      expect(yield* call('workbench_apps', { folder })).toContain(
+        `    ${browser}  Open  https://web/orders  [no Kabuki Session]`,
+      );
+      const kept = (asked: object) =>
+        Effect.map(
+          call('workbench_browser_screenshot', { browser, ...asked }),
+          (file) => readFileSync(String(file), 'utf8'),
+        );
+      expect(yield* kept({})).toBe('desktop');
+      expect(yield* kept({ phone: true })).toBe('phone');
+      const asked = { browser, code: 'return 1' };
+      expect(yield* call('workbench_browser_run', asked)).toBe('ran return 1');
+      const said = '[page] https://web/orders\n[error] No stock';
+      const end = said.length + 1;
+      expect(yield* call('workbench_browser_log', { browser })).toBe(
+        `${said}\n\n[after: ${end}]`,
+      );
+      expect(
+        yield* call('workbench_browser_log', { browser, after: end }),
+      ).toBe(`(nothing new)\n\n[after: ${end}]`);
+      const refused = yield* Effect.flip(
+        call('workbench_browser_run', asked, false),
+      );
+      expect(refused.message).toContain('--no-evaluate');
+      yield* call('workbench_browser_close', { browser });
+      const again = yield* Effect.flip(
+        call('workbench_browser_close', { browser }),
+      );
+      expect(again.message).toBe(`There is no browser ${browser}.`);
+      const gone = yield* Effect.flip(
+        call('workbench_browser_screenshot', { browser }),
+      );
+      expect(gone.message).toBe(
+        `There is no browser ${browser}. There are: none open.`,
+      );
     }),
   ));

@@ -2,6 +2,8 @@ import { Context, Data } from 'effect';
 import type { Effect, Redacted } from 'effect';
 import type {
   App,
+  Browser,
+  BrowserAct,
   FolderList,
   Instance,
   InstanceAt,
@@ -36,6 +38,13 @@ export interface WorkbenchServerCalls {
   readonly stop: (asked: StopAsked) => Answer<ReadonlyArray<Instance>>;
   readonly deleteInstance: (asked: InstanceAt) => Answer<ReadonlyArray<string>>;
   readonly log: (asked: InstanceAt) => Answer<Log>;
+  readonly browsers: Answer<ReadonlyArray<Browser>>;
+  readonly openBrowser: (asked: InstanceAt) => Answer<Browser>;
+  readonly closeBrowser: (id: string) => Answer<string>;
+  readonly actInBrowser: (asked: {
+    readonly id: string;
+    readonly acts: ReadonlyArray<BrowserAct>;
+  }) => Answer<void>;
   readonly keepSecrets: (asked: {
     readonly project: string;
     readonly values: Readonly<Record<string, Redacted.Redacted>>;

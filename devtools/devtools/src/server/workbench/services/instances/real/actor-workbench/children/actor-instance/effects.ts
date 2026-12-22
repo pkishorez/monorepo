@@ -2,6 +2,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { Cause, Effect, Option } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Addresses } from '../../../../../addresses/contract/index.js';
+import { Browsers } from '../../../../../browsers/contract/index.js';
 import { Builds } from '../../../../../builds/contract/index.js';
 import { Processes } from '../../../../../processes/contract/index.js';
 import { Secrets } from '../../../../../secrets/contract/index.js';
@@ -45,6 +46,19 @@ const waitForOthers = ({ log, waitsFor }: Plan) =>
     { discard: true },
   );
 
+const followAnswering = (self: Self, { address, webApp }: Plan) =>
+  Effect.gen(function* () {
+    if (address !== null)
+      yield* Effect.flatMap(Addresses, ({ waitUntilOpen }) =>
+        waitUntilOpen(address.port),
+      );
+    if (webApp !== null)
+      yield* Effect.flatMap(Browsers, ({ reloadAll }) =>
+        reloadAll(webApp.folder),
+      );
+    yield* self.send({ _tag: 'Answered' });
+  });
+
 const buildAndRun = (self: Self, plan: Plan) =>
   Effect.gen(function* () {
     const { folder, log, build, run, address, worktree } = plan;
@@ -65,6 +79,7 @@ const buildAndRun = (self: Self, plan: Plan) =>
     yield* waitForOthers(plan);
     if (address !== null) yield* addresses.open(address);
     yield* self.send({ _tag: 'Built' });
+    yield* Effect.forkScoped(followAnswering(self, plan));
     if (run._tag === 'Command') {
       yield* say(log, `$ ${run.command}`);
       const { command } = run;
@@ -74,6 +89,7 @@ const buildAndRun = (self: Self, plan: Plan) =>
     yield* say(log, `Serving ${run.files}`);
     return yield* processes.staticSite({
       files: run.files,
+      host: address?.host ?? null,
       port: address?.port ?? 0,
       routes: run.routes,
       certificate: yield* addresses.certificate,
@@ -105,6 +121,15 @@ export const settle = (self: Self) =>
   Effect.asVoid(
     self.until(
       ({ state }) => state._tag !== 'Building' && state._tag !== 'Stopping',
+    ),
+  );
+
+export const answer = (self: Self) =>
+  Effect.asVoid(
+    self.until(({ state }) =>
+      state._tag === 'Running'
+        ? state.isAnswering
+        : state._tag === 'Stopped' || state._tag === 'Failed',
     ),
   );
 

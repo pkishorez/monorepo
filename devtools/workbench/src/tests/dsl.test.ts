@@ -57,6 +57,16 @@ describe('workbench', () => {
     ]);
   });
 
+  it('gives a program that is a web app its address', () => {
+    const web = app({ folder: 'web', command: 'x', serves: 'web-app' });
+    const api = app({ folder: 'api', command: 'x', env: { WEB: web.url } });
+    expect(workbench({ web, api }).apps['web']?.ways[0]?.run).toEqual({
+      _tag: 'Command',
+      command: 'x',
+      serves: 'web-app',
+    });
+  });
+
   it('keeps the ways of an app in the order they are written', () => {
     expect(written.apps['auth']).toEqual({
       name: 'auth',
