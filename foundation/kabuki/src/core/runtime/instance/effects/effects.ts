@@ -51,10 +51,10 @@ export class Effects {
   readonly #host: Host;
   readonly #definition: ActorDefinition;
   readonly #target: Target;
-  readonly #above: Services;
+  readonly #parent: Place;
   readonly #reads: ReturnType<typeof makeReads> | undefined;
   readonly #workers: ReturnType<typeof makeWorkers> | undefined;
-  readonly top: Lifetime;
+  #top: Lifetime | undefined;
   #state: Lifetime | undefined;
   #own: Own | undefined;
   #commands: Set<CommandStatus> | undefined;
@@ -69,8 +69,9 @@ export class Effects {
     this.#host = host;
     this.#definition = definition;
     this.#target = target;
-    this.#above = parent.services;
-    this.top = this.#open(parent, definition.provides);
+    this.#parent = parent;
+    if (definition.provides)
+      this.#top = this.#open(parent, definition.provides);
     if (!isEmpty(definition.data)) {
       this.#reads = makeReads(definition.data, this.own, this.top.scope);
       this.#reads.sync(target.held);
@@ -82,19 +83,24 @@ export class Effects {
   }
 
   get own(): Own {
-    return (this.#own ??= makeOwn(this.#target, this.#host, this.#above));
+    return (this.#own ??= makeOwn(
+      this.#target,
+      this.#host,
+      this.#parent.services,
+    ));
+  }
+
+  get top(): Lifetime {
+    return (this.#top ??= new Lifetime(this.#parent));
   }
 
   get state(): Place {
-    return this.#state!;
+    return (this.#state ??= new Lifetime(this.top));
   }
 
   enter(state: string): void {
-    this.#state = this.#open(
-      this.top,
-      this.#definition.stateProvides[state],
-      state,
-    );
+    const provide = this.#definition.stateProvides[state];
+    if (provide) this.#state = this.#open(this.top, provide, state);
   }
 
   leave(): void {
@@ -136,7 +142,9 @@ export class Effects {
       workers: this.workers(),
       reads: this.#reads?.statuses() ?? [],
       commands: [...(this.#commands ?? [])],
-      provides: [this.top, this.#state].flatMap((each) => each?.provides ?? []),
+      provides: [this.#top, this.#state].flatMap(
+        (each) => each?.provides ?? [],
+      ),
     };
   }
 
@@ -145,21 +153,16 @@ export class Effects {
   }
 
   end(): void {
-    if (this.top.opened) Effect.runFork(this.close());
+    if (this.#top?.opened) Effect.runFork(this.close());
   }
 
   close(): Effect.Effect<void> {
-    return this.top.close();
+    return this.#top?.close() ?? Effect.void;
   }
 
-  #open(
-    outer: Place,
-    provide: ProvideDefinition | undefined,
-    state?: string,
-  ): Lifetime {
+  #open(outer: Place, provide: ProvideDefinition, state?: string): Lifetime {
     const lifetime = new Lifetime(outer);
-    if (provide)
-      build(this.#host, lifetime, outer.services, provide, this.own, state);
+    build(this.#host, lifetime, outer.services, provide, this.own, state);
     return lifetime;
   }
 }

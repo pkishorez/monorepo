@@ -5,7 +5,8 @@ type Field = keyof Drawable;
 
 export class Reading implements ProxyHandler<Drawable> {
   readonly #instance: Held;
-  readonly #read: Array<Field> = [];
+  #first: Field | undefined;
+  #more: Field[] | undefined;
   #at: Drawable;
 
   constructor(instance: Held) {
@@ -14,9 +15,14 @@ export class Reading implements ProxyHandler<Drawable> {
   }
 
   get stale(): boolean {
-    const now = drawnOf(this.#instance);
-    if (now === this.#at) return false;
-    return this.#read.some((field) => now[field] !== this.#at[field]);
+    return this.#changed(drawnOf(this.#instance));
+  }
+  #changed(now: Drawable): boolean {
+    if (now === this.#at || this.#first === undefined) return false;
+    return (
+      now[this.#first] !== this.#at[this.#first] ||
+      !!this.#more?.some((field) => now[field] !== this.#at[field])
+    );
   }
 
   self<Own extends object>(own: Own): Drawable & Own {
@@ -25,10 +31,13 @@ export class Reading implements ProxyHandler<Drawable> {
   }
 
   get(drawn: Drawable, field: Field): unknown {
+    if (field === 'send' || field === 'path') return this.#at[field];
     if (!(field in this.#at)) return drawn[field];
-    if (!this.#read.includes(field)) {
-      if (!this.stale) this.#at = drawnOf(this.#instance);
-      this.#read.push(field);
+    if (field !== this.#first && !this.#more?.includes(field)) {
+      const now = drawnOf(this.#instance);
+      if (!this.#changed(now)) this.#at = now;
+      if (this.#first === undefined) this.#first = field;
+      else (this.#more ??= []).push(field);
     }
     return this.#at[field];
   }

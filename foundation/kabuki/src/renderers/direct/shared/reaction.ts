@@ -30,8 +30,8 @@ interface Watch {
 }
 
 export abstract class Reaction {
-  #reading!: Reading;
-  #self!: Drawable & ReadingSelf<this>;
+  #reading: Reading | undefined;
+  #self: (Drawable & ReadingSelf<this>) | undefined;
   protected stop!: () => void;
   protected left = false;
   #waits = false;
@@ -40,18 +40,16 @@ export abstract class Reaction {
   constructor(
     readonly instance: Held,
     readonly live: boolean,
-  ) {
-    this.#read();
-  }
+  ) {}
   protected subscribe() {
     this.stop = this.instance.subscribe(() => this.#mark());
   }
   get self(): Drawable & ReadingSelf<this> {
+    if (!this.#self) {
+      this.#reading = new Reading(this.instance);
+      this.#self = this.#reading.self({ place: this });
+    }
     return this.#self;
-  }
-  #read() {
-    this.#reading = new Reading(this.instance);
-    this.#self = this.#reading.self({ place: this });
   }
   watch(follow: Follow, read: () => unknown) {
     const watch: Watch = {
@@ -82,10 +80,11 @@ export abstract class Reaction {
     return !this.left && !this.instance.stopped;
   }
   protected update(changed: boolean) {
-    if (!changed && !this.#force && !this.#reading.stale) return false;
+    if (!changed && !this.#force && !this.#reading?.stale) return false;
     this.#force = false;
     this.unwatch();
-    this.#read();
+    this.#reading = undefined;
+    this.#self = undefined;
     return true;
   }
   protected invalidate() {

@@ -5,6 +5,7 @@ export {
   argsFor,
   canonical,
   encodedOf,
+  emptyData,
   heldFrom,
   heldOf,
   keyFor,

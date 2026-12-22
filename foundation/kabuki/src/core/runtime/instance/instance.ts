@@ -8,6 +8,7 @@ import type {
 } from '../../actor/index.ts';
 import {
   childPath,
+  emptyData,
   heldFrom,
   instanceFrom,
   isMany,
@@ -107,7 +108,7 @@ export class Live {
   }
 
   get data(): AnyHeld['data'] {
-    return this.held.data;
+    return this.definition.schemas.data ? this.held.data : emptyData;
   }
 
   get workers(): ReadonlyArray<WorkerStatus> {
@@ -250,12 +251,12 @@ export class Live {
     this.#moreListeners?.forEach((listener) => listener());
   }
 
-  write(own: Own): void {
+  write(own: Own, held: AnyHeld): void {
     this.model = own.model;
     this.state = own.state;
     this.props = own.props;
     this.kept = own.kept;
-    this.#held = undefined;
+    this.#held = held;
     this.forget();
   }
 
