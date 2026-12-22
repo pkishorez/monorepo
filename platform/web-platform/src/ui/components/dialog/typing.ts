@@ -82,7 +82,8 @@ export const typedIn = {
       box,
       setTimeout(() => {
         growing.delete(box);
-        if (!isField(document.activeElement)) box.removeAttribute(TYPING);
+        if (!isField(box.ownerDocument.activeElement))
+          box.removeAttribute(TYPING);
       }, SETTLE_MS),
     );
   },
