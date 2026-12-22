@@ -36,6 +36,40 @@ const Strict = Actor.define('Strict', {
 });
 
 describe('a live Instance', () => {
+  it('keeps duplicate subscriptions independent before and after the first notification', () => {
+    const { root } = Runtime.make(Counter);
+    let count = 0;
+    const hear = () => count++;
+    const first = root.subscribe(hear);
+    first();
+    const second = root.subscribe(hear);
+    first();
+    root.send({ _tag: 'Bumped' });
+    expect(count).toBe(1);
+    const third = root.subscribe(hear);
+    root.send({ _tag: 'Bumped' });
+    expect(count).toBe(3);
+    second();
+    second();
+    root.send({ _tag: 'Bumped' });
+    expect(count).toBe(4);
+    third();
+    root.send({ _tag: 'Bumped' });
+    expect(count).toBe(4);
+  });
+
+  it('visits listeners added during the first notification in subscription order', () => {
+    const { root } = Runtime.make(Counter);
+    const heard: string[] = [];
+    const stop = root.subscribe(() => {
+      heard.push('first');
+      stop();
+      root.subscribe(() => heard.push('second'));
+    });
+    root.send({ _tag: 'Bumped' });
+    expect(heard).toEqual(['first', 'second']);
+  });
+
   it('can have its `send` handed on alone', () => {
     const { root } = Runtime.make(List);
     const { send } = root;
