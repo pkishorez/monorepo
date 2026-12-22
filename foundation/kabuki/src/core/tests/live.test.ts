@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Actor, Runtime } from '../public.ts';
+import { Actor, Runtime, Snapshot } from '../public.ts';
 import { Counter, line, run, scoped } from './fixtures.ts';
 
 const List = Actor.define('List', {
@@ -228,6 +228,22 @@ describe('restore', () => {
         expect(a!.model).toEqual({ count: 1 });
         expect(app.snapshot).toBe(before);
         expect(a!.send({ _tag: 'Bumped' })).toBe('handled');
+      }),
+    ));
+
+  it('shows in the Snapshot what a Child it brought in does next', () =>
+    run(
+      Effect.gen(function* () {
+        const app = yield* scoped(List);
+        app.root.send({ _tag: 'Added', id: 'c' });
+        const three = app.snapshot;
+        yield* Effect.promise(() => app.restore(Snapshot.init(List)));
+        yield* Effect.promise(() => app.restore(three));
+        expect(app.snapshot).toBe(three);
+        app.root.children.rows[2]!.send({ _tag: 'Bumped' });
+        expect(
+          app.snapshot.root.children.rows.map(({ model }) => model.count),
+        ).toEqual([0, 0, 1]);
       }),
     ));
 });

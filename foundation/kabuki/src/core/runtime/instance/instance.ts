@@ -16,13 +16,8 @@ import {
 import type { Instance, Kept, Path } from '../../snapshot/index.ts';
 import type { From } from '../../snapshot/index.ts';
 import type { Tried } from './update.ts';
-import { Stopped, stopped } from './effects/index.ts';
-import type {
-  Answering,
-  Effects,
-  Host,
-  WorkerStatus,
-} from './effects/index.ts';
+import { Effects, Stopped, stopped } from './effects/index.ts';
+import type { Answering, Host, Place, WorkerStatus } from './effects/index.ts';
 
 export interface Tree {
   readonly root: ActorDefinition;
@@ -33,6 +28,7 @@ export interface Tree {
   readonly attempt: (to: Live, message: Tagged) => Tried;
   readonly drained: (listener: () => void) => () => void;
   readonly host: Host | undefined;
+  readonly place: () => Place;
 }
 
 export interface Own {
@@ -48,6 +44,10 @@ const OUTSIDE: From = { kind: 'outside' };
 
 const NO_CHILDREN: Children = Object.freeze({});
 
+export interface Watcher {
+  changed(): void;
+}
+
 export class Live {
   readonly definition: ActorDefinition;
   readonly path: Path;
@@ -61,8 +61,9 @@ export class Live {
   kept: Own['kept'];
   children: Children = NO_CHILDREN;
   stopped = false;
-  effects: Effects | undefined;
+  started = false;
 
+  #effects: Effects | undefined;
   #held: AnyHeld | undefined;
   #snapshot: Instance | undefined;
   #shown: Instance['children'] | undefined;
@@ -71,8 +72,10 @@ export class Live {
   #operations:
     | Readonly<Record<string, (args?: unknown) => Answering>>
     | undefined;
-  #firstListener: (() => void) | null | undefined;
-  #moreListeners: Set<() => void> | undefined;
+  #send: ((message: Tagged, from?: From) => Sent) | undefined;
+  #subscribe: ((listener: () => void) => () => void) | undefined;
+  #watcher: Watcher | null | undefined;
+  #watchers: Set<Watcher> | undefined;
 
   constructor(
     tree: Tree,
@@ -95,6 +98,36 @@ export class Live {
     this.#shown = instance.children;
   }
 
+  get effects(): Effects | undefined {
+    if (!this.started || this.#effects) return this.#effects;
+    const place = this.#place();
+    if (!place) return undefined;
+    return (this.#effects = new Effects(
+      this.tree.host!,
+      this.definition,
+      this,
+      place,
+    ));
+  }
+
+  #place(): Place | undefined {
+    const { parent } = this;
+    if (!parent) return this.tree.place();
+    const around = parent.effects;
+    return parent.definition.lasting.includes(this.slot)
+      ? around?.top
+      : around?.state;
+  }
+
+  get working(): Effects | undefined {
+    return this.#effects;
+  }
+
+  rest(): void {
+    this.started = false;
+    this.#effects = undefined;
+  }
+
   get _tag(): string {
     return this.state._tag;
   }
@@ -112,7 +145,7 @@ export class Live {
   }
 
   get workers(): ReadonlyArray<WorkerStatus> {
-    return this.stopped ? [] : (this.effects?.workers() ?? []);
+    return this.stopped ? [] : (this.working?.workers() ?? []);
   }
 
   get operations(): Readonly<Record<string, (args?: unknown) => Answering>> {
@@ -150,11 +183,15 @@ export class Live {
   check(message: Tagged): void {
     this.definition.check.message(
       message,
-      `Message ${JSON.stringify(message._tag)}`,
+      () => `Message ${JSON.stringify(message._tag)}`,
     );
   }
 
-  readonly send = (message: Tagged, from: From = OUTSIDE): Sent => {
+  get send(): (message: Tagged, from?: From) => Sent {
+    return (this.#send ??= (message, from) => this.deliver(message, from));
+  }
+
+  deliver(message: Tagged, from: From = OUTSIDE): Sent {
     if (this.stopped) return 'refused';
     try {
       this.check(message);
@@ -163,24 +200,29 @@ export class Live {
     }
     if (!this.tree.running()) return 'refused';
     return this.tree.post(this, message, from);
-  };
+  }
 
   try(message: Tagged): Tried {
     return this.tree.attempt(this, message);
   }
 
-  readonly subscribe = (listener: () => void): (() => void) => {
-    if (this.#firstListener === undefined) {
-      this.#firstListener = listener;
-      return () => {
-        this.#firstListener = null;
-      };
-    }
-    const once = () => listener();
-    const more = (this.#moreListeners ??= new Set());
-    more.add(once);
-    return () => void more.delete(once);
-  };
+  get subscribe(): (listener: () => void) => () => void {
+    return (this.#subscribe ??= (listener) => {
+      const watcher = { changed: () => listener() };
+      this.watch(watcher);
+      return () => this.unwatch(watcher);
+    });
+  }
+
+  watch(watcher: Watcher): void {
+    if (this.#watcher === undefined) this.#watcher = watcher;
+    else (this.#watchers ??= new Set()).add(watcher);
+  }
+
+  unwatch(watcher: Watcher): void {
+    if (this.#watcher === watcher) this.#watcher = null;
+    else this.#watchers?.delete(watcher);
+  }
 
   until(test: (instance: Live) => boolean): Effect.Effect<Live, Stopped> {
     return Effect.callback<Live, Stopped>((resume) => {
@@ -246,9 +288,8 @@ export class Live {
   }
 
   notify(): void {
-    const first = this.#firstListener;
-    first?.();
-    this.#moreListeners?.forEach((listener) => listener());
+    this.#watcher?.changed();
+    this.#watchers?.forEach((watcher) => watcher.changed());
   }
 
   write(own: Own, held: AnyHeld): void {
@@ -280,12 +321,38 @@ export class Live {
     this.listed = undefined;
   }
 
+  unshow(): void {
+    this.#snapshot = undefined;
+    this.#shown = undefined;
+    eachKid(this, unshow);
+  }
+
   forget(): void {
     if (!this.#snapshot) return;
     this.#snapshot = undefined;
     this.parent?.forget();
   }
 }
+
+export const isEmpty = (record: object): boolean => {
+  for (const _ in record) return false;
+  return true;
+};
+
+const unshow = (live: Live): void => live.unshow();
+
+export const eachKid = (
+  { children }: Live,
+  run: (kid: Live) => void,
+  where?: (slot: string) => boolean,
+): void => {
+  for (const slot in children) {
+    if (where && !where(slot)) continue;
+    const held = children[slot]!;
+    if (Array.isArray(held)) for (const kid of held) run(kid);
+    else run(held as Live);
+  }
+};
 
 export const listOf = (
   held: Live | ReadonlyArray<Live> | undefined,
@@ -321,7 +388,7 @@ export const build = (
   slot = '',
 ): Live => {
   const live = new Live(tree, definition, instance, parent, slot);
-  live.children = childrenOf(tree, live, instance, () => undefined);
+  live.children = childrenOf(tree, live, instance);
   return live;
 };
 
@@ -329,13 +396,13 @@ export const childrenOf = (
   tree: Tree,
   parent: Live,
   instance: Instance,
-  reuse: (child: Instance, definition: ActorDefinition) => Live | undefined,
+  reuse?: (child: Instance, definition: ActorDefinition) => Live | undefined,
 ): Children => {
-  const shown = Object.entries(instance.children);
-  if (shown.length === 0) return NO_CHILDREN;
+  if (isEmpty(instance.children)) return NO_CHILDREN;
   const slots = parent.definition.children[instance.state._tag] ?? {};
   const children: Record<string, Live | ReadonlyArray<Live>> = {};
-  for (const [slot, held] of shown) {
+  for (const slot in instance.children) {
+    const held = instance.children[slot]!;
     const definition = Object.hasOwn(slots, slot)
       ? slots[slot]!.definition
       : undefined;
@@ -344,7 +411,8 @@ export const childrenOf = (
         `[@kestack/kabuki] ${instance.path} holds a Child "${slot}" that ${instance.state._tag} does not Invoke`,
       );
     const one = (child: Instance) =>
-      reuse(child, definition) ?? build(tree, definition, child, parent, slot);
+      reuse?.(child, definition) ??
+      build(tree, definition, child, parent, slot);
     children[slot] = isMany(held) ? held.map(one) : one(held);
   }
   return children;

@@ -114,6 +114,15 @@ union, the value being replaced says which fields can be skipped only when
 every other member is `null` or `undefined`, since it may have matched
 another one.
 
+**An Instance's work is made when first needed.** One with Workers, data or
+`provides` gets it as it starts, any other at its first Command or Operation.
+It runs in the parent's State for a Child written in a State, and in the
+parent itself for any other.
+
+**A Snapshot is kept until something in it changes.** An Instance without one
+has no ancestor with one, so a change stops climbing there. That is why a
+Child made while running starts without one.
+
 **One Mailbox.** A Message is played before `send` returns, unless another is
 being played, as when a Worker Sends while it starts. Then it waits its turn,
 so every Message sees a settled app and Times only grow. Four things follow:

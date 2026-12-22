@@ -23,9 +23,17 @@ const LONE_SURROGATE =
   /([\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/;
 const WRITTEN_LONE_SURROGATE = /%u(D[89A-F][0-9A-F]{2})/;
 
-const encodeKey = (key: string): string => {
-  if (!LONE_SURROGATE.test(key)) return encodeURIComponent(key);
-  return key
+const encodeUnlessLoneSurrogate = (key: string): string | undefined => {
+  try {
+    return encodeURIComponent(key);
+  } catch {
+    return undefined;
+  }
+};
+
+const encodeKey = (key: string): string =>
+  encodeUnlessLoneSurrogate(key) ??
+  key
     .split(LONE_SURROGATE)
     .map((part, at) =>
       at % 2 === 0
@@ -33,7 +41,6 @@ const encodeKey = (key: string): string => {
         : `%u${part.charCodeAt(0).toString(16).toUpperCase()}`,
     )
     .join('');
-};
 
 const decodeKey = (text: string): string =>
   text

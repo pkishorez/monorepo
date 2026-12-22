@@ -344,7 +344,7 @@ const open = <A extends AnyActor>(
     if ('data' in entry && result.outcome !== 'handled') return result.outcome;
     at = entry.at;
     played.push(entry);
-    to.effects?.command(result.commands);
+    if (result.commands.length > 0) to.effects?.command(result.commands);
     if (!to.parent && options.emitted)
       for (const emit of result.emits) options.emitted(emit);
     for (const { message, from } of result.emitted)
@@ -384,6 +384,7 @@ const open = <A extends AnyActor>(
     attempt,
     drained: (listener) => subscribe(() => listener()),
     host: live ? host : undefined,
+    place: () => ({ scope, services: built() }),
   };
 
   const root = build(tree, definition, first.root);
@@ -424,7 +425,8 @@ const open = <A extends AnyActor>(
   const run = () => {
     time.start();
     mailbox.hold(() => {
-      startTree(root, { scope, services: built() });
+      built();
+      startTree(root);
       running = true;
     });
     notify();
@@ -433,7 +435,7 @@ const open = <A extends AnyActor>(
   const halt = (): Promise<void> => {
     if (!running) return stopping;
     running = false;
-    const effects = root.effects;
+    const effects = root.working;
     drop(root);
     time.stop();
     notify();
@@ -563,8 +565,9 @@ const open = <A extends AnyActor>(
   const work = (): Work => {
     const instances: Record<string, InstanceWork> = {};
     const gather = (node: Live) => {
-      if (!node.effects) return;
-      instances[node.path] = node.effects.work();
+      const { effects } = node;
+      if (!effects) return;
+      instances[node.path] = effects.work();
       for (const held of Object.values(node.children))
         for (const kid of listOf(held)) gather(kid);
     };
