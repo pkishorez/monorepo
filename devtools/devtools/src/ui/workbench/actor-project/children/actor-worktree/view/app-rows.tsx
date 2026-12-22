@@ -96,7 +96,7 @@ function InstanceRow({
 export function AppRows(shared: Shared) {
   const { card, send } = shared;
   const { app, instances } = card;
-  const start = () => send({ _tag: 'AppStarted', app: app.name, way: null });
+  const start = () => send({ _tag: 'AppStarted', app: app.id, way: null });
   const latest = latestInstance(card);
 
   if (latest === null)

@@ -1,73 +1,13 @@
-import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { Effect, Layer, Schema } from 'effect';
 import { NotAProject } from '../../../rpc/workbench/contract/index.js';
-import type { Worktree } from '../../../rpc/workbench/contract/index.js';
+import { Worktrees } from '../../worktrees/contract/index.js';
 import { Projects } from '../contract/index.js';
 
 const Stored = Schema.fromJsonString(
   Schema.Struct({ projects: Schema.Array(Schema.String) }),
 );
-
-const git = (folder: string, args: ReadonlyArray<string>) =>
-  Effect.callback<string, NotAProject>((resume, signal) => {
-    execFile('git', ['-C', folder, ...args], { signal }, (error, out, err) =>
-      resume(
-        error === null
-          ? Effect.succeed(out)
-          : Effect.fail(
-              new NotAProject({
-                path: folder,
-                message: err.trim() || error.message,
-              }),
-            ),
-      ),
-    );
-  });
-
-const worktreesListed = (porcelain: string) =>
-  porcelain
-    .trim()
-    .split('\n\n')
-    .flatMap((block) => {
-      const lines = block.split('\n');
-      const path = lines
-        .find((line) => line.startsWith('worktree '))
-        ?.slice('worktree '.length);
-      if (
-        path === undefined ||
-        lines.includes('bare') ||
-        lines.some((line) => line.startsWith('prunable'))
-      )
-        return [];
-      const branch = lines
-        .find((line) => line.startsWith('branch '))
-        ?.slice('branch '.length)
-        .replace(/^refs\/heads\//, '');
-      return [{ path, branch: branch ?? null }];
-    });
-
-const listWorkbenches = (worktree: string) =>
-  Effect.map(
-    git(worktree, [
-      'ls-files',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '-z',
-      '--',
-      'workbench.ts',
-      '*/workbench.ts',
-    ]),
-    (out) =>
-      [...new Set(out.split('\0').filter((file) => file !== ''))]
-        .map((file) => join(worktree, file))
-        .toSorted(),
-  );
-
-const worktreesIn = (folder: string) =>
-  Effect.map(git(folder, ['worktree', 'list', '--porcelain']), worktreesListed);
 
 export const projectsLayer = ({
   dataFolder,
@@ -90,36 +30,43 @@ export const projectsLayer = ({
     writeFileSync(`${file}.next`, JSON.stringify({ projects }, null, 2));
     renameSync(`${file}.next`, file);
   };
-  const projectAt = (path: string) => ({ path, name: basename(path) });
 
-  return Layer.succeed(Projects)({
-    list: Effect.sync(() => stored().map(projectAt)),
-    add: (folder) =>
-      Effect.gen(function* () {
-        const [main] = yield* worktreesIn(resolve(folder));
-        if (main === undefined)
-          return yield* new NotAProject({
-            path: folder,
-            message: 'git lists no worktree here',
-          });
-        yield* Effect.sync(() => {
-          const now = stored();
-          if (!now.includes(main.path)) store([...now, main.path]);
-        });
-        return projectAt(main.path);
-      }),
-    listWorktrees: (project) =>
-      Effect.flatMap(worktreesIn(project), (worktrees) =>
+  return Layer.effect(Projects)(
+    Effect.map(Worktrees, (git) => ({
+      list: Effect.flatMap(Effect.sync(stored), (paths) =>
         Effect.forEach(
-          worktrees,
-          ({ path, branch }) =>
-            Effect.map(listWorkbenches(path), (workbenches): Worktree => ({
-              path,
-              branch,
-              workbenches,
-            })),
+          paths,
+          (path) =>
+            git.list(path).pipe(
+              Effect.map(({ worktrees }) => ({ worktrees, problem: null })),
+              Effect.catch(({ message }) =>
+                Effect.succeed({ worktrees: [], problem: message }),
+              ),
+              Effect.map((read) => ({ id: basename(path), path, ...read })),
+            ),
           { concurrency: 8 },
         ),
       ),
-  });
+      add: (folder) =>
+        Effect.gen(function* () {
+          const { path, worktrees } = yield* git.list(folder);
+          const id = basename(path);
+          const now = stored();
+          const sameName = now.find(
+            (other) => other !== path && basename(other) === id,
+          );
+          if (sameName !== undefined)
+            return yield* new NotAProject({
+              path,
+              message: `A project named ${id} is already here, from ${sameName}. Remove it first, or rename this folder.`,
+            });
+          if (!now.includes(path)) store([...now, path]);
+          return { id, path, worktrees, problem: null };
+        }),
+      remove: (id) =>
+        Effect.sync(() =>
+          store(stored().filter((path) => basename(path) !== id)),
+        ),
+    })),
+  );
 };

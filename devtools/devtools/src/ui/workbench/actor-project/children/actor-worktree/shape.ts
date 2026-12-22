@@ -4,12 +4,16 @@ import { Navigation } from '@kestack/kabuki/routing';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   ChangeInstances,
+  WorkbenchApps,
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../../../replica/index.js';
+import { WorkbenchServer } from '../../../services/workbench-server/contract/index.js';
 
 const Named = {
-  name: Schema.String.annotate({ examples: ['cloud', 'launcher-1'] }),
+  name: Schema.String.annotate({
+    examples: ['connect-cloud', 'connect-launcher-1'],
+  }),
 };
 
 export const WorktreeShape = Actor.define('Worktree', {
@@ -17,16 +21,33 @@ export const WorktreeShape = Actor.define('Worktree', {
     'One worktree’s apps in their groups, each with its Instances, and the Instance opened over them',
   requires: [
     Navigation,
-    ...Replica.requires(WorkbenchProjects, WorkbenchInstances, ChangeInstances),
+    WorkbenchServer,
+    ...Replica.requires(
+      WorkbenchProjects,
+      WorkbenchApps,
+      WorkbenchInstances,
+      ChangeInstances,
+    ),
   ],
   props: { project: Schema.String, worktree: Schema.String },
   data: {
     projects: WorkbenchProjects.data,
+    apps: WorkbenchApps.data,
     instances: WorkbenchInstances.data,
   },
+  model: { refused: Schema.NullOr(Schema.String) },
   message: {
+    CheckedAgain: Schema.Struct({}).annotate({
+      title: 'Check again',
+      description: 'Reads this worktree’s workbench.ts again',
+    }),
+    Refused: {
+      message: Schema.String.annotate({
+        examples: ['DevTools can’t run apps yet.'],
+      }),
+    },
     AppStarted: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['cloud', 'launcher'] }),
+      app: Schema.String.annotate({ examples: ['auth', 'connect/launcher'] }),
       way: Schema.NullOr(Schema.String),
     }).annotate({
       title: 'Start an app',

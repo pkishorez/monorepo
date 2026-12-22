@@ -1,24 +1,25 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { worktreesLayer } from '../../worktrees/real/index.js';
 import { Projects } from '../contract/index.js';
 import { projectsLayer } from '../real/index.js';
 
 const git = (folder: string, ...args: Array<string>) =>
   execFileSync('git', ['-C', folder, ...args], { stdio: 'ignore' });
 
-const project = () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'projects-')));
-  const main = join(root, 'shop');
-  mkdirSync(join(main, 'apps', 'web'), { recursive: true });
-  git(root, 'init', '-q', '-b', 'main', main);
-  writeFileSync(join(main, 'apps', 'web', 'workbench.ts'), '');
-  writeFileSync(join(main, 'not-a-workbench.ts'), '');
-  writeFileSync(join(main, '.gitignore'), 'ignored/\n');
-  git(main, 'add', '.');
+const newRepository = (main: string) => {
+  mkdirSync(join(main, 'apps'), { recursive: true });
+  git(main, 'init', '-q', '-b', 'main');
   git(
     main,
     '-c',
@@ -28,13 +29,18 @@ const project = () => {
     'commit',
     '-qm',
     'first',
+    '--allow-empty',
   );
-  mkdirSync(join(main, 'ignored'));
-  writeFileSync(join(main, 'ignored', 'workbench.ts'), '');
-  writeFileSync(join(main, 'workbench.ts'), '');
+};
+
+const project = () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'projects-')));
+  const main = join(root, 'shop');
+  newRepository(main);
   const feature = join(root, 'shop-feature');
-  git(main, 'worktree', 'add', '-q', '-b', 'feature', feature);
-  return { root, main, feature };
+  git(main, 'worktree', 'add', '-q', '-b', 'feat/cart', feature);
+  writeFileSync(join(feature, 'workbench.ts'), '');
+  return { root, main, feature, data: join(root, 'data') };
 };
 
 const run = <A, E>(
@@ -42,42 +48,78 @@ const run = <A, E>(
   use: (projects: Projects['Service']) => Effect.Effect<A, E>,
 ) =>
   Effect.runPromise(
-    Projects.use(use).pipe(Effect.provide(projectsLayer({ dataFolder }))),
+    Projects.use(use).pipe(
+      Effect.provide(
+        projectsLayer({ dataFolder }).pipe(Layer.provide(worktreesLayer)),
+      ),
+    ),
   );
 
 describe('Projects', () => {
-  it('adds the project of any worktree once, and keeps it', async () => {
-    const { root, main, feature } = project();
-    const data = join(root, 'data');
-    expect(await run(data, (projects) => projects.add(feature))).toEqual({
+  it('adds the project of any folder in it once, with its worktrees and which have a workbench.ts', async () => {
+    const { main, feature, data } = project();
+    const shop = {
+      id: 'shop',
       path: main,
-      name: 'shop',
-    });
+      problem: null,
+      worktrees: [
+        { id: 'main', name: 'main', path: main, hasWorkbench: false },
+        {
+          id: 'feat-cart',
+          name: 'feat/cart',
+          path: feature,
+          hasWorkbench: true,
+        },
+      ],
+    };
+    expect(await run(data, (projects) => projects.add(feature))).toEqual(shop);
     await run(data, (projects) => projects.add(join(main, 'apps')));
-    expect(await run(data, (projects) => projects.list)).toEqual([
-      { path: main, name: 'shop' },
+    expect(await run(data, (projects) => projects.list)).toEqual([shop]);
+  });
+
+  it('leaves out a worktree whose folder is gone, also one git keeps locked', async () => {
+    const { main, feature, data } = project();
+    await run(data, (projects) => projects.add(main));
+    git(main, 'worktree', 'lock', feature);
+    rmSync(feature, { recursive: true });
+    const [shop] = await run(data, (projects) => projects.list);
+    expect(shop?.worktrees.map(({ id }) => id)).toEqual(['main']);
+  });
+
+  it('tells two worktrees with one short name apart', async () => {
+    const { root, main, data } = project();
+    git(main, 'worktree', 'add', '-q', '-b', 'feat-cart', join(root, 'other'));
+    const { worktrees } = await run(data, (projects) => projects.add(main));
+    expect(new Set(worktrees.map(({ id }) => id))).toEqual(
+      new Set(['main', 'feat-cart', 'feat-cart-2']),
+    );
+  });
+
+  it('keeps a project whose folder is gone, and says so', async () => {
+    const { main, data } = project();
+    await run(data, (projects) => projects.add(main));
+    rmSync(main, { recursive: true });
+    expect(await run(data, (projects) => projects.list)).toMatchObject([
+      { id: 'shop', worktrees: [], problem: expect.stringContaining(main) },
     ]);
   });
 
-  it('lists each worktree with its workbench.ts files, tracked or new, never ignored', async () => {
-    const { root, main, feature } = project();
+  it('removes a project, and leaves its folder', async () => {
+    const { main, data } = project();
+    await run(data, (projects) => projects.add(main));
+    await run(data, (projects) => projects.remove('shop'));
+    expect(await run(data, (projects) => projects.list)).toEqual([]);
+    await run(data, (projects) => projects.add(main));
+  });
+
+  it('refuses a second project of the same name', async () => {
+    const { root, main, data } = project();
+    const other = join(root, 'elsewhere', 'shop');
+    newRepository(other);
+    await run(data, (projects) => projects.add(main));
     expect(
-      await run(join(root, 'data'), (projects) => projects.listWorktrees(main)),
-    ).toEqual([
-      {
-        path: main,
-        branch: 'main',
-        workbenches: [
-          join(main, 'apps', 'web', 'workbench.ts'),
-          join(main, 'workbench.ts'),
-        ],
-      },
-      {
-        path: feature,
-        branch: 'feature',
-        workbenches: [join(feature, 'apps', 'web', 'workbench.ts')],
-      },
-    ]);
+      await run(data, (projects) => Effect.flip(projects.add(other))),
+    ).toMatchObject({ message: expect.stringContaining(main) });
   });
 
   it('refuses a folder outside git', async () => {
@@ -86,6 +128,9 @@ describe('Projects', () => {
       await run(join(folder, 'data'), (projects) =>
         Effect.flip(projects.add(folder)),
       ),
-    ).toMatchObject({ _tag: 'NotAProject', path: folder });
+    ).toMatchObject({
+      _tag: 'NotAProject',
+      message: `${folder} is not a git repository.`,
+    });
   });
 });

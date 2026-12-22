@@ -15,6 +15,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { SidebarButton } from '../../../actor-app/view/shared/index.js';
 import { routes } from '../../../routes.js';
 import { rowsIn } from '../../replica/index.js';
@@ -38,13 +39,13 @@ function Worktrees({
   return (
     <ListSection title={title}>
       <List navigable>
-        {worktrees.map(({ id, branch, summary, apps }) => (
+        {worktrees.map(({ id, name, summary, apps }) => (
           <ListItem key={id} divider="dot">
             <Router.Link
               {...ROW_DATA}
               to={routes.Workbench.Worktree({ project, worktree: id })}
               aria-current={id === shown ? 'page' : undefined}
-              aria-label={`${branch}, ${summary.text}`}
+              aria-label={`${name}, ${summary.text}`}
               className={rowClass({ lines: apps === '' ? 1 : 2 })}
             >
               <ListDot tone={summary.tone} />
@@ -55,7 +56,7 @@ function Worktrees({
                       apps === '' ? 'text-muted-foreground' : undefined
                     }
                   >
-                    {branch}
+                    {name}
                   </span>
                 </ListTitle>
                 {apps !== '' && (
@@ -70,6 +71,16 @@ function Worktrees({
         ))}
       </List>
     </ListSection>
+  );
+}
+
+function Loading() {
+  return (
+    <div aria-busy className="flex flex-col gap-5 px-4 py-6">
+      {[0, 1, 2].map((key) => (
+        <Skeleton key={key} className="h-5 w-40" />
+      ))}
+    </div>
   );
 }
 
@@ -111,12 +122,30 @@ export function Body({
             </Header>
           }
         >
-          {worktrees === null ? (
+          {data.projects.value._tag === 'Pending' ? (
+            <Loading />
+          ) : data.projects.value._tag === 'Failure' &&
+            data.projects.value.value === null ? (
+            <p
+              role="alert"
+              className="px-4 py-6 text-control text-muted-foreground"
+            >
+              {data.projects.value.error.message}
+            </p>
+          ) : worktrees === null ? (
             <p className="px-4 py-6 text-control text-muted-foreground">
               {props.project} is not on the Workbench. Add it from the sidebar.
             </p>
           ) : (
             <>
+              {project?.problem != null && (
+                <p
+                  role="alert"
+                  className="px-4 py-6 text-control text-pretty text-muted-foreground"
+                >
+                  {project.problem} Put its folder back, or remove the project.
+                </p>
+              )}
               <Worktrees
                 title="Running"
                 project={props.project}
@@ -128,6 +157,12 @@ export function Body({
                 project={props.project}
                 shown={shown}
                 worktrees={worktrees.notRunning}
+              />
+              <Worktrees
+                title="No workbench.ts"
+                project={props.project}
+                shown={shown}
+                worktrees={worktrees.withoutWorkbench}
               />
             </>
           )}

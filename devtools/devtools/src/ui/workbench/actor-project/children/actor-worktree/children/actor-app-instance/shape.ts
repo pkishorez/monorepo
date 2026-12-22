@@ -4,16 +4,24 @@ import { Navigation } from '@kestack/kabuki/routing';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   ChangeInstances,
+  WorkbenchApps,
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
+import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
 
 export const AppInstanceShape = Actor.define('AppInstance', {
   description:
     'One Instance of an app in a worktree: its status, its address, the way it runs, and its output',
   requires: [
     Navigation,
-    ...Replica.requires(WorkbenchProjects, WorkbenchInstances, ChangeInstances),
+    WorkbenchServer,
+    ...Replica.requires(
+      WorkbenchProjects,
+      WorkbenchApps,
+      WorkbenchInstances,
+      ChangeInstances,
+    ),
   ],
   props: {
     project: Schema.String,
@@ -22,6 +30,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
   },
   data: {
     projects: WorkbenchProjects.data,
+    apps: WorkbenchApps.data,
     instances: WorkbenchInstances.data,
   },
   message: {

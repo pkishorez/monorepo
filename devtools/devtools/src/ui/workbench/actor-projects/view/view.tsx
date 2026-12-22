@@ -1,7 +1,13 @@
+import { PlusIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { useSidebarState } from '@kestack/web-platform/ui/blocks/sidebar';
+import {
+  Dialog,
+  DialogContent,
+} from '@kestack/web-platform/ui/components/dialog';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
   SIDEBAR_ROW,
@@ -11,9 +17,14 @@ import { routes } from '../../../routes.js';
 import { summary } from '../../actor-project/shared/index.js';
 import { rowsIn } from '../../replica/index.js';
 import type { ProjectsShape } from '../shape.js';
-import { AddProject } from './add-project.js';
 
-export function Body({ root, data, send }: ViewPropsOf<typeof ProjectsShape>) {
+export function Body({
+  root,
+  data,
+  state,
+  send,
+  picker,
+}: ViewPropsOf<typeof ProjectsShape> & { readonly picker: ReactNode }) {
   const { setOpen } = useSidebarState();
   const { route } = Router.useRouter<typeof routes>();
   const shown = route?._tag === 'Workbench' ? route.params.project : null;
@@ -50,13 +61,27 @@ export function Body({ root, data, send }: ViewPropsOf<typeof ProjectsShape>) {
             );
           })}
         </ul>
-        <AddProject
-          onAdd={(folder) => {
-            send({ _tag: 'ProjectAdded', folder });
-            setOpen(false);
-          }}
-        />
+        <button
+          type="button"
+          className={cn(SIDEBAR_ROW, 'gap-1.5 ps-6.5')}
+          onClick={() => send({ _tag: 'AddAsked' })}
+        >
+          <PlusIcon aria-hidden className="size-3.5 shrink-0" />
+          Add project
+        </button>
       </ToolSection>
+      <Dialog
+        phone="top"
+        open={state._tag === 'Choosing'}
+        onOpenChange={(open) => {
+          if (!open) send({ _tag: 'Dismissed' });
+        }}
+        onOpenChangeComplete={(open) => {
+          if (!open) setOpen(false);
+        }}
+      >
+        <DialogContent initialFocus="input">{picker}</DialogContent>
+      </Dialog>
     </div>
   );
 }

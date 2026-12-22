@@ -11,7 +11,7 @@ import {
 
 export interface Shown extends Pick<Summary, 'tone' | 'text'> {
   readonly title: string;
-  readonly branch: string;
+  readonly worktree: string;
   readonly app: WorkbenchApp;
   readonly instance: WorkbenchInstance;
   readonly address: string | null;
@@ -25,12 +25,12 @@ export const shownInstance = (
   const place = placeIn(self);
   const { apps, instances, project, worktree } = place;
   const instance = instances.find(({ name }) => name === self.props.instance);
-  const app = apps.find(({ name }) => name === instance?.app);
+  const app = apps.find(({ id }) => id === instance?.app);
   if (instance === undefined || app === undefined) return null;
   return {
     ...instanceStatus(place, instance),
     title: instanceTitle(app, instance),
-    branch: place.branch,
+    worktree: place.title,
     app,
     instance,
     address: app.serves

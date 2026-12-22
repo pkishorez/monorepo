@@ -7,11 +7,13 @@ import { workbenchLayer } from './workbench/replica/index.js';
 import { Routed } from './routed.js';
 import { devtoolsServerLayer } from './services/devtools-server/real/index.js';
 import { draw } from './view.js';
+import { workbenchServerLayer } from './workbench/services/workbench-server/real/index.js';
 
 const DevTools = View.app(Routed, {
   layer: Layer.mergeAll(
     Layer.merge(replicaLayer, workbenchLayer).pipe(
       Layer.provideMerge(devtoolsServerLayer(location.origin)),
+      Layer.provideMerge(workbenchServerLayer(location.origin)),
       Layer.provideMerge(ReplicaIdb.layer({ prefix: 'devtools' })),
     ),
     Router.browser(),

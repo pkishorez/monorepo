@@ -168,15 +168,15 @@ export function Body(self: Self) {
       </div>
     );
 
-  const { title, branch, app, instance } = shown;
+  const { title, worktree, app, instance } = shown;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail name={title}>
         <Page
           header={
             <Header>
-              <TrailBack label={`Back to ${branch}`} />
-              <HeaderTitle subtitle={branch}>{title}</HeaderTitle>
+              <TrailBack label={`Back to ${worktree}`} />
+              <HeaderTitle subtitle={worktree}>{title}</HeaderTitle>
               <InstanceMenu
                 name={title}
                 data={app.data}

@@ -33,8 +33,8 @@ _Avoid_: session (on its own), tab, connection.
 
 **Tool**:
 One part of DevTools with its own Sidebar section and its own pages, such
-as **Kabuki apps**. The shell places each one; a new Tool, such as the
-Workbench, joins as one more section and one more Route.
+as **Kabuki apps** and the **Workbench**. The shell places each one; a new
+Tool joins as one more section and one more Route.
 _Avoid_: feature (in the UI), plugin, module.
 
 **Kabuki apps**:
@@ -49,6 +49,23 @@ The page of one Kabuki Session, `/kabuki-apps/<name>`, where the Inspector
 sees and controls it. It stays open while the Session is gone, and picks it up
 again when that name dials back.
 _Avoid_: tab page, remote.
+
+**Workbench**:
+The Tool that lists Projects and what runs in them. A
+[Workbench](../workbench/CONTEXT.md) itself is what one `workbench.ts`
+describes; that file holds the words App, Way, Instance and Data.
+_Avoid_: dashboard, launcher.
+
+**Project**:
+One git repository added to the Workbench by its folder, kept on this
+computer until it is removed. Named for its folder.
+_Avoid_: repo, workspace.
+
+**Worktree**:
+One git worktree of a Project whose folder is on this computer now. One
+deleted from the disk is not listed. Its Apps come from the `workbench.ts`
+at its root.
+_Avoid_: branch, checkout.
 
 **Inspector**:
 The Kabuki Inspector of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md),

@@ -93,6 +93,13 @@ describe('Reader', () => {
     });
   });
 
+  it('says where the mistake is, without what Node ran to find it', async () => {
+    const file = written('export default {\n  a: 1\n  b: 2\n');
+    const message = (await failureReading(file))?.message;
+    expect(message).toContain('workbench.ts:3');
+    expect(message).not.toContain('node:internal');
+  });
+
   it('refuses a Definition that takes the url of an app with many instances', async () => {
     const way = {
       name: 'default',

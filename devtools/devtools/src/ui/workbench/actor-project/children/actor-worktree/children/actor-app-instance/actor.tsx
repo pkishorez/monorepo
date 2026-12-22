@@ -1,6 +1,7 @@
 import { View } from '@kestack/kabuki/react';
 import {
   ChangeInstances,
+  WorkbenchApps,
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
@@ -45,13 +46,17 @@ export const AppInstance = AppInstanceShape.build({
           change: appStarted(placeIn(self), app, way),
           project: self.props.project,
           worktree: self.props.worktree,
-          instance: `${app}-${way}`,
+          instance: `${app.replace('/', '-')}-${way}`,
         }),
       };
     },
   },
   data: {
     projects: WorkbenchProjects.read(() => ({})),
+    apps: WorkbenchApps.read(({ props }) => ({
+      project: props.project,
+      worktree: props.worktree,
+    })),
     instances: WorkbenchInstances.read(() => ({})),
   },
 });

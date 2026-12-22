@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { projectsLayer } from '../../../services/projects/real/index.js';
+import { worktreesLayer } from '../../../services/worktrees/real/index.js';
 import { WorkbenchTools } from '../contract/index.js';
 import { handlers } from '../real/index.js';
 
@@ -23,13 +24,16 @@ const call = (
       return last?.result;
     }).pipe(
       Effect.provide(
-        handlers.pipe(Layer.provide(projectsLayer({ dataFolder }))),
+        handlers.pipe(
+          Layer.provide(projectsLayer({ dataFolder })),
+          Layer.provide(worktreesLayer),
+        ),
       ),
     ),
   );
 
 describe('workbench tools', () => {
-  it('list nothing until a project is added, then its worktrees and workbench.ts files', async () => {
+  it('list nothing until a project is added, then its worktrees', async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'tools-')));
     const main = join(root, 'shop');
     mkdirSync(main);
@@ -40,11 +44,7 @@ describe('workbench tools', () => {
     expect(await call(data, 'workbench_projects')).toMatch(/no project added/);
     await call(data, 'workbench_add_project', { folder: main });
     expect(await call(data, 'workbench_projects')).toBe(
-      [
-        `shop  ${main}`,
-        `  main  ${main}`,
-        `    ${join(main, 'workbench.ts')}`,
-      ].join('\n'),
+      [`shop  ${main}`, `  main  ${main}`].join('\n'),
     );
   });
 });

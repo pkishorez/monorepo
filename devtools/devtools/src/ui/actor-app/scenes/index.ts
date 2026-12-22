@@ -6,6 +6,7 @@ import {
   sessionInspectorScenes,
   unreachableScenes,
 } from '../children/shared/actor-session-inspector/scenes/index.js';
+import { addingScenes } from '../../workbench/actor-projects/scenes/index.js';
 import { projectScenes } from '../../workbench/actor-project/scenes/index.js';
 import { App } from '../index.js';
 
@@ -48,20 +49,7 @@ export const scenes = [
         ],
         next: [scene.route('Workbench', projectScenes)],
       }),
-      scene('adds a project to the Workbench', {
-        steps: [
-          scene.click(Locator.role('button', { name: 'Add project' })),
-          scene.type(
-            Locator.role('textbox', { name: 'Folder' }),
-            '/Users/ada/code/blog',
-          ),
-          scene.click(Locator.role('button', { name: 'Add' })),
-        ],
-        see: [
-          Locator.role('link', { name: 'blog, Not running' }),
-          Locator.role('link', { name: 'main, Not running' }),
-        ],
-      }),
+      scene.child('projects', addingScenes),
     ],
   }),
   scene.opens('Opens DevTools with Kabuki apps open in two apps', {
