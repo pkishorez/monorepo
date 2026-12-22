@@ -104,6 +104,7 @@ const make = Effect.gen(function* () {
         Stream.unwrap(
           Effect.map(reach(name), (line) =>
             call(line.client).pipe(
+              Stream.concat(Stream.drain(Stream.fromEffect(waitEnd(line)))),
               Stream.interruptWhen(waitEnd(line)),
               Stream.catch(() =>
                 Stream.drain(Stream.fromEffect(Effect.sleep(PAUSE))),
