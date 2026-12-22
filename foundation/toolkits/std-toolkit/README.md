@@ -110,6 +110,17 @@ See [src/db/idb/README.md](src/db/idb/README.md).
 
 See [src/db/memory/README.md](src/db/memory/README.md).
 
+### `@kestack/std-toolkit/db/rpc`
+
+| Export                 | What it does                                         |
+| ---------------------- | ---------------------------------------------------- |
+| `StdTableRpc.group`    | Adds the StdTable operations to an Effect RPC group. |
+| `StdTableRpc.handlers` | Serves the storage selected by the host.             |
+| `StdTableRpc.prepared` | Selects one host-managed table and its binding.      |
+| `StdTableRpc.bind`     | Binds a client's StdTable to an existing RPC client. |
+
+See [serving and binding a table](src/db/rpc/README.md).
+
 ### `@kestack/std-toolkit/db/sqlite`
 
 See [src/db/sqlite/README.md](src/db/sqlite/README.md). It also covers the driver entrypoints `./db/sqlite/node`, `./db/sqlite/bun`, `./db/sqlite/better-sqlite3`, `./db/sqlite/d1`, `./db/sqlite/durable-object`, and the browser pool `./db/sqlite/opfs`, `./db/sqlite/opfs/worker` and `./db/sqlite/opfs/testing`.

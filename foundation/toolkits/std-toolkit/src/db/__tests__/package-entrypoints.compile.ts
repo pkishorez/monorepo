@@ -7,6 +7,7 @@ import {
 import type { DynamoDBConfig } from '@kestack/std-toolkit/db/dynamodb';
 import type { IDBConfig } from '@kestack/std-toolkit/db/idb';
 import { Memory, type MemoryBinding } from '@kestack/std-toolkit/db/memory';
+import type { RpcConfig } from '@kestack/std-toolkit/db/rpc';
 import type { SQLiteConfig } from '@kestack/std-toolkit/db/sqlite';
 import type {
   BetterSQLite3Config,
@@ -49,6 +50,7 @@ type PackageEntrypoints =
   | IDBConfig
   | NodeSQLiteConfig
   | NodeSQLiteDriver
+  | RpcConfig
   | SQLiteConfig;
 
 export { bound, definition, memory, stored, type PackageEntrypoints };

@@ -16,6 +16,7 @@ See the [top README](../../../README.md).
 
 | Export          | What it does                                                                                                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `IDB.storage`   | Opens physical stores for client-defined tables in one dedicated database.                                                   |
 | `IDB.bind`      | Binds a StdTable to a store; returns `storeName`, `layer`, and `setup`, which prepares it now.                               |
 | `IDB.database`  | Returns a reusable connection to a named IndexedDB database, cached per name and factory.                                    |
 | `IDB.databases` | Lists every database an app keeps, one level at a time: its own names, and its groups.                                       |

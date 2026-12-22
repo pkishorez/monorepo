@@ -84,6 +84,16 @@ pnpm add @kestack/replica-toolkit
 | `ReplicaMemory.layer`  | Storage in memory, new and empty each time the Layer is built; for tests, stories. |
 | `ReplicaMemory.shared` | One memory store that every Layer it makes shares, so runtimes act as tabs.        |
 
+### `@kestack/replica-toolkit/rpc`
+
+| Export                | What it does                                             |
+| --------------------- | -------------------------------------------------------- |
+| `ReplicaRpc.group`    | Adds storage operations to an Effect RPC group.          |
+| `ReplicaRpc.handlers` | Serves a host-selected Storage Layer for one connection. |
+| `ReplicaRpc.layer`    | Supplies storage through an existing RPC client.         |
+
+See [storage over RPC](docs/storage.md#storage-over-rpc).
+
 ### `@kestack/replica-toolkit/std-toolkit`
 
 | Export      | What it does                                                                                              |

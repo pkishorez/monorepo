@@ -11,6 +11,7 @@ src/storage/
 ├── opfs.ts      door "./opfs": ReplicaOpfs wires the OPFS driver to tabs
 ├── idb.ts       door "./idb": ReplicaIdb wires the IndexedDB driver to tabs
 ├── memory.ts    door "./memory": ReplicaMemory, and .shared() for multi-tab tests
+├── rpc/         door "./rpc" for a client and a host sharing a connection
 ├── tables/      makeStorage(driver, tabs): the whole ReplicaStorageShape
 │   ├── handles.ts  the open handles of one runtime: changes heard, removals
 │   └── locks.ts    gates and table locks over a Locks
@@ -181,3 +182,33 @@ async lock manager, pausing the driver's `open` and `drop` to hold a race
 open: a removal during an open, a table opened during the final drop,
 overlapping removals from two runtimes, and a handle mounted in another
 runtime. `parity.test.ts` reads the same filters from all three drivers.
+
+## Storage over RPC
+
+Merge the group into your host API. Build the handlers once per connection
+with storage selected by the host. A client can read and remove everything
+in that prefix, so give it a prefix of its own.
+
+```ts
+import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
+import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
+
+const api = calls.merge(ReplicaRpc.group);
+const handlers = Layer.merge(
+  otherHandlers,
+  ReplicaRpc.handlers(ReplicaIdb.layer({ prefix })),
+);
+```
+
+Serve `api` with those handlers through a transport that supports concurrent
+calls, streams and cancellation. The client uses `ReplicaRpc.layer(client)`
+where it would otherwise supply `ReplicaIdb.layer`. Its Collections, Singles,
+sync strategies and runtime-local objects stay in the client. Only values
+supported by the transport can cross the connection.
+
+The host keeps a table open while its Open stream is subscribed. That
+stream returns the handle and delivers changes and removal notices.
+A Lock stream holds the host lock while the client runs its Effect.
+Close the server scope when the connection ends to release both, including
+when the client disappears. The host prefix stays private. Client inspection
+shows the host engine and the local prefix `rpc`.

@@ -126,6 +126,11 @@
       "@kestack/source": "./src/alchemy/index.ts",
       "types": "./dist/alchemy/index.d.ts",
       "default": "./dist/alchemy/index.js"
+    },
+    "./db/rpc": {
+      "@kestack/source": "./src/db/rpc/index.ts",
+      "types": "./dist/db/rpc/index.d.ts",
+      "default": "./dist/db/rpc/index.js"
     }
   },
   "scripts": {

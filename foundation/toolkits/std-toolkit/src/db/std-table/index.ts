@@ -25,6 +25,7 @@ export {
   writeTableSnapshot,
 } from './shared/table-snapshot/index.js';
 export { StdTable, assertEntitiesComplete } from './table/index.js';
+export { prepareTable } from './storage.js';
 export type {
   AccessPatternDefinition,
   EntityDefinitionOf,
@@ -84,3 +85,9 @@ export type {
   StoredSnapshotReads,
   TableStream,
 } from './table/index.js';
+export type {
+  PhysicalTable,
+  TableStorage,
+  StorageTable,
+  TableLayout,
+} from './storage.js';

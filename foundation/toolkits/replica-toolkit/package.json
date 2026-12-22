@@ -53,6 +53,11 @@
       "@kestack/source": "./src/std-toolkit/index.ts",
       "types": "./dist/std-toolkit/index.d.ts",
       "default": "./dist/std-toolkit/index.js"
+    },
+    "./rpc": {
+      "@kestack/source": "./src/storage/rpc/index.ts",
+      "types": "./dist/storage/rpc/index.d.ts",
+      "default": "./dist/storage/rpc/index.js"
     }
   },
   "scripts": {
