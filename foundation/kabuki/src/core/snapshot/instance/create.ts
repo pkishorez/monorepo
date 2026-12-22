@@ -24,18 +24,19 @@ export const create = (
   { input, props }: Given,
   key?: string,
 ): Instance => {
-  definition.check.input(input, `the Input of ${path}`);
-  definition.check.props(props, `the Props of ${path}`);
+  definition.check.input(input, () => `the Input of ${path}`);
+  definition.check.props(props, () => `the Props of ${path}`);
   const init = definition.init(input);
   const model = init.model ?? {};
   const state = init.state ?? SINGLE;
-  definition.check.model(model, `the Model init gave ${path}`);
-  definition.check.state(state, `the State init gave ${path}`);
+  definition.check.model(model, () => `the Model init gave ${path}`);
+  definition.check.state(state, () => `the State init gave ${path}`);
   const held = heldFrom(definition, { model, state, props }, undefined);
-  const slots = Object.entries(definition.children[state._tag] ?? {});
-  const children: Record<string, Instance | ReadonlyArray<Instance>> =
-    slots.length === 0 ? NO_CHILDREN : {};
-  for (const [slot, child] of slots) {
+  const slots = definition.children[state._tag];
+  let children: Record<string, Instance | ReadonlyArray<Instance>> | undefined;
+  for (const slot in slots) {
+    const child = slots[slot]!;
+    children ??= {};
     const listed = child.lists(held);
     const made = keysOf(slot, listed.keys).map((key, at) =>
       createChild(
@@ -51,7 +52,13 @@ export const create = (
     if (child.kind === 'each') children[slot] = made;
     else if (made[0]) children[slot] = made[0];
   }
-  return instanceFrom(definition, path, key, { model, state, props }, children);
+  return instanceFrom(
+    definition,
+    path,
+    key,
+    { model, state, props },
+    children ?? NO_CHILDREN,
+  );
 };
 
 export const instanceFrom = (
@@ -106,6 +113,7 @@ const keysOf = (
   slot: string,
   keys: ReadonlyArray<string>,
 ): ReadonlyArray<string> => {
+  if (keys.length < 2) return keys;
   const seen = new Set<string>();
   for (const key of keys) {
     if (seen.has(key)) throw invokedTwice(slot, key);

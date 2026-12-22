@@ -93,17 +93,19 @@ const prepare = (
   const from = live.state._tag;
   const given = rule(message, { ...live.held, at });
 
-  const by = `the Update for ${JSON.stringify(message._tag)} in ${from} gave ${live.path}`;
+  const by = () =>
+    `the Update for ${JSON.stringify(message._tag)} in ${from} gave ${live.path}`;
   const model = merged(live.model, given.model);
   if (model !== live.model)
-    definition.check.model(model, `the Model ${by}`, live.model);
+    definition.check.model(model, () => `the Model ${by()}`, live.model);
   if (given.state !== undefined && given.state !== live.state)
-    definition.check.state(given.state, `the State ${by}`);
+    definition.check.state(given.state, () => `the State ${by()}`);
   const emits = given.emit === undefined ? [] : Arr.ensure(given.emit);
   for (const event of emits)
     definition.check.emits(
       event,
-      `what the Update for ${JSON.stringify(message._tag)} Emitted from ${live.path}`,
+      () =>
+        `what the Update for ${JSON.stringify(message._tag)} Emitted from ${live.path}`,
     );
 
   const state = given.state ?? live.state;

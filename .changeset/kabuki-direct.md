@@ -13,3 +13,5 @@ Breaking change. Remove the Preact and Snabbdom renderers and all subpaths under
 Reduce memory used by Direct HTML conditional text by sharing the parent View’s subscription.
 
 Reduce Direct HTML memory use by sharing cleanup information across template clones, deferring Message senders and handling single Children without a list.
+
+Check plain structs, lists and unions against their Schema faster. The same values are accepted and refused, with the same errors.
