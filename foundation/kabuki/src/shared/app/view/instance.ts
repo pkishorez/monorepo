@@ -118,20 +118,18 @@ const keptOf = (instance: Held): Kept => {
   return found;
 };
 
+export const matchesView = (was: Drawable, instance: Held) =>
+  was.model === instance.model &&
+  was.state === instance.state &&
+  was.props === instance.props &&
+  was.data === instance.data &&
+  was.children === instance.children;
+
 export const drawnOf = (instance: Held): Drawable => {
   const mine = keptOf(instance);
   const was = mine.drawn;
-  if (was && instance.stopped) return was;
+  if (was && (instance.stopped || matchesView(was, instance))) return was;
   const { model, state, props, data, children } = instance;
-  if (
-    was &&
-    was.model === model &&
-    was.state === state &&
-    was.props === props &&
-    was.data === data &&
-    was.children === children
-  )
-    return was;
   return (mine.drawn = {
     _tag: state._tag,
     path: instance.path,
@@ -145,3 +143,7 @@ export const drawnOf = (instance: Held): Drawable => {
 };
 
 export const keyOf = (instance: Held): number => keptOf(instance).key;
+
+export const viewSend = (instance: Held) => keptOf(instance).send;
+
+export const cachedSend = (instance: Held) => kept.get(instance)?.send;

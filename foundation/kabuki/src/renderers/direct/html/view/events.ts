@@ -1,3 +1,4 @@
+import { viewSend } from '../../../../shared/app/index.ts';
 import type { Drawn } from './draw.ts';
 import type { Part } from './html.ts';
 
@@ -48,7 +49,6 @@ const deliver = (
   { owner, handler }: Listener,
 ) => {
   if (!owner.active) return;
-  const self = owner.self;
   if (event.type === 'submit') event.preventDefault();
   const message =
     typeof handler === 'function'
@@ -96,10 +96,10 @@ const deliver = (
               return (event as MouseEvent).metaKey;
             },
           },
-          self,
+          owner.self,
         )
       : handler;
-  if (message !== undefined) self.send(message);
+  if (message !== undefined) viewSend(owner.instance)(message);
 };
 
 export class Events {

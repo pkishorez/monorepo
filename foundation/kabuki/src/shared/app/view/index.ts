@@ -1,4 +1,10 @@
-export { drawnOf, keyOf } from './instance.ts';
+export {
+  drawnOf,
+  viewSend,
+  cachedSend,
+  matchesView,
+  keyOf,
+} from './instance.ts';
 export { Reading } from './reading.ts';
 export { childReader } from './child.ts';
 export { drawingOf } from './drawing.ts';
