@@ -1,4 +1,4 @@
-import { Effect, Fiber } from 'effect';
+import { Effect, Fiber, Stream } from 'effect';
 import type { Scope } from 'effect';
 import * as TestClock from 'effect/testing/TestClock';
 import { describe, expect, it } from 'vitest';
@@ -161,6 +161,27 @@ describe('KabukiSessions', () => {
           name: 'shop',
           available: ['diary'],
         });
+      }),
+    ));
+
+  it('asks a finished stream again only when its page is gone', () =>
+    run(
+      Effect.gen(function* () {
+        const sessions = yield* KabukiSessions;
+        yield* sessions.dial(line('first', answering), false);
+        let asked = 0;
+        const followed = yield* Effect.forkChild(
+          sessions
+            .follow('diary', () => {
+              asked += 1;
+              return Stream.make(asked);
+            })
+            .pipe(Stream.take(2), Stream.runCollect),
+        );
+        yield* TestClock.adjust('5 seconds');
+        expect(asked).toBe(1);
+        yield* sessions.dial(line('second', answering), true);
+        expect(yield* Fiber.join(followed)).toEqual([1, 2]);
       }),
     ));
 });
