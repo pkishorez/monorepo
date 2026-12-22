@@ -201,7 +201,8 @@ How it works:
   nothing until the page is opened with `?devtools=<token>`. `connect` reads
   the token, keeps it in `sessionStorage` for that tab, so it lasts as the
   tab moves around the app, and takes it out of the address bar. Until then
-  the Overlay says "Not connected to DevTools." The switch carries a token,
+  there is no Overlay either: no shortcut, no swipe, nothing loaded, so a
+  visitor never sees the app's insides. The switch carries a token,
   never a URL: a link someone else sends can only point the page at the
   DevTools its app or its owner chose.
 - Never put a token in a production build: the bundle is public. Whoever
