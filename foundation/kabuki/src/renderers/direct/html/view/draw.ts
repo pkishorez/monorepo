@@ -4,7 +4,7 @@ import { Reaction, longestRun } from '../../shared/index.ts';
 import { Children, Region } from './html.ts';
 import type { Content, Part } from './html.ts';
 import { Events, setField } from './events.ts';
-import { field, prepare, write, inSvg } from './template.ts';
+import { field, branch, write, inSvg } from './template.ts';
 import type { Template } from './template.ts';
 import type { ViewOf } from './view.ts';
 
@@ -217,8 +217,14 @@ export class Drawn extends Reaction {
     return {
       show: (content: Content) => {
         if (content === previous) return;
+        if (content == null || content === false) {
+          current?.remove();
+          current = undefined;
+          previous = content;
+          return;
+        }
         const svg = inSvg(end.parentElement, this.svg);
-        const template = prepare(content, svg);
+        const template = branch(content, svg);
         const next = new Drawn(
           this.instance,
           { actor: this.view.actor, templateFor: () => template },
@@ -283,15 +289,22 @@ class List {
     const was = this.#instances;
     const old = this.#drawn;
     const next = listOf(shown);
-    const drawn: Array<Drawn> = Array.from({ length: next.length });
+    if (next.length === 0) {
+      this.#remove(old);
+      this.#instances = next;
+      this.#drawn = [];
+      return;
+    }
     let from = 0;
     let wasTo = was.length;
     let to = next.length;
     let before: Node = this.#end;
-    while (from < wasTo && from < to && was[from] === next[from]) {
-      drawn[from] = old[from]!;
-      from++;
+    while (from < wasTo && from < to && was[from] === next[from]) from++;
+    if (from === wasTo && from === to) {
+      this.#instances = next;
+      return;
     }
+    const drawn = old.slice(0, from);
     while (wasTo > from && to > from && was[wasTo - 1] === next[to - 1]) {
       drawn[--to] = old[--wasTo]!;
       before = drawn[to]!.first;
@@ -309,9 +322,9 @@ class List {
         stays.push(place);
       }
     }
-    this.#make(next, drawn, from, to);
-    this.#remove(gone);
-    this.#arrange(drawn, from, to, before, stays);
+    if (from < to) this.#make(next, drawn, from, to);
+    if (gone.length) this.#remove(gone);
+    if (from < to) this.#arrange(drawn, from, to, before, stays);
     this.#instances = next;
     this.#drawn = drawn;
   }
@@ -350,9 +363,9 @@ class List {
   #remove(gone: ReadonlyArray<Drawn>): void {
     for (const drawn of gone) drawn.leave();
     const parent = this.#end.parentNode!;
-    if (gone.length > 0 && parent.childNodes.length === gone.length + 1)
+    if (gone.length > 0 && parent.childNodes.length === gone.length + 1) {
       parent.replaceChildren(this.#end);
-    else for (const one of gone) one.remove();
+    } else for (const one of gone) one.remove();
   }
 
   #arrange(

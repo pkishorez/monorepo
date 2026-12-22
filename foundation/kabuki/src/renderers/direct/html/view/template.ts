@@ -104,3 +104,14 @@ export const prepare = (content: Content, svgRoot = false): Template => {
   }
   return { root: top, bindings };
 };
+
+const htmlBranches = new WeakMap<object, Template>();
+const svgBranches = new WeakMap<object, Template>();
+
+export const branch = (content: Content, svg: boolean): Template => {
+  if (!content || typeof content !== 'object') return prepare(content, svg);
+  const cache = svg ? svgBranches : htmlBranches;
+  let template = cache.get(content);
+  if (!template) cache.set(content, (template = prepare(content, svg)));
+  return template;
+};

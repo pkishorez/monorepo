@@ -65,7 +65,7 @@ export const encodedOf = (
     `the value of data "${name}", encoded`,
   );
 
-const NONE: Readonly<Record<string, DataEntry<unknown, unknown>>> =
+export const emptyData: Readonly<Record<string, DataEntry<unknown, unknown>>> =
   Object.freeze({});
 
 const helds = new WeakMap<ActorDefinition, WeakMap<Instance, AnyHeld>>();
@@ -75,14 +75,14 @@ export const heldFrom = (
   own: Own,
   kept: Readonly<Record<string, Kept | undefined>> | undefined,
 ): AnyHeld => {
-  const entries = Object.entries(definition.data);
+  const entries = definition.schemas.data && Object.entries(definition.data);
   return {
     model: own.model,
     state: own.state,
     props: own.props,
     data:
-      entries.length === 0
-        ? NONE
+      !entries || entries.length === 0
+        ? emptyData
         : Object.fromEntries(
             entries.map(([name, entry]) => [
               name,

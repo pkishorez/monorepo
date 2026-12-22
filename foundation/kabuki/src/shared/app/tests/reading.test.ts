@@ -70,3 +70,17 @@ it('gives one moment: a field first read late goes with the ones read before', (
   expect(self.state).toEqual({ _tag: 'Open' });
   expect(reading.stale).toBe(true);
 });
+
+it('tracks additional fields without changing an earlier snapshot', () => {
+  const { root, reading } = opened();
+  const self = reading.self({});
+  const { path, send } = self;
+  send({ _tag: 'Typed', text: 'a' });
+  expect(reading.stale).toBe(false);
+  expect(self.path).toBe(path);
+  expect(self.model).toEqual({ text: 'a' });
+  expect(self._tag).toBe('Open');
+  root.send({ _tag: 'Shut' });
+  expect(reading.stale).toBe(true);
+  expect(self.state).toEqual({ _tag: 'Open' });
+});

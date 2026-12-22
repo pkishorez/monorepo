@@ -612,3 +612,55 @@ it('cancels deferred refs when the drawing goes away before the next microtask',
   await flush();
   expect(attach).not.toHaveBeenCalled();
 });
+
+it('keeps cloned branches independent and drops empty branches with their refs', async () => {
+  const gone = vi.fn();
+  const row = View.make(Row, (h) =>
+    h.li.children(
+      h.when(
+        (s) => !s.props.selected,
+        h.button
+          .ref(() => gone)
+          .on('click', { _tag: 'Bumped' })
+          .children(
+            (s) => s.model.text,
+            (s) => s.model.bumps,
+          ),
+      ),
+    ),
+  );
+  const { runtime } = draw(
+    View.make(List, (h) =>
+      h.ul.children(h.children((s) => s.children.rows, row)),
+    ),
+  );
+  await flush();
+  const buttons = () =>
+    Array.from(document.querySelectorAll('button'), (el) => el.textContent);
+  expect(buttons()).toEqual(['b0', 'c0']);
+  click('li:nth-child(2) button');
+  await flush();
+  expect(buttons()).toEqual(['b1', 'c0']);
+  runtime.root.send({ _tag: 'Selected', id: 'b' });
+  await flush();
+  expect(gone).toHaveBeenCalledTimes(1);
+  expect(buttons()).toEqual(['a0', 'c0']);
+  runtime.root.send({ _tag: 'Selected', id: 'a' });
+  await flush();
+  expect(buttons()).toEqual(['b1', 'c0']);
+  expect(gone).toHaveBeenCalledTimes(2);
+});
+
+it('prepares separate HTML and SVG instances of the same conditional content', () => {
+  draw(
+    View.make(Counter, (h) => {
+      const link = h.a.children('go');
+      return [
+        h.div.children(h.when(() => true, link)),
+        h.svg.children(h.when(() => true, link)),
+      ];
+    }),
+  );
+  expect(find('div > a').namespaceURI).toBe('http://www.w3.org/1999/xhtml');
+  expect(find('svg > a').namespaceURI).toBe('http://www.w3.org/2000/svg');
+});

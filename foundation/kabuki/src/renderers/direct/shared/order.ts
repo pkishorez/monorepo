@@ -2,6 +2,12 @@ export const longestRun = (places: ReadonlyArray<number>): Array<number> => {
   const ends: Array<number> = [];
   const back: Array<number | undefined> = [];
   places.forEach((place, at) => {
+    const last = ends.at(-1);
+    if (last === undefined || places[last]! < place) {
+      back.push(last);
+      ends.push(at);
+      return;
+    }
     let low = 0;
     let high = ends.length;
     while (low < high) {

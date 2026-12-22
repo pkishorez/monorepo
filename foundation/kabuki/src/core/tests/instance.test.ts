@@ -650,3 +650,44 @@ describe('written at the top or in a State', () => {
     ).not.toThrow();
   });
 });
+
+it('opens and closes a State lifetime for a Child first invoked after startup', () =>
+  run(
+    Effect.gen(function* () {
+      const changes: string[] = [];
+      const Child = Actor.define('LateWorker', {}).build({
+        workers: {
+          listen: {
+            run: () =>
+              Effect.gen(function* () {
+                changes.push('open');
+                yield* Effect.addFinalizer(() =>
+                  Effect.sync(() => changes.push('close')),
+                );
+                yield* Effect.never;
+              }),
+          },
+        },
+      });
+      const Parent = Actor.define('Parent', {
+        state: { Idle: {}, Active: {} },
+        message: { Toggle: {} },
+      }).build({
+        init: () => ({ state: { _tag: 'Idle' } }),
+        states: {
+          Idle: { on: { Toggle: () => ({ state: { _tag: 'Active' } }) } },
+          Active: {
+            children: { child: Actor.child(Child) },
+            on: { Toggle: () => ({ state: { _tag: 'Idle' } }) },
+          },
+        },
+      });
+      const app = yield* scoped(Parent);
+      for (let i = 0; i < 4; i++) {
+        app.root.send({ _tag: 'Toggle' });
+        yield* settle;
+        expect('child' in app.root.children).toBe(i % 2 === 0);
+      }
+      expect(changes).toEqual(['open', 'close', 'open', 'close']);
+    }),
+  ));

@@ -8,6 +8,7 @@ export {
   create,
   createChild,
   encodedOf,
+  emptyData,
   heldFrom,
   heldOf,
   instanceAt,

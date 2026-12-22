@@ -75,7 +75,10 @@ export const plan = (live: Live, next: Own, entered: boolean): Plan => {
       const kept = left.get(key);
       if (kept === 'taken') throw invokedTwice(slot, key);
       left.set(key, 'taken');
-      if (kept) return { kept, handed: hand(kept, child, given) };
+      if (kept)
+        return child.handsProps
+          ? { kept, handed: hand(kept, child, given) }
+          : { kept };
       const made = createChild(
         definition,
         live.path,
@@ -146,7 +149,7 @@ export const commit = (plan: Plan): void => {
     }
   };
   for (const gone of plan.removed) guard(() => stop(gone));
-  live.write(plan.next);
+  live.write(plan.next, plan.held);
   const effects = live.effects;
   if (effects) {
     if (plan.entered) guard(() => effects.leave());
