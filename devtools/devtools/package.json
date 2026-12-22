@@ -39,6 +39,7 @@
     "@kestack/monoverse": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
+    "@kestack/workbench": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

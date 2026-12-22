@@ -3,7 +3,7 @@ import { McpProtocol, McpServer } from 'effect/ai';
 export const MCP_PATH = '/mcp';
 
 const INSTRUCTIONS =
-  'DevTools for local development. Every Kabuki app open in a browser while DevTools runs is a Kabuki Session: kabuki_sessions lists them by name, the other kabuki_* tools read and drive one, and play its Scenes when it runs in fake mode, and js_eval runs code in its page.';
+  'DevTools for local development. Every Kabuki app open in a browser while DevTools runs is a Kabuki Session: kabuki_sessions lists them by name, the other kabuki_* tools read and drive one, and play its Scenes when it runs in fake mode, and js_eval runs code in its page. The Workbench runs the apps a project’s workbench.ts describes: workbench_projects lists the projects added, their worktrees and workbench.ts files.';
 
 export const mcpLive = ({
   version,

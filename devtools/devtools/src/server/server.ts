@@ -1,4 +1,6 @@
 import { createServer, type Server } from 'node:http';
+import { homedir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Layer } from 'effect';
 import { HttpRouter } from 'effect/http';
@@ -9,10 +11,22 @@ import {
 } from '@kestack/devtools-kabuki/devtools';
 import { MCP_PATH, mcpLive } from './mcp/index.js';
 import { webLive } from './web/index.js';
+import { workbenchRoutes } from './workbench/index.js';
 
 const HOST = '127.0.0.1';
 
 export const devtoolsUrl = (port: number) => `http://${HOST}:${port}`;
+
+const dataFolderForThisUser = () => {
+  const dataHome = process.env['XDG_DATA_HOME'];
+  return join(
+    dataHome !== undefined && isAbsolute(dataHome)
+      ? dataHome
+      : join(homedir(), '.local', 'share'),
+    'kestack',
+    'devtools',
+  );
+};
 
 const uiBesideBundledCli = () =>
   fileURLToPath(new URL('../ui/', import.meta.url));
@@ -35,6 +49,7 @@ type Options = {
   readonly evaluate?: boolean;
   readonly version: string;
   readonly uiRoot?: string;
+  readonly dataFolder?: string;
   readonly skipUiCheck?: boolean;
   readonly createServer?: () => Server;
 };
@@ -62,6 +77,9 @@ export function makeDevtoolsServer(options: Options) {
         origins: ownOrigins,
         pageOrigins: options.pageOrigins ?? [],
         addressOf: (name) => `${url}/kabuki-apps/${encodeURIComponent(name)}`,
+      }),
+      workbenchRoutes({
+        dataFolder: options.dataFolder ?? dataFolderForThisUser(),
       }),
       webLive({
         port: options.port,
