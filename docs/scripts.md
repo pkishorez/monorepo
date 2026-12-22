@@ -27,18 +27,19 @@ and the Workbench all run any package the same way.
 
 ## Who has what
 
-|                                             | `lint` | `test`     | `build`   | `start` | `dev`     | `dev:fake`       |
-| ------------------------------------------- | ------ | ---------- | --------- | ------- | --------- | ---------------- |
-| Package: a toolkit, Kabuki, a plugin        | yes    | yes        | yes       | –       | –         | –                |
-| Static site: the Connect UI                 | yes    | yes        | yes       | –       | if useful | with a fake mode |
-| Program: the Launcher, Cloud, DevTools      | yes    | yes        | yes       | yes     | if useful | with a fake mode |
-| Deployed app: Hybrid, Docs, the Auth Worker | yes    | with tests | if needed | –       | yes       | with a fake mode |
+|                                        | `lint` | `test`     | `build`   | `start` | `dev`     | `dev:fake`       |
+| -------------------------------------- | ------ | ---------- | --------- | ------- | --------- | ---------------- |
+| Package: a toolkit, Kabuki, a plugin   | yes    | yes        | yes       | –       | –         | –                |
+| Static site: the Connect UI            | yes    | yes        | yes       | –       | if useful | with a fake mode |
+| Program: the Launcher, Cloud, DevTools | yes    | yes        | yes       | yes     | if useful | with a fake mode |
+| Deployed app: Hybrid, Docs             | yes    | with tests | if needed | –       | yes       | with a fake mode |
+| The Auth Worker                        | yes    | –          | –         | yes     | yes       | –                |
 
 - A static site has no `start`: a static server serves the files `build` made.
 - A deployed app is built and deployed by Alchemy in CI. It has a `build` only
   when something else needs one.
-- The Auth Worker's `start:fake` is `alchemy dev` too, over what its packages'
-  `build` made.
+- The Auth Worker's `start` is `alchemy dev` too, with the real Google, and its
+  `start:fake` runs over what its packages' `build` made.
 - A program that only another program runs, such as the Connect server, has no
   `start`.
 - Cloud's `start` is `alchemy dev`, which is how a Worker runs on this machine.

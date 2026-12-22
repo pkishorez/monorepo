@@ -1,18 +1,14 @@
 import { app, workbench } from '@kestack/workbench';
 
-const cloud = app({
-  run: { folder: 'cloud', command: 'pnpm dev', serves: true },
-});
+const cloud = app({ folder: 'cloud', command: 'pnpm start', serves: true });
 
 const launcher = app({
-  run: {
-    folder: 'launcher',
-    build: 'pnpm build',
-    command: 'tsx src/main.ts --env local --foreground',
-    serves: true,
-  },
+  folder: 'launcher',
+  build: 'pnpm build',
+  command: 'pnpm start',
   env: { CLOUD_URL: cloud.url },
-  instances: { many: { state: 'KESTACK_HOME' } },
+  data: { env: 'KESTACK_HOME' },
+  instances: 'many-per-worktree',
 });
 
-export default workbench({ cloud, launcher });
+export default workbench({ connect: { cloud, launcher } });

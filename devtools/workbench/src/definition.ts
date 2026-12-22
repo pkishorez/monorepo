@@ -5,48 +5,90 @@ const Reference = Schema.TaggedStruct('Reference', {
   of: Schema.Literals(['url', 'port']),
 });
 
-const Taken = Schema.Union([Schema.String, Reference]);
+const Secret = Schema.TaggedStruct('Secret', { name: Schema.String });
 
 const Command = Schema.TaggedStruct('Command', {
-  folder: Schema.String,
-  build: Schema.optionalKey(Schema.String),
   command: Schema.String,
   serves: Schema.Boolean,
+  address: Schema.optionalKey(Schema.String),
 });
 
 const StaticSite = Schema.TaggedStruct('StaticSite', {
-  folder: Schema.String,
-  build: Schema.String,
   files: Schema.String,
-  routes: Schema.Record(Schema.String, Taken),
+  routes: Schema.Record(
+    Schema.String,
+    Schema.Union([Schema.String, Reference]),
+  ),
+});
+
+const Data = Schema.Union([
+  Schema.TaggedStruct('Folder', { folder: Schema.String }),
+  Schema.TaggedStruct('Env', { env: Schema.String }),
+]);
+
+const Way = Schema.Struct({
+  name: Schema.String,
+  folder: Schema.String,
+  build: Schema.optionalKey(Schema.String),
+  run: Schema.Union([Command, StaticSite]),
+  env: Schema.Record(
+    Schema.String,
+    Schema.Union([Schema.String, Reference, Secret]),
+  ),
+  data: Schema.optionalKey(Data),
 });
 
 const App = Schema.Struct({
-  run: Schema.Union([Command, StaticSite]),
-  env: Schema.Record(Schema.String, Taken),
-  instances: Schema.Union([
-    Schema.TaggedStruct('One', {}),
-    Schema.TaggedStruct('Many', { state: Schema.optionalKey(Schema.String) }),
-  ]),
+  name: Schema.String,
+  group: Schema.NullOr(Schema.String),
+  ways: Schema.NonEmptyArray(Way),
+  instances: Schema.Literals(['one-per-worktree', 'many-per-worktree']),
 });
 
 type Apps = Readonly<Record<string, typeof App.Type>>;
 
+const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const ROUTE = /^(\/[\w.-]+)+$/;
+const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
-const takenProblem = (apps: Apps, taken: typeof Taken.Type) => {
-  if (typeof taken === 'string') return null;
-  const { app, of } = taken;
+const nameProblem = (name: string) =>
+  NAME.test(name)
+    ? null
+    : `"${name}" is not a name: it is part of an address, so write it as "todo-list"`;
+
+const referenceProblem = (
+  apps: Apps,
+  { app, of }: typeof Reference.Type,
+): string | null => {
   const target = apps[app];
   if (target === undefined) return `"${app}" is not an app of this workbench`;
-  if (target.instances._tag === 'Many')
+  if (target.instances === 'many-per-worktree')
     return `"${app}" has many instances, so it has no ${of}`;
-  if (target.run._tag === 'Command' && !target.run.serves)
-    return `"${app}" serves nothing, so it has no ${of}`;
-  return null;
+  const quiet = target.ways.find(
+    ({ run }) => run._tag === 'Command' && !run.serves,
+  );
+  return quiet === undefined
+    ? null
+    : `"${app}" serves nothing when run as "${quiet.name}", so it has no ${of}`;
 };
 
-const routeProblem = (apps: Apps, path: string, target: typeof Taken.Type) => {
+const envProblem = (
+  apps: Apps,
+  { run }: typeof Way.Type,
+  given: (typeof Way.Type)['env'][string],
+) => {
+  if (typeof given === 'string') return null;
+  if (given._tag === 'Reference') return referenceProblem(apps, given);
+  return run._tag === 'StaticSite'
+    ? `the secret "${given.name}" would be written into files anyone can read`
+    : null;
+};
+
+const routeProblem = (
+  apps: Apps,
+  path: string,
+  target: string | typeof Reference.Type,
+) => {
   if (!ROUTE.test(path))
     return `"${path}" is not a route: write it as "/cloud", with no "/" at its end`;
   if (typeof target === 'string')
@@ -54,28 +96,74 @@ const routeProblem = (apps: Apps, path: string, target: typeof Taken.Type) => {
       ? null
       : `"${target}" is not an address: a route goes to a whole URL`;
   if (target.of === 'port') return 'a route goes to a url, not a port';
-  return takenProblem(apps, target);
+  return referenceProblem(apps, target);
 };
 
-const problemsIn = (apps: Apps, name: string, { env, run }: typeof App.Type) =>
+const addressProblem = (
+  { instances }: typeof App.Type,
+  { address, serves }: typeof Command.Type,
+) => {
+  if (address === undefined) return null;
+  if (!HOST.test(address))
+    return `"${address}" is not an address: write it as "auth.example.com"`;
+  if (!serves) return 'an app that serves nothing has no address';
+  return instances === 'many-per-worktree'
+    ? 'many instances cannot share one address'
+    : null;
+};
+
+const dataProblem = ({ instances }: typeof App.Type, way: typeof Way.Type) => {
+  if (way.data === undefined) return null;
+  if (way.data._tag === 'Env')
+    return way.data.env in way.env
+      ? `"${way.data.env}" is given by env too`
+      : null;
+  return instances === 'many-per-worktree'
+    ? 'many instances cannot share one data folder: give each its own with { env }'
+    : null;
+};
+
+const problemsInWay = (
+  apps: Apps,
+  app: typeof App.Type,
+  way: typeof Way.Type,
+) => [
+  { path: ['name'], issue: nameProblem(way.name) },
+  { path: ['data'], issue: dataProblem(app, way) },
+  ...Object.entries(way.env).map(([key, given]) => ({
+    path: ['env', key],
+    issue: envProblem(apps, way, given),
+  })),
+  ...(way.run._tag === 'StaticSite'
+    ? Object.entries(way.run.routes).map(([path, target]) => ({
+        path: ['run', 'routes', path],
+        issue: routeProblem(apps, path, target),
+      }))
+    : [{ path: ['run', 'address'], issue: addressProblem(app, way.run) }]),
+];
+
+const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
   [
-    ...Object.entries(env).map(([key, taken]) => ({
-      path: ['apps', name, 'env', key],
-      issue: takenProblem(apps, taken),
-    })),
-    ...(run._tag === 'StaticSite'
-      ? Object.entries(run.routes).map(([path, target]) => ({
-          path: ['apps', name, 'run', 'routes', path],
-          issue: routeProblem(apps, path, target),
-        }))
-      : []),
-  ].flatMap(({ path, issue }) => (issue === null ? [] : [{ path, issue }]));
+    { path: ['name'], issue: nameProblem(app.name) },
+    {
+      path: ['group'],
+      issue: app.group === null ? null : nameProblem(app.group),
+    },
+    ...app.ways.flatMap((way, at) =>
+      problemsInWay(apps, app, way).map(({ path, issue }) => ({
+        path: ['ways', at, ...path],
+        issue,
+      })),
+    ),
+  ].flatMap(({ path, issue }) =>
+    issue === null ? [] : [{ path: ['apps', key, ...path], issue }],
+  );
 
 export const Definition = Schema.Struct({
   apps: Schema.Record(Schema.String, App),
 }).check(
   Schema.makeFilter(({ apps }) =>
-    Object.entries(apps).flatMap(([name, one]) => problemsIn(apps, name, one)),
+    Object.entries(apps).flatMap(([key, app]) => problemsInApp(apps, key, app)),
   ),
 );
 

@@ -63,7 +63,8 @@ pnpm -F auth-worker dev
 ```
 
 - Portless serves it at `https://auth.kishore.computer`, named outright so no
-  worktree's branch is added in front.
+  worktree's branch is added in front. `start` is the same without portless,
+  for the Workbench: it takes `PORT` and Google's keys from its env.
 - It runs Stage `local`, whose D1 and secret stay in `.alchemy/` on this
   machine, so it needs no Cloudflare account.
 - Nothing is built first: Vite runs the Worker and serves the pages' App

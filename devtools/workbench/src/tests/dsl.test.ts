@@ -1,126 +1,185 @@
 import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Definition, app, workbench } from '../index.ts';
+import { Definition, app, secret, workbench } from '../index.ts';
 
+const auth = app({
+  ways: {
+    fake: { folder: 'auth', command: 'pnpm start:fake', serves: true },
+    google: {
+      folder: 'auth',
+      command: 'pnpm start',
+      serves: true,
+      address: 'auth.example.com',
+      env: { GOOGLE_CLIENT_SECRET: secret('GOOGLE_CLIENT_SECRET') },
+      data: { folder: '.alchemy' },
+    },
+  },
+});
 const cloud = app({
-  run: { folder: 'cloud', command: 'pnpm dev', serves: true },
+  folder: 'cloud',
+  build: 'pnpm build',
+  command: 'pnpm start',
+  serves: true,
+  env: { AUTH_URL: auth.url, MODE: 'local' },
 });
 const launcher = app({
-  run: {
-    folder: 'launcher',
-    build: 'pnpm build',
-    command: 'tsx src/main.ts --env local --foreground',
-    serves: true,
-  },
-  env: { CLOUD_URL: cloud.url, MODE: 'local' },
-  instances: { many: { state: 'KESTACK_HOME' } },
+  folder: 'launcher',
+  command: 'pnpm start',
+  serves: true,
+  env: { CLOUD_URL: cloud.url },
+  data: { env: 'KESTACK_HOME' },
+  instances: 'many-per-worktree',
+});
+const ui = app({
+  folder: 'ui',
+  build: 'pnpm build',
+  staticSite: { files: 'dist', routes: { '/cloud': cloud.url } },
+  env: { VITE_CLOUD_URL: '/cloud' },
 });
 
 const decode = Schema.decodeUnknownSync(Definition);
 
 describe('workbench', () => {
-  it('names each app a reference takes', () => {
-    expect(workbench({ cloud, launcher })).toEqual({
-      apps: {
-        cloud: {
-          run: {
-            _tag: 'Command',
-            folder: 'cloud',
-            command: 'pnpm dev',
-            serves: true,
-          },
+  const written = workbench({ auth, connect: { cloud, launcher, ui } });
+
+  it('names an app in a group by both, and alone by itself', () => {
+    expect(
+      Object.entries(written.apps).map(([key, { name, group }]) => [
+        key,
+        name,
+        group,
+      ]),
+    ).toEqual([
+      ['auth', 'auth', null],
+      ['connect/cloud', 'cloud', 'connect'],
+      ['connect/launcher', 'launcher', 'connect'],
+      ['connect/ui', 'ui', 'connect'],
+    ]);
+  });
+
+  it('keeps the ways of an app in the order they are written', () => {
+    expect(written.apps['auth']).toEqual({
+      name: 'auth',
+      group: null,
+      instances: 'one-per-worktree',
+      ways: [
+        {
+          name: 'fake',
+          folder: 'auth',
+          run: { _tag: 'Command', command: 'pnpm start:fake', serves: true },
           env: {},
-          instances: { _tag: 'One' },
         },
-        launcher: {
+        {
+          name: 'google',
+          folder: 'auth',
           run: {
             _tag: 'Command',
-            folder: 'launcher',
-            build: 'pnpm build',
-            command: 'tsx src/main.ts --env local --foreground',
+            command: 'pnpm start',
             serves: true,
+            address: 'auth.example.com',
           },
           env: {
-            CLOUD_URL: { _tag: 'Reference', app: 'cloud', of: 'url' },
-            MODE: 'local',
+            GOOGLE_CLIENT_SECRET: {
+              _tag: 'Secret',
+              name: 'GOOGLE_CLIENT_SECRET',
+            },
           },
-          instances: { _tag: 'Many', state: 'KESTACK_HOME' },
+          data: { _tag: 'Folder', folder: '.alchemy' },
         },
+      ],
+    });
+  });
+
+  it('writes an app with no ways as one way, "default"', () => {
+    expect(written.apps['connect/launcher']).toEqual({
+      name: 'launcher',
+      group: 'connect',
+      instances: 'many-per-worktree',
+      ways: [
+        {
+          name: 'default',
+          folder: 'launcher',
+          run: { _tag: 'Command', command: 'pnpm start', serves: true },
+          env: {
+            CLOUD_URL: { _tag: 'Reference', app: 'connect/cloud', of: 'url' },
+          },
+          data: { _tag: 'Env', env: 'KESTACK_HOME' },
+        },
+      ],
+    });
+    expect(written.apps['connect/ui']?.ways[0].run).toEqual({
+      _tag: 'StaticSite',
+      files: 'dist',
+      routes: {
+        '/cloud': { _tag: 'Reference', app: 'connect/cloud', of: 'url' },
       },
     });
   });
 
   it('is plain JSON that decodes as its Definition', () => {
-    const written = workbench({ cloud, launcher });
     expect(decode(JSON.parse(JSON.stringify(written)))).toEqual(written);
   });
 
-  it('gives a static site an address, and names the app each route goes to', () => {
-    const ui = app({
-      staticSite: {
-        folder: 'ui',
-        build: 'pnpm build',
-        files: 'dist',
-        routes: { '/cloud': cloud.url },
-      },
-      env: { VITE_CLOUD_URL: '/cloud' },
-    });
-    const mail = app({
-      run: { folder: 'mail', command: 'pnpm start' },
-      env: { SITE_URL: ui.url },
-    });
-    const written = workbench({ cloud, ui, mail });
-    expect(written.apps['ui']).toEqual({
-      run: {
-        _tag: 'StaticSite',
-        folder: 'ui',
-        build: 'pnpm build',
-        files: 'dist',
-        routes: { '/cloud': { _tag: 'Reference', app: 'cloud', of: 'url' } },
-      },
-      env: { VITE_CLOUD_URL: '/cloud' },
-      instances: { _tag: 'One' },
-    });
-    expect(decode(written)).toEqual(written);
-  });
-
   it('refuses a reference to an app it does not hold', () => {
-    expect(() => workbench({ launcher })).toThrow(/CLOUD_URL takes an app/);
+    expect(() => workbench({ cloud })).toThrow(/AUTH_URL takes an app/);
   });
 
-  it('gives no url to an app with many instances, or one that serves nothing', () => {
-    const worker = app({ run: { folder: 'worker', command: 'pnpm dev' } });
+  it('gives no url to an app with many instances, or one that may serve nothing', () => {
+    const worker = app({ folder: 'worker', command: 'pnpm start' });
+    const mixed = app({
+      ways: {
+        page: { folder: 'mixed', staticSite: { files: 'dist' } },
+        worker: { folder: 'mixed', command: 'pnpm start' },
+      },
+    });
     // @ts-expect-error an app with many instances has no url
     expect(launcher.url).toBeUndefined();
     // @ts-expect-error an app that serves nothing has no port
     expect(worker.port).toBeUndefined();
+    // @ts-expect-error one of its ways serves nothing
+    expect(mixed.url).toBeUndefined();
+  });
+
+  it('lets no static site be given a secret', () => {
+    // @ts-expect-error its env is written into files anyone can read
+    const leaky = app({
+      folder: 'ui',
+      staticSite: { files: 'dist' },
+      env: { VITE_KEY: secret('KEY') },
+    });
+    expect(() => decode(workbench({ leaky }))).toThrow(
+      'the secret "KEY" would be written into files anyone can read',
+    );
   });
 });
 
 describe('Definition', () => {
-  const one = {
-    run: { _tag: 'Command', folder: 'one', command: 'pnpm dev', serves: true },
+  const way = {
+    name: 'default',
+    folder: 'one',
+    run: { _tag: 'Command', command: 'pnpm start', serves: true },
     env: {},
-    instances: { _tag: 'One' },
+  };
+  const one = {
+    name: 'one',
+    group: null,
+    ways: [way],
+    instances: 'one-per-worktree',
+  };
+  const many = { ...one, instances: 'many-per-worktree' };
+  const quiet = {
+    ...one,
+    ways: [{ ...way, run: { ...way.run, serves: false } }],
   };
 
   it.each([
     ['missing', 'is not an app of this workbench'],
     ['many', 'has many instances, so it has no url'],
-    ['quiet', 'serves nothing, so it has no url'],
+    ['quiet', 'serves nothing when run as "default", so it has no url'],
   ])('refuses a reference to %s', (target, problem) => {
-    expect(() =>
-      decode({
-        apps: {
-          many: { ...one, instances: { _tag: 'Many' } },
-          quiet: { ...one, run: { ...one.run, serves: false } },
-          taker: {
-            ...one,
-            env: { URL: { _tag: 'Reference', app: target, of: 'url' } },
-          },
-        },
-      }),
-    ).toThrow(problem);
+    const env = { URL: { _tag: 'Reference', app: target, of: 'url' } };
+    const taker = { ...one, ways: [{ ...way, env }] };
+    expect(() => decode({ apps: { many, quiet, taker } })).toThrow(problem);
   });
 
   it.each([
@@ -133,13 +192,54 @@ describe('Definition', () => {
   ])('refuses the route %s to %j', (path, target, problem) => {
     const run = {
       _tag: 'StaticSite',
-      folder: 'ui',
-      build: 'pnpm build',
       files: 'dist',
       routes: { [path]: target },
     };
-    expect(() => decode({ apps: { one, ui: { ...one, run } } })).toThrow(
-      problem,
-    );
+    const site = { ...one, ways: [{ ...way, run }] };
+    expect(() => decode({ apps: { one, site } })).toThrow(problem);
+  });
+
+  it.each([
+    ['an app name', { ...one, name: 'Todo List' }, 'is not a name'],
+    ['a group name', { ...one, group: 'a.b' }, 'is not a name'],
+    ['no ways', { ...one, ways: [] }, 'ways'],
+    [
+      'a whole URL as an address',
+      {
+        ...one,
+        ways: [{ ...way, run: { ...way.run, address: 'https://a.b' } }],
+      },
+      'is not an address',
+    ],
+    [
+      'an address that nothing serves',
+      {
+        ...one,
+        ways: [{ ...way, run: { ...way.run, serves: false, address: 'a.b' } }],
+      },
+      'serves nothing has no address',
+    ],
+    [
+      'one address for many instances',
+      { ...many, ways: [{ ...way, run: { ...way.run, address: 'a.b' } }] },
+      'cannot share one address',
+    ],
+    [
+      'one data folder for many instances',
+      { ...many, ways: [{ ...way, data: { _tag: 'Folder', folder: 'data' } }] },
+      'cannot share one data folder',
+    ],
+    [
+      'data given by env too',
+      {
+        ...one,
+        ways: [
+          { ...way, env: { HOME: '/x' }, data: { _tag: 'Env', env: 'HOME' } },
+        ],
+      },
+      'is given by env too',
+    ],
+  ])('refuses %s', (_, wrong, problem) => {
+    expect(() => decode({ apps: { wrong } })).toThrow(problem);
   });
 });

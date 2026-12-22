@@ -14,56 +14,92 @@ export interface PortReference extends Reference {
   readonly of: 'port';
 }
 
-type Env = Readonly<Record<string, string | Reference>>;
-
-export interface CommandInput {
-  readonly run: {
-    readonly folder: string;
-    readonly build?: string;
-    readonly command: string;
-    readonly serves?: boolean;
-  };
-  readonly staticSite?: never;
-  readonly env?: Env;
-  readonly instances?: { readonly many: { readonly state?: string } };
+export interface Secret {
+  readonly _tag: 'Secret';
+  readonly name: string;
 }
 
-export interface StaticSiteInput {
+interface WayInputBase {
+  readonly folder: string;
+  readonly build?: string;
+  readonly data?: { readonly folder: string } | { readonly env: string };
+}
+
+export interface CommandInput extends WayInputBase {
+  readonly command: string;
+  readonly serves?: boolean;
+  readonly address?: string;
+  readonly env?: Readonly<Record<string, string | Reference | Secret>>;
+  readonly staticSite?: never;
+}
+
+export interface StaticSiteInput extends WayInputBase {
   readonly staticSite: {
-    readonly folder: string;
-    readonly build: string;
     readonly files: string;
     readonly routes?: Readonly<Record<string, string | UrlReference>>;
   };
-  readonly run?: never;
-  readonly env?: Env;
-  readonly instances?: never;
+  readonly env?: Readonly<Record<string, string | Reference>>;
+  readonly command?: never;
+  readonly serves?: never;
+  readonly address?: never;
 }
 
-export type AppInput = CommandInput | StaticSiteInput;
+export type WayInput = CommandInput | StaticSiteInput;
+
+type Instances = 'one-per-worktree' | 'many-per-worktree';
+
+export type AppInput =
+  | (WayInput & { readonly instances?: Instances; readonly ways?: never })
+  | {
+      readonly ways: Readonly<Record<string, WayInput>>;
+      readonly instances?: Instances;
+    };
 
 interface Addresses {
   readonly url: UrlReference;
   readonly port: PortReference;
 }
 
-export type App<I extends AppInput> = { readonly input: I } & (I extends {
-  readonly instances: object;
-}
+type Serving = { readonly staticSite: object } | { readonly serves: true };
+
+type WaysIn<I> = I extends { readonly ways: infer Ways } ? Ways[keyof Ways] : I;
+
+export type App<I extends AppInput> = {
+  readonly _tag: 'App';
+  readonly input: I;
+} & (I extends { readonly instances: 'many-per-worktree' }
   ? unknown
-  : I extends
-        | { readonly staticSite: object }
-        | { readonly run: { readonly serves: true } }
+  : [WaysIn<I>] extends [Serving]
     ? Addresses
     : unknown);
 
-const hasAddress = ({ run, instances }: AppInput) =>
-  instances === undefined && (run === undefined || run.serves === true);
+interface AnyApp {
+  readonly _tag: 'App';
+  readonly input: AppInput;
+}
 
+type Apps = Readonly<Record<string, AnyApp>>;
+
+const waysIn = (input: AppInput): ReadonlyArray<readonly [string, WayInput]> =>
+  input.ways === undefined ? [['default', input]] : Object.entries(input.ways);
+
+const hasAddress = (input: AppInput) =>
+  input.instances !== 'many-per-worktree' &&
+  waysIn(input).every(
+    ([, way]) => way.staticSite !== undefined || way.serves === true,
+  );
+
+/**
+ * Describes one App: the one way it runs, or several `ways` of which the
+ * first is the default.
+ */
 export const app = <const I extends AppInput>(input: I): App<I> => {
-  const made: { input: I; url?: UrlReference; port?: PortReference } = {
-    input,
-  };
+  const made: {
+    _tag: 'App';
+    input: I;
+    url?: UrlReference;
+    port?: PortReference;
+  } = { _tag: 'App', input };
   if (hasAddress(input)) {
     made.url = { _tag: 'Reference', app: made, of: 'url' };
     made.port = { _tag: 'Reference', app: made, of: 'port' };
@@ -71,57 +107,96 @@ export const app = <const I extends AppInput>(input: I): App<I> => {
   return made as App<I>;
 };
 
-export const workbench = (
-  apps: Readonly<Record<string, { readonly input: AppInput }>>,
-): typeof Definition.Encoded => {
-  const names = new Map<object, string>(
-    Object.entries(apps).map(([name, one]) => [one, name]),
+/** A value the Workbench keeps for the project, given to a program by name. */
+export const secret = (name: string): Secret => ({ _tag: 'Secret', name });
+
+const isApp = (one: AnyApp | Apps): one is AnyApp => one._tag === 'App';
+
+interface Listed {
+  readonly key: string;
+  readonly name: string;
+  readonly group: string | null;
+  readonly app: AnyApp;
+}
+
+const listed = (
+  apps: Readonly<Record<string, AnyApp | Apps>>,
+): ReadonlyArray<Listed> =>
+  Object.entries(apps).flatMap(([name, one]): ReadonlyArray<Listed> =>
+    isApp(one)
+      ? [{ key: name, name, group: null, app: one }]
+      : Object.entries(one).map(([inner, app]) => ({
+          key: `${name}/${inner}`,
+          name: inner,
+          group: name,
+          app,
+        })),
   );
-  const nameOfTarget = (key: string, target: object) => {
-    const name = names.get(target);
-    if (name === undefined)
-      throw new Error(
-        `[@kestack/workbench] ${key} takes an app that is not in this workbench: add it to workbench({ … })`,
-      );
-    return name;
-  };
-  const named = (given: Env = {}) =>
+
+/** Every App of the project, alone or in a group one level deep. */
+export const workbench = (
+  apps: Readonly<Record<string, AnyApp | Apps>>,
+): typeof Definition.Encoded => {
+  const all = listed(apps);
+  const keys = new Map<object, string>(all.map(({ app, key }) => [app, key]));
+  const named = <G extends string | Reference | Secret>(
+    given: Readonly<Record<string, G>> = {},
+  ) =>
     Object.fromEntries(
-      Object.entries(given).map(([key, taken]) => [
-        key,
-        typeof taken === 'string'
-          ? taken
-          : {
-              _tag: 'Reference' as const,
-              app: nameOfTarget(key, taken.app),
-              of: taken.of,
-            },
-      ]),
+      Object.entries(given).map(([at, one]) => {
+        if (typeof one === 'string' || one._tag === 'Secret')
+          return [at, one as Exclude<G, Reference>];
+        const key = keys.get(one.app);
+        if (key === undefined)
+          throw new Error(
+            `[@kestack/workbench] ${at} takes an app that is not in this workbench: add it to workbench({ … })`,
+          );
+        return [at, { _tag: 'Reference' as const, app: key, of: one.of }];
+      }),
     );
+  const written = ([name, way]: readonly [string, WayInput]) => ({
+    name,
+    folder: way.folder,
+    ...(way.build === undefined ? {} : { build: way.build }),
+    run:
+      way.staticSite === undefined
+        ? {
+            _tag: 'Command' as const,
+            command: way.command,
+            serves: way.serves ?? false,
+            ...(way.address === undefined ? {} : { address: way.address }),
+          }
+        : {
+            _tag: 'StaticSite' as const,
+            files: way.staticSite.files,
+            routes: named(way.staticSite.routes),
+          },
+    env: named(way.env),
+    ...(way.data === undefined
+      ? {}
+      : {
+          data:
+            'env' in way.data
+              ? { _tag: 'Env' as const, env: way.data.env }
+              : { _tag: 'Folder' as const, folder: way.data.folder },
+        }),
+  });
   return {
     apps: Object.fromEntries(
-      Object.entries(apps).map(([name, { input }]) => [
-        name,
-        {
-          run:
-            input.run === undefined
-              ? {
-                  _tag: 'StaticSite' as const,
-                  ...input.staticSite,
-                  routes: named(input.staticSite.routes),
-                }
-              : {
-                  _tag: 'Command' as const,
-                  ...input.run,
-                  serves: input.run.serves ?? false,
-                },
-          env: named(input.env),
-          instances:
-            input.instances === undefined
-              ? { _tag: 'One' as const }
-              : { _tag: 'Many' as const, ...input.instances.many },
-        },
-      ]),
+      all.map(({ key, name, group, app: { input } }) => {
+        const [first, ...others] = waysIn(input).map(written);
+        if (first === undefined)
+          throw new Error(`[@kestack/workbench] ${key} has no ways to run`);
+        return [
+          key,
+          {
+            name,
+            group,
+            ways: [first, ...others] as const,
+            instances: input.instances ?? 'one-per-worktree',
+          },
+        ];
+      }),
     ),
   };
 };

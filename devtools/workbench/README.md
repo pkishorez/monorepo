@@ -5,19 +5,18 @@ The workbench.ts a project writes for DevTools' Workbench: its apps, how each is
 ## Big picture
 
 DevTools' Workbench runs the apps a project describes, on this machine. A
-project describes them in a `workbench.ts`, with `app()` and `workbench()`
-from this package, and default-exports the result. DevTools imports that
-file in a child `node` started in the file's folder, and decodes what it
-exports with the same `Definition` Schema.
+project describes them all in one `workbench.ts` at its root, with `app()` and
+`workbench()` from this package, and default-exports the result. DevTools
+imports that file in a child `node` started in the file's folder, and decodes
+what it exports with the same `Definition` Schema.
 
 `package.json` says how an App builds and starts, and `workbench.ts` how the
 Apps connect: the commands to run, and the env and routes each App gets.
 Nothing reaches an App any other way.
 
-An App is given another's `url` or `port` only when that App serves and has a
-single Instance: an App with many Instances has no one address. The types
-refuse it, and so does `Definition`. The words are in
-[CONTEXT.md](CONTEXT.md).
+An App is given another's `url` or `port` only when every Way of that App
+serves and it has one Instance in a worktree. The types refuse it otherwise,
+and so does `Definition`. The words are in [CONTEXT.md](CONTEXT.md).
 
 ## Install
 
@@ -31,57 +30,78 @@ pnpm add -D @kestack/workbench effect
 
 ### `@kestack/workbench`
 
-| Export       | What it does                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`        | Describes one App, a program (`run`) or files (`staticSite`), with its `env` and `instances`; one that serves with one Instance has `.url` and `.port`. |
-| `workbench`  | Names the Apps and gives back the Workbench's Definition as plain data, each Reference named.                                                           |
-| `Definition` | The Schema DevTools decodes a `workbench.ts` with, and refuses a Reference no App can answer.                                                           |
+| Export       | What it does                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`        | Describes one App: the one Way it runs, or several `ways`, and its `instances`. One that always serves, with one Instance, has `.url` and `.port`. |
+| `workbench`  | Names the Apps, alone or in a group, and gives back the Workbench's Definition as plain data, each Reference named.                                |
+| `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
+| `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
 
 ## Usage
 
 ### Describe a project's apps
 
-A cloud that serves, a launcher with many Instances, and a site whose
-`/cloud` path the cloud answers.
+An auth that runs with a fake or a real Google, and a group of three: a cloud
+that serves, a launcher with many Instances, and a site whose `/cloud` path the
+cloud answers.
 
 ```ts
-import { app, workbench } from '@kestack/workbench';
+import { app, secret, workbench } from '@kestack/workbench';
+
+const auth = app({
+  ways: {
+    fake: { folder: 'auth', command: 'pnpm start:fake', serves: true },
+    google: {
+      folder: 'auth',
+      command: 'pnpm start',
+      serves: true,
+      address: 'auth.example.com',
+      env: { GOOGLE_CLIENT_SECRET: secret('GOOGLE_CLIENT_SECRET') },
+    },
+  },
+});
 
 const cloud = app({
-  run: {
-    folder: 'cloud',
-    build: 'pnpm build',
-    command: 'pnpm start',
-    serves: true,
-  },
+  folder: 'cloud',
+  build: 'pnpm build',
+  command: 'pnpm start',
+  serves: true,
+  env: { AUTH_URL: auth.url },
+  data: { folder: '.data' },
 });
 
 const launcher = app({
-  run: { folder: 'launcher', build: 'pnpm build', command: 'pnpm start' },
+  folder: 'launcher',
+  build: 'pnpm build',
+  command: 'pnpm start',
   env: { CLOUD_URL: cloud.url },
-  instances: { many: { state: 'KESTACK_HOME' } },
+  data: { env: 'LAUNCHER_HOME' },
+  instances: 'many-per-worktree',
 });
 
 const ui = app({
-  staticSite: {
-    folder: 'ui',
-    build: 'pnpm build',
-    files: 'dist',
-    routes: { '/cloud': cloud.url },
-  },
+  folder: 'ui',
+  build: 'pnpm build',
+  staticSite: { files: 'dist', routes: { '/cloud': cloud.url } },
   env: { VITE_CLOUD_URL: '/cloud' },
 });
 
-export default workbench({ cloud, launcher, ui });
+export default workbench({ auth, connect: { cloud, launcher, ui } });
 ```
 
-- `folder` is relative to `workbench.ts`, and `files` to `folder`.
+- Every `folder` is relative to `workbench.ts`, and `files` and
+  `data: { folder }` to that `folder`.
+- An App with one Way writes it directly. With `ways`, the first is the
+  default, and an Instance runs one at a time.
 - `env` is given to the build and to the command. A static site has only a
-  build, so its env is baked into its files.
+  build, so its env is baked into its files, and it can take no `secret`.
 - `serves` gives a program an address, and the `PORT` to listen on. A static
-  site always has one.
-- A site that calls the cloud's own address has no `routes` and
-  `env: { VITE_CLOUD_URL: cloud.url }`.
-- `cloud.url` becomes `{ _tag: 'Reference', app: 'cloud', of: 'url' }`, so
-  the default export is plain JSON.
+  site always has one. `address` fixes it, for a service that accepts only one;
+  such a Way runs in one worktree at a time.
+- `data` is what Delete removes: a folder the App writes itself, or one the
+  Workbench makes and gives it in an env name. Many Instances need the second.
+- An App's name and its group's are part of its address, so they are
+  lowercase, such as `todo-list`.
+- `cloud.url` becomes `{ _tag: 'Reference', app: 'connect/cloud', of: 'url' }`,
+  so the default export is plain JSON.
 - `launcher.url` does not type-check: the launcher has many Instances.
