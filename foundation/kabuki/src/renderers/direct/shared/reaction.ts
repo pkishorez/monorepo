@@ -51,7 +51,7 @@ export abstract class Reaction {
   }
   get self(): Drawable & ReadingSelf<this> {
     return (this.#self ??= new Proxy(
-      (this.#reading = new Reading(this)),
+      (this.#reading ??= new Reading(this)),
       seen,
     )) as unknown as Drawable & ReadingSelf<this>;
   }
@@ -86,6 +86,9 @@ export abstract class Reaction {
   protected begin() {
     this.#waits = false;
     return !this.left && !this.instance.stopped;
+  }
+  protected releaseSelf() {
+    this.#self = undefined;
   }
   protected update(changed: boolean) {
     if (
