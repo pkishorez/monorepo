@@ -6,6 +6,7 @@ import {
   sessionInspectorScenes,
   unreachableScenes,
 } from '../children/shared/actor-session-inspector/scenes/index.js';
+import { projectScenes } from '../../workbench/actor-project/scenes/index.js';
 import { App } from '../index.js';
 
 const scene = Scene.for(App);
@@ -38,6 +39,28 @@ export const scenes = [
         expect: (app) =>
           statusIn(sessionsRead(app), HYBRID.name) === 'Connected',
         see: [Locator.role('link', { name: `${HYBRID.name}, connected` })],
+      }),
+      scene('opens a project of the Workbench', {
+        steps: [
+          scene.click(
+            Locator.role('link', { name: 'monorepo, 1 failed, 5 running' }),
+          ),
+        ],
+        next: [scene.route('Workbench', projectScenes)],
+      }),
+      scene('adds a project to the Workbench', {
+        steps: [
+          scene.click(Locator.role('button', { name: 'Add project' })),
+          scene.type(
+            Locator.role('textbox', { name: 'Folder' }),
+            '/Users/ada/code/blog',
+          ),
+          scene.click(Locator.role('button', { name: 'Add' })),
+        ],
+        see: [
+          Locator.role('link', { name: 'blog, Not running' }),
+          Locator.role('link', { name: 'main, Not running' }),
+        ],
       }),
     ],
   }),

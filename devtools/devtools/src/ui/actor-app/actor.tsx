@@ -7,6 +7,7 @@ import {
 } from '../kabuki-apps/actor-kabuki-apps/index.js';
 import { KabukiSessions } from '../replica/index.js';
 import { routes } from '../routes.js';
+import { Projects, ProjectsView } from '../workbench/actor-projects/index.js';
 import { AppShape } from './shape.js';
 import { Body } from './view/index.js';
 
@@ -16,14 +17,21 @@ export const App = AppShape.build({
     KabukiAppOpened: ({ name }) => ({
       command: Router.push(routes.KabukiApp({ name })),
     }),
+    ProjectOpened: ({ project }) => ({
+      command: Router.push(routes.Workbench({ project })),
+    }),
   },
   data: { sessions: KabukiSessions.read(() => ({})) },
-  children: { kabukiApps: Actor.child(KabukiApps) },
+  children: {
+    projects: Actor.child(Projects),
+    kabukiApps: Actor.child(KabukiApps),
+  },
 });
 
 export const AppView = View.make(App, (self) => (
   <Body
     {...self}
+    projects={<ProjectsView instance={self.children.projects} />}
     kabukiApps={<KabukiAppsView instance={self.children.kabukiApps} />}
   />
 ));

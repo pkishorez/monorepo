@@ -26,6 +26,22 @@
       "for": ["src/ui/actor-app"],
       "why": "The Kabuki apps tool's Sidebar section, which the shell places."
     },
+    "src/ui/workbench/actor-projects/index.ts": {
+      "for": ["src/ui/actor-app"],
+      "why": "The Workbench's Sidebar section, which the shell places."
+    },
+    "src/ui/workbench/replica": {
+      "for": ["src/ui"],
+      "why": "The projects and Instances of the Workbench, read by its Actors and layered by the entry files."
+    },
+    "src/ui/workbench/actor-project/shared": {
+      "for": ["src/ui/workbench"],
+      "why": "How many Instances run, said the same in the Sidebar and on every page."
+    },
+    "src/ui/workbench/actor-project/children/actor-worktree/view/shared": {
+      "for": ["src/ui/workbench/actor-project/children/actor-worktree"],
+      "why": "An Instance's menu, on its row and on its own page."
+    },
     "src/server/workbench/rpc/*/contract": {
       "for": ["src/server/workbench"],
       "why": "What the Workbench's server and its screens agree on: the shapes and errors."
