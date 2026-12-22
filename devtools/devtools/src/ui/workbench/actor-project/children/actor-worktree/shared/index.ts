@@ -1,17 +1,13 @@
 export {
   appGroups,
+  groupState,
   instanceStatus,
   instanceTitle,
   latestInstance,
+  missingApps,
+  neededText,
   placeIn,
   worktreeShown,
 } from './place.js';
-export {
-  allStarted,
-  allStopped,
-  appStarted,
-  instanceDeleted,
-  instanceStarted,
-  instanceStopped,
-} from './changes.js';
-export type { AppCard, AppGroup, Place, Shown } from './place.js';
+export { startAsked, stopAsked } from './expected.js';
+export type { AppCard, AppGroup, GroupState, Place, Shown } from './place.js';

@@ -9,6 +9,12 @@ import type {
 const HOME = '/Users/ada';
 const CODE = `${HOME}/code`;
 
+const way = (id: string, name = 'default', missing: Array<string> = []) => ({
+  name,
+  address: `https://${id.split('/').toReversed().join('.')}.main.monorepo.kishore.computer`,
+  missingSecrets: missing,
+});
+
 const app = (
   id: string,
   given: Partial<Omit<App, 'id' | 'name' | 'group'>> = {},
@@ -18,9 +24,8 @@ const app = (
     id,
     name,
     group,
-    ways: [],
+    ways: [way(id)],
     instances: 'one-per-worktree',
-    serves: true,
     uses: [],
     data: '.alchemy',
     ...given,
@@ -32,15 +37,26 @@ const API_AND_WEB = [
   app('web', { uses: ['api'], data: null }),
 ];
 
+export const GOOGLE = 'https://auth.kishore.computer';
+
 export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
   monorepo: [
-    app('auth', { ways: ['fake', 'google'] }),
+    app('auth', {
+      ways: [
+        way('auth', 'fake'),
+        {
+          name: 'google',
+          address: GOOGLE,
+          missingSecrets: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+        },
+      ],
+    }),
     app('connect/cloud', { uses: ['auth'] }),
     app('connect/ui', { uses: ['auth', 'connect/cloud'], data: null }),
     app('connect/launcher', {
+      ways: [{ name: 'default', address: null, missingSecrets: [] }],
       uses: ['auth', 'connect/cloud'],
       instances: 'many-per-worktree',
-      serves: false,
       data: 'KESTACK_HOME',
     }),
   ],
@@ -121,6 +137,35 @@ export const folderList = (asked: string | null): FolderList | null => {
       };
 };
 
+const LAUNCHER_LOG = [
+  '$ pnpm build',
+  '✓ built in 1.2s',
+  '$ pnpm start',
+  'To sign in, open https://auth.feat-workbench.monorepo.kishore.computer/device?code=WDJB-MJHT',
+  'and check it shows the code WDJB-MJHT.',
+  '',
+].join('\n');
+
+const FAILED_LOG = [
+  '$ pnpm build',
+  '✓ contracts',
+  '✓ connect-server',
+  'src/worker.ts:27 Property "auth" does not exist',
+  'The build failed, with code 1.',
+  '',
+].join('\n');
+
+const RUNNING_LOG = '$ pnpm build\n✓ built in 1.2s\n$ pnpm start\nReady\n';
+
+export const logFor = ({ app: id, status }: Pick<Instance, 'app' | 'status'>) =>
+  status === 'Failed'
+    ? FAILED_LOG
+    : id === 'connect/launcher'
+      ? LAUNCHER_LOG
+      : status === 'Starting'
+        ? '$ pnpm build\n'
+        : RUNNING_LOG;
+
 const instance = (
   place: string,
   name: string,
@@ -134,12 +179,12 @@ const instance = (
     worktree,
     name,
     app: name,
-    way: null,
+    way: 'default',
     status,
-    output:
-      status === 'Running'
-        ? '$ pnpm build\n✓ built in 1.2s\n$ pnpm start\nReady'
-        : '',
+    problem: null,
+    address: null,
+    uses: [],
+    startedAt: 1,
     ...given,
   };
 };
@@ -166,11 +211,14 @@ export const INSTANCES: ReadonlyArray<Instance> = [
     'Stopped',
     LAUNCHER,
   ),
-  instance('monorepo fix-login', 'auth-fake', 'Running', FAKE_AUTH),
+  instance('monorepo fix-login', 'auth-google', 'Running', {
+    app: 'auth',
+    way: 'google',
+    address: GOOGLE,
+  }),
   instance('monorepo fix-login', 'connect-cloud', 'Failed', {
     ...CLOUD,
-    output:
-      '$ pnpm build\n✓ contracts\n✓ connect-server\nsrc/worker.ts:27 Property "auth" does not exist\nBuild failed, exit code 1',
+    problem: 'The build failed, with code 1.',
   }),
   instance('notes main', 'notes', 'Running'),
 ];

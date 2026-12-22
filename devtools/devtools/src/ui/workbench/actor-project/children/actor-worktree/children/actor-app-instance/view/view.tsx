@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Code } from '@kestack/web-platform/ui/blocks/code';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
@@ -16,12 +15,13 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { toast } from '@kestack/web-platform/ui/components/toast';
-import { isUp } from '../../../../../shared/index.js';
+import { isUp } from '../../../../../../replica/index.js';
 import { InstanceMenu } from '../../../view/shared/index.js';
 import { shownInstance } from '../shared/index.js';
 import type { Shown } from '../shared/index.js';
 import type { AppInstanceShape } from '../shape.js';
+import { Log } from './log.js';
+import { SecretsDialog, TakeOverDrawer } from './questions.js';
 
 type Self = ViewPropsOf<typeof AppInstanceShape>;
 
@@ -48,7 +48,7 @@ function Fact({
 }
 
 function Facts({
-  shown: { tone, text, address, app, instance },
+  shown: { tone, text, address, app, instance, missing },
   send,
 }: {
   readonly shown: Shown;
@@ -62,7 +62,17 @@ function Facts({
           {text}
         </span>
       </Fact>
-      {instance.way !== null && (
+      {instance.problem !== null && (
+        <p role="alert" className="pb-2 ps-23 text-label text-pretty">
+          {instance.problem}
+        </p>
+      )}
+      {missing !== null && (
+        <p className="pb-2 ps-23 text-label font-normal text-pretty text-muted-foreground">
+          {missing}
+        </p>
+      )}
+      {app.ways.length > 1 && (
         <Fact name="Runs with">
           <SegmentedControl
             size="sm"
@@ -72,9 +82,9 @@ function Facts({
               if (way !== null) send({ _tag: 'WaySwitched', way });
             }}
           >
-            {app.ways.map((way) => (
-              <SegmentedControlItem key={way} value={way}>
-                {way}
+            {app.ways.map(({ name }) => (
+              <SegmentedControlItem key={name} value={name}>
+                {name}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
@@ -83,29 +93,12 @@ function Facts({
       {address !== null && (
         <Fact
           name="Address"
-          end={
-            <CopyButton text={`https://${address}`} label="Copy the address" />
-          }
+          end={<CopyButton text={address} label="Copy the address" />}
         >
-          {address}
+          {address.replace('https://', '')}
         </Fact>
       )}
     </dl>
-  );
-}
-
-function Output({ output }: { readonly output: string }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-caption font-medium text-muted-foreground">Output</h2>
-      {output === '' ? (
-        <p className="text-label font-normal text-muted-foreground">
-          Start it to see its output here.
-        </p>
-      ) : (
-        <Code>{output}</Code>
-      )}
-    </section>
   );
 }
 
@@ -130,9 +123,7 @@ function Actions({
         )}
         {instance.status === 'Running' && address !== null && (
           <Button
-            onClick={() => {
-              toast(`Opens ${address}`);
-            }}
+            render={<a href={address} target="_blank" rel="noreferrer" />}
           >
             Open
           </Button>
@@ -143,7 +134,7 @@ function Actions({
 }
 
 export function Body(self: Self) {
-  const { root, props, send } = self;
+  const { root, props, model, data, send } = self;
   const shown = shownInstance(self);
   if (shown === null)
     return (
@@ -191,10 +182,24 @@ export function Body(self: Self) {
         >
           <div className="flex flex-col gap-8 pt-3">
             <Facts shown={shown} send={send} />
-            <Output output={instance.output} />
+            {model.refused !== null && (
+              <p role="alert" className="text-label text-destructive">
+                {model.refused}
+              </p>
+            )}
+            <Log
+              key={instance.name}
+              text={
+                data.log.value._tag === 'Pending'
+                  ? ''
+                  : (data.log.value.value?.text ?? '')
+              }
+            />
           </div>
         </Page>
       </Trail>
+      <SecretsDialog {...self} />
+      <TakeOverDrawer {...self} />
     </div>
   );
 }

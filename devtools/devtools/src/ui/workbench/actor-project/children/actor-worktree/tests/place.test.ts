@@ -5,12 +5,14 @@ import {
   PROJECTS,
 } from '../../../../services/workbench-server/fake/ada.js';
 import {
-  allStarted,
-  appStarted,
-  instanceDeleted,
+  appGroups,
+  groupState,
   instanceStatus,
-  instanceStopped,
+  missingApps,
+  neededText,
   placeIn,
+  startAsked,
+  stopAsked,
   worktreeShown,
 } from '../shared/index.js';
 
@@ -44,71 +46,79 @@ const seen = (worktree: string, instances = INSTANCES) => ({
 const place = (worktree: string, instances = INSTANCES) =>
   placeIn(seen(worktree, instances));
 
-const statuses = (
-  instances: ReadonlyArray<{ readonly name: string; readonly status: string }>,
-) => instances.map(({ name, status }) => `${name} ${status}`);
+const FEAT = 'monorepo/feat-workbench/';
 
-describe('starting an app', () => {
-  it('starts the apps it uses first, in a worktree with none', () => {
-    const { added, changed } = appStarted(place('main'), 'connect/ui', null);
-    expect(statuses(added)).toEqual([
-      'auth-fake Running',
-      'connect-cloud Running',
-      'connect-ui Running',
+const withStatus = (
+  name: string,
+  status: (typeof INSTANCES)[number]['status'],
+) =>
+  INSTANCES.map((one) =>
+    one.id === `${FEAT}${name}` ? { ...one, status } : one,
+  );
+
+const connectCards = (instances = INSTANCES) =>
+  appGroups(place('feat-workbench', instances)).find(
+    ({ name }) => name === 'connect',
+  )!.cards;
+
+describe('starting and stopping', () => {
+  it('expects only what is asked to change', () => {
+    const at = place('feat-workbench', withStatus('connect-ui', 'Stopped'));
+    const group = { _tag: 'Group', group: 'connect' } as const;
+    expect(startAsked(at, group).expected).toEqual([`${FEAT}connect-ui`]);
+    expect(startAsked(at, { _tag: 'All' }).expected).toEqual([
+      `${FEAT}connect-ui`,
     ]);
-    expect(changed).toEqual([]);
+    expect(stopAsked(at, group).expected).toEqual([
+      `${FEAT}connect-cloud`,
+      `${FEAT}connect-launcher-1`,
+    ]);
+    expect(
+      stopAsked(at, { _tag: 'Instance', name: 'auth-fake' }).expected,
+    ).toEqual([`${FEAT}auth-fake`]);
   });
 
-  it('adds one more of an app with many Instances', () => {
-    const { added } = appStarted(
-      place('feat-workbench'),
-      'connect/launcher',
-      null,
+  it('says whether none, some or all of a group run', () => {
+    expect(groupState(connectCards())).toBe('All');
+    expect(groupState(connectCards(withStatus('connect-ui', 'Stopped')))).toBe(
+      'Some',
     );
-    expect(statuses(added)).toEqual(['connect-launcher-3 Running']);
-  });
-
-  it('stops the way that runs when another starts', () => {
-    const { added, changed } = appStarted(
-      place('feat-workbench'),
-      'auth',
-      'google',
-    );
-    expect(statuses(added)).toEqual(['auth-google Running']);
-    expect(statuses(changed)).toEqual(['auth-fake Stopped']);
+    expect(groupState(connectCards([]))).toBe('None');
   });
 });
 
-describe('the whole worktree', () => {
-  it('starts one of each app', () => {
-    expect(statuses(allStarted(place('main')).added)).toEqual([
-      'auth-fake Running',
-      'connect-cloud Running',
-      'connect-ui Running',
-      'connect-launcher-1 Running',
-    ]);
-  });
-});
+describe('what an app needs', () => {
+  const stopped = place('feat-workbench', withStatus('auth-fake', 'Stopped'));
+  const running = place('feat-workbench');
+  const cloud = stopped.instances.find(({ name }) => name === 'connect-cloud')!;
 
-describe('stopping and deleting', () => {
-  it('says which app is missing to one that still runs', () => {
-    const { changed } = instanceStopped(place('feat-workbench'), 'auth-fake');
-    const after = place(
+  it('is said on the app that is needed, until it runs', () => {
+    expect(neededText(stopped, appGroups(stopped)[0]!.cards[0]!)).toBe(
+      'cloud, ui and launcher need this',
+    );
+    expect(neededText(running, appGroups(running)[0]!.cards[0]!)).toBe(null);
+  });
+
+  it('is said on the page of the one that needs it', () => {
+    expect(instanceStatus(stopped, cloud).text).toBe('Running');
+    expect(missingApps(stopped, cloud)).toBe('Needs auth, not running');
+  });
+
+  it('asks for a restart once an app it uses has another address', () => {
+    const at = place(
       'feat-workbench',
-      INSTANCES.map(
-        (instance) => changed.find(({ id }) => id === instance.id) ?? instance,
+      INSTANCES.map((one) =>
+        one.id === `${FEAT}connect-cloud`
+          ? { ...one, uses: [{ app: 'auth', url: 'https://auth.old' }] }
+          : one.id === `${FEAT}auth-fake`
+            ? { ...one, address: 'https://auth.new' }
+            : one,
       ),
     );
-    const cloud = after.instances.find(({ name }) => name === 'connect-cloud')!;
-    expect(instanceStatus(after, cloud).text).toBe(
-      'Running, but auth is stopped',
+    const moved = at.instances.find(({ name }) => name === 'connect-cloud')!;
+    expect(instanceStatus(at, moved).text).toBe(
+      'Running · Restart it to use the new auth',
     );
-  });
-
-  it('removes only the Instance deleted', () => {
-    expect(
-      instanceDeleted(place('fix-login'), 'connect-cloud').removed,
-    ).toEqual(['monorepo/fix-login/connect-cloud']);
   });
 });
 

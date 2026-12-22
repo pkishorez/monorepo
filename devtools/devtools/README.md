@@ -107,6 +107,46 @@ this device.
 - What the Inspector shows is in
   [@kestack/devtools-kabuki](../kabuki/docs/inspector.md).
 
+### Run a project's apps
+
+A project describes its apps in one `workbench.ts` at its root, with
+[@kestack/workbench](../workbench/README.md). Add the project under
+**Workbench** in the Sidebar, open a worktree, and press **Start all**, or
+**Start** on a group or an app.
+
+How it works:
+
+- A start always builds, then runs that app only. An app that others need
+  says so while it is stopped. A change to the code takes effect at the next
+  restart.
+- One worktree builds one app at a time. An app then waits up to 30 seconds
+  for the apps it uses to answer, when they are running or starting too.
+- Each worktree has its own addresses,
+  `https://<app>.<group>.<worktree>.<project>.<domain>`, given by
+  [portless](https://github.com/vercel-labs/portless), which must be running.
+- Running means the process is alive. One that ends by itself is Failed, and
+  its log, the build included, says why. Only the latest run is kept.
+- Logs and data are in `.workbench/` in the worktree, which git ignores.
+  **Delete** removes an app's, for every way it runs.
+- Every app stops when DevTools stops, even when DevTools is killed.
+- A `secret()` is typed once for a project, and kept in a file only this user
+  can read. DevTools never shows it or gives it to an agent.
+
+### Run a project's apps from an agent
+
+```text
+workbench_projects      the projects added, and their worktrees
+workbench_add_project   a project added by any folder in it
+workbench_apps          one worktree's apps: ways, status, address, needs
+workbench_start         all, a group, an app or one Instance, built and started
+workbench_stop          the same, stopped
+workbench_log           what one printed, and what it prints next
+workbench_delete        an Instance deleted, with its data
+```
+
+- `folder` is any folder in the worktree, such as the one the agent works in.
+- `workbench_start` answers once each app runs or failed.
+
 ### Give an AI agent Kabuki over MCP
 
 With the server running, an MCP client reaches it at `/mcp`. In this
@@ -143,8 +183,8 @@ How it works:
 
 - `/mcp` is `McpServer.layerHttp` from `effect/ai`, on the same loopback
   port. Kabuki's server registers its Toolkit on it, so each tool reads the
-  same Kabuki Session registry its RPC does. DevTools has no tools of its
-  own.
+  same Kabuki Session registry its RPC does. The Workbench registers its
+  own the same way.
 - A request with an `Origin` other than DevTools' own is refused, as for
   the Kabuki routes; an MCP client sends none.
 - Every answer is small and plain, for a model to read: text, one line per Instance or Chain, values

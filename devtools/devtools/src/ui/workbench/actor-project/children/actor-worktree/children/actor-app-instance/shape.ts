@@ -3,16 +3,21 @@ import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChangeInstances,
+  DeleteInstance,
+  StartInstances,
+  StopInstances,
   WorkbenchApps,
   WorkbenchInstances,
+  WorkbenchLog,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
 import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
 
+const way = Schema.String.annotate({ examples: ['fake', 'google'] });
+
 export const AppInstanceShape = Actor.define('AppInstance', {
   description:
-    'One Instance of an app in a worktree: its status, its address, the way it runs, and its output',
+    'One Instance of an app in a worktree: its status, its address, the way it runs, and its log',
   requires: [
     Navigation,
     WorkbenchServer,
@@ -20,7 +25,10 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       WorkbenchProjects,
       WorkbenchApps,
       WorkbenchInstances,
-      ChangeInstances,
+      WorkbenchLog,
+      StartInstances,
+      StopInstances,
+      DeleteInstance,
     ),
   ],
   props: {
@@ -32,6 +40,13 @@ export const AppInstanceShape = Actor.define('AppInstance', {
     projects: WorkbenchProjects.data,
     apps: WorkbenchApps.data,
     instances: WorkbenchInstances.data,
+    log: WorkbenchLog.data,
+  },
+  model: { refused: Schema.NullOr(Schema.String) },
+  state: {
+    Idle: {},
+    AskingSecrets: { way: Schema.String },
+    AskingTakeOver: { way: Schema.String },
   },
   message: {
     Started: Schema.Struct({}).annotate({
@@ -47,12 +62,32 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       description:
         'Stops this Instance, deletes its data, and goes back to the worktree',
     }),
-    WaySwitched: Schema.Struct({
-      way: Schema.String.annotate({ examples: ['fake', 'google'] }),
-    }).annotate({
+    WaySwitched: Schema.Struct({ way }).annotate({
       title: 'Switch the way it runs',
       description:
         'Stops this way, keeping its data, and starts the app the other way',
     }),
+    SecretsEntered: Schema.Struct({
+      values: Schema.Record(Schema.String, Schema.Redacted(Schema.String)),
+    }).annotate({
+      title: 'Save the secrets',
+      description:
+        'Keeps the values this way needs on this computer, for the project, and starts it',
+    }),
+    SecretsKept: { way },
+    TakeOverConfirmed: Schema.Struct({}).annotate({
+      title: 'Stop it there, start it here',
+      description:
+        'Stops the Instance of another worktree that holds this address, and starts this one',
+    }),
+    Dismissed: Schema.Struct({}).annotate({
+      title: 'Never mind',
+      description: 'Closes the question, and starts nothing',
+    }),
+    Refused: {
+      message: Schema.String.annotate({
+        examples: ['DevTools isn’t running.'],
+      }),
+    },
   },
 });

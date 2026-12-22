@@ -17,13 +17,18 @@ export const Project = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
 });
 
+export const Way = Schema.Struct({
+  name: Schema.String,
+  address: Schema.NullOr(Schema.String),
+  missingSecrets: Schema.Array(Schema.String),
+});
+
 export const App = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   group: Schema.NullOr(Schema.String),
-  ways: Schema.Array(Schema.String),
+  ways: Schema.Array(Way),
   instances: Schema.Literals(['one-per-worktree', 'many-per-worktree']),
-  serves: Schema.Boolean,
   uses: Schema.Array(Schema.String),
   data: Schema.NullOr(Schema.String),
 });
@@ -34,15 +39,44 @@ export const Instance = Schema.Struct({
   worktree: Schema.String,
   name: Schema.String,
   app: Schema.String,
-  way: Schema.NullOr(Schema.String),
-  status: Schema.Literals(['Stopped', 'Starting', 'Running', 'Failed']),
-  output: Schema.String,
+  way: Schema.String,
+  status: Schema.Literals([
+    'Stopped',
+    'Starting',
+    'Running',
+    'Stopping',
+    'Failed',
+  ]),
+  problem: Schema.NullOr(Schema.String),
+  address: Schema.NullOr(Schema.String),
+  uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
+  startedAt: Schema.Number,
 });
 
-export const InstancesChange = Schema.Struct({
-  added: Schema.Array(Instance),
-  changed: Schema.Array(Instance),
-  removed: Schema.Array(Schema.String),
+export const Asked = Schema.Union([
+  Schema.TaggedStruct('App', { app: Schema.String, way: Schema.String }),
+  Schema.TaggedStruct('Instance', { name: Schema.String }),
+  Schema.TaggedStruct('Group', { group: Schema.String }),
+  Schema.TaggedStruct('All', {}),
+]);
+
+export const StartAsked = Schema.Struct({
+  project: Schema.String,
+  worktree: Schema.String,
+  what: Asked,
+  takeOver: Schema.Boolean,
+});
+
+export const StopAsked = Schema.Struct({
+  project: Schema.String,
+  worktree: Schema.String,
+  what: Asked,
+});
+
+export const InstanceAt = Schema.Struct({
+  project: Schema.String,
+  worktree: Schema.String,
+  name: Schema.String,
 });
 
 export const Folder = Schema.Struct({
@@ -80,6 +114,15 @@ export class FolderUnreadable extends Schema.TaggedError<FolderUnreadable>()(
   { path: Schema.String, message: Schema.String },
 ) {}
 
+export const Log = Schema.Struct({ text: Schema.String, end: Schema.Number });
+
+export class InstanceRefused extends Schema.TaggedError<InstanceRefused>()(
+  'InstanceRefused',
+  { message: Schema.String },
+) {}
+
+const InstanceProblem = Schema.Union([InstanceRefused, WorkbenchUnreadable]);
+
 export const WorkbenchRpcs = RpcGroup.make(
   Rpc.make('projects', { success: Schema.Array(Project) }),
   Rpc.make('addProject', {
@@ -98,12 +141,48 @@ export const WorkbenchRpcs = RpcGroup.make(
     success: FolderList,
     error: FolderUnreadable,
   }),
+  Rpc.make('instances', { success: Schema.Array(Instance) }),
+  Rpc.make('start', {
+    payload: StartAsked,
+    success: Schema.Array(Instance),
+    error: InstanceProblem,
+  }),
+  Rpc.make('stop', {
+    payload: StopAsked,
+    success: Schema.Array(Instance),
+    error: InstanceProblem,
+  }),
+  Rpc.make('deleteInstance', {
+    payload: InstanceAt,
+    success: Schema.Array(Schema.String),
+    error: InstanceProblem,
+  }),
+  Rpc.make('log', {
+    payload: InstanceAt,
+    success: Log,
+    error: InstanceRefused,
+  }),
+  Rpc.make('keepSecrets', {
+    payload: {
+      project: Schema.String,
+      values: Schema.Record(
+        Schema.String,
+        Schema.RedactedFromValue(Schema.String),
+      ),
+    },
+  }),
 );
+
+export { currentInstance, isUp, neededBy, outOfDate } from './read.js';
 
 export type Project = typeof Project.Type;
 export type Worktree = typeof Worktree.Type;
 export type App = typeof App.Type;
 export type Instance = typeof Instance.Type;
-export type InstancesChange = typeof InstancesChange.Type;
+export type Asked = typeof Asked.Type;
+export type StartAsked = typeof StartAsked.Type;
+export type StopAsked = typeof StopAsked.Type;
+export type Log = typeof Log.Type;
+export type InstanceAt = typeof InstanceAt.Type;
 export type Folder = typeof Folder.Type;
 export type FolderList = typeof FolderList.Type;

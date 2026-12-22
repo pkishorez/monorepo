@@ -3,12 +3,17 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import type { routes } from '../../../../../routes.js';
-import { isUp, summary } from '../../../shared/index.js';
-import { appGroups, placeIn, worktreeShown } from '../shared/index.js';
+import { summary } from '../../../shared/index.js';
+import {
+  appGroups,
+  groupState,
+  placeIn,
+  worktreeShown,
+} from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
 import { AppRows } from './app-rows.js';
+import { GroupButton, GroupHeader, GroupMenu } from './group-actions.js';
 import { NoApps, Unreadable } from './no-apps.js';
 
 export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
@@ -20,7 +25,13 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
       : null;
   const place = placeIn(self);
   const worktree = worktreeShown(self);
-  const isRunning = place.instances.some(isUp);
+  const groups = appGroups(place);
+  const everything = {
+    name: place.title,
+    state: groupState(groups.flatMap(({ cards }) => cards)),
+    onStart: () => send({ _tag: 'Started', what: { _tag: 'All' } }),
+    onStop: () => send({ _tag: 'Stopped', what: { _tag: 'All' } }),
+  };
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail
@@ -41,24 +52,14 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
               >
                 {place.title}
               </HeaderTitle>
+              {worktree._tag === 'Apps' && <GroupMenu {...everything} />}
             </Header>
           }
           dock={
             place.apps.length > 0 &&
             worktree._tag === 'Apps' && (
               <Dock bar>
-                {isRunning ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => send({ _tag: 'AllStopped' })}
-                  >
-                    Stop all
-                  </Button>
-                ) : (
-                  <Button onClick={() => send({ _tag: 'AllStarted' })}>
-                    Start all
-                  </Button>
-                )}
+                <GroupButton {...everything} isMain />
               </Dock>
             )
           }
@@ -81,12 +82,10 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                   {model.refused}
                 </p>
               )}
-              {appGroups(place).map(({ name, cards }) => (
+              {groups.map(({ name, cards }) => (
                 <section key={name} aria-label={name ?? 'Apps'}>
                   {name !== null && (
-                    <h2 className="px-2 pb-2 text-caption font-medium text-muted-foreground">
-                      {name}
-                    </h2>
+                    <GroupHeader name={name} cards={cards} send={send} />
                   )}
                   <ul className="-me-2 flex flex-col gap-0.5">
                     {cards.map((card) => (

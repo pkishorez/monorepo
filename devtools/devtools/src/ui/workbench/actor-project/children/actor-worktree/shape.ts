@@ -3,18 +3,14 @@ import { Actor } from '@kestack/kabuki';
 import { Navigation } from '@kestack/kabuki/routing';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChangeInstances,
+  StartInstances,
+  StopInstances,
   WorkbenchApps,
   WorkbenchInstances,
   WorkbenchProjects,
 } from '../../../replica/index.js';
+import { Asked } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchServer } from '../../../services/workbench-server/contract/index.js';
-
-const Named = {
-  name: Schema.String.annotate({
-    examples: ['connect-cloud', 'connect-launcher-1'],
-  }),
-};
 
 export const WorktreeShape = Actor.define('Worktree', {
   description:
@@ -26,7 +22,8 @@ export const WorktreeShape = Actor.define('Worktree', {
       WorkbenchProjects,
       WorkbenchApps,
       WorkbenchInstances,
-      ChangeInstances,
+      StartInstances,
+      StopInstances,
     ),
   ],
   props: { project: Schema.String, worktree: Schema.String },
@@ -43,37 +40,18 @@ export const WorktreeShape = Actor.define('Worktree', {
     }),
     Refused: {
       message: Schema.String.annotate({
-        examples: ['DevTools can’t run apps yet.'],
+        examples: ['DevTools isn’t running.'],
       }),
     },
-    AppStarted: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['auth', 'connect/launcher'] }),
-      way: Schema.NullOr(Schema.String),
-    }).annotate({
-      title: 'Start an app',
+    Started: Schema.Struct({ what: Asked }).annotate({
+      title: 'Start',
       description:
-        'Makes an Instance of an app, the way given when it has ways, and starts it with the apps it uses. An app with many Instances gets one more.',
+        'Builds and starts an app one way, an Instance again, or every app of a group or of the worktree that is not running. Only what is asked, never what it uses. An app with many Instances gets one more.',
     }),
-    InstanceStarted: Schema.Struct(Named).annotate({
-      title: 'Start or restart an Instance',
+    Stopped: Schema.Struct({ what: Asked }).annotate({
+      title: 'Stop',
       description:
-        'Builds and starts an Instance, again when it runs, with the data it kept and the apps it uses',
-    }),
-    InstanceStopped: Schema.Struct(Named).annotate({
-      title: 'Stop an Instance',
-      description: 'Stops an Instance and keeps its data',
-    }),
-    InstanceDeleted: Schema.Struct(Named).annotate({
-      title: 'Delete an Instance',
-      description: 'Stops an Instance and deletes its data',
-    }),
-    AllStarted: Schema.Struct({}).annotate({
-      title: 'Start all',
-      description: 'Starts every app of the worktree that is not running',
-    }),
-    AllStopped: Schema.Struct({}).annotate({
-      title: 'Stop all',
-      description: 'Stops every Instance of the worktree and keeps their data',
+        'Stops an app, an Instance, a group or everything, and keeps their data',
     }),
     InstanceClosed: Schema.Struct({}).annotate({
       title: 'Go back to the apps',

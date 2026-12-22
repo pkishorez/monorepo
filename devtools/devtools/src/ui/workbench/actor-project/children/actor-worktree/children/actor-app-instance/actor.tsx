@@ -1,55 +1,71 @@
 import { View } from '@kestack/kabuki/react';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import {
-  ChangeInstances,
+  StopInstances,
   WorkbenchApps,
   WorkbenchInstances,
+  WorkbenchLog,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
-import {
-  appStarted,
-  instanceDeleted,
-  instanceStarted,
-  instanceStopped,
-  placeIn,
-} from '../../shared/index.js';
-import { changeThenLeave } from './effects.js';
+import { placeIn, startAsked, stopAsked } from '../../shared/index.js';
+import { deleteThenLeave, keepSecrets, startThenShow } from './effects.js';
 import { AppInstanceShape } from './shape.js';
-import { shownInstance } from './shared/index.js';
+import {
+  holderOfAddress,
+  missingSecrets,
+  shownWay,
+  startedAs,
+} from './shared/index.js';
 import { Body } from './view/index.js';
 
+type Self = InstanceOf<typeof AppInstanceShape>;
+
+const start = (self: Self, way: string, takeOver: boolean) => ({
+  model: { refused: null },
+  state: { _tag: 'Idle' as const },
+  command: startThenShow({
+    ...startAsked(placeIn(self), startedAs(self, way), takeOver),
+    shown: self.props.instance,
+  }),
+});
+
+const startUnlessHeld = (self: Self, way: string) =>
+  holderOfAddress(self, way) === null
+    ? start(self, way, false)
+    : { state: { _tag: 'AskingTakeOver' as const, way } };
+
 export const AppInstance = AppInstanceShape.build({
+  init: () => ({ model: { refused: null }, state: { _tag: 'Idle' } }),
   on: {
-    Started: (_, self) => ({
-      command: ChangeInstances.run(
-        instanceStarted(placeIn(self), self.props.instance),
-      ),
-    }),
+    Started: (_, self) => {
+      const way = shownWay(self);
+      return missingSecrets(self, way).length > 0
+        ? { state: { _tag: 'AskingSecrets', way } }
+        : startUnlessHeld(self, way);
+    },
+    WaySwitched: ({ way }, self) =>
+      missingSecrets(self, way).length > 0
+        ? { state: { _tag: 'AskingSecrets', way } }
+        : startUnlessHeld(self, way),
+    SecretsKept: ({ way }, self) => startUnlessHeld(self, way),
     Stopped: (_, self) => ({
-      command: ChangeInstances.run(
-        instanceStopped(placeIn(self), self.props.instance),
+      model: { refused: null },
+      command: StopInstances.run(
+        stopAsked(placeIn(self), {
+          _tag: 'Instance',
+          name: self.props.instance,
+        }),
+        { failed: ({ message }) => ({ _tag: 'Refused' as const, message }) },
       ),
     }),
-    Deleted: (_, self) => ({
-      command: changeThenLeave({
-        change: instanceDeleted(placeIn(self), self.props.instance),
-        project: self.props.project,
-        worktree: self.props.worktree,
-        instance: null,
+    Deleted: (_, { props }) => ({
+      command: deleteThenLeave({
+        project: props.project,
+        worktree: props.worktree,
+        name: props.instance,
       }),
     }),
-    WaySwitched: ({ way }, self) => {
-      const shown = shownInstance(self);
-      if (shown === null) return {};
-      const { app } = shown.instance;
-      return {
-        command: changeThenLeave({
-          change: appStarted(placeIn(self), app, way),
-          project: self.props.project,
-          worktree: self.props.worktree,
-          instance: `${app.replace('/', '-')}-${way}`,
-        }),
-      };
-    },
+    Refused: ({ message }) => ({ model: { refused: message } }),
   },
   data: {
     projects: WorkbenchProjects.read(() => ({})),
@@ -58,6 +74,34 @@ export const AppInstance = AppInstanceShape.build({
       worktree: props.worktree,
     })),
     instances: WorkbenchInstances.read(() => ({})),
+    log: WorkbenchLog.read(({ props }) => ({
+      project: props.project,
+      worktree: props.worktree,
+      name: props.instance,
+    })),
+  },
+  states: {
+    Idle: {},
+    AskingSecrets: {
+      on: {
+        SecretsEntered: ({ values }, { state, props }) => ({
+          state: { _tag: 'Idle' },
+          command: keepSecrets({
+            project: props.project,
+            worktree: props.worktree,
+            way: state.way,
+            values,
+          }),
+        }),
+        Dismissed: () => ({ state: { _tag: 'Idle' } }),
+      },
+    },
+    AskingTakeOver: {
+      on: {
+        TakeOverConfirmed: (_, self) => start(self, self.state.way, true),
+        Dismissed: () => ({ state: { _tag: 'Idle' } }),
+      },
+    },
   },
 });
 

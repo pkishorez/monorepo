@@ -27,11 +27,14 @@ export const workbenchServerLayer = (origin: string) =>
         apps: (asked) => client.apps(asked).pipe(Effect.mapError(refused)),
         folders: (path) =>
           client.folders({ path }).pipe(Effect.mapError(refused)),
-        instances: Effect.succeed([]),
-        changeInstances: () =>
-          Effect.fail(
-            new WorkbenchRefused({ message: 'DevTools can’t run apps yet.' }),
-          ),
+        instances: client.instances().pipe(Effect.mapError(refused)),
+        start: (asked) => client.start(asked).pipe(Effect.mapError(refused)),
+        stop: (asked) => client.stop(asked).pipe(Effect.mapError(refused)),
+        deleteInstance: (asked) =>
+          client.deleteInstance(asked).pipe(Effect.mapError(refused)),
+        log: (asked) => client.log(asked).pipe(Effect.mapError(refused)),
+        keepSecrets: (asked) =>
+          client.keepSecrets(asked).pipe(Effect.mapError(refused)),
       }),
     ),
   ).pipe(

@@ -1,11 +1,14 @@
 import { Context, Data } from 'effect';
-import type { Effect } from 'effect';
+import type { Effect, Redacted } from 'effect';
 import type {
   App,
   FolderList,
   Instance,
-  InstancesChange,
+  InstanceAt,
+  Log,
   Project,
+  StartAsked,
+  StopAsked,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 
 export class WorkbenchRefused extends Data.TaggedError('WorkbenchRefused')<{
@@ -29,5 +32,12 @@ export interface WorkbenchServerCalls {
   }) => Answer<ReadonlyArray<App>>;
   readonly folders: (path: string | null) => Answer<FolderList>;
   readonly instances: Answer<ReadonlyArray<Instance>>;
-  readonly changeInstances: (change: InstancesChange) => Answer<void>;
+  readonly start: (asked: StartAsked) => Answer<ReadonlyArray<Instance>>;
+  readonly stop: (asked: StopAsked) => Answer<ReadonlyArray<Instance>>;
+  readonly deleteInstance: (asked: InstanceAt) => Answer<ReadonlyArray<string>>;
+  readonly log: (asked: InstanceAt) => Answer<Log>;
+  readonly keepSecrets: (asked: {
+    readonly project: string;
+    readonly values: Readonly<Record<string, Redacted.Redacted>>;
+  }) => Answer<void>;
 }

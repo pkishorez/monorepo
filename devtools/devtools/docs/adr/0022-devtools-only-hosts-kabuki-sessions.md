@@ -1,6 +1,7 @@
 # DevTools only hosts Kabuki Sessions
 
-**Status:** accepted. Replaces
+**Status:** accepted, except that DevTools starts no app: [ADR 0023](./0023-the-workbench-runs-a-projects-apps.md)
+replaces that part. Replaces
 [ADR 0016](./0016-devtools-is-a-server-an-mcp-a-ui-and-a-cli.md),
 [ADR 0017](./0017-a-kabuki-core-runs-fake-apps.md),
 [ADR 0018](./0018-a-fake-app-has-a-page-and-is-remembered.md),

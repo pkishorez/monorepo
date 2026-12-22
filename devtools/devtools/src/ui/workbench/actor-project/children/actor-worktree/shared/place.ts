@@ -1,11 +1,16 @@
 import type { ReplicaResult } from '@kestack/replica-toolkit';
-import { rowsIn } from '../../../../replica/index.js';
+import {
+  currentInstance,
+  isUp,
+  neededBy,
+  outOfDate,
+  rowsIn,
+} from '../../../../replica/index.js';
 import type {
   WorkbenchApp,
   WorkbenchInstance,
   WorkbenchProject,
 } from '../../../../replica/index.js';
-import { isUp } from '../../../shared/index.js';
 import type { Summary } from '../../../shared/index.js';
 
 interface Seen {
@@ -100,11 +105,30 @@ export const appGroups = ({
       })),
   }));
 
-export const latestInstance = ({ instances }: AppCard) =>
-  instances.find(isUp) ??
-  instances.find(({ status }) => status === 'Failed') ??
-  instances[0] ??
-  null;
+export const latestInstance = ({ app, instances }: AppCard) =>
+  currentInstance(instances, app.id);
+
+export type GroupState = 'None' | 'Some' | 'All';
+
+export const groupState = (cards: ReadonlyArray<AppCard>): GroupState => {
+  const up = cards.filter(({ instances }) => instances.some(isUp)).length;
+  return up === 0 ? 'None' : up === cards.length ? 'All' : 'Some';
+};
+
+const listed = (names: ReadonlyArray<string>) =>
+  names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+export const neededText = (
+  { apps, instances }: Place,
+  { app }: AppCard,
+): string | null => {
+  const needing = neededBy(apps, instances, app.id);
+  return needing.length === 0
+    ? null
+    : `${listed(needing)} ${needing.length === 1 ? 'needs' : 'need'} this`;
+};
 
 export const instanceTitle = (
   { name, instances }: WorkbenchApp,
@@ -114,23 +138,42 @@ export const instanceTitle = (
     ? `${name} ${instance.name.split('-').at(-1)}`
     : name;
 
+const appName = ({ apps }: Place, id: string) =>
+  apps.find((app) => app.id === id)?.name ?? id;
+
 export const instanceStatus = (
-  { apps, instances }: Place,
+  place: Place,
   instance: WorkbenchInstance,
 ): Pick<Summary, 'tone' | 'text'> => {
   if (instance.status === 'Failed') return { tone: 'failed', text: 'Failed' };
   if (instance.status === 'Starting')
     return { tone: 'busy', text: 'Starting…' };
+  if (instance.status === 'Stopping')
+    return { tone: 'busy', text: 'Stopping…' };
   if (instance.status === 'Stopped') return { tone: 'idle', text: 'Stopped' };
-  const missing = apps
-    .find(({ id }) => id === instance.app)
-    ?.uses.find(
-      (used) => !instances.some((other) => other.app === used && isUp(other)),
-    );
-  return missing === undefined
-    ? { tone: 'ready', text: 'Running' }
-    : {
-        tone: 'busy',
-        text: `Running, but ${apps.find(({ id }) => id === missing)?.name ?? missing} is stopped`,
-      };
+  const [moved] = outOfDate(place.instances, instance);
+  return {
+    tone: 'ready',
+    text:
+      moved === undefined
+        ? 'Running'
+        : `Running · Restart it to use the new ${appName(place, moved)}`,
+  };
+};
+
+export const missingApps = (
+  place: Place,
+  instance: WorkbenchInstance,
+): string | null => {
+  const missing = place.apps
+    .filter(({ id }) => id === instance.app)
+    .flatMap(({ uses }) => uses)
+    .filter(
+      (used) =>
+        !place.instances.some((other) => other.app === used && isUp(other)),
+    )
+    .map((id) => appName(place, id));
+  return !isUp(instance) || missing.length === 0
+    ? null
+    : `Needs ${listed(missing)}, not running`;
 };

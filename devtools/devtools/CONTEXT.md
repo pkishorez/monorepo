@@ -67,6 +67,18 @@ deleted from the disk is not listed. Its Apps come from the `workbench.ts`
 at its root.
 _Avoid_: branch, checkout.
 
+**Instance**:
+One App of one Worktree as the Workbench runs it, with its own status, log,
+address and data, kept in `.workbench/` in that Worktree. It is Running while
+its process is alive, Failed when its build fails or it ends by itself, and
+Stopped when someone stopped it or DevTools itself stopped.
+_Avoid_: process, service, container.
+
+**Process**:
+One command, or one server of static files, that ends with DevTools. It knows
+nothing of Apps; an Instance has one at a time.
+_Avoid_: Instance, task.
+
 **Inspector**:
 The Kabuki Inspector of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md),
 placed for one Kabuki Session by its name, on a Kabuki app page or in any
