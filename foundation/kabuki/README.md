@@ -5,8 +5,8 @@ An app as one tree of Actors outside the view library: each Actor a small state 
 ## Big picture
 
 Kabuki is the Elm architecture, as [Foldkit](https://github.com/foldkit/foldkit)
-builds it on Effect, organized as a tree of Actors and drawn by React, Preact,
-Lit, Snabbdom or Direct. Each Actor is a state machine and an actor at once: Messages are the only way it
+builds it on Effect, organized as a tree of Actors and drawn by React, Lit
+or Direct. Each Actor is a state machine and an actor at once: Messages are the only way it
 changes, and its State decides which Children it Invokes, which Capabilities
 it Provides to them and which Workers run. Leaving a State stops all of it.
 Any fact in the Model can own a Worker too: an upload runs for as long as its
@@ -87,8 +87,7 @@ Each Part above core has two halves: what decides, which no view library
 touches, and what draws, under the renderer's own path, such as
 `@kestack/kabuki/react/routing`. An app chooses its renderer by what it
 imports, so it carries no other. This page writes React; each of the others has
-a page of its own: [Preact](./docs/preact.md), [Lit](./docs/lit.md),
-[Snabbdom](./docs/snabbdom.md) and [Direct](./docs/direct.md). Why is
+a page of its own: [Lit](./docs/lit.md) and [Direct](./docs/direct.md). Why is
 [ADR 0061](./docs/adr/0061-a-renderer-is-a-folder-over-a-shared-half.md), and
 how one is written is in [docs/renderers.md](./docs/renderers.md).
 
@@ -141,9 +140,7 @@ pnpm add @kestack/kabuki effect react
 - `react`, for an app React draws: `@kestack/kabuki/react` draws the tree with React components.
 - `react-dom`, for the same app: Start draws pages with `react-dom/server` at the build and hydrates them with `react-dom/client`.
 - `vite`, optional: `@kestack/kabuki/react/start/vite` is a Vite plugin.
-- `preact` and `preact-render-to-string`, for an app [Preact](./docs/preact.md) draws.
 - `lit-html`, `@lit-labs/ssr` and `@lit-labs/ssr-client`, for an app [Lit](./docs/lit.md) draws.
-- `snabbdom`, for an app [Snabbdom](./docs/snabbdom.md) draws.
 
 ## Exports
 
@@ -306,23 +303,23 @@ The PWA as React reads it: `PwaProvider`, `usePwa`, `useDisplayMode`,
 | `Router.state`                                                                                                                                             | Reads the current navigation state.              |
 | `Router.blocker`                                                                                                                                           | Lets a View confirm a move before leaving.       |
 
-### `@kestack/kabuki/preact`, `/lit` and `/snabbdom`
+### `@kestack/kabuki/lit`
 
-Each has the same paths as `/react`: itself, `/routing`, `/start`, `/start/server`, `/start/vite` and `/pwa`, and `View`, `Kabuki`, `Router`, `Start`, `boot`, `makeRenderer`, `serveCdn`, `start` and `cloudflare` in the same places. Preact's names are all React's. Lit and Snabbdom have no components or hooks, so these are functions:
+Lit has the same paths as `/react`, including `/routing`, `/start`, `/start/server`, `/start/vite` and `/pwa`. Lit uses functions in place of React components and hooks.
 
-| React                                                   | Lit                                                        | Snabbdom                                                   |
-| ------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| `useChild`, `useChildren`, `useLive`                    | `readChild`, `readChildren`, `isLive`                      | `readChild`, `readChildren`, `isLive`                      |
-| `<App />`                                               | `App()`, drawn by lit's `render`                           | `App()`, drawn by `mount`, `hydrate` or `html`             |
-| `App.useRuntime()`                                      | `App.runtime`                                              | `App.readRuntime(self)`                                    |
-| `<Router.Outlet fallback>`                              | `Router.outlet(self, fallback)`                            | `Router.outlet(fallback)`                                  |
-| `<Router.Link to>`                                      | `href=${Router.link(self, { to })}`                        | `Router.link({ to }, children)`                            |
-| `Router.useRouter()`                                    | `Router.state(self)`                                       | `Router.state(self)`                                       |
-| `Router.useBlocker(when)`                               | `Router.blocker(self, when, draw)`                         | `Router.blocker(self, when)`                               |
-| `Start.Head`, `Start.Scripts`, `Start.Document`         | `Start.head`, `Start.scripts`, `Start.document`            | `Start.head`, `Start.scripts`, `Start.document`            |
-| `PwaProvider`, `PwaHead`                                | `pwaProvider`, `pwaHeadHtml`                               | `pwaProvider`, `pwaTags`                                   |
-| `usePwa`, `useOnline`                                   | `readPwa`, `isOnline`                                      | `readPwa`, `isOnline`                                      |
-| `useInstall`, `useDisplayMode`, `useStoragePersistence` | `readInstall`, `readDisplayMode`, `readStoragePersistence` | `readInstall`, `readDisplayMode`, `readStoragePersistence` |
+| React                                                   | Lit                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
+| `useChild`, `useChildren`, `useLive`                    | `readChild`, `readChildren`, `isLive`                      |
+| `<App />`                                               | `App()`, drawn by lit's `render`                           |
+| `App.useRuntime()`                                      | `App.runtime`                                              |
+| `<Router.Outlet fallback>`                              | `Router.outlet(self, fallback)`                            |
+| `<Router.Link to>`                                      | `href=${Router.link(self, { to })}`                        |
+| `Router.useRouter()`                                    | `Router.state(self)`                                       |
+| `Router.useBlocker(when)`                               | `Router.blocker(self, when, draw)`                         |
+| `Start.Head`, `Start.Scripts`, `Start.Document`         | `Start.head`, `Start.scripts`, `Start.document`            |
+| `PwaProvider`, `PwaHead`                                | `pwaProvider`, `pwaHeadHtml`                               |
+| `usePwa`, `useOnline`                                   | `readPwa`, `isOnline`                                      |
+| `useInstall`, `useDisplayMode`, `useStoragePersistence` | `readInstall`, `readDisplayMode`, `readStoragePersistence` |
 
 ### `@kestack/kabuki/fake`
 

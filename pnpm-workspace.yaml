@@ -175,8 +175,6 @@ catalog:
   oxlint: 1.94.0
   pkg-pr-new: 0.0.95
   playwright-core: 1.64.1
-  preact: 11.3.0
-  preact-render-to-string: 6.8.4
   react: 19.3.1
   react-cosmos: 7.4.1
   react-cosmos-plugin-vite: 7.4.0
@@ -186,7 +184,6 @@ catalog:
   remark-gfm: 4.0.1
   sharp: 0.35.5
   shiki: 4.5.0
-  snabbdom: 3.6.4
   syncpack: 15.3.3
   three: 0.187.0
   tailwindcss: 4.3.3

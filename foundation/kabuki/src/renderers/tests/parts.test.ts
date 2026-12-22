@@ -3,7 +3,7 @@ import { build } from 'vite';
 import { expect, it } from 'vitest';
 
 it.for(
-  ['react', 'preact', 'lit', 'snabbdom', 'direct/html'].flatMap((name) => [
+  ['react', 'lit', 'direct/html'].flatMap((name) => [
     `${name}/view`,
     `${name}/routing`,
   ]),

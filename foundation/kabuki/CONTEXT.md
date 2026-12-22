@@ -11,7 +11,7 @@ One of the five pieces kabuki is learned and taken in, each its own subpath usin
 _Avoid_: layer (that is Effect's Layer), module, package (kabuki is one), door (a Part has several)
 
 **Renderer**:
-What draws Kabuki apps with one view library, React, Preact, Lit or Snabbdom: a folder under `src/renderers/`, with its own paths, such as `@kestack/kabuki/react`, `/react/routing`, `/react/start` and `/react/pwa`. It draws and decides nothing, and no other Renderer needs it. An app chooses one by what it imports, so it carries no other. Not to be confused with what `makeRenderer` gives, which draws an app's pages at the build.
+What draws Kabuki apps using React, Lit or Direct HTML: a folder under `src/renderers/`, with its own paths, such as `@kestack/kabuki/react`, `/react/routing`, `/react/start` and `/react/pwa`. It draws and decides nothing, and no other Renderer needs it. An app chooses one by what it imports, so it carries no other. Not to be confused with what `makeRenderer` gives, which draws an app's pages at the build.
 _Avoid_: adapter (that is where the URL lives), framework, binding
 
 **Shared**:
