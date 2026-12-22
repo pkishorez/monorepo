@@ -45,7 +45,7 @@ pnpm -F @kestack/connect-ui dev:fake
 
 ### Run all of Connect for real
 
-[workbench.ts](../../workbench.ts) says how: each part, how it is built and
+The repo's [workbench.ts](../../../../workbench.ts) says how: each part, Auth included, how it is built and
 run, and the env it is given. DevTools' Workbench will run it; it cannot yet.
 
 - The parts run as they ship: the Launcher from its one file, and this UI as

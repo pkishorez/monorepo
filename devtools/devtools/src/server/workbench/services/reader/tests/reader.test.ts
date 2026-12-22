@@ -33,29 +33,55 @@ describe('Reader', () => {
     const file = join(import.meta.dirname, 'fixture', 'workbench.ts');
     expect(await readBack(file)).toEqual({
       apps: {
-        cloud: {
-          run: {
-            _tag: 'Command',
-            folder: 'cloud',
-            command: 'pnpm dev',
-            serves: true,
-          },
-          env: {},
-          instances: { _tag: 'One' },
+        'connect/cloud': {
+          name: 'cloud',
+          group: 'connect',
+          ways: [
+            {
+              name: 'default',
+              folder: 'cloud',
+              run: { _tag: 'Command', command: 'pnpm start', serves: true },
+              env: {},
+            },
+          ],
+          instances: 'one-per-worktree',
         },
-        launcher: {
-          run: {
-            _tag: 'Command',
-            folder: 'launcher',
-            build: 'pnpm build',
-            command: 'tsx src/main.ts --env local --foreground',
-            serves: true,
-          },
-          env: { CLOUD_URL: { _tag: 'Reference', app: 'cloud', of: 'url' } },
-          instances: { _tag: 'Many', state: 'KESTACK_HOME' },
+        'connect/launcher': {
+          name: 'launcher',
+          group: 'connect',
+          ways: [
+            {
+              name: 'default',
+              folder: 'launcher',
+              build: 'pnpm build',
+              run: { _tag: 'Command', command: 'pnpm start', serves: false },
+              env: {
+                CLOUD_URL: {
+                  _tag: 'Reference',
+                  app: 'connect/cloud',
+                  of: 'url',
+                },
+              },
+              data: { _tag: 'Env', env: 'KESTACK_HOME' },
+            },
+          ],
+          instances: 'many-per-worktree',
         },
       },
     });
+  });
+
+  it("reads this repo's own workbench.ts", async () => {
+    const file = join(
+      import.meta.dirname,
+      '../../../../../../../../workbench.ts',
+    );
+    expect(Object.keys((await readBack(file)).apps)).toEqual([
+      'auth',
+      'connect/cloud',
+      'connect/launcher',
+      'connect/ui',
+    ]);
   });
 
   it('answers what a workbench.ts threw', async () => {
@@ -68,20 +94,24 @@ describe('Reader', () => {
   });
 
   it('refuses a Definition that takes the url of an app with many instances', async () => {
-    const many = {
-      run: {
-        _tag: 'Command',
-        folder: 'many',
-        command: 'pnpm dev',
-        serves: true,
-      },
+    const way = {
+      name: 'default',
+      folder: 'many',
+      run: { _tag: 'Command', command: 'pnpm start', serves: true },
       env: {},
-      instances: { _tag: 'Many' },
     };
+    const many = {
+      name: 'many',
+      group: null,
+      ways: [way],
+      instances: 'many-per-worktree',
+    };
+    const env = { URL: { _tag: 'Reference', app: 'many', of: 'url' } };
     const taker = {
       ...many,
-      env: { URL: { _tag: 'Reference', app: 'many', of: 'url' } },
-      instances: { _tag: 'One' },
+      name: 'taker',
+      ways: [{ ...way, env }],
+      instances: 'one-per-worktree',
     };
     const file = written(
       `export default ${JSON.stringify({ apps: { many, taker } })};\n`,

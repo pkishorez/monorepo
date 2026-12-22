@@ -6,25 +6,45 @@ can run its apps.
 ## Language
 
 **Workbench**:
-The apps one `workbench.ts` describes, run together on this machine. A
-project may have several, and each worktree runs its own copy.
+The Apps a project's one `workbench.ts` describes, run together on this
+machine. Each worktree runs its own copy.
 _Avoid_: stack, environment, compose file.
 
 **App**:
-One part of a Workbench: a Command or a Static site, the env it is given and
-its instances.
+One thing a Workbench runs, with the Ways it can run and how many Instances a
+worktree may have.
 _Avoid_: service, process.
 
+**Group**:
+Apps that belong together, such as `connect`. One level deep.
+_Avoid_: workspace, namespace.
+
+**Way**:
+One way to run an App, with all it needs: a folder, a build, a Command or a
+Static site, its env and its Data. Auth has two, with a fake Google and the
+real one. An Instance runs one Way at a time; starting another stops the one
+before and keeps its Data.
+_Avoid_: mode (that is fake mode), variant, profile.
+
 **Command**:
-An App that is a program: its folder, how it is built, the command that runs
-it, and whether it serves an address others open.
+A Way that is a program: the command that runs it, and whether it serves an
+address others open.
 _Avoid_: process, server.
 
 **Static site**:
-An App that is files: its folder, how it is built, the folder its build
-writes, and its Routes. The Workbench serves the files, and `index.html` for
-any path that is not one.
+A Way that is files: the folder its build writes, and its Routes. The
+Workbench serves the files, and `index.html` for any path that is not one.
 _Avoid_: SPA, frontend.
+
+**Data**:
+What a Way keeps between runs, and Delete removes: a folder it writes itself,
+or one the Workbench makes and names to it in its env.
+_Avoid_: state, volume.
+
+**Secret**:
+A value a program needs and `workbench.ts` only names, such as an API key. The
+Workbench keeps it once for a project.
+_Avoid_: env file, credential.
 
 **Route**:
 A path of a Static site that another address answers: with
@@ -33,13 +53,13 @@ browser never sees the other address.
 _Avoid_: redirect, proxy, rewrite.
 
 **Instance**:
-One running copy of an App, with its own state folder. An App has one, or
-many when it says `instances: { many }`.
+One running copy of an App in a worktree, with its own Data. An App has one
+(`one-per-worktree`), or many when it says `many-per-worktree`.
 _Avoid_: replica, worker.
 
 **Reference**:
-What an App is given of another, such as `cloud.url`. Only a Static site, or a
-Command that serves and has one Instance, has a `url` and a `port`.
+What an App is given of another, such as `cloud.url`. Only an App whose every
+Way serves, with one Instance, has a `url` and a `port`.
 _Avoid_: link, dependency.
 
 **Definition**:
