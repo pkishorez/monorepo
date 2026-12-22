@@ -69,7 +69,11 @@ export const heldFor = (
 
 export const RUN: unique symbol = Symbol.for('@kestack/kabuki/Command/run');
 
-export type Check = (value: unknown, what: string, before?: unknown) => void;
+export type Check = (
+  value: unknown,
+  what: string | (() => string),
+  before?: unknown,
+) => void;
 
 export interface Encoding {
   readonly encode: (value: unknown) => unknown;

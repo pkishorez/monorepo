@@ -107,6 +107,13 @@ only then is anything written. The Instance brings its own Children in line,
 its Workers and reads follow its new data, and it tells its own subscribers.
 Nothing else in the tree is visited, and a failed check changes nothing.
 
+**A check has a short way.** Plain structs, lists, unions and single values
+are first compared by hand, field by field. A pass there is final. Anything
+else goes to the Schema itself, which alone decides and words the error. In a
+union, the value being replaced says which fields can be skipped only when
+every other member is `null` or `undefined`, since it may have matched
+another one.
+
 **One Mailbox.** A Message is played before `send` returns, unless another is
 being played, as when a Worker Sends while it starts. Then it waits its turn,
 so every Message sees a settled app and Times only grow. Four things follow:

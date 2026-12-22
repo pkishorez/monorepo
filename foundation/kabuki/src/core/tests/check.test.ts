@@ -20,6 +20,104 @@ const counted = () => {
   };
 };
 
+const accepts = (run: () => void) => {
+  try {
+    run();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const picker = (seed: number) => (count: number) => {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return (seed >> 8) % count;
+};
+
+const leaves: ReadonlyArray<Schema.Top> = [
+  Schema.String,
+  Schema.NonEmptyString,
+  Schema.Number,
+  Schema.Int,
+  Schema.Boolean,
+  Schema.Null,
+  Schema.Undefined,
+  Schema.Literal('a'),
+  Schema.Literal(1),
+  Schema.Unknown,
+  Schema.Never,
+  Schema.BigInt,
+  Schema.Date,
+];
+
+const someSchema = (
+  pick: (count: number) => number,
+  depth: number,
+): Schema.Codec<unknown> => {
+  if (depth === 0) return leaves[pick(leaves.length)] as Schema.Codec<unknown>;
+  const inner = () => someSchema(pick, depth - 1);
+  const field = () =>
+    [
+      inner,
+      () => Schema.optionalKey(inner()),
+      () => Schema.optional(inner()),
+      () => Schema.NullOr(inner()),
+    ][pick(4)]!();
+  const made: ReadonlyArray<() => Schema.Top> = [
+    () => Schema.Struct({ a: field(), b: field() }),
+    () => Schema.Array(inner()),
+    () => Schema.Union([inner(), inner()]),
+    () => Schema.Union([inner(), inner()], { mode: 'oneOf' }),
+    () =>
+      Schema.Union([
+        Schema.TaggedStruct('A', { a: field() }),
+        Schema.TaggedStruct('B', { b: field() }),
+      ]),
+    () => Schema.Record(Schema.String, inner()),
+    () => Schema.Tuple([inner(), inner()]),
+    () => Schema.Struct({}),
+    () => Schema.Struct({ toString: field(), a: inner() }),
+  ];
+  return made[pick(made.length)]!() as Schema.Codec<unknown>;
+};
+
+const plain = ['a', '', 1, 1.5, NaN, null, undefined, true, 0n, new Date(0)];
+
+const someValue = (pick: (count: number) => number, depth: number): unknown => {
+  if (depth === 0 || pick(5) === 0) return plain[pick(plain.length)];
+  const inner = () => someValue(pick, depth - 1);
+  const made = [
+    () => [],
+    () => [inner(), inner()],
+    () => ({ a: inner() }),
+    () => ({ a: inner(), b: inner() }),
+    () => ({ _tag: 'AB'[pick(2)], a: inner(), b: inner() }),
+    () => Object.create({ a: inner(), b: inner() }) as unknown,
+  ];
+  return made[pick(made.length)]!();
+};
+
+describe('a check', () => {
+  it('accepts what the Schema accepts, whatever the Schema, the value and the one it replaces', () => {
+    const pick = picker(7);
+    const wrong: Array<unknown> = [];
+    for (let round = 0; round < 1500; round++) {
+      const schema = someSchema(pick, 1 + pick(3));
+      const check = checkerOf('A')(schema);
+      const decode = Schema.decodeUnknownSync(Schema.toType(schema));
+      const values = Array.from({ length: 12 }, () => someValue(pick, 3));
+      const valid = values.filter((value) => accepts(() => decode(value)));
+      for (const value of values)
+        for (const before of [undefined, ...valid.slice(0, 4)])
+          if (
+            accepts(() => check(value, 'it', before)) !== valid.includes(value)
+          )
+            wrong.push({ round, value, before });
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe('a check given the value it replaces', () => {
   it('checks only the fields that changed', () => {
     const { schema, checks } = counted();
