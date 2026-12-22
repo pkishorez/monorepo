@@ -260,7 +260,7 @@ it('takes every app down with DevTools', async () => {
     Effect.gen(function* () {
       const instances = yield* Instances;
       yield* start(oneApp('shop/agent'));
-      yield* logSays('shop-agent-1', 'PID=');
+      yield* logSays('shop-agent-1', '\nPID=');
       const { text: log } = yield* instances.log({
         ...MAIN,
         name: 'shop-agent-1',
