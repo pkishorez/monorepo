@@ -369,6 +369,46 @@ Scenes play the whole of Connect, every part real but the computer around it.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
   ship; its services and `publish-apps/` have plain tests beside them.
 
+## Try it
+
+Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
+
+1. Start `auth` the `fake` way, then `connect/cloud`, `connect/ui` and
+   `connect/launcher`. The Launcher downloads and runs the Connect server, so
+   that has no app of its own. Each start of `connect/launcher` adds a Launcher,
+   which is one more Computer.
+2. In your browser, sign in as `agent`, never as Ada or Ben: those are the
+   user's. Open
+   `<auth's address>/api/auth/fake/sign-in?as=agent&return_to=<the UI's address>`.
+   It does what **Continue with Google** does, with no clicks.
+3. Your Launcher's log ends with `To sign in, open …/device?code=…`. Open that
+   address in the same browser, see that it says you are the agent, and press
+   **Approve**. The log then says `Signed in as agent@kestack.test`, and
+   `Connect is Online`.
+4. Go back to the UI's address. Under **Apps**, turn on the Computer's switch
+   for Todos, then press **Open**. Todos is drawn in a frame:
+   `page.frames()[1]` reaches it.
+
+After a change, start again what builds it. Search for where a text comes from
+first: some of what the UI shows is said by the Connect server.
+
+| Changed               | Start again                                                                   |
+| --------------------- | ----------------------------------------------------------------------------- |
+| the Connect UI        | `connect/ui`                                                                  |
+| Cloud                 | `connect/cloud`                                                               |
+| the Launcher          | your Launcher, by its name                                                    |
+| the Connect server    | `connect/cloud`, then your Launcher: it downloads it                          |
+| an App, such as Todos | nothing shows it yet: Cloud keeps the first build of a version. Tell the user |
+
+- Every Computer has this Mac's name, so they look alike. One whose Launcher was
+  deleted stays in the list as "Can't reach it", and its refused connections
+  fill the browser's log. Both are normal.
+- After `connect/cloud` starts again, the browser's log holds a few `502` and
+  `503` from while it was away.
+- The browser is a Kabuki Session only while it shows the UI, not Auth's pages.
+- Delete your Launcher when you are done: it keeps its Computer in a folder of
+  its own.
+
 ## Never without the user
 
 - Ship a change that breaks a contract.

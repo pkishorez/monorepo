@@ -105,6 +105,18 @@ whether it is pure, does IO, runs forever, or is a Layer.
 - Folders nest by owner, then audience: `contracts/src/cloud/for-connect-ui/`,
   `rpc/for-connect-ui/`, `services/cloud/`.
 
+## Running and debugging apps
+
+**Everything goes through DevTools.** It runs the apps, opens browsers on them
+and shows both to the user, and its MCP tools do the same for you.
+
+- Keep it running. If nothing answers at `http://127.0.0.1:14400`, start it.
+- Run, look at, use and debug an app only with the `devtools` MCP tools. Never
+  start a server by hand or use another browser tool for an app that is in
+  [workbench.ts](workbench.ts).
+- How is in the `workbench` skill. Read it before you run an app, and before
+  you say that a change to one works.
+
 ## Rules
 
 - Every `package.json` script and GitHub workflow follows

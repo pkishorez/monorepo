@@ -1,0 +1,90 @@
+---
+name: workbench
+description: How to run any app in this monorepo and use it as a person would, through DevTools' Workbench and its MCP tools. Use whenever an app has to run, be looked at, clicked through, screenshotted, debugged or checked after a change, such as Connect or Auth, and before saying that a change to an app works.
+---
+
+# Workbench
+
+DevTools runs every app the repo's [workbench.ts](../../../workbench.ts)
+describes, and opens browsers on them. You do all of it with the `devtools`
+MCP tools, and the user watches in DevTools. Never start one of those apps, or
+a browser on it, any other way: the user would not see it, and it would miss
+its address and env.
+
+Three places say the rest. Never guess it.
+
+| Question                                | Where                                 |
+| --------------------------------------- | ------------------------------------- |
+| Which apps are there, what each needs   | `workbench_apps`                      |
+| How to try this app, and what is normal | "Try it" in the app's own `AGENTS.md` |
+| What a tool takes                       | the tool's own description            |
+
+## Before anything
+
+DevTools must be running: one for the whole computer, at
+`http://127.0.0.1:14400`.
+
+- **Nothing answers there?** Start it from the worktree, so that it outlives your
+  command: `nohup pnpm -F @kestack/devtools dev > /dev/null 2>&1 &`.
+- **It answers, but you have no `workbench_*` tools?** You connected before it
+  ran. Ask the user to reconnect the `devtools` MCP server (`/mcp` in Claude
+  Code). Do not go around it.
+- **Never stop or restart it** unless the user asks or you changed DevTools
+  itself: every app and browser it runs ends with it.
+
+**An app that is not in `workbench.ts`**
+is run by its `package.json` scripts, as [docs/scripts.md](../../../docs/scripts.md)
+says.
+
+## The routine
+
+1. **Look.** `workbench_apps` with this worktree's folder. Note what already
+   runs: that is the user's.
+2. **Start what is missing**: the app, and each app it needs, as nothing starts
+   those for you. Use the fake way where there is one. If one fails, read
+   `workbench_log`.
+3. **Open a browser of your own** with `workbench_browser_open`, and sign in as
+   the test person "Try it" names. It may still be signed in from last time.
+4. **See it before you change it**, so you know what your change did.
+5. **Change the code, then `workbench_start` that app again.** It runs what was
+   built, so nothing changes until then. Open browsers reload by themselves. A
+   change in a package that several apps use needs each of them started again.
+6. **Use it as a person would**, then check with all three:
+   - the screen: `workbench_browser_run`, then a screenshot for how it looks;
+   - the app's state: `kabuki_look` with the browser's name;
+   - what went wrong: `workbench_browser_log`, and `workbench_log` of each app
+     involved.
+7. **Tidy up.** Close your browser and delete the Instances you added. Leave
+   running what ran before.
+8. **Say what you did and saw**, with the screenshot's path. If you could not
+   check something, say that.
+
+## On the page
+
+- `return await page.locator("body").ariaSnapshot()` is the quickest look: every
+  button and text by the name to click it by. It also holds what another tab or
+  page hides, so only a screenshot proves that something shows.
+- Await every step, and wait for what should appear, never for a time.
+- When the change is one a person sees, take the screenshot twice, once with
+  `phone: true`. To use the app at that size, start the code with
+  `await page.setViewportSize({ width: 390, height: 844 })`: it lasts only for
+  that one run.
+- A click tests what a person does. `kabuki_send` is only for what no button
+  does.
+
+## Never without the user
+
+- Stop, start again or delete an Instance they are using, other than the app
+  you were asked to change. Never delete one you did not add.
+- Use their browser, or sign in as someone else in it.
+- `take_over` an address another worktree holds.
+- Ask for a secret. An app that needs one says so: the user types it in
+  DevTools.
+- Sign in with a real account. Give the user the link instead.
+
+## When an app is added
+
+Describe it in `workbench.ts`, and give its `AGENTS.md` a "Try it": what to
+start, who to sign in as, the shortest way to see it work, and what looks wrong
+but is normal. Write only what you have done yourself. Never put an app's steps
+in this file.
