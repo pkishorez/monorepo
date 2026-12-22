@@ -86,6 +86,26 @@ describe.each(['direct', 'relay'] as const)('message-port, %s', (through) => {
     expect(note.at).toBeInstanceOf(Date);
   });
 
+  it('matches concurrent successes and failures to their callers', async () => {
+    const ids = Array.from({ length: 100 }, (_, i) =>
+      i % 2 ? 'a' : String(i),
+    );
+    const answers = await run(
+      (api) =>
+        Effect.forEach(
+          ids,
+          (id) =>
+            api.Get({ id }).pipe(
+              Effect.catchTag('NotFound', (missing) => Effect.succeed(missing)),
+              Effect.map((answer) => answer.id),
+            ),
+          { concurrency: 'unbounded' },
+        ),
+      through,
+    );
+    expect(answers).toEqual(ids);
+  });
+
   it('fails a call with its own typed error', async () => {
     const failed = await run(
       (api) => Effect.flip(api.Get({ id: 'missing' })),
@@ -105,6 +125,35 @@ describe.each(['direct', 'relay'] as const)('message-port, %s', (through) => {
 });
 
 describe('message-port', () => {
+  it('forwards queued calls in order without yielding between each message', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const incoming = yield* channel;
+          const outgoing = yield* channel;
+          const context = yield* Layer.build(client(Api, outgoing.port1));
+          const protocol = Context.get(context, RpcClient.Protocol);
+          const sent: string[] = [];
+          const firstTurn = Promise.withResolvers<string[]>();
+          yield* relay(incoming.port1, {
+            ...protocol,
+            send: (_, message) =>
+              Effect.sync(() => {
+                sent.push(message._tag);
+                if (sent.length === 1)
+                  queueMicrotask(() => firstTurn.resolve(sent.slice()));
+              }),
+          });
+          const calls = ['Ping', 'Eof', 'Ping'];
+          for (const _tag of calls)
+            incoming.port1.dispatchEvent(
+              new MessageEvent('message', { data: { _tag } }),
+            );
+          expect(yield* Effect.promise(() => firstTurn.promise)).toEqual(calls);
+        }),
+      ),
+    ));
+
   it('drops messages that are not Effect RPC', async () => {
     const note = await Effect.runPromise(
       Effect.scoped(

@@ -67,6 +67,16 @@ const messagesOf = <A>(port: Port, accepts: (data: unknown) => data is A) =>
     return queue;
   });
 
+const consume = <A>(
+  queue: Queue.Queue<A>,
+  handle: (message: A) => Effect.Effect<void>,
+) =>
+  Effect.forkScoped(
+    Effect.forever(Effect.flatMap(Queue.take(queue), handle), {
+      disableYield: true,
+    }),
+  );
+
 const post = (port: Port, message: unknown) =>
   Effect.sync(() => port.postMessage(message));
 
@@ -86,15 +96,11 @@ export const client = <Rpcs extends Rpc.Any>(
       RpcClient.Protocol.make(
         Effect.fnUntraced(function* (writeResponse, clientIds) {
           const answers = yield* messagesOf(port, isFromServer);
-          yield* Effect.forkScoped(
-            Effect.forever(
-              Effect.flatMap(Queue.take(answers), (answer) =>
-                Effect.forEach(
-                  Array.from(clientIds),
-                  (id) => writeResponse(id, answer),
-                  { discard: true },
-                ),
-              ),
+          yield* consume(answers, (answer) =>
+            Effect.forEach(
+              Array.from(clientIds),
+              (id) => writeResponse(id, answer),
+              { discard: true },
             ),
           );
           return {
@@ -113,13 +119,7 @@ const serverProtocol = (port: Port) =>
     Effect.fnUntraced(function* (writeRequest) {
       const CLIENT = 0;
       const requests = yield* messagesOf(port, isFromClient);
-      yield* Effect.forkScoped(
-        Effect.forever(
-          Effect.flatMap(Queue.take(requests), (request) =>
-            writeRequest(CLIENT, request),
-          ),
-        ),
-      );
+      yield* consume(requests, (request) => writeRequest(CLIENT, request));
       return {
         disconnects: yield* Queue.unbounded<number>(),
         send: (_clientId, response) => post(port, response),
@@ -171,20 +171,16 @@ export const relay = (
     yield* Effect.forkScoped(
       protocol.run(CLIENT, (answer) => post(port, answer)),
     );
-    yield* Effect.forkScoped(
-      Effect.forever(
-        Effect.flatMap(Queue.take(calls), (call) =>
-          protocol.send(CLIENT, call).pipe(
-            Effect.catch((error) =>
-              call._tag === 'Request'
-                ? post(port, {
-                    _tag: 'Exit',
-                    requestId: call.id,
-                    exit: encodeDied(Exit.die(String(error))),
-                  })
-                : Effect.void,
-            ),
-          ),
+    yield* consume(calls, (call) =>
+      protocol.send(CLIENT, call).pipe(
+        Effect.catch((error) =>
+          call._tag === 'Request'
+            ? post(port, {
+                _tag: 'Exit',
+                requestId: call.id,
+                exit: encodeDied(Exit.die(String(error))),
+              })
+            : Effect.void,
         ),
       ),
     );
