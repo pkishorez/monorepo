@@ -120,16 +120,14 @@ contract declares and what each control changes, run on the Fake, and on
 fixed, not the test. How one is written is in
 [Kabuki's testing.md](../foundation/kabuki/docs/testing.md#contract-tests).
 
-## Running Code
+## Running an app
 
 ```sh
-pnpm --filter code dev           # fake mode: the whole app in the tab, over its Fakes
-pnpm --filter code dev:connect   # real mode: this branch's Connect, signed in through the Auth Worker
+pnpm --filter <app> dev:fake   # fake mode: the whole app in the tab, over its Fakes
+pnpm --filter <app> dev        # real mode
 ```
 
-In fake mode, open the DevTools drawer (the corner button, or Ctrl+/), and in
-Fake world run Sign in's **Sign in as…**, then Computers'
-**Add computer…**, signed in as the same email.
+What each script means, and which an app has, is in [scripts.md](scripts.md).
 
 ## Limits
 

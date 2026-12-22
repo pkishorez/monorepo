@@ -21,7 +21,7 @@ The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-ui dev
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
 - It needs nothing running: the real Cloud, and a real Launcher and Connect
@@ -45,17 +45,17 @@ pnpm -F @kestack/connect-ui dev
 
 ### Run all of Connect for real
 
-```sh
-pnpm -F auth-worker dev
-pnpm -F @kestack/connect-cloud dev
-pnpm -F @kestack/connect dev:real
-pnpm -F @kestack/connect-ui dev:real
-```
+[workbench.ts](../../workbench.ts) says how: each part, how it is built and
+run, and the env it is given. DevTools' Workbench will run it; it cannot yet.
 
-- Each stays running, so give each its own terminal, then open
-  `https://connect.kishore.computer`.
+- The parts run as they ship: the Launcher from its one file, and this UI as
+  the static files `build` makes. There is no `dev` for this UI, only
+  `dev:fake`.
+- `VITE_AUTH_URL` and `VITE_CLOUD_URL` are baked in by `build`.
+  `VITE_CLOUD_URL` is Cloud's whole address, or a path of this site that
+  Cloud answers, such as `/cloud`.
+- Sign-in goes through the Auth Worker, started once for the whole machine
+  with `pnpm -F auth-worker dev`.
 - The Launcher asks you to sign in once, then downloads the Connect server
   from Cloud and starts it. Locally the Connect server opens no tunnel: its
   address is its own `http://127.0.0.1:<port>`.
-- The UI reaches Cloud through its own `/cloud` path, so the sign-in cookie
-  goes with each call.

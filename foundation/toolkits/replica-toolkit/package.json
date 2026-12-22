@@ -61,13 +61,10 @@
     }
   },
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
-    "fmt": "vp fmt",
-    "lint": "vp check && pnpm lint:tsc && pnpm lint:monoverse",
-    "lint:monoverse": "node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

@@ -37,13 +37,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
-    "build:watch": "tsc -p tsconfig.build.json --watch",
-    "fmt": "vp fmt",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vp test src",
-    "test:watch": "vp test src --watch"
+    "test": "vitest run src"
   },
   "dependencies": {
     "@ui-sdk/core": "catalog:",

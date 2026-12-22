@@ -26,7 +26,7 @@
   "scripts": {
     "build": "vp pack && vp build",
     "build:fake": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build --mode fake",
-    "build:watch": "vp pack --watch",
+    "start": "node dist/cli/main.mjs",
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' tsx scripts/dev.mts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",

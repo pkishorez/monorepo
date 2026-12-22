@@ -219,9 +219,9 @@ platform lacks: that is `support`'s to say.
    tray, a global shortcut) has a web version that says it is not
    supported, and a desktop one.
 6. Check them in `apps/hybrid` against the dev server (`pnpm dev`):
-   `pnpm dev:mobile`, then `pnpm ios:sim`; `pnpm dev:desktop`. For the
+   `pnpm dev:mobile`, then `pnpm build:ios`; `pnpm dev:desktop`. For the
    Android emulator and devices, deploy the web half first (a PR's
-   preview) and point `pnpm mobile` at it with `SHELL_URL`.
+   preview) and point `pnpm sync:mobile` at it with `SHELL_URL`.
 7. Add a page and self-test cases to `apps/hybrid`, and run the self-test
    in a browser, the Android app, the iOS app and the desktop app.
 

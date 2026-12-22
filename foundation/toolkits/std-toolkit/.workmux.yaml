@@ -11,7 +11,7 @@ panes:
     focus: true
   - command: codex
     split: horizontal
-  - command: pnpm i && pnpm build:watch
+  - command: pnpm i
     split: horizontal
 
 files:

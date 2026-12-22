@@ -55,14 +55,13 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && pnpm bundle",
-    "bundle": "tsx --conditions=@kestack/source generate/bundle.ts",
-    "check": "tsx --conditions=@kestack/source generate/main.ts --check",
-    "fmt": "vp fmt",
-    "generate": "tsx --conditions=@kestack/source generate/main.ts",
-    "lint": "vp check && pnpm lint:tsc && node ../../../devtools/monoverse/src/cli/main.ts lint",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && pnpm build:json",
+    "build:json": "tsx --conditions=@kestack/source generate/bundle.ts",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate": "tsx --conditions=@kestack/source generate/main.ts",
+    "generate:check": "tsx --conditions=@kestack/source generate/main.ts --check"
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",

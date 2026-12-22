@@ -61,4 +61,4 @@ const program = Effect.gen(function* () {
 - `mode` is required by `bind` only; `createTable`, `deleteTable`, and `describeTable` take the config without it.
 - `endpoint` is optional; omit it for a real region.
 - `credentials` accepts static keys or a provider; see `DynamoDBCredentialsInput`.
-- `pnpm dynamodb:local` starts DynamoDB Local on port 8090 for the test suite.
+- `pnpm dev:dynamodb` starts DynamoDB Local on port 8090 for the test suite.

@@ -56,7 +56,7 @@ pnpm -F auth-worker dev
   the Shell itself.
 - Vite's own CORS is off. It would refuse every origin but localhost, and the
   Worker must answer a preflight itself, as it trusts every app's origin.
-- An app's `pnpm dev:real` checks that it answers and stops if it does not.
+- An app run for real signs in through it, so start it first.
 
 ### Deploy staging and production
 

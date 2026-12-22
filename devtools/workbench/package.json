@@ -2,7 +2,7 @@
   "name": "@kestack/workbench",
   "version": "0.0.19",
   "private": false,
-  "description": "The workbench.ts a project writes for DevTools' Workbench: its apps, how each is built and run, the env each takes and its instances",
+  "description": "The workbench.ts a project writes for DevTools' Workbench: its apps, how each is built and run, the env each is given and its instances",
   "keywords": [
     "devtools",
     "workbench",
@@ -30,8 +30,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf ./dist && tsc -p tsconfig.build.json",
-    "fmt": "vp fmt",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"

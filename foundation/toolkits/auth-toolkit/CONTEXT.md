@@ -229,7 +229,7 @@ The one schema and Migration Recipe every Provider in a dialect group is built o
 _Avoid_: shared, base
 
 **Migration Recipe**:
-The committed generated schema and SQL migrations a dialect group's Common ships. Package maintainers regenerate both with the single `pnpm db:generate` command after changing the Auth Worker's model; normal builds only package them. There is no separate apply step for D1 — alchemy applies the shipped files on every deploy.
+The committed generated schema and SQL migrations a dialect group's Common ships. Package maintainers regenerate both with the single `pnpm generate:db` command after changing the Auth Worker's model; normal builds only package them. There is no separate apply step for D1 — alchemy applies the shipped files on every deploy.
 _Avoid_: migrations (too generic on its own — use this term when referring to a Common's own shipped recipe, not a consumer's ad hoc SQL)
 
 **Provider**:

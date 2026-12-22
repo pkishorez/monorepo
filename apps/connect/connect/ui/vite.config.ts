@@ -33,12 +33,6 @@ export default defineConfig(({ mode }) => ({
     port: Number(process.env['PORT'] ?? 14503),
     strictPort: true,
     allowedHosts: ['.kishore.computer', '.trycloudflare.com'],
-    proxy: {
-      '/cloud': {
-        target: 'http://localhost:14500',
-        rewrite: (path) => path.replace(/^\/cloud/, ''),
-      },
-    },
   },
   plugins: [
     theme,

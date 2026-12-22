@@ -19,9 +19,8 @@
     }
   },
   "scripts": {
-    "bundle": "tsx --conditions=@kestack/source scripts/bundle.ts",
-    "dev:real": "AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev:real",
-    "lint": "vp check && pnpm lint:tsc && node ../../../../devtools/monoverse/src/cli/main.ts lint",
+    "build": "tsx --conditions=@kestack/source scripts/bundle.ts",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
   },

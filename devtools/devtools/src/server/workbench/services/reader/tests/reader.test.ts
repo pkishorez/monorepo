@@ -34,18 +34,24 @@ describe('Reader', () => {
     expect(await readBack(file)).toEqual({
       apps: {
         cloud: {
-          run: { folder: 'cloud', command: 'pnpm dev', serves: true },
-          takes: {},
+          run: {
+            _tag: 'Command',
+            folder: 'cloud',
+            command: 'pnpm dev',
+            serves: true,
+          },
+          env: {},
           instances: { _tag: 'One' },
         },
         launcher: {
           run: {
+            _tag: 'Command',
             folder: 'launcher',
             build: 'pnpm build',
             command: 'tsx src/main.ts --env local --foreground',
             serves: true,
           },
-          takes: { CLOUD_URL: { _tag: 'Reference', app: 'cloud', of: 'url' } },
+          env: { CLOUD_URL: { _tag: 'Reference', app: 'cloud', of: 'url' } },
           instances: { _tag: 'Many', state: 'KESTACK_HOME' },
         },
       },
@@ -63,13 +69,18 @@ describe('Reader', () => {
 
   it('refuses a Definition that takes the url of an app with many instances', async () => {
     const many = {
-      run: { folder: 'many', command: 'pnpm dev', serves: true },
-      takes: {},
+      run: {
+        _tag: 'Command',
+        folder: 'many',
+        command: 'pnpm dev',
+        serves: true,
+      },
+      env: {},
       instances: { _tag: 'Many' },
     };
     const taker = {
       ...many,
-      takes: { URL: { _tag: 'Reference', app: 'many', of: 'url' } },
+      env: { URL: { _tag: 'Reference', app: 'many', of: 'url' } },
       instances: { _tag: 'One' },
     };
     const file = written(

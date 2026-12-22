@@ -58,7 +58,7 @@ import { Mark } from '@kestack/brand/react';
 
 ### Every app's icons
 
-`pnpm brand` writes each app's icons from its mark, as `scripts/generate.ts` lists them.
+`pnpm generate` writes each app's icons from its mark, as `scripts/generate.ts` lists them.
 
 ```sh
 pnpm --filter @kestack/brand brand

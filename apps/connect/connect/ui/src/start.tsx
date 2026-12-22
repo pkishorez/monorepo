@@ -12,7 +12,10 @@ import { deviceHapticsLayer } from './services/haptics/real/index.ts';
 
 const accounts = browser({ url: import.meta.env.VITE_AUTH_URL });
 
-const cloud = `${location.origin}/cloud`;
+const cloud = new URL(
+  import.meta.env.VITE_CLOUD_URL,
+  location.origin,
+).href.replace(/\/$/, '');
 
 const layer = replicaLayer.pipe(
   Layer.provideMerge(

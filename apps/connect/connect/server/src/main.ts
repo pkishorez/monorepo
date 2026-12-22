@@ -16,7 +16,6 @@ const takeKey = Effect.gen(function* () {
 });
 
 const program = Effect.gen(function* () {
-  const port = yield* Config.Number('PORT').pipe(Config.withDefault(0));
   return yield* runServer({
     name: hostname().replace(/\.local$/, ''),
     launcher: {
@@ -37,7 +36,7 @@ const program = Effect.gen(function* () {
   }).pipe(
     Effect.provide(
       Layer.merge(
-        NodeHttpServer.layer(createServer, { host: '127.0.0.1', port }),
+        NodeHttpServer.layer(createServer, { host: '127.0.0.1', port: 0 }),
         Socket.layerWebSocketConstructorGlobal,
       ),
     ),

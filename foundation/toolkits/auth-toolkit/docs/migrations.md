@@ -8,7 +8,7 @@ generated; neither is edited by hand.
 Run once from `foundation/toolkits/auth-toolkit` and commit the result:
 
 ```sh
-pnpm db:generate
+pnpm generate:db
 ```
 
 This runs the Better Auth Relations v2 adapter to regenerate

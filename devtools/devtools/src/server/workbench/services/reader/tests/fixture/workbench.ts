@@ -11,7 +11,7 @@ const launcher = app({
     command: 'tsx src/main.ts --env local --foreground',
     serves: true,
   },
-  takes: { CLOUD_URL: cloud.url },
+  env: { CLOUD_URL: cloud.url },
   instances: { many: { state: 'KESTACK_HOME' } },
 });
 
