@@ -37,16 +37,20 @@ const describe = ({ rpc, path, reason }: ContractChange) =>
 
 const differenceFrom = (
   live: LiveContract | undefined,
-  calls: Contract['calls'],
+  here: Contract,
 ): Pick<Version, 'version' | 'changes' | 'breaks'> | undefined => {
   const newest = live?.versions[0];
   if (live === undefined || newest === undefined)
     return { version: '1.0', changes: [], breaks: [] };
-  const changes = diffContract(live.calls, calls);
-  if (changes.length === 0) return undefined;
+  const changes = diffContract(live.calls, here.calls);
+  const moved =
+    live.address === here.address
+      ? []
+      : [`the address changed from ${live.address} to ${here.address}`];
+  if (changes.length === 0 && moved.length === 0) return undefined;
   const listed = (impact: ContractChange['impact']) =>
     changes.filter((change) => change.impact === impact).map(describe);
-  const breaks = listed('breaking');
+  const breaks = [...moved, ...listed('breaking')];
   return {
     version: bump(newest.version, breaks.length > 0),
     changes: listed('quiet'),
@@ -63,7 +67,7 @@ const nextVersions = (
     ...version,
     why: here.versions.find(isSameVersion(version))?.why ?? version.why,
   }));
-  const difference = differenceFrom(live, here.calls);
+  const difference = differenceFrom(live, here);
   if (difference === undefined) return kept;
   const draft = here.versions.find(
     (version) => !released.some(isSameVersion(version)),

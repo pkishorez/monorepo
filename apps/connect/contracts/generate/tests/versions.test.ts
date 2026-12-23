@@ -12,6 +12,7 @@ import {
 
 const NAME = 'cloud/for-launcher';
 const OTHER = 'cloud/for-connect-ui';
+const ADDRESS = '/rpc/for-launcher';
 const NOW = '2027-01-03T10:42:07.000Z';
 
 const Join = Rpc.make('Join', { success: Schema.String });
@@ -36,7 +37,7 @@ const ADDED = {
   breaks: [],
 };
 
-const live: LiveContract = { calls: join, versions: [FIRST] };
+const live: LiveContract = { address: ADDRESS, calls: join, versions: [FIRST] };
 
 const next = (
   calls: Contract['calls'],
@@ -44,7 +45,7 @@ const next = (
   production: LiveContract | undefined = live,
 ) =>
   nextVersionsOfAll(production === undefined ? {} : { [NAME]: production }, {
-    [NAME]: { calls, versions },
+    [NAME]: { address: ADDRESS, calls, versions },
   })[NAME];
 
 describe('a new version', () => {
@@ -69,9 +70,23 @@ describe('a new version', () => {
     ]);
   });
 
+  it('is a major when the address changes', () => {
+    const moved = { address: '/rpc/v2', calls: join, versions: [FIRST] };
+    expect(
+      nextVersionsOfAll({ [NAME]: live }, { [NAME]: moved })[NAME]?.[0],
+    ).toMatchObject({
+      version: '2.0',
+      changes: [],
+      breaks: ['the address changed from /rpc/for-launcher to /rpc/v2'],
+    });
+  });
+
   it('starts at 1.0', () => {
     expect(
-      nextVersionsOfAll({}, { [NAME]: { calls: join, versions: [] } }),
+      nextVersionsOfAll(
+        {},
+        { [NAME]: { address: ADDRESS, calls: join, versions: [] } },
+      ),
     ).toEqual({ [NAME]: [{ ...FIRST, date: null, why: MISSING_NOTES }] });
   });
 
@@ -93,7 +108,11 @@ describe('a new version', () => {
     };
     const mine = { ...ADDED, why: 'Mine' };
     expect(
-      next(both, [mine, FIRST], { calls: join, versions: [theirs, FIRST] }),
+      next(both, [mine, FIRST], {
+        address: ADDRESS,
+        calls: join,
+        versions: [theirs, FIRST],
+      }),
     ).toEqual([{ ...mine, version: '1.2' }, theirs, FIRST]);
   });
 
@@ -101,8 +120,8 @@ describe('a new version', () => {
     const versions = nextVersionsOfAll(
       { [NAME]: live, [OTHER]: live },
       {
-        [NAME]: { calls: safeJoin, versions: [FIRST] },
-        [OTHER]: { calls: join, versions: [FIRST] },
+        [NAME]: { address: ADDRESS, calls: safeJoin, versions: [FIRST] },
+        [OTHER]: { address: ADDRESS, calls: join, versions: [FIRST] },
       },
     );
     expect(versions[OTHER]).toEqual([FIRST]);
@@ -166,7 +185,7 @@ describe('what is live', () => {
 });
 
 describe('the date', () => {
-  const shipped = { calls: both, versions: [ADDED, FIRST] };
+  const shipped = { address: ADDRESS, calls: both, versions: [ADDED, FIRST] };
 
   it('is missing until the version is live', () => {
     expect(next(both, [{ ...ADDED, date: 'soon' }, FIRST])).toEqual([
@@ -199,7 +218,9 @@ describe('when production does not answer', () => {
   });
 
   it('stops once one is past it', () => {
-    const here = { [NAME]: { calls: both, versions: [ADDED, FIRST] } };
+    const here = {
+      [NAME]: { address: ADDRESS, calls: both, versions: [ADDED, FIRST] },
+    };
     expect(() => nextVersionsOfAll(null, here)).toThrow(
       'Production did not answer',
     );

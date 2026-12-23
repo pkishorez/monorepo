@@ -16,12 +16,17 @@ const isGroup = (value: unknown): value is RpcGroup.RpcGroup<any> =>
   'requests' in value &&
   value.requests instanceof Map;
 
-const readCalls = async (name: string): Promise<Contract['calls']> => {
+const readContract = async (
+  name: string,
+): Promise<Pick<Contract, 'address' | 'calls'>> => {
   const module = await import(new URL(`${name}/contract.ts`, SRC).href);
   const [group, ...others] = Object.values(module).filter(isGroup);
   if (group === undefined || others.length > 0)
     throw new Error(`${name}/contract.ts must export exactly one RpcGroup`);
-  return captureContract(group);
+  const address = module.PATH ?? module.HANDSHAKE;
+  if (typeof address !== 'string')
+    throw new Error(`${name}/contract.ts must export its PATH or HANDSHAKE`);
+  return { address, calls: captureContract(group) };
 };
 
 const readVersions = (name: string): Versions => {
@@ -53,7 +58,7 @@ export const readContracts = async (): Promise<Contracts> => {
     await Promise.all(
       names.map(async (name) => [
         name,
-        { versions: readVersions(name), calls: await readCalls(name) },
+        { versions: readVersions(name), ...(await readContract(name)) },
       ]),
     ),
   );

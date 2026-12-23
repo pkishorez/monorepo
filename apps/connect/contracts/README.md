@@ -123,7 +123,7 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/contracts.json`
 
-Every contract as it is now, with its versions. Only Cloud reads it, to publish
+Every contract as it is now: its address, its versions, and its calls. Only Cloud reads it, to publish
 it. `pnpm -F @kestack/connect-contracts build:json` makes it, and dates each version
 that has no date with the time of the build. A deploy to production runs `generate` just before
 it, so a version that is already live keeps its date.
@@ -151,14 +151,15 @@ export const aboutCloud = (url: string) =>
 Change its `contract.ts`, then:
 
 ```sh
-CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts generate
+pnpm -F @kestack/connect-contracts generate
 ```
 
-1. It downloads `/contracts.json` from production.
+1. It downloads `/contracts.json` from production, `https://connect.kishore.app`.
+   `CONNECT_PRODUCTION_URL` names another address, such as a stand-in's.
 2. It reads every contract in `src/`.
 3. It compares the two, contract by contract.
 4. It writes each `versions.json`: production's history, and one new entry on
-   top if the calls changed. A break is a major, anything else a minor.
+   top if the calls, or the address they are answered at, changed. A break is a major, anything else a minor.
 
 Then say why in the new entry, in place of `Missing notes`:
 
@@ -187,13 +188,13 @@ Then say why in the new entry, in place of `Missing notes`:
 ### Add a contract
 
 - Add its folder with a `contract.ts` that exports one `RpcGroup` holding
-  `AboutCall`, and an `index.ts` like the others, its export in
+  `AboutCall`, and its `PATH` or `HANDSHAKE`, and an `index.ts` like the others, its export in
   `package.json` and its guest list in `monoverse.json`. Then generate.
 
 ### Check the versions
 
 ```sh
-CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts generate:check
+pnpm -F @kestack/connect-contracts generate:check
 ```
 
 It writes nothing. CI runs it on `main` and on every pull request, but for one

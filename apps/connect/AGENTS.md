@@ -315,7 +315,8 @@ label for a download.
   publishes its own, which is only a proposal.
 - **CI generates every `versions.json` again** and fails when one differs in
   anything but `why` and `date`, or when a version does not say why.
-  Production's address is `CONNECT_PRODUCTION_URL`.
+  Production's address is in `contracts/generate/production.ts`, and
+  `CONNECT_PRODUCTION_URL` names another.
 - **If production does not answer, the check fails**, unless every contract is
   still at its first version.
 - All of this lives in `contracts/generate/`. Never write a second version

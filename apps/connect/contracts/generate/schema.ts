@@ -17,6 +17,7 @@ export const Versions = Schema.Array(Version);
 export type Versions = typeof Versions.Type;
 
 export interface Contract {
+  readonly address: string;
   readonly versions: Versions;
   readonly calls: ContractSnapshot;
 }
@@ -29,6 +30,7 @@ const LiveVersion = versionDated(
 );
 
 export const LiveContract = Schema.Struct({
+  address: Schema.String,
   versions: Schema.Array(LiveVersion),
   calls: ContractSnapshot,
 });

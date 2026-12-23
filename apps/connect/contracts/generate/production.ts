@@ -1,14 +1,8 @@
 import { Schema } from 'effect';
 import { LiveContracts } from './schema.ts';
 
-export const productionUrl = (): string => {
-  const url = process.env['CONNECT_PRODUCTION_URL'];
-  if (!url)
-    throw new Error(
-      'Set CONNECT_PRODUCTION_URL to the address of production, such as https://connect.kishore.app',
-    );
-  return url;
-};
+export const productionUrl = (): string =>
+  process.env['CONNECT_PRODUCTION_URL'] ?? 'https://connect.kishore.app';
 
 export const downloadContracts = async (
   url: string,

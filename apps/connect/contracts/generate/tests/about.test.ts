@@ -13,7 +13,7 @@ const withAbout = (fields: Schema.Struct.Fields) =>
   RpcGroup.make(Rpc.make('About', { success: Schema.Struct(fields) }));
 
 const contract = (group: Parameters<typeof captureContract>[0]) => ({
-  [NAME]: { versions: [], calls: captureContract(group) },
+  [NAME]: { address: '/rpc', versions: [], calls: captureContract(group) },
 });
 
 describe('About', () => {
