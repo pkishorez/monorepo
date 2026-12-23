@@ -22,6 +22,7 @@ export const AppShape = Actor.define('App', {
       version: Schema.String,
     }),
     outcome: Outcome,
+    notUpdated: Schema.NullOr(Schema.String),
   },
   message: {
     ComputerTurned: Schema.Struct({
@@ -36,6 +37,10 @@ export const AppShape = Actor.define('App', {
       title: 'Open',
       description: 'Goes to the App’s own tab.',
     }),
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update this App',
+      description: 'Moves this App alone to its latest version.',
+    }),
     RemoveAsked: Schema.Struct({}).annotate({
       title: 'Remove this App',
       description:
@@ -45,6 +50,7 @@ export const AppShape = Actor.define('App', {
   emits: {
     Set: { computerId: Schema.String, on: Schema.Boolean },
     Opened: {},
+    UpdateAsked: {},
     Removed: {},
   },
   data: { computers: KnownComputers.data, releases: KnownReleases.data },

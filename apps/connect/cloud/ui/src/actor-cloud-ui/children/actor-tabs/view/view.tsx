@@ -2,18 +2,32 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { MonitorSmartphoneIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { TabsShape } from '../shape.ts';
-import { isLoading, shownApp, yourApps } from '../shared/index.ts';
+import { hasUpdates, isLoading, shownApp, yourApps } from '../shared/index.ts';
 import { AppIcon } from './shared/index.ts';
+import { useDocked } from './use-docked.ts';
+
+const BAR_CLASS =
+  'flex shrink-0 items-center border-t-(length:--hairline) border-border bg-background pt-1 pr-[env(safe-area-inset-right)] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] transition-[translate,opacity] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity md:w-24 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:py-3';
+
+const FLOATING_CLASS =
+  'absolute inset-x-0 bottom-0 z-sticky md:inset-y-0 md:right-auto';
+
+const AWAY_CLASS =
+  'translate-y-full duration-200 motion-reduce:translate-none motion-reduce:opacity-0 md:-translate-x-full md:translate-y-0';
 
 export function Body({
   root,
   model,
   data,
   send,
+  fullScreen,
   computers,
   openApps,
 }: ViewPropsOf<typeof TabsShape> & {
+  readonly fullScreen: ReadonlyArray<string | null>;
   readonly computers: ReactNode;
   readonly openApps: ReadonlyArray<{
     readonly app: string;
@@ -22,17 +36,30 @@ export function Body({
 }) {
   const apps = yourApps({ data });
   const shown = apps.find(({ id }) => id === shownApp(model));
+  const isAway = shown !== undefined && fullScreen.includes(shown.id);
+  const bar = useRef<HTMLElement>(null);
+  const isDocked = useDocked(bar, isAway);
   return (
-    <div {...root} className="flex h-full flex-col-reverse md:flex-row">
+    <div
+      {...root}
+      className="relative flex h-full flex-col-reverse md:flex-row"
+    >
       <nav
+        ref={bar}
+        inert={isAway}
         aria-label="Connect"
-        className="flex shrink-0 items-center border-t-(length:--hairline) border-border pt-1 pr-[env(safe-area-inset-right)] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] md:w-24 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:py-3"
+        className={cn(
+          BAR_CLASS,
+          !isDocked && FLOATING_CLASS,
+          isAway && AWAY_CLASS,
+        )}
       >
         <div className="px-1.5">
           <Tab
             name="Computers"
             icon={<MonitorSmartphoneIcon aria-hidden />}
             isCurrent={shown === undefined}
+            hasNews={hasUpdates({ data })}
             onPress={() => send({ _tag: 'Went', to: { _tag: 'Computers' } })}
           />
         </div>
@@ -53,11 +80,10 @@ export function Body({
               icon={<AppIcon icon={icon} />}
               isCurrent={id === shown?.id}
               onPress={() =>
-                send(
-                  id === shown?.id
-                    ? { _tag: 'ChoiceAsked' }
-                    : { _tag: 'Went', to: { _tag: 'OpenApp', app: id } },
-                )
+                send({
+                  _tag: 'Went',
+                  to: { _tag: id === shown?.id ? 'App' : 'OpenApp', app: id },
+                })
               }
             />
           ))}
@@ -79,11 +105,13 @@ function Tab({
   name,
   icon,
   isCurrent,
+  hasNews = false,
   onPress,
 }: {
   readonly name: string;
   readonly icon: ReactNode;
   readonly isCurrent: boolean;
+  readonly hasNews?: boolean;
   readonly onPress: () => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -96,11 +124,17 @@ function Tab({
       ref={button}
       type="button"
       title={name}
+      aria-description={hasNews ? 'Updates ready' : undefined}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={onPress}
       className="flex h-14 w-20 shrink-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control px-1 text-muted-foreground outline-none select-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&_svg]:size-5.5"
     >
-      {icon}
+      <span className="relative">
+        {icon}
+        {hasNews && (
+          <StatusDot tone="ready" className="absolute -top-0.5 -right-1" />
+        )}
+      </span>
       <span className="max-w-full truncate text-[11px] leading-3.5 font-medium">
         {name}
       </span>

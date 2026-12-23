@@ -1,16 +1,21 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChildren } from '@kestack/kabuki/react';
 import { KnownComputers, KnownReleases } from '../../../replica/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
-import { OpenApp, OpenAppView } from './children/actor-open-app/index.ts';
-import { forget } from './effects.ts';
+import {
+  fullScreenApp,
+  OpenApp,
+  OpenAppView,
+} from './children/actor-open-app/index.ts';
+import { forget, keepCode } from './effects.ts';
+import { releasesSeen } from '../../shared/index.ts';
 import { TabsShape } from './shape.ts';
-import { goneApps, openedApps, shownApp } from './shared/index.ts';
+import { appVersions, goneApps, openedApps, shownApp } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Tabs = TabsShape.build({
   init: () => ({
-    model: { at: { _tag: 'Computers' }, opened: [], isChoosing: false },
+    model: { at: { _tag: 'Computers' }, opened: [] },
   }),
   data: {
     computers: KnownComputers.read(({ props }) => ({
@@ -20,12 +25,14 @@ export const Tabs = TabsShape.build({
       account: props.account.id,
     })),
   },
-  workers: { forget: { each: goneApps, run: forget } },
+  workers: {
+    forget: { each: goneApps, run: forget },
+    keepCode: { each: appVersions, run: keepCode },
+  },
   on: {
     Went: ({ to }, { model: { opened } }) => ({
       model: {
         at: to,
-        isChoosing: false,
         opened:
           to._tag === 'OpenApp' && !opened.includes(to.app)
             ? [...opened, to.app]
@@ -36,17 +43,24 @@ export const Tabs = TabsShape.build({
       model: {
         opened: model.opened.filter((id) => id !== app),
         ...(shownApp(model) === app
-          ? { at: { _tag: 'Computers' as const }, isChoosing: false }
+          ? { at: { _tag: 'Computers' as const } }
           : {}),
       },
     }),
-    ChoiceAsked: () => ({ model: { isChoosing: true } }),
-    ChoiceEnded: () => ({ model: { isChoosing: false } }),
-    SignOutAsked: () => ({ emit: { _tag: 'SignOutAsked' } }),
+    SignOutAsked: (_, { data }) => ({
+      emit: {
+        _tag: 'SignOutAsked',
+        apps: (releasesSeen({ data })?.apps ?? []).map(({ id }) => id),
+      },
+    }),
   },
   children: {
     computers: Actor.child(Computers, {
-      props: ({ model, props }) => ({ ...props, at: model.at }),
+      props: ({ model, props: { account, connections } }) => ({
+        account,
+        connections,
+        at: model.at,
+      }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
         SignOutAsked: () => ({ _tag: 'SignOutAsked' }),
@@ -55,27 +69,23 @@ export const Tabs = TabsShape.build({
     openApps: Actor.child(OpenApp, {
       each: openedApps,
       key: ({ id }) => id,
-      props: ({ row, props, model }) => ({
-        ...props,
-        app: row,
-        isChoosing: model.isChoosing && shownApp(model) === row.id,
-      }),
-      emits: {
-        Went: ({ to }) => ({ _tag: 'Went', to }),
-        ChoiceAsked: () => ({ _tag: 'ChoiceAsked' }),
-        ChoiceEnded: () => ({ _tag: 'ChoiceEnded' }),
-      },
+      props: ({ row, props }) => ({ ...props, app: row }),
+      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
     }),
   },
 });
 
-export const TabsView = View.make(Tabs, (self) => (
-  <Body
-    {...self}
-    computers={<ComputersView instance={self.children.computers} />}
-    openApps={self.children.openApps.map((one) => ({
-      app: one.key,
-      page: <OpenAppView instance={one} />,
-    }))}
-  />
-));
+export const TabsView = View.make(Tabs, (self) => {
+  const fullScreen = useChildren(self.children.openApps, fullScreenApp);
+  return (
+    <Body
+      {...self}
+      fullScreen={fullScreen}
+      computers={<ComputersView instance={self.children.computers} />}
+      openApps={self.children.openApps.map((one) => ({
+        app: one.key,
+        page: <OpenAppView instance={one} />,
+      }))}
+    />
+  );
+});

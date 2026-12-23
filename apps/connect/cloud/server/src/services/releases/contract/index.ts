@@ -9,6 +9,10 @@ export class AppUnknown extends Data.TaggedError('AppUnknown')<{
   override readonly message = `There is no App called ${this.app}.`;
 }
 
+export class CannotUpdate extends Data.TaggedError('CannotUpdate')<{
+  readonly message: string;
+}> {}
+
 export class Releases extends Context.Service<
   Releases,
   {
@@ -24,6 +28,10 @@ export class Releases extends Context.Service<
     ) => Effect.Effect<void, AppUnknown>;
     readonly removeApp: (userId: string, app: string) => Effect.Effect<void>;
     readonly update: (userId: string) => Effect.Effect<void>;
+    readonly updateApp: (
+      userId: string,
+      app: string,
+    ) => Effect.Effect<void, CannotUpdate>;
     readonly file: (path: string) => Effect.Effect<ReleasedFile | null>;
   }
 >()('Cloud/service/Releases') {}

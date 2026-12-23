@@ -10,6 +10,11 @@ import { CloudUi, CloudUiView } from '../actor-cloud-ui/index.ts';
 import { replicaLayer } from '../replica/index.ts';
 import { world, worldLayer } from '../world.ts';
 
+vi.hoisted(async () => {
+  const { Blob } = await import('node:buffer');
+  vi.stubGlobal('Blob', Blob);
+});
+
 const layer = replicaLayer.pipe(
   Layer.provideMerge(worldLayer),
   Layer.provideMerge(ReplicaMemory.layer()),

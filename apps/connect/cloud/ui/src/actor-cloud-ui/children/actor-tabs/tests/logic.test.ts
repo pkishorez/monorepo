@@ -5,6 +5,7 @@ import { Tabs } from '../index.ts';
 const props = {
   account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
   connections: {},
+  downloads: [],
 };
 
 const todos = { _tag: 'OpenApp', app: 'todos' } as const;
@@ -13,23 +14,22 @@ const notes = { _tag: 'OpenApp', app: 'notes' } as const;
 describe('Tabs', () => {
   it('goes back to Computers when the App on the screen is gone', () => {
     const s = Story.start(Tabs, { props });
-    s.send({ _tag: 'Went', to: todos }).send({ _tag: 'ChoiceAsked' });
+    s.send({ _tag: 'Went', to: todos });
     s.send({ _tag: 'AppGone', app: 'todos' });
-    expect(s.model).toEqual({
-      at: { _tag: 'Computers' },
-      opened: [],
-      isChoosing: false,
-    });
+    expect(s.model).toEqual({ at: { _tag: 'Computers' }, opened: [] });
   });
 
   it('stays on its tab when an App behind it is gone', () => {
     const s = Story.start(Tabs, { props });
     s.send({ _tag: 'Went', to: todos }).send({ _tag: 'Went', to: notes });
     s.send({ _tag: 'AppGone', app: 'todos' });
-    expect(s.model).toEqual({
-      at: notes,
-      opened: ['notes'],
-      isChoosing: false,
-    });
+    expect(s.model).toEqual({ at: notes, opened: ['notes'] });
+  });
+
+  it('keeps an App open behind its own page', () => {
+    const s = Story.start(Tabs, { props });
+    s.send({ _tag: 'Went', to: todos });
+    s.send({ _tag: 'Went', to: { _tag: 'App', app: 'todos' } });
+    expect(s.model.opened).toEqual(['todos']);
   });
 });

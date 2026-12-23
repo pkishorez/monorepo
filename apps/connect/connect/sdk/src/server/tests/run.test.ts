@@ -6,16 +6,17 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { ConnectServerForAppServer, SETUP_PATH } from '../../connect/index.ts';
 import type { Setup } from '../../connect/index.ts';
 import {
+  disk,
   freePort,
   greet,
   greetHandlers,
   greetOnceUp,
   Greetings,
+  listenOn,
   notesTable,
   serving,
 } from '../../tests/fixture.ts';
 import { defineAppServer, runAppServer } from '../index.ts';
-import { listenOn } from '../../tests/fixture.ts';
 
 const PASS = 'the-apps-pass';
 
@@ -57,6 +58,7 @@ const started = Effect.gen(function* () {
     runAppServer(app, {
       connect: { url, pass: PASS },
       listen: listenOn,
+      disk,
       bindTable: (table) => Memory.bind(table),
     }),
   );

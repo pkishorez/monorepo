@@ -2,27 +2,22 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../shared/index.ts';
-import { OpenApp } from '../index.ts';
+import { fullScreenApp, OpenApp } from '../index.ts';
 import {
-  appToRecall,
-  awayLine,
-  firstOnline,
-  frameKeys,
+  appComputers,
+  filesKept,
+  frameVersions,
   news,
 } from '../shared/index.ts';
 
-const RUNNING = {
-  apps: [
-    {
-      id: 'todos',
-      version: '0.0.1',
-      status: { _tag: 'Running' as const, key: 'one' },
-    },
-  ],
-  leftBehind: [],
-};
+const online = (version: string): Connection => ({
+  link: 'Online',
+  seen: {
+    apps: [{ id: 'todos', version, status: { _tag: 'Running', key: 'k 1' } }],
+    leftBehind: [],
+  },
+});
 
-const online: Connection = { link: 'Online', seen: RUNNING };
 const away: Connection = { link: 'Unreached', seen: null };
 
 const computer = (computerId: string) => ({
@@ -40,156 +35,196 @@ const computer = (computerId: string) => ({
   apps: [{ id: 'todos', state: 'Running' as const }],
 });
 
-const propsWith = (connections: { readonly [id: string]: Connection }) => ({
-  account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
-  connections,
-  app: { id: 'todos', name: 'Todos', icon: 'list-checks' },
-  isChoosing: false,
+const read = <A>(value: A) => ({
+  status: 'ready' as const,
+  value: {
+    _tag: 'Success' as const,
+    value,
+    fetching: false,
+    stale: false,
+    paused: false,
+    hasOlder: false,
+    loadingOlder: false,
+    at: 0,
+  },
 });
 
-const computers = {
-  _tag: 'Success' as const,
-  value: { computers: [computer('ada-macbook'), computer('ada-mini')] },
-  fetching: false,
-  stale: false,
-  paused: false,
-  hasOlder: false,
-  loadingOlder: false,
-  at: 0,
+const wanted = {
+  id: 'one',
+  app: 'todos',
+  computerId: 'ada-macbook',
+  path: 'videos/a b.mp4',
+  title: 'A video',
+  askedAt: 1,
 };
 
-const start = () => Story.start(OpenApp, { props: propsWith({}) });
+type Seen = Parameters<typeof news>[0];
 
 const seenWith = (
   connections: { readonly [id: string]: Connection },
-  state: Parameters<typeof frameKeys>[0]['state'],
-) => ({
+  state: Seen['state'] = { _tag: 'Opening' },
+  downloads: Seen['props']['downloads'] = [],
+): Seen => ({
   state,
-  props: propsWith(connections),
-  data: { computers: { status: 'ready' as const, value: computers } },
-});
-
-const shownOn = (computerId: string, why: string | null = null) => ({
-  _tag: 'Shown' as const,
-  computerId,
-  why,
-});
-
-interface Seen {
-  readonly state: { readonly _tag: string };
-  readonly running: ReadonlyArray<{ readonly name: string }>;
-}
-
-const oneThingAtATime = ({ state, running }: Seen) =>
-  running.every(
-    ({ name }) =>
-      name === 'computers' ||
-      state._tag ===
+  props: {
+    account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
+    connections,
+    downloads,
+    app: {
+      id: 'todos',
+      name: 'Todos',
+      icon: 'list-checks',
+      version: '0.0.1',
+    },
+  },
+  data: {
+    computers: read({
+      computers: [computer('ada-macbook'), computer('ada-mini')],
+    }),
+    releases: read({
+      apps: [
         {
-          recall: 'Recalling',
-          meetFirst: 'Waiting',
-          frame: 'Shown',
-          remember: 'Shown',
-        }[name],
-  );
+          id: 'todos',
+          name: 'Todos',
+          icon: 'list-checks',
+          description: 'A list',
+        },
+      ],
+      latest: { connect: '0.0.1', apps: { todos: '0.0.1' } },
+      yours: { connect: '0.0.1', apps: { todos: '0.0.1' } },
+    }),
+    files: read([wanted]),
+  },
+});
+
+const { props } = seenWith({});
+const start = () => Story.start(OpenApp, { props });
+
+const shown = (version: string, isFullScreen = false) =>
+  ({ _tag: 'Shown', version, isFullScreen }) as const;
+
+const failedOn = (version: string) =>
+  ({ _tag: 'Failed', version, why: 'No UI' }) as const;
+
+const address = 'https://ada-macbook.test/apps/todos/files/videos/a%20b.mp4';
+
+const downloaded = (
+  status: Seen['props']['downloads'][number]['status'],
+  key = 'k%201',
+) => [
+  {
+    id: 'file:ada:one',
+    url: `${address}?key=${key}`,
+    title: 'A video',
+    status,
+  },
+];
+
+const statusWith = (
+  connection: Connection,
+  downloads: Seen['props']['downloads'],
+) =>
+  filesKept(seenWith({ 'ada-macbook': connection }, undefined, downloads))[0]
+    ?.status;
 
 describe('OpenApp', () => {
-  it('waits for a Computer when none was used', () => {
+  it('shows its frame, and hears when the App fills the screen', () => {
     const s = start();
-    s.send({ _tag: 'Recalled', computerId: null });
-    expect(s.state).toEqual({ _tag: 'Waiting' });
-    s.send({ _tag: 'ComputerMet', computerId: 'ada-mini' });
-    expect(s.state).toEqual(shownOn('ada-mini'));
+    s.send({ _tag: 'FrameShown', version: '0.0.1' });
+    expect(s.state).toEqual(shown('0.0.1'));
+    s.send({ _tag: 'FullScreenSaid', isOn: true });
+    expect(s.state).toEqual(shown('0.0.1', true));
+    s.send({ _tag: 'FrameShown', version: '0.0.2' });
+    expect(s.state).toEqual(shown('0.0.2'));
   });
 
-  it('waits for Cloud’s Computers before it recalls the last one used', () => {
-    const unread = {
-      state: { _tag: 'Recalling' as const },
-      props: propsWith({}),
-    };
-    expect(appToRecall(unread)).toEqual([]);
-    expect(news(unread)).toMatchObject({ title: 'Opening Todos…' });
-    expect(appToRecall(seenWith({}, { _tag: 'Recalling' }))).toEqual(['todos']);
-  });
-
-  it('forgets a Computer that no longer runs it', () => {
+  it('says why its frame failed, and tries again when asked', () => {
     const s = start();
-    s.send({ _tag: 'Recalled', computerId: 'sold-laptop' });
-    expect(s.state).toEqual({ _tag: 'Waiting' });
+    s.send({ _tag: 'FrameFailed', version: '0.0.1', why: 'No UI' });
+    expect(s.state).toEqual(failedOn('0.0.1'));
+    s.send({ _tag: 'TryAsked' });
+    expect(s.state).toEqual({ _tag: 'Opening' });
   });
 
-  it('says why its frame failed, until a Computer is picked', () => {
-    const s = start();
-    s.send({ _tag: 'ComputerPicked', computerId: 'ada-mini' }).emitted({
-      _tag: 'ChoiceEnded',
-    });
-    s.send({ _tag: 'FrameFailed', why: 'No UI' });
-    expect(s.state).toEqual(shownOn('ada-mini', 'No UI'));
-    s.send({ _tag: 'ComputerPicked', computerId: 'ada-mini' }).emitted({
-      _tag: 'ChoiceEnded',
-    });
-    expect(s.state).toEqual(shownOn('ada-mini'));
-  });
-
-  it('meets the first Computer that is connected', () => {
-    expect(
-      firstOnline(
-        seenWith(
-          { 'ada-macbook': away, 'ada-mini': online },
-          { _tag: 'Waiting' },
-        ),
-      ),
-    ).toEqual(['ada-mini']);
-  });
-
-  it('keeps its frame while its Computer is away, and says so', () => {
+  it('keeps one frame while every Computer is away', () => {
     const seen = seenWith(
-      { 'ada-macbook': online, 'ada-mini': { ...online, link: 'Unreached' } },
-      shownOn('ada-mini'),
+      { 'ada-macbook': away, 'ada-mini': away },
+      shown('0.0.1'),
     );
-    expect(frameKeys(seen)).toEqual(['ada-mini@0.0.1']);
+    expect(frameVersions(seen)).toEqual(['0.0.1']);
     expect(news(seen)).toBeNull();
-    expect(awayLine(seen)).toBe('Can’t reach ada-mini. Trying again…');
   });
 
-  it('never moves to another Computer by itself', () => {
-    const seen = seenWith(
-      { 'ada-macbook': online, 'ada-mini': away },
-      shownOn('ada-mini'),
-    );
-    expect(frameKeys(seen)).toEqual([]);
-    expect(news(seen)).toMatchObject({
-      title: 'Can’t reach ada-mini',
-      next: 'choose another',
+  it('draws no frame of a version that failed, and tries a newer one', () => {
+    expect(frameVersions(seenWith({}, failedOn('0.0.1')))).toEqual([]);
+    expect(frameVersions(seenWith({}, failedOn('0.0.0')))).toEqual(['0.0.1']);
+  });
+
+  it('gives a server only for a Computer that is here and caught up', () => {
+    expect(
+      appComputers(
+        seenWith({ 'ada-macbook': online('0.0.1'), 'ada-mini': away }),
+      ),
+    ).toEqual([
+      {
+        computerId: 'ada-macbook',
+        name: 'ada-macbook',
+        server: { url: 'https://ada-macbook.test/apps/todos', key: 'k 1' },
+      },
+      { computerId: 'ada-mini', name: 'ada-mini', server: null },
+    ]);
+    expect(
+      appComputers(seenWith({ 'ada-macbook': online('0.0.0') }))[0]?.server,
+    ).toBeNull();
+  });
+
+  it('says a file waits until its own Computer is here', () => {
+    const running = downloaded({ _tag: 'Downloading', done: 1, total: 2 });
+    expect(statusWith(online('0.0.1'), [])).toEqual({ _tag: 'Waiting' });
+    expect(statusWith(away, running)).toEqual({ _tag: 'Waiting' });
+    expect(statusWith(online('0.0.1'), running)).toEqual({
+      _tag: 'Downloading',
+      done: 1,
+      total: 2,
     });
   });
 
-  it('draws no frame after it failed, until it is tried again', () => {
-    const connections = { 'ada-mini': online };
-    expect(frameKeys(seenWith(connections, shownOn('ada-mini', 'No')))).toEqual(
-      [],
-    );
-    expect(frameKeys(seenWith(connections, shownOn('ada-mini')))).toHaveLength(
-      1,
+  it('keeps a file playable while its Computer is away', () => {
+    expect(statusWith(away, downloaded({ _tag: 'Done', size: 3 }, ''))).toEqual(
+      { _tag: 'Kept', size: 3 },
     );
   });
 
-  it('does one thing at a time, in random Stories', () =>
+  it('says a file failed only when the address of now refused it', () => {
+    const refused = { _tag: 'Failed', why: 'HTTP 401' } as const;
+    expect(statusWith(online('0.0.1'), downloaded(refused, 'old'))).toEqual({
+      _tag: 'Waiting',
+    });
+    expect(statusWith(away, downloaded(refused))).toEqual({ _tag: 'Waiting' });
+    expect(statusWith(online('0.0.1'), downloaded(refused))).toEqual(refused);
+  });
+
+  it('fills the screen only while its frame is on it', () => {
+    expect(fullScreenApp(seenWith({}, shown('0.0.1', true)))).toBe('todos');
+    expect(fullScreenApp(seenWith({}, shown('0.0.0', true)))).toBeNull();
+    expect(fullScreenApp(seenWith({}, shown('0.0.1')))).toBeNull();
+  });
+
+  const hasNoFrameYet = ({
+    running,
+  }: {
+    readonly running: ReadonlyArray<{ readonly name: string }>;
+  }) => running.every(({ name }) => name !== 'frame');
+
+  it('opens no frame before it knows a Computer, in random Stories', () =>
     Effect.runPromise(
-      Story.check(
-        OpenApp,
-        { props: propsWith({}) },
-        { invariant: oneThingAtATime, runs: 200 },
-      ),
+      Story.check(OpenApp, { props }, { invariant: hasNoFrameYet, runs: 200 }),
     ));
 
-  it('does one thing at a time, in every Story', () => {
+  it('opens no frame before it knows a Computer, in every Story', () => {
     expect(
-      Story.explore(
-        OpenApp,
-        { props: propsWith({}) },
-        { invariant: oneThingAtATime, depth: 10 },
-      ).closed,
+      Story.explore(OpenApp, { props }, { invariant: hasNoFrameYet, depth: 10 })
+        .closed,
     ).toBe(true);
   });
 });

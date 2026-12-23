@@ -25,7 +25,12 @@ const HOP_BY_HOP = new Set([
   'upgrade',
 ]);
 
-const UNREAD_BY_FETCH = new Set(['content-encoding', 'content-length']);
+const TOLD_OF_THE_PACKED_BODY = new Set(['content-encoding', 'content-length']);
+
+const unpackedByFetch = (headers: Readonly<Record<string, string>>) =>
+  headers['content-encoding'] === undefined
+    ? HOP_BY_HOP
+    : new Set([...HOP_BY_HOP, ...TOLD_OF_THE_PACKED_BODY]);
 
 const kept = (
   headers: Readonly<Record<string, string>>,
@@ -114,10 +119,7 @@ const forwardHttp = (
     );
     return HttpServerResponse.stream(body, {
       status: answer.status,
-      headers: kept(
-        answer.headers,
-        new Set([...HOP_BY_HOP, ...UNREAD_BY_FETCH]),
-      ),
+      headers: kept(answer.headers, unpackedByFetch(answer.headers)),
     });
   }).pipe(Effect.catch(() => Effect.succeed(notAnswered)));
 

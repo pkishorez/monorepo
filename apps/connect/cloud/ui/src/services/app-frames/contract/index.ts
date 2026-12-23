@@ -15,5 +15,5 @@ export class AppFrames extends Context.Service<
 export interface Frame {
   readonly id: string;
   readonly name: string;
-  readonly version: string;
+  readonly code: Blob;
 }

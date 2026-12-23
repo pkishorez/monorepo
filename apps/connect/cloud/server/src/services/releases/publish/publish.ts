@@ -8,6 +8,7 @@ import {
 import type { ReleasedApp, WritableBucket } from '../bucket/index.ts';
 import type { Built, BuiltApp } from './built.ts';
 import { CannotPublish } from './errors.ts';
+import { numbered } from './numbered.ts';
 import { publishingPlan } from './plan.ts';
 import type { Publishing } from './plan.ts';
 
@@ -72,3 +73,14 @@ export const publish = (bucket: WritableBucket, { connect, apps }: Built) =>
     });
     return plan;
   });
+
+export const publishLocally = (
+  bucket: WritableBucket,
+  { connect, apps }: Built,
+) =>
+  Effect.flatMap(readReleases(bucket), (released) =>
+    publish(bucket, {
+      connect,
+      apps: apps.map((app) => numbered(app, released.apps)),
+    }),
+  );

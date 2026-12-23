@@ -1,23 +1,18 @@
-import { Context } from 'effect';
-import type { Effect, Layer } from 'effect';
-import type { RpcClient, Rpc, RpcGroup } from 'effect/rpc';
+import type { Layer } from 'effect';
+import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { ComponentType } from 'react';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
-import type { connection } from '@kestack/rpc-toolkit/rpc/websocket';
-import type { Pattern } from '../connect/index.ts';
-import type { Refused } from '../app-contract/index.ts';
+import type { AppServers } from './app-servers.ts';
+import type { Computers } from './computers.ts';
+import type { FullScreen, Haptics } from './device.ts';
+import type { Files } from './files.ts';
 
-export class Haptics extends Context.Service<
-  Haptics,
-  { readonly play: (pattern: Pattern) => Effect.Effect<void, Refused> }
->()('ConnectSdk/ui/Haptics') {}
-
-export type AppServerConnection = connection;
-
+/** What an App's UI may use, all of it in the Layer `app` is given. */
 export type AppUiServices =
-  | RpcClient.Protocol
-  | RpcClient.ConnectionHooks
-  | AppServerConnection
+  | Computers
+  | AppServers
+  | Files
+  | FullScreen
   | Haptics
   | ReplicaStorage;
 
@@ -29,5 +24,3 @@ export interface AppUiDefinition<Rpcs extends Rpc.Any = Rpc.Any> {
 export const defineAppUi = <Rpcs extends Rpc.Any>(
   definition: AppUiDefinition<Rpcs>,
 ): AppUiDefinition<Rpcs> => definition;
-
-export type { Pattern };

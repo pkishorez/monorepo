@@ -1,16 +1,22 @@
 import { Schema } from 'effect';
-import { KeyValueStore } from 'effect/persistence';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
-import { KnownComputers } from '../../../../../replica/index.ts';
+import {
+  FilesWanted,
+  KnownComputers,
+  KnownReleases,
+  WantedFiles,
+} from '../../../../../replica/index.ts';
+import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
+import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
+import { Downloads as DownloadsService } from '../../../../../services/downloads/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
-import { Account, Connections } from '../../../../shared/index.ts';
+import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
+import { Account, Connections, Downloads } from '../../../../shared/index.ts';
 import { Went } from '../../shared/index.ts';
 
-const ComputerId = Schema.String.annotate({
-  examples: ['ada-macbook', 'ada-mini'],
-});
+const Version = Schema.String.annotate({ examples: ['0.0.1', '0.0.2'] });
 
 const Why = Schema.String.annotate({
   examples: ['No UI for todos in this page'],
@@ -18,47 +24,51 @@ const Why = Schema.String.annotate({
 
 export const OpenAppShape = Actor.define('OpenApp', {
   description:
-    'The tab of one App: its own UI in a frame, talking to its server on one of the Computers it runs on',
+    'The tab of one App: its own UI in a frame, told about every Computer the App runs on',
   requires: [
+    AppCode,
     AppFrames,
+    AppStorage,
+    DownloadsService,
     Haptics,
-    KeyValueStore.KeyValueStore,
-    ...Replica.requires(KnownComputers),
+    ScreenEdges,
+    ...Replica.requires(
+      KnownComputers,
+      KnownReleases,
+      FilesWanted,
+      WantedFiles,
+    ),
   ],
   props: {
     account: Account,
     connections: Connections,
+    downloads: Downloads,
     app: Schema.Struct({
       id: Schema.String,
       name: Schema.String,
       icon: Schema.String,
+      version: Schema.String,
     }),
-    isChoosing: Schema.Boolean,
   },
   state: {
-    Recalling: {},
-    Waiting: {},
-    Shown: { computerId: ComputerId, why: Schema.NullOr(Why) },
+    Opening: {},
+    Shown: { version: Version, isFullScreen: Schema.Boolean },
+    Failed: { version: Version, why: Why },
   },
   message: {
     Went,
-    Recalled: { computerId: Schema.NullOr(ComputerId) },
-    ComputerMet: { computerId: ComputerId },
-    ComputerPicked: Schema.Struct({ computerId: ComputerId }).annotate({
-      title: 'Show from a Computer',
-      description:
-        'Shows the App from another Computer it runs on, with the data kept there.',
-    }),
-    FrameFailed: { why: Why },
-    ChoiceAsked: Schema.Struct({}).annotate({
-      title: 'Choose its Computer',
-      description: 'Asks which Computer to show the App from.',
-    }),
-    ChoiceEnded: Schema.Struct({}).annotate({
-      title: 'Keep its Computer',
-      description: 'Closes the question, and changes nothing.',
+    FrameShown: { version: Version },
+    FrameFailed: { version: Version, why: Why },
+    FullScreenSaid: { isOn: Schema.Boolean },
+    TryAsked: Schema.Struct({}).annotate({
+      title: 'Try again',
+      description: 'Opens the App again after its screens could not be shown.',
     }),
   },
-  emits: { Went, ChoiceAsked: {}, ChoiceEnded: {} },
-  data: { computers: KnownComputers.data },
+  emits: { Went },
+  data: {
+    computers: KnownComputers.data,
+    releases: KnownReleases.data,
+    files: FilesWanted.data,
+  },
 });

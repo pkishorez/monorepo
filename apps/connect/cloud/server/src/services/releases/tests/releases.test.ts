@@ -1,6 +1,12 @@
 import { Effect } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { app, connect, freshCloud, SITE } from '../../../tests/fixture.ts';
+import {
+  app,
+  connect,
+  freshCloud,
+  PROVIDES,
+  SITE,
+} from '../../../tests/fixture.ts';
 import { connectKey } from '../bucket/index.ts';
 import { Releases } from '../contract/index.ts';
 
@@ -56,6 +62,43 @@ describe('the versions a User is on', () => {
       connect: '1.1.0',
       apps: { todos: '1.10.0' },
     });
+  });
+});
+
+describe('updating one App', () => {
+  const updateApp = (app: string) =>
+    asked(({ updateApp }) => updateApp('ada', app));
+
+  it('moves only that App', async () => {
+    await publishNewer();
+    await add('notes');
+    await asked(({ connectFor }) => connectFor('ada'));
+    await cloud.publish({
+      connect: connect('1.2.0'),
+      apps: [app('todos', '1.11.0'), app('notes', '1.1.0')],
+    });
+    await add('todos');
+    await cloud.publish({
+      connect: connect('1.2.0'),
+      apps: [app('todos', '1.12.0'), app('notes', '1.1.0')],
+    });
+    await updateApp('notes');
+    expect(await yours()).toEqual({
+      connect: '1.1.0',
+      apps: { notes: '1.1.0', todos: '1.11.0' },
+    });
+  });
+
+  it('is refused when the App needs a newer Connect, or was never added', async () => {
+    await add('todos');
+    const needs = { ...PROVIDES, 'cloud-ui/for-app-ui': '1.1' };
+    await cloud.publish({
+      connect: connect('1.1.0', 'Connect 1.1.0', needs),
+      apps: [app('todos', '1.1.0', { needs }), app('notes', '1.0.0')],
+    });
+    await expect(updateApp('todos')).rejects.toThrow('needs a newer Connect');
+    await expect(updateApp('notes')).rejects.toThrow('Add NOTES to your Apps');
+    expect((await yours()).apps).toEqual({ todos: '1.0.0' });
   });
 });
 

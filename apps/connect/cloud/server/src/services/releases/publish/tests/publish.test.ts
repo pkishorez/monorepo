@@ -134,4 +134,27 @@ describe('publishing', () => {
       );
     expect((await released()).connect).toEqual(['1.0.0']);
   });
+
+  it('numbers an App built again on this machine, so each build is a new version', async () => {
+    const build = (server: string, version = '1.0.0') =>
+      cloud.publishLocally({
+        connect: connect('1.0.0'),
+        apps: [app('todos', version, { server })],
+      });
+    await build('one');
+    await build('one');
+    expect((await released()).apps).toEqual({ todos: ['1.0.0'] });
+    await build('two');
+    await build('two');
+    await build('one');
+    expect((await released()).apps).toEqual({
+      todos: ['1.0.0.2', '1.0.0.1', '1.0.0'],
+    });
+    expect(await fileAt('apps/todos/1.0.0.1/server.mjs')).toBe('two');
+    expect(
+      JSON.parse((await fileAt('apps/todos/1.0.0.2/app.json')) ?? ''),
+    ).toEqual({ id: 'todos', version: '1.0.0.2' });
+    await build('three', '1.0.1');
+    expect((await released()).apps['todos']?.[0]).toBe('1.0.1');
+  });
 });

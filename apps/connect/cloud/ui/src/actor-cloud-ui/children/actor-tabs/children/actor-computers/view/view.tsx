@@ -30,7 +30,7 @@ import { ComputerRows } from './computer-rows.tsx';
 import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
 import { LoadingRows } from './loading-rows.tsx';
 import { OutcomeNote } from './shared/index.ts';
-import { UpdateReady } from './update-ready.tsx';
+import { PageReady, UpdateReady } from './update-ready.tsx';
 
 const HEADER_BUTTON_CLASS = '-my-3 -mr-3 flex self-center';
 
@@ -99,8 +99,13 @@ export function Body(
           )}
           <UpdateReady
             versions={newVersions(known)}
+            notUpdated={self.model.notUpdated}
             onUpdate={() => send({ _tag: 'UpdateAsked' })}
+            onUpdateApp={(app) => send({ _tag: 'AppUpdateAsked', app })}
           />
+          {self.model.isPageOld && (
+            <PageReady onReload={() => send({ _tag: 'PageAsked' })} />
+          )}
           {!isUnknown(known) && (
             <>
               <ListSection

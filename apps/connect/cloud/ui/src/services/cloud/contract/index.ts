@@ -25,6 +25,7 @@ export class Cloud extends Context.Service<
     >;
     readonly releases: Effect.Effect<Releases, CloudUnreachable>;
     readonly update: Effect.Effect<void, CloudUnreachable>;
+    readonly updateApp: (app: string) => Changed;
     readonly addApp: (which: {
       readonly app: string;
       readonly runOn: string | null;

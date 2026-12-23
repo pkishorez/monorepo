@@ -20,6 +20,7 @@ export const App = AppShape.build({
       emit: { _tag: 'Set', computerId, on },
     }),
     OpenAsked: () => ({ emit: { _tag: 'Opened' } }),
+    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
     RemoveAsked: () => ({ emit: { _tag: 'Removed' } }),
   },
 });

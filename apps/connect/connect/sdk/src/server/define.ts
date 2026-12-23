@@ -1,6 +1,6 @@
 import { Context } from 'effect';
-import type { Effect, Layer } from 'effect';
-import type { HttpServer } from 'effect/http';
+import type { Effect, FileSystem, Layer, Path } from 'effect';
+import type { HttpPlatform, HttpServer } from 'effect/http';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { Broadcaster } from '@kestack/std-toolkit/core';
 import type { StdTableHandle, StdTableService } from '@kestack/std-toolkit/db';
@@ -9,6 +9,14 @@ export class AppData extends Context.Service<
   AppData,
   { readonly folder: string }
 >()('ConnectSdk/server/AppData') {}
+
+/** What an App's handlers may use, and what finds the files its UI asks for. */
+export type AppServerServices<Name extends string = string> =
+  | AppData
+  | StdTableService<Name>
+  | Broadcaster
+  | FileSystem.FileSystem
+  | Path.Path;
 
 export interface AppServerDefinition<
   Rpcs extends Rpc.Any = Rpc.Any,
@@ -19,8 +27,17 @@ export interface AppServerDefinition<
   readonly handlers: Layer.Layer<
     Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>,
     never,
-    AppData | StdTableService<Name> | Broadcaster
+    AppServerServices<Name>
   >;
+  /**
+   * The file a UI reads at `path`, as a path inside the App's data folder, or
+   * `null` for none.
+   *
+   * `path` is decoded, and never holds a `..`.
+   */
+  readonly files?: (
+    path: string,
+  ) => Effect.Effect<string | null, never, AppServerServices<Name>>;
 }
 
 export const defineAppServer = <Rpcs extends Rpc.Any, Name extends string>(
@@ -37,6 +54,9 @@ export interface AppServerGiven {
   readonly listen: (
     port: number,
   ) => Layer.Layer<HttpServer.HttpServer, unknown>;
+  readonly disk: Layer.Layer<
+    FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform
+  >;
   readonly bindTable: <Name extends string>(
     table: StdTableHandle<Name>,
     dataFolder: string,

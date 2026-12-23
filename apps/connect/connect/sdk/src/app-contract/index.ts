@@ -2,8 +2,15 @@ import { Schema } from 'effect';
 import { RpcGroup } from 'effect/rpc';
 import type { Rpc } from 'effect/rpc';
 import { APP_SERVER_VERSION, APP_UI_VERSION } from '../connect/index.ts';
+import type { AppServer } from '../connect/index.ts';
 
 export const APP_PATH = '/rpc';
+
+export const FILES_PATH = '/files';
+
+/** Where an App's `server` serves the file its `files` finds at `path`. */
+export const fileUrl = ({ url, key }: AppServer, path: string): string =>
+  `${url}${FILES_PATH}/${path.split('/').map(encodeURIComponent).join('/')}?key=${encodeURIComponent(key)}`;
 
 export const MANIFEST_FILE = 'app.json';
 

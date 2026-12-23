@@ -4,7 +4,11 @@ import type { Layer } from 'effect';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { memoryBucket } from '../services/releases/bucket/index.ts';
 import { connectTable } from '../db/index.ts';
-import { builtApp, publish } from '../services/releases/publish/index.ts';
+import {
+  builtApp,
+  publish,
+  publishLocally,
+} from '../services/releases/publish/index.ts';
 import { servicesLayer } from '../services/index.ts';
 
 export const SITE = 'https://cloud.test';
@@ -35,7 +39,11 @@ export const app = (
 ) =>
   builtApp(
     { id, name: id.toUpperCase(), icon: id, description: '', version, needs },
-    { server, ui: `${id} ${version}, in the UI`, manifest: `${id} ${version}` },
+    {
+      server,
+      ui: `${id} ${version}, in the UI`,
+      manifest: JSON.stringify({ id, version }),
+    },
   );
 
 export const freshCloud = () => {
@@ -50,6 +58,8 @@ export const freshCloud = () => {
     services,
     publish: (built: Parameters<typeof publish>[1]) =>
       Effect.runPromise(publish(bucket, built)),
+    publishLocally: (built: Parameters<typeof publish>[1]) =>
+      Effect.runPromise(publishLocally(bucket, built)),
     run: <A, E>(
       work: Effect.Effect<A, E, Layer.Success<typeof services>>,
     ): Promise<A> => Effect.runPromise(Effect.provide(work, services)),

@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Scheduler } from 'effect';
 import type { Rpc } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import type { ReactNode } from 'react';
@@ -6,22 +6,33 @@ import { createRoot } from 'react-dom/client';
 import { AppUi } from '@kestack/connect-sdk/ui';
 import type { AppUiDefinition } from '@kestack/connect-sdk/ui';
 import { AppFrames } from '../contract/index.ts';
+import { Notes } from './notes.tsx';
 
 type Drawn = (
   port: MessagePort,
-  sockets: Layer.Layer<Socket.WebSocketConstructor>,
+  world: Layer.Layer<Socket.WebSocketConstructor>,
+  page: HTMLElement,
 ) => ReactNode;
 
 export const drawnInPage =
   <Rpcs extends Rpc.Any>(definition: AppUiDefinition<Rpcs>): Drawn =>
-  (port, sockets) => (
-    <AppUi definition={definition} port={port} sockets={sockets} />
+  (port, world, page) => (
+    <AppUi definition={definition} port={port} sockets={world} page={page} />
   );
+
+export const drawNotes: Drawn = (port, world) => (
+  <Notes port={port} world={world} />
+);
 
 export const inPageAppFramesLayer = (uis: { readonly [id: string]: Drawn }) =>
   Layer.effect(AppFrames)(
-    Effect.map(Socket.WebSocketConstructor, (webSocket) => {
-      const sockets = Layer.succeed(Socket.WebSocketConstructor)(webSocket);
+    Effect.gen(function* () {
+      const world = Layer.mergeAll(
+        Layer.succeed(Socket.WebSocketConstructor)(
+          yield* Socket.WebSocketConstructor,
+        ),
+        Layer.succeed(Scheduler.Scheduler)(yield* Scheduler.Scheduler),
+      );
       return {
         show: ({ id }, into, port) =>
           Effect.gen(function* () {
@@ -33,7 +44,7 @@ export const inPageAppFramesLayer = (uis: { readonly [id: string]: Drawn }) =>
             yield* Effect.acquireRelease(
               Effect.sync(() => {
                 const root = createRoot(into, { identifierPrefix: `${id}-` });
-                root.render(drawn(port, sockets));
+                root.render(drawn(port, world, into));
                 return root;
               }),
               (root) => Effect.sync(() => root.unmount()),

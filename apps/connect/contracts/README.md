@@ -66,12 +66,12 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud-server/for-cloud-ui`
 
-| Export                  | What it does                                                                                                                                                                                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `About`, `Computers`, how to reach each and which Apps it has, `Releases`, the versions the User is on and the latest, and one call for each button: `AddApp`, `RemoveApp`, `SetApp`, `Update`, `StartComputer`, `StopComputer` and `RemoveComputer`. |
-| `PATH`                  | Where it is answered.                                                                                                                                                                                                                                                                  |
-| `Refused`               | Why Cloud said no, such as a Computer that is not stopped yet and cannot be removed.                                                                                                                                                                                                   |
-| `VERSION`               | The contract's version when this was built.                                                                                                                                                                                                                                            |
+| Export                  | What it does                                                                                                                                                                                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `About`, `Computers`, how to reach each and which Apps it has, `Releases`, the versions the User is on and the latest, and one call for each button: `AddApp`, `RemoveApp`, `SetApp`, `Update`, `UpdateApp`, `StartComputer`, `StopComputer` and `RemoveComputer`. |
+| `PATH`                  | Where it is answered.                                                                                                                                                                                                                                                                               |
+| `Refused`               | Why Cloud said no, such as a Computer that is not stopped yet and cannot be removed.                                                                                                                                                                                                                |
+| `VERSION`               | The contract's version when this was built.                                                                                                                                                                                                                                                         |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
@@ -102,12 +102,21 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ### `@kestack/connect-contracts/cloud-ui/for-app-ui`
 
-| Export            | What it does                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudUiForAppUi` | What an App's UI may ask the Cloud UI over a MessagePort: `About`, `AppServer`, its server's address and key, and `PlayHaptic`. |
-| `HANDSHAKE`       | The tag of the message that hands an App's frame its port.                                                                      |
-| `Refused`         | Why the Cloud UI said no, such as a haptic it cannot play.                                                                      |
-| `VERSION`         | The contract's version when this was built.                                                                                     |
+What an App's UI may ask the Cloud UI over a MessagePort. `CloudUiForAppUi` holds these calls:
+
+- `Computers`: each of the User's Computers that runs the App, with no `server` while it cannot be reached.
+- `KeptFiles`, `KeepFile`, `ForgetFile`, `OpenKeptFile`: files of the App's server kept on this device. A file is named by its Computer and its path, never by an address, because addresses change.
+- `Replica.*`: the App's own storage on this device, from `@kestack/replica-toolkit/rpc`.
+- `FullScreen`: Connect's tabs hide until this stream is closed, or the App is gone.
+- `SafeArea`: how much of each edge of the App's frame the phone covers, in CSS pixels.
+- `About` and `PlayHaptic`.
+
+| Export            | What it does                                               |
+| ----------------- | ---------------------------------------------------------- |
+| `CloudUiForAppUi` | The contract above.                                        |
+| `HANDSHAKE`       | The tag of the message that hands an App's frame its port. |
+| `Refused`         | Why the Cloud UI said no, such as a haptic it cannot play. |
+| `VERSION`         | The contract's version when this was built.                |
 
 ### `@kestack/connect-contracts/compatibility`
 

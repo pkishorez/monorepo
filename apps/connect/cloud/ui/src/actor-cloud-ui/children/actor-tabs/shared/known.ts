@@ -28,18 +28,31 @@ export const versionOfConnect = (known: Known) =>
 
 export const newVersions = (known: Known) => {
   const releases = releasesSeen(known);
-  if (releases === null) return [];
+  if (releases === null) return { connect: null, apps: [] };
   const { yours, latest } = releases;
-  return [
-    ...(yours.connect === latest.connect ? [] : [`Connect ${latest.connect}`]),
-    ...yourApps(known).flatMap(({ id, name, version }) => {
+  return {
+    connect: yours.connect === latest.connect ? null : latest.connect,
+    apps: yourApps(known).flatMap(({ id, name, icon, version }) => {
       const newest = latest.apps[id];
       return newest === undefined || newest === version
         ? []
-        : [`${name} ${newest}`];
+        : [{ id, name, icon, version: newest }];
     }),
-  ];
+  };
 };
+
+export const hasUpdates = (known: Known) => {
+  const { connect, apps } = newVersions(known);
+  return connect !== null || apps.length > 0;
+};
+
+const appVersion = ({ id, version }: { id: string; version: string }) =>
+  `${id}@${version}`;
+
+export const appVersions = (known: Known) => yourApps(known).map(appVersion);
+
+export const appAt = (known: Known, which: string) =>
+  yourApps(known).find((app) => appVersion(app) === which);
 
 export const runningOn = (known: Known, app: string) =>
   computersSeen(known).filter(({ apps }) =>

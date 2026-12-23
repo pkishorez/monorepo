@@ -65,11 +65,12 @@
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "tsx": "catalog:",

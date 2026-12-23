@@ -1,11 +1,12 @@
 import { Effect, Exit, Fiber, Layer, Scope } from 'effect';
 import { Socket } from 'effect/socket';
 import { describe, expect, it } from 'vitest';
+import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui/foundations';
 import { AppFrames } from '../contract/index.ts';
 import { inPageAppFramesLayer } from '../in-page/index.tsx';
 import { sandboxedAppFramesLayer } from '../real/index.ts';
 
-const todos = { id: 'todos', name: 'Todos', version: '1.2.3' };
+const todos = { id: 'todos', name: 'Todos', code: new Blob(['todos']) };
 
 const aTurn = Effect.promise(() => new Promise((done) => setTimeout(done, 0)));
 
@@ -33,9 +34,24 @@ const shownWhileOpen = (
   );
 
 describe('real', () => {
+  it('gives the frame the page’s own theme', async () => {
+    const page = document.documentElement;
+    page.setAttribute(THEME_ATTRIBUTE, 'light');
+    const { open } = await shownWhileOpen(sandboxedAppFramesLayer, (into) =>
+      into.querySelector('iframe')?.dispatchEvent(new Event('load')),
+    );
+    page.removeAttribute(THEME_ATTRIBUTE);
+    const frame = new DOMParser()
+      .parseFromString(open, 'text/html')
+      .querySelector('iframe');
+    expect(frame?.getAttribute('srcdoc')).toContain(
+      `${THEME_ATTRIBUTE}="light"`,
+    );
+  });
+
   it('shows the App in a frame that may run scripts and nothing more, and takes it away', async () => {
     const { open, closed } = await shownWhileOpen(
-      sandboxedAppFramesLayer('https://cloud.test'),
+      sandboxedAppFramesLayer,
       (into) => into.querySelector('iframe')?.dispatchEvent(new Event('load')),
     );
     const frame = new DOMParser()
@@ -43,9 +59,6 @@ describe('real', () => {
       .querySelector('iframe');
     expect(frame?.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
     expect(frame?.getAttribute('title')).toBe('Todos');
-    expect(frame?.getAttribute('srcdoc')).toContain(
-      'src="https://cloud.test/releases/apps/todos/1.2.3/ui.mjs"',
-    );
     expect(closed).toBe('');
   });
 });

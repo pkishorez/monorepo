@@ -30,15 +30,18 @@ SDK's build and the Connect server each refuse any other.
 
 Every App is a private package in `apps/connect/apps/<id>/`, named
 `@kestack/connect-app-<id>`, built only on the
-[Connect SDK](../connect/sdk/README.md). Todos is the first, in
-[`apps/todos/`](../apps/todos/README.md).
+[Connect SDK](../connect/sdk/README.md). There are two:
+[Todos](../apps/todos/README.md), the smallest one, and
+[Library](../apps/library/README.md), with files and long work.
 
-- **The App server** is `defineAppServer({ contract, table, handlers })`: the
-  App's own RPC contract, one std-toolkit table, and the handlers. Run on Node,
-  it keeps its table in SQLite in its data folder.
+- **The App server** is `defineAppServer({ contract, table, handlers, files })`:
+  the App's own RPC contract, one std-toolkit table, the handlers, and which
+  files in its data folder the App UI may read. Run on Node, it keeps its table
+  in SQLite in its data folder. Long work, such as a download, is owned by an
+  Actor in the server; plain request and answer needs none.
 - **The App UI** is `defineAppUi({ contract, app })`: the component to draw,
-  given a Layer with a typed client of its server, haptics and replica-toolkit
-  storage.
+  given a Layer to reach its server on every Computer, with its rows and files
+  kept on the device.
 - **`connect-app build`** writes the three files into `dist/`. It writes
   `needs` from the two contracts the SDK carries,
   `connect-server/for-app-server` and `cloud-ui/for-app-ui`, so nobody
@@ -68,6 +71,11 @@ publishes every App, through [`cloud/server/src/services/releases/publish/`](../
 The deploy is the Alchemy Action `PublishBuilt` in
 [`cloud/server/alchemy.run.ts`](../cloud/server/alchemy.run.ts), so it runs on the same
 Stages as Cloud and no other.
+
+On your own machine an App changes many times between two versions. There,
+`publishLocally` numbers each build that differs from the last: `0.0.1`,
+`0.0.1.1`, `0.0.1.2`. Every one is a version of its own, so a changed App
+shows its Update as a released one does.
 
 ## 4. How the User chooses
 
@@ -128,18 +136,23 @@ The Cloud UI has a **Computers** tab, with the User's Computers and Apps on one
 page, and a tab for each App on their list. Its rules are in
 [DESIGN.md](../cloud/ui/DESIGN.md).
 
-- **An App's tab** shows its UI from one Computer: the one used last on this
-  device, else the first that is connected. Pressing the tab again asks for
-  another. It is drawn in an iframe sandboxed with only `allow-scripts` and
-  `allow-forms`, loading `ui.mjs` from Cloud for the version that Computer runs.
+- **An App has one frame**, for every Computer that runs it. The App shows the
+  rows of all of them, or of the one chosen in the list at its top left. Its
+  frame is sandboxed with only `allow-scripts` and `allow-forms`, and runs the
+  version of the App the User chose, in the Cloud UI's theme.
 - **An App opened once keeps running** behind the other tabs, until the page
-  closes. It stays drawn while its Computer is away, and starts again when the
-  Computer moves to another version of it.
+  closes.
 - **The App UI asks the Cloud UI** over a `MessageChannel`, by
-  `cloud-ui/for-app-ui`: `AppServer` gives its server's address on that
-  Computer and its key, again whenever either changes; `PlayHaptic` plays a
-  haptic on the device. The App UI then talks to its server directly, at
-  `<address>/apps/<id>/rpc`.
+  `cloud-ui/for-app-ui`: which `Computers` run it, with the address and key of
+  each one that can be reached; its rows, in a store of its own; the files it
+  keeps on the device; the edges of the screen; a haptic; and `FullScreen`,
+  which hides Connect's tabs for as long as it is open. It then talks to its
+  servers directly, at `<address>/apps/<id>/`.
+- **What is kept on the device** is kept by the Cloud UI, as a sandboxed frame
+  has no storage: the Cloud UI itself, each App's `ui.mjs`, one IndexedDB
+  database per account and App for its rows, and the files the User chose to
+  keep. So Connect opens, and its Apps show what they know, with nothing
+  reachable. Nothing can be changed on a Computer that is away.
 
 In the Cloud UI's fake world, each Computer is a Kabuki Machine running its
 own Launcher and Connect server, and each App server runs in the page on the
@@ -152,8 +165,6 @@ made on purpose, to come back to.
 
 ### The Connect SDK and Todos
 
-- **No files helper.** No App reads or writes a file yet. `AppData` gives a
-  handler the data folder.
 - **Logging is `Effect.log` to stdout.** Nothing collects an App's log; the
   Connect server sees only what `Report` sends when the App crashes.
 - **An App needs a table.** `defineAppServer` takes one std-toolkit table; an
@@ -165,19 +176,9 @@ made on purpose, to come back to.
 - **The SDK's build checks the id and version with its own patterns.** The SDK
   packs only the two contracts for Apps, not Cloud's, so it cannot read
   Cloud's copy; the patterns are the same.
-- **The App UI keeps its rows in memory.** Its sandboxed frame has no
-  storage, so nothing shows before the server answers and nothing works
-  offline.
-- **No theme reaches the frame.** The App UI draws web-platform's default
-  theme, whatever the Cloud UI shows.
-- **The App UI reads its server's address and key separately at each
-  connect.** If `AppServer` changes between the two reads, that connect is
-  refused and the next one gets it right.
 - **A call in flight when the address or key changes fails.** Subscriptions
   kept with `keepSubscribed` start again from where they were; a mutation
   fails and replica-toolkit rolls it back.
-- **An App UI waits for ever if `AppServer` is refused.** It shows its
-  `Pending` Skeleton; nothing says why.
 - **`HANDSHAKE` has no version.** It is fixed as `connect/for-app-ui`; a new
   handshake needs a new tag.
 - **The npm package rewrites two imports.** `scripts/pack.ts` copies the two
@@ -187,22 +188,23 @@ made on purpose, to come back to.
 - **`ui.mjs` carries its styles in the script.** The CSS goes into a
   `<style>` the script adds, and every font is inlined, so `ui.mjs` is about
   1.8 MB.
-- **The build is checked by building Todos.** The SDK's tests check the
+- **The build is checked by building the Apps.** The SDK's tests check the
   manifest and `needs`, not `buildApp` itself.
-- **Todos adds through a Dialog**, has one list, `inbox`, and gives an
-  optimistic todo an empty `_u` until the server answers.
-- **Todos has no `dev` or `dev:fake` and no Scenes of its own.** It runs in the
-  Cloud UI's fake world or in Connect; its logic is tested by Stories, its
-  server by a real client and server.
+- **The rows of a Computer that no longer runs an App stay on the device.**
+  They are not shown; nothing deletes them.
+- **A Collection's `.group(…)` does not open a Computer never read before**,
+  though replica-toolkit's docs say so. `Computers.readEach` reads each one.
+- **An App has no `dev:fake` of its own.** Its Scenes run in its tests; to look
+  at it, open it in the Cloud UI's fake world or in Connect.
 
 ### Cloud and publishing
 
 - **Cloud runs only on this machine**, so Apps are published only to the
   `local` Stage, when `pnpm dev` deploys it. There is no CI deploy of Cloud
-  yet to publish from; when there is, `PublishApps` comes with it.
-- **`PublishApps` runs when the list of App versions changes.** It is an
-  Alchemy Action whose input is each App's id and version. A bucket emptied
-  by hand is filled again only with `alchemy dev --force` or a new version.
+  yet to publish from; when there is, `PublishBuilt` comes with it.
+- **`PublishBuilt` runs when a build changes.** It is an Alchemy Action whose
+  input is each App's id, version and hash. A bucket emptied by hand is
+  filled again only with `alchemy dev --force` or a changed build.
 - **Every App is built before the plan.** Cloud's `build` builds each
   `@kestack/connect-app-*`, published or not.
 - **A version built again with other files is skipped, with a warning.** It

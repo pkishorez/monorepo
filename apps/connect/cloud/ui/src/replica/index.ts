@@ -7,7 +7,7 @@ import {
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
 
-const AccountGroup = Replica.root().child('account');
+export const AccountGroup = Replica.root().child('account');
 
 const OfAccount = { account: Schema.String };
 
@@ -18,7 +18,6 @@ const notDone = ({ message }: { readonly message: string }) => ({ message });
 export const KnownComputers = Replica.single('computers', {
   group: AccountGroup,
   schema: Schema.Struct({ computers: Schema.Array(Computer) }),
-  persist: false,
   fetch: () =>
     Effect.flatMap(Cloud, ({ computers }) =>
       Effect.map(computers, (computers) => ({ computers })),
@@ -28,8 +27,42 @@ export const KnownComputers = Replica.single('computers', {
 export const KnownReleases = Replica.single('releases', {
   group: AccountGroup,
   schema: Releases,
-  persist: false,
+  refetchOnFocus: true,
   fetch: () => Effect.flatMap(Cloud, ({ releases }) => releases),
+});
+
+export const WantedFile = Schema.Struct({
+  id: Schema.String,
+  app: Schema.String,
+  computerId: Schema.String,
+  path: Schema.String,
+  title: Schema.String,
+  askedAt: Schema.Finite,
+});
+
+export const WantedFiles = Replica.collection('wanted-files', {
+  group: AccountGroup,
+  schema: WantedFile,
+  id: 'id',
+});
+
+export const FilesWanted = Replica.query('FilesWanted', {
+  requires: { files: WantedFiles },
+  args: Schema.Struct(OfAccount),
+  query:
+    ({ account }, { files }) =>
+    (q) =>
+      q
+        .from({ file: files.at({ account }) })
+        .orderBy(({ file }) => file.askedAt, 'asc')
+        .select(({ file }) => ({
+          id: file.id,
+          app: file.app,
+          computerId: file.computerId,
+          path: file.path,
+          title: file.title,
+          askedAt: file.askedAt,
+        })),
 });
 
 type AppOnComputer = Computer['apps'][number];
@@ -147,6 +180,26 @@ export const Update = Replica.mutation('Update', {
     ),
 });
 
+export const UpdateApp = Replica.mutation('UpdateApp', {
+  requires: { releases: KnownReleases },
+  args: Schema.Struct({ ...OfAccount, app: Schema.String }),
+  error: NotDone,
+  optimistic: ({ account, app }, { releases }) => {
+    releases.at({ account }).update((now) => {
+      const version = now.latest.apps[app];
+      if (version === undefined) return;
+      now.yours = {
+        ...now.yours,
+        apps: { ...now.yours.apps, [app]: version },
+      };
+    });
+  },
+  run: ({ app }) =>
+    Effect.flatMap(Cloud, (cloud) => cloud.updateApp(app)).pipe(
+      Effect.mapError(notDone),
+    ),
+});
+
 export const ChangeComputer = Replica.mutation('ChangeComputer', {
   requires: { known: KnownComputers },
   args: Schema.Struct({
@@ -209,6 +262,9 @@ export const DeleteData = Replica.mutation('DeleteData', {
 export const replicaLayer = Layer.mergeAll(
   KnownComputers.layer,
   KnownReleases.layer,
+  WantedFiles.layer,
 );
 
 export { Computer, Releases };
+
+export type WantedFile = typeof WantedFile.Type;

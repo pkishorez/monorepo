@@ -1,62 +1,46 @@
 import { View } from '@kestack/kabuki/react';
-import { KnownComputers } from '../../../../../replica/index.ts';
-import { meetFirst, recall, remember, showFrame } from './effects.ts';
-import { OpenAppShape } from './shape.ts';
 import {
-  appToRecall,
-  firstOnline,
-  frameKeys,
-  isChoice,
-} from './shared/index.ts';
+  FilesWanted,
+  KnownComputers,
+  KnownReleases,
+} from '../../../../../replica/index.ts';
+import { showFrame } from './effects.ts';
+import { OpenAppShape } from './shape.ts';
+import { frameVersions } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-const shown = (computerId: string) =>
-  ({ _tag: 'Shown', computerId, why: null }) as const;
-
 export const OpenApp = OpenAppShape.build({
-  init: () => ({ state: { _tag: 'Recalling' } }),
+  init: () => ({ state: { _tag: 'Opening' } }),
   data: {
     computers: KnownComputers.read(({ props }) => ({
       account: props.account.id,
     })),
+    releases: KnownReleases.read(({ props }) => ({
+      account: props.account.id,
+    })),
+    files: FilesWanted.read(({ props }) => ({ account: props.account.id })),
   },
+  workers: { frame: { each: frameVersions, run: showFrame } },
   on: {
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
-    ComputerPicked: ({ computerId }) => ({
-      state: shown(computerId),
-      emit: { _tag: 'ChoiceEnded' },
+    FrameShown: ({ version }) => ({
+      state: { _tag: 'Shown', version, isFullScreen: false },
     }),
-    ChoiceAsked: () => ({ emit: { _tag: 'ChoiceAsked' } }),
-    ChoiceEnded: () => ({ emit: { _tag: 'ChoiceEnded' } }),
+    FrameFailed: ({ version, why }) => ({
+      state: { _tag: 'Failed', version, why },
+    }),
   },
   states: {
-    Recalling: {
-      workers: { recall: { each: appToRecall, run: recall } },
-      on: {
-        Recalled: ({ computerId }, self) => ({
-          state:
-            computerId !== null && isChoice(self, computerId)
-              ? shown(computerId)
-              : { _tag: 'Waiting' },
-        }),
-      },
-    },
-    Waiting: {
-      workers: { meetFirst: { each: firstOnline, run: meetFirst } },
-      on: {
-        ComputerMet: ({ computerId }) => ({
-          state: shown(computerId),
-        }),
-      },
-    },
+    Opening: {},
     Shown: {
-      workers: {
-        frame: { each: frameKeys, run: showFrame },
-        remember: { each: ({ state }) => [state.computerId], run: remember },
-      },
       on: {
-        FrameFailed: ({ why }, { state }) => ({ state: { ...state, why } }),
+        FullScreenSaid: ({ isOn }, { state }) => ({
+          state: { ...state, isFullScreen: isOn },
+        }),
       },
+    },
+    Failed: {
+      on: { TryAsked: () => ({ state: { _tag: 'Opening' } }) },
     },
   },
 });

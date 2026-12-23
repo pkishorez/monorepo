@@ -56,6 +56,11 @@
       "types": "./dist/ui/browser.d.ts",
       "default": "./dist/ui/browser.js"
     },
+    "./fake": {
+      "@kestack/source": "./src/fake/index.ts",
+      "types": "./dist/fake/index.d.ts",
+      "default": "./dist/fake/index.js"
+    },
     "./build": {
       "@kestack/source": "./src/build/index.ts",
       "types": "./dist/build/index.d.ts",
@@ -71,12 +76,15 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
@@ -90,6 +98,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

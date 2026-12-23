@@ -20,6 +20,18 @@ const whenVisible = Effect.callback<void>((resume) => {
   );
 });
 
+const networkBack = Effect.callback<void>((resume) => {
+  const back = () => resume(Effect.void);
+  addEventListener('online', back, { once: true });
+  return Effect.sync(() => removeEventListener('online', back));
+});
+
+export const readWhenNetworkIsBack = (self: Self) =>
+  networkBack.pipe(
+    Effect.andThen(self.send({ _tag: 'CloudOutdated' })),
+    Effect.forever,
+  );
+
 export const readWhileMissing = (self: Self) =>
   Effect.sleep(BETWEEN_READS).pipe(
     Effect.andThen(whenVisible),

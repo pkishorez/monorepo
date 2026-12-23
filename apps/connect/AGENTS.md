@@ -95,7 +95,9 @@ Each sits as deep as its users allow, as in
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
   take what Node gives from `main.ts`, and each package's `src/index.ts`
   is the door the Cloud UI's world imports.
-- Cloud and an app's server are not Kabuki.
+- Cloud is not Kabuki. An App's server that runs long work, such as a download,
+  a transcription or an agent's session, runs it on Kabuki, as Library does.
+  One that only answers calls, such as Todos, does not need it.
 
 ## Who may ask whom
 
@@ -138,13 +140,19 @@ These calls are built:
 | `launcher/for-connect-server`     | `GetSetup`, `CheckWithCloud`           |
 | `connect-server/for-cloud-ui`     | `Apps`, `CheckWithCloud`, `DeleteData` |
 | `connect-server/for-app-server`   | `Setup`, `Report`                      |
-| `cloud-ui/for-app-ui`             | `AppServer`, `PlayHaptic`              |
+| `cloud-ui/for-app-ui`             | below                                  |
 
 `cloud-server/for-cloud-ui` has two reads, `Computers` and `Releases`, and one
 call for each button: `AddApp`, `RemoveApp`, `SetApp`, `Update`,
-`StartComputer`, `StopComputer` and `RemoveComputer`. No `Pass` call is needed:
+`UpdateApp`, `StartComputer`, `StopComputer` and `RemoveComputer`. No `Pass` call is needed:
 the Cloud UI gets an App's address and key from the Computer's `Apps`, and gives
-them to the App UI in `AppServer`.
+them to the App UI in `Computers`.
+
+`cloud-ui/for-app-ui` is what the Cloud UI does for an App, whose frame can do
+none of it: `Computers`, the ones that run it and how to reach each; `Replica.*`,
+its rows on this device; `KeptFiles`, `KeepFile`, `ForgetFile` and
+`OpenKeptFile`, its files on this device; `FullScreen`, `SafeArea` and
+`PlayHaptic`. An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `CheckWithCloud`. A Connect
@@ -280,8 +288,8 @@ by hand, on every Computer.
 - **An app's UI never talks to another version of its server.** A Computer that has
   not caught up cannot be used in that app until it has.
 - So an app's UI and server may change how they speak to each other freely.
-- The Cloud UI is kept on the device and opens offline. An App's UI is not
-  yet: its frame has no storage, as in [docs/apps.md](docs/apps.md#known-gaps).
+- The Cloud UI is kept on the device and opens offline, and so is the UI of each
+  App opened there, with its rows.
 
 ## Contracts go one way
 
