@@ -51,18 +51,18 @@ npx @kestack/connect stop
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-ui dev:fake
+pnpm -F @kestack/connect-cloud-ui dev:fake
 ```
 
-- The Connect UI's fake runs this Launcher in the page, with Cloud and the
+- The Cloud UI's fake runs this Launcher in the page, with Cloud and the
   Connect server, over a fake network. The sign-in, the computer's folder and
   downloads, and starting Connect are fakes.
-- The Connect UI's Scenes, in DevTools, play what can go wrong.
+- The Cloud UI's Scenes, in DevTools, play what can go wrong.
 
 ### Run it for real
 
 ```sh
-PORT=14500 pnpm -F @kestack/connect-cloud dev:test
+PORT=14500 pnpm -F @kestack/connect-cloud-server dev:test
 CLOUD_URL=http://localhost:14500 AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev
 ```
 

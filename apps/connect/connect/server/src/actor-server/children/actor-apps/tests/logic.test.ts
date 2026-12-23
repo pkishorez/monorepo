@@ -15,7 +15,7 @@ const mounted = {
 
 const NEEDS = {
   'connect-server/for-app-server': '1.0',
-  'connect-ui/for-app-ui': '1.0',
+  'cloud-ui/for-app-ui': '1.0',
 };
 
 const wanted = (

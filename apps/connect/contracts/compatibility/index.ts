@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { About } from '../about/index.ts';
 import { VERSION as FOR_APP_SERVER } from '../src/connect-server/for-app-server/index.ts';
-import { VERSION as FOR_APP_UI } from '../src/connect-ui/for-app-ui/index.ts';
+import { VERSION as FOR_APP_UI } from '../src/cloud-ui/for-app-ui/index.ts';
 
 const Compatibility = Schema.Literals([
   'compatible',
@@ -50,7 +50,7 @@ export const compatibilityMessage = (
 
 export const PROVIDED_TO_APPS: Versions = {
   'connect-server/for-app-server': FOR_APP_SERVER,
-  'connect-ui/for-app-ui': FOR_APP_UI,
+  'cloud-ui/for-app-ui': FOR_APP_UI,
 };
 
 export const checkNeeds = (

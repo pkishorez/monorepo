@@ -101,13 +101,13 @@ test('a new major breaks, though its changeset does not say so', () => {
 
 test('a broken contract is a breaking release', () => {
   const contract = {
-    name: 'cloud/for-launcher',
+    name: 'cloud-server/for-launcher',
     before: '1.0',
     after: '2.0',
     changes: [{ isBreaking: true, text: 'Join: the call was removed' }],
   };
   const text = summary({ ...nothing, contracts: [contract] });
-  assert.match(text, /1 breaking release:\*\* cloud\/for-launcher/);
+  assert.match(text, /1 breaking release:\*\* cloud-server\/for-launcher/);
   assert.match(text, /Join: the call was removed/);
 });
 

@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
-import type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
+import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import type { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
@@ -38,4 +38,4 @@ export interface ComputerSaid {
   readonly status: StatusSaid;
 }
 
-export type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
+export type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';

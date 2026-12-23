@@ -4,7 +4,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import { Socket } from 'effect/socket';
-import type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
+import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import {
   ConnectServerForAppServer,
@@ -12,10 +12,10 @@ import {
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 import type { Setup } from '@kestack/connect-contracts/connect-server/for-app-server';
 import {
-  ConnectServerForConnectUi,
-  PATH as CONNECT_UI_PATH,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+  ConnectServerForCloudUi,
+  PATH as CLOUD_UI_PATH,
+} from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
 import { Processes } from '@kestack/cli-platform';
 import type { NodeProgram } from '@kestack/cli-platform';
 import { processes } from '@kestack/cli-platform/fake';
@@ -38,11 +38,11 @@ import { Tunnel } from '../services/tunnel/contract/index.ts';
 
 export const COMPUTER = '10.0.0.3';
 export const CONNECT = `http://${COMPUTER}`;
-export const KEY = 'the-connect-ui-key';
+export const KEY = 'the-cloud-ui-key';
 
 export const NEEDS: Readonly<Record<string, string>> = {
   'connect-server/for-app-server': '1.0',
-  'connect-ui/for-app-ui': '1.0',
+  'cloud-ui/for-app-ui': '1.0',
 };
 
 export const wanted = (id: string, version = '1.0.0'): WantedApp => ({
@@ -171,7 +171,7 @@ export const echoApp = (program: NodeProgram) =>
 export interface Started {
   readonly wanted: Ref.Ref<ReadonlyArray<WantedApp>>;
   readonly ui: RpcClient.FromGroup<
-    typeof ConnectServerForConnectUi,
+    typeof ConnectServerForCloudUi,
     RpcClientError.RpcClientError
   >;
   readonly appsSeen: (
@@ -239,12 +239,12 @@ export const connectOnFakeNet = <A, E>(
       ),
     );
     const protocol = yield* Layer.build(
-      client(ConnectServerForConnectUi, {
-        url: `ws://${COMPUTER}${CONNECT_UI_PATH}`,
+      client(ConnectServerForCloudUi, {
+        url: `ws://${COMPUTER}${CLOUD_UI_PATH}`,
         key: KEY,
       }),
     );
-    const ui = yield* RpcClient.make(ConnectServerForConnectUi).pipe(
+    const ui = yield* RpcClient.make(ConnectServerForCloudUi).pipe(
       Effect.provideContext(protocol),
     );
     const appsSeen = (test: (seen: AppsSeen) => boolean) =>

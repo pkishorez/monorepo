@@ -3,7 +3,7 @@ import { Downloads, Folder } from '@kestack/cli-platform';
 import {
   AppId,
   AppVersion,
-} from '@kestack/connect-contracts/cloud/for-connect-server';
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { AppFiles, AppFilesFailed } from '../contract/index.ts';
 
 const APPS = 'apps';

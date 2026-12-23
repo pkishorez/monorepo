@@ -2,40 +2,40 @@
   "$schema": "../../../devtools/monoverse/schema.json",
   "covers": ["src", "about", "compatibility", "generate"],
   "exports": {
-    "./cloud/for-launcher": {
-      "for": ["@kestack/connect-cloud", "@kestack/connect"],
+    "./cloud-server/for-launcher": {
+      "for": ["@kestack/connect-cloud-server", "@kestack/connect"],
       "why": "Cloud answers it and the Launcher asks."
     },
-    "./cloud/for-connect-server": {
-      "for": ["@kestack/connect-cloud", "@kestack/connect-server"],
+    "./cloud-server/for-connect-server": {
+      "for": ["@kestack/connect-cloud-server", "@kestack/connect-server"],
       "why": "Cloud answers it and the Connect server asks."
     },
-    "./cloud/for-connect-ui": {
-      "for": ["@kestack/connect-cloud", "@kestack/connect-ui"],
-      "why": "Cloud answers it and the Connect UI asks."
+    "./cloud-server/for-cloud-ui": {
+      "for": ["@kestack/connect-cloud-server", "@kestack/connect-cloud-ui"],
+      "why": "Cloud answers it and the Cloud UI asks."
     },
     "./launcher/for-connect-server": {
       "for": ["@kestack/connect", "@kestack/connect-server"],
       "why": "The Launcher answers it and the Connect server asks."
     },
-    "./connect-server/for-connect-ui": {
-      "for": ["@kestack/connect-server", "@kestack/connect-ui"],
-      "why": "The Connect server answers it and the Connect UI asks."
+    "./connect-server/for-cloud-ui": {
+      "for": ["@kestack/connect-server", "@kestack/connect-cloud-ui"],
+      "why": "The Connect server answers it and the Cloud UI asks."
     },
     "./connect-server/for-app-server": {
       "for": ["@kestack/connect-server", "@kestack/connect-sdk"],
       "why": "The Connect server answers it, and every app server asks through the SDK."
     },
-    "./connect-ui/for-app-ui": {
-      "for": ["@kestack/connect-ui", "@kestack/connect-sdk"],
-      "why": "The Connect UI answers it, and every app UI asks through the SDK."
+    "./cloud-ui/for-app-ui": {
+      "for": ["@kestack/connect-cloud-ui", "@kestack/connect-sdk"],
+      "why": "The Cloud UI answers it, and every app UI asks through the SDK."
     },
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],
       "why": "Every part checks whether the parts it asks still fit it."
     },
     "./contracts.json": {
-      "for": ["@kestack/connect-cloud"],
+      "for": ["@kestack/connect-cloud-server"],
       "why": "Cloud publishes it, and the next version is counted from it."
     }
   },
@@ -44,7 +44,7 @@
       "for": ["compatibility"],
       "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
     },
-    "src/connect-ui/for-app-ui": {
+    "src/cloud-ui/for-app-ui": {
       "for": ["compatibility"],
       "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
     },

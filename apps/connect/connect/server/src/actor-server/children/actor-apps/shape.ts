@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import {
   AppId,
   AppVersion,
-} from '@kestack/connect-contracts/cloud/for-connect-server';
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';

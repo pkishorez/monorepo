@@ -10,11 +10,11 @@ import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import { beforeAll, expect, it } from 'vitest';
 import {
-  ConnectServerForConnectUi,
-  PATH as CONNECT_UI_PATH,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { WantedApp } from '@kestack/connect-contracts/cloud/for-connect-server';
-import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+  ConnectServerForCloudUi,
+  PATH as CLOUD_UI_PATH,
+} from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
 import { processesLayer } from '@kestack/cli-platform/node';
 import { Runtime } from '@kestack/kabuki';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -104,8 +104,8 @@ it(
         );
         const ws = local.replace(/^http/, 'ws');
         const ui = yield* rpcAt(
-          ConnectServerForConnectUi,
-          `${ws}${CONNECT_UI_PATH}`,
+          ConnectServerForCloudUi,
+          `${ws}${CLOUD_UI_PATH}`,
           KEY,
         );
         const running = yield* Deferred.make<AppsSeen>();

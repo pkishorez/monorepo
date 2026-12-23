@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What this part says about itself, in every contract it answers."
+    },
+    "src/db": {
+      "for": ["src/services"],
+      "why": "Only a service reads or writes the database."
+    },
+    "src/services/*": {
+      "for": ["src/rpc", "src/http", "src/services", "src/publish-apps"],
+      "why": "What the answers are made of, the files they serve, and the catalog the deploy publishes Apps into."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    }
+  ]
+}
