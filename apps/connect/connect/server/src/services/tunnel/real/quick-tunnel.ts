@@ -19,7 +19,7 @@ export const quickTunnel = (binary: string, local: string) =>
   Effect.gen(function* () {
     const address = yield* Deferred.make<string, Error>();
     const connected = yield* Deferred.make<void, Error>();
-    const closed = yield* Deferred.make<string>();
+    const exited = yield* Deferred.make<string>();
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const child = spawn(
@@ -40,7 +40,7 @@ export const quickTunnel = (binary: string, local: string) =>
           const failed = Effect.fail(new Error(why));
           Deferred.doneUnsafe(address, failed);
           Deferred.doneUnsafe(connected, failed);
-          Deferred.doneUnsafe(closed, Effect.succeed(why));
+          Deferred.doneUnsafe(exited, Effect.succeed(why));
         };
         child.on('error', ({ message }) => end(message));
         child.on('exit', (code) => end(whyExited(code, lines)));
@@ -60,5 +60,5 @@ export const quickTunnel = (binary: string, local: string) =>
           ),
       }),
     );
-    return { address: opened, closed: Deferred.await(closed) };
+    return { address: opened, exited: Deferred.await(exited) };
   });

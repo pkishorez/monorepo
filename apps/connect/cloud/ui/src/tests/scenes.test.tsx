@@ -6,7 +6,7 @@ import { Scene } from '@kestack/kabuki/fake';
 import type { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { App, AppView } from '../actor-app/index.ts';
+import { CloudUi, CloudUiView } from '../actor-cloud-ui/index.ts';
 import { replicaLayer } from '../replica/index.ts';
 import { world, worldLayer } from '../world.ts';
 
@@ -43,7 +43,7 @@ describe('Connect scenes', () => {
               Effect.suspend(() => {
                 const screen = element();
                 const root = createRoot(screen);
-                return Scene.headless(App, world, {
+                return Scene.headless(CloudUi, world, {
                   input: {},
                   layer,
                   screen: {
@@ -52,8 +52,8 @@ describe('Connect scenes', () => {
                       flushSync(() =>
                         root.render(
                           <Kabuki
-                            of={runtime as Runtime<typeof App>}
-                            view={AppView}
+                            of={runtime as Runtime<typeof CloudUi>}
+                            view={CloudUiView}
                           />,
                         ),
                       ),

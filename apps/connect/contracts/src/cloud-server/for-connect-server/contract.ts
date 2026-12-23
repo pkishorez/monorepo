@@ -44,6 +44,7 @@ const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 
 const WantedApp = Schema.Struct({
   id: AppId,
+  state: Schema.Literals(['Running', 'Stopped']),
   version: AppVersion,
   needs: Versions,
   manifest: AppFile,

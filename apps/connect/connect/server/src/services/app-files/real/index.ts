@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer, RcMap, Schema, Semaphore } from 'effect';
 import { Downloads, Folder } from '@kestack/cli-platform';
 import {
   AppId,
@@ -42,6 +42,13 @@ export const appFilesLayer = (userFolder: string) =>
       const remembered = folder.json(`${userFolder}/apps.json`, RememberedApps);
       const versionFolder = (id: string, version: string) =>
         `${apps}/${id}/${version}`;
+      const dataLocks = yield* RcMap.make({
+        lookup: (_id: string) => Semaphore.make(1),
+      });
+      const holdData = (id: string) =>
+        Effect.flatMap(RcMap.get(dataLocks, id), (lock) =>
+          Effect.asVoid(lock.takeScoped(1)),
+        );
       const listed = (name: string) => failed(folder.list(name));
       return {
         remembered: Effect.map(failed(remembered.get), ({ apps }) => apps),
@@ -64,6 +71,7 @@ export const appFilesLayer = (userFolder: string) =>
               }),
             ),
           ),
+        holdData,
         dataFolder: (id) =>
           plain({ id }, failed(folder.directory(`${apps}/${id}/${DATA}`))),
         scan: Effect.gen(function* () {
@@ -82,7 +90,15 @@ export const appFilesLayer = (userFolder: string) =>
           };
         }),
         removeData: (id) =>
-          plain({ id }, failed(folder.remove(`${apps}/${id}/${DATA}`))),
+          plain(
+            { id },
+            Effect.scoped(
+              Effect.andThen(
+                holdData(id),
+                failed(folder.remove(`${apps}/${id}/${DATA}`)),
+              ),
+            ),
+          ),
         removeVersion: ({ id, version }) =>
           plain(
             { id, version },

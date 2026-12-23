@@ -1,9 +1,10 @@
 import { Layer } from 'effect';
+import { KeyValueStore } from 'effect/persistence';
 import { browser } from '@kestack/auth-toolkit/client/browser';
 import { connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { AppView } from './actor-app/index.ts';
+import { CloudUiView } from './actor-cloud-ui/index.ts';
 import { draw } from './draw.tsx';
 import { replicaLayer } from './replica/index.ts';
 import { sandboxedAppFramesLayer } from './services/app-frames/real/index.ts';
@@ -25,13 +26,14 @@ const layer = replicaLayer.pipe(
       connectServerLayer,
       sandboxedAppFramesLayer(cloud),
       deviceHapticsLayer,
+      KeyValueStore.layerStorage(() => localStorage),
       accounts,
     ),
   ),
   Layer.provideMerge(ReplicaMemory.layer()),
 );
 
-const Connect = View.app(AppView, {
+const Connect = View.app(CloudUiView, {
   layer,
   input: () => ({}),
   name: 'Connect',

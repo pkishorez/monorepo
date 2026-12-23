@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Semaphore } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import {
@@ -29,7 +29,7 @@ const whyUnreached = (error: Unreached) => {
     case 'Unavailable':
       return 'Cloud could not check the sign-in';
     case 'RpcClientError':
-      return error.message;
+      return 'Cloud can’t be reached';
   }
 };
 
@@ -50,8 +50,12 @@ const asked = <A, E>(call: Effect.Effect<A, E | Unreached>) =>
       (error) =>
         Effect.fail(new CloudUnreachable({ message: whyUnreached(error) })),
     ),
-    Effect.catchDefect((defect) =>
-      Effect.fail(new CloudUnreachable({ message: `${defect}` })),
+    Effect.catchDefect(() =>
+      Effect.fail(
+        new CloudUnreachable({
+          message: 'Cloud answered in a way this page can’t read',
+        }),
+      ),
     ),
     Effect.timeoutOrElse({
       duration: PATIENCE,
@@ -75,17 +79,37 @@ const changed = (call: Effect.Effect<void, Refused | Unreached>) =>
 
 export const cloudLayer = (url: string) =>
   Layer.effect(Cloud)(
-    Effect.map(RpcClient.make(CloudServerForCloudUi), (cloud) => ({
-      computers: asked(cloud.Computers()),
-      releases: asked(cloud.Releases()),
-      update: asked(cloud.Update()),
-      setApp: (which) => changed(cloud.SetApp(which)),
-      stopComputer: (computerId) => changed(cloud.StopComputer({ computerId })),
-      startComputer: (computerId) =>
-        changed(cloud.StartComputer({ computerId })),
-      removeComputer: (computerId) =>
-        changed(cloud.RemoveComputer({ computerId })),
-    })),
+    Effect.gen(function* () {
+      const cloud = yield* RpcClient.make(CloudServerForCloudUi);
+      const inOrder = Semaphore.withPermits(yield* Semaphore.make(1), 1);
+      return {
+        computers: asked(cloud.Computers()),
+        releases: asked(cloud.Releases()),
+        update: inOrder(asked(cloud.Update())),
+        addApp: ({ app, runOn }) =>
+          inOrder(
+            changed(
+              Effect.gen(function* () {
+                yield* cloud.AddApp({ app });
+                if (runOn !== null)
+                  yield* cloud.SetApp({
+                    computerId: runOn,
+                    app,
+                    state: 'Running',
+                  });
+              }),
+            ),
+          ),
+        removeApp: (app) => inOrder(asked(cloud.RemoveApp({ app }))),
+        setApp: (which) => inOrder(changed(cloud.SetApp(which))),
+        stopComputer: (computerId) =>
+          inOrder(changed(cloud.StopComputer({ computerId }))),
+        startComputer: (computerId) =>
+          inOrder(changed(cloud.StartComputer({ computerId }))),
+        removeComputer: (computerId) =>
+          inOrder(changed(cloud.RemoveComputer({ computerId }))),
+      };
+    }),
   ).pipe(
     Layer.provide(client(CloudServerForCloudUi, { url: `${url}${PATH}` })),
   );

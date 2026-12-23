@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream } from 'effect';
+import { Context, Effect, Layer, RcMap, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import {
@@ -13,66 +13,81 @@ import {
 } from '../contract/index.ts';
 import type { Reach } from '../contract/index.ts';
 
-const PATIENCE = '10 seconds';
-
-type Asked = RpcClient.FromGroup<
-  typeof ConnectServerForCloudUi,
-  RpcClientError.RpcClientError
->;
+const TO_CHECK = '10 seconds';
+const TO_DELETE = '70 seconds';
 
 const unreachable = (message: string) =>
   new ConnectServerUnreachable({ message });
 
-const connection = ({ address, key }: Reach) =>
-  client(ConnectServerForCloudUi, {
-    url: `${address}${PATH}`,
-    key,
-    retryTransientErrors: false,
-  });
+const dropped = ({ address }: Reach) =>
+  unreachable(`Lost the connection to ${address}`);
 
-const ask = <A, E>(
-  at: Reach,
-  call: (server: Asked) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
-) =>
-  Effect.flatMap(RpcClient.make(ConnectServerForCloudUi), call).pipe(
-    Effect.provide(connection(at)),
-    Effect.scoped,
-    Effect.catchTag('RpcClientError', () =>
-      Effect.fail(unreachable(`Could not open a connection to ${at.address}`)),
+class Asked extends Context.Service<
+  Asked,
+  RpcClient.FromGroup<
+    typeof ConnectServerForCloudUi,
+    RpcClientError.RpcClientError
+  >
+>()('CloudUi/service/ConnectServer/Asked') {}
+
+const connect = ({ address, key }: Reach) =>
+  Effect.map(
+    Layer.build(
+      Layer.effect(Asked)(RpcClient.make(ConnectServerForCloudUi)).pipe(
+        Layer.provide(
+          client(ConnectServerForCloudUi, {
+            url: `${address}${PATH}`,
+            key,
+            retryTransientErrors: false,
+          }),
+        ),
+      ),
     ),
-    Effect.catchDefect((defect) => Effect.fail(unreachable(`${defect}`))),
-    Effect.timeoutOrElse({
-      duration: PATIENCE,
-      orElse: () =>
-        Effect.fail(unreachable(`No answer from ${at.address} in ${PATIENCE}`)),
-    }),
+    Context.get(Asked),
   );
 
-export const connectServerLayer = Layer.succeed(ConnectServer)({
-  hello: (at) => ask(at, (server) => server.Hello()),
-  checkWithCloud: (at) => ask(at, (server) => server.CheckWithCloud()),
-  deleteData: (at, id) =>
-    ask(at, (server) =>
-      server
-        .DeleteData({ id })
-        .pipe(
-          Effect.catchTag('Refused', ({ why }) =>
-            Effect.fail(new DataNotDeleted({ message: why })),
-          ),
+export const connectServerLayer = Layer.effect(ConnectServer)(
+  Effect.gen(function* () {
+    const connections = yield* RcMap.make({ lookup: connect });
+    const ask = <A, E>(
+      at: Reach,
+      patience: '10 seconds' | '70 seconds',
+      call: (
+        server: Asked['Service'],
+      ) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
+    ) =>
+      Effect.flatMap(RcMap.get(connections, at), call).pipe(
+        Effect.scoped,
+        Effect.catchTag('RpcClientError', () => Effect.fail(dropped(at))),
+        Effect.catchDefect((defect) => Effect.fail(unreachable(`${defect}`))),
+        Effect.timeoutOrElse({
+          duration: patience,
+          orElse: () =>
+            Effect.fail(
+              unreachable(`No answer from ${at.address} in ${patience}`),
+            ),
+        }),
+      );
+    return {
+      checkWithCloud: (at) =>
+        ask(at, TO_CHECK, (server) => server.CheckWithCloud()),
+      deleteData: (at, id) =>
+        ask(at, TO_DELETE, (server) =>
+          server
+            .DeleteData({ id })
+            .pipe(
+              Effect.catchTag('Refused', ({ why }) =>
+                Effect.fail(new DataNotDeleted({ message: why })),
+              ),
+            ),
         ),
-    ),
-  apps: (at) =>
-    Stream.unwrap(
-      Effect.map(RpcClient.make(ConnectServerForCloudUi), (server) =>
-        server.Apps(),
-      ),
-    ).pipe(
-      Stream.provide(connection(at)),
-      Stream.catchTag('RpcClientError', () =>
-        Stream.fail(
-          unreachable(`Could not open a connection to ${at.address}`),
+      apps: (at) =>
+        Stream.unwrap(
+          Effect.map(RcMap.get(connections, at), (server) => server.Apps()),
+        ).pipe(
+          Stream.catchTag('RpcClientError', () => Stream.fail(dropped(at))),
+          Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
         ),
-      ),
-      Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
-    ),
-});
+    };
+  }),
+);

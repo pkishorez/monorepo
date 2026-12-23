@@ -1,6 +1,6 @@
 import { Effect, Exit, Ref } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { connectOnFakeNet, NEEDS, wanted } from './connect.ts';
+import { connectOnFakeNet, echoApp, NEEDS, wanted } from './connect.ts';
 
 const NOTES = wanted('notes', '2.0.0');
 
@@ -71,6 +71,82 @@ describe('CheckWithCloud', () => {
         }),
       ),
     ));
+
+  it('stops an App, runs it again, and removes it, as Cloud says', () =>
+    Effect.runPromise(
+      connectOnFakeNet(
+        { apps: [wanted('echo')] },
+        ({ ui, wanted: wantedNow, appsSeen }) =>
+          Effect.gen(function* () {
+            const say = (apps: ReadonlyArray<ReturnType<typeof wanted>>) =>
+              Effect.andThen(Ref.set(wantedNow, apps), ui.CheckWithCloud());
+            const becomes = (status: string) =>
+              appsSeen(({ apps }) => apps[0]?.status._tag === status);
+            yield* becomes('Running');
+            yield* say([wanted('echo', '1.0.0', 'Stopped')]);
+            yield* becomes('Stopped');
+            yield* say([wanted('echo')]);
+            yield* becomes('Running');
+            yield* say([]);
+            expect(yield* appsSeen(({ apps }) => apps.length === 0)).toEqual({
+              apps: [],
+              leftBehind: ['echo'],
+            });
+          }),
+      ),
+    ));
+});
+
+describe('an App slow to end', () => {
+  it('never runs twice at once on the same data, when updated, stopped or started', async () => {
+    const said: Array<string> = [];
+    await Effect.runPromise(
+      connectOnFakeNet(
+        {
+          apps: [wanted('echo')],
+          programs: {
+            echo: (program) =>
+              Effect.andThen(
+                Effect.acquireRelease(
+                  Effect.sync(() => said.push('opened')),
+                  () =>
+                    Effect.andThen(
+                      Effect.sleep('100 millis'),
+                      Effect.sync(() => said.push('closed')),
+                    ),
+                ),
+                echoApp(program),
+              ),
+          },
+        },
+        ({ ui, wanted: wantedNow, appsSeen }) =>
+          Effect.gen(function* () {
+            const say = (app: ReturnType<typeof wanted>) =>
+              Effect.andThen(Ref.set(wantedNow, [app]), ui.CheckWithCloud());
+            const runs = (version: string) =>
+              appsSeen(
+                ({ apps }) =>
+                  apps[0]?.version === version &&
+                  apps[0].status._tag === 'Running',
+              );
+            yield* runs('1.0.0');
+            yield* say(wanted('echo', '2.0.0'));
+            yield* runs('2.0.0');
+            yield* say(wanted('echo', '2.0.0', 'Stopped'));
+            yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Stopped');
+            yield* say(wanted('echo', '2.0.0'));
+            yield* runs('2.0.0');
+          }),
+      ),
+    );
+    expect(said.slice(0, 5)).toEqual([
+      'opened',
+      'closed',
+      'opened',
+      'closed',
+      'opened',
+    ]);
+  });
 });
 
 describe('DeleteData', () => {

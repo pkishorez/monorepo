@@ -55,7 +55,7 @@ What the App server asks of every caller, made fresh at each start and sent in `
 _Avoid_: password, token
 
 **Left behind**:
-An App's data folder on a Computer where the App no longer runs. It is kept until the User chooses "Delete data".
+An App's data folder on a Computer the App was removed from. A stopped App's data is not left behind. It is kept until the User chooses "Delete data".
 _Avoid_: orphaned, stale
 
 **Add to new Computers**:
@@ -84,9 +84,13 @@ The packages that may import a contract: the one that answers it and the one tha
 **Provides** and **Depends on**:
 A part provides the contracts it answers, and depends on the contracts it asks by.
 
-**Chosen**:
-The one record of what the User picked, kept by Cloud and written whole by `Choose`: the version of Connect, and each App with its version, its Computers turned on or off, and whether to add it to new Computers, with a revision that counts each write. A `Choose` names the revision it was made from, and is refused when Cloud holds a newer one. Every Computer moves to it.
-_Avoid_: target, desired, pinned, installed
+**Stopped**:
+Of an App on a Computer: it does not run, and its files and data stay for when it does. Of a Computer: neither Connect nor its Apps run, and it stays signed in.
+_Avoid_: disabled, off, paused
+
+**Check in**:
+What the Launcher and the Connect server each do to say how they are and hear from Cloud what to run.
+_Avoid_: sync, heartbeat, poll
 
 **Version** of a contract:
 One entry in its `versions.json`: what it changes and what it breaks. A minor breaks nobody, a major does.

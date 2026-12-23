@@ -42,7 +42,7 @@ contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
 cloud/             the website; its two halves always go live together
 ├── server/        on Cloudflare: introduces everyone, keeps the User's choices and every App
-└── ui/            what the User sees, Apps included
+└── ui/            what the User sees, Apps included; its rules are in DESIGN.md
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
 connect/           what runs on each Computer
 ├── server/        downloaded by the Launcher; runs the Apps
@@ -88,9 +88,8 @@ Each sits as deep as its users allow, as in
   real.** Its `src/world.ts` runs the real Cloud, the Launcher and the Connect
   server in the page, over rpc-toolkit's fake `net`, so their services need
   no `fake/`. What is faked is only what a computer gives: the sign-in,
-  cli-platform's folder, downloads and processes, the network, the Launcher's
-  `connect-process`, which starts the Connect server in the page, and what a
-  device gives the Cloud UI: haptics, and the frame an App's UI is drawn in.
+  cli-platform's folder, downloads and processes, the network, and the Launcher's
+  `connect-process`, which starts the Connect server in the page.
   Each Computer of the world is a Kabuki Machine, and runs each App's server
   in the page.
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
@@ -131,28 +130,35 @@ written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are built:
 
-| Contract                          | Calls                                           |
-| --------------------------------- | ----------------------------------------------- |
-| `cloud-server/for-launcher`       | `CheckIn`                                       |
-| `cloud-server/for-connect-server` | `UpdateComputer`, `WantedApps`                  |
-| `cloud-server/for-cloud-ui`       | `Computers`, `Catalog`, `Chosen`, `Choose`      |
-| `launcher/for-connect-server`     | `GetSetup`, `CheckWithCloud`                    |
-| `connect-server/for-cloud-ui`     | `Hello`, `Apps`, `CheckWithCloud`, `DeleteData` |
-| `connect-server/for-app-server`   | `Setup`, `Report`                               |
-| `cloud-ui/for-app-ui`             | `AppServer`, `PlayHaptic`                       |
+| Contract                          | Calls                                  |
+| --------------------------------- | -------------------------------------- |
+| `cloud-server/for-launcher`       | `CheckIn`                              |
+| `cloud-server/for-connect-server` | `CheckIn`                              |
+| `cloud-server/for-cloud-ui`       | below                                  |
+| `launcher/for-connect-server`     | `GetSetup`, `CheckWithCloud`           |
+| `connect-server/for-cloud-ui`     | `Apps`, `CheckWithCloud`, `DeleteData` |
+| `connect-server/for-app-server`   | `Setup`, `Report`                      |
+| `cloud-ui/for-app-ui`             | `AppServer`, `PlayHaptic`              |
 
-`StopComputer` is planned for `cloud-server/for-cloud-ui`. `Choose` takes the whole
-chosen record, so it replaced the planned `ChooseConnect`, `ChooseApp`,
-`TurnApp` and `RemoveApp`. No `Pass` call is needed: the Cloud UI gets an
-App's address and key from the Computer's `Apps`, and gives them to the App UI
-in `AppServer`.
+`cloud-server/for-cloud-ui` has two reads, `Computers` and `Releases`, and one
+call for each button: `AddApp`, `RemoveApp`, `SetApp`, `Update`,
+`StartComputer`, `StopComputer` and `RemoveComputer`. No `Pass` call is needed:
+the Cloud UI gets an App's address and key from the Computer's `Apps`, and gives
+them to the App UI in `AppServer`.
 
+- **Cloud holds what should run; the Connect server makes it so.** Every change
+  goes to Cloud first, then the Computer is told to `CheckWithCloud`. A Connect
+  server has no call that adds, stops or removes an App, so there is one source
+  of truth. A Computer that is offline takes the change up when it is back.
+- **One version of each App per User**, never per Computer: an App's screen may
+  show several Computers at once.
 - **Nobody keeps a line open to Cloud.** The Launcher checks in when it starts,
   once an hour, when its problem changes, and when Connect tells it to. The
-  Connect server tells Cloud only when what it says changes.
+  Connect server checks in when what it says changes, once an hour, and when
+  the Cloud UI tells it to.
 - **`CheckWithCloud` is safe to call any number of times.** It names nothing:
   whoever is told always asks Cloud what to do. The Cloud UI tells each
-  Computer's Connect server after a `Choose`; a Connect server tells its
+  Computer's Connect server after a change; a Connect server tells its
   Launcher. Each part asks Cloud only about itself.
 - **Connect never reads an App's calls.** The Connect server forwards
   `/apps/<id>/*` to that App server's port as bytes, its prefix taken off.
@@ -195,30 +201,40 @@ can't.** Both write the same record in Cloud, found by the Computer's ID.
 - **The Launcher tells only its problem**: a Connect that does not download, does
   not stay up, or needs a newer Launcher. `CheckIn` sends it, or none, and
   Cloud answers `Run` with the Connect to run, or `Stop`.
-- **Connect tells the rest**: the Computer's name, its version, and whether it
-  is `Online`, with its address and key, or `Offline`, with why. It does so
-  with `UpdateComputer`, only when any of it changes.
+- **Connect tells the rest**: its version, and whether it is `Online`, with its
+  address and key, or `Offline`, with why. Its `CheckIn` is answered `Run` with
+  the Apps of this Computer, each `Running` or `Stopped`, or `Stop`.
 - **The record keeps each part's words apart**: `launcher` holds what the
-  Launcher said and `connect` what Connect said, each `null` until that part
-  first speaks. A stop is `Asked` until the Computer hears it, then `Heard`.
+  Launcher said and `connect` what Connect said, `null` until it first speaks.
+- **Online in Cloud is only the last thing heard.** A Computer that went to
+  sleep still says it. What the Cloud UI can connect to is the truth.
 - **Connect asks the Launcher to check with Cloud** when Cloud refuses it, or
   when Cloud is too new for it.
 
 ### Stop
 
-The Cloud UI can never delete a Computer, only stop it.
-
-- Cloud keeps the request first, against the sign-in that was running.
-  From then on, Cloud answers that sign-in's `CheckIn` with `Stop` and refuses its
-  `UpdateComputer`.
-- On `Stop`, the Launcher signs the Computer out and stops Connect. It keeps
-  running, signed out, and does nothing until someone signs in on the
-  Computer again.
-- The Launcher hears the stop at its next `CheckIn`, at most a check apart
-  (an hour). A Connect that is Online tells Cloud nothing new, so it does not
-  hear it sooner. That is fine for now.
-- A new sign-in is let in, as the same Computer, and ends the stop.
+- **A stopped Computer stays signed in.** Cloud answers `Stop` to both parts: the
+  Launcher ends Connect, and asks again within a minute, so **Start** needs
+  nobody at the Computer.
+- **Only a stopped Computer can be removed.** Its Launcher is answered `SignOut`,
+  and does nothing until someone signs in there again. That is the same
+  Computer, back with no Apps.
 - Nothing done from the UI deletes the Launcher's folder.
+
+### Stop, remove and delete an App
+
+| The User         | Cloud keeps        | The Computer keeps           |
+| ---------------- | ------------------ | ---------------------------- |
+| stops an App     | the App, `Stopped` | its files and its data       |
+| removes an App   | nothing            | its data only, "left behind" |
+| deletes its data | nothing            | nothing                      |
+
+- **Data is deleted only by `DeleteData`**, never because an App is missing from
+  Cloud's list. A wrong list can then never lose anyone's data.
+- **An App's data is held by one program at a time.** An App may take 10 seconds
+  to end. Its next start, and `DeleteData`, wait for that: `holdData` in the
+  Connect server's `app-files` service.
+- **A stopped App stays stopped** when the Computer starts without Cloud.
 
 ### The Connect server
 
@@ -229,6 +245,10 @@ Connecting. **Outdated** is a Connect too old for Cloud or the Launcher, and
 
 - The tunnel is the free Cloudflare one for now, behind the `Tunnel` service,
   so another kind can be swapped in later.
+- **The service watches its own tunnel.** It asks for its public address once
+  a minute; three misses in a row while Cloudflare answers mean the tunnel is
+  dead, and it closes, so Connect opens a new one. How is in
+  [docs/tunnel.md](connect/server/docs/tunnel.md).
 - An address is told to Cloud as soon as cloudflared says it is connected. A
   new one is not in DNS for a few seconds, so the Cloud UI keeps trying.
 - The key the Cloud UI will use is made fresh on every start, and only
@@ -390,24 +410,24 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
    address in the same browser, see that it says you are the agent, and press
    **Approve**. The log then says `Signed in as agent@kestack.test`, and
    `Connect is Online`.
-4. Go back to the UI's address. Under **Apps**, turn on the Computer's switch
-   for Todos, then press **Open**. Todos is drawn in a frame:
-   `page.frames()[1]` reaches it.
+4. Go back to the UI's address and press **Reload**: the Computer is there.
+   Under **Apps**, add Todos, open it and turn on the Computer's switch. The
+   switch says **Running** in about a second, and its tab shows the App.
 
 After a change, start again what builds it. Search for where a text comes from
 first: some of what the UI shows is said by the Connect server.
 
-| Changed               | Start again                                                                   |
-| --------------------- | ----------------------------------------------------------------------------- |
-| the Cloud UI          | `connect/cloud-ui`                                                            |
-| Cloud                 | `connect/cloud-server`                                                        |
-| the Launcher          | your Launcher, by its name                                                    |
-| the Connect server    | `connect/cloud-server`, then your Launcher: it downloads it                   |
-| an App, such as Todos | nothing shows it yet: Cloud keeps the first build of a version. Tell the user |
+| Changed               | Start again                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| the Cloud UI          | `connect/cloud-ui`                                                        |
+| Cloud                 | `connect/cloud-server`                                                    |
+| the Launcher          | your Launcher, by its name                                                |
+| the Connect server    | `connect/cloud-server`, then your Launcher: it downloads it               |
+| an App, such as Todos | nothing shows it: Cloud keeps the first build of a version. Tell the user |
 
 - Every Computer has this Mac's name, so they look alike. One whose Launcher was
-  deleted stays in the list as "Can't reach it", and its refused connections
-  fill the browser's log. Both are normal.
+  deleted stays in the list as "Can’t reach it". Both are normal, and so are
+  the browser log's failed WebSockets to it, one every 5 seconds.
 - After `connect/cloud-server` starts again, the browser's log holds a few `502` and
   `503` from while it was away.
 - The browser is a Kabuki Session only while it shows the UI, not Auth's pages.

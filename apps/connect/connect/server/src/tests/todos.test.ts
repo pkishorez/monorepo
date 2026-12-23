@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeHttpServer } from '@effect/platform-node';
-import { Deferred, Effect, Layer, Ref, Schema, Stream } from 'effect';
+import { Effect, Layer, Ref, Schema, Stream } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { Socket } from 'effect/socket';
@@ -14,7 +14,7 @@ import {
   PATH as CLOUD_UI_PATH,
 } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
 import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
-import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+import type { AppStatus } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
 import { processesLayer } from '@kestack/cli-platform/node';
 import { Runtime } from '@kestack/kabuki';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -61,7 +61,7 @@ beforeAll(() => {
 }, 60_000);
 
 it(
-  'runs the built Todos server, and the Todos UI reaches it through /apps/todos/rpc',
+  'runs the built Todos server for its UI, and keeps its data while it is stopped',
   () =>
     Effect.runPromise(
       Effect.gen(function* () {
@@ -96,10 +96,9 @@ it(
           },
         });
         yield* Layer.build(
-          HttpRouter.serve(
-            routesFor({ name: 'Ada-MacBook', key: KEY, server: runtime.root }),
-            { disableListenLog: true },
-          ).pipe(Layer.provide(Layer.succeedContext(services))),
+          HttpRouter.serve(routesFor({ key: KEY, server: runtime.root }), {
+            disableListenLog: true,
+          }).pipe(Layer.provide(Layer.succeedContext(services))),
         );
         const ws = local.replace(/^http/, 'ws');
         const ui = yield* rpcAt(
@@ -107,25 +106,30 @@ it(
           `${ws}${CLOUD_UI_PATH}`,
           KEY,
         );
-        const running = yield* Deferred.make<AppsSeen>();
-        yield* ui.Apps().pipe(
-          Stream.runForEach((seen) =>
-            seen.apps[0]?.status._tag === 'Running'
-              ? Deferred.succeed(running, seen)
-              : Effect.void,
+        const becomes = (wantedStatus: AppStatus['_tag']) =>
+          ui.Apps().pipe(
+            Stream.flatMap(({ apps: [app] }) =>
+              app?.status._tag === wantedStatus
+                ? Stream.succeed(app.status)
+                : Stream.empty,
+            ),
+            Stream.runHead,
+            Effect.flatMap(Effect.fromOption),
+            Effect.timeout('10 seconds'),
+          );
+        const openTodos = Effect.flatMap(becomes('Running'), (status) =>
+          rpcAt(
+            TodosAsTheUiSeesThem,
+            `${ws}/apps/todos/rpc`,
+            status._tag === 'Running' ? status.key : '',
           ),
-          Effect.forkScoped,
         );
-        const seen = yield* Deferred.await(running).pipe(
-          Effect.timeout('20 seconds'),
-        );
-        const status = seen.apps[0]?.status;
-        const key = status?._tag === 'Running' ? status.key : '';
-        const todos = yield* rpcAt(
-          TodosAsTheUiSeesThem,
-          `${ws}/apps/todos/rpc`,
-          key,
-        );
+        const cloudSays = (state: WantedApp['state']) =>
+          Effect.andThen(
+            Ref.update(apps, (all) => all.map((app) => ({ ...app, state }))),
+            ui.CheckWithCloud(),
+          );
+        const todos = yield* openTodos;
         yield* todos.AddTodo({
           todoId: 'first',
           title: 'Water the plants',
@@ -136,6 +140,13 @@ it(
           'Water the plants',
         ]);
         expect(existsSync(join(data, 'app.sqlite'))).toBe(true);
+        yield* cloudSays('Stopped');
+        yield* becomes('Stopped');
+        yield* cloudSays('Running');
+        const again = yield* (yield* openTodos).TodosAfter({ after: null });
+        expect(again.map(({ value }) => value.title)).toEqual([
+          'Water the plants',
+        ]);
       }).pipe(
         Effect.scoped,
         Effect.provide(

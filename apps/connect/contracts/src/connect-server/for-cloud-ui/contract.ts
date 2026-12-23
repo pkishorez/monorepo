@@ -15,6 +15,7 @@ const AppStatus = Schema.Union([
   Schema.TaggedStruct('Updating', { to: Schema.String, key: Schema.String }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Outdated', { why: Schema.String }),
+  Schema.TaggedStruct('Stopped', {}),
 ]);
 
 const AppSeen = Schema.Struct({
@@ -23,14 +24,13 @@ const AppSeen = Schema.Struct({
   status: AppStatus,
 });
 
-const AppsSeen = Schema.Struct({
+export const AppsSeen = Schema.Struct({
   apps: Schema.Array(AppSeen),
   leftBehind: Schema.Array(Schema.String),
 });
 
 export const ConnectServerForCloudUi = RpcGroup.make(
   AboutCall,
-  Rpc.make('Hello', { success: Schema.String }),
   Rpc.make('Apps', { success: AppsSeen, stream: true }),
   Rpc.make('CheckWithCloud', {}),
   Rpc.make('DeleteData', { payload: { id: Schema.String }, error: Refused }),

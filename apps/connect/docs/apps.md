@@ -71,53 +71,35 @@ Stages as Cloud and no other.
 
 ## 4. How the User chooses
 
-Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
-`cloud-server/for-cloud-ui`:
+Cloud keeps two things, and every Computer follows them:
 
-```ts
-{
-  revision: 7,
-  connect: '1.4.0',
-  apps: [
-    {
-      id: 'todos',
-      version: '0.0.1',
-      onNewComputers: true,
-      computers: [{ computerId: 'ada-mini', enabled: false }],
-    },
-  ],
-}
-```
+- **For the User**: the version of Connect, and of each App they added. `Update`
+  moves them all to the latest; nothing moves before that.
+- **For each Computer**: its Apps, each `Running` or `Stopped`. `SetApp` changes
+  one of them on one Computer, to `Running`, `Stopped` or `Removed`.
 
-- `Choose` refuses a version that is not in the Catalog, and an App whose
-  `needs` that Connect's `provides` do not fit.
-- `Choose` sends `basedOn`, the `revision` it was made from. Cloud writes it
-  only when the stored revision is still that one, and counts one on;
-  otherwise it refuses, and the Cloud UI reads the choice again. A choice
-  made on a phone is never undone by one made on a laptop showing an older
-  read.
-- **An App runs on a Computer** that is listed and enabled, or that is not
-  listed when `onNewComputers` ("Add to new Computers") is true. A Computer
-  that signs in later gets those Apps with no write.
-- After a `Choose`, the Cloud UI tells each online Computer's Connect server
-  to `CheckWithCloud`. Each part asks Cloud only about itself: the Connect
-  server asks for its Apps, and tells its Launcher to ask for Connect.
+A change goes to Cloud first. The Computer's Connect server hears it at its next
+check with Cloud, or at once when the Cloud UI tells it to `CheckWithCloud`, as
+it does after each change. It checks in and is answered the whole list. A
+Computer that is offline hears it when it is back.
 
 ## 5. How an App runs on a Computer
 
-The Connect server asks Cloud's `WantedApps({ computerId })`, which answers
-each App's `needs` and where to download its `app.json` and `server.mjs`, each
-with its sha256. Its Apps Actor keeps one App Actor for each.
+The Connect server's `CheckIn` is answered with this Computer's Apps, each with
+its state, its `needs`, and where to download its `app.json` and `server.mjs`,
+each with its sha256. Its Apps Actor keeps one App Actor for each that is
+`Running`. A `Stopped` one has none: its files and its data stay as they are.
 
 ```
-<Launcher's folder>/apps/<id>/
+<Launcher's folder>/users/<account ID>/apps/<id>/
 ├── <version>/        app.json and server.mjs, one folder per version
 └── data/             the App's data, kept across updates and removals
 ```
 
 - **There is no Connect database.** The folder is the record: at start, the
   Apps Actor reads `apps/` to find what is installed and what data is left
-  behind.
+  behind, and `apps.json` for the last list Cloud answered, so Apps run, and
+  stopped ones stay stopped, before Cloud is reached.
 - **Download**: `server.mjs` and `app.json` are each saved to a `.part` file,
   checked against their sha256, then renamed.
 - **Start**: the Connect server starts the App server through cli-platform's
@@ -133,24 +115,26 @@ with its sha256. Its Apps Actor keeps one App Actor for each.
 - **Status**: the Cloud UI subscribes to `Apps` on
   `connect-server/for-cloud-ui`: each App is `Downloading`, `Starting`,
   `Running` with its key, `Updating` to a version with its key, `Crashed` or
-  `Outdated` with why. Data left behind is listed beside, and `DeleteData`
-  removes it.
+  `Outdated` with why, or `Stopped`. Data left behind is listed beside, and
+  `DeleteData` removes it.
 - **Update**: the new version downloads while the old one runs, then starts.
   An old version's folder is deleted once it is no longer wanted; `data/`
-  stays.
+  stays. The new version starts only once the old program has ended, as both
+  use the same data.
 
 ## 6. How an App is shown
 
-The Cloud UI has two Tabs, **Apps** and **Computers**.
+The Cloud UI has a **Computers** tab, with the User's Computers and Apps on one
+page, and a tab for each App on their list. Its rules are in
+[DESIGN.md](../cloud/ui/DESIGN.md).
 
-- **Apps** shows a card per App in the Catalog: a switch per Computer, "Add to
-  new Computers", and its version. Each change is one `Choose`.
-- **Computers** shows each Computer with the status of each App on it, and
-  each App it keeps data for but no longer runs, with "Delete data".
-- **Opening an App** shows its UI on one Computer, with a switcher when it
-  runs on more than one. It is drawn in an iframe sandboxed with
-  `allow-scripts` only, loading `ui.mjs` from Cloud for the version that
-  Computer runs.
+- **An App's tab** shows its UI from one Computer: the one used last on this
+  device, else the first that is connected. Pressing the tab again asks for
+  another. It is drawn in an iframe sandboxed with only `allow-scripts` and
+  `allow-forms`, loading `ui.mjs` from Cloud for the version that Computer runs.
+- **An App opened once keeps running** behind the other tabs, until the page
+  closes. It stays drawn while its Computer is away, and starts again when the
+  Computer moves to another version of it.
 - **The App UI asks the Cloud UI** over a `MessageChannel`, by
   `cloud-ui/for-app-ui`: `AppServer` gives its server's address on that
   Computer and its key, again whenever either changes; `PlayHaptic` plays a
@@ -158,8 +142,8 @@ The Cloud UI has two Tabs, **Apps** and **Computers**.
   `<address>/apps/<id>/rpc`.
 
 In the Cloud UI's fake world, each Computer is a Kabuki Machine running its
-own Launcher and Connect server, each App server runs in the page on the fake
-net, and the App UI is drawn in the page over the same `MessageChannel`.
+own Launcher and Connect server, and each App server runs in the page on the
+fake net.
 
 ## Known gaps
 
@@ -233,9 +217,9 @@ made on purpose, to come back to.
   so a cache would be safe; it waits until there are enough Apps to matter.
 - **A manifest the catalog cannot read is left out with a warning**, as is
   one kept under another App's or version's name.
-- **An App chosen but no longer in the catalog is left out of
-  `WantedApps`**, with a warning. A version is never removed, so it only
-  happens by hand.
+- **An App whose version is no longer in the bucket is left out of the answer
+  to `CheckIn`**, so its Computer stops it and keeps its data. A version is
+  never removed, so it only happens by hand.
 - **A version is numbers between dots, and a missing number counts as 0.**
   `1.0` and `1.0.0` are the same version; no version can say `beta`.
 
@@ -277,48 +261,31 @@ made on purpose, to come back to.
 
 ### The Cloud UI
 
-- **A refused choice is a line on the Apps tab, not a Toast.** An Actor has
-  no way to raise a Toast; the line reads "Cloud kept your last choice: …".
-- **Deleting data asks in a Drawer**, as there is nothing to type.
-- **An opened App covers the Apps tab, not the tab bar.** It is a Stack page
-  inside the Apps panel.
-- **The frame is found by its element id.** The View draws
-  `<div id="connect-app-<id>">`, and the OpenApp Worker waits for it.
+- **A new Computer, or a renamed one, shows after Reload** when every other
+  Computer is connected, as nothing then reads Cloud again.
+- **There is no limit on how many Apps stay open.** A phone short of memory may
+  need one.
+- **An address changes when a tunnel is opened again**, so a Computer is away
+  until Cloud is read again, up to 30 seconds. A fixed address each would end
+  that.
+- **A refused change is a line on the page, not a Toast**, as an Actor has no
+  way to raise one.
+- **Changes are sent one at a time, in the order they were made**, so two quick
+  presses end as the last one says.
 - **The three file names are written in three parts.** The SDK's `./contract`
   names them for the build and the Cloud UI; Cloud's catalog and the
   Connect server's `AppFiles` name them again, as neither depends on the SDK.
-- **Two quick choices can race.** Each sends the revision its optimistic
-  write counted to; if the second reaches Cloud first, it is refused and the
-  choice is read again.
-- **The Cloud UI asks Cloud again every 5 seconds.** Computers, the
-  Catalog and the User's choice are read on the same timer, so a new version
-  or Computer shows within 5 seconds. Nothing is pushed.
-- **No Scene adds a todo.** In jsdom, pressing "Add" in Todos' Dialog never
-  reaches its `onSubmit`; the cause was not found. Adding a todo was checked
-  by hand in the browser.
-- **The Scenes test waits 8 seconds, not 1**, longer than the 5 seconds
-  between two reads of Cloud, and stubs `matchMedia`,
-  `getAnimations` and `scrollIntoView`, which jsdom lacks. jsdom never loads a `srcdoc` frame, so
-  the AppFrames contract test sends its `load` itself.
-- **Computer keys are in DevTools.** `checkWithCloud`'s args hold each online
-  Computer's address and key. They never reach an App.
-- **Apps and OpenApp have one State each,** so their Scenes cover them. Apps
-  has Stories only for the revision a choice carries and a refused choice.
-- **Computers are sorted by name**, so the first one an App opens on is
-  always the same.
+- **The Scenes test stubs `matchMedia`, `getAnimations` and `scrollIntoView`**,
+  which jsdom lacks. jsdom never loads a `srcdoc` frame, so the AppFrames
+  contract test sends its `load` itself.
 
 ### The fake world
 
-- **The fake catalog is a Fake in `world.ts`.** `published` packs Todos with
-  placeholder files for each version its `PublishTodos` Control adds; it
-  cannot fail or hold an answer.
+- **The fake catalog is a Fake in `world.ts`.** `published` packs Todos, and
+  Notes, the same App under another name, with placeholder files; it cannot
+  fail or hold an answer.
 - **An App's data lasts one start.** Each start of Todos binds a new `Memory`
   table.
-- **The App UI is drawn in the page, not a frame**, so Todos' CSS loads into
-  the Cloud UI. It has its own React root and id prefix.
-- **A Computer joins only while the Cloud UI is closed, in the Scenes.**
-  The Cloud UI asks Cloud for Computers every 5 seconds, longer than a
-  Scene waits, so both Computers sign in before Ada opens Connect.
 - **Every Computer of the world exists from the start**, as a Machine made
   with the world, its Launcher installed and signed out.
 - **Each Computer's `signIn` Fake also holds a browser's Accounts**, which

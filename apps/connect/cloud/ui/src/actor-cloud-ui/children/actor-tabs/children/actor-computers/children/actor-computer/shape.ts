@@ -1,0 +1,63 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { Replica } from '@kestack/replica-toolkit';
+import {
+  Computer,
+  DeleteData,
+  KnownComputers,
+  KnownReleases,
+} from '../../../../../../../replica/index.ts';
+import { Account, Connections } from '../../../../../../shared/index.ts';
+import { Outcome } from '../../shared/index.ts';
+
+export const ComputerShape = Actor.define('Computer', {
+  description:
+    'One Computer’s page: which Apps it runs, and stopping, starting and removing it',
+  requires: Replica.requires(KnownComputers, KnownReleases, DeleteData),
+  props: {
+    account: Account,
+    connections: Connections,
+    computer: Computer,
+    outcome: Outcome,
+  },
+  message: {
+    AppTurned: Schema.Struct({
+      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
+      on: Schema.Boolean,
+    }).annotate({
+      title: 'Turn an App on or off here',
+      description:
+        'Runs the App on this Computer, or stops it there and keeps its data.',
+    }),
+    DeleteDataAsked: Schema.Struct({
+      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
+    }).annotate({
+      title: 'Delete data',
+      description:
+        'Deletes for good what an App that no longer runs here kept on this Computer.',
+    }),
+    StopAsked: Schema.Struct({}).annotate({
+      title: 'Stop this Computer',
+      description: 'Stops everything Connect runs on it, until it is started.',
+    }),
+    StartAsked: Schema.Struct({}).annotate({
+      title: 'Start this Computer',
+      description: 'Runs its Apps again.',
+    }),
+    RemoveAsked: Schema.Struct({}).annotate({
+      title: 'Remove this Computer',
+      description:
+        'Takes a stopped Computer off the list. What its Apps kept stays on it.',
+    }),
+  },
+  emits: {
+    AppSet: { app: Schema.String, on: Schema.Boolean },
+    DataUnwanted: { app: Schema.String },
+    Changed: { to: Schema.Literals(['Running', 'Stopped', 'Removed']) },
+  },
+  data: {
+    computers: KnownComputers.data,
+    releases: KnownReleases.data,
+    deletions: DeleteData.transactions.data,
+  },
+});

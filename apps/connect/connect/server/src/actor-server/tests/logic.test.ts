@@ -35,6 +35,7 @@ const STOPPED = 'This computer was stopped.';
 
 const TODOS = {
   id: 'todos',
+  state: 'Running' as const,
   version: '1.4.0',
   needs: {},
   manifest: { url: 'https://connect.test/app.json', sha256: 'a' },

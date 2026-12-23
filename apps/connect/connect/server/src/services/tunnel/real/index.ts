@@ -1,21 +1,35 @@
 import { Effect, Layer } from 'effect';
+import { FetchHttpClient, HttpClient } from 'effect/http';
 import { Downloads } from '@kestack/cli-platform';
 import { Tunnel, TunnelFailed } from '../contract/index.ts';
 import { cloudflared } from './cloudflared.ts';
 import { quickTunnel } from './quick-tunnel.ts';
+import { waitUntilDead } from './still-open.ts';
 
 const messageOf = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
 
 export const cloudflareTunnelLayer = (local: string) =>
   Layer.effect(Tunnel)(
-    Effect.map(Downloads, (downloads) => ({
-      open: cloudflared.pipe(
-        Effect.provideService(Downloads, downloads),
-        Effect.flatMap((binary) => quickTunnel(binary, local)),
-        Effect.mapError(
-          (cause) => new TunnelFailed({ message: messageOf(cause) }),
+    Effect.gen(function* () {
+      const downloads = yield* Downloads;
+      const http = yield* HttpClient.HttpClient;
+      return {
+        open: Effect.gen(function* () {
+          const binary = yield* cloudflared;
+          const { address, exited } = yield* quickTunnel(binary, local);
+          return {
+            address,
+            closed: Effect.race(exited, waitUntilDead(address)).pipe(
+              Effect.provideService(HttpClient.HttpClient, http),
+            ),
+          };
+        }).pipe(
+          Effect.provideService(Downloads, downloads),
+          Effect.mapError(
+            (cause) => new TunnelFailed({ message: messageOf(cause) }),
+          ),
         ),
-      ),
-    })),
-  );
+      };
+    }),
+  ).pipe(Layer.provide(FetchHttpClient.layer));

@@ -37,6 +37,7 @@ export const run = (self: Self) =>
     if (state._tag !== 'Starting' && state._tag !== 'Running') return;
     const { start, file } = state;
     const why = yield* Effect.gen(function* () {
+      yield* (yield* AppFiles).holdData(model.id);
       const apps = yield* Processes;
       const port = state.port ?? (yield* apps.freePort);
       yield* self.send({ _tag: 'Launched', start, port });

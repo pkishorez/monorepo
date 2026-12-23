@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
 import { Apps } from '../index.ts';
-import { runnable, unkept } from '../shared/index.ts';
+import { appsSeen, isToRun, runnable, unkept } from '../shared/index.ts';
 
 const mounted = {
   input: {
@@ -24,6 +24,7 @@ const wanted = (
   needs: Record<string, string> = NEEDS,
 ) => ({
   id,
+  state: 'Running' as 'Running' | 'Stopped',
   version,
   needs,
   manifest: {
@@ -37,6 +38,7 @@ const wanted = (
 });
 
 const TODOS = wanted('todos');
+const STOPPED = { ...TODOS, state: 'Stopped' as const };
 const FUTURE = wanted('notes', '2.0.0', {
   'connect-server/for-app-server': '9.0',
 });
@@ -131,6 +133,19 @@ describe('a Computer that starts without Cloud', () => {
     ));
 });
 
+it('a stopped App stays stopped when the Computer starts without Cloud', () =>
+  story((s) => {
+    s.resolve('recover', {
+      _tag: 'Recovered',
+      withData: ['todos'],
+      onDisk: [{ id: 'todos', version: '1.4.0' }],
+      wanted: [STOPPED],
+    });
+    expect(s.state._tag).toBe('Watching');
+    expect(placed(s.children)).toEqual([]);
+    expect(runningWorkers(s)).toEqual([]);
+  }));
+
 describe('Waiting', () => {
   it('runs nothing, deletes nothing and shows no data as left behind until Cloud answers', () =>
     story((s) => {
@@ -212,6 +227,36 @@ describe('Watching', () => {
       expect(s.model).toMatchObject({ onDisk: [], withData: ['todos'] });
     }));
 
+  it('stops an App and keeps its files and its data, until it runs again', () =>
+    story((s) => {
+      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
+      heard(s, STOPPED);
+      expect(placed(s.children)).toEqual([]);
+      expect(runningWorkers(s)).toEqual([]);
+      expect(s.model).toMatchObject({
+        statuses: {},
+        onDisk: [{ id: 'todos', version: '1.4.0' }],
+        withData: ['todos'],
+      });
+      expect(appsSeen({ model: s.model, state: s.state })).toEqual({
+        apps: [{ id: 'todos', version: '1.4.0', status: { _tag: 'Stopped' } }],
+        leftBehind: [],
+      });
+      heard(s, TODOS);
+      expect(s.children.apps?.map(({ input }) => input.startsBefore)).toEqual([
+        1,
+      ]);
+    }));
+
+  it('never deletes the data of a stopped App', () =>
+    story((s) => {
+      heard(waiting(s, ['todos']), STOPPED).send({
+        _tag: 'DeleteAsked',
+        id: 'todos',
+      });
+      expect(s.model.deleting).toEqual([]);
+    }));
+
   it('deletes the old version of an updated App once the new one runs', () =>
     story((s) => {
       running(heard(waiting(s), TODOS), 'todos', '1.4.0');
@@ -283,6 +328,7 @@ describe('in any order', () => {
           wanted: null,
         },
         { _tag: 'Recovered', withData: [], onDisk: [], wanted: [TODOS] },
+        { _tag: 'Recovered', withData: [], onDisk: [], wanted: [STOPPED] },
       ],
       removeVersion: (key = '') => {
         const [id = '', version = ''] = key.split('/');
@@ -301,7 +347,7 @@ describe('in any order', () => {
       }
       expect(model.deleting.every((id) => !wantedIds.includes(id))).toBe(true);
       expect(
-        Object.keys(model.statuses).every((id) => wantedIds.includes(id)),
+        Object.keys(model.statuses).every((id) => isToRun(model.wanted, id)),
       ).toBe(true);
       if (state._tag === 'Watching')
         expect(placed(children)).toEqual(runnable(model).map(({ id }) => id));
@@ -322,6 +368,7 @@ describe('in any order', () => {
         ...rules,
         messages: [
           { _tag: 'WantedHeard', wanted: [TODOS] },
+          { _tag: 'WantedHeard', wanted: [STOPPED] },
           { _tag: 'WantedHeard', wanted: [] },
           { _tag: 'DeleteAsked', id: 'old' },
           { _tag: 'DeleteAsked', id: 'todos' },

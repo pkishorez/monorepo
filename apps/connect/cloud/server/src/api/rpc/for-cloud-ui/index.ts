@@ -19,7 +19,7 @@ const computerStatus = ({ state, connect }: Computer): Status => {
   return (
     connect?.status ?? {
       _tag: 'Offline',
-      why: 'Connect has not started on it yet',
+      why: 'Connect starts on it within a minute',
     }
   );
 };
@@ -49,18 +49,30 @@ const handlers = CloudServerForCloudUi.toLayer({
     Effect.gen(function* () {
       return yield* (yield* Releases).seenBy(yield* userId);
     }),
-  SetApp: ({ computerId, app, on }) =>
+  AddApp: ({ app }) =>
+    Effect.gen(function* () {
+      yield* (yield* Releases)
+        .addApp(yield* userId, app)
+        .pipe(Effect.mapError(refused));
+    }),
+  RemoveApp: ({ app }) =>
     Effect.gen(function* () {
       const user = yield* userId;
-      if (on) {
+      yield* (yield* Computers).removeApp(user, app);
+      yield* (yield* Releases).removeApp(user, app);
+    }),
+  SetApp: ({ computerId, app, state }) =>
+    Effect.gen(function* () {
+      const user = yield* userId;
+      if (state === 'Running') {
         const { yours } = yield* (yield* Releases).seenBy(user);
         if (!Object.hasOwn(yours.apps, app))
           return yield* new Refused({
-            why: `${app} is not in the versions you are on`,
+            why: `Add ${app} to your Apps first.`,
           });
       }
       yield* (yield* Computers)
-        .setApp({ userId: user, computerId, app, on })
+        .setApp({ userId: user, computerId, app, state })
         .pipe(Effect.mapError(refused));
     }),
   Update: () =>

@@ -10,7 +10,13 @@ import {
 } from './effects.ts';
 import { AppsShape } from './shape.ts';
 import type { Wanted } from './shape.ts';
-import { installedKey, leftBehind, runnable, unkept } from './shared/index.ts';
+import {
+  installedKey,
+  isToRun,
+  leftBehind,
+  runnable,
+  unkept,
+} from './shared/index.ts';
 
 type Model = InstanceOf<typeof AppsShape>['model'];
 
@@ -21,9 +27,7 @@ const wantedHeard = (heard: ReadonlyArray<Wanted>, model: Model) => {
   return {
     wanted,
     statuses: Object.fromEntries(
-      Object.entries(model.statuses).filter(([id]) =>
-        wanted.some((app) => app.id === id),
-      ),
+      Object.entries(model.statuses).filter(([id]) => isToRun(wanted, id)),
     ),
   };
 };
@@ -78,7 +82,7 @@ export const Apps = AppsShape.build({
           model: wantedHeard(wanted, model),
         }),
         AppChanged: ({ id, status }, { model }) =>
-          model.wanted.some((app) => app.id === id)
+          isToRun(model.wanted, id)
             ? {
                 model: {
                   statuses: { ...model.statuses, [id]: status },

@@ -1,0 +1,29 @@
+import { Effect, Schema } from 'effect';
+import { expect, it } from 'vitest';
+import { ComputerRecord } from '../computer.ts';
+
+it('a computer kept before Apps could be stopped still runs its Apps', async () => {
+  const kept = {
+    _v: 'v1',
+    computerId: 'macbook',
+    userId: 'ada',
+    signInId: 'first-sign-in',
+    name: 'MacBook',
+    state: 'Running',
+    lastHeardAt: '2026-12-01T00:00:00.000Z',
+    launcher: { version: '1.0.0', problem: null },
+    connect: null,
+    apps: ['todos', 'notes'],
+  };
+  expect(
+    await Effect.runPromise(
+      Schema.decodeUnknownEffect(ComputerRecord.schema)(kept),
+    ),
+  ).toMatchObject({
+    name: 'MacBook',
+    apps: [
+      { id: 'todos', state: 'Running' },
+      { id: 'notes', state: 'Running' },
+    ],
+  });
+});

@@ -1,6 +1,11 @@
 import versions from './versions.json' with { type: 'json' };
 
-export { ConnectServerForCloudUi, PATH, Refused } from './contract.ts';
+export {
+  AppsSeen,
+  ConnectServerForCloudUi,
+  PATH,
+  Refused,
+} from './contract.ts';
 export const VERSION = versions[0]!.version;
 
-export type { AppSeen, AppsSeen, AppStatus } from './contract.ts';
+export type { AppSeen, AppStatus } from './contract.ts';

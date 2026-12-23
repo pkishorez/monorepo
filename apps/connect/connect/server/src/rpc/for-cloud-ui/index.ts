@@ -22,11 +22,9 @@ type AppsHere = LiveInstance<typeof Server>['children']['apps'];
 const NOT_READY = 'Connect is stopping';
 
 export const handlersForCloudUi = ({
-  name,
   key,
   server,
 }: {
-  readonly name: string;
   readonly key: string;
   readonly server: LiveInstance<typeof Server>;
 }) =>
@@ -73,7 +71,6 @@ export const handlersForCloudUi = ({
               ).pipe(Stream.catch(() => Stream.empty));
         return {
           About: () => Effect.succeed({ ...about, version: VERSION }),
-          Hello: () => Effect.succeed(`Hello from ${name}`),
           Apps: () =>
             Stream.callback<AppsHere>((queue) =>
               Effect.acquireRelease(

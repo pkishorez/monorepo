@@ -1,6 +1,7 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
 import type {
+  AppOnComputer,
   Computer,
   Releases,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
@@ -24,15 +25,20 @@ export class Cloud extends Context.Service<
     >;
     readonly releases: Effect.Effect<Releases, CloudUnreachable>;
     readonly update: Effect.Effect<void, CloudUnreachable>;
+    readonly addApp: (which: {
+      readonly app: string;
+      readonly runOn: string | null;
+    }) => Changed;
+    readonly removeApp: (app: string) => Effect.Effect<void, CloudUnreachable>;
     readonly setApp: (which: {
       readonly computerId: string;
       readonly app: string;
-      readonly on: boolean;
+      readonly state: AppOnComputer['state'];
     }) => Changed;
     readonly stopComputer: (computerId: string) => Changed;
     readonly startComputer: (computerId: string) => Changed;
     readonly removeComputer: (computerId: string) => Changed;
   }
->()('App/service/Cloud') {}
+>()('CloudUi/service/Cloud') {}
 
 export type { Computer, Releases };

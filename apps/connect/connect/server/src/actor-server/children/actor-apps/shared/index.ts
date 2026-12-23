@@ -1,6 +1,7 @@
 export {
   appsSeen,
   installedKey,
+  isToRun,
   leftBehind,
   misfit,
   runnable,

@@ -20,7 +20,7 @@ src/
 │   │   └── shared/               what all three need: what Cloud is, and who is asking
 │   └── downloads/            the released files, for computers and browsers
 ├── services/                 the decisions, which api/ only asks for
-│   ├── computers/            checking in, turning Apps on, stop, start, remove
+│   ├── computers/            checking in, Apps running or stopped, stop, start, remove
 │   └── releases/             which versions you are on, and Update
 │       ├── bucket/           where the files and the list of them are kept
 │       └── publish/          puts a new build in the bucket, when Cloud is deployed
