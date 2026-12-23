@@ -1,26 +1,39 @@
 # Verify and ship
 
-[Verify and ship](../.github/workflows/release.yml) owns the graph for a
-pull request, a push to main and a manual run. The release job stays in
-this file so the publishing workflow keeps its identity.
+Three workflows do everything:
+
+| File                                              | What it does                                         |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| [`release.yml`](../.github/workflows/release.yml) | "Verify and ship": the whole flow below              |
+| [`deploy.yml`](../.github/workflows/deploy.yml)   | Deploys one app to one stage; `release.yml` calls it |
+| [`cleanup.yml`](../.github/workflows/cleanup.yml) | Destroys a pull request's previews once it closes    |
+
+`release.yml` runs at three moments, and does more at each:
+
+| You                            | It runs                                                                |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Open or change a pull request  | Checks, previews                                                       |
+| Merge it to `main`             | Checks, staging, then opens or updates the PR **Deploy to production** |
+| Merge **Deploy to production** | Checks, packages to npm, then every app to production                  |
 
 ```text
-Plan ─┬─ Previews on a PR, staging and package test builds on main
-      ├─ Contracts ┐
-      ├─ Lint ─────┤
-      └─ Test ─────┴─ Checks ─── Packages to npm, or the release PR ─── Production apps
-                                 (on main)                              (on a release)
+Plan ─┬─ Lint ──────────┐
+      ├─ Test ──────────┤
+      ├─ Contracts ─────┼─ Checks ─── Release ─── Production
+      ├─ Deploy ────────┘             (on main)   (on a release)
+      ├─ Test packages
+      └─ Release summary (on a pull request)
 ```
 
-Each selected preview can start as soon as planning finishes. Lint and
-tests run alongside previews. A failure blocks merging through the required
-check and leaves the preview available for debugging. A failed preview or
-staging deploy fails `Checks` too. Package releases require passing checks.
+**Plan** is the first job, not a file: it looks at which files changed, and
+chooses the tests and deploys. **Deploy** makes previews on a pull request and
+staging on `main`. Auth has no previews: a pull request only plans its production. The jobs beside each other run at once. A failed one fails
+`Checks`, which stops the merge and the release, but for **Test
+packages** and **Release summary**.
 
 **Contracts** compares the versions of Connect's contracts with what
-production publishes, and is in
-[`check-connect-contracts.yml`](../.github/workflows/check-connect-contracts.yml). What it
-checks is in [their README](../apps/connect/contracts/README.md).
+production publishes. What it checks is in
+[their README](../apps/connect/contracts/README.md).
 
 ## Paused while Connect is built
 
@@ -28,11 +41,6 @@ No preview, staging or production deploy of an app starts by itself. Packages
 are released as usual: test builds go to pkg.pr.new, **Deploy to production** is
 kept up to date, and merging it publishes the packages to npm and deploys no
 app. A manual run still deploys the app it names.
-
-One exception: every push to `feat/connect-v2` deploys Hybrid, and only
-Hybrid, to the stage `demo` at <https://demo-hybrid.kestack.dev>,
-from [`preview-connect-v2.yml`](../.github/workflows/preview-connect-v2.yml).
-Delete that file, and the branch in `preview.sh`, when the branch merges.
 
 To resume, set `DEPLOYS_PAUSED` to `false` in
 [`pipeline.mjs`](../.github/scripts/pipeline.mjs); that change deploys every
@@ -52,8 +60,14 @@ accounts and cookies are apart from production's. Every package is on
 pkg.pr.new at the commit deployed.
 
 **Production** ships when **Deploy to production**, the release PR, merges.
-Changesets keeps that PR open and lists in it everything merged since the
-last one, however many pull requests that is. A run on main ships when it finds
+That merge is the only button and the only approval. Changesets keeps the PR
+open. On every push to `main`,
+[`release-summary.mjs`](../.github/scripts/release-summary.mjs) writes in it what
+goes out: first what breaks, then the websites, then the packages. A break is a line
+that starts with `**Breaking:**` in a changeset, a new major of a package past
+`0.x`, or a contract of Connect with `breaks` in its `versions.json`.
+
+A run on main ships when it finds
 changesets removed since the last run that passed, and none left. If a deploy
 fails, choose **Re-run failed jobs** on that run, or fix it and release again.
 Never re-run an older run: it would deploy older code over newer data.
@@ -71,7 +85,7 @@ store cache. Jobs wait through GitHub dependencies without polling.
 The required check is still named `Checks`.
 
 Only same-repository PRs outside the Changesets release branch can
-preview. Closing a PR triggers separate cleanup workflows. Deployment
+preview. Closing a PR runs `cleanup.yml`. Deployment
 and cleanup share a lock per app and stage. A newer PR update replaces
 the older run. Main keeps the running push and the newest pending push.
 The plan compares against the last successful run on main to include
@@ -112,6 +126,8 @@ How workflows are named and written is in
 - **`pipeline.mjs`** selects apps and test groups from the event and
   affected workspaces. **`checks-scope.mjs`** skips lint and tests for
   changeset and changelog only PRs.
+- **`release-summary.mjs`** writes the text of **Deploy to production**, and the
+  comment on each pull request that says what it adds to the next release.
 - **`preview.sh`** registers app previews for cleanup and checks that
   the PR is still open and the triggering commit is current.
 - **`app-url.sh`** gives the address a Stage serves an app at.

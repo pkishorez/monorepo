@@ -1,5 +1,9 @@
 name: Verify and ship
 
+# A pull request: checks and previews.
+# A push to main: checks, staging, and the pull request "Deploy to production".
+# Merging that pull request: checks, packages to npm, every app to production.
+#
 # Keep this filename for npm trusted publishing and the Checks job for branch protection.
 on:
   pull_request:
@@ -35,12 +39,9 @@ jobs:
     outputs:
       needed: ${{ steps.plan.outputs.needed }}
       shards: ${{ steps.plan.outputs.shards }}
-      stage: ${{ steps.plan.outputs.stage }}
       packages: ${{ steps.plan.outputs.packages }}
       ship: ${{ steps.plan.outputs.ship }}
-      docs: ${{ steps.plan.outputs.docs }}
-      hybrid: ${{ steps.plan.outputs.hybrid }}
-      auth: ${{ steps.plan.outputs.auth }}
+      deploys: ${{ steps.plan.outputs.deploys }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -56,75 +57,125 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/pipeline.mjs
 
-  docs-preview:
+  # Previews on a pull request, staging on main.
+  deploy:
+    name: Deploy
     needs: scope
-    if: needs.scope.outputs.docs == 'true'
+    if: needs.scope.outputs.deploys != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.deploys) }}
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/deploy-docs.yml
+    uses: ./.github/workflows/deploy.yml
     with:
-      stage: ${{ needs.scope.outputs.stage }}
+      app: ${{ matrix.app }}
+      stage: ${{ matrix.stage }}
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
-  hybrid-preview:
-    needs: scope
-    if: needs.scope.outputs.hybrid == 'true'
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/deploy-hybrid.yml
-    with:
-      stage: ${{ needs.scope.outputs.stage }}
-    secrets:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
-  auth-plan:
-    needs: scope
-    if: needs.scope.outputs.auth == 'true' && github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/deploy-auth.yml
-    with:
-      stage: prod
-    secrets:
       BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
-  auth-staging:
-    needs: scope
-    if: needs.scope.outputs.auth == 'true' && needs.scope.outputs.stage == 'staging'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/deploy-auth.yml
-    with:
-      stage: staging
-    secrets:
-      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-
-  preview-packages:
+  # Every published package on pkg.pr.new, to try before it is on npm.
+  test-packages:
+    name: Test packages
     needs: scope
     if: needs.scope.outputs.packages == 'true'
     permissions:
       contents: read
       pull-requests: read
-    uses: ./.github/workflows/preview-packages.yml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
-  connect-contracts:
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Plan
+        id: plan
+        run: node .github/scripts/preview-plan.mjs
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+          FILTERS: ${{ steps.plan.outputs.filters }}
+        run: pnpm exec vp run $FILTERS build
+
+      - name: Check the preview is still needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ github.event.number && format('pr{0}', github.event.number) || 'staging' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/preview.sh packages
+
+      # --pnpm packs workspace and catalog dependencies with real versions.
+      - name: Publish
+        env:
+          PATHS: ${{ steps.plan.outputs.paths }}
+        run: pnpm exec pkg-pr-new publish --pnpm --packageManager=pnpm $PATHS
+
+  # One comment on a pull request: what it adds to the next release. It only
+  # informs, so Checks does not wait for it.
+  summary:
+    name: Release summary
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.packages == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # A merge commit, whose first parent is the base.
+          fetch-depth: 2
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Summarise what this adds to the next release
+        env:
+          DEPLOYS: ${{ needs.scope.outputs.deploys }}
+        run: |
+          node .github/scripts/release-summary.mjs "$(git rev-parse HEAD^1)" > "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: gh pr comment "$PR" --edit-last --create-if-none --body-file "$RUNNER_TEMP/summary.md"
+
+  contracts:
+    name: Contracts
     needs: scope
     if: needs.scope.outputs.needed == 'true'
-    uses: ./.github/workflows/check-connect-contracts.yml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter @kestack/connect-contracts...
+
+      - name: Check the versions against production
+        run: pnpm --filter @kestack/connect-contracts run generate:check
 
   lint:
     name: Lint
@@ -225,11 +276,8 @@ jobs:
       - scope
       - lint
       - test
-      - connect-contracts
-      - docs-preview
-      - hybrid-preview
-      - auth-staging
-      - auth-plan
+      - contracts
+      - deploy
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -249,7 +297,7 @@ jobs:
 
       - name: Connect's contracts have the right versions
         env:
-          CONTRACTS: ${{ needs.connect-contracts.result }}
+          CONTRACTS: ${{ needs.contracts.result }}
         run: |
           echo "connect contracts: $CONTRACTS"
           case "$CONTRACTS" in
@@ -260,18 +308,13 @@ jobs:
       # A deploy is skipped when its app is not affected, and on a fork.
       - name: No preview or staging deploy failed
         env:
-          DOCS: ${{ needs.docs-preview.result }}
-          HYBRID: ${{ needs.hybrid-preview.result }}
-          AUTH: ${{ needs.auth-staging.result }}
-          AUTH_PLAN: ${{ needs.auth-plan.result }}
+          DEPLOY: ${{ needs.deploy.result }}
         run: |
-          echo "docs: $DOCS, hybrid: $HYBRID, auth: $AUTH, auth plan: $AUTH_PLAN"
-          for result in "$DOCS" "$HYBRID" "$AUTH" "$AUTH_PLAN"; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "::error::A preview or staging deploy did not pass." >&2; exit 1 ;;
-            esac
-          done
+          echo "deploy: $DEPLOY"
+          case "$DEPLOY" in
+            success|skipped) ;;
+            *) echo "::error::A preview or staging deploy did not pass." >&2; exit 1 ;;
+          esac
 
   # Each job below asks for the one before it by its result: without a status
   # function in its `if`, GitHub also skips a job when a job before `checks`
@@ -301,6 +344,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Before Changesets, which removes the changesets it is written from.
+      - name: Summarise what goes to production
+        run: |
+          node .github/scripts/release-summary.mjs > "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Create Release Pull Request or Publish
         id: changesets
         uses: changesets/action@v2.1.1
@@ -314,6 +363,13 @@ jobs:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
           NPM_CONFIG_PROVENANCE: true
 
+      - name: Put the summary in the release pull request
+        if: steps.changesets.outputs.pr-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.changesets.outputs.pr-number }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR" -F "body=@$RUNNER_TEMP/summary.md" --silent
+
       # GitHub starts no run for a pull request its own token opens, so the
       # release pull request would wait for `Checks` forever.
       - name: Check the release pull request
@@ -322,44 +378,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run release.yml --ref changeset-release/main -f target=checks
 
-  docs-production:
+  production:
+    name: Production
     needs: [scope, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'docs') }}
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.scope.outputs.ship != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.scope.outputs.ship) }}
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/deploy-docs.yml
+    uses: ./.github/workflows/deploy.yml
     with:
+      app: ${{ matrix.app }}
       stage: prod
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
-  hybrid-production:
-    needs: [scope, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'hybrid') }}
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/deploy-hybrid.yml
-    with:
-      stage: prod
-    secrets:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
-  auth-production:
-    needs: [scope, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'auth') }}
-    permissions:
-      contents: read
-    uses: ./.github/workflows/deploy-auth.yml
-    with:
-      stage: prod
-    secrets:
       BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

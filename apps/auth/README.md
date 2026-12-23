@@ -81,7 +81,7 @@ pnpm -F auth-worker dev
 ### Deploy staging and production
 
 Only CI deploys them, through `.github/workflows/release.yml` and
-`deploy-auth.yml`. A push to `main` deploys staging. Production ships with a release
+`deploy.yml`. A push to `main` deploys staging. Production ships with a release
 ([docs/ci.md](../../docs/ci.md#staging-and-production)), and a pull
 request that reaches it prints production's plan to its summary.
 A replaced or deleted `authv2` or `AuthSecret` would sign every User out, so

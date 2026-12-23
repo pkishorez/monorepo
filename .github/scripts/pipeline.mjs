@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
-const DEPLOYS_PAUSED = true;
+export const DEPLOYS_PAUSED = true;
 
-const apps = {
+export const apps = {
   docs: ['apps/docs'],
   hybrid: ['apps/hybrid'],
   auth: ['apps/auth'],
@@ -77,10 +77,10 @@ export function plan({
       !payload.pull_request.head.ref.startsWith('changeset-release/'));
   const result = {
     needed,
-    stage: manual && target === 'checks' ? '' : stage,
     shards: pr ? [1, 2] : [1, 2, 3, 4],
     packages: !manual && eligible,
     ship: released && !paused ? Object.keys(apps) : [],
+    deploys: [],
   };
   if (manual && target !== 'checks') {
     if (
@@ -96,6 +96,7 @@ export function plan({
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
       '.github/workflows/release.yml',
+      '.github/workflows/deploy.yml',
       '.github/actions/setup/action.yml',
       '.github/scripts/pipeline.mjs',
       '.github/scripts/preview.sh',
@@ -103,10 +104,12 @@ export function plan({
   );
   for (const [name, dirs] of Object.entries(apps)) {
     const changed =
-      all ||
-      files.includes('.github/workflows/deploy-' + name + '.yml') ||
-      reached.some((path) => dirs.some((dir) => reaches(path, dir)));
-    result[name] = eligible && (manual ? target === name : !paused && changed);
+      all || reached.some((path) => dirs.some((dir) => reaches(path, dir)));
+    if (!eligible || (manual ? target !== name : paused || !changed)) continue;
+    result.deploys.push({
+      app: name,
+      stage: pr && name === 'auth' ? 'prod' : stage,
+    });
   }
   return result;
 }
