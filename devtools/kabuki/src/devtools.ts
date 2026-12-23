@@ -3,7 +3,14 @@ export {
   InspectorView,
   Tab as InspectorTab,
 } from './actor-overlay/children/actor-inspector/index.ts';
-export { CONNECT_PATH, DEVTOOLS_PATH } from './server/rpc/contract/index.ts';
+export {
+  CONNECT_PATH,
+  DEVTOOLS_PATH,
+  SESSION_KINDS,
+  SessionKind,
+  isWithin,
+  programEnv,
+} from './server/rpc/contract/index.ts';
 export {
   ControlRefused,
   InstanceNotFound,

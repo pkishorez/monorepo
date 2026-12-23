@@ -1,6 +1,9 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
+import {
+  KabukiSessionSummary,
+  SessionKind,
+} from '@kestack/devtools-kabuki/devtools';
 import { DevtoolsServer, ServerUnreachable } from '../contract/index.js';
 import { shopSession } from './session.js';
 
@@ -18,11 +21,13 @@ const Named = Schema.Struct({
 const summary = (
   name: string,
   app: string,
+  kind: SessionKind,
   url: string,
 ): KabukiSessionSummary => ({
   name,
   app,
-  environment: new URL(url).host,
+  kind,
+  environment: kind === 'Page' ? new URL(url).host : 'default',
   url,
   origin: null,
   connectedAt: Date.now(),
@@ -48,16 +53,26 @@ export const devtoolsServer = Fake.make({
       Schema.Struct({
         name: Schema.String,
         app: Schema.String,
+        kind: Schema.optionalKey(SessionKind),
         url: Schema.optionalKey(Schema.String),
       }).annotate({
-        description: 'A Kabuki app opens in a browser and dials DevTools',
+        description:
+          'A Kabuki app opens in a browser, or a program starts, and dials DevTools',
       }),
-      ({ name, app, url = 'http://localhost:5173/' }, state) =>
+      (
+        {
+          name,
+          app,
+          kind = 'Page',
+          url = kind === 'Page' ? 'http://localhost:5173/' : '',
+        },
+        state,
+      ) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
           sessions: [
             ...now.sessions.filter((one) => one.name !== name),
-            summary(name, app, url),
+            summary(name, app, kind, url),
           ],
         })),
     ),

@@ -109,3 +109,5 @@ The Sidebar lists Kabuki apps as a file tree: each app a folder with its count, 
 - `devtools --origin` (or `DEVTOOLS_ORIGINS`) lets pages from another origin dial with no token, `https://*.example.com` standing for any subdomain; pages on this computer always may, and any other is refused. The Server builds one `KabukiSessions` and gives it to the Kabuki routes.
 
 On a `--host` tunnel, DevTools also takes the dial at `/__devtools/kabuki/connect`, the path a page dials by default.
+
+The Workbench shows the Kabuki programs it runs. Every command it runs is given `KABUKI_DEVTOOLS_URL`, `KABUKI_DEVTOOLS_INSTANCE` and, when DevTools has a token, `KABUKI_DEVTOOLS_TOKEN`, an Instance's page and `workbench_apps` list every Kabuki Session in it, and an icon tells a web page from a program.

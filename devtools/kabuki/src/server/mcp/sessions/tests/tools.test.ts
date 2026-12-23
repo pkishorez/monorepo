@@ -250,7 +250,7 @@ describe('the Kabuki tools over MCP', () => {
             'kabuki_step',
             'kabuki_timeline',
           ]);
-          expect(JSON.stringify(tools).length).toBeLessThan(5_100);
+          expect(JSON.stringify(tools).length).toBeLessThan(5_300);
 
           const none = yield* call('kabuki_look', { session: 'diary' });
           expect(none.isError).toBe(true);
@@ -270,7 +270,13 @@ describe('the Kabuki tools over MCP', () => {
             textOf(result).startsWith('diary'),
           );
           expect(listed.structuredContent).toBeUndefined();
-          expect(textOf(listed)).toBe('diary  Diary');
+          expect(textOf(listed)).toBe('diary  Diary  web page');
+          expect(
+            textOf(yield* call('kabuki_sessions', { within: 'shop' })),
+          ).toBe('no Kabuki app is connected within shop');
+          expect(
+            textOf(yield* call('kabuki_sessions', { within: 'diary' })),
+          ).toBe('diary  Diary  web page');
 
           expect(textOf(yield* call('kabuki_look', { session: 'diary' }))).toBe(
             [
@@ -447,7 +453,7 @@ describe('the Kabuki tools over MCP', () => {
           const left = yield* until(call('kabuki_sessions'), (result) =>
             textOf(result).endsWith('[Reconnecting]'),
           );
-          expect(textOf(left)).toBe('diary  Diary  [Reconnecting]');
+          expect(textOf(left)).toBe('diary  Diary  web page  [Reconnecting]');
         }),
       ),
     20_000,

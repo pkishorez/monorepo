@@ -50,6 +50,12 @@ export const Instance = Schema.Struct({
   ]),
   problem: Schema.NullOr(Schema.String),
   address: Schema.NullOr(Schema.String),
+  placeName: Schema.NullOr(
+    Schema.String.annotate({
+      description:
+        'What the name of every Kabuki Session in this Instance ends with, such as launcher-1.connect.main.shop; null until DevTools has started it',
+    }),
+  ),
   uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
   startedAt: Schema.Number,
 });

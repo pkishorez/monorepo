@@ -51,7 +51,8 @@ says.
    change in a package that several apps use needs each of them started again.
 6. **Use it as a person would**, then check with all three:
    - the screen: `workbench_browser_run`, then a screenshot for how it looks;
-   - the app's state: `kabuki_look` with the browser's name;
+   - the app's state: `kabuki_look` with the browser's name, or a program's, as
+     `workbench_apps` lists it;
    - what went wrong: `workbench_browser_log`, and `workbench_log` of each app
      involved.
 7. **Tidy up.** Close your browser and delete the Instances you added. Leave

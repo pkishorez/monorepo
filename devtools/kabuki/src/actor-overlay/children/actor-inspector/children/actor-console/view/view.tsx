@@ -70,8 +70,7 @@ export function Body(self: BodyProps) {
       >
         {runs.length === 0 && !running ? (
           <p className="px-6 py-10 text-center text-caption text-balance text-muted-foreground">
-            Run JavaScript in the app’s page. What it returns, or throws, shows
-            here.
+            Run JavaScript in the app. What it returns, or throws, shows here.
           </p>
         ) : (
           <ul aria-label="Runs">

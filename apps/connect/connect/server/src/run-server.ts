@@ -2,6 +2,7 @@ import { Effect, Layer, Queue, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import type { Downloads, Folder, Processes } from '@kestack/cli-platform';
 import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
+import { connectRuntime } from '@kestack/devtools-kabuki/program';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -77,6 +78,7 @@ export const runServer = ({ name, launcher, tunnel, computer }: Given) =>
         pace,
       },
     });
+    yield* connectRuntime(runtime, { name: 'connect-server' });
     yield* Layer.build(
       HttpRouter.serve(routesFor({ name, key, server: runtime.root })).pipe(
         Layer.provide(Layer.succeedContext(services)),

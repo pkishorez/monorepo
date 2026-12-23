@@ -8,6 +8,7 @@ import type { Served } from '../shape.ts';
 
 const served: Served = {
   app: { name: 'Diary' } as AppRuntime,
+  kind: 'Page',
   answers: Layer.empty as Served['answers'],
 };
 

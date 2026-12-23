@@ -49,16 +49,6 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
       const browsers = yield* Browsers;
       const kabukiSessions = yield* KabukiSessions;
 
-      const connected = Effect.map(
-        kabukiSessions.list,
-        (sessions) =>
-          new Set(
-            sessions
-              .filter(({ status }) => status === 'Connected')
-              .map(({ name }) => name),
-          ),
-      );
-
       const placeWith = (folder: string) =>
         Effect.flatMap(projects.list, (listed) => {
           const [found] = listed
@@ -153,7 +143,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
                   one.project === place.project &&
                   one.worktree === place.worktree,
               ),
-              yield* connected,
+              yield* kabukiSessions.list,
             );
           }),
         workbench_start: ({ folder, what, way, take_over: takeOver = false }) =>
@@ -250,7 +240,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
               return yield* refuse(`${id} was closed while it opened.`);
             if (opened.status === 'Open')
               yield* Effect.ignore(kabukiSessions.waitFor(id, LONGEST_DIAL));
-            return printedBrowser(opened, yield* connected);
+            return printedBrowser(opened, yield* kabukiSessions.list);
           }),
         workbench_browser_close: ({ browser }) =>
           Effect.gen(function* () {

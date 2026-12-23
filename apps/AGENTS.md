@@ -23,7 +23,8 @@ it moves down: to `platform/` if it decides something for the app, to
 ## Dependencies
 
 - An app may import `platform/`, `foundation/` and `devtools/`. From
-  `devtools/` it takes only the Kabuki DevTools drawer, `@kestack/devtools-kabuki`.
+  `devtools/` it takes only `@kestack/devtools-kabuki`: the Kabuki
+  DevTools drawer, and `connectRuntime` in a program with no page.
 - An app the Workbench can run is described in the repo's
   [workbench.ts](../workbench.ts), and its `AGENTS.md` has a "Try it".
 - An app never imports another app. Inside one app, its own packages may

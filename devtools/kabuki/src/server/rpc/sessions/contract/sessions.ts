@@ -2,11 +2,16 @@ import { Effect, Schema } from 'effect';
 import type { Scope } from 'effect';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
-import { SESSIONS_PATH, protocolTo } from '../../contract/index.ts';
+import {
+  SESSIONS_PATH,
+  SessionKind,
+  protocolTo,
+} from '../../contract/index.ts';
 
 export const KabukiSessionSummary = Schema.Struct({
   name: Schema.String,
   app: Schema.String,
+  kind: SessionKind,
   environment: Schema.String,
   url: Schema.String,
   origin: Schema.NullOr(Schema.String),

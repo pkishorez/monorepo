@@ -13,13 +13,14 @@ import {
   WorkbenchLog,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
+import { KabukiSessions } from '../../../../../../replica/index.js';
 import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
 
 const way = Schema.String.annotate({ examples: ['fake', 'google'] });
 
 export const AppInstanceShape = Actor.define('AppInstance', {
   description:
-    'One Instance of an app in a worktree: its status, its address, the way it runs, and its log',
+    'One Instance of an app in a worktree: its status, its address, the way it runs, the Kabuki Sessions in it, and its log',
   requires: [
     Navigation,
     WorkbenchServer,
@@ -29,6 +30,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       WorkbenchInstances,
       WorkbenchBrowsers,
       WorkbenchLog,
+      KabukiSessions,
       StartInstances,
       StopInstances,
       DeleteInstance,
@@ -46,6 +48,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
     instances: WorkbenchInstances.data,
     browsers: WorkbenchBrowsers.data,
     log: WorkbenchLog.data,
+    sessions: KabukiSessions.data,
   },
   model: { refused: Schema.NullOr(Schema.String) },
   state: {

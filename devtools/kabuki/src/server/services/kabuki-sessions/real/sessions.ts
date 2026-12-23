@@ -15,10 +15,11 @@ const PAUSE = '100 millis';
 const sessionSummary = ({
   state,
 }: Pick<LiveInstance<typeof Session>, 'state'>): KabukiSessionSummary => {
-  const { name, app, environment, url, origin, connectedAt } = state.line;
+  const { name, app, kind, environment, url, origin, connectedAt } = state.line;
   return {
     name,
     app,
+    kind,
     environment,
     url,
     origin,

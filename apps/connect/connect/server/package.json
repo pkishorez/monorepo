@@ -28,6 +28,7 @@
     "@effect/platform-node": "catalog:",
     "@kestack/cli-platform": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "effect": "catalog:"

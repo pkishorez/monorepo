@@ -1,5 +1,6 @@
 export {
   actorsHeard,
+  canPick,
   isPicking,
   markedOf,
   placeOf,

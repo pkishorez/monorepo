@@ -1,3 +1,4 @@
+import type { SessionKind } from '@kestack/devtools-kabuki/devtools';
 import { describe, expect, it } from 'vitest';
 import { home, isStale } from '../shared/index.js';
 
@@ -9,6 +10,7 @@ const session = (
 ) => ({
   name,
   app,
+  kind: 'Page' as SessionKind,
   environment: 'localhost:5173',
   url: 'http://localhost:5173/',
   origin: null,

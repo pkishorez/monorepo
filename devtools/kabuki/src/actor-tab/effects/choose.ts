@@ -189,7 +189,8 @@ export const choose = (self: SelfOf<typeof TabShape>) =>
     if (state._tag !== 'Choosing' || model.served === null) return;
     const app = model.served.app.name;
     const { asked, page, isBuild } = state;
-    const kept = tabStorage();
+    const isPage = model.served.kind === 'Page';
+    const kept = isPage ? tabStorage() : undefined;
     const target = chooseTarget({
       isBuild,
       app,
@@ -197,7 +198,7 @@ export const choose = (self: SelfOf<typeof TabShape>) =>
       token: asked.token,
       page,
       kept,
-      saved: deviceStorage(),
+      saved: isPage ? deviceStorage() : undefined,
       show: showPage,
     });
     if (target === null) return yield* self.send({ _tag: 'Unswitched' });

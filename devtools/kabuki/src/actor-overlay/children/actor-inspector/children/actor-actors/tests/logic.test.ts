@@ -4,7 +4,7 @@ import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import type { Branch } from '../../../../../../services/kabuki-session/contract/index.ts';
 import { Actors } from '../index.ts';
-import { rowsOf } from '../shared/index.ts';
+import { canPick, rowsOf } from '../shared/index.ts';
 
 const branch = (address: string, given: Partial<Branch> = {}): Branch => ({
   address,
@@ -42,6 +42,20 @@ describe('Browsing', () => {
       expect(
         rowsOf({ ...s.current, data: {} }).map(({ name }) => name),
       ).toEqual(['Notes', 'Note']);
+    }));
+
+  it('can pick on the page unless no Actor is drawn, as in a program', () =>
+    story((s) => {
+      heard(s);
+      expect(canPick({ ...s.current, data: {} })).toBe(true);
+      heard(
+        s,
+        branch('Launcher', {
+          drawn: false,
+          children: [branch('Launcher/server', { drawn: false })],
+        }),
+      );
+      expect(canPick({ ...s.current, data: {} })).toBe(false);
     }));
 
   it('opens one Actor in full, and closes it', () =>

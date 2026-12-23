@@ -10,6 +10,13 @@ import type {
   StopAsked,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 
+export const placeNameIn = ({
+  project,
+  worktree,
+  name,
+}: Pick<Instance, 'project' | 'worktree' | 'name'>) =>
+  `${name}.${worktree}.${project}`;
+
 type Instances = ReadonlyArray<Instance>;
 
 export const withStatus = (
@@ -83,6 +90,7 @@ export const withStarted = (
     address:
       apps.find(({ id }) => id === app)?.ways.find((one) => one.name === way)
         ?.address ?? null,
+    placeName: placeNameIn({ project, worktree, name }),
     uses: [],
     startedAt: at,
   }));

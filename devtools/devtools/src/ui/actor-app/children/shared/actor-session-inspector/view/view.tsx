@@ -51,7 +51,7 @@ export function Body({
           </EmptyIcon>
           <EmptyTitle>Gone, waiting for {self.props.name}</EmptyTitle>
           <EmptyDescription>
-            Open or reload the app in its browser, and it shows here again.
+            Open or start it again, and it shows here.
           </EmptyDescription>
         </Empty>
       )}

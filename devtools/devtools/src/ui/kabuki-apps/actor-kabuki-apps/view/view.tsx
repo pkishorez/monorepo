@@ -1,10 +1,11 @@
-import { AppWindowIcon, ChevronRightIcon } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
+  KindIcon,
   SIDEBAR_ROW,
   StatusDot,
   ToolSection,
@@ -92,10 +93,7 @@ function Folder({
         aria-hidden
         className={cn(TWISTIE, app.open && 'rotate-90')}
       />
-      <AppWindowIcon
-        aria-hidden
-        className="size-4 shrink-0 text-muted-foreground"
-      />
+      <KindIcon kind={app.kind} />
       <span className="ms-1 min-w-0 flex-1 truncate">{app.app}</span>
       <span className="shrink-0 text-label font-normal text-muted-foreground tabular-nums">
         {app.sessions.length}
@@ -107,7 +105,7 @@ function Folder({
 function Sessions({ app }: { readonly app: TreeApp }) {
   return (
     <ul className={cn(GUIDE, 'before:start-9')}>
-      {app.sessions.map(({ name, status, path, current }) => (
+      {app.sessions.map(({ name, title, status, path, current }) => (
         <li key={name}>
           <Router.Link
             to={routes.KabukiApp({ name })}
@@ -131,7 +129,7 @@ function Sessions({ app }: { readonly app: TreeApp }) {
               title={name}
               className="ms-1 min-w-0 truncate font-mono text-label font-normal"
             >
-              {name}
+              {title}
             </span>
             <span
               aria-hidden

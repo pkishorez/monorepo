@@ -38,7 +38,7 @@ const app = (name: string, group: string | null, ways: Array<object>) => ({
 });
 
 const WAIT = 'while :; do sleep 0.05; done';
-const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL"; ${WAIT}`;
+const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL DEVTOOLS=$KABUKI_DEVTOOLS_URL IN=$KABUKI_DEVTOOLS_INSTANCE TOKEN=$KABUKI_DEVTOOLS_TOKEN."; ${WAIT}`;
 
 const definition = Definition.make({
   apps: {
@@ -59,7 +59,10 @@ const definition = Definition.make({
       }),
     ]),
     'shop/api': app('api', 'shop', [
-      program(SAY, { build: 'echo built', env: { AUTH_URL: url('auth') } }),
+      program(SAY, {
+        build: 'echo built$KABUKI_DEVTOOLS_URL',
+        env: { AUTH_URL: url('auth') },
+      }),
     ]),
     'shop/web': app('web', 'shop', [
       program(WAIT, {
@@ -116,6 +119,7 @@ type Needs = Browsers | Instances | Projects | Secrets | Scope.Scope;
 
 export const inShop = <A, E>(
   play: (shop: ReturnType<typeof makeShop>) => Effect.Effect<A, E, Needs>,
+  token: string | null = null,
 ) => {
   const shop = makeShop();
   const { dataFolder, chromium } = shop;
@@ -126,7 +130,7 @@ export const inShop = <A, E>(
     }).pipe(
       Effect.scoped,
       Effect.provide(
-        instancesLayer({ devtools: 'http://127.0.0.1:1' }).pipe(
+        instancesLayer({ devtools: 'http://127.0.0.1:1', token }).pipe(
           Layer.provideMerge(browsersLayer({ token: null })),
           Layer.provideMerge(
             Layer.mergeAll(

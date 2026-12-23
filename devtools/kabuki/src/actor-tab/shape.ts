@@ -3,12 +3,14 @@ import type { Layer } from 'effect';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import { Actor } from '@kestack/kabuki';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
+import type { SessionKind } from '../server/rpc/contract/index.ts';
 import { Refusal } from '../server/rpc/contract/index.ts';
 import { DialAsked } from '../server/rpc/session/contract/index.ts';
 import type { KabukiSessionRpcs } from '../server/rpc/session/contract/index.ts';
 
 export interface Served {
   readonly app: AppRuntime;
+  readonly kind: SessionKind;
   readonly answers: Layer.Layer<
     Rpc.ToHandler<RpcGroup.Rpcs<typeof KabukiSessionRpcs>>
   >;
@@ -19,10 +21,12 @@ export const Served = Schema.declare(
     typeof value === 'object' &&
     value !== null &&
     'app' in value &&
+    'kind' in value &&
     'answers' in value,
   {
     title: 'Served',
-    description: 'The app this page runs, and its answers to DevTools',
+    description:
+      'The app this page or program runs, and its answers to DevTools',
   },
 );
 
@@ -44,7 +48,7 @@ const Url = Schema.String.annotate({
 
 export const TabShape = Actor.define('Tab', {
   description:
-    'This page’s line to DevTools: where it dials, under which name, and what came of it',
+    'This page’s or program’s line to DevTools: where it dials, under which name, and what came of it',
   model: {
     served: Schema.NullOr(Served),
     name: Schema.String,

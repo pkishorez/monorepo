@@ -1,4 +1,8 @@
-import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
+import { SESSION_KINDS } from '@kestack/devtools-kabuki/devtools';
+import type {
+  KabukiSessionSummary,
+  SessionKind,
+} from '@kestack/devtools-kabuki/devtools';
 import { sessionsIn, sessionsRead } from '../../../replica/index.js';
 import type { Chosen, SessionsRead } from '../../../replica/index.js';
 import { FoldedApps } from '../shape.js';
@@ -16,12 +20,14 @@ export type SessionStatus = KabukiSessionSummary['status'];
 
 export interface ListedSession {
   readonly name: string;
+  readonly title: string;
   readonly status: SessionStatus;
   readonly path: string;
 }
 
 export interface ListedApp {
   readonly app: string;
+  readonly kind: SessionKind;
   readonly sessions: ReadonlyArray<ListedSession>;
 }
 
@@ -31,6 +37,7 @@ export interface TreeSession extends ListedSession {
 
 export interface TreeApp {
   readonly app: string;
+  readonly kind: SessionKind;
   readonly label: string;
   readonly open: boolean;
   readonly holdsCurrent: boolean;
@@ -43,22 +50,32 @@ const pagePath = (url: string) => {
   return `${pathname}${search}`;
 };
 
+const titleIn = ({ name, app }: KabukiSessionSummary) =>
+  name.startsWith(`${app}.`) ? name.slice(app.length + 1) : name;
+
 export const appsIn = (read: SessionsRead): ReadonlyArray<ListedApp> => {
-  const apps = new Map<string, Array<ListedSession>>();
+  const apps = new Map<
+    string,
+    { readonly kind: SessionKind; readonly sessions: Array<ListedSession> }
+  >();
   const oldestFirst = sessionsIn(read).toSorted(
     (one, other) => one.connectedAt - other.connectedAt,
   );
   for (const session of oldestFirst) {
-    const listed = apps.get(session.app) ?? [];
-    listed.push({
+    const listed = apps.get(session.app) ?? {
+      kind: session.kind,
+      sessions: [],
+    };
+    listed.sessions.push({
       name: session.name,
+      title: titleIn(session),
       status: session.status,
       path: pagePath(session.url),
     });
     apps.set(session.app, listed);
   }
   return [...apps]
-    .map(([app, sessions]) => ({ app, sessions }))
+    .map(([app, listed]) => ({ app, ...listed }))
     .toSorted((one, other) => one.app.localeCompare(other.app));
 };
 
@@ -70,9 +87,14 @@ export const sidebarTree = (
   shown: string | null,
 ): ReadonlyArray<TreeApp> => {
   const folded = foldedApps(self);
-  return appsIn(sessionsRead(self)).map(({ app, sessions }) => ({
+  return appsIn(sessionsRead(self)).map(({ app, kind, sessions }) => ({
     app,
-    label: `${app}, ${sessions.length} open`,
+    kind,
+    label: [
+      app,
+      ...(kind === 'Program' ? [SESSION_KINDS.Program] : []),
+      `${sessions.length} open`,
+    ].join(', '),
     open: !folded.includes(app),
     holdsCurrent: sessions.some(({ name }) => name === shown),
     sessions: sessions.map((session) => ({

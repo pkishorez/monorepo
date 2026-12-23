@@ -15,7 +15,10 @@ export const Plan = Schema.Struct({
   log: Schema.String,
   build: Schema.NullOr(Schema.String),
   run: Schema.Union([
-    Schema.TaggedStruct('Command', { command: Schema.String }),
+    Schema.TaggedStruct('Command', {
+      command: Schema.String,
+      env: Strings,
+    }),
     Schema.TaggedStruct('StaticSite', {
       files: Schema.String,
       routes: Strings,
@@ -26,9 +29,8 @@ export const Plan = Schema.Struct({
   address: Schema.NullOr(
     Schema.Struct({ host: Schema.String, port: Schema.Number }),
   ),
-  webApp: Schema.NullOr(
-    Schema.Struct({ name: Schema.String, folder: Schema.String }),
-  ),
+  placeName: Schema.String,
+  webApp: Schema.NullOr(Schema.Struct({ folder: Schema.String })),
   uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
   waitsFor: Schema.Array(
     Schema.Struct({ app: Schema.String, port: Schema.Number }),

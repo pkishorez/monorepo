@@ -53,17 +53,32 @@ describe('one app', () => {
           'shop-api',
           'AUTH=https://auth.main.shop.kishore.computer AT=https://api.shop.main.shop.kishore.computer',
         );
-        yield* logSays('shop-api', '$ echo built\nbuilt\n');
+        yield* logSays('shop-api', '$ echo built$KABUKI_DEVTOOLS_URL\nbuilt\n');
+        yield* logSays(
+          'shop-api',
+          'DEVTOOLS=http://127.0.0.1:1 IN=api.shop.main.shop TOKEN=.',
+        );
         expect(yield* list).toMatchObject([
           {
             status: 'Running',
             address: 'https://api.shop.main.shop.kishore.computer',
+            placeName: 'api.shop.main.shop',
             uses: [
               { app: 'auth', url: 'https://auth.main.shop.kishore.computer' },
             ],
           },
         ]);
       }),
+    ));
+
+  it('is given the token of a DevTools that has one', () =>
+    inShop(
+      () =>
+        Effect.gen(function* () {
+          yield* start(oneApp('shop/api'));
+          yield* logSays('shop-api', 'IN=api.shop.main.shop TOKEN=a-token.');
+        }),
+      'a-token',
     ));
 
   it('stays in the list with its log once stopped, and starts again', () =>

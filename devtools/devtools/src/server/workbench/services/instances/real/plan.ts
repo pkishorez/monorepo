@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { DEVTOOLS_PATH } from '@kestack/devtools-kabuki/devtools';
+import { DEVTOOLS_PATH, programEnv } from '@kestack/devtools-kabuki/devtools';
 import type { Definition } from '@kestack/workbench';
 import { isUp } from '../../../rpc/workbench/contract/index.js';
 import type { Instance } from '../../../rpc/workbench/contract/index.js';
@@ -26,6 +26,7 @@ export interface PlanAsked {
   readonly folder: string;
   readonly certificate: string | null;
   readonly devtools: string;
+  readonly token: string | null;
   readonly current: (app: string) => Instance | null;
 }
 
@@ -41,6 +42,7 @@ export const planFor = ({
   folder,
   certificate,
   devtools,
+  token,
   current,
 }: PlanAsked): Plan => {
   const served = (id: string) => {
@@ -64,6 +66,7 @@ export const planFor = ({
   const host = hostFor(place, app, way, name);
   const port = portFor(place, name);
   const at = join(place.path, way.folder);
+  const instance = placeName(place, app, name);
   return {
     project: place.project,
     worktree: place.path,
@@ -72,7 +75,11 @@ export const planFor = ({
     build: way.build ?? null,
     run:
       run._tag === 'Command'
-        ? { _tag: 'Command', command: run.command }
+        ? {
+            _tag: 'Command',
+            command: run.command,
+            env: programEnv({ url: devtools, instance, token }),
+          }
         : {
             _tag: 'StaticSite',
             files: join(at, run.files),
@@ -106,12 +113,8 @@ export const planFor = ({
       ),
     ),
     address: host === null ? null : { host, port },
-    webApp: isWebApp(way)
-      ? {
-          name: placeName(place, app, name),
-          folder,
-        }
-      : null,
+    placeName: instance,
+    webApp: isWebApp(way) ? { folder } : null,
     uses: used.flatMap((id) => {
       const other = served(id);
       return other === null ? [] : [{ app: id, url: other.url }];

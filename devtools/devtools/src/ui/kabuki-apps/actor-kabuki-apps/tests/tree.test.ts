@@ -1,3 +1,4 @@
+import type { SessionKind } from '@kestack/devtools-kabuki/devtools';
 import { describe, expect, it } from 'vitest';
 import { appsIn, sidebarTree } from '../shared/index.js';
 
@@ -9,6 +10,7 @@ const session = (
 ) => ({
   name,
   app,
+  kind: 'Page' as SessionKind,
   environment: 'localhost:5173',
   url: 'http://localhost:5173/',
   origin: null,
@@ -49,13 +51,32 @@ describe('appsIn', () => {
     ).toEqual([
       {
         app: 'hybrid',
-        sessions: [{ name: 'calm-otter', status: 'Connected', path: '/' }],
+        kind: 'Page',
+        sessions: [
+          {
+            name: 'calm-otter',
+            title: 'calm-otter',
+            status: 'Connected',
+            path: '/',
+          },
+        ],
       },
       {
         app: 'shop',
+        kind: 'Page',
         sessions: [
-          { name: 'swift-raven', status: 'Connected', path: '/' },
-          { name: 'quiet-fox', status: 'Reconnecting', path: '/' },
+          {
+            name: 'swift-raven',
+            title: 'swift-raven',
+            status: 'Connected',
+            path: '/',
+          },
+          {
+            name: 'quiet-fox',
+            title: 'quiet-fox',
+            status: 'Reconnecting',
+            path: '/',
+          },
         ],
       },
     ]);
@@ -69,8 +90,18 @@ describe('appsIn', () => {
     };
     const early = { ...session('swift-raven', 'shop'), connectedAt: 1 };
     expect(appsIn(read([late, early]))[0]?.sessions).toEqual([
-      { name: 'swift-raven', status: 'Connected', path: '/' },
-      { name: 'quiet-fox', status: 'Connected', path: '/notes?x=1' },
+      {
+        name: 'swift-raven',
+        title: 'swift-raven',
+        status: 'Connected',
+        path: '/',
+      },
+      {
+        name: 'quiet-fox',
+        title: 'quiet-fox',
+        status: 'Connected',
+        path: '/notes?x=1',
+      },
     ]);
   });
 
@@ -100,6 +131,26 @@ describe('sidebarTree', () => {
       { app: 'hybrid', open: true, holdsCurrent: false },
       { app: 'shop', open: true, holdsCurrent: true },
     ]);
+  });
+
+  it('says that an app is a program', () => {
+    const [launcher] = sidebarTree(
+      {
+        data: {
+          sessions: {
+            value: read([
+              { ...session('launcher.main.shop', 'launcher'), kind: 'Program' },
+            ]),
+          },
+        },
+      },
+      null,
+    );
+    expect(launcher).toMatchObject({
+      kind: 'Program',
+      label: 'launcher, program, 1 open',
+      sessions: [{ name: 'launcher.main.shop', title: 'main.shop' }],
+    });
   });
 
   it('keeps a folded app folded, from what this device kept', () => {

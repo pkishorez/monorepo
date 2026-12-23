@@ -31,7 +31,8 @@ its own job belongs in `platform/` or `foundation/`.
   so it must stay at the bottom.
 - `devtools/` uses the other two.
 - An app may use `kabuki/` to draw DevTools: the Overlay in Hybrid, and
-  the Inspector in Docs' live demos.
+  the Inspector in Docs' live demos; and to connect a program to DevTools, as
+  Connect's Launcher does.
 
 ## Rules
 

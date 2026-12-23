@@ -17,10 +17,11 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { isUp } from '../../../../../../replica/index.js';
 import { InstanceMenu } from '../../../view/shared/index.js';
-import { shownInstance } from '../shared/index.js';
+import { sessionsWithin, shownInstance } from '../shared/index.js';
 import type { Shown } from '../shared/index.js';
 import type { AppInstanceShape } from '../shape.js';
 import { Log } from './log.js';
+import { Sessions } from './sessions.js';
 import { SecretsDialog, TakeOverDrawer } from './questions.js';
 
 type Self = ViewPropsOf<typeof AppInstanceShape>;
@@ -204,6 +205,7 @@ export function Body(self: Self) {
                 {model.refused}
               </p>
             )}
+            <Sessions sessions={sessionsWithin(self, instance)} />
             <Log
               key={instance.name}
               text={

@@ -12,15 +12,23 @@ Settled, Fake, FakeWorld, Scene) are defined in the
 ## Language
 
 **Kabuki Session**:
-One running Kabuki app connected to DevTools, under a name: one name is one live Kabuki Session. Two Apps in one tab are two Kabuki Sessions. It asks for a name, the page's `?kabuki-session`, else the one it is given, else the one this tab used before, else a readable one made up; DevTools never renames it, and a page whose name another live page holds is Taken. The app dials DevTools, then answers over that socket; DevTools keeps a Kabuki Session in memory, Connected or Reconnecting, until it is Gone. Always "Kabuki Session", never bare "session": Session already means an Account's Session.
+One running Kabuki app connected to DevTools, under a name: one name is one live Kabuki Session. It is a **Page** or a **Program**, as it says when it dials. Two Apps in one tab are two Kabuki Sessions. It asks for a name, the page's `?kabuki-session`, else the one it is given, else the one this tab used before, else a readable one made up; DevTools never renames it, and a page whose name another live page holds is Taken. The app dials DevTools, then answers over that socket; DevTools keeps a Kabuki Session in memory, Connected or Reconnecting, until it is Gone. Always "Kabuki Session", never bare "session": Session already means an Account's Session.
 _Avoid_: tab, connection, client, session (on its own)
+
+**Program**:
+A Kabuki Session with no page: a server or a CLI whose Runtime runs in Node, connected with `connectRuntime` when its env names a DevTools. Shown as "program", beside "web page".
+_Avoid_: CLI, process, node session
+
+**Place**:
+What a Kabuki Session's name ends with when the Workbench started it: its Instance, `launcher-1.connect.main.shop`, and every shorter ending, such as `connect.main.shop`. A Kabuki Session is within each of them.
+_Avoid_: prefix, namespace, scope
 
 **Connected**, **Reconnecting**, **Gone**:
 What DevTools knows of a Kabuki Session. Connected while its page answers; Reconnecting once the socket closes or the page misses two pings 5 seconds apart, and a call to it waits; Gone 30 seconds later, when it leaves the list and a call to it is `KabukiSessionNotFound`. A page that dials back under the name while Reconnecting is the same Kabuki Session again.
 _Avoid_: left, offline, dead, disconnected
 
 **Taken**, **Take over**, **Taken over**:
-A page that asks for a name another live page holds is told it is Taken, and waits; it can Take over, which gives it the name and tells the other page it is Taken over, so that one stops dialing until asked to take the name back. A page that no longer answers within a second loses its name to the next page that asks, with nothing said.
+A page that asks for a name another live page holds is told it is Taken, and waits; it can Take over, which gives it the name and tells the other page it is Taken over, so that one stops dialing until asked to take the name back. A page that no longer answers within a second loses its name to the next page that asks, with nothing said. A Program always takes over, since a newer run replaces the older one.
 _Avoid_: steal, kick, duplicate, conflict
 
 **Environment**:

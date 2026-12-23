@@ -47,7 +47,7 @@ export const dialDevtools = (self: Self) =>
   Effect.gen(function* () {
     const { model, state } = yield* self.get;
     if (model.served === null) return;
-    const { app, answers } = model.served;
+    const { app, kind, answers } = model.served;
     const refusal = yield* Ref.make<Refusal | null>(null);
     const opened = yield* answerAt(
       dialUrl(
@@ -56,8 +56,10 @@ export const dialDevtools = (self: Self) =>
           name: model.name,
           url: pageNow(),
           app: app.name,
+          kind,
           environment: model.environment,
-          takeOver: state._tag === 'Looking' && state.takeOver,
+          takeOver:
+            kind === 'Program' || (state._tag === 'Looking' && state.takeOver),
           protocol: PROTOCOL,
         },
         model.token ?? undefined,

@@ -8,6 +8,15 @@ const scene = Scene.for(Worktree);
 const button = (name: string) => Locator.role('button', { name });
 const link = (name: string) => Locator.role('link', { name });
 
+const LAUNCHER = 'connect-launcher-1.feat-workbench.monorepo';
+
+const program = (app: string) =>
+  Scene.control('devtoolsServer', 'OpenSession', {
+    name: `${app}.${LAUNCHER}`,
+    app,
+    kind: 'Program',
+  });
+
 const watch = link('Watch Browser 1, At /chats');
 
 export const worktreeScenes = [
@@ -72,6 +81,28 @@ export const worktreeScenes = [
     see: [
       Locator.text('Couldn’t read its workbench.ts.'),
       button('Check again'),
+    ],
+  }),
+  scene('opens a launcher whose programs dial DevTools', {
+    steps: [
+      program('launcher'),
+      program('connect-server'),
+      scene.click(link('Open launcher 1, Running')),
+    ],
+    see: [
+      link('Inspect launcher, program, connected'),
+      link('Inspect connect-server, program, connected'),
+      button('connect-server, program, 1 open'),
+    ],
+    next: [
+      scene('the connection of one drops', {
+        steps: [
+          Scene.control('devtoolsServer', 'LoseSession', {
+            name: `connect-server.${LAUNCHER}`,
+          }),
+        ],
+        see: [link('Inspect connect-server, program, reconnecting')],
+      }),
     ],
   }),
   scene('opens auth', {

@@ -1,3 +1,5 @@
+import { SESSION_KINDS, isWithin } from '@kestack/devtools-kabuki/devtools';
+import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
   isUp,
   neededBy,
@@ -40,13 +42,15 @@ export const printedInstance = (
 
 export const printedBrowser = (
   { id, status, problem, url }: Browser,
-  sessions: ReadonlySet<string>,
+  sessions: ReadonlyArray<KabukiSessionSummary>,
 ) =>
   [
     id,
     status,
     problem ?? url,
-    sessions.has(id)
+    sessions.some(
+      ({ name, status: line }) => name === id && line === 'Connected',
+    )
       ? '[Kabuki Session connected]'
       : status === 'Open'
         ? '[no Kabuki Session]'
@@ -54,6 +58,9 @@ export const printedBrowser = (
   ]
     .filter((part) => part !== null)
     .join('  ');
+
+const printedSession = ({ name, kind, status }: KabukiSessionSummary) =>
+  `${name}  ${SESSION_KINDS[kind]}  [Kabuki Session ${status.toLowerCase()}]`;
 
 const printedWay = ({ name, missingSecrets }: App['ways'][number]) =>
   missingSecrets.length === 0
@@ -64,7 +71,7 @@ export const printedApps = (
   apps: ReadonlyArray<App>,
   instances: ReadonlyArray<Instance>,
   browsers: ReadonlyArray<Browser>,
-  sessions: ReadonlySet<string>,
+  sessions: ReadonlyArray<KabukiSessionSummary>,
 ) =>
   apps
     .map((app) => {
@@ -80,6 +87,14 @@ export const printedApps = (
           ...browsers
             .filter((browser) => browser.instance === instance.name)
             .map((browser) => `    ${printedBrowser(browser, sessions)}`),
+          ...sessions
+            .filter(
+              ({ name }) =>
+                instance.placeName !== null &&
+                isWithin(name, instance.placeName) &&
+                !browsers.some(({ id }) => id === name),
+            )
+            .map((session) => `    ${printedSession(session)}`),
         ]),
         ...(own.some(isUp) || needing.length === 0
           ? []

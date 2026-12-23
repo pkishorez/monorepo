@@ -5,7 +5,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { isPicking, markedOf, rowsOf } from '../shared/index.ts';
+import { canPick, isPicking, markedOf, rowsOf } from '../shared/index.ts';
 import type { ActorsShape, Entry } from '../shape.ts';
 import { COLUMNS, Header, Row } from './row.tsx';
 
@@ -92,14 +92,18 @@ export function Body(self: BodyProps) {
         onBack={() => send({ _tag: 'Closed' })}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <Bar
-            picking={picking}
-            marked={markedOf(self)}
-            onPick={() =>
-              send(picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' })
-            }
-            onClear={() => send({ _tag: 'Cleared' })}
-          />
+          {canPick(self) && (
+            <Bar
+              picking={picking}
+              marked={markedOf(self)}
+              onPick={() =>
+                send(
+                  picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' },
+                )
+              }
+              onClear={() => send({ _tag: 'Cleared' })}
+            />
+          )}
           <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <ul aria-label="Actors" className={cn(COLUMNS, 'pb-4')}>
               <Header />

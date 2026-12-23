@@ -9,6 +9,7 @@ them, in the page or from DevTools.
 
 ```text
 app.tsx               what an app imports: connect, the Overlay, and the Inspector inline
+program.ts            what a program with no page imports: connectRuntime
 devtools.ts           what DevTools imports: the Inspector, the routes, KabukiSessions,
                       remoteKabukiSessionLayer
 actor-overlay         DevTools over the app: open or closed, its width, the swipe and the shortcut
@@ -22,7 +23,8 @@ actor-tab             the page's line to DevTools: where it dials, under which n
                       and what came of it; its own Runtime, made by makeLink()
 services
   kabuki-session      the calls of one Kabuki Session
-    real/             answered in the page: app (now, time, shapes), fakes, page
+    real/             answered where the app runs: app (now, time, shapes) for all,
+                      and fakes and page for one in a browser
     remote/           answered through the DevTools Server
     fake/             answered by a FakeWorld, for the Overlay's Scenes
   page                keeps the Overlay open or closed, its width and its tab
@@ -61,6 +63,9 @@ through `rpc/session`. In the DevTools page, `remoteKabukiSessionLayer` is a `Ka
 whose calls go to the server, so the same Inspector works in both places. Why
 the app answers and DevTools asks is in
 [ADR 0001](./adr/0001-the-app-serves-devtools-calls.md).
+
+A program does the same with `connectRuntime`, when its env names a DevTools:
+its Tab dials that one, and answers the `inProgram` calls.
 
 `makeLink()` makes the Tab's Runtime: given to both `connect` and
 `KabukiDevtools`, `connect` attaches the app to it, and the Overlay's Link

@@ -6,6 +6,7 @@ import type {
   Instance,
   Project,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
+import { placeNameIn } from './instances.js';
 
 const HOME = '/Users/ada';
 const CODE = `${HOME}/code`;
@@ -195,6 +196,7 @@ const instance = (
     status,
     problem: null,
     address: null,
+    placeName: placeNameIn({ project: projectId, worktree, name }),
     uses: [],
     startedAt: 1,
     ...given,
@@ -244,7 +246,7 @@ export const browserIn = (
   number: number,
   status: Browser['status'],
 ): Browser => {
-  const id = `browser-${number}.${name}.${worktree}.${projectId}`;
+  const id = `browser-${number}.${placeNameIn({ project: projectId, worktree, name })}`;
   return {
     id,
     project: projectId,

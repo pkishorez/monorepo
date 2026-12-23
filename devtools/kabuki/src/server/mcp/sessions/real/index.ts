@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
 import { McpServer } from 'effect/ai';
-import { print } from '../../../rpc/contract/index.ts';
+import { SESSION_KINDS, isWithin, print } from '../../../rpc/contract/index.ts';
 import { KabukiSessions } from '../../../services/kabuki-sessions/contract/index.ts';
 import { SessionsTools } from '../contract/index.ts';
 import { asking } from './app/asking.ts';
@@ -13,18 +13,27 @@ const handlers = SessionsTools.toLayer(
     const asked = asking(sessions);
     const { on } = asked;
     return {
-      kabuki_sessions: () =>
-        Effect.map(sessions.list, (listed) =>
-          listed.length === 0
-            ? 'no Kabuki app is connected'
+      kabuki_sessions: ({ within }) =>
+        Effect.map(sessions.list, (all) => {
+          const listed = all.filter(
+            ({ name }) => within === undefined || isWithin(name, within),
+          );
+          return listed.length === 0
+            ? `no Kabuki app is connected${within === undefined ? '' : ` within ${within}`}`
             : listed
-                .map(({ name, app, url, status }) =>
-                  [name, app, url, status === 'Connected' ? '' : `[${status}]`]
+                .map(({ name, app, kind, url, status }) =>
+                  [
+                    name,
+                    app,
+                    SESSION_KINDS[kind],
+                    url,
+                    status === 'Connected' ? '' : `[${status}]`,
+                  ]
                     .filter((one) => one !== '')
                     .join('  '),
                 )
-                .join('\n'),
-        ),
+                .join('\n');
+        }),
       ...appTools(asked),
       ...fakeTools(asked),
       js_eval: ({ session, code }) =>

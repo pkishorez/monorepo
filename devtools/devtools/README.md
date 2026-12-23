@@ -102,6 +102,9 @@ mode its Scenes and its fake world, and a console that runs code in its page,
 with the tree and the Instance side by side. The tab you choose is kept on
 this device.
 
+- An icon tells a web page from a program, such as a server or a CLI, which
+  shows up when the Workbench started it and it calls
+  [`connectRuntime`](../kabuki/README.md#connect-a-program-to-devtools).
 - Close the app and the page stays, saying **Gone, waiting for <name>**; open
   or reload it under the same name, and the Inspector is back by itself.
 - What the Inspector shows is in
@@ -129,6 +132,10 @@ How it works:
 - Logs and data are in `.workbench/` in the worktree, which git ignores.
   **Delete** removes an app's, for every way it runs.
 - Every app stops when DevTools stops, even when DevTools is killed.
+- A command is given `KABUKI_DEVTOOLS_URL`, `KABUKI_DEVTOOLS_INSTANCE` and, when
+  DevTools has a token, `KABUKI_DEVTOOLS_TOKEN`, so a
+  Kabuki program in it, or one it starts with its env, connects to DevTools.
+  An app's page lists every Kabuki Session in it; click one to inspect it.
 - A `secret()` is typed once for a project, and kept in a file only this user
   can read. DevTools never shows it or gives it to an agent.
 
@@ -157,7 +164,8 @@ browsers are listed under it: click one to watch it beside the apps.
 ```text
 workbench_projects      the projects added, and their worktrees
 workbench_add_project   a project added by any folder in it
-workbench_apps          one worktree's apps: ways, status, address, needs
+workbench_apps          one worktree's apps: ways, status, address, needs, and
+                        the browsers and other Kabuki Sessions in each
 workbench_start         all, a group, an app or one Instance, built and started
 workbench_stop          the same, stopped
 workbench_log           what one printed, and what it prints next
@@ -186,7 +194,9 @@ claude mcp add --transport http devtools http://127.0.0.1:14400/mcp
 ```
 
 ```text
-kabuki_sessions   the live Kabuki Sessions, by name: where an agent starts
+kabuki_sessions   the live Kabuki Sessions, by name, each a web page or a
+                  program: where an agent starts; within: only those of one
+                  place, such as connect.main.shop
 kabuki_look       the Instances as a tree, each with its State and a short
                   Model; at the Head, problems first; open: one whole
 kabuki_instance   one Instance whole: State, Model, Props, Workers and the

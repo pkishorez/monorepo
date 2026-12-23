@@ -4,6 +4,7 @@ import type { Accounts } from '@kestack/auth-toolkit/client';
 import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
 import { SingleInstance } from '@kestack/cli-platform';
 import type { Downloads, Folder } from '@kestack/cli-platform';
+import { connectRuntime } from '@kestack/devtools-kabuki/program';
 import { Runtime } from '@kestack/kabuki';
 import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
 import manifest from '../package.json' with { type: 'json' };
@@ -49,6 +50,7 @@ export const runLauncher = (environment: Environment, pace: Pace) =>
         pace,
       },
     });
+    yield* connectRuntime(runtime, { name: 'launcher' });
     const { root } = runtime;
 
     const setup = Effect.gen(function* () {

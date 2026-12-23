@@ -5,23 +5,31 @@ import {
   KabukiSessionNotFound,
   KabukiSessions,
 } from '@kestack/devtools-kabuki/devtools';
+import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import { inShop } from '../../../services/instances/tests/shop.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { WorkbenchTools } from '../contract/index.js';
 import { handlers } from '../real/index.js';
 
-const noSessions = Layer.succeed(KabukiSessions)({
-  list: Effect.succeed([]),
-  waitFor: (name: string) =>
-    Effect.fail(new KabukiSessionNotFound({ name, available: [] })),
-} as never);
+const sessionsNow = (sessions: ReadonlyArray<KabukiSessionSummary>) =>
+  Layer.succeed(KabukiSessions)({
+    list: Effect.succeed(sessions),
+    waitFor: (name: string) =>
+      Effect.fail(new KabukiSessionNotFound({ name, available: [] })),
+  } as never);
 
 type Name = keyof typeof WorkbenchTools.tools;
 
 const call = (
   name: Name,
   params: Record<string, unknown> = {},
-  evaluate = true,
+  {
+    evaluate = true,
+    sessions = [],
+  }: {
+    readonly evaluate?: boolean;
+    readonly sessions?: ReadonlyArray<KabukiSessionSummary>;
+  } = {},
 ) =>
   Effect.gen(function* () {
     const toolkit = yield* WorkbenchTools;
@@ -29,7 +37,9 @@ const call = (
     const all = yield* Stream.runCollect(results);
     return all.at(-1)?.result;
   }).pipe(
-    Effect.provide(handlers({ evaluate }).pipe(Layer.provide(noSessions))),
+    Effect.provide(
+      handlers({ evaluate }).pipe(Layer.provide(sessionsNow(sessions))),
+    ),
   );
 
 it('lists nothing until a project is added, then its worktrees', () =>
@@ -74,7 +84,7 @@ it('starts, reads and stops the apps of the worktree a folder is in', () =>
       const log = { folder, instance: 'shop-api' };
       const first = yield* call('workbench_log', {
         ...log,
-        after: '$ echo built\nbuilt\n'.length,
+        after: '$ echo built$KABUKI_DEVTOOLS_URL\nbuilt\n'.length,
         wait_seconds: 5,
       });
       expect(first).toContain('$ echo "AUTH=');
@@ -90,6 +100,49 @@ it('starts, reads and stops the apps of the worktree a folder is in', () =>
       expect(
         yield* call('workbench_delete', { folder, instance: 'shop-broken' }),
       ).toBe('deleted shop-broken and its data');
+    }),
+  ));
+
+it('lists the other Kabuki Sessions in an Instance under it, each with its kind', () =>
+  inShop(({ main: folder }) =>
+    Effect.gen(function* () {
+      yield* call('workbench_start', { folder, what: 'shop/agent' });
+      const session = (
+        name: string,
+        given: Partial<KabukiSessionSummary> = {},
+      ): KabukiSessionSummary => ({
+        name,
+        app: name.split('.')[0]!,
+        kind: 'Program',
+        url: '',
+        environment: 'computer',
+        origin: null,
+        connectedAt: 0,
+        status: 'Connected',
+        leftAt: null,
+        ...given,
+      });
+      const listed = yield* call(
+        'workbench_apps',
+        { folder },
+        {
+          sessions: [
+            session('agent.agent-1.shop.main.shop'),
+            session('server.agent-1.shop.main.shop', {
+              status: 'Reconnecting',
+            }),
+            session('agent.agent-2.shop.main.shop'),
+          ],
+        },
+      );
+      expect(listed).toContain(
+        [
+          '  shop-agent-1  Running',
+          '    agent.agent-1.shop.main.shop  program  [Kabuki Session connected]',
+          '    server.agent-1.shop.main.shop  program  [Kabuki Session reconnecting]',
+        ].join('\n'),
+      );
+      expect(listed).not.toContain('agent-2');
     }),
   ));
 
@@ -132,7 +185,7 @@ it('opens a browser on a web app, looks at it, uses it and closes it', () =>
         yield* call('workbench_browser_log', { browser, after: end }),
       ).toBe(`(nothing new)\n\n[after: ${end}]`);
       const refused = yield* Effect.flip(
-        call('workbench_browser_run', asked, false),
+        call('workbench_browser_run', asked, { evaluate: false }),
       );
       expect(refused.message).toContain('--no-evaluate');
       yield* call('workbench_browser_close', { browser });

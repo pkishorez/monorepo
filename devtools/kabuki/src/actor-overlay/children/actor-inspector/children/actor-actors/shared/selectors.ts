@@ -145,4 +145,10 @@ export const rowsOf = ({ model }: Data): ReadonlyArray<Entry> => {
 
 export const actorsHeard = ({ model }: Data): boolean => model.root !== null;
 
+const isAnyDrawn = ({ drawn, children }: Branch): boolean =>
+  drawn || children.some(isAnyDrawn);
+
 export const isPicking = ({ state }: Data): boolean => state._tag === 'Picking';
+
+export const canPick = (self: Data): boolean =>
+  isPicking(self) || self.model.root === null || isAnyDrawn(self.model.root);

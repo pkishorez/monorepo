@@ -1,5 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { KabukiSessions } from '../../../../../../replica/index.js';
 import {
   StopInstances,
   WorkbenchApps,
@@ -99,6 +100,7 @@ export const AppInstance = AppInstanceShape.build({
       worktree: props.worktree,
       name: props.instance,
     })),
+    sessions: KabukiSessions.read(() => ({})),
   },
   states: {
     Idle: {},

@@ -17,7 +17,8 @@ const Text = Schema.String;
 export const SessionsTools = Toolkit.make(
   Tool.make('kabuki_sessions', {
     description:
-      'The Kabuki apps connected, by the name every kabuki_* tool takes as session; one Reconnecting says so. Then kabuki_look, kabuki_timeline, kabuki_step; kabuki_send acts.',
+      'The Kabuki apps connected, each a web page or a program, by the name every kabuki_* tool takes as session; one Reconnecting says so. within lists those of one place, such as ui.connect.main.shop or connect.main.shop. Then kabuki_look, kabuki_timeline, kabuki_step; kabuki_send acts.',
+    parameters: Schema.Struct({ within: Schema.optionalKey(Schema.String) }),
     success: Text,
   }).annotate(Tool.Readonly, true),
   Tool.make('kabuki_look', {
@@ -124,7 +125,7 @@ export const SessionsTools = Toolkit.make(
   }),
   Tool.make('js_eval', {
     description:
-      'Runs code in the page: an expression answers its value; anything else runs as an async function body, answering what it returns. JSON-safe, or what it threw.',
+      'Runs code in the page or program: an expression answers its value; anything else runs as an async function body, answering what it returns. JSON-safe, or what it threw.',
     parameters: Schema.Struct({ session: Schema.String, code: Schema.String }),
     success: Text,
     failure: KabukiSessionNotFound,

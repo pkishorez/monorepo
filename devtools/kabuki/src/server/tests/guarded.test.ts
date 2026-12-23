@@ -28,6 +28,7 @@ const refusedAt = (port: number, protocol: number) =>
         name: 'diary',
         url: 'http://localhost:5173/',
         app: 'Diary',
+        kind: 'Page',
         environment: 'test',
         takeOver: false,
         protocol,

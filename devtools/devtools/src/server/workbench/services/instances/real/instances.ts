@@ -67,7 +67,7 @@ const browserRow = (
   instance: name,
 });
 
-const make = ({ devtools }: InstancesOptions) =>
+const make = ({ devtools, token }: InstancesOptions) =>
   Effect.gen(function* () {
     const services = yield* Effect.context<
       Addresses | Browsers | Builds | Processes | Secrets
@@ -101,10 +101,11 @@ const make = ({ devtools }: InstancesOptions) =>
           status: 'Stopped',
           problem: null,
           address: null,
+          placeName: null,
           uses: [],
         };
       const { state, model } = held;
-      const { address, uses } = model.plan;
+      const { address, placeName, uses } = model.plan;
       const status =
         state._tag === 'Stopping' && state.next !== null
           ? 'Starting'
@@ -115,6 +116,7 @@ const make = ({ devtools }: InstancesOptions) =>
         status,
         problem: state._tag === 'Failed' ? state.problem : null,
         address: isServing && address !== null ? urlFor(address.host) : null,
+        placeName,
         uses: isServing ? uses : [],
       };
     };
@@ -235,6 +237,7 @@ const make = ({ devtools }: InstancesOptions) =>
           folder,
           certificate: yield* addresses.certificate,
           devtools,
+          token,
           current: (used) => currentInstance(rows, used),
         });
         if ((yield* root.operations.open({ folder, plan })) === 'Held')
@@ -365,14 +368,14 @@ const make = ({ devtools }: InstancesOptions) =>
             return yield* refuse(
               `${asked.name} is not running. Start it first.`,
             );
-          const { webApp, address } = held.model.plan;
+          const { webApp, address, placeName } = held.model.plan;
           if (webApp === null || address === null)
             return yield* refuse(
               `${asked.name} is not a web app. A program that is one says serves: 'web-app' in workbench.ts.`,
             );
           const opened = yield* browsers.open({
             folder: webApp.folder,
-            name: webApp.name,
+            name: placeName,
             address: urlFor(address.host),
             port: address.port,
           });
@@ -411,6 +414,7 @@ const make = ({ devtools }: InstancesOptions) =>
 
 export interface InstancesOptions {
   readonly devtools: string;
+  readonly token: string | null;
 }
 
 export const instancesLayer = (options: InstancesOptions) =>

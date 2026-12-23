@@ -6,7 +6,7 @@ import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { Evaluated } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 import { inPage } from '../real/index.ts';
-import { evaluateIn } from '../real/page/evaluate.ts';
+import { evaluateIn } from '../real/app/evaluate.ts';
 import { started } from './diary.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>

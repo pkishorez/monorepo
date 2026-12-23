@@ -24,6 +24,11 @@
       "types": "./dist/devtools.d.ts",
       "default": "./dist/devtools.js"
     },
+    "./program": {
+      "@kestack/source": "./src/program.ts",
+      "types": "./dist/program.d.ts",
+      "default": "./dist/program.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": [

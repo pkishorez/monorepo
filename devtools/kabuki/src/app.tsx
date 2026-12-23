@@ -66,7 +66,7 @@ export const connect =
     );
     link.root.send({
       _tag: 'Attached',
-      served: { app, answers },
+      served: { app, kind: 'Page', answers },
       asked,
       page: globalThis.location?.href ?? '',
       isBuild: import.meta.env?.PROD === true,

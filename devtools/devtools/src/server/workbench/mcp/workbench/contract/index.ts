@@ -48,7 +48,7 @@ export const WorkbenchTools = Toolkit.make(
   }),
   Tool.make('workbench_apps', {
     description:
-      'The apps of one worktree’s Workbench: the ways each can run, its Instances with their status and address, the browsers open on each, and what each still needs. The addresses open in a browser on this computer.',
+      'The apps of one worktree’s Workbench: the ways each can run, its Instances with their status and address, the browsers open on each, the other Kabuki Sessions in each, such as the program itself, and what each still needs. The addresses open in a browser on this computer.',
     parameters: Schema.Struct({ folder }),
     success: Text,
     failure,

@@ -6,7 +6,7 @@ import type { CommandAsked } from '../contract/index.js';
 import { KEEPER } from './keeper.js';
 
 const DEVTOOLS_OWN =
-  /^(NODE_ENV|NODE_OPTIONS|TSX_TSCONFIG_PATH|DEVTOOLS_PORT|npm_.*)$/;
+  /^(NODE_ENV|NODE_OPTIONS|TSX_TSCONFIG_PATH|DEVTOOLS_PORT|KABUKI_DEVTOOLS_.*|npm_.*)$/;
 
 const envForPrograms = () =>
   Object.fromEntries(

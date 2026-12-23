@@ -8,11 +8,13 @@ import {
   dialedOf,
   versionRefusal,
 } from '../contract/index.ts';
+import type { Dialed } from '../contract/index.ts';
 
-const asked = {
+const asked: Dialed = {
   name: 'quiet-otter',
   url: 'http://localhost:5173/?a=1',
   app: 'Diary',
+  kind: 'Page',
   environment: 'localhost:5173',
   takeOver: false,
   protocol: PROTOCOL,
@@ -38,11 +40,21 @@ describe('the query a Kabuki Session dials with', () => {
     expect(dialedOf(url).takeOver).toBe(true);
   });
 
+  it('says a program is one, and reads any other kind as a page', () => {
+    const url = dialUrl('http://127.0.0.1:14400', {
+      ...asked,
+      kind: 'Program',
+    });
+    expect(dialedOf(url).kind).toBe('Program');
+    expect(dialedOf(`${CONNECT_PATH}?kind=Robot`).kind).toBe('Page');
+  });
+
   it('reads a query that says little: the app as its name, the default Environment, protocol 0', () => {
     expect(dialedOf(`${CONNECT_PATH}?app=Diary`)).toEqual({
       name: 'Diary',
       url: '',
       app: 'Diary',
+      kind: 'Page',
       environment: DEFAULT_ENVIRONMENT,
       takeOver: false,
       protocol: 0,

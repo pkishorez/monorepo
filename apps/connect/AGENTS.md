@@ -406,6 +406,11 @@ first: some of what the UI shows is said by the Connect server.
 - After `connect/cloud` starts again, the browser's log holds a few `502` and
   `503` from while it was away.
 - The browser is a Kabuki Session only while it shows the UI, not Auth's pages.
+- The Launcher and its Connect server are Kabuki Sessions too, such as
+  `launcher.launcher-2.connect.main.monorepo` and
+  `connect-server.launcher-2.connect.main.monorepo`: `workbench_apps` lists
+  them under the Launcher, and `kabuki_look` reads them. Both come once
+  the sign-in is approved.
 - Delete your Launcher when you are done: it keeps its Computer in a folder of
   its own.
 

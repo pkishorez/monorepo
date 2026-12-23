@@ -26,7 +26,7 @@ export const workbenchRoutes = ({
     workbenchRpcs,
     browserRoutes,
   ).pipe(
-    Layer.provide(instancesLayer({ devtools })),
+    Layer.provide(instancesLayer({ devtools, token })),
     Layer.provide(browsersLayer({ token })),
     Layer.provide(
       Layer.mergeAll(

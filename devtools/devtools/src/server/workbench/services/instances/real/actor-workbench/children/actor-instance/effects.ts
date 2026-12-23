@@ -83,7 +83,12 @@ const buildAndRun = (self: Self, plan: Plan) =>
     if (run._tag === 'Command') {
       yield* say(log, `$ ${run.command}`);
       const { command } = run;
-      const code = yield* processes.command({ command, folder, env, log });
+      const code = yield* processes.command({
+        command,
+        folder,
+        env: { ...env, ...run.env },
+        log,
+      });
       return `It stopped by itself, with code ${code}.`;
     }
     yield* say(log, `Serving ${run.files}`);

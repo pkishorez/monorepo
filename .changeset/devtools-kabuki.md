@@ -75,3 +75,5 @@ The page's line to DevTools is an Actor, DevTools takes only allowed origins and
 A page dials DevTools through its own site, at `/__devtools`, by default, so a page on a tunnel or a phone connects with nothing to set; Change URL still points it anywhere else.
 
 In a production build the Overlay stays away, with no shortcut, swipe or code loaded, until the page is opened with `?devtools=<token>`, the same switch that lets it dial.
+
+A program with no page, such as a server or a CLI, connects its Runtime to DevTools: `connectRuntime(runtime, { name })` from the new `@kestack/devtools-kabuki/program`. It does nothing unless `KABUKI_DEVTOOLS_URL` and `KABUKI_DEVTOOLS_INSTANCE` are set. A Kabuki Session has a `kind`, `Page` or `Program`; `kabuki_sessions` says which, and takes `within` to list those of one place.

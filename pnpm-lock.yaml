@@ -521,6 +521,9 @@ importers:
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../../contracts
+      '@kestack/devtools-kabuki':
+        specifier: workspace:*
+        version: link:../../../../devtools/kabuki
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
@@ -695,6 +698,9 @@ importers:
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@kestack/devtools-kabuki':
+        specifier: workspace:*
+        version: link:../../../devtools/kabuki
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../foundation/kabuki

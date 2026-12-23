@@ -37,6 +37,7 @@
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/cli-platform": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
+    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

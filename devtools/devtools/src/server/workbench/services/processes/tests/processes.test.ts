@@ -63,11 +63,15 @@ describe('a command', () => {
     expect(error).toBe('oops');
   });
 
-  it('keeps DevTools’ own node settings from it', async () => {
-    const given = asked('echo "[$npm_lifecycle_event$NODE_OPTIONS$NODE_ENV]"');
+  it('keeps DevTools’ own node settings, and the DevTools it was itself given, from it', async () => {
+    const given = asked(
+      'echo "[$npm_lifecycle_event$NODE_OPTIONS$NODE_ENV$KABUKI_DEVTOOLS_URL]"',
+    );
     process.env['npm_lifecycle_event'] = 'test';
+    process.env['KABUKI_DEVTOOLS_URL'] = 'http://127.0.0.1:1';
     await run(command(given));
     expect(readFileSync(given.log, 'utf8')).toBe('[]\n');
+    delete process.env['KABUKI_DEVTOOLS_URL'];
   });
 
   it('takes everything it started with it when it ends by itself', async () => {

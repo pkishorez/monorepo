@@ -25,7 +25,7 @@ The canonical `127.0.0.1` address through which a developer, an agent or a
 running app reaches one DevTools Server.
 
 **Kabuki Session**:
-One running Kabuki app connected to a DevTools Server under a unique name,
+One running Kabuki app, a web page or a program, connected to a DevTools Server under a unique name,
 kept in memory while its socket is open, listed as Reconnecting while it
 may dial again, and gone from the list after. An agent reaches it with the `kabuki_*` MCP tools. Defined in the
 [DevTools Kabuki context](../kabuki/CONTEXT.md).

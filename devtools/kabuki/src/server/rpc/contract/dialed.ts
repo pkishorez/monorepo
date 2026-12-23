@@ -1,10 +1,12 @@
 import { CONNECT_PATH, PROTOCOL } from './wire.ts';
+import type { SessionKind } from './line.ts';
 import type { Refusal } from './wire.ts';
 
 export interface Dialed {
   readonly name: string;
   readonly url: string;
   readonly app: string;
+  readonly kind: SessionKind;
   readonly environment: string;
   readonly takeOver: boolean;
   readonly protocol: number;
@@ -17,6 +19,8 @@ const ASKED = 'kabuki-session';
 const TAKE_OVER = 'take-over';
 
 const TOKEN = 'token';
+
+const KIND = 'kind';
 
 const VERSION = 'protocol';
 
@@ -46,6 +50,7 @@ export const dialUrl = (
   url.searchParams.set('name', dialed.name);
   url.searchParams.set('url', dialed.url);
   url.searchParams.set('app', dialed.app);
+  url.searchParams.set(KIND, dialed.kind);
   url.searchParams.set('environment', dialed.environment);
   url.searchParams.set(VERSION, String(dialed.protocol));
   if (dialed.takeOver) url.searchParams.set(TAKE_OVER, '1');
@@ -58,6 +63,7 @@ export const dialedOf = (requested: string): Dialed => {
   const app = query.get('app') ?? '';
   return {
     app,
+    kind: query.get(KIND) === 'Program' ? 'Program' : 'Page',
     url: query.get('url') ?? '',
     name: query.get('name') || app || 'kabuki',
     environment: query.get('environment') || DEFAULT_ENVIRONMENT,
