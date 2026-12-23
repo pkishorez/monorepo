@@ -123,7 +123,7 @@ jobs:
           PATHS: ${{ steps.plan.outputs.paths }}
         run: pnpm exec pkg-pr-new publish --pnpm --packageManager=pnpm $PATHS
 
-  # Writes at the top of a pull request what it adds to the next release. It
+  # Writes at the end of a pull request's text what it adds to the next release. It
   # only informs, so Checks does not wait for it.
   summary:
     name: Release summary
@@ -153,7 +153,7 @@ jobs:
           node .github/scripts/release-summary.mjs "$(git rev-parse HEAD^1)" > "$RUNNER_TEMP/summary.md"
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Put it at the top of the pull request
+      - name: Put it in the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}

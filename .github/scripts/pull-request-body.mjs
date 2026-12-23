@@ -10,7 +10,7 @@ export function bodyWithSummary(body, summary) {
     start === -1 || end < start
       ? body
       : body.slice(0, start) + body.slice(end + END.length);
-  return `${START}\n\n${summary.trim()}\n\n---\n\n${END}\n\n${written.trim()}\n`;
+  return `${written.trim()}\n\n${START}\n\n${summary.trim()}\n\n${END}\n`;
 }
 
 if (import.meta.main)

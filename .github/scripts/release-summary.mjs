@@ -4,73 +4,112 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { apps, DEPLOYS_PAUSED } from './pipeline.mjs';
 
-const BREAKING = /^(?:- )?\*\*Breaking:\*\* (.+)$/gm;
+const BREAKING = '**Breaking:** ';
 
 const firstSentence = (text) => {
   const sentence = text.split(/\.(?:\s|$)/)[0];
   return sentence[0].toUpperCase() + sentence.slice(1);
 };
 
-export function breaksIn(changesets) {
-  const breaks = {};
+const paragraphs = (body) =>
+  body
+    .replaceAll(/^```[\s\S]*?^```/gm, '')
+    .split(/\n\s*\n|\n(?=- )/)
+    .map((text) =>
+      text
+        .replace(/^\s*- /, '')
+        .replaceAll(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((text) => text !== '' && !/^(#|\*\*\w+\*\*$)/.test(text));
+
+const changeIn = (text) => ({
+  isBreaking: text.startsWith(BREAKING),
+  text: firstSentence(text.replace(BREAKING, '')),
+});
+
+export function changesIn(changesets) {
+  const changes = {};
   for (const changeset of changesets) {
     const [, head = '', body = ''] =
       /^---\n([\s\S]*?)\n?---\n([\s\S]*)$/.exec(changeset) ?? [];
-    const texts = [...body.matchAll(BREAKING)].map(([, text]) =>
-      firstSentence(text),
-    );
+    const found = paragraphs(body).map(changeIn);
     for (const [, name] of head.matchAll(/^['"]?([^'":\s]+)['"]?:/gm))
-      breaks[name] = [...(breaks[name] ?? []), ...texts];
+      changes[name] = [...(changes[name] ?? []), ...found];
   }
-  return breaks;
+  return changes;
 }
+
+const isBreaking = ({ changes }) => changes.some((change) => change.isBreaking);
 
 const isMajor = (before, after) =>
   Number(before.split('.')[0]) > 0 &&
   before.split('.')[0] !== after.split('.')[0];
 
-const breaksOf = ({ before, after, breaks }) =>
-  breaks.length === 0 && isMajor(before, after)
-    ? ['A new major version']
-    : breaks;
+const NEW_MAJOR = { isBreaking: true, text: 'A new major version' };
 
-const isBreaking = (part) => breaksOf(part).length > 0;
+const withMajor = (part) =>
+  isMajor(part.before, part.after) && !isBreaking(part)
+    ? { ...part, changes: [NEW_MAJOR, ...part.changes] }
+    : part;
 
 const shortName = (name) => name.replace(/^@kestack\//, '');
 
-const cell = (texts) =>
-  (texts.length === 1 ? texts : texts.map((text) => `• ${text}`))
-    .join('<br>')
-    .replaceAll('|', '\\|');
+const counted = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-const breaksTable = (parts) => [
-  '| | Version | What breaks |',
-  '| --- | --- | --- |',
+const LISTED = 10;
+
+const changesCell = (changes) => {
+  if (changes.length === 0) return 'Only what it uses changed';
+  const breaking = changes.filter((change) => change.isBreaking);
+  const others = changes.filter((change) => !change.isBreaking);
+  const title = [
+    ...(breaking.length > 0
+      ? [`<b>${counted(breaking.length, 'break')}</b>`]
+      : []),
+    ...(others.length > 0 ? [counted(others.length, 'change')] : []),
+  ].join(', ');
+  const listed = [
+    ...breaking.map(({ text }) => `🔴 ${text}`),
+    ...others.slice(0, LISTED).map(({ text }) => `• ${text}`),
+    ...(others.length > LISTED
+      ? [`and ${others.length - LISTED} more, in its changelog`]
+      : []),
+  ].join('<br>');
+  return `<details><summary>${title}</summary><br>${listed}</details>`.replaceAll(
+    '|',
+    '\\|',
+  );
+};
+
+const table = (parts) => [
+  '| | Version | What changes |',
+  '| :-- | :-- | :-- |',
   ...parts.map(
-    (part) =>
-      `| 🔴 **${shortName(part.name)}** | ${part.before} → **${part.after}** | ${cell(breaksOf(part))} |`,
+    ({ name, before, after, changes }) =>
+      `| ${isBreaking({ changes }) ? '🔴 ' : ''}**${shortName(name)}** | ${before} → **${after}** | ${changesCell(changes)} |`,
   ),
   '',
 ];
 
-const versionsList = (parts) =>
-  parts.map(({ name, after }) => `${shortName(name)} ${after}`).join(', ');
-
 const partsSection = (title, parts) => {
   if (parts.length === 0) return [];
   const breaking = parts.filter(isBreaking);
-  const others = parts.filter((part) => !isBreaking(part));
+  const others = parts
+    .filter((part) => !isBreaking(part))
+    .toSorted(
+      (a, b) => Number(b.changes.length > 0) - Number(a.changes.length > 0),
+    );
   return [
-    `## ${title}`,
+    `### ${title}`,
     '',
-    ...(breaking.length > 0 ? breaksTable(breaking) : []),
+    ...(breaking.length > 0 ? table(breaking) : []),
     ...(others.length > 0
       ? [
           '<details>',
           `<summary><b>${others.length}${breaking.length > 0 ? ' more' : ''}, nothing breaks</b></summary>`,
           '',
-          versionsList(others),
-          '',
+          ...table(others),
           '</details>',
           '',
         ]
@@ -87,17 +126,23 @@ const warning = (breaking) =>
         '',
       ];
 
-export function summary({ isPullRequest, contracts, packages, websites }) {
+export function summary({ isPullRequest, websites, ...parts }) {
+  const contracts = parts.contracts.map(withMajor);
+  const packages = parts.packages.map(withMajor);
   const onNpm = packages.filter((part) => !part.private);
   const inApps = packages.filter((part) => part.private);
   return [
     isPullRequest
-      ? '**What this adds to the next release.** Merging it releases nothing yet.'
+      ? '## What this adds to the next release'
+      : '## What goes to production',
+    '',
+    isPullRequest
+      ? 'Merging this releases nothing yet.'
       : 'Merging this releases everything below.',
     '',
     ...warning([...contracts, ...onNpm, ...inApps].filter(isBreaking)),
     ...partsSection("Connect's contracts", contracts),
-    '## Websites',
+    '### Websites',
     '',
     ...(websites === null
       ? ['Paused: no website is deployed.']
@@ -113,7 +158,19 @@ export function summary({ isPullRequest, contracts, packages, websites }) {
 const run = (command, ...args) =>
   execFileSync(command, args, { encoding: 'utf8' }).trimEnd();
 
-const without = (known, texts) => texts.filter((text) => !known.includes(text));
+const without = (known, changes) =>
+  changes.filter(
+    (change) =>
+      !known.some(
+        ({ isBreaking, text }) =>
+          isBreaking === change.isBreaking && text === change.text,
+      ),
+  );
+
+const changesOfVersion = ({ breaks = [], changes = [] } = {}) => [
+  ...breaks.map((text) => ({ isBreaking: true, text })),
+  ...changes.map((text) => ({ isBreaking: false, text })),
+];
 
 export function newContracts(base, here) {
   return Object.entries(here).flatMap(([name, [next, live]]) => {
@@ -124,7 +181,7 @@ export function newContracts(base, here) {
       name,
       before: live.version,
       after: next.version,
-      breaks: without(known?.breaks ?? [], next.breaks),
+      changes: without(changesOfVersion(known), changesOfVersion(next)),
     };
   });
 }
@@ -165,8 +222,8 @@ function nextReleases(base) {
 function collect(base) {
   const before = base === undefined ? EMPTY : readCommit(base);
   const here = readCommit('HEAD');
-  const knownBreaks = breaksIn(before.changesets);
-  const breaks = breaksIn(here.changesets);
+  const known = changesIn(before.changesets);
+  const changes = changesIn(here.changesets);
   const privates = JSON.parse(
     run('pnpm', 'list', '-r', '--depth', '-1', '--json'),
   )
@@ -184,7 +241,7 @@ function collect(base) {
       private: privates.includes(name),
       before: oldVersion,
       after: newVersion,
-      breaks: without(knownBreaks[name] ?? [], breaks[name] ?? []),
+      changes: without(known[name] ?? [], changes[name] ?? []),
     })),
     websites: DEPLOYS_PAUSED
       ? null
