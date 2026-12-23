@@ -1,7 +1,7 @@
 import { Action, localState, Stack, Stage } from 'alchemy';
 import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import { Config, Effect, Layer } from 'effect';
+import { Config, Effect, Layer, Schedule } from 'effect';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { backend } from '@kestack/web-platform/app/alchemy';
 import type { WritableBucket } from './src/services/releases/bucket/index.ts';
@@ -21,6 +21,11 @@ export const Releases = Cloudflare.R2.Bucket(
   Effect.map(Stage, (stage) => ({ name: `connect-releases-${stage}` })),
 );
 
+const throughRestarts = Effect.retry({
+  schedule: Schedule.spaced('500 millis'),
+  times: 10,
+});
+
 const writable = (client: Cloudflare.R2.ReadWriteBucketClient) =>
   Effect.map(Effect.context<RuntimeContext>(), (context): WritableBucket => {
     const run = Effect.runPromiseWith(context);
@@ -28,11 +33,12 @@ const writable = (client: Cloudflare.R2.ReadWriteBucketClient) =>
       get: (key) =>
         run(
           Effect.map(
-            client.get(key),
+            throughRestarts(client.get(key)),
             (object) => object && { text: () => run(object.text()) },
           ),
         ),
-      put: (key, text, options) => run(client.put(key, text, options)),
+      put: (key, text, options) =>
+        run(throughRestarts(client.put(key, text, options))),
     };
   });
 

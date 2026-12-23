@@ -9,11 +9,12 @@ import {
 import { changeFailed, titleOf } from '../../shared/index.ts';
 import { Picture, PictureView } from '../shared/actor-picture/index.ts';
 import {
-  fillScreen,
   forgetFile,
   keepFile,
   openSource,
   rememberTime,
+  showPage,
+  showVideo,
 } from './effects.ts';
 import { VideoShape } from './shape.ts';
 import {
@@ -60,7 +61,8 @@ export const Video = VideoShape.build({
     })),
   },
   workers: {
-    fullScreen: { run: fillScreen },
+    video: { run: showVideo },
+    page: { while: ({ model }) => model.page !== null, run: showPage },
     source: { each: sourceWanted, run: openSource },
   },
   on: {

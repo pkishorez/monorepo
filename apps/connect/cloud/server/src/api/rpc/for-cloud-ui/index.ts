@@ -13,6 +13,7 @@ import { Computers } from '../../../services/computers/contract/index.ts';
 import type { Computer } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about } from '../shared/index.ts';
+import { forApps } from './for-apps.ts';
 
 const computerStatus = ({ state, connect }: Computer): Status => {
   if (state === 'Stopped') return { _tag: 'Stopped' };
@@ -110,8 +111,10 @@ export const handlersForCloudUi = (
   services: Layer.Layer<Computers | Releases>,
 ) => ({
   path: PATH,
-  answer: server(
-    CloudServerForCloudUi,
-    Layer.merge(Layer.provide(handlers, services), guard),
+  answer: forApps(
+    server(
+      CloudServerForCloudUi,
+      Layer.merge(Layer.provide(handlers, services), guard),
+    ),
   ),
 });

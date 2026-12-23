@@ -16,12 +16,13 @@ const FileNamed = Schema.Struct({
 const changeFailed = ({ why }: { readonly why: string }) =>
   ({ _tag: 'ChangeFailed', why }) as const;
 
-export const fillScreen = () =>
-  Effect.scoped(
-    Effect.flatMap(FullScreen, ({ hold }) =>
-      Effect.andThen(hold, Effect.never),
-    ),
-  );
+const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
+
+export const showVideo = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'BackAsked' }));
+
+export const showPage = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'PageClosed' }));
 
 const rememberedTime = (computerId: string, videoId: string) =>
   Effect.map(PositionsOn.effect.snapshot({ computerId }), (read) =>

@@ -36,6 +36,7 @@ export const keptAppCodeLayer = (cloud: string) =>
             Effect.mapError(() =>
               unreachable({ message: 'Cloud can’t be reached' }),
             ),
+            Effect.provideService(HttpClient.TracerPropagationEnabled, false),
           );
           yield* downloads.start({
             id: name,

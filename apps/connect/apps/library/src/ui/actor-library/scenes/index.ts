@@ -82,6 +82,22 @@ export const scenes = [
               scene('reads the transcript', {
                 steps: [scene.click(button('Transcript'))],
                 see: [heading('Transcript'), button('Back to the video')],
+                next: [
+                  scene('presses Back on the phone', {
+                    about: 'Back closes one screen at a time.',
+                    steps: [Scene.control('connect', 'PressBack', {})],
+                    see: [
+                      heading('Transcript').absent(),
+                      button('Back to the Library'),
+                    ],
+                    next: [
+                      scene('presses Back again', {
+                        steps: [Scene.control('connect', 'PressBack', {})],
+                        see: [row, button('Back to the Library').absent()],
+                      }),
+                    ],
+                  }),
+                ],
               }),
               scene('sees what was cut', {
                 steps: [scene.click(Locator.text('What was cut'))],

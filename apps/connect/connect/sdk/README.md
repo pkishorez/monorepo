@@ -211,7 +211,9 @@ ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId })
   `Effect.flatMap(Files, (files) => files.keep({ computerId, path, title }))`.
   `files.open({ computerId, path })` gives an address for a `<video>` for as
   long as its Scope is open: the kept file's, else the Computer's own.
-  `fullScreen.hold` hides Connect's tabs until its Scope closes.
+  `fullScreen.untilBack` hides Connect's tabs while it runs, and ends when the
+  person presses Back on their phone or browser: close that screen then. Run
+  one for each screen opened over another.
 - The page's theme and safe areas are already set: web-platform's parts read
   them.
 
@@ -232,13 +234,14 @@ Scene.control('connect', 'GoAway', { computerId: 'ada-mini' });
 ```
 
 - Two Computers, `ada-macbook` and `ada-mini`, each run the real server with
-  data of its own. `GoAway` and `ComeBack` take one away and back, and
-  `HoldFiles` and `LetFilesGo` hold what is being kept.
+  data of its own. `GoAway` and `ComeBack` take one away and back,
+  `HoldFiles` and `LetFilesGo` hold what is being kept, and `PressBack`
+  presses Back.
 - Each build of `layer` is the App opened once more on the same device.
 - `disk`, for an App with files, is what each Computer holds; the data folder
   is `/data`.
 - The Fake's state says what the App asked of Connect: `keptFiles`,
-  `fullScreen` and `haptics`.
+  `fullScreens` and `haptics`.
 
 ### Build it
 

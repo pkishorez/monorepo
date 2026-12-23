@@ -108,6 +108,11 @@ export const tryOnOne = [
         steps: [press('Leave the full screen')],
         expect: ({ state }) => state._tag === 'Shown' && !state.isFullScreen,
       }),
+      scene('presses Back on the phone', {
+        about: 'Back leaves the full screen first, and not the App.',
+        steps: [Scene.control('back', 'PressBack', {})],
+        expect: ({ state }) => state._tag === 'Shown' && !state.isFullScreen,
+      }),
     ],
   }),
 ];

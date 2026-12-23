@@ -348,19 +348,29 @@ const connectState = (
   );
 
 describe('the device', () => {
-  it('holds the full screen until the Scope closes', () =>
+  it('fills the screen until it is closed, or Back is pressed', () =>
     run(
       Effect.gen(function* () {
         const { world, open } = yield* device;
         const app = yield* open;
-        const { hold } = yield* FullScreen.pipe(Effect.provideContext(app));
-        yield* Effect.scoped(
-          Effect.andThen(
-            hold,
-            connectState(world, ({ fullScreen }) => fullScreen === true),
-          ),
+        const { untilBack } = yield* FullScreen.pipe(
+          Effect.provideContext(app),
         );
-        yield* connectState(world, ({ fullScreen }) => fullScreen === false);
+        const filling = (screens: number) =>
+          connectState(
+            world,
+            ({ fullScreens }) =>
+              Array.isArray(fullScreens) && fullScreens.length === screens,
+          );
+        const list = yield* Effect.forkScoped(untilBack);
+        yield* filling(1);
+        const page = yield* Effect.forkScoped(untilBack);
+        yield* filling(2);
+        yield* world.control('connect', 'PressBack', {});
+        yield* Fiber.join(page);
+        yield* filling(1);
+        yield* Fiber.interrupt(list);
+        yield* filling(0);
       }),
     ));
 

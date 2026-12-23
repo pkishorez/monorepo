@@ -26,6 +26,7 @@ export {
   lengthWords,
   lineOf,
   Place,
+  playsOffline,
   secondsCut,
   titleOf,
   toolMissing,

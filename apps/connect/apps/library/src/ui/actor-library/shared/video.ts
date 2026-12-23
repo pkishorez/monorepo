@@ -36,6 +36,15 @@ export const isOnDevice = (
   file: VideoFile | null,
 ) => keptFile(files, computer, file)?.status._tag === 'Kept';
 
+export const playsOffline = (
+  files: ReadonlyArray<KeptFile>,
+  computer: Place,
+  { original, short }: VideoRow,
+) =>
+  [short?.file ?? null, original].some((file) =>
+    isOnDevice(files, computer, file),
+  );
+
 export const titleOf = ({ title, youtubeId }: VideoRow) =>
   title ?? youtubeLink(youtubeId).replace('https://www.', '');
 
@@ -75,9 +84,7 @@ export const lineOf = (
   files: ReadonlyArray<KeptFile>,
 ) => {
   if (video.status._tag === 'Ready')
-    return [video.short?.file ?? null, video.original].some((file) =>
-      isOnDevice(files, computer, file),
-    )
+    return playsOffline(files, computer, video)
       ? `${lengthWords(video)} · On this device`
       : lengthWords(video);
   if (!computer.reachable)

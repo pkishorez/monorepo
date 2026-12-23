@@ -25,6 +25,7 @@ import {
   hasNoComputer,
   lineOf,
   places,
+  playsOffline,
   showsComputers,
   shownProgress,
   titleOf,
@@ -113,7 +114,9 @@ export function Videos({
         const { computerId, name, reachable } = computer;
         const key = videoKey(one);
         const tools = toolsOn(self, computerId);
-        const line = lineOf(computer, row, tools, self.data.files.value ?? []);
+        const files = self.data.files.value ?? [];
+        const line = lineOf(computer, row, tools, files);
+        const canPlay = reachable || playsOffline(files, computer, row);
         const hasStopped =
           reachable &&
           (row.status._tag === 'Failed' || toolMissing(row, tools) !== null);
@@ -133,7 +136,7 @@ export function Videos({
               className={cn(
                 rowClass({ lines: 2 }),
                 'py-2.5 pointer-fine:py-2.5',
-                (!reachable || row.status._tag === 'Deleting') && 'opacity-50',
+                (!canPlay || row.status._tag === 'Deleting') && 'opacity-50',
               )}
               onClick={() =>
                 send({

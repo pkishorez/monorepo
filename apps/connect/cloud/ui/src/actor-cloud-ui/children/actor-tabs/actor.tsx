@@ -7,7 +7,7 @@ import {
   OpenApp,
   OpenAppView,
 } from './children/actor-open-app/index.ts';
-import { forget, keepCode } from './effects.ts';
+import { forget, goBack, keepCode } from './effects.ts';
 import { releasesSeen } from '../../shared/index.ts';
 import { TabsShape } from './shape.ts';
 import { appVersions, goneApps, openedApps, shownApp } from './shared/index.ts';
@@ -26,6 +26,7 @@ export const Tabs = TabsShape.build({
     })),
   },
   workers: {
+    back: { while: ({ model }) => model.at._tag !== 'Computers', run: goBack },
     forget: { each: goneApps, run: forget },
     keepCode: { each: appVersions, run: keepCode },
   },

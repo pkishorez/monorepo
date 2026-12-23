@@ -146,7 +146,8 @@ page, and a tab for each App on their list. Its rules are in
   `cloud-ui/for-app-ui`: which `Computers` run it, with the address and key of
   each one that can be reached; its rows, in a store of its own; the files it
   keeps on the device; the edges of the screen; a haptic; and `FullScreen`,
-  which hides Connect's tabs for as long as it is open. It then talks to its
+  which hides Connect's tabs for as long as it is open, and ends when the
+  person presses Back. It then talks to its
   servers directly, at `<address>/apps/<id>/`.
 - **What is kept on the device** is kept by the Cloud UI, as a sandboxed frame
   has no storage: the Cloud UI itself, each App's `ui.mjs`, one IndexedDB

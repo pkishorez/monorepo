@@ -10,6 +10,7 @@ import {
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
+import { Back } from '../../../../../services/back/contract/index.ts';
 import { Downloads as DownloadsService } from '../../../../../services/downloads/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
@@ -29,6 +30,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
     AppCode,
     AppFrames,
     AppStorage,
+    Back,
     DownloadsService,
     Haptics,
     ScreenEdges,
