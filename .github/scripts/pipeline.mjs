@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
-export const DEPLOYS_PAUSED = true;
+export const MAIN_DEPLOYS_PAUSED = true;
 
 export const apps = {
   docs: ['apps/docs'],
@@ -56,7 +56,7 @@ export function plan({
   files,
   reached,
   changesets,
-  paused = DEPLOYS_PAUSED,
+  paused = MAIN_DEPLOYS_PAUSED,
 }) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
@@ -105,7 +105,8 @@ export function plan({
   for (const [name, dirs] of Object.entries(apps)) {
     const changed =
       all || reached.some((path) => dirs.some((dir) => reaches(path, dir)));
-    if (!eligible || (manual ? target !== name : paused || !changed)) continue;
+    if (!eligible || (manual ? target !== name : (paused && !pr) || !changed))
+      continue;
     result.deploys.push({
       app: name,
       stage: pr && name === 'auth' ? 'prod' : stage,

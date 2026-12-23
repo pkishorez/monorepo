@@ -37,12 +37,12 @@ production publishes. What it checks is in
 
 ## Paused while Connect is built
 
-No preview, staging or production deploy of an app starts by itself. Packages
-are released as usual: test builds go to pkg.pr.new, **Deploy to production** is
-kept up to date, and merging it publishes the packages to npm and deploys no
-app. A manual run still deploys the app it names.
+Merging deploys no app, to staging or to production. Packages are released as
+usual: test builds go to pkg.pr.new, **Deploy to production** is kept up to date,
+and merging it publishes the packages to npm. A pull request still gets its
+previews, and a manual run still deploys the app it names.
 
-To resume, set `DEPLOYS_PAUSED` to `false` in
+To resume, set `MAIN_DEPLOYS_PAUSED` to `false` in
 [`pipeline.mjs`](../.github/scripts/pipeline.mjs); that change deploys every
 app to staging once. Production gets the apps at the next release after that.
 The rest of this page is how it works when not paused.

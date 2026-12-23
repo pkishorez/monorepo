@@ -101,8 +101,12 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.throws(() => manual('docs', 'pr1\nprod'));
 });
 
-test('while paused, packages are published but no app deploys by itself', () => {
-  for (const input of [pr, main, { ...main, changesets: [] }]) {
+test('while paused, a pull request still gets its previews', () => {
+  assert.deepEqual(plan({ ...pr, paused: true }), plan(pr));
+});
+
+test('while paused, main publishes packages but deploys no app', () => {
+  for (const input of [main, { ...main, changesets: [] }]) {
     const jobs = plan({ ...input, paused: true });
     assert.ok(jobs.needed);
     assert.equal(jobs.packages, true);
