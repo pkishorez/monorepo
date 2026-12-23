@@ -268,8 +268,8 @@ made on purpose, to come back to.
 - **There is no limit on how many Apps stay open.** A phone short of memory may
   need one.
 - **An address changes when a tunnel is opened again**, so a Computer is away
-  until Cloud is read again, up to 30 seconds. A fixed address each would end
-  that.
+  until Cloud is read again, a few seconds later. A fixed address each would
+  end that.
 - **A refused change is a line on the page, not a Toast**, as an Actor has no
   way to raise one.
 - **Changes are sent one at a time, in the order they were made**, so two quick

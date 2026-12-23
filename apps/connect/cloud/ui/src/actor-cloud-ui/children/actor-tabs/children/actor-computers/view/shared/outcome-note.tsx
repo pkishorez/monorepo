@@ -19,7 +19,8 @@ export function OutcomeNote({
       role="status"
       className="pt-3 text-label text-pretty text-muted-foreground"
     >
-      Saved. {names.format(later)} will get this when it’s back.
+      Saved. {names.format(later)} will get this when{' '}
+      {later.length === 1 ? 'it’s' : 'they’re'} back.
     </p>
   );
 }

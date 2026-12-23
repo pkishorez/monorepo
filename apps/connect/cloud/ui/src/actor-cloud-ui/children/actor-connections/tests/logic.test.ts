@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Connections } from '../../../shared/index.ts';
-import { differences, isMissingOne, reachable } from '../shared/index.ts';
+import { differences, missing, reachable } from '../shared/index.ts';
 
 const account = { id: 'ada', email: 'ada@kestack.test', name: 'Ada' };
 
@@ -74,18 +74,16 @@ describe('Connections', () => {
   });
 
   it('misses a Computer that should be online, never a stopped one', () => {
-    expect(isMissingOne(seenWith(online, connected(running('todos'))))).toBe(
-      false,
-    );
-    expect(isMissingOne(seenWith({ _tag: 'Stopped' }, {}))).toBe(false);
-    expect(isMissingOne(seenWith({ _tag: 'Offline', why: 'No' }, {}))).toBe(
-      true,
-    );
+    expect(missing(seenWith(online, connected(running('todos'))))).toEqual([]);
+    expect(missing(seenWith({ _tag: 'Stopped' }, {}))).toEqual([]);
+    expect(missing(seenWith({ _tag: 'Offline', why: 'No' }, {}))).toEqual([
+      'ada-mini',
+    ]);
     expect(
-      isMissingOne(
+      missing(
         seenWith(online, { 'ada-mini': { link: 'Unreached', seen: null } }),
       ),
-    ).toBe(true);
+    ).toEqual(['ada-mini']);
   });
 
   it('sees that a Computer runs other Apps than Cloud said', () => {

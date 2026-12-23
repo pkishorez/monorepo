@@ -13,7 +13,7 @@ export const SHORTENS: ReadonlyArray<{
   {
     value: 'None',
     label: 'Not at all',
-    what: 'Keeps only the whole video.',
+    what: 'Keeps the whole video.',
   },
   {
     value: 'Fillers',

@@ -1,1 +1,1 @@
-export { differences, isMissingOne, reachable } from './selectors.ts';
+export { differences, missing, reachable } from './selectors.ts';

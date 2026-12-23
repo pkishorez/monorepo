@@ -1,10 +1,14 @@
-import { Effect } from 'effect';
+import { Effect, Schedule } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import type { ConnectionsShape } from './shape.ts';
 
 type Self = SelfOf<typeof ConnectionsShape>;
 
-const BETWEEN_READS = '30 seconds';
+const SOON = '2 seconds';
+const LATER = Schedule.min([
+  Schedule.exponential(SOON),
+  Schedule.spaced('30 seconds'),
+]);
 const TO_CATCH_UP = '5 seconds';
 
 const whenVisible = Effect.callback<void>((resume) => {
@@ -33,10 +37,9 @@ export const readWhenNetworkIsBack = (self: Self) =>
   );
 
 export const readWhileMissing = (self: Self) =>
-  Effect.sleep(BETWEEN_READS).pipe(
-    Effect.andThen(whenVisible),
-    Effect.andThen(self.send({ _tag: 'CloudOutdated' })),
-    Effect.forever,
+  Effect.andThen(whenVisible, self.send({ _tag: 'CloudOutdated' })).pipe(
+    Effect.repeat(LATER),
+    Effect.delay(SOON),
   );
 
 export const readUnlessSettled = (self: Self) =>

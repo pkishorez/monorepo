@@ -7,7 +7,7 @@ import {
   readWhileMissing,
 } from './effects.ts';
 import { ConnectionsShape } from './shape.ts';
-import { differences, isMissingOne, reachable } from './shared/index.ts';
+import { differences, missing, reachable } from './shared/index.ts';
 
 export const Connections = ConnectionsShape.build({
   data: {
@@ -31,10 +31,7 @@ export const Connections = ConnectionsShape.build({
   },
   workers: {
     network: { run: readWhenNetworkIsBack },
-    missing: {
-      each: (self) => (isMissingOne(self) ? ['missing'] : []),
-      run: readWhileMissing,
-    },
+    missing: { each: missing, run: readWhileMissing },
     differences: { each: differences, run: readUnlessSettled },
   },
   children: {
