@@ -109,7 +109,3 @@ jobs:
           path=$([ "$APP" = auth ] && echo /api/auth/ok || echo /)
           curl --fail --silent --show-error --output /dev/null --retry 20 --retry-delay 10 --retry-all-errors "$url$path"
           echo "### $url" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: State tree
-        if: always() && env.DEPLOYS == 'true'
-        run: pnpm -C "apps/$APP" exec alchemy state list --recursive || true

@@ -68,7 +68,6 @@ export function plan({ event, payload, files, reached, changesets }) {
       !payload.pull_request.head.ref.startsWith('changeset-release/'));
   const result = {
     needed,
-    shards: pr ? [1, 2] : [1, 2, 3, 4],
     packages: !manual && eligible,
     ship: released ? Object.keys(apps) : [],
     deploys: [],

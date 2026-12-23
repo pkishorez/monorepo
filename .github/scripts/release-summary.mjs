@@ -131,7 +131,13 @@ const links = (urls) => [...urls.map((url) => `- ${url}`), ''];
 const previewsSection = (urls) =>
   urls.length === 0
     ? []
-    : ['### Previews', '', 'Ready once **Deploy** passes:', '', ...links(urls)];
+    : [
+        '### Previews',
+        '',
+        'Ready once **Preview** passes:',
+        '',
+        ...links(urls),
+      ];
 
 const websitesSection = (urls) => ['### Websites', '', ...links(urls)];
 
