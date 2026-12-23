@@ -1,5 +1,5 @@
 import type { ReplicaResult } from '@kestack/replica-toolkit';
-import type { Computer, Releases } from '../../replica/index.ts';
+import type { Computer, Releases, WantedFile } from '../../replica/index.ts';
 
 type Read<A> = ReplicaResult<A, { readonly message: string }>;
 
@@ -9,6 +9,7 @@ export interface Known {
   readonly data?: {
     readonly computers?: { readonly value: Computers };
     readonly releases?: { readonly value: Read<Releases> };
+    readonly files?: { readonly value: Read<ReadonlyArray<WantedFile>> };
   };
 }
 
@@ -17,6 +18,11 @@ const PENDING = { _tag: 'Pending' } as const;
 const computersRead = ({ data }: Known) => data?.computers?.value ?? PENDING;
 
 const releasesRead = ({ data }: Known) => data?.releases?.value ?? PENDING;
+
+export const filesWanted = ({ data }: Known) => {
+  const read = data?.files?.value ?? PENDING;
+  return read._tag === 'Pending' ? null : read.value;
+};
 
 export const cloudReads = (known: Known) => [
   computersRead(known),

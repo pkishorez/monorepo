@@ -24,6 +24,18 @@ const asAda = [
   Scene.control('signIn', 'SignInAs', ada),
 ];
 
+const Storage = Schema.Struct({ cleared: Schema.Array(Schema.String) });
+
+const clearedApps = (world: { readonly [fake: string]: unknown }) =>
+  Schema.decodeUnknownSync(Storage)(world['appStorage']).cleared;
+
+const signsOut = [
+  scene.click(
+    Locator.role('button', { name: 'Account, signed in as ada@kestack.test' }),
+  ),
+  scene.click(Locator.role('menuitem', { name: 'Sign out' })),
+];
+
 export const scenes = [
   scene.opens('Opens Connect signed out', {
     expect: (cloudUi) => cloudUi._tag === 'SignedOut',
@@ -86,16 +98,23 @@ export const scenes = [
         next: [
           scene.child('tabs', ada.email, withOneComputer),
           scene('signs out', {
+            about: 'What this device kept for Ada is deleted.',
+            steps: signsOut,
+            expect: (cloudUi, world) =>
+              cloudUi._tag === 'SignedOut' && clearedApps(world).length > 0,
+            see: [signInButton],
+          }),
+          scene('this browser won’t delete data, and signs out', {
             steps: [
-              scene.click(
-                Locator.role('button', {
-                  name: 'Account, signed in as ada@kestack.test',
-                }),
-              ),
-              scene.click(Locator.role('menuitem', { name: 'Sign out' })),
+              Scene.control('appStorage', 'BreakClearing', {}),
+              ...signsOut,
             ],
             expect: (cloudUi) => cloudUi._tag === 'SignedOut',
-            see: [signInButton],
+            see: [
+              Locator.role('alert').hasText(
+                'You are signed out, but some of your data is still on this device: This browser did not delete it',
+              ),
+            ],
           }),
         ],
       }),

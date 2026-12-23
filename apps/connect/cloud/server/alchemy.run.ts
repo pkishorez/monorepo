@@ -6,7 +6,10 @@ import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { backend } from '@kestack/web-platform/app/alchemy';
 import type { WritableBucket } from './src/services/releases/bucket/index.ts';
 import { connectTable } from './src/db/index.ts';
-import { publish, readBuilt } from './src/services/releases/publish/index.ts';
+import {
+  publishLocally,
+  readBuilt,
+} from './src/services/releases/publish/index.ts';
 
 export const Database = Cloudflare.D1.Database(
   'Database',
@@ -43,14 +46,17 @@ export const PublishBuilt = Action(
       readonly built: ReadonlyArray<string>;
     }) {
       yield* Effect.logInfo(`Publishing ${built.join(', ')}`);
-      yield* publish(yield* writable(bucket), yield* readBuilt);
+      yield* publishLocally(yield* writable(bucket), yield* readBuilt);
     });
   }).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal)),
 );
 
 const builtNames = Effect.map(readBuilt, ({ connect: { release }, apps }) => [
   `Connect ${release.version} (${release.sha256.slice(0, 8)})`,
-  ...apps.map(({ id, release }) => `${id} ${release.version}`),
+  ...apps.map(
+    ({ id, release }) =>
+      `${id} ${release.version} (${release.sha256['app.json'].slice(0, 8)})`,
+  ),
 ]);
 
 export const CloudWorker = Cloudflare.Worker(

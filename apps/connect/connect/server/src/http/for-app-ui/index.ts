@@ -1,5 +1,10 @@
 import { Effect } from 'effect';
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
+import {
+  HttpMiddleware,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from 'effect/http';
 import { Processes } from '@kestack/cli-platform';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import type { Server } from '../../actor-server/index.ts';
@@ -13,6 +18,8 @@ const splitPath = (url: string) => {
   const [, id = '', rest = ''] = found;
   return { id, rest: rest.startsWith('/') ? rest : `/${rest}` };
 };
+
+const withoutLoggingKeys = HttpMiddleware.withLoggerDisabled;
 
 export const forwardingForAppUi = (server: LiveInstance<typeof Server>) =>
   HttpRouter.add(
@@ -38,5 +45,5 @@ export const forwardingForAppUi = (server: LiveInstance<typeof Server>) =>
         path: asked.rest,
         prefix: `${PREFIX}/${asked.id}`,
       });
-    }),
+    }).pipe(withoutLoggingKeys),
   );

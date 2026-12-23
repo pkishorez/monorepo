@@ -10,9 +10,11 @@ import {
   RemoveApp,
   SetApp,
   Update,
+  UpdateApp,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
+import { NewBuild } from '../../../../../services/new-build/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
 import { Place, Went } from '../../shared/index.ts';
 
@@ -20,12 +22,15 @@ const Why = Schema.String.annotate({
   examples: ['Stop this computer before you remove it.'],
 });
 
+const NotUpdated = Schema.Struct({ app: Schema.String, why: Why });
+
 export const ComputersShape = Actor.define('Computers', {
   description:
     'The one page with the User’s Computers and their Apps, as Cloud last said, and the page opened from it',
   requires: [
     Cloud,
     ConnectServer,
+    NewBuild,
     ...Replica.requires(
       KnownComputers,
       KnownReleases,
@@ -33,13 +38,16 @@ export const ComputersShape = Actor.define('Computers', {
       RemoveApp,
       SetApp,
       Update,
+      UpdateApp,
       ChangeComputer,
       DeleteData,
     ),
   ],
   props: { account: Account, connections: Connections, at: Place },
   model: {
+    isPageOld: Schema.Boolean,
     refused: Schema.NullOr(Why),
+    notUpdated: Schema.NullOr(NotUpdated),
     changed: Schema.Array(Schema.String),
     saidAt: Place,
   },
@@ -60,6 +68,19 @@ export const ComputersShape = Actor.define('Computers', {
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
       description: 'Moves Connect and every added App to its latest version.',
+    }),
+    AppUpdateAsked: Schema.Struct({
+      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
+    }).annotate({
+      title: 'Update one App',
+      description:
+        'Moves one App to its latest version, and leaves everything else as it is.',
+    }),
+    AppNotUpdated: { app: Schema.String, why: Why },
+    PageSaid: { isOld: Schema.Boolean },
+    PageAsked: Schema.Struct({}).annotate({
+      title: 'Reload page',
+      description: 'Opens the newer version of this page.',
     }),
     AppRemoved: { app: Schema.String },
     AppSet: {

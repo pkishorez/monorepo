@@ -16,11 +16,12 @@ an App       the App itself, on the whole screen
 1. **Computers is always the first tab.** Every other tab is an App on the
    User's list, so the bar is the same with no Computer connected.
 2. **An App owns its whole screen**, its swipes included. Connect draws nothing
-   over it, and a swipe never changes tabs.
+   over it, and a swipe never changes tabs. The tabs go while the App asks for
+   the full screen, and come back when it is done.
 3. **Details open in the Trail.** There is no Settings screen: a setting lies
    with the thing it changes.
-4. **An App's tab stays when its Computer goes offline**, and says so. It never
-   moves to another Computer by itself.
+4. **An App is opened once, for all its Computers.** Its page stays when they
+   are all away, and it is told which one can be reached.
 5. **Color only shows a state.**
 6. **An empty screen shows the next step.**
 
@@ -33,8 +34,14 @@ an App       the App itself, on the whole screen
   every Computer.
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
   Removing does too, as it deletes nothing: data stays on the Computer.
-- One Update moves Connect and every App on the list.
-- Cloud is read when the page opens, after a change, and on **Reload**. It is
+- **Update everything** moves Connect and every App on the list. **Update
+  Notes** moves that App alone, and Cloud refuses it, saying why, when it needs
+  a newer Connect. A dot on the Computers tab says something is newer.
+- A newer build of the page itself is offered with **Reload page**, never taken
+  by itself.
+- Cloud is read when the page opens, after a change, when the network comes
+  back, and on **Reload**. The
+  newest versions are read when the page is looked at again, too. It is
   also read every 30 seconds while a Computer that should be online can't be
   reached and the page is in sight, and once when a Computer runs other Apps
   than Cloud said. A read that failed is tried again,
@@ -44,9 +51,36 @@ an App       the App itself, on the whole screen
   it touches are told to check with Cloud.
 - A change for a Computer that is away is kept: "Ada-Mini will get this when
   it’s back."
-- An App opens on the Computer used last on this device. Pressing its tab again
-  asks for another, and is the way from an App to its settings.
+- Pressing an App's tab again opens its page, the way from an App to its
+  settings.
 - An App opened once keeps running behind the others.
+
+## What works with no network
+
+- After one visit, Connect opens with no network, signed in, showing the lists
+  as they were.
+- An App's screens are kept once their SHA-256 is checked: the version in use,
+  and the older one only until the new one is here. Each App's screens are
+  downloaded as soon as it is on the list, so it opens offline before it was
+  ever opened.
+- What an App stores is under its account and its id. No App reads another's,
+  and no account another account's.
+- A file is kept only when an App asks for it. One asked for while its Computer
+  is away waits, and goes on where it stopped when the Computer is back, at a
+  new address or with a new key too. Files arrive with the App closed.
+
+## What signing out deletes
+
+- **Sign out** deletes what this device holds for that account: the lists, with
+  the addresses and keys of Computers, what each App stored, and the files it
+  kept. An App's screens stay; they hold nothing of the User's.
+- When deleting takes longer than 10 seconds or fails, the User is signed out
+  all the same and told that something is left.
+- A session that only expired deletes nothing, so signing in again shows it all
+  at once.
+- A Computer's address and key are stored as they are. Only Connect's own pages
+  can read them, an App never can, since its frame has an origin of its own. A
+  Computer makes a new key each time Connect starts on it.
 
 ## What was tried and left
 
@@ -54,3 +88,5 @@ an App       the App itself, on the whole screen
   and forth between them.
 - **One Home that lists running Apps**: a tab for each App already does that,
   and Home needed a Computer to be of any use.
+- **An App on one chosen Computer**, with a drawer to choose: one page for all
+  of them needs no choice, and shows what each one has.

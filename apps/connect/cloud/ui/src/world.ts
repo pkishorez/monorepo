@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { HttpEffect } from 'effect/http';
-import { KeyValueStore } from 'effect/persistence';
 import {
   fakeDeviceSigning,
   fakeGuard,
@@ -24,6 +23,7 @@ import {
 } from '@kestack/connect-cloud-server';
 import type { Bucket } from '@kestack/connect-cloud-server';
 import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
+import { fakeDisk } from '@kestack/connect-sdk/fake';
 import { runAppServer } from '@kestack/connect-sdk/server';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import {
@@ -41,11 +41,17 @@ import { Memory } from '@kestack/std-toolkit/db/memory';
 import { scenes } from './actor-cloud-ui/scenes/index.ts';
 import {
   drawnInPage,
+  drawNotes,
   inPageAppFramesLayer,
 } from './services/app-frames/in-page/index.tsx';
+import { appCode } from './services/app-code/fake/index.ts';
+import { appStorage } from './services/app-storage/fake/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { connectServerLayer } from './services/connect-server/real/index.ts';
+import { downloads } from './services/downloads/fake/index.ts';
 import { haptics } from './services/haptics/fake/index.ts';
+import { newBuild } from './services/new-build/fake/index.ts';
+import { screenEdges } from './services/screen-edges/fake/index.ts';
 
 const CLOUD = 'http://cloud.test';
 
@@ -82,7 +88,7 @@ const notesManifest: typeof todos.manifest = {
   id: 'notes',
   name: 'Notes',
   icon: 'notebook',
-  description: 'Todos again, under another name',
+  description: 'Tries everything Connect offers an App',
 };
 
 const sha256 = (text: string) =>
@@ -193,6 +199,19 @@ const published = Fake.make({
           todos: [...now.todos, version],
         })),
     ),
+    PublishNotes: Fake.control(
+      Published,
+      Schema.Struct({
+        version: Schema.String.annotate({ examples: ['9.0.0'] }),
+      }).annotate({
+        description: 'Publishes the same Notes again, as a newer version.',
+      }),
+      ({ version }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          notes: [...now.notes, version],
+        })),
+    ),
   },
   layer: (state) =>
     Layer.succeed(PublishedReleases)({
@@ -216,6 +235,7 @@ const runTodos =
           netHttpServerLayer(address, port).pipe(
             Layer.provide(Layer.succeedContext(onNet)),
           ),
+        disk: fakeDisk(),
         bindTable: (table) => Memory.bind(table),
       }),
     );
@@ -254,13 +274,26 @@ const computer = ({ address }: (typeof COMPUTERS)[Machine]) => [
   }),
 ];
 
-export const world = FakeWorld.make([net, signIn(), haptics, published], {
-  machines: {
-    'ada-macbook': computer(COMPUTERS['ada-macbook']),
-    'ada-mini': computer(COMPUTERS['ada-mini']),
+export const world = FakeWorld.make(
+  [
+    net,
+    signIn(),
+    haptics,
+    published,
+    downloads,
+    appStorage,
+    appCode,
+    screenEdges,
+    newBuild,
+  ],
+  {
+    machines: {
+      'ada-macbook': computer(COMPUTERS['ada-macbook']),
+      'ada-mini': computer(COMPUTERS['ada-mini']),
+    },
+    scenes,
   },
-  scenes,
-});
+);
 
 const fakeCloudLayer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -305,9 +338,8 @@ export const worldLayer = Layer.mergeAll(
   connectServerLayer,
   inPageAppFramesLayer({
     [todos.manifest.id]: drawnInPage(todos.ui),
-    [notesManifest.id]: drawnInPage(todos.ui),
+    [notesManifest.id]: drawNotes,
   }),
-  KeyValueStore.layerMemory,
   fakeCloudLayer,
   launcherOn('ada-macbook'),
   launcherOn('ada-mini'),

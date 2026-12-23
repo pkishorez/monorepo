@@ -1,6 +1,10 @@
 import { createServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
-import { NodeHttpServer } from '@effect/platform-node';
+import {
+  NodeHttpPlatform,
+  NodeHttpServer,
+  NodeServices,
+} from '@effect/platform-node';
 import { Context, Effect, Layer, Schedule, Schema } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { Rpc, RpcClient } from 'effect/rpc';
@@ -19,7 +23,7 @@ export const greetHandlers = Greetings.toLayer({
   Greet: () => Effect.map(AppData, ({ folder }) => `Hello from ${folder}`),
 });
 
-const Note = EntityESchema.make('Note', 'noteId', {
+export const Note = EntityESchema.make('Note', 'noteId', {
   book: Schema.String,
   text: Schema.String,
 }).build();
@@ -46,6 +50,8 @@ export const freePort = Effect.callback<number>((resume) => {
     probe.close(() => resume(Effect.succeed(port)));
   });
 });
+
+export const disk = Layer.merge(NodeServices.layer, NodeHttpPlatform.layer);
 
 export const listenOn = (port: number) =>
   NodeHttpServer.layer(createServer, { host: '127.0.0.1', port });

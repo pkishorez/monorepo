@@ -1,14 +1,7 @@
 import { Effect, Layer } from 'effect';
-import { appUiPath } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { HANDSHAKE } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
 import { AppFrames } from '../contract/index.ts';
-import type { Frame } from '../contract/index.ts';
-
-const attribute = (text: string) =>
-  text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-
-const pageFor = (script: string) =>
-  `<!doctype html><html style="height:100%"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;height:100%"><script type="module" src="${attribute(script)}"></script></body></html>`;
+import { pageLike } from './page.ts';
 
 const loaded = (frame: HTMLIFrameElement) =>
   Effect.callback<void>((resume) => {
@@ -17,17 +10,13 @@ const loaded = (frame: HTMLIFrameElement) =>
     return Effect.sync(() => frame.removeEventListener('load', done));
   });
 
-const sandboxed = (
-  cloud: string,
-  { id, name, version }: Frame,
-  into: HTMLElement,
-) =>
+const sandboxed = (name: string, into: HTMLElement) =>
   Effect.gen(function* () {
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.title = name;
     frame.className = 'size-full border-0';
-    frame.srcdoc = pageFor(`${cloud}${appUiPath(id, version)}`);
+    frame.srcdoc = pageLike(document.documentElement);
     const arrived = loaded(frame);
     yield* Effect.acquireRelease(
       Effect.sync(() => into.append(frame)),
@@ -37,12 +26,13 @@ const sandboxed = (
     return frame;
   });
 
-export const sandboxedAppFramesLayer = (cloud: string) =>
-  Layer.succeed(AppFrames)({
-    show: (shown, into, port) =>
-      Effect.flatMap(sandboxed(cloud, shown, into), (frame) =>
-        Effect.sync(() =>
-          frame.contentWindow?.postMessage({ _tag: HANDSHAKE }, '*', [port]),
-        ),
+export const sandboxedAppFramesLayer = Layer.succeed(AppFrames)({
+  show: ({ name, code }, into, port) =>
+    Effect.flatMap(sandboxed(name, into), (frame) =>
+      Effect.sync(() =>
+        frame.contentWindow?.postMessage({ _tag: HANDSHAKE, code }, '*', [
+          port,
+        ]),
       ),
-  });
+    ),
+});

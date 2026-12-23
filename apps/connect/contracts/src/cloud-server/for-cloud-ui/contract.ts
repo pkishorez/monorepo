@@ -77,6 +77,9 @@ export const CloudServerForCloudUi = RpcGroup.make(
     error: Refused,
   }).pipe(Authz.required),
   Rpc.make('Update').pipe(Authz.required),
+  Rpc.make('UpdateApp', { payload: OneApp, error: Refused }).pipe(
+    Authz.required,
+  ),
   Rpc.make('StopComputer', { payload: OneComputer, error: Refused }).pipe(
     Authz.required,
   ),

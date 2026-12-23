@@ -8,13 +8,14 @@ import { ConnectServerForAppServer, SETUP_PATH } from '../connect/index.ts';
 import type { Setup } from '../connect/index.ts';
 import { APP_PATH } from '../app-contract/index.ts';
 import { AppData } from './define.ts';
+import { filesRoute } from './files.ts';
 import type { AppServerDefinition, AppServerGiven } from './define.ts';
 
 const REPORT_PATIENCE = '5 seconds';
 
-const serve = <Rpcs extends Rpc.Any, Name extends string>(
+export const serveApp = <Rpcs extends Rpc.Any, Name extends string>(
   definition: AppServerDefinition<Rpcs, Name>,
-  given: AppServerGiven,
+  given: Omit<AppServerGiven, 'connect'>,
   setup: Setup,
 ) =>
   Effect.gen(function* () {
@@ -22,14 +23,20 @@ const serve = <Rpcs extends Rpc.Any, Name extends string>(
     yield* table.setup;
     yield* Layer.build(
       HttpRouter.serve(
-        route(definition.contract, definition.handlers, {
-          path: APP_PATH,
-          key: setup.key,
-        }),
+        Layer.merge(
+          route(definition.contract, definition.handlers, {
+            path: APP_PATH,
+            key: setup.key,
+          }),
+          definition.files === undefined
+            ? Layer.empty
+            : filesRoute(definition.files, setup.key),
+        ),
         { disableListenLog: true },
       ).pipe(
         Layer.provide([
           table.layer,
+          given.disk,
           defaultBroadcaster,
           Layer.succeed(AppData)({ folder: setup.dataFolder }),
         ]),
@@ -56,7 +63,7 @@ export const runAppServer = <Rpcs extends Rpc.Any, Name extends string>(
         Deferred.await(first),
         Effect.andThen(Fiber.join(following), Effect.never),
       );
-      yield* serve(definition, given, setup);
+      yield* serveApp(definition, given, setup);
       return yield* Fiber.join(following);
     });
     return yield* program.pipe(

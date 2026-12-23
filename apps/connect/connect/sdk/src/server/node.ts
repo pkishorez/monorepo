@@ -1,7 +1,12 @@
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
-import { Effect } from 'effect';
+import {
+  NodeHttpPlatform,
+  NodeHttpServer,
+  NodeRuntime,
+  NodeServices,
+} from '@effect/platform-node';
+import { Effect, Layer } from 'effect';
 import type { Rpc } from 'effect/rpc';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
@@ -30,6 +35,7 @@ export const runAppServerOnNode = <Rpcs extends Rpc.Any, Name extends string>(
             port,
             gracefulShutdownTimeout: '1 second',
           }),
+        disk: Layer.merge(NodeServices.layer, NodeHttpPlatform.layer),
         bindTable: (table, dataFolder) =>
           SQLite.bind(table, {
             database: makeNodeSQLite({ path: join(dataFolder, DATABASE) }),

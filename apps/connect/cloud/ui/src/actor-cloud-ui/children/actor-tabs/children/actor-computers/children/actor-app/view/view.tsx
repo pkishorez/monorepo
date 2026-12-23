@@ -15,9 +15,10 @@ import type { Connections, Known } from '../../../../../../../shared/index.ts';
 import {
   appLine,
   computerLine,
+  newVersions,
   runningOn,
 } from '../../../../../shared/index.ts';
-import { OutcomeNote } from '../../../view/shared/index.ts';
+import { OutcomeNote, UpdateRow } from '../../../view/shared/index.ts';
 import type { AppShape } from '../shape.ts';
 import { RemoveApp } from './remove-app.tsx';
 
@@ -40,11 +41,13 @@ export function Body({
     app: { id, name, description, version },
     connections,
     outcome,
+    notUpdated,
   },
   data,
   send,
 }: ViewPropsOf<typeof AppShape>) {
   const computers = computersSeen({ data });
+  const update = newVersions({ data }).apps.find((app) => app.id === id);
   const running = runningOn({ data }, id);
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
@@ -67,6 +70,17 @@ export function Body({
         }
       >
         <OutcomeNote outcome={outcome} />
+        {update !== undefined && (
+          <div className="mt-3 rounded-card bg-muted py-2 pr-2 pl-4">
+            <UpdateRow
+              title={`${name} ${update.version} is ready`}
+              name={`Update ${name}`}
+              isMain
+              problem={notUpdated}
+              onUpdate={() => send({ _tag: 'UpdateAsked' })}
+            />
+          </div>
+        )}
         <p className="pt-3 text-body text-pretty text-muted-foreground">
           {description}
         </p>

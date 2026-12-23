@@ -5,5 +5,6 @@ export type { ChangeFeed } from './changes.ts';
 export type {
   AppServerDefinition,
   AppServerGiven,
+  AppServerServices,
   AppTableBinding,
 } from './define.ts';

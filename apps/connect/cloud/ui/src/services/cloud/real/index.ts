@@ -86,6 +86,7 @@ export const cloudLayer = (url: string) =>
         computers: asked(cloud.Computers()),
         releases: asked(cloud.Releases()),
         update: inOrder(asked(cloud.Update())),
+        updateApp: (app) => inOrder(changed(cloud.UpdateApp({ app }))),
         addApp: ({ app, runOn }) =>
           inOrder(
             changed(

@@ -18,7 +18,8 @@ const leavesOnlyWhenAsked = ({ state, running }: Seen) => {
     names.includes('accounts') &&
     names.includes('check') === (state._tag === 'Checking') &&
     names.includes('signIn') === (state._tag === 'SigningIn') &&
-    names.includes('signOut') === (state._tag === 'SigningOut')
+    names.includes('signOut') === (state._tag === 'SigningOut') &&
+    names.includes('clear') === (state._tag === 'Clearing')
   );
 };
 
@@ -32,31 +33,71 @@ describe('CloudUi', () => {
       _tag: 'SignedIn',
       account: ada,
       connections: {},
+      downloads: [],
       notSignedOut: null,
     });
-    s.childEmit('tabs', ada.email, { _tag: 'SignOutAsked' }).expectRunning(
-      'signOut',
-    );
+    s.childEmit('tabs', ada.email, {
+      _tag: 'SignOutAsked',
+      apps: ['todos'],
+    }).expectRunning('signOut');
     s.send({ _tag: 'SignedOutSeen' });
-    expect(s.state).toEqual({ _tag: 'SignedOut', why: null });
+    expect(s.state).toEqual({
+      _tag: 'Clearing',
+      account: ada,
+      apps: ['todos'],
+    });
+    s.resolve('clear', { _tag: 'Cleared', why: null });
+    expect(s.state).toEqual({
+      _tag: 'SignedOut',
+      why: null,
+      notCleared: null,
+    });
+  });
+
+  it('says so when it could not delete what this device kept', () => {
+    const s = start();
+    s.send({ _tag: 'SignedInSeen', account: ada });
+    s.send({ _tag: 'SignOutAsked', apps: [] }).send({ _tag: 'SignedOutSeen' });
+    s.resolve('clear', { _tag: 'Cleared', why: 'No answer' });
+    expect(s.state).toEqual({
+      _tag: 'SignedOut',
+      why: null,
+      notCleared: 'No answer',
+    });
+  });
+
+  it('deletes nothing when a sign-in only ran out', () => {
+    const s = start();
+    s.send({ _tag: 'SignedInSeen', account: ada });
+    s.send({ _tag: 'SignedOutSeen' });
+    expect(s.state).toEqual({
+      _tag: 'SignedOut',
+      why: null,
+      notCleared: null,
+    });
   });
 
   it('says why a sign-in failed', () => {
     const s = start();
     s.send({ _tag: 'SignedOutSeen' }).send({ _tag: 'SignInAsked' });
     s.resolve('signIn', { _tag: 'SignInEnded', why: 'No answer' });
-    expect(s.state).toEqual({ _tag: 'SignedOut', why: 'No answer' });
+    expect(s.state).toEqual({
+      _tag: 'SignedOut',
+      why: 'No answer',
+      notCleared: null,
+    });
   });
 
   it('stays signed in when signing out failed', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', account: ada });
-    s.send({ _tag: 'SignOutAsked' });
+    s.send({ _tag: 'SignOutAsked', apps: ['todos'] });
     s.resolve('signOut', { _tag: 'SignOutFailed', why: 'No answer' });
     expect(s.state).toEqual({
       _tag: 'SignedIn',
       account: ada,
       connections: {},
+      downloads: [],
       notSignedOut: 'No answer',
     });
   });
@@ -85,6 +126,7 @@ describe('CloudUi', () => {
       _tag: 'SignedIn',
       account: ada,
       connections: { 'ada-macbook': { link: 'Unreached', seen } },
+      downloads: [],
       notSignedOut: null,
     });
   });
@@ -103,10 +145,11 @@ describe('CloudUi', () => {
       _tag: 'SignedIn',
       account: grace,
       connections: {},
+      downloads: [],
       notSignedOut: null,
     });
     expect(() =>
-      s.childEmit('tabs', ada.email, { _tag: 'SignOutAsked' }),
+      s.childEmit('tabs', ada.email, { _tag: 'SignOutAsked', apps: ['todos'] }),
     ).toThrow();
   });
 

@@ -1,6 +1,12 @@
 import versions from './versions.json' with { type: 'json' };
 
-export { CloudUiForAppUi, HANDSHAKE, Refused } from './contract.ts';
+export { CloudUiForAppUi, HANDSHAKE, KeptFile, Refused } from './contract.ts';
 export const VERSION = versions[0]!.version;
 
-export type { AppServer, Pattern } from './contract.ts';
+export type {
+  AppComputer,
+  AppServer,
+  FileName,
+  Pattern,
+  SafeArea,
+} from './contract.ts';

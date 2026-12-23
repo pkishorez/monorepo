@@ -6,6 +6,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { CloudUiShape } from '../shape.ts';
+import { problem } from '../shared/index.ts';
 
 export function Body({
   root,
@@ -33,6 +34,11 @@ export function Body({
             Signing out…
           </p>
         )}
+        {state._tag === 'Clearing' && (
+          <p role="status" className="m-auto text-label text-muted-foreground">
+            Deleting your data from this device…
+          </p>
+        )}
         {state._tag === 'Unchecked' && (
           <main className="m-auto">
             <PageMessage
@@ -50,7 +56,7 @@ export function Body({
         )}
         {(state._tag === 'SignedOut' || state._tag === 'SigningIn') && (
           <SignIn
-            why={state._tag === 'SignedOut' ? state.why : null}
+            problem={state._tag === 'SignedOut' ? problem(state) : null}
             isLeaving={state._tag === 'SigningIn'}
             onSignIn={() => send({ _tag: 'SignInAsked' })}
           />
@@ -61,11 +67,11 @@ export function Body({
 }
 
 function SignIn({
-  why,
+  problem,
   isLeaving,
   onSignIn,
 }: {
-  readonly why: string | null;
+  readonly problem: string | null;
   readonly isLeaving: boolean;
   readonly onSignIn: () => void;
 }) {
@@ -89,9 +95,9 @@ function SignIn({
           disabled={isLeaving}
           onClick={onSignIn}
         />
-        {why !== null && (
+        {problem !== null && (
           <p role="alert" className="text-label text-pretty text-destructive">
-            Couldn’t sign you in: {why}
+            {problem}
           </p>
         )}
       </div>

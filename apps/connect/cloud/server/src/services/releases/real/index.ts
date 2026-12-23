@@ -1,4 +1,5 @@
 import { Effect, Layer } from 'effect';
+import { checkNeeds } from '@kestack/connect-contracts/compatibility';
 import {
   appKey,
   connectKey,
@@ -8,7 +9,7 @@ import {
 import type { Bucket, ReleaseList } from '../bucket/index.ts';
 import { because, connectTable } from '../../../db/index.ts';
 import type { ConnectTable } from '../../../db/index.ts';
-import { AppUnknown, Releases } from '../contract/index.ts';
+import { AppUnknown, CannotUpdate, Releases } from '../contract/index.ts';
 import type { Versions } from '../contract/index.ts';
 
 const PREFIX = '/releases/';
@@ -194,6 +195,34 @@ export const releasesLayer = (bucket: Bucket, site: string) =>
                   latest.apps[id] ?? version,
                 ]),
               ),
+            }));
+          }).pipe(Effect.provideContext(table)),
+
+        updateApp: (userId, app) =>
+          Effect.gen(function* () {
+            const released = yield* list;
+            const yours = yield* versionsFrom(userId, released);
+            const found = released.apps.find(({ id }) => id === app);
+            const newest = found?.versions[0];
+            if (newest === undefined || !Object.hasOwn(yours.apps, app))
+              return yield* new CannotUpdate({
+                message: `Add ${found?.name ?? app} to your Apps first.`,
+              });
+            const provides = released.connect.find(
+              ({ version }) => version === yours.connect,
+            )?.provides;
+            const fits = checkNeeds(newest.needs, provides ?? {}).every(
+              ({ compatibility }) => compatibility === 'compatible',
+            );
+            if (!fits)
+              return yield* new CannotUpdate({
+                message: `${found?.name} ${newest.version} needs a newer Connect. Update everything instead.`,
+              });
+            yield* changeVersions(userId, released, ({ connect, apps }) => ({
+              connect,
+              apps: Object.hasOwn(apps, app)
+                ? { ...apps, [app]: newest.version }
+                : apps,
             }));
           }).pipe(Effect.provideContext(table)),
 

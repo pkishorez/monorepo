@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import { computersSeen } from '../../../../../shared/index.ts';
-import { isReading, newVersions, yourApps } from '../../../shared/index.ts';
+import { isReading, yourApps } from '../../../shared/index.ts';
 import { scenes as appScenes } from '../children/actor-app/scenes/index.ts';
 import { Computers } from '../index.ts';
 
@@ -22,9 +22,28 @@ const macbook = { host: '10.0.0.3' };
 
 const press = (name: string) => scene.click(Locator.role('button', { name }));
 
+const publish = (control: string, version: string) =>
+  Scene.control('published', control, { version });
+
+const versionIs = (
+  page: Parameters<typeof yourApps>[0],
+  app: string,
+  version: string,
+) => yourApps(page).find(({ id }) => id === app)?.version === version;
+
 const addsTodos = [press('Add an App'), press('Add Todos')];
 
 export const withNoComputer = [
+  scene('a newer build of this page is out', {
+    steps: [Scene.control('newBuild', 'PublishPage', {})],
+    see: [Locator.text('A newer version of this page is ready')],
+    next: [
+      scene('reloads the page', {
+        steps: [press('Reload page')],
+        see: [Locator.text('A newer version of this page is ready').absent()],
+      }),
+    ],
+  }),
   scene('adds Todos before any Computer', {
     steps: addsTodos,
     see: [Locator.text('Not on a Computer yet')],
@@ -92,18 +111,58 @@ export const withOneComputer = [
         },
       ),
       scene('Cloud publishes Todos 0.0.2, and presses Reload', {
-        steps: [
-          Scene.control('published', 'PublishTodos', { version: '0.0.2' }),
-          press('Reload'),
+        steps: [publish('PublishTodos', '0.0.2'), press('Reload')],
+        see: [
+          Locator.text('Todos 0.0.2 is ready'),
+          Locator.role('button', { name: 'Update everything' }).absent(),
         ],
-        expect: (page) => newVersions(page).join() === 'Todos 0.0.2',
-        see: [Locator.text('Update ready')],
         next: [
-          scene('presses Update', {
-            steps: [press('Update')],
+          scene('updates Todos', {
+            steps: [press('Update Todos')],
+            expect: (page) => versionIs(page, 'todos', '0.0.2'),
+            see: [Locator.text('Todos 0.0.2 is ready').absent()],
+          }),
+          scene('Cloud goes away, and updates Todos', {
+            about: 'What Cloud said is beside the button that was pressed.',
+            steps: [
+              Scene.control('net', 'Cut', { host: 'cloud.test' }),
+              press('Update Todos'),
+            ],
             expect: (page) =>
-              yourApps(page).every(({ version }) => version === '0.0.2'),
-            see: [Locator.text('Update ready').absent()],
+              page.model.notUpdated?.app === 'todos' &&
+              versionIs(page, 'todos', '0.0.1'),
+            see: [Locator.text('Cloud can’t be reached')],
+          }),
+          scene('adds Notes, and it and Connect get newer versions', {
+            steps: [
+              press('Add an App'),
+              press('Add Notes'),
+              publish('PublishNotes', '0.0.2'),
+              publish('PublishNotes', '0.0.3'),
+              publish('PublishConnect', '9.0.0'),
+              press('Reload'),
+            ],
+            see: [
+              Locator.text('3 updates ready'),
+              Locator.text('Connect 9.0.0'),
+              Locator.text('Notes 0.0.3'),
+            ],
+            next: [
+              scene('updates Notes alone', {
+                steps: [press('Update Notes')],
+                expect: (page) =>
+                  versionIs(page, 'notes', '0.0.3') &&
+                  versionIs(page, 'todos', '0.0.1'),
+                see: [Locator.text('2 updates ready')],
+              }),
+              scene('updates everything', {
+                steps: [press('Update everything')],
+                expect: (page) =>
+                  versionIs(page, 'notes', '0.0.3') &&
+                  versionIs(page, 'todos', '0.0.2'),
+                see: [Locator.text('Connect 9.0.0').absent()],
+              }),
+            ],
           }),
         ],
       }),

@@ -1,33 +1,24 @@
-import { Cause, Effect, Stream } from 'effect';
-import { KeyValueStore } from 'effect/persistence';
+import { Cause, Clock, Effect, Equal, Stream, SubscriptionRef } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { Refused } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
+import type { FileName } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
+import { WantedFiles } from '../../../../../replica/index.ts';
 import { serveAppUi } from '../../../../../rpc/for-app-ui/index.ts';
+import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
+import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
+import { Downloads } from '../../../../../services/downloads/contract/index.ts';
+import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
+import { downloadName, isFilePath } from '../../../../shared/index.ts';
 import type { OpenAppShape } from './shape.ts';
-import { frameElement, serverShown, versionShown } from './shared/index.ts';
+import {
+  appComputers,
+  filesKept,
+  frameElement,
+  hasComputer,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof OpenAppShape>;
-
-const lastComputer = (app: string) => `connect:last-computer:${app}`;
-
-export const recall = (self: Self, app: string) =>
-  Effect.gen(function* () {
-    const kept = yield* KeyValueStore.KeyValueStore;
-    return (yield* kept.get(lastComputer(app))) ?? null;
-  }).pipe(
-    Effect.catchCause(() => Effect.succeed(null)),
-    Effect.flatMap((computerId) => self.send({ _tag: 'Recalled', computerId })),
-  );
-
-export const remember = (self: Self, computerId: string) =>
-  Effect.gen(function* () {
-    const { props } = yield* self.get;
-    const kept = yield* KeyValueStore.KeyValueStore;
-    yield* kept.set(lastComputer(props.app.id), computerId);
-  }).pipe(Effect.ignoreCause);
-
-export const meetFirst = (self: Self, computerId: string) =>
-  self.send({ _tag: 'ComputerMet', computerId });
 
 const elementNamed = (name: string) =>
   Effect.callback<HTMLElement>((resume) => {
@@ -52,28 +43,118 @@ const channel = Effect.acquireRelease(
     }),
 );
 
-const servers = (self: Self) =>
+const following = <A>(
+  self: Self,
+  read: (now: Parameters<typeof appComputers>[0]) => A,
+) =>
   Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
-    Stream.map(serverShown),
-    Stream.filter((server) => server !== null),
-    Stream.changesWith(
-      (was, now) => was.url === now.url && was.key === now.key,
-    ),
+    Stream.map(read),
+    Stream.changesWith((was, now) => Equal.equals(was, now)),
   );
 
-export const showFrame = (self: Self) =>
+const hashed = async (...parts: ReadonlyArray<string>) =>
+  Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(JSON.stringify(parts)),
+      ),
+    ),
+    (byte) => byte.toString(16).padStart(2, '0'),
+  ).join('');
+
+const namedFile = (self: Self, { computerId, path }: FileName) =>
   Effect.gen(function* () {
-    const now = yield* self.get;
-    const { id, name } = now.props.app;
-    const version = versionShown(now);
-    if (version === null) return;
-    const { port1, port2 } = yield* channel;
-    yield* serveAppUi(servers(self), port1);
+    const { props } = yield* self.get;
+    const account = props.account.id;
+    const app = props.app.id;
+    const id = yield* Effect.promise(() =>
+      hashed(account, app, computerId, path),
+    );
+    return { account, app, id };
+  });
+
+const refused = ({ message }: { readonly message: string }) =>
+  new Refused({ why: message });
+
+const files = (self: Self, open: Downloads['Service']['open']) => ({
+  keepFile: ({
+    computerId,
+    path,
+    title,
+  }: FileName & { readonly title: string }) =>
+    Effect.gen(function* () {
+      const now = yield* self.get;
+      if (!isFilePath(path))
+        return yield* new Refused({ why: `Not the path of a file: ${path}` });
+      if (!hasComputer(now, computerId))
+        return yield* new Refused({
+          why: `${now.props.app.name} doesn’t run on that Computer`,
+        });
+      const { account, app, id } = yield* namedFile(self, { computerId, path });
+      const askedAt = yield* Clock.currentTimeMillis;
+      yield* WantedFiles.effect.upsert({ account }, [
+        { id, app, computerId, path, title, askedAt },
+      ]);
+    }).pipe(
+      Effect.catchTag('ReplicaStorageError', (e) => Effect.fail(refused(e))),
+    ),
+  forgetFile: (file: FileName) =>
+    Effect.gen(function* () {
+      const { account, id } = yield* namedFile(self, file);
+      yield* WantedFiles.effect.remove({ account }, [id]);
+    }).pipe(Effect.mapError(refused)),
+  openKeptFile: (file: FileName) =>
+    Effect.gen(function* () {
+      const { account, id } = yield* namedFile(self, file);
+      return yield* open(downloadName(account, id));
+    }).pipe(Effect.mapError(refused)),
+});
+
+const reason = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.squash(cause);
+  return error instanceof Error ? error.message : String(error);
+};
+
+export const showFrame = (self: Self, version: string) =>
+  Effect.gen(function* () {
+    const { props } = yield* self.get;
+    const { id, name } = props.app;
+    const code = yield* (yield* AppCode).get({ id, version });
     const into = yield* elementNamed(frameElement(id));
-    yield* (yield* AppFrames).show({ id, name, version }, into, port2);
-    return yield* Effect.never;
+    const { port1, port2 } = yield* channel;
+    const immersed = yield* SubscriptionRef.make(0);
+    yield* serveAppUi(
+      {
+        ...files(self, (yield* Downloads).open),
+        storage: (yield* AppStorage).storage({
+          account: props.account.id,
+          app: id,
+        }),
+        computers: following(self, appComputers),
+        keptFiles: following(self, filesKept),
+        fullScreen: Stream.unwrap(
+          Effect.as(
+            Effect.acquireRelease(
+              SubscriptionRef.update(immersed, (open) => open + 1),
+              () => SubscriptionRef.update(immersed, (open) => open - 1),
+            ),
+            Stream.never,
+          ),
+        ),
+        safeArea: (yield* ScreenEdges).covering(into),
+      },
+      port1,
+    );
+    yield* (yield* AppFrames).show({ id, name, code }, into, port2);
+    yield* self.send({ _tag: 'FrameShown', version });
+    return yield* SubscriptionRef.changes(immersed).pipe(
+      Stream.map((open) => open > 0),
+      Stream.changes,
+      Stream.runForEach((isOn) => self.send({ _tag: 'FullScreenSaid', isOn })),
+    );
   }).pipe(
     Effect.catchCause((cause) =>
-      self.send({ _tag: 'FrameFailed', why: Cause.pretty(cause) }),
+      self.send({ _tag: 'FrameFailed', version, why: reason(cause) }),
     ),
   );

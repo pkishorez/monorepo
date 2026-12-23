@@ -1,7 +1,11 @@
 import { Actor } from '@kestack/kabuki';
 import { KnownComputers, KnownReleases } from '../../../replica/index.ts';
 import { Connection } from './children/actor-connection/index.ts';
-import { readUnlessSettled, readWhileMissing } from './effects.ts';
+import {
+  readUnlessSettled,
+  readWhenNetworkIsBack,
+  readWhileMissing,
+} from './effects.ts';
 import { ConnectionsShape } from './shape.ts';
 import { differences, isMissingOne, reachable } from './shared/index.ts';
 
@@ -26,6 +30,7 @@ export const Connections = ConnectionsShape.build({
     }),
   },
   workers: {
+    network: { run: readWhenNetworkIsBack },
     missing: {
       each: (self) => (isMissingOne(self) ? ['missing'] : []),
       run: readWhileMissing,

@@ -1,15 +1,28 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Connections } from './children/actor-connections/index.ts';
+import { Files } from './children/actor-files/index.ts';
 import { Tabs, TabsView } from './children/actor-tabs/index.ts';
-import { check, signIn, signOut, watchAccounts } from './effects.ts';
+import {
+  check,
+  clearDevice,
+  signIn,
+  signOut,
+  watchAccounts,
+} from './effects.ts';
 import { CloudUiShape } from './shape.ts';
 import { withConnection } from './shared/index.ts';
 import type { Account } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const signedIn = (account: Account) =>
-  ({ _tag: 'SignedIn', account, connections: {}, notSignedOut: null }) as const;
+  ({
+    _tag: 'SignedIn',
+    account,
+    connections: {},
+    downloads: [],
+    notSignedOut: null,
+  }) as const;
 
 export const CloudUi = CloudUiShape.build({
   init: () => ({ state: { _tag: 'Checking' } }),
@@ -22,7 +35,9 @@ export const CloudUi = CloudUiShape.build({
         SignedInSeen: ({ account }) => ({
           state: signedIn(account),
         }),
-        SignedOutSeen: () => ({ state: { _tag: 'SignedOut', why: null } }),
+        SignedOutSeen: () => ({
+          state: { _tag: 'SignedOut', why: null, notCleared: null },
+        }),
       },
     },
     Unchecked: {
@@ -30,7 +45,9 @@ export const CloudUi = CloudUiShape.build({
         SignedInSeen: ({ account }) => ({
           state: signedIn(account),
         }),
-        SignedOutSeen: () => ({ state: { _tag: 'SignedOut', why: null } }),
+        SignedOutSeen: () => ({
+          state: { _tag: 'SignedOut', why: null, notCleared: null },
+        }),
         CheckAsked: () => ({ state: { _tag: 'Checking' } }),
       },
     },
@@ -48,7 +65,9 @@ export const CloudUi = CloudUiShape.build({
         SignedInSeen: ({ account }) => ({
           state: signedIn(account),
         }),
-        SignInEnded: ({ why }) => ({ state: { _tag: 'SignedOut', why } }),
+        SignInEnded: ({ why }) => ({
+          state: { _tag: 'SignedOut', why, notCleared: null },
+        }),
       },
     },
     SignedIn: {
@@ -59,7 +78,9 @@ export const CloudUi = CloudUiShape.build({
               ? { ...state, account, notSignedOut: null }
               : signedIn(account),
         }),
-        SignedOutSeen: () => ({ state: { _tag: 'SignedOut', why: null } }),
+        SignedOutSeen: () => ({
+          state: { _tag: 'SignedOut', why: null, notCleared: null },
+        }),
         ConnectionSaid: ({ computerId, connection }, { state }) => ({
           state: {
             ...state,
@@ -70,8 +91,11 @@ export const CloudUi = CloudUiShape.build({
             ),
           },
         }),
-        SignOutAsked: (_, { state: { account } }) => ({
-          state: { _tag: 'SigningOut', account },
+        DownloadsTold: ({ downloads }, { state }) => ({
+          state: { ...state, downloads },
+        }),
+        SignOutAsked: ({ apps }, { state: { account } }) => ({
+          state: { _tag: 'SigningOut', account, apps },
         }),
       },
       children: {
@@ -90,26 +114,48 @@ export const CloudUi = CloudUiShape.build({
             }),
           },
         }),
-        tabs: Actor.child(Tabs, {
+        files: Actor.child(Files, {
           each: ({ state }) => [state.account],
           key: ({ email }) => email,
           props: ({ row, state: { connections } }) => ({
             account: row,
             connections,
           }),
-          emits: { SignOutAsked: () => ({ _tag: 'SignOutAsked' }) },
+          emits: {
+            Told: ({ downloads }) => ({ _tag: 'DownloadsTold', downloads }),
+          },
+        }),
+        tabs: Actor.child(Tabs, {
+          each: ({ state }) => [state.account],
+          key: ({ email }) => email,
+          props: ({ row, state: { connections, downloads } }) => ({
+            account: row,
+            connections,
+            downloads,
+          }),
+          emits: {
+            SignOutAsked: ({ apps }) => ({ _tag: 'SignOutAsked', apps }),
+          },
         }),
       },
     },
     SigningOut: {
       workers: { signOut: { run: signOut } },
       on: {
-        SignedInSeen: ({ account }) => ({
-          state: { _tag: 'SigningOut', account },
+        SignedOutSeen: (_, { state: { account, apps } }) => ({
+          state: { _tag: 'Clearing', account, apps },
         }),
-        SignedOutSeen: () => ({ state: { _tag: 'SignedOut', why: null } }),
         SignOutFailed: ({ why }, { state: { account } }) => ({
           state: { ...signedIn(account), notSignedOut: why },
+        }),
+      },
+    },
+    Clearing: {
+      workers: { clear: { run: clearDevice } },
+      on: {
+        SignedInSeen: ({ account }) => ({ state: signedIn(account) }),
+        Cleared: ({ why }) => ({
+          state: { _tag: 'SignedOut', why: null, notCleared: why },
         }),
       },
     },

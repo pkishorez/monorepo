@@ -17,6 +17,7 @@ in [DESIGN.md](DESIGN.md).
 src/actor-cloud-ui/            signs in and out
 └── children/
     ├── actor-connections/     a connection to each online Computer; reads Cloud again while one is missing
+    ├── actor-files/           the files Apps keep on this device, fetched with the App closed too
     └── actor-tabs/            the screens: Computers, and each open App
 ```
 
@@ -40,15 +41,18 @@ pnpm -F @kestack/connect-cloud-ui dev:fake
   `10.0.0.5`). Each Computer's Fakes are named for it, such as
   `ada-mini.signIn`, whose `SignInElsewhere` signs Ada in on that Computer.
 - Its Scenes, in DevTools, play signing in and out, with no Computer, one or
-  two, adding, choosing, updating and removing Apps, stopping, starting and
-  removing a Computer, opening an App and switching its Computer, a Computer or
-  Cloud going away and a slow network. The controls `Cut`,
+  two, adding, updating and removing Apps, stopping, starting and removing a
+  Computer, opening an App, keeping a file from it, a Computer or Cloud going
+  away, a full device and a slow network. The controls `Cut`,
   `Restore`, `HoldAnswers` and `LetAnswersGo` on `net` take `cloud.test` or
   an address above; `Crash` and `BreakEveryStart` are on each Computer's
   `connectProcess`.
-- Cloud offers two Apps, Todos and Notes, which is Todos under another name.
-  `published`'s `PublishTodos` and `PublishConnect` add a newer version. Press
-  **Reload** to see it.
+- Cloud offers two Apps: Todos, and Notes, which has a button for everything
+  Connect offers an App. `published`'s `PublishTodos`, `PublishNotes` and
+  `PublishConnect` add a newer version, shown on **Reload** or when the page is
+  looked at again; `newBuild`'s `PublishPage` adds a newer build of the page.
+- It has no Service Worker, so it does not open offline. Cut `cloud.test` and
+  the Computers to see Connect without a network.
 
 ### Run all of Connect for real
 
@@ -58,6 +62,9 @@ run, and the env it is given. DevTools' Workbench runs it.
 - The parts run as they ship: the Launcher from its one file, and this UI as
   the static files `build` makes. There is no `dev` for this UI, only
   `dev:fake`.
+- It is a PWA from `@kestack/kabuki/pwa`, so it opens offline. The worker
+  answers every page with `_shell.html`, a copy of `index.html`, and never
+  keeps anything under `/cloud/`.
 - `VITE_AUTH_URL` and `VITE_CLOUD_URL` are baked in by `build`.
   `VITE_CLOUD_URL` is Cloud's whole address, or a path of this site that
   Cloud answers, such as `/cloud`.

@@ -55,3 +55,18 @@ export const linkTo = (
       return connections[computerId]?.link ?? 'Connecting';
   }
 };
+
+export const appServer = (
+  connections: Connections,
+  computer: Computer,
+  { id, version }: { readonly id: string; readonly version: string },
+) => {
+  const { computerId, status } = computer;
+  if (status._tag !== 'Online' || linkTo(connections, computer) !== 'Online')
+    return null;
+  const app = connections[computerId]?.seen?.apps.find((one) => one.id === id);
+  if (app === undefined || app.version !== version) return null;
+  return app.status._tag === 'Running' || app.status._tag === 'Updating'
+    ? { url: `${status.address}/apps/${id}`, key: app.status.key }
+    : null;
+};

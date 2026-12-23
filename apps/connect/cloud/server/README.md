@@ -39,6 +39,8 @@ bucket.
 - **The bucket holds one list, `releases.json`**, written last, so a release
   half uploaded is never seen. The files are `connect/<version>/<sha256>/` and
   `apps/<id>/<version>/`, and none is ever overwritten.
+- **`UpdateApp` moves one App** to its latest version, unless that needs a newer
+  Connect than the User is on.
 - **`Update` copies the latest of everything** onto the User. Nothing moves to a
   newer version before that. A Connect built again under the same version, which
   only happens on this machine, reaches a Computer at its next check.

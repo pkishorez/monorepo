@@ -79,6 +79,12 @@ const handlers = CloudServerForCloudUi.toLayer({
     Effect.gen(function* () {
       yield* (yield* Releases).update(yield* userId);
     }),
+  UpdateApp: ({ app }) =>
+    Effect.gen(function* () {
+      yield* (yield* Releases)
+        .updateApp(yield* userId, app)
+        .pipe(Effect.mapError(refused));
+    }),
   StopComputer: ({ computerId }) =>
     Effect.gen(function* () {
       yield* (yield* Computers)
