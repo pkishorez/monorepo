@@ -56,7 +56,7 @@ How the Sidebar block behaves, and why. The swipes are in
   system bars colored from them, never change.
 - Under `stage`, the page shrinks to stand inside the safe area with 8px to
   spare, clear of a phone's status bar and home indicator. The safe area is
-  read from a hidden element padded by `env(safe-area-inset-*)`, again as the
+  read from a hidden element padded by the safe areas, again as the
   screen turns or resizes.
 - Under `stage`, the page has no perspective while shut, so at rest it has no
   transform at all.

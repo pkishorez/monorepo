@@ -90,10 +90,10 @@ holds. It is for a dialog with a field in it.
   raise the keyboard over the rest, or on iOS, which allows no keyboard
   then, only make the box small. So the whole of it is seen first.
 - **While a field has focus, it ends 56% of the way down.** An iPhone's
-  keyboard, its bar and its suggestions leave at least that in a Connect
-  app, over the Hub's tabs. The box scrolls there, with the field brought
-  to its top, its label with it. `--safe-*` is what the Hub says is left
-  of the edges inside its frame.
+  keyboard, its bar and its suggestions leave at least that in an App in
+  Connect, over Connect's tabs. The box scrolls there, with the field brought
+  to its top, its label with it. `--safe-*` is what a frame's host says
+  is covered of its edges.
 - **Nothing is measured.** In a frame, iOS tells the page nothing of the
   keyboard. What matters is when: iOS notes where a field is as it takes
   focus, and moves the whole page if the keyboard would cover it there.

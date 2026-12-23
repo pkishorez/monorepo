@@ -13,7 +13,7 @@ export const STAGE_CLASS = cn(
 
 export const AREA_CLASS = cn(
   'absolute inset-x-4 pointer-fine:inset-x-16',
-  'top-[calc(4.5rem+env(safe-area-inset-top))] bottom-[calc(6.5rem+env(safe-area-inset-bottom))]',
+  'top-[calc(4.5rem+var(--safe-top,env(safe-area-inset-top)))] bottom-[calc(6.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))]',
 );
 
 export const TRACK_CLASS = 'absolute inset-0';
@@ -36,13 +36,13 @@ const FADE = cn(
 const PILL = 'rounded-full bg-background/80 backdrop-blur-md';
 
 export const TOP_CLASS = cn(
-  'absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] flex gap-1 p-1',
+  'absolute top-[max(0.5rem,var(--safe-top,env(safe-area-inset-top)))] right-[max(0.5rem,var(--safe-right,env(safe-area-inset-right)))] flex gap-1 p-1',
   PILL,
   FADE,
 );
 
 export const BOTTOM_CLASS = cn(
-  'absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-col items-center gap-0.5 px-4 py-1.5 text-center',
+  'absolute inset-x-0 bottom-[max(1rem,var(--safe-bottom,env(safe-area-inset-bottom)))] mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-col items-center gap-0.5 px-4 py-1.5 text-center',
   '[&:not(:has(>:not(:empty)))]:hidden',
   'rounded-surface bg-background/80 backdrop-blur-md',
   FADE,

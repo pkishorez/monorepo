@@ -1,5 +1,5 @@
 export const BAR_CLASS =
-  'flex shrink-0 items-center gap-3 bg-background pt-2 pr-[calc(1rem+env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))]';
+  'flex shrink-0 items-center gap-3 bg-background pt-2 pr-[calc(1rem+var(--safe-right,env(safe-area-inset-right)))] pb-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] pl-[calc(1rem+var(--safe-left,env(safe-area-inset-left)))]';
 
 export const GROUP_CLASS =
   'relative isolate mr-auto flex h-16 min-w-0 shrink items-center overflow-x-auto overscroll-x-contain rounded-full border-(length:--hairline) border-border bg-muted p-1.5 shadow-lg touch-none data-single:p-0 [scrollbar-width:none] data-overflows:touch-pan-x [&::-webkit-scrollbar]:hidden';
