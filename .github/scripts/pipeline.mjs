@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { needsChecks } from './checks-scope.mjs';
 
-export const MAIN_DEPLOYS_PAUSED = true;
-
 export const apps = {
   docs: ['apps/docs'],
   hybrid: ['apps/hybrid'],
@@ -50,14 +48,7 @@ function lastGreen() {
 const isChangeset = (file) =>
   /^\.changeset\/[^/]+\.md$/.test(file) && !file.endsWith('/README.md');
 
-export function plan({
-  event,
-  payload,
-  files,
-  reached,
-  changesets,
-  paused = MAIN_DEPLOYS_PAUSED,
-}) {
+export function plan({ event, payload, files, reached, changesets }) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
   const target = payload.inputs?.target ?? 'checks';
@@ -79,7 +70,7 @@ export function plan({
     needed,
     shards: pr ? [1, 2] : [1, 2, 3, 4],
     packages: !manual && eligible,
-    ship: released && !paused ? Object.keys(apps) : [],
+    ship: released ? Object.keys(apps) : [],
     deploys: [],
   };
   if (manual && target !== 'checks') {
@@ -105,8 +96,7 @@ export function plan({
   for (const [name, dirs] of Object.entries(apps)) {
     const changed =
       all || reached.some((path) => dirs.some((dir) => reaches(path, dir)));
-    if (!eligible || (manual ? target !== name : (paused && !pr) || !changed))
-      continue;
+    if (!eligible || (manual ? target !== name : !changed)) continue;
     result.deploys.push({
       app: name,
       stage: pr && name === 'auth' ? 'prod' : stage,

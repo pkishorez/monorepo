@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { apps, MAIN_DEPLOYS_PAUSED } from './pipeline.mjs';
+import { apps } from './pipeline.mjs';
 
 const BREAKING = '**Breaking:** ';
 
@@ -133,13 +133,7 @@ const previewsSection = (urls) =>
     ? []
     : ['### Previews', '', 'Ready once **Deploy** passes:', '', ...links(urls)];
 
-const websitesSection = (urls) => [
-  '### Websites',
-  '',
-  ...(urls === null
-    ? ['Paused: no website goes to production.', '']
-    : links(urls)),
-];
+const websitesSection = (urls) => ['### Websites', '', ...links(urls)];
 
 export function summary({ isPullRequest, websites, ...parts }) {
   const contracts = parts.contracts.map(withMajor);
@@ -234,9 +228,7 @@ const readUrl = (app, stage) =>
   }).trim();
 
 const productionUrls = () =>
-  MAIN_DEPLOYS_PAUSED
-    ? null
-    : Object.keys(apps).map((app) => readUrl(app, 'prod'));
+  Object.keys(apps).map((app) => readUrl(app, 'prod'));
 
 const previewUrls = () =>
   JSON.parse(process.env.DEPLOYS ?? '[]')
