@@ -2,7 +2,7 @@
 '@kestack/devtools-kabuki': patch
 ---
 
-A Scene can mount one Actor alone, and act on and check the screen. Breaking.
+**Breaking:** a Scene can mount one Actor alone, and act on and check the screen.
 
 - `scene.isolated(name, { input, props, steps, expect, see, emitted, next })` mounts a non-root Actor alone, the root of a Runtime of its own on the Fake World, with the Input and Props given and its Emits recorded. It goes at the top of a Child's own list: inside the app `scene.child` skips it, and the world keeps every one it reaches. Its id is `<Actor>:<slug>/…`. Making the world fails, naming the Scene, when one is in the root's list or below the top of a Child's list. Playing one whose tree needs a Capability the world does not give fails, naming it.
 - New steps: `scene.props(props)` hands the Actor mounted alone new Props; `scene.click(locator)` and `scene.type(locator, text)` act on the screen. New checks beside `expect`: `see`, a list of Locators and their checks, and `emitted`, the Emits the Actor mounted alone must have made, in order.
@@ -19,7 +19,7 @@ Isolated Scenes play in the browser, and DevTools shows how each Scene went.
 - `kabuki_scenes` lists each Scene under its kind, `app` or `isolated`; `kabuki_play` plays both.
 - A Fake App's screens list each Actor's isolated Scenes under **Actors**, after the app's.
 
-Stories are now Scenes, and an opening is written with `scene.opens`. Breaking.
+**Breaking:** Stories are now Scenes, and an opening is written with `scene.opens`.
 
 To move an app:
 
@@ -41,7 +41,7 @@ The drawer is now the Panel, with three tabs: Scenes, World and Inside, and Remo
 - The Panel shows a spinner in place of its tabs until it has heard the app's Scenes, World and Inside, so no tab appears late. Its tabs use the `highlight` look.
 - The Panel and a Remote Session dial again at once when the app is not there yet, then back off to every 2 seconds, so the Panel beside a new page connects in a moment.
 
-The Panel is now the Overlay over the app, with the Inspector inside it. Breaking.
+**Breaking:** the Panel is now the Overlay over the app, with the Inspector inside it.
 
 - `KabukiDevtools` draws the Overlay. On a phone it has no button: a three-finger swipe up from the bottom quarter of the screen opens it over the whole screen, and only its × or Escape closes it. On a desktop `Ctrl /` opens and closes it, or the keys given as `shortcut` (`mod+shift+d`; `mod` is Ctrl or ⌘); `button: true` adds a button in the corner. It is a column on the right the page makes room for, dragged or arrowed wider. Whether it is open, its width and its tab are kept under `storageKey`. Its header says what DevTools sees of the page, and offers **Take over** or **Use a new name** when another tab has the name.
 - The Inspector has four tabs: Actors, Scenes, World and Console, with Scenes and World only on fakes. Actors is the tree; a row opens its Actor in full, its State, Model, Props, Workers and actions Now and Not now, as a page on a phone and beside the tree on a desktop. **Pick** opens the innermost Actor under the next tap on the page. Console runs JavaScript in the page and lists what it returned or threw; ↑ and ↓ recall what ran.
@@ -53,7 +53,7 @@ The Panel is now the Overlay over the app, with the Inspector inside it. Breakin
 
 DevTools can take the owner's own production pages, and the Overlay says where it dials.
 
-- In development `connect` dials `http://localhost:14400`, not the page's own `/__devtools`; `url: '/__devtools'` keeps the forward. Breaking for an app that relied on the forward by default.
+- **Breaking:** in development `connect` dials `http://localhost:14400`, not the page's own `/__devtools`. An app that relied on the forward by default keeps it with `url: '/__devtools'`.
 - The Overlay's header has **Change URL**, a Dialog with a URL and a token kept per app in `localStorage`, and **Use default**. While nothing answers it says "DevTools isn’t running at <url>." with **Retry**, which dials at once. Connected shows the name and the URL. The header keeps one height in every state.
 - Order: the `url` and `token` given to `connect`, the switch's token, what Change URL kept, the default.
 - A production build (`import.meta.env.PROD`) dials only when the page is opened with `?devtools=<token>`; the token is kept for the tab in `sessionStorage` and taken out of the address. Without it the Link is `SwitchedOff`.
@@ -62,7 +62,7 @@ DevTools can take the owner's own production pages, and the Overlay says where i
 
 The Inspector draws the Actor tree as a table, Actor, State and Actions in aligned columns with a header row where there is room, and an Instance as cards of aligned keys and values, Model and Props folding past two levels, each with a copy button, and Workers as a table.
 
-The page's line to DevTools is an Actor, DevTools takes only allowed origins and pages of its own protocol, and the package is ready for the Workbench. Breaking.
+**Breaking:** the page's line to DevTools is an Actor, DevTools takes only allowed origins and pages of its own protocol, and the package is ready for the Workbench.
 
 - `makeLink()` makes a Runtime of the new `Tab` Actor; `KabukiLink` is that Runtime. Its States are Off, Choosing, SwitchedOff, Looking, Connected, Unreachable, Refused, Taken and TakenOver. A line that never opened is Unreachable and dialed again after half a second, doubling up to ten; only a live page holding the name makes a page Taken. `Link` has the statuses `Unreachable` and `Refused` and a `reason`.
 - `/kabuki/connect` with no `token` takes only a page on this computer (`localhost`, `127.0.0.1`, `[::1]`, any port), a page from `pageOrigins` (`https://*.example.com` for any subdomain), or a process with no `Origin` on this computer; any other is refused with 403 before the upgrade. `kabukiRoutes` takes `pageOrigins`.

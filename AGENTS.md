@@ -134,6 +134,8 @@ and shows both to the user, and its MCP tools do the same for you.
   bumps `minor` for something new a website may use and `major` for a
   break, because installed apps carry it. See
   [docs/plugins.md](docs/plugins.md#a-plugins-version).
+- A break starts its line in the changeset with `**Breaking:**`, and its first
+  sentence says what breaks. **Deploy to production** warns with it.
 - Releases go in the version groups of
   [.changeset/config.json](.changeset/config.json). Keep each group on one
   version.
@@ -145,7 +147,6 @@ and shows both to the user, and its MCP tools do the same for you.
 
 **App deploys are paused while Connect is built**: merging deploys no app.
 Packages still go to npm when **Deploy to production** merges.
-Pushes to `feat/connect-v2` deploy Hybrid alone to the stage `demo`.
 Never unpause it unless the user asks. See
 [docs/ci.md](docs/ci.md#paused-while-connect-is-built). When not paused:
 

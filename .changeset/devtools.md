@@ -10,7 +10,7 @@ Isolated Scenes play in the browser, and DevTools shows how each Scene went.
 - `kabuki_scenes` lists each Scene under its kind, `app` or `isolated`; `kabuki_play` plays both.
 - A Fake App's screens list each Actor's isolated Scenes under **Actors**, after the app's.
 
-Stories are now Scenes, and an opening is written with `scene.opens`. Breaking.
+**Breaking:** Stories are now Scenes, and an opening is written with `scene.opens`.
 
 To move an app:
 
@@ -39,7 +39,7 @@ DevTools keeps each Fake App, and its build, until you Remove it.
 - Builds are kept in `builds/<id>/` in DevTools' folder (`~/.local/share/kestack/devtools/local/`), and served again when DevTools starts. A rebuild is swapped in only when it is done.
 - The list is `fake-apps.json` there. The first time, DevTools takes `~/.kestack/devtools/recent-fake-apps.json`, giving each app an id.
 - **Remove** replaces Stop: it forgets the app and deletes its build, asking first when a tab has it open. A row whose folder is gone says **Folder not found** and has **Remove** on it.
-- Breaking: the `StopFakeApp` and `ForgetRecentFakeApp` RPCs, and the MCP tool `kabuki_stop_fake_app`, are gone. `AddFakeApp` and `RemoveFakeApp` are new, and `WatchFakeApps` answers `kept` instead of `recent`. `kabuki_start_fake_app` takes `again`, to build newer code.
+- **Breaking:** the `StopFakeApp` and `ForgetRecentFakeApp` RPCs, and the MCP tool `kabuki_stop_fake_app`, are gone. `AddFakeApp` and `RemoveFakeApp` are new, and `WatchFakeApps` answers `kept` instead of `recent`. `kabuki_start_fake_app` takes `again`, to build newer code.
 - It needs Node 24 or later, as `@kestack/cli-platform` does.
 
 DevTools keeps your Projects, and adds a Fake App from one.
@@ -96,7 +96,7 @@ A pull request's review sends a verdict to GitHub, and every screen sees review 
 DevTools only hosts Kabuki apps now.
 
 - The Sidebar has one section, **Kabuki apps**: every Kabuki Session open now, under its app's name, each with a dot for Connected or Reconnecting; one gone leaves the list. A new one shows up by itself. Tap one for its page, `/kabuki-apps/<name>`, with the Kabuki Inspector, its tree and Instance side by side and its tab kept on the device; while its Session is gone the page says **Gone, waiting for <name>** and picks it up again when that name dials back. Home says how an app shows up there.
-- Breaking: Projects, pull request reviews, changes, the folder picker, Fake Apps and their builds, and shots are gone, with the `/rpc` routes, `/fakes/<id>/`, `/fake-apps`, `/tabs/<name>` (now `/kabuki-apps/<name>`), the `devtools kabuki` command and the MCP tools `kabuki_start_fake_app`, `kabuki_get_fake_apps`, `kabuki_get_fake_app_scenes` and `kabuki_take_shots`. `devtools` only starts the server, and the package no longer depends on `playwright-core`.
+- **Breaking:** Projects, pull request reviews, changes, the folder picker, Fake Apps and their builds, and shots are gone. So are the `/rpc` routes, `/fakes/<id>/`, `/fake-apps`, `/tabs/<name>` (now `/kabuki-apps/<name>`), the `devtools kabuki` command and the MCP tools `kabuki_start_fake_app`, `kabuki_get_fake_apps`, `kabuki_get_fake_app_scenes` and `kabuki_take_shots`. `devtools` only starts the server, and the package no longer depends on `playwright-core`.
 
 The DevTools Server can be reached from your own production pages.
 
