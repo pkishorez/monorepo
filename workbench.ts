@@ -45,7 +45,11 @@ const cloudUi = app({
   folder: 'apps/connect/cloud/ui',
   build: 'pnpm build',
   staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
-  env: { VITE_AUTH_URL: auth.url, VITE_CLOUD_URL: '/cloud' },
+  env: {
+    VITE_AUTH_URL: auth.url,
+    VITE_CLOUD_URL: '/cloud',
+    VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+  },
 });
 
 export default workbench({

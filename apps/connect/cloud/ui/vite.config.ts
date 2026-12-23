@@ -5,7 +5,7 @@ import viteReact from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { pwa } from '@kestack/kabuki/pwa/vite';
-import { devtools } from '@kestack/web-platform/app/vite';
+import { devtools, writeManifest } from '@kestack/web-platform/app/vite';
 import { themeScript } from '@kestack/web-platform/theme/script';
 
 const theme: Plugin = {
@@ -53,11 +53,14 @@ const shell: Plugin = {
 
 const offline = [
   shell,
-  pwa({
-    name: NAME,
-    manifest: { description: 'Your Computers and the Apps on them' },
-    neverCache: ['/cloud/'],
-  }),
+  pwa(
+    {
+      name: NAME,
+      manifest: { description: 'Your Computers and the Apps on them' },
+      neverCache: ['/cloud/'],
+    },
+    { written: writeManifest },
+  ),
 ];
 
 export default defineConfig(({ mode }) => ({

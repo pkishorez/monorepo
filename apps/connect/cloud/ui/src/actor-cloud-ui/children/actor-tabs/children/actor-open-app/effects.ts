@@ -7,6 +7,7 @@ import { serveAppUi } from '../../../../../rpc/for-app-ui/index.ts';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
+import { Back } from '../../../../../services/back/contract/index.ts';
 import { Downloads } from '../../../../../services/downloads/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { downloadName, isFilePath } from '../../../../shared/index.ts';
@@ -123,6 +124,7 @@ export const showFrame = (self: Self, version: string) =>
     const code = yield* (yield* AppCode).get({ id, version });
     const into = yield* elementNamed(frameElement(id));
     const { port1, port2 } = yield* channel;
+    const { pressed } = yield* Back;
     const immersed = yield* SubscriptionRef.make(0);
     yield* serveAppUi(
       {
@@ -139,7 +141,7 @@ export const showFrame = (self: Self, version: string) =>
               SubscriptionRef.update(immersed, (open) => open + 1),
               () => SubscriptionRef.update(immersed, (open) => open - 1),
             ),
-            Stream.never,
+            Stream.fromEffectDrain(pressed),
           ),
         ),
         safeArea: (yield* ScreenEdges).covering(into),

@@ -66,6 +66,10 @@ export const withOneComputer = [
     steps: [press('Add an App'), press('Add Notes'), press('Notes')],
     see: [Locator.text('Ada-MacBook: here'), Locator.text('Covered: 0 0 0 0')],
     next: [
+      scene('presses Back on the phone', {
+        steps: [Scene.control('back', 'PressBack', {})],
+        expect: ({ model }) => model.at._tag === 'Computers',
+      }),
       scene.child('openApps', 'notes', tryOnOne),
       scene('updates Notes while its new screens can’t be downloaded', {
         steps: [

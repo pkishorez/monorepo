@@ -1,13 +1,17 @@
-import { Effect, Layer, Stream, SubscriptionRef } from 'effect';
-import { pwaClient } from '@kestack/kabuki/pwa';
+import { Effect, Layer, Stream } from 'effect';
+import { WebUpdate } from '@kestack/plugin-web-update';
 import { NewBuild } from '../contract/index.ts';
 
-export const pwaNewBuildLayer = Layer.succeed(NewBuild)({
-  isReady: Stream.unwrap(
-    Effect.map(pwaClient, ({ status }) => SubscriptionRef.changes(status)),
-  ).pipe(
-    Stream.map(({ _tag }) => _tag === 'UpdateReady'),
-    Stream.changes,
+export const deviceNewBuildLayer = Layer.effect(NewBuild)(
+  Effect.map(WebUpdate, (web) =>
+    web._tag === 'Unavailable'
+      ? { isReady: Stream.succeed(false), take: Effect.void }
+      : {
+          isReady: web.status.pipe(
+            Stream.map(({ _tag }) => _tag === 'Downloaded'),
+            Stream.changes,
+          ),
+          take: Effect.ignore(web.switchToNew, { log: true }),
+        },
   ),
-  take: Effect.flatMap(pwaClient, ({ applyUpdate }) => applyUpdate),
-});
+).pipe(Layer.provide(WebUpdate.layer));

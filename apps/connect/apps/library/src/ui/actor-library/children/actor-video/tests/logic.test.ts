@@ -76,7 +76,7 @@ describe('Video', () => {
   it('goes on from where it stopped, without playing by itself', () =>
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Open' });
-      s.expectRunning('fullScreen').expectRunning('source');
+      s.expectRunning('video').expectRunning('source');
       s.resolve('source', OPENED);
       expect(s.model.time).toBe(12);
       expect(s.model.asked).toMatchObject({ time: 12, play: false });

@@ -570,9 +570,15 @@ importers:
 
   apps/connect/cloud/ui:
     dependencies:
+      '@capacitor/app':
+        specifier: 'catalog:'
+        version: 9.0.2(@capacitor/core@9.1.0)
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.1.0
+      '@capacitor/keyboard':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/auth-toolkit
@@ -588,12 +594,18 @@ importers:
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
+      '@kestack/plugin-accounts':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/accounts
       '@kestack/plugin-downloads':
         specifier: workspace:*
         version: link:../../../../platform/plugins/downloads
       '@kestack/plugin-haptics':
         specifier: workspace:*
         version: link:../../../../platform/plugins/haptics
+      '@kestack/plugin-web-update':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/web-update
       '@kestack/replica-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/replica-toolkit
@@ -622,6 +634,15 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@capacitor/android':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
+      '@capacitor/cli':
+        specifier: 'catalog:'
+        version: 9.1.0(supports-color@10.2.2)
+      '@capacitor/ios':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
       '@kestack/cli-platform':
         specifier: workspace:*
         version: link:../../../../platform/cli-platform
@@ -637,6 +658,9 @@ importers:
       '@kestack/connect-server':
         specifier: workspace:*
         version: link:../../connect/server
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/mobile-platform
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../../devtools/monoverse

@@ -46,6 +46,7 @@ import {
 } from './services/app-frames/in-page/index.tsx';
 import { appCode } from './services/app-code/fake/index.ts';
 import { appStorage } from './services/app-storage/fake/index.ts';
+import { back } from './services/back/fake/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { connectServerLayer } from './services/connect-server/real/index.ts';
 import { downloads } from './services/downloads/fake/index.ts';
@@ -284,6 +285,7 @@ export const world = FakeWorld.make(
     appStorage,
     appCode,
     screenEdges,
+    back,
     newBuild,
   ],
   {

@@ -107,7 +107,7 @@ What an App's UI may ask the Cloud UI over a MessagePort. `CloudUiForAppUi` hold
 - `Computers`: each of the User's Computers that runs the App, with no `server` while it cannot be reached.
 - `KeptFiles`, `KeepFile`, `ForgetFile`, `OpenKeptFile`: files of the App's server kept on this device. A file is named by its Computer and its path, never by an address, because addresses change.
 - `Replica.*`: the App's own storage on this device, from `@kestack/replica-toolkit/rpc`.
-- `FullScreen`: Connect's tabs hide until this stream is closed, or the App is gone.
+- `FullScreen`: Connect's tabs hide until this stream is closed, or the App is gone. It ends by itself when the person presses Back on their phone or browser.
 - `SafeArea`: how much of each edge of the App's frame the phone covers, in CSS pixels.
 - `About` and `PlayHaptic`.
 

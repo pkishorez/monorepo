@@ -68,8 +68,37 @@ run, and the env it is given. DevTools' Workbench runs it.
 - `VITE_AUTH_URL` and `VITE_CLOUD_URL` are baked in by `build`.
   `VITE_CLOUD_URL` is Cloud's whole address, or a path of this site that
   Cloud answers, such as `/cloud`.
+- In the iOS and Android apps `VITE_CLOUD_URL_FOR_APPS` takes its place, as a
+  page there has no site of its own: it is always Cloud's whole address. Cloud
+  answers those two apps, and no other site.
 - Sign-in goes through the Auth Worker, started once for the whole machine
   with `pnpm -F auth-worker dev`.
 - The Launcher asks you to sign in once, then downloads the Connect server
   from Cloud and starts it. Locally the Connect server opens no tunnel: its
   address is its own `http://127.0.0.1:<port>`.
+
+### The iOS and Android apps
+
+`ios/` and `android/` carry this UI as `build` makes it, and take each newer
+one from its site by themselves. [app.config.ts](app.config.ts) names them, and
+`@kestack/mobile-platform` keeps them up to date with it. Sign-in opens the
+system's own sheet, and downloads go on in the background.
+
+With Auth, Cloud and this UI running in the Workbench, on the iOS simulator:
+
+```sh
+at=feat-one.monorepo.kishore.computer
+VITE_AUTH_URL=https://auth.$at VITE_CLOUD_URL=/cloud \
+  VITE_CLOUD_URL_FOR_APPS=https://cloud-server.connect.$at \
+  pnpm -F @kestack/connect-cloud-ui build
+SHELL_URL=https://cloud-ui.connect.$at pnpm -F @kestack/connect-cloud-ui sync:mobile
+pnpm -F @kestack/connect-cloud-ui build:ios
+xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
+xcrun simctl install booted apps/connect/cloud/ui/ios/build/Build/Products/Debug-iphonesimulator/App.app
+```
+
+- `at` is what `workbench_apps` shows after `auth.`.
+- The simulator shares this Mac's network. An Android emulator does not, and
+  Android refuses plain `http`, so there it needs a Cloud that is deployed.
+- Raise `build` in `app.config.ts` for a change to `ios/`, `android/` or a
+  plugin's native code. A change to the UI needs no new build.

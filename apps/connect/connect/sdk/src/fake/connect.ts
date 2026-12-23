@@ -41,7 +41,7 @@ const State = Schema.Struct({
   away: Schema.Array(Schema.String),
   isHoldingFiles: Schema.Boolean,
   keptFiles: Schema.Array(KeptFile),
-  fullScreen: Schema.Boolean,
+  fullScreens: Schema.Array(Schema.Int),
   haptics: Schema.Array(Schema.String),
 });
 
@@ -72,7 +72,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
       away: [],
       isHoldingFiles: false,
       keptFiles: [],
-      fullScreen: false,
+      fullScreens: [],
       haptics: [],
     },
     controls: {
@@ -122,6 +122,18 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
             isHoldingFiles: false,
           })),
       ),
+      PressBack: Fake.control(
+        State,
+        Schema.Struct({}).annotate({
+          description:
+            'Presses the Back button of the phone or the browser: the full screen opened last hears it.',
+        }),
+        (_, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            fullScreens: now.fullScreens.slice(0, -1),
+          })),
+      ),
     },
     layer: (state) =>
       Layer.effect(
@@ -137,7 +149,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
           >({});
           const blobs = new Map<string, Blob>();
           let starts = 0;
-          let holds = 0;
+          let screens = 0;
 
           for (const { computerId, address } of COMPUTERS) {
             const table = Memory.bind(definition.table);
@@ -228,14 +240,28 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
               })),
             );
 
-          const showTabs = (change: 1 | -1) =>
+          const untilBack = Effect.acquireUseRelease(
             Effect.suspend(() => {
-              holds += change;
-              return SubscriptionRef.update(state, (now) => ({
+              const mine = ++screens;
+              return Effect.as(
+                SubscriptionRef.update(state, (now) => ({
+                  ...now,
+                  fullScreens: [...now.fullScreens, mine],
+                })),
+                mine,
+              );
+            }),
+            (mine) =>
+              Fake.until(
+                state,
+                ({ fullScreens }) => !fullScreens.includes(mine),
+              ),
+            (mine) =>
+              SubscriptionRef.update(state, (now) => ({
                 ...now,
-                fullScreen: holds > 0,
-              }));
-            });
+                fullScreens: now.fullScreens.filter((one) => one !== mine),
+              })),
+          );
 
           const handlers = Layer.mergeAll(
             CloudUiForAppUi.toLayerHandler('About', () =>
@@ -288,12 +314,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                 : Effect.succeed(blob);
             }),
             CloudUiForAppUi.toLayerHandler('FullScreen', () =>
-              Stream.unwrap(
-                Effect.as(
-                  Effect.acquireRelease(showTabs(1), () => showTabs(-1)),
-                  Stream.never,
-                ),
-              ),
+              Stream.fromEffectDrain(untilBack),
             ),
             CloudUiForAppUi.toLayerHandler('SafeArea', () =>
               Stream.concat(

@@ -1,5 +1,4 @@
 import { Context, Effect, Layer, Stream } from 'effect';
-import type { Scope } from 'effect';
 import type { Pattern } from '../connect/index.ts';
 import type { Refused } from '../app-contract/index.ts';
 import { CloudUi, refused } from './cloud-ui.ts';
@@ -14,8 +13,8 @@ export class Haptics extends Context.Service<
 export class FullScreen extends Context.Service<
   FullScreen,
   {
-    /** Hides Connect's tabs until its Scope closes. */
-    readonly hold: Effect.Effect<void, never, Scope.Scope>;
+    /** Hides Connect's tabs while it runs, and ends when the person presses Back. */
+    readonly untilBack: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/FullScreen') {}
 
@@ -30,13 +29,14 @@ export const hapticsLayer = Layer.effect(
 export const fullScreenLayer = Layer.effect(
   FullScreen,
   Effect.map(CloudUi, (cloudUi) => ({
-    hold: cloudUi.FullScreen().pipe(
+    untilBack: cloudUi.FullScreen().pipe(
       Stream.runDrain,
       Effect.catch((error) =>
-        Effect.logWarning('Connect kept its tabs in sight', error),
+        Effect.andThen(
+          Effect.logWarning('Connect kept its tabs in sight', error),
+          Effect.never,
+        ),
       ),
-      Effect.forkScoped({ startImmediately: true }),
-      Effect.asVoid,
     ),
   })),
 );
