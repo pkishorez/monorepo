@@ -4,26 +4,36 @@ Every contract between the parts of Connect, and the versions of each
 
 ## Big picture
 
+A contract is one promise: what one part of Connect answers for one other
+part. Its folder names both, so `src/connect-server/for-app-server/` is what the
+Connect server promises every App server. A contract knows nothing of releases,
+downloads or Users.
+
 ```
 src/<who answers>/for-<who asks>/
 ├── contract.ts      the calls, written by hand
 ├── index.ts         what others import: the contract and its VERSION
-└── versions.json    its history, newest first, generated
+└── versions.json    its history, newest first, generated and kept in Git
 about/               the one call they all share, which never changes
 compatibility/       says whether a caller and a provider still fit
 generate/            works out each new version, and checks it
 ```
 
-Each folder in `src/` is one connection: `cloud/for-launcher` is what the
-Launcher may ask Cloud. Every contract holds `About`, which tells the name and
-the description of the part that answers, and the contract's version.
+Each contract has its own version, a major and a minor, from `1.0`. Something
+added is a minor, something broken is a major, and any other change to the code
+moves neither. A break in one contract moves no other. Versions are counted
+from production, which publishes every contract at `/contracts.json`. That file
+is made from this folder when [Cloud](../cloud/README.md) is built, and is never
+in Git.
 
-Production publishes every contract and its versions at `/contracts.json`, and
-the next version is always counted from there. That file is made from this
-folder when [Cloud](../cloud/README.md) is built, and is never in Git.
+Every contract holds `About`, which tells the version of the contract that is
+answered now. A part compares it with the version it was built with: they fit
+when the major is the same and the answered minor is the same or higher. `About`
+never changes, so a very old part and a very new one can still find out that
+they do not fit.
 
-[monoverse.json](monoverse.json) lists who may import each one, so a part that
-reaches for a contract that is not its own fails lint. The words are in
+[monoverse.json](monoverse.json) lists who may import each contract, so a part
+that reaches for one that is not its own fails lint. The words are in
 [CONTEXT.md](../CONTEXT.md), and the rules for changing a contract in
 [AGENTS.md](../AGENTS.md).
 
@@ -186,5 +196,12 @@ Then say why in the new entry, in place of `Missing notes`:
 CONNECT_PRODUCTION_URL=https://connect.kishore.app pnpm -F @kestack/connect-contracts generate:check
 ```
 
-- It writes nothing, and fails when a `versions.json` differs in anything but
-  `why` and `date`, or when any `About` changed. CI runs it on every pull request and on `main`.
+It writes nothing. CI runs it on `main` and on every pull request, but for one
+that changes only changesets and changelogs. It fails when:
+
+- a `versions.json` differs from what `generate` would write, in anything but
+  `why` and `date`;
+- a version does not say why;
+- a contract that is live is gone, or any `About` changed.
+
+A break does not fail it: it only has to be written down as one.

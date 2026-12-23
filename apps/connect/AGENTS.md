@@ -314,7 +314,8 @@ label for a download.
   versions. It is made when Cloud is built and is never in Git. A preview
   publishes its own, which is only a proposal.
 - **CI generates every `versions.json` again** and fails when one differs in
-  anything but `why` and `date`. Production's address is `CONNECT_PRODUCTION_URL`.
+  anything but `why` and `date`, or when a version does not say why.
+  Production's address is `CONNECT_PRODUCTION_URL`.
 - **If production does not answer, the check fails**, unless every contract is
   still at its first version.
 - All of this lives in `contracts/generate/`. Never write a second version

@@ -13,6 +13,15 @@ import type {
 
 export const MISSING_NOTES = 'Missing notes';
 
+export const versionsWithoutWhy = (
+  contracts: Readonly<Record<string, Versions>>,
+): ReadonlyArray<string> =>
+  Object.entries(contracts).flatMap(([name, versions]) =>
+    versions
+      .filter(({ why }) => ['', MISSING_NOTES].includes(why.trim()))
+      .map(({ version }) => `${name} ${version}`),
+  );
+
 const isSameVersion = (a: Version) => (b: Version) =>
   a.version === b.version &&
   a.changes.join('\n') === b.changes.join('\n') &&
