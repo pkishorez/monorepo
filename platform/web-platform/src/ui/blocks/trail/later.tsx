@@ -35,6 +35,7 @@ export function Later({
   const { layout: lies, leaves, isMeasured, left: before, target } = around;
   const screen = useRef<HTMLDivElement>(null);
   const isDrawn = useDrawn();
+  const hasCome = useRef(false);
   const comesFrom = useRef(enters ? COMES_FROM : 0);
   const opacity = useMotionValue(enters ? 0 : 1);
   const place = lies.places[level]?.left;
@@ -47,7 +48,8 @@ export function Later({
 
   useLayoutEffect(() => {
     if (!isMeasured || place === undefined) return;
-    if (!isDrawn.current) {
+    if (!isDrawn.current || !hasCome.current) {
+      hasCome.current = true;
       animate(opacity, 1, COMES);
       left.jump(
         still() ? place : before.get() + place - target + comesFrom.current,
