@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    }
+  }
+}
