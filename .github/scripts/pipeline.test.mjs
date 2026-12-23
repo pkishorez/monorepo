@@ -16,12 +16,11 @@ const pr = {
   changesets: ['.changeset/docs.md'],
 };
 
-test('preview plans only affected apps and two test groups', () => {
+test('a pull request previews only the apps it affects', () => {
   assert.deepEqual(plan(pr), {
     needed: true,
     packages: true,
     ship: [],
-    shards: [1, 2],
     deploys: [{ app: 'docs', stage: 'pr168' }],
   });
 });
@@ -63,7 +62,6 @@ test('a push to main runs every check and deploys staging, never production', ()
     needed: true,
     packages: true,
     ship: [],
-    shards: [1, 2, 3, 4],
     deploys: [
       { app: 'docs', stage: 'staging' },
       { app: 'hybrid', stage: 'staging' },

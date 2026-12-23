@@ -10,7 +10,7 @@
     "changeset": "changeset",
     "clean": "del-cli '**/node_modules' '**/dist'",
     "fmt": "vp fmt",
-    "lint": "pnpm lint:vp && pnpm lint:syncpack && pnpm lint:monoverse && pnpm -r --no-sort --workspace-concurrency=4 lint",
+    "lint": "pnpm lint:vp && pnpm lint:syncpack && pnpm lint:monoverse && pnpm -r --no-sort --workspace-concurrency=2 lint:tsc",
     "lint:vp": "vp check",
     "lint:syncpack": "syncpack lint",
     "lint:monoverse": "node devtools/monoverse/src/cli/main.ts lint",

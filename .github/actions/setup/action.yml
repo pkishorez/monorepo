@@ -1,5 +1,5 @@
 name: Set up workspace
-description: Use the repository's pnpm version and a shared store cache on each runner.
+description: Use the repository's pnpm version and shared caches on each runner.
 inputs:
   cache:
     description: Restore the pnpm store for jobs that install packages.
@@ -13,3 +13,10 @@ runs:
         node-version: 24.18.0
         cache: ${{ inputs.cache }}
         package-manager-cache: false
+    # pnpm checks every package in the lockfile against its safety rules, for
+    # about 20 seconds, and keeps the verdict here for the same lockfile and rules.
+    - if: inputs.cache != ''
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pnpm/lockfile-verified.jsonl
+        key: pnpm-verified-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}

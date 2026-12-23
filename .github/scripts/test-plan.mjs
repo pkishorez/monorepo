@@ -3,14 +3,21 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SECONDS = {
-  'foundation/toolkits/std-toolkit': 26,
-  'foundation/toolkits/auth-toolkit': 20,
-  'devtools/devtools': 14,
-  'foundation/kabuki': 14,
-  'foundation/toolkits/ai-toolkit': 14,
-  'platform/web-platform': 12,
+  'devtools/devtools': 55,
+  'foundation/toolkits/std-toolkit': 43,
+  'platform/web-platform': 37,
+  'foundation/kabuki': 34,
+  'apps/connect/connect/ui': 22,
+  'foundation/toolkits/auth-toolkit': 21,
+  'devtools/kabuki': 14,
+  'foundation/toolkits/replica-toolkit': 9,
+  'apps/connect/connect/server': 7,
+  'foundation/toolkits/ai-toolkit': 6,
+  'foundation/toolkits/rpc-toolkit': 6,
+  'apps/connect/launcher': 6,
+  'platform/cli-platform': 5,
 };
-const DEFAULT_SECONDS = 5;
+const DEFAULT_SECONDS = 2;
 
 const IGNORED = [/^\.changeset\//, /^[^/]+\.md$/];
 

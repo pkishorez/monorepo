@@ -1,7 +1,7 @@
 name: Verify and ship
 
 # A pull request: checks and previews.
-# A push to main: checks, staging, and the pull request "Deploy to production".
+# A push to main: checks, then staging, then the pull request "Deploy to production".
 # Merging that pull request: checks, packages to npm, every app to production.
 #
 # Keep this filename for npm trusted publishing and the Checks job for branch protection.
@@ -38,7 +38,6 @@ jobs:
       contents: read
     outputs:
       needed: ${{ steps.plan.outputs.needed }}
-      shards: ${{ steps.plan.outputs.shards }}
       packages: ${{ steps.plan.outputs.packages }}
       ship: ${{ steps.plan.outputs.ship }}
       deploys: ${{ steps.plan.outputs.deploys }}
@@ -57,11 +56,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/pipeline.mjs
 
-  # Previews on a pull request, staging on main.
-  deploy:
-    name: Deploy
+  # Beside the checks, to be online as soon as possible. A manual run too.
+  preview:
+    name: Preview
     needs: scope
-    if: needs.scope.outputs.deploys != '[]'
+    if: github.event_name != 'push' && needs.scope.outputs.deploys != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -228,7 +227,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.scope.outputs.shards) }}
+        shard: [1, 2, 3, 4]
 
     services:
       dynamodb:
@@ -281,7 +280,7 @@ jobs:
       - lint
       - test
       - contracts
-      - deploy
+      - preview
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -310,22 +309,46 @@ jobs:
           esac
 
       # A deploy is skipped when its app is not affected, and on a fork.
-      - name: No preview or staging deploy failed
+      - name: No preview failed
         env:
-          DEPLOY: ${{ needs.deploy.result }}
+          PREVIEW: ${{ needs.preview.result }}
         run: |
-          echo "deploy: $DEPLOY"
-          case "$DEPLOY" in
+          echo "preview: $PREVIEW"
+          case "$PREVIEW" in
             success|skipped) ;;
-            *) echo "::error::A preview or staging deploy did not pass." >&2; exit 1 ;;
+            *) echo "::error::A preview did not pass." >&2; exit 1 ;;
           esac
 
   # Each job below asks for the one before it by its result: without a status
   # function in its `if`, GitHub also skips a job when a job before `checks`
   # was skipped, as a deploy of an unchanged app is.
-  release:
+  staging:
+    name: Staging
     needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.scope.outputs.packages == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && needs.scope.outputs.deploys != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.deploys) }}
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      app: ${{ matrix.app }}
+      stage: ${{ matrix.stage }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+  release:
+    needs: [scope, checks, staging]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.staging.result) && needs.scope.outputs.packages == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
       pull-requests: write

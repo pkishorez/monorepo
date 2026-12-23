@@ -56,6 +56,9 @@ A package that builds to `dist/` with TypeScript has exactly these:
 }
 ```
 
+The root `lint` checks format, lint rules and imports for the whole repo at once,
+then runs each package's `lint:tsc`. So every package needs a `lint:tsc`.
+
 ## GitHub Actions
 
 - **There are three workflows**: `release.yml`, "Verify and ship", which npm
