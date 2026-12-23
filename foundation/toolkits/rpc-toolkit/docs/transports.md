@@ -21,6 +21,9 @@ its own: [server](../src/rpc/transport/websocket/server/README.md) and
 - A port could carry most values as they are. They are written as JSON would be
   anyway, so a `relay` can pass them on over another transport without reading
   them.
+- A `PortFile` is the exception: the browser hands the file over without
+  reading it into memory. Only a port can carry one, so a `relay` to a
+  websocket cannot.
 - A message that is not part of the protocol is dropped. The other side may be
   code the app did not write.
 
