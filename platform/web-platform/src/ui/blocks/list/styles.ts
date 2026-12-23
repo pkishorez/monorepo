@@ -26,7 +26,7 @@ export const ROW_CLASS =
   'relative flex w-full items-center gap-3 px-(--gutter) text-left lg:mx-2 lg:w-[calc(100%-1rem)] lg:rounded-control lg:px-[calc(var(--gutter)-0.5rem)]';
 
 export const ROW_LINES_CLASS = {
-  1: 'min-h-row py-2.5 pointer-fine:py-2 [&>[data-list-lead]]:self-center',
+  1: 'min-h-row py-2.5 pointer-fine:py-2 [&_[data-list-lead]]:self-center',
   2: 'min-h-row-2 py-1.75 pointer-fine:py-1.25',
 } as const;
 
