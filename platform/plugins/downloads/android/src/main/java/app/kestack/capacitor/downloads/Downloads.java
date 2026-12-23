@@ -6,6 +6,7 @@ import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.PersistableBundle;
 import android.os.SystemClock;
 import com.getcapacitor.JSArray;
 import java.io.File;
@@ -21,6 +22,7 @@ import java.util.function.Consumer;
 final class Downloads {
 
     private static final int JOB = "kestack-downloads".hashCode();
+    private static final String ASKED_AT = "askedAt";
     private static final int MOST_AT_ONCE = 4;
     private static final long RETRY_AFTER = 10_000;
     private static final long TELL_EVERY = 250;
@@ -37,6 +39,7 @@ final class Downloads {
     private DownloadJob job;
     private JobParameters jobParameters;
     private Consumer<JSArray> onList;
+    private long askedAt;
     private long toldAt;
     private long savedAt;
 
@@ -68,11 +71,14 @@ final class Downloads {
         if (!hasWanted()) return false;
         job = started;
         jobParameters = parameters;
-        for (Record record : records.values()) if (record.isWanted()) transfer(record);
+        for (Record record : records.values()) {
+            if (record.isWanted() && !transfers.containsKey(record.id)) transfer(record);
+        }
         return true;
     }
 
-    synchronized boolean jobStopped() {
+    synchronized boolean jobStopped(JobParameters parameters) {
+        if (job == null || askedAt(parameters) != askedAt(jobParameters)) return false;
         job = null;
         for (Transfer transfer : transfers.values()) transfer.stop();
         transfers.clear();
@@ -225,12 +231,20 @@ final class Downloads {
     }
 
     private void askForJob() {
+        askedAt = Math.max(askedAt + 1, System.currentTimeMillis());
+        PersistableBundle extras = new PersistableBundle();
+        extras.putLong(ASKED_AT, askedAt);
         JobInfo asked = new JobInfo.Builder(JOB, new ComponentName(context, DownloadJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setBackoffCriteria(RETRY_AFTER, JobInfo.BACKOFF_POLICY_LINEAR)
             .setPersisted(true)
+            .setExtras(extras)
             .build();
         context.getSystemService(JobScheduler.class).schedule(asked);
+    }
+
+    private static long askedAt(JobParameters parameters) {
+        return parameters.getExtras().getLong(ASKED_AT);
     }
 
     private Record known(String id) throws Refusal {

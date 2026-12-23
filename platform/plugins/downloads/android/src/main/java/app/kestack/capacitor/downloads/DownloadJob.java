@@ -12,6 +12,6 @@ public final class DownloadJob extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters parameters) {
-        return Downloads.shared(this).jobStopped();
+        return Downloads.shared(this).jobStopped(parameters);
     }
 }
