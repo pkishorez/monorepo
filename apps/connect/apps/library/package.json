@@ -1,0 +1,55 @@
+{
+  "name": "@kestack/connect-app-library",
+  "version": "0.0.1",
+  "private": true,
+  "description": "YouTube videos kept on your own Computer, shortened and summed up by itself",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/apps/library"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts"
+    }
+  },
+  "connect": {
+    "id": "library",
+    "name": "Library",
+    "icon": "library",
+    "description": "YouTube videos kept on your own Computer, shortened and summed up by itself"
+  },
+  "scripts": {
+    "build": "connect-app build",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/ai-toolkit": "workspace:*",
+    "@kestack/connect-sdk": "workspace:*",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/use-gesture": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
