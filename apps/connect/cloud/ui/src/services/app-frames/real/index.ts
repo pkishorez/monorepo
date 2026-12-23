@@ -3,6 +3,10 @@ import { HANDSHAKE } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
 import { AppFrames } from '../contract/index.ts';
 import { pageLike } from './page.ts';
 
+const ALLOWED = ['autoplay', 'clipboard-write', 'fullscreen']
+  .map((feature) => `${feature} *`)
+  .join('; ');
+
 const loaded = (frame: HTMLIFrameElement) =>
   Effect.callback<void>((resume) => {
     const done = () => resume(Effect.void);
@@ -14,6 +18,7 @@ const sandboxed = (name: string, into: HTMLElement) =>
   Effect.gen(function* () {
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+    frame.allow = ALLOWED;
     frame.title = name;
     frame.className = 'size-full border-0';
     frame.srcdoc = pageLike(document.documentElement);

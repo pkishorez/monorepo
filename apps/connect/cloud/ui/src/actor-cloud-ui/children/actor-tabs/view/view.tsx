@@ -42,7 +42,7 @@ export function Body({
   return (
     <div
       {...root}
-      className="relative flex h-full flex-col-reverse md:flex-row"
+      className="relative flex h-full flex-col-reverse overflow-clip md:flex-row"
     >
       <nav
         ref={bar}
