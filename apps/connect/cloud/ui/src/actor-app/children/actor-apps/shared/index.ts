@@ -1,10 +1,10 @@
 export {
   appCards,
-  chosenWith,
   failureMessage,
   isLoading,
   onlineReaches,
   openedApp,
   openTargets,
+  updates,
 } from './selectors.ts';
-export type { AppCard, Change } from './selectors.ts';
+export type { AppCard } from './selectors.ts';

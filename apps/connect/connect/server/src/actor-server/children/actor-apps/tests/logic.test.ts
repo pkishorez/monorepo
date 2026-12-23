@@ -7,10 +7,10 @@ import { runnable, unkept } from '../shared/index.ts';
 
 const mounted = {
   input: {
-    computerId: 'ada-macbook',
     connect: 'http://127.0.0.1:4000',
     pace: { again: 50, longest: 1_000 },
   },
+  props: { wanted: null },
 };
 
 const NEEDS = {
@@ -41,16 +41,16 @@ const FUTURE = wanted('notes', '2.0.0', {
   'connect-server/for-app-server': '9.0',
 });
 const CRASHED = 'todos stopped by itself (1)';
-const HOUR = 60 * 60 * 1000;
 
 const story = (play: (s: Steps<typeof Apps>) => void) =>
   Effect.runPromise(Effect.scoped(Effect.map(Story.make(Apps, mounted), play)));
 
-const asking = (
+const waiting = (
   s: Steps<typeof Apps>,
   withData: Array<string> = [],
   onDisk: Array<{ id: string; version: string }> = [],
-) => s.resolve('recover', { _tag: 'Recovered', withData, onDisk });
+) =>
+  s.resolve('recover', { _tag: 'Recovered', withData, onDisk, wanted: null });
 
 const running = (s: Steps<typeof Apps>, id: string, version: string) =>
   s.childEmit('apps', id, {
@@ -59,7 +59,7 @@ const running = (s: Steps<typeof Apps>, id: string, version: string) =>
   });
 
 const heard = (s: Steps<typeof Apps>, ...apps: Array<typeof TODOS>) =>
-  s.resolve('check', { _tag: 'WantedHeard', wanted: apps });
+  s.send({ _tag: 'WantedHeard', wanted: apps });
 
 const placed = (children: Steps<typeof Apps>['children']) =>
   (children.apps ?? []).map(({ key }) => key);
@@ -70,24 +70,23 @@ const runningWorkers = (s: Steps<typeof Apps>) =>
   );
 
 describe('Recovering', () => {
-  it('finds the data and the versions on this Computer, then asks Cloud which Apps to run, deleting nothing yet', () =>
+  it('finds the data and the versions on this Computer, then waits to hear which Apps to run, deleting nothing yet', () =>
     story((s) => {
       expect(s.state._tag).toBe('Recovering');
       expect(runningWorkers(s)).toEqual(['recover']);
-      asking(s, ['todos', 'old'], [{ id: 'old', version: '1.0.0' }]);
-      expect(s.state._tag).toBe('Asking');
+      waiting(s, ['todos', 'old'], [{ id: 'old', version: '1.0.0' }]);
+      expect(s.state._tag).toBe('Waiting');
       expect(s.model).toMatchObject({
         withData: ['todos', 'old'],
         onDisk: [{ id: 'old', version: '1.0.0' }],
-        checkIn: 0,
       });
-      expect(runningWorkers(s)).toEqual(['check 0']);
+      expect(runningWorkers(s)).toEqual([]);
     }));
 
   it('deletes the versions found of Apps Cloud no longer wants, once it says so', () =>
     story((s) => {
       heard(
-        asking(
+        waiting(
           s,
           ['todos'],
           [
@@ -102,48 +101,59 @@ describe('Recovering', () => {
     }));
 });
 
-describe('Asking', () => {
+describe('a Computer that starts without Cloud', () => {
+  it('runs the Apps it ran last at once', () =>
+    story((s) => {
+      s.resolve('recover', {
+        _tag: 'Recovered',
+        withData: ['todos'],
+        onDisk: [{ id: 'todos', version: '1.4.0' }],
+        wanted: [TODOS],
+      });
+      expect(s.state._tag).toBe('Watching');
+      expect(placed(s.children)).toEqual(['todos']);
+      expect(runningWorkers(s)).toEqual([]);
+    }));
+
+  it('takes up what Cloud wants once that is known', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(
+          Story.make(Apps, { ...mounted, props: { wanted: [TODOS] } }),
+          (s) => {
+            waiting(s);
+            s.expectRunning('adopt', JSON.stringify([TODOS]));
+            s.resolve('adopt', { _tag: 'WantedHeard', wanted: [TODOS] });
+            expect(placed(s.children)).toEqual(['todos']);
+          },
+        ),
+      ),
+    ));
+});
+
+describe('Waiting', () => {
   it('runs nothing, deletes nothing and shows no data as left behind until Cloud answers', () =>
     story((s) => {
-      asking(s, ['todos'], [{ id: 'todos', version: '1.4.0' }]).send({
+      waiting(s, ['todos'], [{ id: 'todos', version: '1.4.0' }]).send({
         _tag: 'DeleteAsked',
         id: 'todos',
       });
-      expect(s.state._tag).toBe('Asking');
+      expect(s.state._tag).toBe('Waiting');
       expect(s.model.deleting).toEqual([]);
       expect(placed(s.children)).toEqual([]);
-      expect(runningWorkers(s)).toEqual(['check 0']);
     }));
 
   it('watches once Cloud answers', () =>
     story((s) => {
-      heard(asking(s), TODOS);
+      heard(waiting(s), TODOS);
       expect(s.state._tag).toBe('Watching');
-    }));
-
-  it('asks again, ever more slowly, while Cloud does not answer', () =>
-    story((s) => {
-      asking(s)
-        .resolve('check', { _tag: 'WantedNotHeard', why: 'away' })
-        .resolve('check', { _tag: 'WantedNotHeard', why: 'away' });
-      expect(s.state._tag).toBe('Asking');
-      expect(s.model).toMatchObject({ checkTries: 2, checkIn: 100 });
-    }));
-
-  it('asks at once when asked to check', () =>
-    story((s) => {
-      asking(s)
-        .resolve('check', { _tag: 'WantedNotHeard', why: 'away' })
-        .send({ _tag: 'CheckAsked' });
-      expect(s.model).toMatchObject({ checks: 2, checkIn: 0 });
-      expect(runningWorkers(s)).toEqual(['check 2']);
     }));
 });
 
 describe('Watching', () => {
-  it('runs each wanted App, and checks with Cloud again in an hour', () =>
+  it('runs each wanted App', () =>
     story((s) => {
-      heard(asking(s), TODOS);
+      heard(waiting(s), TODOS);
       expect(s.children.apps).toMatchObject([
         {
           key: 'todos',
@@ -151,46 +161,27 @@ describe('Watching', () => {
           props: { version: '1.4.0', server: TODOS.server },
         },
       ]);
-      expect(s.model.checkIn).toBe(HOUR);
-      expect(runningWorkers(s)).toEqual(['check 1']);
-    }));
-
-  it('checks with Cloud at once when asked', () =>
-    story((s) => {
-      heard(asking(s), TODOS).send({ _tag: 'CheckAsked' });
-      expect(s.model).toMatchObject({ checks: 2, checkIn: 0 });
-      expect(runningWorkers(s)).toEqual(['check 2']);
-    }));
-
-  it('asks again, ever more slowly, while Cloud does not answer', () =>
-    story((s) => {
-      heard(asking(s), TODOS)
-        .resolve('check', { _tag: 'WantedNotHeard', why: 'away' })
-        .resolve('check', { _tag: 'WantedNotHeard', why: 'away' });
-      expect(s.state._tag).toBe('Watching');
-      expect(s.model).toMatchObject({ checkTries: 2, checkIn: 100 });
     }));
 
   it('runs an App Cloud names twice only once', () =>
     story((s) => {
-      heard(asking(s), TODOS, wanted('todos', '1.5.0'));
+      heard(waiting(s), TODOS, wanted('todos', '1.5.0'));
       expect(s.model.wanted).toEqual([TODOS]);
     }));
 
   it('runs no App this Connect is too old for, and says why', () =>
     story((s) => {
-      heard(asking(s), TODOS, FUTURE);
+      heard(waiting(s), TODOS, FUTURE);
       expect(placed(s.children)).toEqual(['todos']);
     }));
 
   it('stops an App no longer wanted, and keeps its data as left behind', () =>
     story((s) => {
-      heard(asking(s), TODOS).childEmit('apps', 'todos', {
+      heard(waiting(s), TODOS).childEmit('apps', 'todos', {
         _tag: 'Changed',
         status: { _tag: 'Running', version: '1.4.0', start: 1 },
       });
       expect(s.model.withData).toEqual(['todos']);
-      s.send({ _tag: 'CheckAsked' });
       heard(s);
       expect(placed(s.children)).toEqual([]);
       expect(s.model).toMatchObject({ withData: ['todos'], statuses: {} });
@@ -198,10 +189,8 @@ describe('Watching', () => {
 
   it('remembers the last start of an App it stopped, so its next run numbers on from it', () =>
     story((s) => {
-      running(heard(asking(s), TODOS), 'todos', '1.4.0');
-      s.send({ _tag: 'CheckAsked' });
+      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
       heard(s);
-      s.send({ _tag: 'CheckAsked' });
       heard(s, TODOS);
       expect(s.model.starts).toEqual({ todos: 1 });
       expect(s.children.apps?.map(({ input }) => input.startsBefore)).toEqual([
@@ -211,9 +200,9 @@ describe('Watching', () => {
 
   it('deletes the version of an App no longer wanted at once, and keeps its data', () =>
     story((s) => {
-      running(heard(asking(s), TODOS), 'todos', '1.4.0');
+      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
       expect(s.model.onDisk).toEqual([{ id: 'todos', version: '1.4.0' }]);
-      heard(s.send({ _tag: 'CheckAsked' }));
+      heard(s);
       s.expectRunning('removeVersion', 'todos/1.4.0');
       s.resolve('removeVersion', 'todos/1.4.0', {
         _tag: 'VersionRemoved',
@@ -225,8 +214,8 @@ describe('Watching', () => {
 
   it('deletes the old version of an updated App once the new one runs', () =>
     story((s) => {
-      running(heard(asking(s), TODOS), 'todos', '1.4.0');
-      heard(s.send({ _tag: 'CheckAsked' }), wanted('todos', '1.5.0'));
+      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
+      heard(s, wanted('todos', '1.5.0'));
       s.childEmit('apps', 'todos', {
         _tag: 'Changed',
         status: { _tag: 'Starting', version: '1.5.0', start: 2 },
@@ -241,7 +230,7 @@ describe('Watching', () => {
 
   it('deletes data left behind, once asked', () =>
     story((s) => {
-      heard(asking(s, ['old'])).send({ _tag: 'DeleteAsked', id: 'old' });
+      heard(waiting(s, ['old'])).send({ _tag: 'DeleteAsked', id: 'old' });
       s.expectRunning('deleteData', 'old');
       s.resolve('deleteData', 'old', { _tag: 'DataDeleted', id: 'old' });
       expect(s.model).toMatchObject({ withData: [], deleting: [] });
@@ -249,7 +238,7 @@ describe('Watching', () => {
 
   it('keeps the data when deleting it fails', () =>
     story((s) => {
-      heard(asking(s, ['old']))
+      heard(waiting(s, ['old']))
         .send({ _tag: 'DeleteAsked', id: 'old' })
         .resolve('deleteData', 'old', {
           _tag: 'DeleteFailed',
@@ -261,7 +250,7 @@ describe('Watching', () => {
 
   it('never deletes the data of a wanted App', () =>
     story((s) => {
-      heard(asking(s, ['todos']), TODOS).send({
+      heard(waiting(s, ['todos']), TODOS).send({
         _tag: 'DeleteAsked',
         id: 'todos',
       });
@@ -270,7 +259,7 @@ describe('Watching', () => {
 
   it('hears how each App does', () =>
     story((s) => {
-      heard(asking(s), TODOS).childEmit('apps', 'todos', {
+      heard(waiting(s), TODOS).childEmit('apps', 'todos', {
         _tag: 'Changed',
         status: { _tag: 'Crashed', version: '1.4.0', why: CRASHED },
       });
@@ -291,12 +280,9 @@ describe('in any order', () => {
             { id: 'old', version: '1.0.0' },
             { id: 'todos', version: '1.4.0' },
           ],
+          wanted: null,
         },
-      ],
-      check: [
-        { _tag: 'WantedHeard', wanted: [TODOS] },
-        { _tag: 'WantedHeard', wanted: [] },
-        { _tag: 'WantedNotHeard', why: 'away' },
+        { _tag: 'Recovered', withData: [], onDisk: [], wanted: [TODOS] },
       ],
       removeVersion: (key = '') => {
         const [id = '', version = ''] = key.split('/');
@@ -319,7 +305,6 @@ describe('in any order', () => {
       ).toBe(true);
       if (state._tag === 'Watching')
         expect(placed(children)).toEqual(runnable(model).map(({ id }) => id));
-      expect(model.checkTries).toBeLessThanOrEqual(6);
       expect(
         unkept(model).every(
           ({ id, version }) =>
@@ -331,18 +316,19 @@ describe('in any order', () => {
     },
   } satisfies Omit<ExploreOptions<typeof Apps>, 'depth'>;
 
-  it('keeps its rules in every Story it reaches, and never closes: each check has a new number', () => {
+  it('keeps its rules in every Story', () => {
     expect(
       Story.explore(Apps, mounted, {
         ...rules,
         messages: [
-          { _tag: 'CheckAsked' },
+          { _tag: 'WantedHeard', wanted: [TODOS] },
+          { _tag: 'WantedHeard', wanted: [] },
           { _tag: 'DeleteAsked', id: 'old' },
           { _tag: 'DeleteAsked', id: 'todos' },
         ],
-        depth: 7,
+        depth: 20,
       }).closed,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('keeps its rules in generated Stories, whatever each Message holds', () =>

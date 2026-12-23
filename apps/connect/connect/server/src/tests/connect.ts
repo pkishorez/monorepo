@@ -79,8 +79,8 @@ export const standIns = ({
   Layer.mergeAll(
     Layer.succeed(Cloud)({
       about: Effect.succeed(about('Cloud')),
-      updateComputer: () => Effect.void,
-      wantedApps: () => Ref.get(apps),
+      checkIn: () =>
+        Effect.map(Ref.get(apps), (wanted) => ({ _tag: 'Run', apps: wanted })),
     }),
     Layer.succeed(Launcher)({
       about: Effect.succeed(about('Launcher')),
@@ -93,6 +93,8 @@ export const standIns = ({
       }),
     }),
     Layer.succeed(AppFiles)({
+      remembered: Effect.succeed(null),
+      remember: () => Effect.void,
       install: (release) => Effect.succeed(files(release)),
       dataFolder: (id) => Effect.succeed(dataFolder(id)),
       scan: Effect.succeed({ withData, versions: [] }),
@@ -223,7 +225,6 @@ export const connectOnFakeNet = <A, E>(
       layer: Layer.succeedContext(services),
       input: {
         computerId: 'ada-macbook',
-        name: 'Ada-MacBook',
         version: '1.0.0',
         connect: CONNECT,
         pace: { again: 20, longest: 200 },

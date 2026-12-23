@@ -1,18 +1,19 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
 import type {
-  Catalog,
-  Choice,
-  Chosen,
+  Computer,
+  Releases,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
   readonly message: string;
 }> {}
 
-export class ChoiceRefused extends Data.TaggedError('ChoiceRefused')<{
+export class CloudRefused extends Data.TaggedError('CloudRefused')<{
   readonly message: string;
 }> {}
+
+type Changed = Effect.Effect<void, CloudRefused | CloudUnreachable>;
 
 export class Cloud extends Context.Service<
   Cloud,
@@ -21,28 +22,17 @@ export class Cloud extends Context.Service<
       ReadonlyArray<Computer>,
       CloudUnreachable
     >;
-    readonly catalog: Effect.Effect<Catalog, CloudUnreachable>;
-    readonly chosen: Effect.Effect<Chosen, CloudUnreachable>;
-    readonly choose: (
-      choice: Choice,
-    ) => Effect.Effect<void, ChoiceRefused | CloudUnreachable>;
+    readonly releases: Effect.Effect<Releases, CloudUnreachable>;
+    readonly update: Effect.Effect<void, CloudUnreachable>;
+    readonly setApp: (which: {
+      readonly computerId: string;
+      readonly app: string;
+      readonly on: boolean;
+    }) => Changed;
+    readonly stopComputer: (computerId: string) => Changed;
+    readonly startComputer: (computerId: string) => Changed;
+    readonly removeComputer: (computerId: string) => Changed;
   }
 >()('App/service/Cloud') {}
 
-export type Status =
-  | { readonly _tag: 'Online'; readonly address: string; readonly key: string }
-  | { readonly _tag: 'Offline'; readonly why: string };
-
-export interface Computer {
-  readonly computerId: string;
-  readonly name: string;
-  readonly status: Status;
-}
-
-export type {
-  AppManifest,
-  Catalog,
-  Choice,
-  Chosen,
-  ChosenApp,
-} from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
+export type { Computer, Releases };

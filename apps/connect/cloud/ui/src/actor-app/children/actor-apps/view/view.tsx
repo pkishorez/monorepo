@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { EllipsisIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Stack } from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -8,22 +7,21 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
-} from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
 import type { AppsShape } from '../shape.ts';
-import { appCards, failureMessage, isLoading } from '../shared/index.ts';
+import {
+  appCards,
+  failureMessage,
+  isLoading,
+  updates,
+} from '../shared/index.ts';
 import type { AppCard } from '../shared/index.ts';
 
 type Send = ViewPropsOf<typeof AppsShape>['send'];
 
 function Card({ card, send }: { readonly card: AppCard; readonly send: Send }) {
-  const { id, name, description, version, update, fits, openable } = card;
+  const { id, name, description, version, openable } = card;
   return (
     <section
       aria-label={name}
@@ -39,44 +37,13 @@ function Card({ card, send }: { readonly card: AppCard; readonly send: Send }) {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-control">{name}</span>
           <span className="truncate text-label text-muted-foreground">
-            {version === null ? description : `${description} · ${version}`}
+            {description} · {version}
           </span>
         </span>
         {openable && (
           <Button size="sm" onClick={() => send({ _tag: 'AppOpened', id })}>
             Open
           </Button>
-        )}
-        {version !== null && (
-          <Menu
-            onAction={(action: string) =>
-              send(
-                action === 'update'
-                  ? { _tag: 'AppUpdated', id }
-                  : { _tag: 'AppRemoved', id },
-              )
-            }
-          >
-            <MenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`More for ${name}`}
-                />
-              }
-            >
-              <EllipsisIcon aria-hidden="true" />
-            </MenuTrigger>
-            <MenuContent>
-              {update !== null && (
-                <MenuItem value="update">Update to {update}</MenuItem>
-              )}
-              <MenuItem value="remove" destructive>
-                Remove from every Computer
-              </MenuItem>
-            </MenuContent>
-          </Menu>
         )}
       </div>
       <div className="ml-16 flex flex-col divide-y divide-border pr-4 pb-1">
@@ -86,7 +53,6 @@ function Card({ card, send }: { readonly card: AppCard; readonly send: Send }) {
             title={computer.name}
             caption={computer.away ?? undefined}
             checked={computer.enabled}
-            disabled={!fits}
             onCheckedChange={(enabled: boolean) =>
               send({
                 _tag: 'ComputerTurned',
@@ -97,15 +63,6 @@ function Card({ card, send }: { readonly card: AppCard; readonly send: Send }) {
             }
           />
         ))}
-        <SwitchRow
-          title="Add to new Computers"
-          caption="A Computer you add later runs it from the start"
-          checked={card.onNewComputers}
-          disabled={!fits}
-          onCheckedChange={(onNewComputers: boolean) =>
-            send({ _tag: 'NewComputersTurned', id, onNewComputers })
-          }
-        />
       </div>
     </section>
   );
@@ -137,6 +94,7 @@ export function Body({
 }) {
   const cards = appCards({ data });
   const failure = failureMessage({ data });
+  const newer = updates({ data });
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Stack
@@ -146,13 +104,23 @@ export function Body({
         <div className="flex flex-col gap-4 pt-4">
           {model.refused !== null && (
             <p role="alert" className="text-label text-destructive">
-              Cloud kept your last choice: {model.refused}
+              Nothing changed: {model.refused}
             </p>
           )}
           {failure !== null && (
             <p className="text-label text-muted-foreground">
               Couldn’t reach Cloud: {failure}. Trying again.
             </p>
+          )}
+          {newer.length > 0 && (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-label text-muted-foreground">
+                New: {newer.join(', ')}
+              </p>
+              <Button size="sm" onClick={() => send({ _tag: 'UpdateAsked' })}>
+                Update
+              </Button>
+            </div>
           )}
           {isLoading({ data }) ? (
             <LoadingCard />

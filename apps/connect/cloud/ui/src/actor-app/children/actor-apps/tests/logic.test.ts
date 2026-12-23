@@ -2,20 +2,12 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Apps } from '../index.ts';
-import { chosenWith } from '../shared/index.ts';
-
-const MOVED =
-  'The choice changed since it was read: read it again, then choose';
-
-const manifest = {
-  id: 'todos',
-  name: 'Todos',
-  icon: 'check',
-  description: 'What to do',
-  version: '1.0.0',
-  needs: {},
-  sha256: {},
-};
+import {
+  appCards,
+  onlineReaches,
+  openTargets,
+  updates,
+} from '../shared/index.ts';
 
 const loaded = <A>(value: A) => ({
   _tag: 'Success' as const,
@@ -28,51 +20,81 @@ const loaded = <A>(value: A) => ({
   at: 0,
 });
 
+const app = (id: string, name: string) => ({
+  id,
+  name,
+  icon: 'check',
+  description: '',
+});
+
+const computer = (computerId: string) => ({
+  computerId,
+  name: computerId,
+  connectVersion: '1.0.0',
+  launcherVersion: '1.0',
+  problem: null,
+  lastHeardAt: '2026-01-01T00:00:00.000Z',
+  apps: ['todos'],
+});
+
 const seen = {
   data: {
-    catalog: {
+    releases: {
       value: loaded({
-        connect: [{ version: '2.0.0', provides: {} }],
-        apps: [{ id: 'todos', versions: [manifest] }],
+        yours: { connect: '1.0.0', apps: { todos: '1.0.0' } },
+        latest: { connect: '1.1.0', apps: { todos: '1.0.0', notes: '2.0.0' } },
+        apps: [app('todos', 'Todos'), app('notes', 'Notes')],
       }),
     },
-    chosen: {
-      value: loaded({ revision: 4, connect: '2.0.0', apps: [] }),
+    known: {
+      value: loaded({
+        computers: [
+          {
+            ...computer('mac'),
+            status: {
+              _tag: 'Online' as const,
+              address: 'http://mac.test',
+              key: 'key',
+            },
+          },
+          { ...computer('mini'), status: { _tag: 'Stopped' as const } },
+        ],
+      }),
     },
   },
 };
 
-describe('a choice', () => {
-  it('is sent with the revision it was made from', () => {
-    expect(
-      chosenWith(seen, {
-        _tag: 'ComputerTurned',
-        id: 'todos',
-        computerId: 'ada-mini',
-        enabled: true,
-      }),
-    ).toEqual({
-      basedOn: 4,
-      connect: '2.0.0',
-      apps: [
-        {
-          id: 'todos',
-          version: '1.0.0',
-          onNewComputers: false,
-          computers: [{ computerId: 'ada-mini', enabled: true }],
-        },
-      ],
-    });
+describe('what the User sees', () => {
+  it('an App shows only once it is in the versions the User is on', () => {
+    expect(appCards(seen).map(({ id }) => id)).toEqual(['todos']);
   });
 
-  it('refused because it was made from an older read shows why, and reads the choice again', () =>
-    Effect.runPromise(
-      Effect.scoped(
-        Effect.map(Story.make(Apps), (s) => {
-          s.send({ _tag: 'ChoiceRefused', why: MOVED });
-          expect(s.model.refused).toBe(MOVED);
-          s.expectRunning('chosen.refresh');
-        }),
-      ),
-    ));
+  it('Update names everything newer, a new App included', () => {
+    expect(updates(seen)).toEqual(['Connect 1.1.0', 'Notes 2.0.0']);
+  });
+
+  it('an App opens only from a Computer that is online and has it', () => {
+    expect(openTargets(seen, 'todos').map(({ name }) => name)).toEqual(['mac']);
+    expect(openTargets(seen, 'notes')).toEqual([]);
+  });
+
+  it('a change is told only to the Computers it can reach', () => {
+    expect(onlineReaches(seen)).toEqual([
+      { address: 'http://mac.test', key: 'key' },
+    ]);
+    expect(onlineReaches(seen, 'mini')).toEqual([]);
+  });
 });
+
+it('a refused change shows why, until the next one', () =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.map(Story.make(Apps), (s) => {
+        s.send({ _tag: 'ChangeRefused', why: 'Cloud is away' });
+        expect(s.model.refused).toBe('Cloud is away');
+        s.send({ _tag: 'UpdateAsked' });
+        s.expectRunning('UpdateEverything.run');
+        expect(s.model.refused).toBeNull();
+      }),
+    ),
+  ));

@@ -1,2 +1,2 @@
 export { Apps, AppsView } from './actor.tsx';
-export { appCards, isLoading } from './shared/index.ts';
+export { appCards, isLoading, updates } from './shared/index.ts';

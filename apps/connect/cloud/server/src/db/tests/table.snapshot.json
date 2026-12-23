@@ -105,6 +105,15 @@
             "type": "struct",
             "fields": [
               {
+                "name": "apps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
                 "name": "computerId",
                 "type": {
                   "type": "string"
@@ -118,12 +127,6 @@
                     {
                       "type": "struct",
                       "fields": [
-                        {
-                          "name": "name",
-                          "type": {
-                            "type": "string"
-                          }
-                        },
                         {
                           "name": "status",
                           "type": {
@@ -197,37 +200,35 @@
               {
                 "name": "launcher",
                 "type": {
-                  "type": "union",
-                  "members": [
+                  "type": "struct",
+                  "fields": [
                     {
-                      "type": "struct",
-                      "fields": [
-                        {
-                          "name": "problem",
-                          "type": {
-                            "type": "union",
-                            "members": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "version",
-                          "type": {
+                      "name": "problem",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
                             "type": "string"
+                          },
+                          {
+                            "type": "null"
                           }
-                        }
-                      ]
+                        ]
+                      }
                     },
                     {
-                      "type": "null"
+                      "name": "version",
+                      "type": {
+                        "type": "string"
+                      }
                     }
                   ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
                 }
               },
               {
@@ -237,66 +238,21 @@
                 }
               },
               {
-                "name": "stop",
+                "name": "state",
                 "type": {
                   "type": "union",
                   "members": [
                     {
-                      "type": "struct",
-                      "fields": [
-                        {
-                          "name": "_tag",
-                          "type": {
-                            "type": "literal",
-                            "value": "Asked"
-                          }
-                        },
-                        {
-                          "name": "askedAt",
-                          "type": {
-                            "type": "string"
-                          }
-                        },
-                        {
-                          "name": "signInId",
-                          "type": {
-                            "type": "string"
-                          }
-                        }
-                      ]
+                      "type": "literal",
+                      "value": "Running"
                     },
                     {
-                      "type": "struct",
-                      "fields": [
-                        {
-                          "name": "_tag",
-                          "type": {
-                            "type": "literal",
-                            "value": "Heard"
-                          }
-                        },
-                        {
-                          "name": "askedAt",
-                          "type": {
-                            "type": "string"
-                          }
-                        },
-                        {
-                          "name": "heardAt",
-                          "type": {
-                            "type": "string"
-                          }
-                        },
-                        {
-                          "name": "signInId",
-                          "type": {
-                            "type": "string"
-                          }
-                        }
-                      ]
+                      "type": "literal",
+                      "value": "Stopped"
                     },
                     {
-                      "type": "null"
+                      "type": "literal",
+                      "value": "Removed"
                     }
                   ]
                 }
@@ -323,79 +279,22 @@
             "type": "struct",
             "fields": [
               {
-                "name": "chosenConnect",
+                "name": "userId",
                 "type": {
                   "type": "string"
                 }
               },
               {
-                "name": "userId",
-                "type": {
-                  "type": "string"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "version": "v2",
-          "shape": {
-            "type": "struct",
-            "fields": [
-              {
-                "name": "chosen",
+                "name": "versions",
                 "type": {
                   "type": "struct",
                   "fields": [
                     {
                       "name": "apps",
                       "type": {
-                        "type": "array",
-                        "element": {
-                          "type": "struct",
-                          "fields": [
-                            {
-                              "name": "computers",
-                              "type": {
-                                "type": "array",
-                                "element": {
-                                  "type": "struct",
-                                  "fields": [
-                                    {
-                                      "name": "computerId",
-                                      "type": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    {
-                                      "name": "enabled",
-                                      "type": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  ]
-                                }
-                              }
-                            },
-                            {
-                              "name": "id",
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "name": "onNewComputers",
-                              "type": {
-                                "type": "boolean"
-                              }
-                            },
-                            {
-                              "name": "version",
-                              "type": {
-                                "type": "string"
-                              }
-                            }
-                          ]
+                        "type": "record",
+                        "value": {
+                          "type": "string"
                         }
                       }
                     },
@@ -406,103 +305,6 @@
                       }
                     }
                   ]
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "type": "string"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "version": "v3",
-          "shape": {
-            "type": "struct",
-            "fields": [
-              {
-                "name": "chosen",
-                "type": {
-                  "type": "struct",
-                  "fields": [
-                    {
-                      "name": "apps",
-                      "type": {
-                        "type": "array",
-                        "element": {
-                          "type": "struct",
-                          "fields": [
-                            {
-                              "name": "computers",
-                              "type": {
-                                "type": "array",
-                                "element": {
-                                  "type": "struct",
-                                  "fields": [
-                                    {
-                                      "name": "computerId",
-                                      "type": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    {
-                                      "name": "enabled",
-                                      "type": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  ]
-                                }
-                              }
-                            },
-                            {
-                              "name": "id",
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "name": "onNewComputers",
-                              "type": {
-                                "type": "boolean"
-                              }
-                            },
-                            {
-                              "name": "version",
-                              "type": {
-                                "type": "string"
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    },
-                    {
-                      "name": "connect",
-                      "type": {
-                        "type": "string"
-                      }
-                    },
-                    {
-                      "name": "revision",
-                      "type": {
-                        "type": "number",
-                        "checks": [
-                          {
-                            "check": "int"
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "userId",
-                "type": {
-                  "type": "string"
                 }
               }
             ]

@@ -88,6 +88,3 @@ export const unkept = ({
       status.version === app.version
     );
   });
-
-export const waitAfter = ({ again, longest }: Model['pace'], tries: number) =>
-  tries === 0 ? 0 : Math.min(again * 2 ** (tries - 1), longest);

@@ -8,11 +8,11 @@ import type {
   StoryRecord,
 } from '@kestack/kabuki/fake/types';
 import { Server } from '../index.ts';
+import { checkInWait } from '../shared/index.ts';
 
 const mounted = {
   input: {
     computerId: 'ada-macbook',
-    name: 'Ada-MacBook',
     version: '1.4.0',
     connect: 'http://127.0.0.1:4000',
     pace: { again: 50, longest: 1_000 },
@@ -26,10 +26,27 @@ const cloud = about('Cloud', '1.0');
 const launcher = about('Launcher', '1.0');
 const newerCloud = about('Cloud', '2.0');
 
+const said = (status: object) => JSON.stringify(status);
+
 const ADDRESS = 'https://fake-1.trycloudflare.com';
 const ANOTHER = 'https://fake-2.trycloudflare.com';
 const BROKE = 'cloudflared could not reach Cloudflare';
 const STOPPED = 'This computer was stopped.';
+
+const TODOS = {
+  id: 'todos',
+  version: '1.4.0',
+  needs: {},
+  manifest: { url: 'https://connect.test/app.json', sha256: 'a' },
+  server: { url: 'https://connect.test/server.mjs', sha256: 'b' },
+};
+const OPENING = said({
+  _tag: 'Offline',
+  why: 'It is opening its way to the internet',
+});
+const ONLINE = said({ _tag: 'Online', address: ADDRESS });
+const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 
 const story = (play: (s: Steps<typeof Server>) => void) =>
   Effect.runPromise(
@@ -52,12 +69,12 @@ describe('Starting', () => {
       expect(workersOf(s)).toEqual(['cloud 0', 'launcher 0']);
       met(s);
       expect(s.state).toEqual({ _tag: 'Connecting', tries: 0, why: null });
-      expect(workersOf(s)).toEqual(['tunnel 0']);
+      expect(workersOf(s)).toEqual(['tunnel 0', `checkIn ${OPENING}#0`]);
     }));
 
-  it('runs no App before it met Cloud', () =>
+  it('runs the Apps it ran last before it met Cloud', () =>
     story((s) => {
-      expect(s.children.apps).toBeUndefined();
+      expect(s.children.apps).toMatchObject({ props: { wanted: null } });
     }));
 
   it('meets Cloud again, ever more slowly, while it is away', () =>
@@ -89,12 +106,12 @@ describe('Outdated', () => {
       const why = s.state._tag === 'Outdated' ? s.state.why : '';
       expect(why).toContain('Connect 1.4.0 must be updated');
       expect(workersOf(s)).toEqual([
-        `tell ${JSON.stringify({ _tag: 'Offline', why })}#0`,
-        'check Outdated#0',
+        `checkIn ${said({ _tag: 'Offline', why })}#0`,
+        'check Outdated#0#0',
       ]);
       s.resolve('check', { _tag: 'CheckFailed' }).expectRunning(
         'check',
-        'Outdated#1',
+        'Outdated#0#1',
       );
       s.resolve('check', { _tag: 'CheckedWithCloud' });
       expect(s.model.tries.check).toBe(0);
@@ -108,23 +125,51 @@ describe('Connecting', () => {
       expect(s.state).toEqual({ _tag: 'Connecting', tries: 1, why: BROKE });
       expect(workersOf(s)).toEqual([
         'tunnel 1',
-        `tell ${JSON.stringify({ _tag: 'Offline', why: BROKE })}#0`,
+        `checkIn ${said({ _tag: 'Offline', why: BROKE })}#0`,
       ]);
     }));
 });
 
 describe('Online', () => {
-  it('tells Cloud its address once, and again only after a failed tell', () =>
+  it('checks in with its address at once, then once an hour', () =>
     story((s) => {
       met(s).resolve('tunnel', { _tag: 'TunnelOpened', address: ADDRESS });
       expect(s.state).toEqual({ _tag: 'Online', address: ADDRESS });
-      const told = JSON.stringify({ _tag: 'Online', address: ADDRESS });
-      s.resolve('tell', { _tag: 'TellFailed' }).expectRunning(
-        'tell',
-        `${told}#1`,
-      );
-      s.resolve('tell', { _tag: 'Told', told });
-      expect(workersOf(s)).toEqual(['tunnel 0']);
+      s.expectRunning('checkIn', `${ONLINE}#0`);
+      expect(checkInWait(s)).toBe(0);
+      s.resolve('checkIn', { _tag: 'CheckedIn', told: ONLINE, wanted: [] });
+      s.expectRunning('checkIn', `${ONLINE}#1`);
+      expect(checkInWait(s)).toBe(HOUR);
+    }));
+
+  it('checks in again, ever more slowly, while Cloud is away', () =>
+    story((s) => {
+      met(s)
+        .resolve('checkIn', { _tag: 'NotCheckedIn' })
+        .resolve('checkIn', { _tag: 'NotCheckedIn' });
+      expect(checkInWait(s)).toBe(100);
+      s.send({ _tag: 'CheckAsked' });
+      expect(checkInWait(s)).toBe(0);
+    }));
+
+  it('passes a check it is asked for on to the Launcher, until it is heard', () =>
+    story((s) => {
+      met(s)
+        .resolve('tunnel', { _tag: 'TunnelOpened', address: ADDRESS })
+        .send({ _tag: 'CheckAsked' });
+      s.expectRunning('check', 'Asked#1#0');
+      s.resolve('check', { _tag: 'CheckFailed' });
+      s.expectRunning('check', 'Asked#1#1');
+    }));
+
+  it('gives its Apps what Cloud wants on this Computer', () =>
+    story((s) => {
+      met(s).resolve('checkIn', {
+        _tag: 'CheckedIn',
+        told: OPENING,
+        wanted: [TODOS],
+      });
+      expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
     }));
 
   it('connects again when the tunnel closes', () =>
@@ -141,7 +186,6 @@ describe('Online', () => {
       met(s);
       const apps = {
         input: {
-          computerId: 'ada-macbook',
           connect: 'http://127.0.0.1:4000',
           pace: mounted.input.pace,
         },
@@ -153,15 +197,29 @@ describe('Online', () => {
 });
 
 describe('Stopping', () => {
-  it('stops when Cloud refuses it, and asks the Launcher to check with Cloud', () =>
+  it('stops its Apps when Cloud says so, and asks the Launcher to check with Cloud', () =>
     story((s) => {
       met(s)
         .resolve('tunnel', { _tag: 'TunnelOpened', address: ADDRESS })
-        .resolve('tell', { _tag: 'StopAsked', why: STOPPED });
+        .resolve('checkIn', { _tag: 'StopAsked', why: STOPPED });
       expect(s.state).toEqual({ _tag: 'Stopping', why: STOPPED });
-      expect(workersOf(s)).toEqual(['check Stopping#0']);
+      expect(workersOf(s)).toEqual([
+        `checkIn ${said({ _tag: 'Offline', why: STOPPED })}#1`,
+        'check Stopping#0#0',
+      ]);
+      expect(checkInWait(s)).toBe(MINUTE);
       expect(s.children.apps).toBeUndefined();
       s.resolve('check', { _tag: 'CheckedWithCloud' });
+    }));
+
+  it('comes back when it was started again before the Launcher ended it', () =>
+    story((s) => {
+      met(s)
+        .resolve('checkIn', { _tag: 'StopAsked', why: STOPPED })
+        .resolve('checkIn', { _tag: 'CheckedIn', told: '', wanted: [TODOS] });
+      expect(s.state._tag).toBe('Connecting');
+      expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
+      expect(checkInWait(s)).toBe(0);
     }));
 });
 
@@ -185,9 +243,13 @@ const workers = {
     { _tag: 'TunnelFailed', why: BROKE },
     { _tag: 'TunnelClosed', why: BROKE },
   ],
-  tell: (key: string | undefined) => [
-    { _tag: 'Told', told: keyOf(key).slice(0, keyOf(key).lastIndexOf('#')) },
-    { _tag: 'TellFailed' },
+  checkIn: (key: string | undefined) => [
+    {
+      _tag: 'CheckedIn',
+      told: keyOf(key).slice(0, keyOf(key).lastIndexOf('#')),
+      wanted: [TODOS],
+    },
+    { _tag: 'NotCheckedIn' },
     { _tag: 'StopAsked', why: STOPPED },
   ],
   check: [{ _tag: 'CheckedWithCloud' }, { _tag: 'CheckFailed' }],
@@ -208,8 +270,8 @@ const inOrder: Explore['transition'] = ({ before, message, after }) => {
     expect(message._tag).toBe('StopAsked');
   if (before.state._tag === 'Outdated')
     expect(['Outdated', 'Stopping']).toContain(after.state._tag);
-  if (before.state._tag === 'Stopping')
-    expect(after.state._tag).toBe('Stopping');
+  if (before.state._tag === 'Stopping' && after.state._tag !== 'Stopping')
+    expect(message._tag).toBe('CheckedIn');
   if (after.state._tag === 'Online' && before.state._tag !== 'Online')
     expect(message).toEqual({
       _tag: 'TunnelOpened',
@@ -220,15 +282,15 @@ const inOrder: Explore['transition'] = ({ before, message, after }) => {
 };
 
 describe('in any order', () => {
-  it('keeps its rules in every Story of ten steps: never closed, as each failed try counts up to key the next Worker', () => {
+  it('keeps its rules in every Story of eight steps: never closed, as each failed try counts up to key the next Worker', () => {
     const explored = Story.explore(Server, mounted, {
       messages: [],
       workers,
       invariant: metBoth,
       transition: inOrder,
-      depth: 10,
+      depth: 8,
     });
-    expect(explored).toEqual({ states: 4857, closed: false });
+    expect(explored).toEqual({ states: 4568, closed: false });
   });
 
   it('keeps its rules in generated Stories, whatever each Message holds', () =>

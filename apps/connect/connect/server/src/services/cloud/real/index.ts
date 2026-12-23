@@ -54,19 +54,15 @@ export const cloudLayer = ({
         ),
         patiently,
       ),
-      updateComputer: ({ status, ...said }) =>
+      checkIn: ({ status, ...said }) =>
         cloud
-          .UpdateComputer({
+          .CheckIn({
             ...said,
             status:
               status._tag === 'Online'
                 ? { ...status, key: Redacted.value(key) }
                 : status,
           })
-          .pipe(Effect.catchTags(answered), patiently),
-      wantedApps: (computerId) =>
-        cloud
-          .WantedApps({ computerId })
           .pipe(Effect.catchTags(answered), patiently),
     })),
   ).pipe(

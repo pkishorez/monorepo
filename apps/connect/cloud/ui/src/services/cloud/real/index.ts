@@ -5,8 +5,9 @@ import {
   CloudServerForCloudUi,
   PATH,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
+import type { Refused } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
-import { ChoiceRefused, Cloud, CloudUnreachable } from '../contract/index.ts';
+import { Cloud, CloudRefused, CloudUnreachable } from '../contract/index.ts';
 
 const PATIENCE = '15 seconds';
 
@@ -63,22 +64,27 @@ const asked = <A, E>(call: Effect.Effect<A, E | Unreached>) =>
     }),
   );
 
+const changed = (call: Effect.Effect<void, Refused | Unreached>) =>
+  asked(
+    call.pipe(
+      Effect.catchTag('Refused', ({ why }) =>
+        Effect.fail(new CloudRefused({ message: why })),
+      ),
+    ),
+  );
+
 export const cloudLayer = (url: string) =>
   Layer.effect(Cloud)(
     Effect.map(RpcClient.make(CloudServerForCloudUi), (cloud) => ({
       computers: asked(cloud.Computers()),
-      catalog: asked(cloud.Catalog()),
-      chosen: asked(cloud.Chosen()),
-      choose: (choice) =>
-        asked(
-          cloud
-            .Choose(choice)
-            .pipe(
-              Effect.catchTag('Refused', ({ why }) =>
-                Effect.fail(new ChoiceRefused({ message: why })),
-              ),
-            ),
-        ),
+      releases: asked(cloud.Releases()),
+      update: asked(cloud.Update()),
+      setApp: (which) => changed(cloud.SetApp(which)),
+      stopComputer: (computerId) => changed(cloud.StopComputer({ computerId })),
+      startComputer: (computerId) =>
+        changed(cloud.StartComputer({ computerId })),
+      removeComputer: (computerId) =>
+        changed(cloud.RemoveComputer({ computerId })),
     })),
   ).pipe(
     Layer.provide(client(CloudServerForCloudUi, { url: `${url}${PATH}` })),

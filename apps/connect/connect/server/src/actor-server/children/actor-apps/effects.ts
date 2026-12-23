@@ -1,42 +1,46 @@
-import { Duration, Effect, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
-import { Cloud } from '../../../services/cloud/contract/index.ts';
 import type { AppsShape } from './shape.ts';
 import { appsSeen, installedKey, leftBehind } from './shared/index.ts';
 
 type Self = SelfOf<typeof AppsShape>;
 
-export const recover = (self: Self) =>
-  Effect.gen(function* () {
-    const { withData, versions } = yield* (yield* AppFiles).scan;
-    yield* self.send({ _tag: 'Recovered', withData, onDisk: versions });
-  }).pipe(
-    Effect.catchCause((cause) =>
-      Effect.andThen(
-        Effect.logWarning('The Apps folder could not be read', cause),
-        self.send({ _tag: 'Recovered', withData: [], onDisk: [] }),
-      ),
-    ),
+const orWarn = <A>(doing: string, instead: A) =>
+  Effect.catchCause((cause) =>
+    Effect.as(Effect.logWarning(doing, cause), instead),
   );
 
-export const check = (self: Self) =>
+export const recover = (self: Self) =>
   Effect.gen(function* () {
-    const { model } = yield* self.get;
-    yield* Effect.sleep(Duration.millis(model.checkIn));
-    const wanted = yield* (yield* Cloud).wantedApps(model.computerId);
+    const files = yield* AppFiles;
+    const { withData, versions } = yield* files.scan.pipe(
+      orWarn('The Apps folder could not be read', {
+        withData: [],
+        versions: [],
+      }),
+    );
+    const wanted = yield* files.remembered.pipe(
+      orWarn('The Apps last run could not be read', null),
+    );
+    yield* self.send({
+      _tag: 'Recovered',
+      withData,
+      onDisk: versions,
+      wanted,
+    });
+  });
+
+export const adopt = (self: Self) =>
+  Effect.gen(function* () {
+    const { props } = yield* self.get;
+    const { wanted } = props;
+    if (wanted === null) return;
+    yield* (yield* AppFiles)
+      .remember(wanted)
+      .pipe(orWarn('The Apps to run could not be kept', undefined));
     yield* self.send({ _tag: 'WantedHeard', wanted });
-  }).pipe(
-    Effect.catchCause((cause) =>
-      Effect.andThen(
-        Effect.logWarning(cause),
-        self.send({
-          _tag: 'WantedNotHeard',
-          why: 'Cloud did not say which Apps to run',
-        }),
-      ),
-    ),
-  );
+  });
 
 export const deleteData = (self: Self, id: string) =>
   Effect.flatMap(AppFiles, (files) => files.removeData(id)).pipe(
@@ -73,7 +77,6 @@ export const operations = {
       ),
       Stream.toQueue({ capacity: 'unbounded' }),
     ),
-  checkWithCloud: (self) => Effect.asVoid(self.send({ _tag: 'CheckAsked' })),
   deleteData: (self, { id }) =>
     Effect.gen(function* () {
       const { model, state } = yield* self.get;

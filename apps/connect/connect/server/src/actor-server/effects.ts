@@ -4,16 +4,20 @@ import { Cloud } from '../services/cloud/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
 import type { Pace, ServerShape } from './shape.ts';
-import { statusReport } from './shared/index.ts';
+import {
+  checkInWait,
+  statusReport,
+  statusSaid,
+  waitAfter,
+} from './shared/index.ts';
+
+const STOPPED = 'This computer was stopped';
 
 type Self = SelfOf<typeof ServerShape>;
 
-const wait = ({ again, longest }: Pace, tries: number) =>
-  tries === 0
-    ? Effect.void
-    : Effect.sleep(
-        Duration.millis(Math.min(again * 2 ** (tries - 1), longest)),
-      );
+const sleep = (millis: number) => Effect.sleep(Duration.millis(millis));
+
+const wait = (pace: Pace, tries: number) => sleep(waitAfter(pace, tries));
 
 const orElse = <B, R2>(instead: Effect.Effect<B, never, R2>) =>
   Effect.catchCause((cause) =>
@@ -57,25 +61,25 @@ export const openTunnel = (self: Self) =>
     orElse(self.send({ _tag: 'TunnelFailed', why: 'The tunnel broke' })),
   );
 
-export const tellCloud = (self: Self) =>
+export const checkIn = (self: Self) =>
   Effect.gen(function* () {
     const server = yield* self.get;
-    const status = statusReport(server);
-    if (status === null) return;
-    const { model } = server;
-    yield* wait(model.pace, model.tries.tell);
-    yield* (yield* Cloud).updateComputer({
-      computerId: model.computerId,
-      name: model.name,
-      connectVersion: model.version,
-      status,
+    yield* sleep(checkInWait(server));
+    const answer = yield* (yield* Cloud).checkIn({
+      computerId: server.model.computerId,
+      connectVersion: server.model.version,
+      status: statusReport(server),
     });
-    yield* self.send({ _tag: 'Told', told: JSON.stringify(status) });
+    yield* self.send(
+      answer._tag === 'Run'
+        ? { _tag: 'CheckedIn', told: statusSaid(server), wanted: answer.apps }
+        : { _tag: 'StopAsked', why: STOPPED },
+    );
   }).pipe(
     Effect.catchTag('CloudRefused', ({ message }) =>
       self.send({ _tag: 'StopAsked', why: message }),
     ),
-    orElse(self.send({ _tag: 'TellFailed' })),
+    orElse(self.send({ _tag: 'NotCheckedIn' })),
   );
 
 export const checkWithCloud = (self: Self) =>

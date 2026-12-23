@@ -43,7 +43,7 @@ const withFiles = <A, E>(
     Effect.andThen(Ref.set(asked, []), use).pipe(
       Effect.provide(
         Layer.provideMerge(
-          appFilesLayer,
+          appFilesLayer('users/ada'),
           Layer.provideMerge(recordingLayer, world.layer),
         ),
       ),
@@ -66,11 +66,11 @@ describe('app files', () => {
         return { first, again, scanned: yield* files.scan };
       }),
     );
-    expect(first).toMatch(/\/apps\/todos\/1\.4\.0\/server\.mjs$/);
+    expect(first).toMatch(/\/users\/ada\/apps\/todos\/1\.4\.0\/server\.mjs$/);
     expect(again).toBe(first);
     expect(Ref.getUnsafe(asked)).toContainEqual({
       url: 'https://apps.kestack.dev/todos/1.4.0/app.json',
-      at: 'apps/todos/1.4.0/app.json',
+      at: 'users/ada/apps/todos/1.4.0/app.json',
     });
     expect(scanned.withData).toEqual(['todos']);
     expect(sorted(scanned.versions)).toEqual(['todos/1.4.0', 'todos/1.5.0']);
@@ -131,13 +131,27 @@ describe('app files', () => {
     expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
   });
 
+  it('remembers the Apps it was asked to run', async () => {
+    const todos = { ...release('1.4.0'), needs: {} };
+    const { before, after } = await withFiles(
+      Effect.gen(function* () {
+        const files = yield* AppFiles;
+        const before = yield* files.remembered;
+        yield* files.remember([todos]);
+        return { before, after: yield* files.remembered };
+      }),
+    );
+    expect(before).toBeNull();
+    expect(after).toEqual([todos]);
+  });
+
   it('finds only plain ids and versions on disk', async () => {
     const scanned = await withFiles(
       Effect.gen(function* () {
         const folder = yield* Folder;
-        yield* folder.directory('apps/todos/1.4.0');
-        yield* folder.directory('apps/todos/notes.txt');
-        yield* folder.directory('apps/Odd Name/1.0.0');
+        yield* folder.directory('users/ada/apps/todos/1.4.0');
+        yield* folder.directory('users/ada/apps/todos/notes.txt');
+        yield* folder.directory('users/ada/apps/Odd Name/1.0.0');
         return yield* (yield* AppFiles).scan;
       }),
     );

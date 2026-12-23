@@ -44,7 +44,7 @@ describe('real', () => {
     expect(frame?.getAttribute('sandbox')).toBe('allow-scripts');
     expect(frame?.getAttribute('title')).toBe('Todos');
     expect(frame?.getAttribute('srcdoc')).toContain(
-      'src="https://cloud.test/apps/todos/1.2.3/ui.mjs"',
+      'src="https://cloud.test/releases/apps/todos/1.2.3/ui.mjs"',
     );
     expect(closed).toBe('');
   });
