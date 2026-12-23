@@ -4,11 +4,7 @@ import { captureContract } from '@kestack/rpc-toolkit/snapshot';
 import { describe, expect, it } from 'vitest';
 import { released } from '../release.ts';
 import type { Contract, LiveContract, Versions } from '../schema.ts';
-import {
-  MISSING_NOTES,
-  nextVersionsOfAll,
-  versionsWithoutWhy,
-} from '../versions.ts';
+import { nextVersionsOfAll } from '../versions.ts';
 
 const NAME = 'cloud/for-launcher';
 const OTHER = 'cloud/for-connect-ui';
@@ -25,14 +21,12 @@ const safeJoin = captureContract(RpcGroup.make(SafeJoin));
 const FIRST = {
   version: '1.0',
   date: '2026-12-18T09:00:00.000Z',
-  why: 'The first release',
   changes: [],
   breaks: [],
 };
 const ADDED = {
   version: '1.1',
   date: null,
-  why: MISSING_NOTES,
   changes: ['SafeJoin: a new call'],
   breaks: [],
 };
@@ -62,7 +56,6 @@ describe('a new version', () => {
       {
         version: '2.0',
         date: null,
-        why: MISSING_NOTES,
         changes: ['SafeJoin: a new call'],
         breaks: ['Join: the call was removed'],
       },
@@ -87,7 +80,7 @@ describe('a new version', () => {
         {},
         { [NAME]: { address: ADDRESS, calls: join, versions: [] } },
       ),
-    ).toEqual({ [NAME]: [{ ...FIRST, date: null, why: MISSING_NOTES }] });
+    ).toEqual({ [NAME]: [{ ...FIRST, date: null }] });
   });
 
   it('counts from production, not from the last one generated', () => {
@@ -103,17 +96,15 @@ describe('a new version', () => {
     const theirs = {
       ...ADDED,
       date: NOW,
-      why: 'Theirs',
       changes: ['Rename: a new call'],
     };
-    const mine = { ...ADDED, why: 'Mine' };
     expect(
-      next(both, [mine, FIRST], {
+      next(both, [ADDED, FIRST], {
         address: ADDRESS,
         calls: join,
         versions: [theirs, FIRST],
       }),
-    ).toEqual([{ ...mine, version: '1.2' }, theirs, FIRST]);
+    ).toEqual([{ ...ADDED, version: '1.2' }, theirs, FIRST]);
   });
 
   it('touches only the contract that changed', () => {
@@ -128,51 +119,8 @@ describe('a new version', () => {
   });
 });
 
-describe('the message', () => {
-  const written = { ...ADDED, why: 'A safer way to join' };
-
-  it('is kept on the new version', () => {
-    expect(next(both, [written, FIRST])).toEqual([written, FIRST]);
-  });
-
-  it('is kept when a minor becomes a major', () => {
-    expect(next(safeJoin, [written, FIRST])?.[0]).toMatchObject({
-      version: '2.0',
-      why: 'A safer way to join',
-    });
-  });
-
-  it('can be changed on a version that is live', () => {
-    const reworded = { ...FIRST, why: 'Hello, world' };
-    expect(next(both, [reworded])).toEqual([ADDED, reworded]);
-  });
-
-  it('never moves from a live version to the next one', () => {
-    expect(next(both, [FIRST])?.[0]?.why).toBe(MISSING_NOTES);
-  });
-});
-
-describe('a version without a why', () => {
-  it('is named with its contract', () => {
-    expect(
-      versionsWithoutWhy({
-        [NAME]: [ADDED, FIRST],
-        [OTHER]: [{ ...ADDED, why: ' ' }, FIRST],
-      }),
-    ).toEqual([`${NAME} 1.1`, `${OTHER} 1.1`]);
-  });
-
-  it('is none once each says why', () => {
-    expect(
-      versionsWithoutWhy({
-        [NAME]: [{ ...ADDED, why: 'A safer way to join' }, FIRST],
-      }),
-    ).toEqual([]);
-  });
-});
-
 describe('what is live', () => {
-  it('is put back when anything but its message was changed', () => {
+  it('is put back when it was changed', () => {
     expect(next(join, [{ ...FIRST, version: '3.0' }])).toEqual([FIRST]);
     expect(next(join, [])).toEqual([FIRST]);
   });

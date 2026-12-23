@@ -25,7 +25,6 @@ it('is read as it was published', async () => {
   expect(Object.keys(live!['cloud/for-launcher']!.versions[0]!)).toEqual([
     'version',
     'date',
-    'why',
     'changes',
     'breaks',
   ]);

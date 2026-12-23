@@ -161,13 +161,12 @@ pnpm -F @kestack/connect-contracts generate
 4. It writes each `versions.json`: production's history, and one new entry on
    top if the calls, or the address they are answered at, changed. A break is a major, anything else a minor.
 
-Then say why in the new entry, in place of `Missing notes`:
+The new entry says what changed:
 
 ```json
 {
   "version": "1.1",
   "date": null,
-  "why": "A safer way to join",
   "changes": ["SafeJoin: a new call"],
   "breaks": []
 }
@@ -175,8 +174,7 @@ Then say why in the new entry, in place of `Missing notes`:
 
 - `breaks` lists what stops an older caller, and `changes` what does not. Each
   says where first: `Join.payload.code: a new required field`.
-- `why` is the only thing to edit, on any entry and at any time. It is never
-  overwritten. Anything else edited is put back.
+- Never edit the file: whatever is edited is put back.
 - `date` is when the version was deployed to production, in UTC. It is `null` until
   then, and is copied from production after that.
 - Run it as often as you like: there is only ever one new entry, and it goes
@@ -201,8 +199,7 @@ It writes nothing. CI runs it on `main` and on every pull request, but for one
 that changes only changesets and changelogs. It fails when:
 
 - a `versions.json` differs from what `generate` would write, in anything but
-  `why` and `date`;
-- a version does not say why;
+  `date`;
 - a contract that is live is gone, or any `About` changed.
 
 A break does not fail it: it only has to be written down as one.

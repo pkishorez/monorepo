@@ -25,6 +25,6 @@ An App's id and version can no longer name a folder outside it: every part refus
 
 An App server serves with the key of the first `Setup` it is sent, one per start, and rpc-toolkit's `route` takes its key as a string again. `WantedApps` gives each App's `needs` and where to get its `app.json` and `server.mjs`, each with its SHA-256, and the Connect server downloads both. The Connect UI reads Computers, the Catalog and the User's choice from Cloud on one 5-second timer.
 
-`generate:check` fails when a version of a contract does not say why, and names it.
+A contract's `versions.json` is wholly generated, and no longer holds a `why`.
 
 A contract's address, its `PATH` or `HANDSHAKE`, is part of what is compared: a new one is a break. `generate` and `generate:check` know production's address, and `CONNECT_PRODUCTION_URL` names another.

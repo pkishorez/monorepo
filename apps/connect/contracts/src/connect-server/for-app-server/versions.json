@@ -2,7 +2,6 @@
   {
     "version": "1.0",
     "date": null,
-    "why": "The first release: an app server gets its port, key and data folder, and says why it crashed",
     "changes": [],
     "breaks": []
   }

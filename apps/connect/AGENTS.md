@@ -301,9 +301,8 @@ label for a download.
 - So add a new call and leave the old one. Remove the old one later, once
   nobody needs it: that removal is the major.
 - An app's own contract has no version: its two halves always ship together.
-- **Write only `why`.** `pnpm -F @kestack/connect-contracts generate` writes the
-  rest of a `versions.json`, as in [its README](contracts/README.md). `why` may
-  be edited at any time, and nothing overwrites it.
+- **Never write a `versions.json`.** `pnpm -F @kestack/connect-contracts generate`
+  writes all of it, as in [its README](contracts/README.md).
 - **`date` is when a version reached production, in UTC.** It is `null` until then.
   The deploy sets it, and `generate` copies it from production after that.
 - **A `versions.json` is production's history and at most one new entry**,
@@ -314,7 +313,7 @@ label for a download.
   versions. It is made when Cloud is built and is never in Git. A preview
   publishes its own, which is only a proposal.
 - **CI generates every `versions.json` again** and fails when one differs in
-  anything but `why` and `date`, or when a version does not say why.
+  anything but `date`.
   Production's address is in `contracts/generate/production.ts`, and
   `CONNECT_PRODUCTION_URL` names another.
 - **If production does not answer, the check fails**, unless every contract is

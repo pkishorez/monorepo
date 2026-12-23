@@ -2,7 +2,6 @@
   {
     "version": "1.0",
     "date": null,
-    "why": "The first release: an app UI finds its own server, and plays a haptic",
     "changes": [],
     "breaks": []
   }

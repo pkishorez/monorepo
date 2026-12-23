@@ -5,7 +5,6 @@ const versionDated = <Dated extends Schema.Top>(date: Dated) =>
   Schema.Struct({
     version: Schema.String.check(Schema.isPattern(/^\d+\.\d+$/)),
     date,
-    why: Schema.String,
     changes: Schema.Array(Schema.String),
     breaks: Schema.Array(Schema.String),
   });

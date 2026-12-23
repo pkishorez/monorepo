@@ -11,22 +11,6 @@ import type {
   Versions,
 } from './schema.ts';
 
-export const MISSING_NOTES = 'Missing notes';
-
-export const versionsWithoutWhy = (
-  contracts: Readonly<Record<string, Versions>>,
-): ReadonlyArray<string> =>
-  Object.entries(contracts).flatMap(([name, versions]) =>
-    versions
-      .filter(({ why }) => ['', MISSING_NOTES].includes(why.trim()))
-      .map(({ version }) => `${name} ${version}`),
-  );
-
-const isSameVersion = (a: Version) => (b: Version) =>
-  a.version === b.version &&
-  a.changes.join('\n') === b.changes.join('\n') &&
-  a.breaks.join('\n') === b.breaks.join('\n');
-
 const bump = (version: string, isMajor: boolean) => {
   const [major, minor] = version.split('.').map(Number);
   return isMajor ? `${major! + 1}.0` : `${major}.${minor! + 1}`;
@@ -38,10 +22,10 @@ const describe = ({ rpc, path, reason }: ContractChange) =>
 const differenceFrom = (
   live: LiveContract | undefined,
   here: Contract,
-): Pick<Version, 'version' | 'changes' | 'breaks'> | undefined => {
+): Version | undefined => {
   const newest = live?.versions[0];
   if (live === undefined || newest === undefined)
-    return { version: '1.0', changes: [], breaks: [] };
+    return { version: '1.0', date: null, changes: [], breaks: [] };
   const changes = diffContract(live.calls, here.calls);
   const moved =
     live.address === here.address
@@ -53,6 +37,7 @@ const differenceFrom = (
   const breaks = [...moved, ...listed('breaking')];
   return {
     version: bump(newest.version, breaks.length > 0),
+    date: null,
     changes: listed('quiet'),
     breaks,
   };
@@ -63,25 +48,8 @@ const nextVersions = (
   here: Contract,
 ): Versions => {
   const released = live?.versions ?? [];
-  const kept = released.map((version) => ({
-    ...version,
-    why: here.versions.find(isSameVersion(version))?.why ?? version.why,
-  }));
   const difference = differenceFrom(live, here);
-  if (difference === undefined) return kept;
-  const draft = here.versions.find(
-    (version) => !released.some(isSameVersion(version)),
-  );
-  return [
-    {
-      version: difference.version,
-      date: null,
-      why: draft?.why ?? MISSING_NOTES,
-      changes: difference.changes,
-      breaks: difference.breaks,
-    },
-    ...kept,
-  ];
+  return difference === undefined ? released : [difference, ...released];
 };
 
 const liveContracts = (
