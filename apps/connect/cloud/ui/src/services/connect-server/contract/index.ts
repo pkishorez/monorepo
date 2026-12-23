@@ -13,9 +13,6 @@ export class DataNotDeleted extends Data.TaggedError('DataNotDeleted')<{
 export class ConnectServer extends Context.Service<
   ConnectServer,
   {
-    readonly hello: (
-      at: Reach,
-    ) => Effect.Effect<string, ConnectServerUnreachable>;
     readonly apps: (
       at: Reach,
     ) => Stream.Stream<AppsSeen, ConnectServerUnreachable>;
@@ -27,7 +24,7 @@ export class ConnectServer extends Context.Service<
       id: string,
     ) => Effect.Effect<void, DataNotDeleted | ConnectServerUnreachable>;
   }
->()('App/service/ConnectServer') {}
+>()('CloudUi/service/ConnectServer') {}
 
 export interface Reach {
   readonly address: string;

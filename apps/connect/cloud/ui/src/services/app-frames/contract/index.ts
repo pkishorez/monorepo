@@ -10,7 +10,7 @@ export class AppFrames extends Context.Service<
       port: MessagePort,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()('App/service/AppFrames') {}
+>()('CloudUi/service/AppFrames') {}
 
 export interface Frame {
   readonly id: string;

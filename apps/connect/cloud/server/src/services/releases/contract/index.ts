@@ -1,6 +1,13 @@
-import { Context } from 'effect';
+import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
+import type { AppOnComputer } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+
+export class AppUnknown extends Data.TaggedError('AppUnknown')<{
+  readonly app: string;
+}> {
+  override readonly message = `There is no App called ${this.app}.`;
+}
 
 export class Releases extends Context.Service<
   Releases,
@@ -9,8 +16,13 @@ export class Releases extends Context.Service<
     readonly connectFor: (userId: string) => Effect.Effect<ConnectToRun>;
     readonly appsFor: (
       userId: string,
-      ids: ReadonlyArray<string>,
+      apps: ReadonlyArray<AppOnComputer>,
     ) => Effect.Effect<ReadonlyArray<WantedApp>>;
+    readonly addApp: (
+      userId: string,
+      app: string,
+    ) => Effect.Effect<void, AppUnknown>;
+    readonly removeApp: (userId: string, app: string) => Effect.Effect<void>;
     readonly update: (userId: string) => Effect.Effect<void>;
     readonly file: (path: string) => Effect.Effect<ReleasedFile | null>;
   }

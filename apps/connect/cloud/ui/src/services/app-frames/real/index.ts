@@ -24,7 +24,7 @@ const sandboxed = (
 ) =>
   Effect.gen(function* () {
     const frame = document.createElement('iframe');
-    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.title = name;
     frame.className = 'size-full border-0';
     frame.srcdoc = pageFor(`${cloud}${appUiPath(id, version)}`);

@@ -23,35 +23,73 @@ const publishNewer = () =>
     apps: [app('todos', '1.10.0'), app('notes', '1.0.0')],
   });
 
-const FIRST = { connect: '1.0.0', apps: { todos: '1.0.0' } };
-const NEWER = { connect: '1.1.0', apps: { todos: '1.10.0', notes: '1.0.0' } };
+const add = (app: string) => asked(({ addApp }) => addApp('ada', app));
+
+const yours = async () => (await asked(({ seenBy }) => seenBy('ada'))).yours;
 
 describe('the versions a User is on', () => {
-  it('are the latest until they have a computer', async () => {
-    expect((await asked(({ seenBy }) => seenBy('ada'))).yours).toEqual(FIRST);
+  it('are the latest Connect and no Apps, until they have a computer', async () => {
+    expect(await yours()).toEqual({ connect: '1.0.0', apps: {} });
     await publishNewer();
-    expect((await asked(({ seenBy }) => seenBy('ada'))).yours).toEqual(NEWER);
+    expect(await yours()).toEqual({ connect: '1.1.0', apps: {} });
   });
 
-  it('stay from the first computer on, until the User updates everything', async () => {
+  it('stay from the first computer on, until the User updates', async () => {
     await asked(({ connectFor }) => connectFor('ada'));
+    await add('todos');
     await publishNewer();
     expect(await asked(({ seenBy }) => seenBy('ada'))).toMatchObject({
-      yours: FIRST,
-      latest: NEWER,
+      yours: { connect: '1.0.0', apps: { todos: '1.0.0' } },
+      latest: { connect: '1.1.0', apps: { todos: '1.10.0', notes: '1.0.0' } },
       apps: [{ id: 'notes', name: 'NOTES' }, { id: 'todos' }],
     });
     expect(
       (await asked(({ connectFor }) => connectFor('ada'))).connect.version,
     ).toBe('1.0.0');
-    await asked(({ update }) => update('ada'));
-    expect((await asked(({ seenBy }) => seenBy('ada'))).yours).toEqual(NEWER);
   });
 
-  it('can be updated before there is a computer', async () => {
-    await asked(({ update }) => update('ada'));
+  it('are updated for Connect and the Apps they added, and no other', async () => {
+    await add('todos');
     await publishNewer();
-    expect((await asked(({ seenBy }) => seenBy('ada'))).yours).toEqual(FIRST);
+    await asked(({ update }) => update('ada'));
+    expect(await yours()).toEqual({
+      connect: '1.1.0',
+      apps: { todos: '1.10.0' },
+    });
+  });
+});
+
+describe('the Apps a User added', () => {
+  it('start at their latest version, and adding one again keeps its version', async () => {
+    await add('todos');
+    await publishNewer();
+    await add('todos');
+    await add('notes');
+    expect((await yours()).apps).toEqual({ todos: '1.0.0', notes: '1.0.0' });
+  });
+
+  it('are gone once removed, and removing one again does nothing', async () => {
+    await add('todos');
+    const remove = () => asked(({ removeApp }) => removeApp('ada', 'todos'));
+    await remove();
+    await remove();
+    expect((await yours()).apps).toEqual({});
+  });
+
+  it('can only be ones Cloud has', async () => {
+    await expect(add('nothing')).rejects.toThrow(
+      'There is no App called nothing.',
+    );
+    expect((await yours()).apps).toEqual({});
+  });
+
+  it('two added at once are both kept', async () => {
+    await publishNewer();
+    await Promise.all([add('todos'), add('notes')]);
+    expect(Object.keys((await yours()).apps).sort()).toEqual([
+      'notes',
+      'todos',
+    ]);
   });
 });
 
@@ -69,24 +107,33 @@ describe('what a computer downloads', () => {
   });
 
   it('is each App at the version its User is on', async () => {
-    const [todos] = await asked(({ appsFor }) => appsFor('ada', ['todos']));
+    await add('todos');
+    const [todos] = await asked(({ appsFor }) =>
+      appsFor('ada', [{ id: 'todos', state: 'Stopped' }]),
+    );
     expect(todos).toMatchObject({
       id: 'todos',
+      state: 'Stopped',
       version: '1.0.0',
       manifest: { url: `${SITE}/releases/apps/todos/1.0.0/app.json` },
       server: { url: `${SITE}/releases/apps/todos/1.0.0/server.mjs` },
     });
   });
 
-  it('leaves out an App released after the last Update', async () => {
-    await asked(({ connectFor }) => connectFor('ada'));
+  it('leaves out an App its User has not added', async () => {
     await publishNewer();
     const ids = async () =>
-      (await asked(({ appsFor }) => appsFor('ada', ['notes', 'todos']))).map(
-        ({ id }) => id,
-      );
+      (
+        await asked(({ appsFor }) =>
+          appsFor('ada', [
+            { id: 'notes', state: 'Running' },
+            { id: 'todos', state: 'Running' },
+          ]),
+        )
+      ).map(({ id }) => id);
+    await add('todos');
     expect(await ids()).toEqual(['todos']);
-    await asked(({ update }) => update('ada'));
+    await add('notes');
     expect(await ids()).toEqual(['notes', 'todos']);
   });
 });

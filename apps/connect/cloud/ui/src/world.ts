@@ -1,5 +1,6 @@
 import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { HttpEffect } from 'effect/http';
+import { KeyValueStore } from 'effect/persistence';
 import {
   fakeDeviceSigning,
   fakeGuard,
@@ -25,7 +26,10 @@ import type { Bucket } from '@kestack/connect-cloud-server';
 import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
 import { runAppServer } from '@kestack/connect-sdk/server';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
-import { relayForwardingLayer } from '@kestack/connect-server/fake';
+import {
+  VERSION as CONNECT_VERSION,
+  relayForwardingLayer,
+} from '@kestack/connect-server/fake';
 import { Fake, FakeWorld } from '@kestack/kabuki/fake';
 import {
   Net,
@@ -34,7 +38,7 @@ import {
   netServices,
 } from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { scenes } from './actor-app/scenes/index.ts';
+import { scenes } from './actor-cloud-ui/scenes/index.ts';
 import {
   drawnInPage,
   inPageAppFramesLayer,
@@ -70,7 +74,16 @@ class PublishedReleases extends Context.Service<PublishedReleases, Bucket>()(
 const Published = Schema.Struct({
   connect: Schema.Array(Schema.String),
   todos: Schema.Array(Schema.String),
+  notes: Schema.Array(Schema.String),
 });
+
+const notesManifest: typeof todos.manifest = {
+  ...todos.manifest,
+  id: 'notes',
+  name: 'Notes',
+  icon: 'notebook',
+  description: 'Todos again, under another name',
+};
 
 const sha256 = (text: string) =>
   Effect.promise(async () =>
@@ -82,52 +95,68 @@ const sha256 = (text: string) =>
     ).join(''),
   );
 
-const builtTodos = (version: string) =>
+const builtApp = (
+  { id, name, icon, description, needs, ...rest }: typeof todos.manifest,
+  versions: ReadonlyArray<string>,
+) =>
   Effect.gen(function* () {
-    const server = `Todos ${version}, run in the page`;
-    const ui = `Todos ${version}, drawn in the page`;
-    const hashes = {
-      'server.mjs': yield* sha256(server),
-      'ui.mjs': yield* sha256(ui),
-    };
-    const manifest = JSON.stringify({
-      ...todos.manifest,
-      version,
-      sha256: hashes,
-    });
+    const built = yield* Effect.forEach(versions, (version) =>
+      Effect.gen(function* () {
+        const server = `${name} ${version}, run in the page`;
+        const ui = `${name} ${version}, drawn in the page`;
+        const hashes = {
+          'server.mjs': yield* sha256(server),
+          'ui.mjs': yield* sha256(ui),
+        };
+        const manifest = JSON.stringify({
+          ...rest,
+          id,
+          name,
+          icon,
+          description,
+          needs,
+          version,
+          sha256: hashes,
+        });
+        return {
+          release: {
+            version,
+            needs,
+            sha256: { ...hashes, 'app.json': yield* sha256(manifest) },
+          },
+          files: {
+            [`apps/${id}/${version}/app.json`]: manifest,
+            [`apps/${id}/${version}/server.mjs`]: server,
+            [`apps/${id}/${version}/ui.mjs`]: ui,
+          },
+        };
+      }),
+    );
     return {
-      release: {
-        version,
-        needs: todos.manifest.needs,
-        sha256: { ...hashes, 'app.json': yield* sha256(manifest) },
+      app: {
+        id,
+        name,
+        icon,
+        description,
+        versions: built.map(({ release }) => release).reverse(),
       },
-      files: {
-        [`apps/todos/${version}/app.json`]: manifest,
-        [`apps/todos/${version}/server.mjs`]: server,
-        [`apps/todos/${version}/ui.mjs`]: ui,
-      },
+      files: Object.assign({}, ...built.map(({ files }) => files)),
     };
   });
 
-const bucketWith = ({ connect, todos: versions }: typeof Published.Type) =>
+const bucketWith = (now: typeof Published.Type) =>
   Effect.gen(function* () {
     const bucket = memoryBucket();
-    const built = yield* Effect.forEach(versions, builtTodos);
-    const { id, name, icon, description } = todos.manifest;
+    const apps = [
+      yield* builtApp(todos.manifest, now.todos),
+      yield* builtApp(notesManifest, now.notes),
+    ];
     yield* publishFiles(
       bucket,
-      Object.assign({}, ...built.map(({ files }) => files)),
+      Object.assign({}, ...apps.map(({ files }) => files)),
       {
-        connect: connect.map(builtConnect).reverse(),
-        apps: [
-          {
-            id,
-            name,
-            icon,
-            description,
-            versions: built.map(({ release }) => release).reverse(),
-          },
-        ],
+        connect: now.connect.map(builtConnect).reverse(),
+        apps: apps.map(({ app }) => app),
       },
     );
     return bucket;
@@ -136,7 +165,7 @@ const bucketWith = ({ connect, todos: versions }: typeof Published.Type) =>
 const published = Fake.make({
   name: 'published',
   state: Published,
-  initial: { connect: ['1.0.0'], todos: ['0.0.1'] },
+  initial: { connect: [CONNECT_VERSION], todos: ['0.0.1'], notes: ['0.0.1'] },
   controls: {
     PublishConnect: Fake.control(
       Published,
@@ -174,28 +203,30 @@ const published = Fake.make({
     }),
 });
 
+const runTodos =
+  (address: string) =>
+  ({ env }: { readonly env: Readonly<Record<string, string>> }) =>
+    Effect.flatMap(Effect.context<Net>(), (onNet) =>
+      runAppServer(todos.server, {
+        connect: {
+          url: env['CONNECT_URL'] ?? '',
+          pass: env['APP_PASS'] ?? '',
+        },
+        listen: (port) =>
+          netHttpServerLayer(address, port).pipe(
+            Layer.provide(Layer.succeedContext(onNet)),
+          ),
+        bindTable: (table) => Memory.bind(table),
+      }),
+    );
+
 const computer = ({ address }: (typeof COMPUTERS)[Machine]) => [
   ...cliPlatform,
   signIn(),
   processes({
     host: address,
     gives: netServices,
-    programs: {
-      todos: ({ env }) =>
-        Effect.flatMap(Effect.context<Net>(), (onNet) =>
-          runAppServer(todos.server, {
-            connect: {
-              url: env['CONNECT_URL'] ?? '',
-              pass: env['APP_PASS'] ?? '',
-            },
-            listen: (port) =>
-              netHttpServerLayer(address, port).pipe(
-                Layer.provide(Layer.succeedContext(onNet)),
-              ),
-            bindTable: (table) => Memory.bind(table),
-          }),
-        ),
-    },
+    programs: { todos: runTodos(address), notes: runTodos(address) },
   }),
   connectProcess({
     gives: [...netServices, Folder, Downloads, Processes],
@@ -272,7 +303,11 @@ const launcherOn = (machine: Machine) =>
 export const worldLayer = Layer.mergeAll(
   cloudLayer(CLOUD),
   connectServerLayer,
-  inPageAppFramesLayer({ [todos.manifest.id]: drawnInPage(todos.ui) }),
+  inPageAppFramesLayer({
+    [todos.manifest.id]: drawnInPage(todos.ui),
+    [notesManifest.id]: drawnInPage(todos.ui),
+  }),
+  KeyValueStore.layerMemory,
   fakeCloudLayer,
   launcherOn('ada-macbook'),
   launcherOn('ada-mini'),

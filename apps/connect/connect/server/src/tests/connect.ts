@@ -1,4 +1,13 @@
-import { Deferred, Effect, Layer, Queue, Redacted, Ref, Stream } from 'effect';
+import {
+  Deferred,
+  Effect,
+  Layer,
+  Queue,
+  Redacted,
+  Ref,
+  Semaphore,
+  Stream,
+} from 'effect';
 import type { Scope, Context } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
@@ -45,8 +54,13 @@ export const NEEDS: Readonly<Record<string, string>> = {
   'cloud-ui/for-app-ui': '1.0',
 };
 
-export const wanted = (id: string, version = '1.0.0'): WantedApp => ({
+export const wanted = (
+  id: string,
+  version = '1.0.0',
+  state: WantedApp['state'] = 'Running',
+): WantedApp => ({
   id,
+  state,
   version,
   needs: NEEDS,
   manifest: {
@@ -75,8 +89,9 @@ export const standIns = ({
     readonly version: string;
   }) => string;
   readonly dataFolder: (id: string) => string;
-}) =>
-  Layer.mergeAll(
+}) => {
+  const oneAtATime = Semaphore.makeUnsafe(1);
+  return Layer.mergeAll(
     Layer.succeed(Cloud)({
       about: Effect.succeed(about('Cloud')),
       checkIn: () =>
@@ -96,6 +111,7 @@ export const standIns = ({
       remembered: Effect.succeed(null),
       remember: () => Effect.void,
       install: (release) => Effect.succeed(files(release)),
+      holdData: () => Effect.asVoid(oneAtATime.takeScoped(1)),
       dataFolder: (id) => Effect.succeed(dataFolder(id)),
       scan: Effect.succeed({ withData, versions: [] }),
       removeData: () => Effect.void,
@@ -103,6 +119,7 @@ export const standIns = ({
     }),
     secretAppKeysLayer(Redacted.make('the-app-secret')),
   );
+};
 
 export const followSetup = (connect: string, pass: string) =>
   Effect.gen(function* () {
@@ -231,10 +248,9 @@ export const connectOnFakeNet = <A, E>(
       },
     });
     yield* Layer.build(
-      HttpRouter.serve(
-        routesFor({ name: 'Ada-MacBook', key: KEY, server: runtime.root }),
-        { disableListenLog: true },
-      ).pipe(
+      HttpRouter.serve(routesFor({ key: KEY, server: runtime.root }), {
+        disableListenLog: true,
+      }).pipe(
         Layer.provide(Layer.succeedContext(services)),
         Layer.provide(netHttpServerLayer(COMPUTER)),
       ),

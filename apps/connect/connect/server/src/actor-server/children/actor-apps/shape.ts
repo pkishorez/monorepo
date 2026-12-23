@@ -17,6 +17,7 @@ const Installed = Schema.Struct({ id: Id, version: Version });
 
 const Wanted = Schema.Struct({
   id: Id,
+  state: Schema.Literals(['Running', 'Stopped']),
   version: Version,
   needs: Schema.Record(Schema.String, Schema.String),
   manifest: AppDownload,
@@ -35,6 +36,7 @@ const Seen = Schema.Union([
   Schema.TaggedStruct('Updating', { to: Schema.String, start: Schema.Finite }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Outdated', { why: Schema.String }),
+  Schema.TaggedStruct('Stopped', {}),
 ]);
 
 const AppsSeen = Schema.Struct({
@@ -48,7 +50,7 @@ export const Refused = Schema.TaggedStruct('Refused', { why: Schema.String });
 
 export const AppsShape = Actor.define('Apps', {
   description:
-    'The Apps Cloud wants on this Computer, each run by its own App; the versions no longer wanted, deleted; and the data of Apps no longer wanted',
+    'The Apps Cloud wants on this Computer, each run by its own App unless it is stopped; the versions no longer wanted, deleted; and the data of Apps no longer wanted',
   requires: [AppFiles],
   input: Input,
   props: { wanted: Schema.NullOr(Schema.Array(Wanted)) },

@@ -13,6 +13,6 @@ export class Haptics extends Context.Service<
       pattern: Pattern,
     ) => Effect.Effect<void, HapticsUnavailable>;
   }
->()('App/service/Haptics') {}
+>()('CloudUi/service/Haptics') {}
 
 export type { Pattern } from '@kestack/connect-contracts/cloud-ui/for-app-ui';

@@ -1,4 +1,4 @@
-import { Effect, Layer, Ref } from 'effect';
+import { Effect, Exit, Fiber, Layer, Ref, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Downloads, Folder } from '@kestack/cli-platform';
 import { cliPlatform } from '@kestack/cli-platform/fake';
@@ -76,6 +76,25 @@ describe('app files', () => {
     expect(sorted(scanned.versions)).toEqual(['todos/1.4.0', 'todos/1.5.0']);
   });
 
+  it('deletes data only once nothing holds it, and holds each App apart', async () => {
+    const seen = await withFiles(
+      Effect.gen(function* () {
+        const files = yield* AppFiles;
+        yield* files.dataFolder('todos');
+        const held = yield* Scope.make();
+        yield* Scope.provide(files.holdData('todos'), held);
+        yield* Effect.scoped(files.holdData('notes'));
+        const removing = yield* Effect.forkChild(files.removeData('todos'));
+        yield* Effect.yieldNow;
+        const whileHeld = (yield* files.scan).withData;
+        yield* Scope.close(held, Exit.void);
+        yield* Fiber.join(removing);
+        return { whileHeld, after: (yield* files.scan).withData };
+      }),
+    );
+    expect(seen).toEqual({ whileHeld: ['todos'], after: [] });
+  });
+
   it('deletes one version, and keeps the data and every other version', async () => {
     const scanned = await withFiles(
       Effect.gen(function* () {
@@ -132,7 +151,11 @@ describe('app files', () => {
   });
 
   it('remembers the Apps it was asked to run', async () => {
-    const todos = { ...release('1.4.0'), needs: {} };
+    const todos = {
+      ...release('1.4.0'),
+      state: 'Stopped' as const,
+      needs: {},
+    };
     const { before, after } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;

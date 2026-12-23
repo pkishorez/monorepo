@@ -20,6 +20,11 @@ const Stopped = Schema.TaggedStruct('Stopped', {});
 
 const Status = Schema.Union([Online, Offline, Stopped]);
 
+const AppOnComputer = Schema.Struct({
+  id: Schema.String,
+  state: Schema.Literals(['Running', 'Stopped']),
+});
+
 const Computer = Schema.Struct({
   computerId: Schema.String,
   name: Schema.String,
@@ -28,7 +33,7 @@ const Computer = Schema.Struct({
   launcherVersion: Schema.String,
   problem: Schema.NullOr(Schema.String),
   lastHeardAt: Schema.String,
-  apps: Schema.Array(Schema.String),
+  apps: Schema.Array(AppOnComputer),
 });
 
 const Versions = Schema.Struct({
@@ -49,6 +54,8 @@ const Releases = Schema.Struct({
   apps: Schema.Array(App),
 });
 
+const OneApp = Schema.Struct({ app: Schema.String });
+
 const OneComputer = Schema.Struct({ computerId: Schema.String });
 
 export { Computer, Releases };
@@ -59,11 +66,13 @@ export const CloudServerForCloudUi = RpcGroup.make(
     Authz.required,
   ),
   Rpc.make('Releases', { success: Releases }).pipe(Authz.required),
+  Rpc.make('AddApp', { payload: OneApp, error: Refused }).pipe(Authz.required),
+  Rpc.make('RemoveApp', { payload: OneApp }).pipe(Authz.required),
   Rpc.make('SetApp', {
     payload: {
       computerId: Schema.String,
       app: Schema.String,
-      on: Schema.Boolean,
+      state: Schema.Literals(['Running', 'Stopped', 'Removed']),
     },
     error: Refused,
   }).pipe(Authz.required),
@@ -83,6 +92,7 @@ export const appUiPath = (id: string, version: string) =>
   `/releases/apps/${id}/${version}/ui.mjs`;
 
 export type App = typeof App.Type;
+export type AppOnComputer = typeof AppOnComputer.Type;
 export type Computer = typeof Computer.Type;
 export type Releases = typeof Releases.Type;
 export type Status = typeof Status.Type;

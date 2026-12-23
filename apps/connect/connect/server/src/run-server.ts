@@ -34,16 +34,14 @@ export interface Given {
 }
 
 export const routesFor = ({
-  name,
   key,
   server,
 }: {
-  readonly name: string;
   readonly key: string;
   readonly server: LiveInstance<typeof Server>;
 }) =>
   Layer.mergeAll(
-    handlersForCloudUi({ name, key, server }),
+    handlersForCloudUi({ key, server }),
     handlersForAppServer(server),
     forwardingForAppUi(server),
   );
@@ -79,9 +77,9 @@ export const runServer = ({ launcher, tunnel, computer }: Given) =>
     });
     yield* connectRuntime(runtime, { name: 'connect-server' });
     yield* Layer.build(
-      HttpRouter.serve(
-        routesFor({ name: setup.name, key, server: runtime.root }),
-      ).pipe(Layer.provide(Layer.succeedContext(services))),
+      HttpRouter.serve(routesFor({ key, server: runtime.root })).pipe(
+        Layer.provide(Layer.succeedContext(services)),
+      ),
     );
     const queue = yield* runtime.changes;
     const told = new Set<string>();

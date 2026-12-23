@@ -3,7 +3,7 @@
   "covers": ["src"],
   "folders": {
     "src/replica": {
-      "for": ["src/actor-app", "src/rpc"],
+      "for": ["src/actor-cloud-ui", "src/rpc"],
       "why": "What the other parts answered, read by any Actor, and by the answers the Cloud UI gives."
     },
     "src/services/*/contract": {
@@ -15,8 +15,12 @@
       "for": [".."],
       "why": "What an Actor's View reads of its data."
     },
+    "src/**/actor-*/view/shared": {
+      "for": ["../.."],
+      "why": "Small components that several Actors below draw."
+    },
     "src/rpc/for-app-ui": {
-      "for": ["src/actor-app"],
+      "for": ["src/actor-cloud-ui"],
       "why": "An open App's Actor serves the Cloud UI's contract to the App's UI it shows."
     },
     "src/about.ts": {
@@ -27,7 +31,7 @@
   "exceptions": [
     {
       "from": "**/scenes/**",
-      "to": "src/actor-app",
+      "to": "src/actor-cloud-ui",
       "why": "A Scene plays the Actor it is kept beside."
     }
   ]

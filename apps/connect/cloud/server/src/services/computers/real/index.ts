@@ -7,7 +7,11 @@ import {
   Computers,
   ComputerUnknown,
 } from '../contract/index.ts';
-import type { Computer, WhichComputer } from '../contract/index.ts';
+import type {
+  AppOnComputer,
+  Computer,
+  WhichComputer,
+} from '../contract/index.ts';
 
 const LONGEST_NAME = 200;
 const LONGEST_WHY = 4000;
@@ -25,6 +29,17 @@ const clippedStatus = (status: Status): Status =>
         key: status.key.slice(0, LONGEST_REACH),
       }
     : { _tag: 'Offline', why: status.why.slice(0, LONGEST_WHY) };
+
+const withApp = (
+  apps: ReadonlyArray<AppOnComputer>,
+  id: string,
+  state: AppOnComputer['state'] | 'Removed',
+) => {
+  if (state === 'Removed') return apps.filter((app) => app.id !== id);
+  const isHere = apps.some((app) => app.id === id);
+  if (!isHere) return state === 'Running' ? [...apps, { id, state }] : apps;
+  return apps.map((app) => (app.id === id ? { id, state } : app));
+};
 
 const change = (
   { userId, computerId }: WhichComputer,
@@ -62,7 +77,9 @@ export const computersLayer = Layer.effect(Computers)(
         };
         const { value } = yield* computers
           .getAndUpdate({ userId, computerId }, (computer) => {
-            if (computer.state !== 'Removed') return heard;
+            if (computer.state === 'Running') return heard;
+            if (computer.state === 'Stopped')
+              return { ...heard, connect: null };
             return computer.signInId === signInId
               ? { lastHeardAt: heard.lastHeardAt }
               : { ...heard, state: 'Running' as const };
@@ -93,7 +110,9 @@ export const computersLayer = Layer.effect(Computers)(
         const { value } = yield* computers.getAndUpdate(
           { userId, computerId },
           ({ state }) =>
-            state === 'Running' ? { lastHeardAt, connect } : { lastHeardAt },
+            state === 'Running'
+              ? { lastHeardAt, connect }
+              : { lastHeardAt, connect: null },
         );
         return { state: value.state, apps: value.apps };
       }).pipe(
@@ -116,18 +135,31 @@ export const computersLayer = Layer.effect(Computers)(
         Effect.provideContext(table),
       ),
 
-    setApp: ({ app, on, ...which }) =>
+    setApp: ({ app, state, ...which }) =>
       Effect.provideContext(
-        change(which, ({ apps }) => {
-          const others = apps.filter((id) => id !== app);
-          return { apps: on ? [...others, app] : others };
-        }),
+        change(which, ({ apps }) => ({ apps: withApp(apps, app, state) })),
         table,
       ),
 
+    removeApp: (userId, app) =>
+      Effect.gen(function* () {
+        const { items } = yield* computers.query('primary', {
+          pk: { userId },
+          '>=': null,
+        });
+        yield* Effect.forEach(
+          items.filter(({ value }) => value.apps.some(({ id }) => id === app)),
+          ({ value: { computerId } }) =>
+            change({ userId, computerId }, ({ apps }) => ({
+              apps: withApp(apps, app, 'Removed'),
+            })).pipe(Effect.catchTag('ComputerUnknown', () => Effect.void)),
+          { concurrency: 'unbounded', discard: true },
+        );
+      }).pipe(Effect.orDie, Effect.provideContext(table)),
+
     stop: (which) =>
       Effect.provideContext(
-        change(which, () => ({ state: 'Stopped', connect: null })),
+        change(which, () => ({ state: 'Stopped' })),
         table,
       ),
 
@@ -141,7 +173,7 @@ export const computersLayer = Layer.effect(Computers)(
       computers
         .getAndUpdate(
           { userId, computerId },
-          () => ({ state: 'Removed' as const, apps: [] }),
+          () => ({ state: 'Removed' as const, connect: null, apps: [] }),
           { check: ({ state }) => state !== 'Running' },
         )
         .pipe(

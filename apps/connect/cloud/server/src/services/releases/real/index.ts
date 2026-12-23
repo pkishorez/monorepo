@@ -8,7 +8,7 @@ import {
 import type { Bucket, ReleaseList } from '../bucket/index.ts';
 import { because, connectTable } from '../../../db/index.ts';
 import type { ConnectTable } from '../../../db/index.ts';
-import { Releases } from '../contract/index.ts';
+import { AppUnknown, Releases } from '../contract/index.ts';
 import type { Versions } from '../contract/index.ts';
 
 const PREFIX = '/releases/';
@@ -28,6 +28,12 @@ const latestVersions = (list: ReleaseList) =>
         newest === undefined ? [] : [[id, newest.version]],
       ),
     ),
+  }));
+
+const firstVersions = (list: ReleaseList) =>
+  Effect.map(latestConnect(list), ({ version }): Versions => ({
+    connect: version,
+    apps: {},
   }));
 
 const filesIn = ({ connect, apps }: ReleaseList) =>
@@ -52,13 +58,33 @@ const versionsFrom = (userId: string, list: ReleaseList) =>
   Effect.gen(function* () {
     const saved = yield* savedVersions(userId);
     if (saved !== null) return saved;
-    const versions = yield* latestVersions(list);
+    const versions = yield* firstVersions(list);
     yield* users.insert({ userId, versions });
     return versions;
   }).pipe(
     Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
     Effect.orDie,
   );
+
+const changeVersions = (
+  userId: string,
+  list: ReleaseList,
+  changed: (now: Versions) => Versions,
+) =>
+  users
+    .getAndUpdate({ userId }, ({ versions }) => ({
+      versions: changed(versions),
+    }))
+    .pipe(
+      Effect.catchIf(because('NoItemToUpdate'), () =>
+        Effect.flatMap(firstVersions(list), (versions) =>
+          users.insert({ userId, versions: changed(versions) }),
+        ),
+      ),
+      Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
+      Effect.orDie,
+      Effect.asVoid,
+    );
 
 export const releasesLayer = (bucket: Bucket, site: string) =>
   Layer.effect(Releases)(
@@ -74,7 +100,9 @@ export const releasesLayer = (bucket: Bucket, site: string) =>
             const released = yield* list;
             const latest = yield* latestVersions(released);
             return {
-              yours: (yield* savedVersions(userId)) ?? latest,
+              yours:
+                (yield* savedVersions(userId)) ??
+                (yield* firstVersions(released)),
               latest,
               apps: released.apps.map(({ id, name, icon, description }) => ({
                 id,
@@ -101,12 +129,12 @@ export const releasesLayer = (bucket: Bucket, site: string) =>
             };
           }).pipe(Effect.provideContext(table)),
 
-        appsFor: (userId, ids) =>
+        appsFor: (userId, apps) =>
           Effect.gen(function* () {
-            if (ids.length === 0) return [];
+            if (apps.length === 0) return [];
             const released = yield* list;
             const yours = yield* versionsFrom(userId, released);
-            return ids.flatMap((id) => {
+            return apps.flatMap(({ id, state }) => {
               const release = released.apps
                 .find((app) => app.id === id)
                 ?.versions.find(({ version }) => version === yours.apps[id]);
@@ -115,6 +143,7 @@ export const releasesLayer = (bucket: Bucket, site: string) =>
               return [
                 {
                   id,
+                  state,
                   version,
                   needs,
                   manifest: download(
@@ -130,21 +159,43 @@ export const releasesLayer = (bucket: Bucket, site: string) =>
             });
           }).pipe(Effect.provideContext(table)),
 
+        addApp: (userId, app) =>
+          Effect.gen(function* () {
+            const released = yield* list;
+            const latest = (yield* latestVersions(released)).apps;
+            const version = Object.hasOwn(latest, app)
+              ? latest[app]
+              : undefined;
+            if (version === undefined) return yield* new AppUnknown({ app });
+            yield* changeVersions(userId, released, ({ connect, apps }) => ({
+              connect,
+              apps: { [app]: version, ...apps },
+            }));
+          }).pipe(Effect.provideContext(table)),
+
+        removeApp: (userId, app) =>
+          Effect.gen(function* () {
+            yield* changeVersions(
+              userId,
+              yield* list,
+              ({ connect, apps: { [app]: _, ...apps } }) => ({ connect, apps }),
+            );
+          }).pipe(Effect.provideContext(table)),
+
         update: (userId) =>
           Effect.gen(function* () {
-            const versions = yield* latestVersions(yield* list);
-            yield* users
-              .getAndUpdate({ userId }, () => ({ versions }))
-              .pipe(
-                Effect.catchIf(because('NoItemToUpdate'), () =>
-                  users.insert({ userId, versions }),
-                ),
-                Effect.retry({
-                  times: 1,
-                  while: because('ItemAlreadyExists'),
-                }),
-              );
-          }).pipe(Effect.orDie, Effect.provideContext(table)),
+            const released = yield* list;
+            const latest = yield* latestVersions(released);
+            yield* changeVersions(userId, released, ({ apps }) => ({
+              connect: latest.connect,
+              apps: Object.fromEntries(
+                Object.entries(apps).map(([id, version]) => [
+                  id,
+                  latest.apps[id] ?? version,
+                ]),
+              ),
+            }));
+          }).pipe(Effect.provideContext(table)),
 
         file: (path) =>
           Effect.gen(function* () {

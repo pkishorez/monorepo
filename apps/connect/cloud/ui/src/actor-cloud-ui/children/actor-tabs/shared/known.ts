@@ -1,0 +1,125 @@
+import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
+import type { Computer } from '../../../../replica/index.ts';
+import {
+  cloudReads,
+  computersSeen,
+  linkTo,
+  releasesSeen,
+} from '../../../shared/index.ts';
+import type { Connections, Known } from '../../../shared/index.ts';
+
+export const yourApps = (known: Known) => {
+  const releases = releasesSeen(known);
+  return (releases?.apps ?? []).flatMap((app) => {
+    const version = releases?.yours.apps[app.id];
+    return version === undefined ? [] : [{ ...app, version }];
+  });
+};
+
+export const offeredApps = (known: Known) => {
+  const releases = releasesSeen(known);
+  return (releases?.apps ?? []).filter(
+    ({ id }) => !Object.hasOwn(releases?.yours.apps ?? {}, id),
+  );
+};
+
+export const versionOfConnect = (known: Known) =>
+  releasesSeen(known)?.yours.connect ?? null;
+
+export const newVersions = (known: Known) => {
+  const releases = releasesSeen(known);
+  if (releases === null) return [];
+  const { yours, latest } = releases;
+  return [
+    ...(yours.connect === latest.connect ? [] : [`Connect ${latest.connect}`]),
+    ...yourApps(known).flatMap(({ id, name, version }) => {
+      const newest = latest.apps[id];
+      return newest === undefined || newest === version
+        ? []
+        : [`${name} ${newest}`];
+    }),
+  ];
+};
+
+export const runningOn = (known: Known, app: string) =>
+  computersSeen(known).filter(({ apps }) =>
+    apps.some(({ id, state }) => id === app && state === 'Running'),
+  );
+
+const isBehind = (known: Known, { connectVersion }: Computer) =>
+  connectVersion !== versionOfConnect(known);
+
+export const computerLine = (
+  known: Known,
+  connections: Connections,
+  computer: Computer,
+) => {
+  const link = linkTo(connections, computer);
+  if (link === 'Stopped') return 'Stopped';
+  if (computer.problem !== null) return 'Needs you';
+  if (link === 'Unreached') return 'Can’t reach it';
+  if (link === 'Connecting') return 'Connecting…';
+  return isBehind(known, computer)
+    ? `Online · Moving to Connect ${versionOfConnect(known)}`
+    : 'Online';
+};
+
+export const computerTone = (
+  known: Known,
+  connections: Connections,
+  computer: Computer,
+): StatusTone => {
+  const link = linkTo(connections, computer);
+  if (link === 'Stopped') return 'idle';
+  if (computer.problem !== null) return 'failed';
+  if (link === 'Unreached') return 'idle';
+  return link === 'Connecting' || isBehind(known, computer) ? 'busy' : 'ready';
+};
+
+export const appLine = (
+  connections: Connections,
+  computer: Computer,
+  app: string,
+) => {
+  const wanted = computer.apps.find(({ id }) => id === app);
+  if (wanted === undefined) return null;
+  if (wanted.state === 'Stopped') return 'Stopped. Its data is kept.';
+  const link = linkTo(connections, computer);
+  if (link !== 'Online') return null;
+  const status = connections[computer.computerId]?.seen?.apps.find(
+    ({ id }) => id === app,
+  )?.status;
+  switch (status?._tag) {
+    case undefined:
+    case 'Stopped':
+    case 'Starting':
+      return 'Starting…';
+    case 'Downloading':
+      return 'Downloading…';
+    case 'Running':
+      return 'Running';
+    case 'Updating':
+      return `Running · Moving to ${status.to}`;
+    case 'Crashed':
+      return `Crashed: ${status.why}`;
+    case 'Outdated':
+      return `Can’t run here: ${status.why}`;
+  }
+};
+
+export const isLoading = (known: Known) =>
+  cloudReads(known).some(({ _tag }) => _tag === 'Pending');
+
+export const isUnknown = (known: Known) =>
+  cloudReads(known).some(
+    (read) => read._tag === 'Failure' && read.value === null,
+  );
+
+export const isReading = (known: Known) =>
+  cloudReads(known).some((read) => read._tag === 'Pending' || read.fetching);
+
+export const failureMessage = (known: Known) => {
+  for (const read of cloudReads(known))
+    if (read._tag === 'Failure') return read.error.message;
+  return null;
+};

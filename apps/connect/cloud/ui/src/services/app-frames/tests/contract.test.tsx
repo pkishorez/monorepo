@@ -41,7 +41,7 @@ describe('real', () => {
     const frame = new DOMParser()
       .parseFromString(open, 'text/html')
       .querySelector('iframe');
-    expect(frame?.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame?.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
     expect(frame?.getAttribute('title')).toBe('Todos');
     expect(frame?.getAttribute('srcdoc')).toContain(
       'src="https://cloud.test/releases/apps/todos/1.2.3/ui.mjs"',

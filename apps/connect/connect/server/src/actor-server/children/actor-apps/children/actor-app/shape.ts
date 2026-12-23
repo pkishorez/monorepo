@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Processes } from '@kestack/cli-platform';
+import { AppVersion } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
@@ -11,7 +12,7 @@ export const AppDownload = Schema.Struct({
   sha256: Schema.String,
 });
 
-const Version = Schema.String.annotate({ examples: ['1.4.0', '1.5.0'] });
+const Version = AppVersion.annotate({ examples: ['1.4.0', '1.5.0'] });
 const Start = Schema.Finite.annotate({ examples: [1, 2] });
 const Why = Schema.String.annotate({
   examples: ['todos stopped by itself (1)'],
@@ -26,15 +27,15 @@ const Input = {
 
 export const AppStatus = Schema.Union([
   Schema.TaggedStruct('Starting', {
-    version: Schema.String,
+    version: Version,
     start: Schema.Finite,
   }),
   Schema.TaggedStruct('Running', {
-    version: Schema.String,
+    version: Version,
     start: Schema.Finite,
   }),
   Schema.TaggedStruct('Crashed', {
-    version: Schema.String,
+    version: Version,
     why: Schema.String,
   }),
 ]);
@@ -55,7 +56,7 @@ export const AppShape = Actor.define('App', {
   requires: [AppFiles, AppKeys, Processes],
   input: Input,
   props: {
-    version: Schema.String,
+    version: Version,
     manifest: AppDownload,
     server: AppDownload,
   },
@@ -69,20 +70,20 @@ export const AppShape = Actor.define('App', {
   state: {
     Downloading: {},
     Starting: {
-      version: Schema.String,
+      version: Version,
       file: Schema.String,
       start: Schema.Finite,
       port: Schema.NullOr(Schema.Finite),
     },
     Running: {
-      version: Schema.String,
+      version: Version,
       file: Schema.String,
       start: Schema.Finite,
       port: Schema.Finite,
       since: Schema.Finite,
     },
     Crashed: {
-      version: Schema.String,
+      version: Version,
       file: Schema.String,
       why: Schema.String,
     },
