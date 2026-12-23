@@ -170,7 +170,7 @@ export function Videos({
                 )}
                 {namesComputers && (
                   <ListCaption>
-                    {reachable ? name : `${name}, can’t be reached`}
+                    {reachable ? name : `Can’t reach ${name}`}
                   </ListCaption>
                 )}
               </ListText>

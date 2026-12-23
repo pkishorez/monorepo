@@ -18,10 +18,12 @@ const linked = (seen: Seen) =>
     link: linkTo(seen.props.connections, computer),
   }));
 
-export const isMissingOne = (seen: Seen) =>
-  linked(seen).some(
-    ({ link }) => link === 'Connecting' || link === 'Unreached',
+export const missing = (seen: Seen) => {
+  const ids = linked(seen).flatMap(({ computer, link }) =>
+    link === 'Connecting' || link === 'Unreached' ? [computer.computerId] : [],
   );
+  return ids.length === 0 ? [] : [ids.join(' ')];
+};
 
 const lines = (
   apps: ReadonlyArray<{

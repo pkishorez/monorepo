@@ -74,7 +74,7 @@ export const scenes = [
             see: [
               row('Buy milk').disabled(),
               button('Delete Buy milk').disabled(),
-              Locator.text('Ada-Mini, can’t be reached'),
+              Locator.text('Can’t reach Ada-Mini'),
             ],
             next: [
               scene('adds with no Computer to pick', {

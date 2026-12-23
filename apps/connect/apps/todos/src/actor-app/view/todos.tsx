@@ -96,7 +96,7 @@ export function Todos(self: ViewPropsOf<typeof AppShape>) {
                   </ListTitle>
                   {namesComputers && (
                     <ListCaption>
-                      {reachable ? name : `${name}, can’t be reached`}
+                      {reachable ? name : `Can’t reach ${name}`}
                     </ListCaption>
                   )}
                 </ListText>

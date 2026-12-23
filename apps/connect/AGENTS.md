@@ -425,13 +425,13 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
 After a change, start again what builds it. Search for where a text comes from
 first: some of what the UI shows is said by the Connect server.
 
-| Changed               | Start again                                                               |
-| --------------------- | ------------------------------------------------------------------------- |
-| the Cloud UI          | `connect/cloud-ui`                                                        |
-| Cloud                 | `connect/cloud-server`                                                    |
-| the Launcher          | your Launcher, by its name                                                |
-| the Connect server    | `connect/cloud-server`, then your Launcher: it downloads it               |
-| an App, such as Todos | nothing shows it: Cloud keeps the first build of a version. Tell the user |
+| Changed               | Start again                                                                       |
+| --------------------- | --------------------------------------------------------------------------------- |
+| the Cloud UI          | `connect/cloud-ui`                                                                |
+| Cloud                 | `connect/cloud-server`                                                            |
+| the Launcher          | your Launcher, by its name                                                        |
+| the Connect server    | `connect/cloud-server`, then your Launcher: it downloads it                       |
+| an App, such as Todos | `connect/cloud-server`: it is a new version. Press **Update** beside it in the UI |
 
 - Every Computer has this Mac's name, so they look alike. One whose Launcher was
   deleted stays in the list as "Can’t reach it". Both are normal, and so are

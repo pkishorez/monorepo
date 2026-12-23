@@ -42,8 +42,9 @@ an App       the App itself, on the whole screen
 - Cloud is read when the page opens, after a change, when the network comes
   back, and on **Reload**. The
   newest versions are read when the page is looked at again, too. It is
-  also read every 30 seconds while a Computer that should be online can't be
-  reached and the page is in sight, and once when a Computer runs other Apps
+  also read while a Computer that should be online can't be reached and the
+  page is in sight, 2 seconds after it went and then ever more slowly, down to
+  every 30 seconds, and once when a Computer runs other Apps
   than Cloud said. A read that failed is tried again,
   ever more slowly. Never on any other timer.
 - While the User is signed in, the page holds a connection to every online

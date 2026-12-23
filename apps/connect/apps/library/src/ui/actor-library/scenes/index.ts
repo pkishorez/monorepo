@@ -159,7 +159,7 @@ export const scenes = [
           }),
           scene('Ada-Mini goes away', {
             steps: [Scene.control('connect', 'GoAway', MINI)],
-            see: [row, Locator.text('Ada-Mini, can’t be reached')],
+            see: [row, Locator.text('Can’t reach Ada-Mini')],
             next: [
               scene('opens it for the first time', {
                 steps: opened,

@@ -1,8 +1,9 @@
-import { BoxIcon, CheckIcon, NotebookIcon } from 'lucide-react';
+import { BoxIcon, CheckIcon, LibraryIcon, NotebookIcon } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   check: CheckIcon,
+  library: LibraryIcon,
   notebook: NotebookIcon,
 };
 
