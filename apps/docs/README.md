@@ -94,7 +94,7 @@ Deploys go through Alchemy (`alchemy.run.ts`). Deployed stages (`prod`,
 `staging`, `demo`, `pr<N>`) refuse to reconcile unless `ALLOW_DEPLOY=true`, so a stray
 local `alchemy deploy` cannot touch them.
 
-The `.github/workflows/release.yml` workflow calls `deploy-docs.yml`. Pushes to `main` deploy
+The `.github/workflows/release.yml` workflow calls `deploy.yml`. Pushes to `main` deploy
 `staging` at `docs.kestack.dev`. Pull requests deploy `pr<N>` previews at
 `pr<N>-docs.kestack.dev` and destroy them when the PR closes. Production, at
 `docs.kishore.app`, ships with a release: see
@@ -105,7 +105,7 @@ First-time setup, once per Cloudflare account:
 1. Have Cloudflare credentials in the environment (`CLOUDFLARE_API_TOKEN`,
    `CLOUDFLARE_ACCOUNT_ID`) for the account that owns the `kishore.app` and
    `kestack.dev` zones.
-   The deploy also needs AWS credentials; see `deploy-docs.yml` for the
+   The deploy also needs AWS credentials; see `deploy.yml` for the
    full list.
 2. Run the first deploy. It creates the Worker and the state store, and uploads the assets.
 3. The custom domain is declared by the Web Platform's `Site`

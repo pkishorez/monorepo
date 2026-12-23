@@ -1,0 +1,115 @@
+name: 🚀 deploy
+
+# Deploys one app to one stage. release.yml calls it once for each app.
+# On a pull request, prod is only planned, never deployed.
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: docs, hybrid or auth
+        required: true
+        type: string
+      stage:
+        description: prod, staging, demo or pr<N>
+        required: true
+        type: string
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      AWS_ACCESS_KEY_ID:
+      AWS_ACCOUNT_ID:
+      AWS_SECRET_ACCESS_KEY:
+      BETTER_AUTH_API_KEY:
+      GOOGLE_CLIENT_SECRET:
+
+concurrency:
+  group: ${{ inputs.app }}-${{ inputs.stage }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy:
+    name: ${{ inputs.app }} to ${{ inputs.stage }}
+    runs-on: ubuntu-latest
+    env:
+      APP: ${{ inputs.app }}
+      STAGE: ${{ inputs.stage }}
+      DEPLOYS: ${{ github.event_name != 'pull_request' || inputs.stage != 'prod' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
+      ALLOW_DEPLOY: 'true'
+      # Each app is given only its own secrets.
+      AWS_ACCESS_KEY_ID: ${{ inputs.app == 'docs' && secrets.AWS_ACCESS_KEY_ID || '' }}
+      AWS_SECRET_ACCESS_KEY: ${{ inputs.app == 'docs' && secrets.AWS_SECRET_ACCESS_KEY || '' }}
+      AWS_REGION: ${{ inputs.app == 'docs' && vars.AWS_REGION || '' }}
+      # Lets Alchemy skip the STS account lookup.
+      AWS_ACCOUNT_ID: ${{ inputs.app == 'docs' && secrets.AWS_ACCOUNT_ID || '' }}
+      GOOGLE_CLIENT_ID: ${{ inputs.app == 'auth' && vars.GOOGLE_CLIENT_ID || '' }}
+      GOOGLE_CLIENT_SECRET: ${{ inputs.app == 'auth' && secrets.GOOGLE_CLIENT_SECRET || '' }}
+      BETTER_AUTH_API_KEY: ${{ inputs.app == 'auth' && secrets.BETTER_AUTH_API_KEY || '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate target and mark preview
+        if: env.DEPLOYS == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/preview.sh "$APP"
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter "{./apps/$APP}..."
+
+      # Alchemy builds the app itself.
+      - name: Build workspace dependencies
+        run: pnpm --filter "{./apps/$APP}^..." run build
+
+      - name: Bootstrap Alchemy state store
+        run: pnpm -C "apps/$APP" exec alchemy state bootstrap --backend cloudflare
+
+      # Fails when it would replace or delete Auth's database or secret, which
+      # would sign every User out.
+      - name: Plan
+        if: inputs.app == 'auth'
+        shell: bash
+        run: |
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_API_KEY; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Missing $key"
+              exit 1
+            fi
+          done
+          pnpm -C "apps/$APP" exec alchemy plan --stage "$STAGE" --no-input | tee plan.txt
+          {
+            echo "## Plan of $APP for \`$STAGE\`"
+            echo ''
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy
+        if: env.DEPLOYS == 'true'
+        run: pnpm -C "apps/$APP" exec alchemy deploy --stage "$STAGE" --yes
+
+      - name: Check it answers
+        if: env.DEPLOYS == 'true'
+        run: |
+          url=$(.github/scripts/app-url.sh "$APP")
+          path=$([ "$APP" = auth ] && echo /api/auth/ok || echo /)
+          curl --fail --silent --show-error --output /dev/null --retry 20 --retry-delay 10 --retry-all-errors "$url$path"
+          echo "### $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: State tree
+        if: always() && env.DEPLOYS == 'true'
+        run: pnpm -C "apps/$APP" exec alchemy state list --recursive || true

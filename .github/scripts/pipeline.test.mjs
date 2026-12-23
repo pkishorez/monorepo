@@ -21,14 +21,16 @@ const pr = {
 test('preview plans only affected apps and two test groups', () => {
   assert.deepEqual(plan(pr), {
     needed: true,
-    stage: 'pr168',
     packages: true,
     ship: [],
     shards: [1, 2],
-    docs: true,
-    hybrid: false,
-    auth: false,
+    deploys: [{ app: 'docs', stage: 'pr168' }],
   });
+});
+test('a pull request that reaches Auth only plans its production', () => {
+  assert.deepEqual(plan({ ...pr, reached: ['/repo/apps/auth'] }).deploys, [
+    { app: 'auth', stage: 'prod' },
+  ]);
 });
 test('forks and release PRs run checks without previews or credentials', () => {
   for (const head of [
@@ -41,12 +43,14 @@ test('forks and release PRs run checks without previews or credentials', () => {
       files: ['pnpm-lock.yaml'],
     });
     assert.ok(jobs.needed);
-    assert.ok(!jobs.packages && !jobs.docs && !jobs.auth && !jobs.hybrid);
+    assert.ok(!jobs.packages);
+    assert.deepEqual(jobs.deploys, []);
   }
 });
 test('metadata-only PRs skip CI work', () => {
   const jobs = plan({ ...pr, files: ['.changeset/a.md'] });
-  assert.ok(!jobs.needed && !jobs.packages && !jobs.docs);
+  assert.ok(!jobs.needed && !jobs.packages);
+  assert.deepEqual(jobs.deploys, []);
 });
 const main = {
   event: 'push',
@@ -59,19 +63,19 @@ test('a push to main runs every check and deploys staging, never production', ()
   const push = plan(main);
   assert.deepEqual(push, {
     needed: true,
-    stage: 'staging',
     packages: true,
     ship: [],
     shards: [1, 2, 3, 4],
-    docs: true,
-    hybrid: true,
-    auth: true,
+    deploys: [
+      { app: 'docs', stage: 'staging' },
+      { app: 'hybrid', stage: 'staging' },
+      { app: 'auth', stage: 'staging' },
+    ],
   });
 });
 test('merging the release pull request ships every app', () => {
   const every = ['docs', 'hybrid', 'auth'];
   const release = plan({ ...main, changesets: [] });
-  assert.equal(release.stage, 'staging');
   assert.equal(release.needed, true);
   assert.deepEqual(release.ship, every);
   const later = { ...main, files: ['README.md'], changesets: [] };
@@ -83,15 +87,18 @@ test('dispatch defaults to checks and limits deployments to the requested target
       ...pr,
       event: 'workflow_dispatch',
       payload: { inputs: { target, stage } },
-    });
-  assert.equal(manual().docs, false);
-  assert.equal(manual('docs', 'demo').docs, true);
-  assert.equal(manual('hybrid', 'pr168').docs, false);
+    }).deploys;
+  assert.deepEqual(manual(), []);
+  for (const [app, stage] of [
+    ['docs', 'demo'],
+    ['hybrid', 'pr168'],
+    ['auth', 'staging'],
+  ])
+    assert.deepEqual(manual(app, stage), [{ app, stage }]);
   assert.throws(() => manual('auth', 'pr168'));
   assert.throws(() => manual('docs', 'prod'));
   assert.throws(() => manual('connect', 'staging'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
-  assert.equal(manual('auth', 'staging').auth, true);
 });
 
 test('while paused, packages are published but no app deploys by itself', () => {
@@ -100,8 +107,7 @@ test('while paused, packages are published but no app deploys by itself', () => 
     assert.ok(jobs.needed);
     assert.equal(jobs.packages, true);
     assert.deepEqual(jobs.ship, []);
-    for (const app of ['docs', 'hybrid', 'auth'])
-      assert.equal(jobs[app], false);
+    assert.deepEqual(jobs.deploys, []);
   }
   const manual = plan({
     ...pr,
@@ -109,7 +115,7 @@ test('while paused, packages are published but no app deploys by itself', () => 
     payload: { inputs: { target: 'docs', stage: 'staging' } },
     paused: true,
   });
-  assert.equal(manual.docs, true);
+  assert.deepEqual(manual.deploys, [{ app: 'docs', stage: 'staging' }]);
 });
 
 test('only a current open preview can deploy, with no production from a PR', () => {
