@@ -128,7 +128,7 @@ How workflows are named and written is in
   changeset and changelog only PRs.
 - **`release-summary.mjs`** writes the text of **Deploy to production**, and what
   each pull request adds to the next release. **`pull-request-body.mjs`** puts
-  the latter above what the author wrote.
+  the latter below what the author wrote.
 - **`preview.sh`** registers app previews for cleanup and checks that
   the PR is still open and the triggering commit is current.
 - **`app-url.sh`** gives the address a Stage serves an app at.
