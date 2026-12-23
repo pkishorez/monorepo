@@ -10,7 +10,7 @@
 
 `ui/components/progress` gives `Progress`: a thin bar that fills as work goes on, read out as a progress bar, keeping the same room at every value. Its fill slides to each new value by `transform`, and steps under reduced motion.
 
-Breaking: `Pwa` tells of a new version only when the app asks. `prompts.update` gains `off`, its new default; pass `prompt` to keep the toast, or `reload`.
+**Breaking:** `Pwa` tells of a new version only when the app asks. `prompts.update` gains `off`, its new default; pass `prompt` to keep the toast, or `reload`.
 
 Tabs have two looks, `pill` and `highlight`. The `line` look is gone: a `TabsList` with `variant="line"` no longer type-checks; use the default `pill`, or `highlight` for the one row on a screen that should stand out.
 
@@ -36,7 +36,7 @@ The `updates` and `app-update` doors are gone: `WebUpdate` is in `@kestack/plugi
 
 `Progress` fills on a Motion spring with no bounce in place of a 300ms CSS transition: a value that arrives mid-slide turns the fill without stopping, so quick steps, such as files downloading one after another, read as one smooth fill.
 
-Breaking: `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`. DevTools, its one user, now draws its own Overlay. A Stack takes Escape while any Dialog is open, with no exception for a drawer in a Tray.
+**Breaking:** `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`. DevTools, its one user, now draws its own Overlay. A Stack takes Escape while any Dialog is open, with no exception for a drawer in a Tray.
 
 With a mouse, choosing a tab switches its panel at once; the panels slide, and swipe, only under a finger.
 

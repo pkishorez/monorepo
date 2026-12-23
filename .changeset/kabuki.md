@@ -8,7 +8,7 @@
 
 `Fake.until(state, holds)` waits, in a Fake's Layer, until the Fake's state holds, and gives it: a reply held back until a control lets it go.
 
-A Scene can mount one Actor alone, and act on and check the screen. Breaking.
+**Breaking:** a Scene can mount one Actor alone, and act on and check the screen.
 
 - `scene.isolated(name, { input, props, steps, expect, see, emitted, next })` mounts a non-root Actor alone, the root of a Runtime of its own on the Fake World, with the Input and Props given and its Emits recorded. It goes at the top of a Child's own list: inside the app `scene.child` skips it, and the world keeps every one it reaches. Its id is `<Actor>:<slug>/…`. Making the world fails, naming the Scene, when one is in the root's list or below the top of a Child's list. Playing one whose tree needs a Capability the world does not give fails, naming it.
 - New steps: `scene.props(props)` hands the Actor mounted alone new Props; `scene.click(locator)` and `scene.type(locator, text)` act on the screen. New checks beside `expect`: `see`, a list of Locators and their checks, and `emitted`, the Emits the Actor mounted alone must have made, in order.
@@ -30,7 +30,7 @@ Isolated Scenes play in the browser, and DevTools shows how each Scene went.
 - `kabuki_scenes` lists each Scene under its kind, `app` or `isolated`; `kabuki_play` plays both.
 - A Fake App's screens list each Actor's isolated Scenes under **Actors**, after the app's.
 
-Stories are now Scenes, and an opening is written with `scene.opens`. Breaking.
+**Breaking:** Stories are now Scenes, and an opening is written with `scene.opens`.
 
 To move an app:
 
