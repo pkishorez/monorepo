@@ -93,7 +93,7 @@ const packedTodos = (versions: ReadonlyArray<string>) =>
 const published = Fake.make({
   name: 'published',
   state: Published,
-  initial: { todos: [todos.manifest.version] },
+  initial: { todos: ['0.0.1'] },
   controls: {
     PublishTodos: Fake.control(
       Published,
