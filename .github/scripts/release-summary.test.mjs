@@ -111,16 +111,25 @@ test('a broken contract is a breaking release', () => {
   assert.match(text, /Join: the call was removed/);
 });
 
-test('websites are listed, or said to be paused', () => {
+test('a release lists its websites, or says they are paused', () => {
   assert.match(
     summary({ ...nothing, websites: null }),
-    /Paused: no website is deployed/,
+    /Paused: no website goes to production/,
   );
-  assert.match(summary(nothing), /## Websites\n\nNone\./);
   assert.match(
     summary({ ...nothing, websites: ['https://docs.kishore.app'] }),
-    /- https:\/\/docs\.kishore\.app/,
+    /### Websites\n\n- https:\/\/docs\.kishore\.app/,
   );
+});
+
+test('a pull request links its previews, when it has any', () => {
+  const previews = (websites) =>
+    summary({ ...nothing, isPullRequest: true, websites });
+  assert.match(
+    previews(['https://pr1-docs.kestack.dev']),
+    /### Previews[^#]*- https:\/\/pr1-docs\.kestack\.dev/,
+  );
+  assert.doesNotMatch(previews([]), /Previews|Websites/);
 });
 
 test('a pull request says it releases nothing yet', () => {

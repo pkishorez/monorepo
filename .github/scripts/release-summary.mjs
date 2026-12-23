@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { apps, DEPLOYS_PAUSED } from './pipeline.mjs';
+import { apps, MAIN_DEPLOYS_PAUSED } from './pipeline.mjs';
 
 const BREAKING = '**Breaking:** ';
 
@@ -126,6 +126,21 @@ const warning = (breaking) =>
         '',
       ];
 
+const links = (urls) => [...urls.map((url) => `- ${url}`), ''];
+
+const previewsSection = (urls) =>
+  urls.length === 0
+    ? []
+    : ['### Previews', '', 'Ready once **Deploy** passes:', '', ...links(urls)];
+
+const websitesSection = (urls) => [
+  '### Websites',
+  '',
+  ...(urls === null
+    ? ['Paused: no website goes to production.', '']
+    : links(urls)),
+];
+
 export function summary({ isPullRequest, websites, ...parts }) {
   const contracts = parts.contracts.map(withMajor);
   const packages = parts.packages.map(withMajor);
@@ -142,14 +157,7 @@ export function summary({ isPullRequest, websites, ...parts }) {
     '',
     ...warning([...contracts, ...onNpm, ...inApps].filter(isBreaking)),
     ...partsSection("Connect's contracts", contracts),
-    '### Websites',
-    '',
-    ...(websites === null
-      ? ['Paused: no website is deployed.']
-      : websites.length === 0
-        ? ['None.']
-        : websites.map((url) => `- ${url}`)),
-    '',
+    ...(isPullRequest ? previewsSection(websites) : websitesSection(websites)),
     ...partsSection('npm packages', onNpm),
     ...partsSection('Not on npm', inApps),
   ].join('\n');
@@ -219,6 +227,22 @@ function nextReleases(base) {
   return releases.filter(({ type }) => type !== 'none');
 }
 
+const readUrl = (app, stage) =>
+  execFileSync('.github/scripts/app-url.sh', [app], {
+    encoding: 'utf8',
+    env: { ...process.env, STAGE: stage },
+  }).trim();
+
+const productionUrls = () =>
+  MAIN_DEPLOYS_PAUSED
+    ? null
+    : Object.keys(apps).map((app) => readUrl(app, 'prod'));
+
+const previewUrls = () =>
+  JSON.parse(process.env.DEPLOYS ?? '[]')
+    .filter(({ stage }) => stage !== 'prod')
+    .map(({ app, stage }) => readUrl(app, stage));
+
 function collect(base) {
   const before = base === undefined ? EMPTY : readCommit(base);
   const here = readCommit('HEAD');
@@ -229,10 +253,6 @@ function collect(base) {
   )
     .filter((workspace) => workspace.private)
     .map(({ name }) => name);
-  const affected =
-    base === undefined
-      ? Object.keys(apps)
-      : JSON.parse(process.env.DEPLOYS ?? '[]').map(({ app }) => app);
   return {
     isPullRequest: base !== undefined,
     contracts: newContracts(before.contracts, here.contracts),
@@ -243,14 +263,7 @@ function collect(base) {
       after: newVersion,
       changes: without(known[name] ?? [], changes[name] ?? []),
     })),
-    websites: DEPLOYS_PAUSED
-      ? null
-      : affected.map((app) =>
-          execFileSync('.github/scripts/app-url.sh', [app], {
-            encoding: 'utf8',
-            env: { ...process.env, STAGE: 'prod' },
-          }).trim(),
-        ),
+    websites: base === undefined ? productionUrls() : previewUrls(),
   };
 }
 
