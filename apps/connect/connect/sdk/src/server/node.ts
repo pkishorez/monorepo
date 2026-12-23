@@ -25,7 +25,11 @@ export const runAppServerOnNode = <Rpcs extends Rpc.Any, Name extends string>(
       runAppServer(definition, {
         connect: { url: given('CONNECT_URL'), pass: given('APP_PASS') },
         listen: (port) =>
-          NodeHttpServer.layer(createServer, { host: '127.0.0.1', port }),
+          NodeHttpServer.layer(createServer, {
+            host: '127.0.0.1',
+            port,
+            gracefulShutdownTimeout: '1 second',
+          }),
         bindTable: (table, dataFolder) =>
           SQLite.bind(table, {
             database: makeNodeSQLite({ path: join(dataFolder, DATABASE) }),
