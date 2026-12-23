@@ -4,7 +4,11 @@ import { captureContract } from '@kestack/rpc-toolkit/snapshot';
 import { describe, expect, it } from 'vitest';
 import { released } from '../release.ts';
 import type { Contract, LiveContract, Versions } from '../schema.ts';
-import { MISSING_NOTES, nextVersionsOfAll } from '../versions.ts';
+import {
+  MISSING_NOTES,
+  nextVersionsOfAll,
+  versionsWithoutWhy,
+} from '../versions.ts';
 
 const NAME = 'cloud/for-launcher';
 const OTHER = 'cloud/for-connect-ui';
@@ -126,6 +130,25 @@ describe('the message', () => {
 
   it('never moves from a live version to the next one', () => {
     expect(next(both, [FIRST])?.[0]?.why).toBe(MISSING_NOTES);
+  });
+});
+
+describe('a version without a why', () => {
+  it('is named with its contract', () => {
+    expect(
+      versionsWithoutWhy({
+        [NAME]: [ADDED, FIRST],
+        [OTHER]: [{ ...ADDED, why: ' ' }, FIRST],
+      }),
+    ).toEqual([`${NAME} 1.1`, `${OTHER} 1.1`]);
+  });
+
+  it('is none once each says why', () => {
+    expect(
+      versionsWithoutWhy({
+        [NAME]: [{ ...ADDED, why: 'A safer way to join' }, FIRST],
+      }),
+    ).toEqual([]);
   });
 });
 
