@@ -86,7 +86,7 @@ The one record of what the User picked, kept by Cloud and written whole by `Choo
 _Avoid_: target, desired, pinned, installed
 
 **Version** of a contract:
-One entry in its `versions.json`: what it changes, what it breaks, and why. A minor breaks nobody, a major does.
+One entry in its `versions.json`: what it changes and what it breaks. A minor breaks nobody, a major does.
 _Avoid_: release
 
 **Live**:

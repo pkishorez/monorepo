@@ -3,7 +3,7 @@ import { refuseChangedAbout } from './about.ts';
 import { readContracts, writeVersions } from './checkout.ts';
 import { downloadContracts, productionUrl } from './production.ts';
 import type { Versions } from './schema.ts';
-import { nextVersionsOfAll, versionsWithoutWhy } from './versions.ts';
+import { nextVersionsOfAll } from './versions.ts';
 
 const withoutDates = (versions: Versions) =>
   versions.map((version) => ({ ...version, date: null }));
@@ -38,13 +38,6 @@ const generate = async (isCheck: boolean) => {
       'versions.json does not match. Run pnpm -F @kestack/connect-contracts generate, and commit what it writes',
     );
 
-  const withoutWhy = versionsWithoutWhy(next);
-  if (withoutWhy.length > 0) {
-    const message = `Say why in versions.json: ${withoutWhy.join(', ')}`;
-    if (isCheck) throw new Error(message);
-    console.log(message);
-    return;
-  }
   console.log('Every versions.json is right');
 };
 
