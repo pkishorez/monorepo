@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { plan as planned } from './pipeline.mjs';
-
-const plan = (input) => planned({ paused: false, ...input });
+import { plan } from './pipeline.mjs';
 
 const repo = { full_name: 'org/repo' };
 const pr = {
@@ -99,27 +97,6 @@ test('dispatch defaults to checks and limits deployments to the requested target
   assert.throws(() => manual('docs', 'prod'));
   assert.throws(() => manual('connect', 'staging'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
-});
-
-test('while paused, a pull request still gets its previews', () => {
-  assert.deepEqual(plan({ ...pr, paused: true }), plan(pr));
-});
-
-test('while paused, main publishes packages but deploys no app', () => {
-  for (const input of [main, { ...main, changesets: [] }]) {
-    const jobs = plan({ ...input, paused: true });
-    assert.ok(jobs.needed);
-    assert.equal(jobs.packages, true);
-    assert.deepEqual(jobs.ship, []);
-    assert.deepEqual(jobs.deploys, []);
-  }
-  const manual = plan({
-    ...pr,
-    event: 'workflow_dispatch',
-    payload: { inputs: { target: 'docs', stage: 'staging' } },
-    paused: true,
-  });
-  assert.deepEqual(manual.deploys, [{ app: 'docs', stage: 'staging' }]);
 });
 
 test('only a current open preview can deploy, with no production from a PR', () => {

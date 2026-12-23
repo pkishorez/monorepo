@@ -111,11 +111,7 @@ test('a broken contract is a breaking release', () => {
   assert.match(text, /Join: the call was removed/);
 });
 
-test('a release lists its websites, or says they are paused', () => {
-  assert.match(
-    summary({ ...nothing, websites: null }),
-    /Paused: no website goes to production/,
-  );
+test('a release lists its websites', () => {
   assert.match(
     summary({ ...nothing, websites: ['https://docs.kishore.app'] }),
     /### Websites\n\n- https:\/\/docs\.kishore\.app/,

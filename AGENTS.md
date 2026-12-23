@@ -145,12 +145,6 @@ and shows both to the user, and its MCP tools do the same for you.
 
 ## Shipping
 
-**Staging and production deploys are paused while Connect is built**: merging
-deploys no app. Pull requests still get previews.
-Packages still go to npm when **Deploy to production** merges.
-Never unpause it unless the user asks. See
-[docs/ci.md](docs/ci.md#paused-while-connect-is-built). When not paused:
-
 Merging to `main` updates staging. Merging the pull request
 **Deploy to production** publishes the packages and ships every app to production. How is in
 [docs/ci.md](docs/ci.md#staging-and-production).
