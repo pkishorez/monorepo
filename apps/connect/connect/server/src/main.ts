@@ -30,13 +30,18 @@ const program = Effect.gen(function* () {
         : cloudflareTunnelLayer(local).pipe(Layer.provide(platform(setup))),
     computer: (setup) => Layer.merge(platform(setup), nodeForwardingLayer),
   }).pipe(
+    Effect.scoped,
     Effect.provide(
       Layer.merge(
-        NodeHttpServer.layer(createServer, { host: '127.0.0.1', port: 0 }),
+        NodeHttpServer.layer(createServer, {
+          host: '127.0.0.1',
+          port: 0,
+          gracefulShutdownTimeout: '1 second',
+        }),
         Socket.layerWebSocketConstructorGlobal,
       ),
     ),
   );
 });
 
-NodeRuntime.runMain(Effect.scoped(program));
+NodeRuntime.runMain(program);
