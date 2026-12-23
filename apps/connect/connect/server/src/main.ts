@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
-import { hostname } from 'node:os';
 import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
 import { Config, Effect, Layer } from 'effect';
 import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
+import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { runServer } from './run-server.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
@@ -15,24 +15,20 @@ const takeKey = Effect.gen(function* () {
   return key;
 });
 
+const platform = ({ environment, folder }: Setup) =>
+  CliPlatform.layer({ app: 'connect', environment, folder });
+
 const program = Effect.gen(function* () {
   return yield* runServer({
-    name: hostname().replace(/\.local$/, ''),
     launcher: {
       url: yield* Config.String('LAUNCHER_URL'),
       key: yield* takeKey,
     },
-    tunnel: (local, environment) =>
-      environment === 'local'
+    tunnel: (local, setup) =>
+      setup.environment === 'local'
         ? localTunnelLayer(local)
-        : cloudflareTunnelLayer(local).pipe(
-            Layer.provide(CliPlatform.layer({ app: 'connect', environment })),
-          ),
-    computer: (environment) =>
-      Layer.merge(
-        CliPlatform.layer({ app: 'connect', environment }),
-        nodeForwardingLayer,
-      ),
+        : cloudflareTunnelLayer(local).pipe(Layer.provide(platform(setup))),
+    computer: (setup) => Layer.merge(platform(setup), nodeForwardingLayer),
   }).pipe(
     Effect.provide(
       Layer.merge(

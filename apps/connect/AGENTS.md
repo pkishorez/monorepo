@@ -71,10 +71,13 @@ apps/<id>/         one official App each, such as apps/todos/
 ### Inside a part
 
 ```
-src/about.ts            what this part says about itself
-src/rpc/for-<part>/     I answer my contract for this part
-src/services/<part>/    I ask this part
+rpc/for-<part>/     I answer my contract for this part
+services/<part>/    I ask this part
 ```
+
+Each sits as deep as its users allow, as in
+[docs/folders.md](../../docs/folders.md): the Launcher's `rpc/` is in
+`src/launcher/`, and Cloud's in `src/api/`.
 
 - The Launcher, the Connect server and the Cloud UI are Kabuki apps, and so is
   every app's UI, so each of their services has a `contract/` and a `real/`.
@@ -93,9 +96,7 @@ src/services/<part>/    I ask this part
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
   take what Node gives from `main.ts`, and each package's `src/index.ts`
   is the door the Cloud UI's world imports.
-- Cloud and an app's server are not Kabuki. Cloud's
-  `src/test-cloud.ts` is no fake: it is the real Cloud without Cloudflare, for
-  trying the real Launcher and Connect on a computer.
+- Cloud and an app's server are not Kabuki.
 
 ## Who may ask whom
 
@@ -344,7 +345,7 @@ To build with the first production deploy:
 - **An App's version is its `package.json`'s**, moved by a changeset like any
   package. A version is published once and never changed, so a change to an
   App needs a changeset.
-- **Cloud's deploy publishes every App**, through `src/publish-apps/`: a
+- **Cloud's deploy publishes every App**, through `src/services/releases/publish/`: a
   version already in R2 is skipped, one not higher than the latest is
   refused, and so is one whose `needs` the latest Connect's `provides` do not
   fit. A refusal publishes nothing.
@@ -371,7 +372,7 @@ Scenes play the whole of Connect, every part real but the computer around it.
 - **An answer that guards something**, such as `GetSetup`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
-  ship; its services and `publish-apps/` have plain tests beside them.
+  ship; its services have plain tests beside them.
 
 ## Try it
 

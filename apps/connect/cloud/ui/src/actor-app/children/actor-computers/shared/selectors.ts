@@ -8,7 +8,7 @@ type Known = Data['known']['value'];
 interface Seen {
   readonly data?: {
     readonly known?: { readonly value: Known };
-    readonly catalog?: { readonly value: Data['catalog']['value'] };
+    readonly releases?: { readonly value: Data['releases']['value'] };
   };
 }
 
@@ -27,11 +27,20 @@ export const onlineComputers = (seen: Seen) =>
       : [],
   );
 
+export const reachesTo = (seen: Seen, computerId: string) =>
+  onlineComputers(seen)
+    .filter((computer) => computer.computerId === computerId)
+    .map(({ address, key }) => ({ address, key }));
+
 export const computerRows = (seen: Seen) =>
-  (knownOf(seen) ?? []).map(({ computerId, name, status }) => ({
+  (knownOf(seen) ?? []).map(({ computerId, name, status, problem }) => ({
     computerId,
     name,
-    away: status._tag === 'Offline' ? status.why : null,
+    state: status._tag,
+    away:
+      status._tag === 'Offline'
+        ? (problem ?? status.why)
+        : 'Stopped. Its Apps and their data are kept.',
   }));
 
 export const isLoading = (seen: Seen) => readOf(seen)._tag === 'Pending';
@@ -49,12 +58,10 @@ export const isEmpty = (seen: Seen) =>
 export type Row = ReturnType<typeof computerRows>[number];
 
 export const appNames = ({ data }: Seen): Readonly<Record<string, string>> => {
-  const read = data?.catalog?.value;
-  const catalog =
+  const read = data?.releases?.value;
+  const releases =
     read === undefined || read._tag === 'Pending' ? null : read.value;
   return Object.fromEntries(
-    (catalog?.apps ?? []).flatMap(({ id, versions }) =>
-      versions[0] === undefined ? [] : [[id, versions[0].name]],
-    ),
+    (releases?.apps ?? []).map(({ id, name }) => [id, name]),
   );
 };

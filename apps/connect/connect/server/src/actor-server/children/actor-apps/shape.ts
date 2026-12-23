@@ -5,7 +5,6 @@ import {
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
-import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { AppDownload, AppStatus } from './children/actor-app/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
@@ -25,7 +24,6 @@ const Wanted = Schema.Struct({
 });
 
 const Input = {
-  computerId: Schema.String,
   connect: Schema.String,
   pace: Pace,
 };
@@ -51,8 +49,9 @@ export const Refused = Schema.TaggedStruct('Refused', { why: Schema.String });
 export const AppsShape = Actor.define('Apps', {
   description:
     'The Apps Cloud wants on this Computer, each run by its own App; the versions no longer wanted, deleted; and the data of Apps no longer wanted',
-  requires: [AppFiles, Cloud],
+  requires: [AppFiles],
   input: Input,
+  props: { wanted: Schema.NullOr(Schema.Array(Wanted)) },
   model: {
     ...Input,
     wanted: Schema.Array(Wanted),
@@ -61,20 +60,19 @@ export const AppsShape = Actor.define('Apps', {
     deleting: Schema.Array(Schema.String),
     statuses: Schema.Record(Schema.String, AppStatus),
     starts: Schema.Record(Schema.String, Schema.Finite),
-    checks: Schema.Finite,
-    checkIn: Schema.Finite,
-    checkTries: Schema.Finite,
   },
   state: {
     Recovering: {},
-    Asking: {},
+    Waiting: {},
     Watching: {},
   },
   message: {
-    Recovered: { withData: Schema.Array(Id), onDisk: Schema.Array(Installed) },
+    Recovered: {
+      withData: Schema.Array(Id),
+      onDisk: Schema.Array(Installed),
+      wanted: Schema.NullOr(Schema.Array(Wanted)),
+    },
     WantedHeard: { wanted: Schema.Array(Wanted) },
-    WantedNotHeard: { why: Schema.String },
-    CheckAsked: {},
     AppChanged: { id: Id, status: AppStatus },
     DeleteAsked: { id: Id },
     DataDeleted: { id: Id },
@@ -83,7 +81,6 @@ export const AppsShape = Actor.define('Apps', {
   },
   operations: {
     apps: { args: {}, stream: AppsSeen },
-    checkWithCloud: { args: {}, result: Schema.Void },
     deleteData: {
       args: { id: Schema.String },
       result: Schema.Void,
@@ -91,8 +88,6 @@ export const AppsShape = Actor.define('Apps', {
     },
   },
 });
-
-export const CHECK_EVERY = 60 * 60 * 1000;
 
 export type Wanted = typeof Wanted.Type;
 export type Installed = typeof Installed.Type;

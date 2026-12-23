@@ -2,10 +2,10 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AppCatalog,
-  Choose,
-  ChosenApps,
   KnownComputers,
+  KnownReleases,
+  SetApp,
+  UpdateEverything,
 } from '../../../replica/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
@@ -17,16 +17,21 @@ const ComputerId = Schema.String.annotate({
 });
 
 const Why = Schema.String.annotate({
-  examples: ['todos 9.0.0 is not in the catalog'],
+  examples: ['notes is not in the versions you are on'],
 });
 
 export const AppsShape = Actor.define('Apps', {
   description:
-    'Every App the User may run, and on which of their Computers each runs: the choice Cloud keeps, changed with one Choose',
+    'Every App the User may run, on which of their Computers each runs, and one Update for all of it',
   requires: [
     Cloud,
     ConnectServer,
-    ...Replica.requires(AppCatalog, ChosenApps, KnownComputers, Choose),
+    ...Replica.requires(
+      KnownComputers,
+      KnownReleases,
+      SetApp,
+      UpdateEverything,
+    ),
   ],
   model: {
     opened: Schema.NullOr(AppId),
@@ -42,23 +47,10 @@ export const AppsShape = Actor.define('Apps', {
       description:
         'Runs an App on one Computer, or stops it there; its data stays on the Computer.',
     }),
-    NewComputersTurned: Schema.Struct({
-      id: AppId,
-      onNewComputers: Schema.Boolean,
-    }).annotate({
-      title: 'Add to new Computers',
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update everything',
       description:
-        'Says whether a Computer the User adds later runs this App from the start.',
-    }),
-    AppUpdated: Schema.Struct({ id: AppId }).annotate({
-      title: 'Update the App',
-      description:
-        'Moves an App to the newest version the chosen Connect can run, on every Computer.',
-    }),
-    AppRemoved: Schema.Struct({ id: AppId }).annotate({
-      title: 'Remove the App',
-      description:
-        'Stops an App on every Computer; the data it kept stays on each one.',
+        'Moves Connect and every App to the latest version, on every Computer.',
     }),
     AppOpened: Schema.Struct({ id: AppId }).annotate({
       title: 'Open the App',
@@ -68,12 +60,11 @@ export const AppsShape = Actor.define('Apps', {
       title: 'Close the App',
       description: 'Goes back to the list of Apps.',
     }),
-    ChoiceKept: {},
-    ChoiceRefused: { why: Why },
+    ChangeKept: {},
+    ChangeRefused: { why: Why },
   },
   data: {
-    catalog: AppCatalog.data,
-    chosen: ChosenApps.data,
+    releases: KnownReleases.data,
     known: KnownComputers.data,
   },
 });

@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect';
+import { appUiPath } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { HANDSHAKE } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
-import { UI_FILE } from '@kestack/connect-sdk/contract';
 import { AppFrames } from '../contract/index.ts';
 import type { Frame } from '../contract/index.ts';
 
@@ -27,7 +27,7 @@ const sandboxed = (
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.title = name;
     frame.className = 'size-full border-0';
-    frame.srcdoc = pageFor(`${cloud}/apps/${id}/${version}/${UI_FILE}`);
+    frame.srcdoc = pageFor(`${cloud}${appUiPath(id, version)}`);
     const arrived = loaded(frame);
     yield* Effect.acquireRelease(
       Effect.sync(() => into.append(frame)),

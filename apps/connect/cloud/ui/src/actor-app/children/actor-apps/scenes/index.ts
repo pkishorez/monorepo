@@ -1,6 +1,6 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import { scenes as openAppScenes } from '../children/actor-open-app/scenes/index.ts';
-import { Apps, appCards } from '../index.ts';
+import { Apps, appCards, updates } from '../index.ts';
 
 const scene = Scene.for(Apps);
 
@@ -39,15 +39,11 @@ export const scenes = [
         steps: [
           Scene.control('published', 'PublishTodos', { version: '0.0.2' }),
         ],
-        expect: (apps) => todosCard(apps)?.update === '0.0.2',
+        expect: (apps) => updates(apps).join() === 'Todos 0.0.2',
+        see: [Locator.text('New: Todos 0.0.2'), Locator.text('Running 0.0.1')],
         next: [
-          scene('updates Todos', {
-            steps: [
-              scene.click(Locator.role('button', { name: 'More for Todos' })),
-              scene.click(
-                Locator.role('menuitem', { name: 'Update to 0.0.2' }),
-              ),
-            ],
+          scene('presses Update', {
+            steps: [scene.click(Locator.role('button', { name: 'Update' }))],
             see: [Locator.text('Running 0.0.2')],
           }),
         ],

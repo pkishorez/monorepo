@@ -76,14 +76,12 @@ pnpm -F @kestack/connect-cloud-ui dev:fake
 
 ### Run it for real
 
-```sh
-PORT=14500 pnpm -F @kestack/connect-cloud-server dev:test
-CLOUD_URL=http://localhost:14500 AUTH_URL=http://localhost:14500 pnpm -F @kestack/connect dev
-```
+Start `auth`, `connect/cloud-server`, `connect/cloud-ui` and `connect/launcher`
+in DevTools' Workbench, as [Try it](../../AGENTS.md#try-it) says.
 
 - Only the Launcher can start it, as only the Launcher holds its setup, so
-  this runs the real Launcher. It downloads this Connect from the test
-  Cloud, which built it, and runs it.
+  this runs the real Launcher. It downloads this Connect from Cloud, which
+  built it, and runs it.
 - It opens no tunnel: locally its address is its own `http://127.0.0.1:<port>`.
 
 ### Build the file the Launcher downloads

@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -9,7 +10,6 @@ const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
 const Input = {
   computerId: Schema.String,
-  name: Schema.String,
   version: Schema.String,
   connect: Schema.String,
   pace: Pace,
@@ -18,13 +18,18 @@ const Input = {
 const Tries = Schema.Struct({
   cloud: Schema.Finite,
   launcher: Schema.Finite,
-  tell: Schema.Finite,
   check: Schema.Finite,
+});
+
+const CheckIn = Schema.Struct({
+  number: Schema.Finite,
+  after: Schema.Finite,
+  tries: Schema.Finite,
 });
 
 export const ServerShape = Actor.define('Server', {
   description:
-    'Connect on this Computer: reachable through a tunnel, and known to Cloud',
+    'Connect on this Computer: reachable through a tunnel, known to Cloud, and running the Apps Cloud wants on it',
   requires: [Cloud, Launcher, Tunnel],
   input: Input,
   model: {
@@ -32,7 +37,10 @@ export const ServerShape = Actor.define('Server', {
     cloud: Schema.NullOr(CheckedAbout),
     launcher: Schema.NullOr(CheckedAbout),
     tunnel: Schema.Finite,
+    wanted: Schema.NullOr(Schema.Array(WantedApp)),
     told: Schema.NullOr(Schema.String),
+    checkIn: CheckIn,
+    asked: Schema.Finite,
     tries: Tries,
   },
   state: {
@@ -50,12 +58,15 @@ export const ServerShape = Actor.define('Server', {
     TunnelOpened: { address: Schema.String },
     TunnelFailed: { why: Schema.String },
     TunnelClosed: { why: Schema.String },
-    Told: { told: Schema.String },
-    TellFailed: {},
+    CheckedIn: { told: Schema.String, wanted: Schema.Array(WantedApp) },
+    NotCheckedIn: {},
     StopAsked: { why: Schema.String },
     CheckedWithCloud: {},
     CheckFailed: {},
+    CheckAsked: {},
   },
+  operations: { checkWithCloud: { result: Schema.Void } },
 });
 
+export type CheckIn = typeof CheckIn.Type;
 export type Pace = typeof Pace.Type;

@@ -15,14 +15,13 @@ import {
 } from '@kestack/connect';
 import * as todos from '@kestack/connect-app-todos';
 import {
-  catalogLayer,
   cloudHandler,
   connectTable,
   memoryBucket,
-  packApp,
-  releasesLayer,
+  publishFiles,
+  servicesLayer,
 } from '@kestack/connect-cloud-server';
-import type { AppsBucket } from '@kestack/connect-cloud-server';
+import type { Bucket } from '@kestack/connect-cloud-server';
 import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
 import { runAppServer } from '@kestack/connect-sdk/server';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
@@ -57,44 +56,101 @@ const COMPUTERS = {
 
 type Machine = keyof typeof COMPUTERS;
 
-const RELEASES = {
-  connect: [
-    {
-      version: '1.0.0',
-      path: '/releases/connect/1.0.0/connect-server.mjs',
-      sha256: 'c'.repeat(64),
-      needsLauncher: LAUNCHER_VERSION,
-      provides: PROVIDED_TO_APPS,
-    },
-  ],
-  launcher: { version: LAUNCHER_VERSION },
-} as const;
+const builtConnect = (version: string) => ({
+  version,
+  needsLauncher: LAUNCHER_VERSION,
+  provides: PROVIDED_TO_APPS,
+  sha256: version.replaceAll('.', '').padStart(64, 'c'),
+});
 
-class PublishedApps extends Context.Service<PublishedApps, AppsBucket>()(
-  'World/PublishedApps',
+class PublishedReleases extends Context.Service<PublishedReleases, Bucket>()(
+  'World/PublishedReleases',
 ) {}
 
-const Published = Schema.Struct({ todos: Schema.Array(Schema.String) });
+const Published = Schema.Struct({
+  connect: Schema.Array(Schema.String),
+  todos: Schema.Array(Schema.String),
+});
 
-const packedTodos = (versions: ReadonlyArray<string>) =>
-  Effect.map(
-    Effect.forEach(versions, (version) =>
-      packApp({
-        manifest: { ...todos.manifest, version },
-        files: {
-          'server.mjs': `Todos ${version}, run in the page`,
-          'ui.mjs': `Todos ${version}, drawn in the page`,
-        },
-      }),
-    ),
-    (packed) => memoryBucket(Object.assign({}, ...packed)),
+const sha256 = (text: string) =>
+  Effect.promise(async () =>
+    Array.from(
+      new Uint8Array(
+        await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
+      ),
+      (byte) => byte.toString(16).padStart(2, '0'),
+    ).join(''),
   );
+
+const builtTodos = (version: string) =>
+  Effect.gen(function* () {
+    const server = `Todos ${version}, run in the page`;
+    const ui = `Todos ${version}, drawn in the page`;
+    const hashes = {
+      'server.mjs': yield* sha256(server),
+      'ui.mjs': yield* sha256(ui),
+    };
+    const manifest = JSON.stringify({
+      ...todos.manifest,
+      version,
+      sha256: hashes,
+    });
+    return {
+      release: {
+        version,
+        needs: todos.manifest.needs,
+        sha256: { ...hashes, 'app.json': yield* sha256(manifest) },
+      },
+      files: {
+        [`apps/todos/${version}/app.json`]: manifest,
+        [`apps/todos/${version}/server.mjs`]: server,
+        [`apps/todos/${version}/ui.mjs`]: ui,
+      },
+    };
+  });
+
+const bucketWith = ({ connect, todos: versions }: typeof Published.Type) =>
+  Effect.gen(function* () {
+    const bucket = memoryBucket();
+    const built = yield* Effect.forEach(versions, builtTodos);
+    const { id, name, icon, description } = todos.manifest;
+    yield* publishFiles(
+      bucket,
+      Object.assign({}, ...built.map(({ files }) => files)),
+      {
+        connect: connect.map(builtConnect).reverse(),
+        apps: [
+          {
+            id,
+            name,
+            icon,
+            description,
+            versions: built.map(({ release }) => release).reverse(),
+          },
+        ],
+      },
+    );
+    return bucket;
+  });
 
 const published = Fake.make({
   name: 'published',
   state: Published,
-  initial: { todos: ['0.0.1'] },
+  initial: { connect: ['1.0.0'], todos: ['0.0.1'] },
   controls: {
+    PublishConnect: Fake.control(
+      Published,
+      Schema.Struct({
+        version: Schema.String.annotate({ examples: ['9.0.0'] }),
+      }).annotate({
+        description: 'Publishes the same Connect again, as a newer version.',
+      }),
+      ({ version }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          connect: [...now.connect, version],
+        })),
+    ),
     PublishTodos: Fake.control(
       Published,
       Schema.Struct({
@@ -103,26 +159,22 @@ const published = Fake.make({
         description: 'Publishes the same Todos again, as a newer version.',
       }),
       ({ version }, state) =>
-        SubscriptionRef.update(state, ({ todos }) => ({
-          todos: [...todos, version],
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          todos: [...now.todos, version],
         })),
     ),
   },
-  layer: (state) => {
-    const bucketNow = () =>
-      Effect.runPromise(
-        Effect.flatMap(SubscriptionRef.get(state), ({ todos }) =>
-          packedTodos(todos),
-        ),
-      );
-    return Layer.succeed(PublishedApps)({
-      list: (options) => bucketNow().then((bucket) => bucket.list(options)),
-      get: (key) => bucketNow().then((bucket) => bucket.get(key)),
-    });
-  },
+  layer: (state) =>
+    Layer.succeed(PublishedReleases)({
+      get: (key) =>
+        Effect.runPromise(
+          Effect.flatMap(SubscriptionRef.get(state), bucketWith),
+        ).then((bucket) => bucket.get(key)),
+    }),
 });
 
-const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
+const computer = ({ address }: (typeof COMPUTERS)[Machine]) => [
   ...cliPlatform,
   signIn(),
   processes({
@@ -156,7 +208,6 @@ const computer = ({ name, address }: (typeof COMPUTERS)[Machine]) => [
           | Context.Service.Identifier<(typeof netServices)[number]>
         >();
         return yield* runServer({
-          name,
           launcher: {
             url: env['LAUNCHER_URL'] ?? '',
             key: env['LAUNCHER_KEY'] ?? '',
@@ -183,17 +234,17 @@ export const world = FakeWorld.make([net, signIn(), haptics, published], {
 const fakeCloudLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const { serve } = yield* Net;
-    const bucket = yield* PublishedApps;
+    const bucket = yield* PublishedReleases;
     yield* serve(
       new URL(CLOUD).hostname,
       HttpEffect.fromWebHandler(
         cloudHandler(
           fakeGuard.rpc(),
-          Layer.mergeAll(
-            Memory.bind(connectTable).layer,
-            releasesLayer(Effect.succeed(RELEASES), CLOUD),
-            catalogLayer(bucket, CLOUD),
-          ),
+          servicesLayer({
+            table: Memory.bind(connectTable).layer,
+            bucket,
+            site: CLOUD,
+          }),
         ),
       ),
     );
@@ -204,10 +255,11 @@ const launcherOn = (machine: Machine) =>
   Layer.effectDiscard(
     Effect.forkScoped(
       Effect.scoped(
-        runLauncher(
-          { name: 'local', cloud: CLOUD, auth: 'https://auth.test' },
-          { check: 3_600_000, again: 500, restart: 500 },
-        ),
+        runLauncher({
+          environment: { name: 'local', cloud: CLOUD },
+          name: COMPUTERS[machine].name,
+          pace: { check: 3_600_000, again: 500, restart: 500 },
+        }),
       ).pipe(
         Effect.provide([
           launcherCloudLayer(CLOUD).pipe(Layer.provide(fakeDeviceSigning)),

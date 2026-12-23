@@ -1,6 +1,7 @@
 import { Effect, Layer, Queue, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import type { Downloads, Folder, Processes } from '@kestack/cli-platform';
+import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import { connectRuntime } from '@kestack/devtools-kabuki/program';
 import { Runtime } from '@kestack/kabuki';
@@ -25,11 +26,10 @@ const pace = {
 };
 
 export interface Given {
-  readonly name: string;
   readonly launcher: { readonly url: string; readonly key: string };
-  readonly tunnel: (local: string, environment: string) => Layer.Layer<Tunnel>;
+  readonly tunnel: (local: string, setup: Setup) => Layer.Layer<Tunnel>;
   readonly computer: (
-    environment: string,
+    setup: Setup,
   ) => Layer.Layer<Folder | Downloads | Processes | Forwarding>;
 }
 
@@ -48,7 +48,7 @@ export const routesFor = ({
     forwardingForAppUi(server),
   );
 
-export const runServer = ({ name, launcher, tunnel, computer }: Given) =>
+export const runServer = ({ launcher, tunnel, computer }: Given) =>
   Effect.gen(function* () {
     const setup = yield* askSetup(launcher);
     const key = yield* makeKey;
@@ -63,16 +63,15 @@ export const runServer = ({ name, launcher, tunnel, computer }: Given) =>
           key: Redacted.make(key),
         }),
         launcherLayer(launcher.url),
-        tunnel(local, setup.environment),
+        tunnel(local, setup),
         secretAppKeysLayer(Redacted.make(appSecret)),
-        Layer.provideMerge(appFilesLayer, computer(setup.environment)),
+        Layer.provideMerge(appFilesLayer(setup.userFolder), computer(setup)),
       ),
     );
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
         computerId: setup.computerId,
-        name,
         version: manifest.version,
         connect: local,
         pace,
@@ -80,9 +79,9 @@ export const runServer = ({ name, launcher, tunnel, computer }: Given) =>
     });
     yield* connectRuntime(runtime, { name: 'connect-server' });
     yield* Layer.build(
-      HttpRouter.serve(routesFor({ name, key, server: runtime.root })).pipe(
-        Layer.provide(Layer.succeedContext(services)),
-      ),
+      HttpRouter.serve(
+        routesFor({ name: setup.name, key, server: runtime.root }),
+      ).pipe(Layer.provide(Layer.succeedContext(services))),
     );
     const queue = yield* runtime.changes;
     const told = new Set<string>();

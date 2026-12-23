@@ -39,6 +39,10 @@ the thing it needs is. Move one of them down; never import upward.
 - Helps write, check or inspect code, and never ships inside an app:
   `devtools/`.
 
+Inside a package, a thing lives with what uses it, as deep as it can go. Only
+what several parts share sits above them, at the nearest level. Read
+[docs/folders.md](docs/folders.md) before you add, move or review a folder.
+
 A new package folder must match a glob in `pnpm-workspace.yaml`.
 
 ## Moving a package

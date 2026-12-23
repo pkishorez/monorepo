@@ -52,7 +52,7 @@ package is private.
 ## 3. How an App is published
 
 An App's version is its `package.json`'s, moved by a changeset. Cloud's deploy
-publishes every App, through [`cloud/server/src/publish-apps/`](../cloud/server/src/publish-apps/):
+publishes every App, through [`cloud/server/src/services/releases/publish/`](../cloud/server/src/services/releases/publish/):
 
 1. Each `@kestack/connect-app-*` package is built, and its `dist/` must say
    the version its `package.json` says, with files matching their sha256.
@@ -65,10 +65,9 @@ publishes every App, through [`cloud/server/src/publish-apps/`](../cloud/server/
 3. If any App is refused, nothing is published. Otherwise each new version
    is uploaded, `app.json` last, so a version half uploaded is never listed.
 
-The deploy is the Alchemy Action `PublishApps` in
+The deploy is the Alchemy Action `PublishBuilt` in
 [`cloud/server/alchemy.run.ts`](../cloud/server/alchemy.run.ts), so it runs on the same
-Stages as Cloud and no other. `dev:test` publishes through the same code into
-a bucket in memory.
+Stages as Cloud and no other.
 
 ## 4. How the User chooses
 
@@ -237,9 +236,6 @@ made on purpose, to come back to.
 - **An App chosen but no longer in the catalog is left out of
   `WantedApps`**, with a warning. A version is never removed, so it only
   happens by hand.
-- **Choosing a Connect by itself skips the checks.** `chooseConnect`, which
-  only `dev:test`'s Publish buttons use, keeps the Apps without asking
-  whether they still fit.
 - **A version is numbers between dots, and a missing number counts as 0.**
   `1.0` and `1.0.0` are the same version; no version can say `beta`.
 

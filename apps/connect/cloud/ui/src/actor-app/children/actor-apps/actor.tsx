@@ -1,53 +1,49 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import {
-  AppCatalog,
-  Choose,
-  ChosenApps,
   KnownComputers,
+  KnownReleases,
+  SetApp,
+  UpdateEverything,
 } from '../../../replica/index.ts';
 import { OpenApp, OpenAppView } from './children/actor-open-app/index.ts';
-import { checkWithCloud } from './effects.ts';
 import { AppsShape } from './shape.ts';
-import { chosenWith, onlineReaches, openedApp } from './shared/index.ts';
-import type { Change } from './shared/index.ts';
+import { onlineReaches, openedApp } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-const choose = (change: Change, seen: Parameters<typeof chosenWith>[0]) => {
-  const next = chosenWith(seen, change);
-  return next === null
-    ? {}
-    : {
-        model: { refused: null },
-        command: Choose.run(next, {
-          done: () => ({ _tag: 'ChoiceKept' }) as const,
-          failed: ({ message }) =>
-            ({ _tag: 'ChoiceRefused', why: message }) as const,
-        }),
-      };
+const said = {
+  done: () => ({ _tag: 'ChangeKept' }) as const,
+  failed: ({ message }: { readonly message: string }) =>
+    ({ _tag: 'ChangeRefused', why: message }) as const,
 };
 
 export const Apps = AppsShape.build({
   init: () => ({ model: { opened: null, refused: null } }),
   data: {
-    catalog: AppCatalog.read(() => ({})),
-    chosen: ChosenApps.read(() => ({})),
+    releases: KnownReleases.read(() => ({})),
     known: KnownComputers.read(() => ({})),
   },
   on: {
-    ComputerTurned: (change, seen) => choose(change, seen),
-    NewComputersTurned: (change, seen) => choose(change, seen),
-    AppUpdated: (change, seen) => choose(change, seen),
-    AppRemoved: (change, seen) => choose(change, seen),
+    ComputerTurned: ({ id, computerId, enabled }, seen) => ({
+      model: { refused: null },
+      command: SetApp.run(
+        {
+          computerId,
+          app: id,
+          on: enabled,
+          tell: onlineReaches(seen, computerId),
+        },
+        said,
+      ),
+    }),
+    UpdateAsked: (_, seen) => ({
+      model: { refused: null },
+      command: UpdateEverything.run({ tell: onlineReaches(seen) }, said),
+    }),
     AppOpened: ({ id }) => ({ model: { opened: id } }),
     AppClosed: () => ({ model: { opened: null } }),
-    ChoiceKept: (_, seen) => ({
-      command: checkWithCloud({ at: onlineReaches(seen) }),
-    }),
-    ChoiceRefused: ({ why }) => ({
-      model: { refused: why },
-      command: ChosenApps.refresh({}),
-    }),
+    ChangeKept: () => ({}),
+    ChangeRefused: ({ why }) => ({ model: { refused: why } }),
   },
   children: {
     openApp: Actor.child(OpenApp, {

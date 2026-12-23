@@ -19,7 +19,7 @@ const NONE = { apps: [], leftBehind: [] } as const;
 
 type AppsHere = LiveInstance<typeof Server>['children']['apps'];
 
-const NOT_MET = 'Connect has not met Cloud yet';
+const NOT_READY = 'Connect is stopping';
 
 export const handlersForCloudUi = ({
   name,
@@ -90,24 +90,20 @@ export const handlersForCloudUi = ({
                 seenBy(apps).pipe(Stream.mapEffect(seen)),
               ),
             ),
-          CheckWithCloud: () => {
-            const apps = appsNow();
-            return apps === undefined
-              ? Effect.void
-              : apps.operations
-                  .checkWithCloud()
-                  .pipe(Effect.timeout('10 seconds'), Effect.ignore);
-          },
+          CheckWithCloud: () =>
+            server.operations
+              .checkWithCloud()
+              .pipe(Effect.timeout('10 seconds'), Effect.ignore),
           DeleteData: ({ id }) => {
             const apps = appsNow();
             return apps === undefined
-              ? Effect.fail(new Refused({ why: NOT_MET }))
+              ? Effect.fail(new Refused({ why: NOT_READY }))
               : apps.operations.deleteData({ id }).pipe(
                   Effect.timeout('1 minute'),
                   Effect.mapError(
                     (error) =>
                       new Refused({
-                        why: error._tag === 'Refused' ? error.why : NOT_MET,
+                        why: error._tag === 'Refused' ? error.why : NOT_READY,
                       }),
                   ),
                 );

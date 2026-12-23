@@ -11,6 +11,7 @@ export class Refused extends Schema.TaggedError<Refused>()('Refused', {
 
 const CheckIn = Schema.Struct({
   computerId: Schema.String,
+  name: Schema.String,
   launcherVersion: Schema.String,
   problem: Schema.NullOr(Schema.String),
 });
@@ -24,9 +25,11 @@ const Run = Schema.TaggedStruct('Run', {
   }),
 });
 
-const Stop = Schema.TaggedStruct('Stop', { why: Schema.String });
+const Stop = Schema.TaggedStruct('Stop', {});
 
-const Answer = Schema.Union([Run, Stop]);
+const SignOut = Schema.TaggedStruct('SignOut', { why: Schema.String });
+
+const Answer = Schema.Union([Run, Stop, SignOut]);
 
 export const CloudServerForLauncher = RpcGroup.make(
   AboutCall,

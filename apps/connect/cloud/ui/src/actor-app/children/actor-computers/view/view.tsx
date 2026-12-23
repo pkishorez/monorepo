@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
@@ -9,6 +10,7 @@ import {
   ListTitle,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
   EmptyDescription,
@@ -56,16 +58,52 @@ function LoadingRow() {
   );
 }
 
-const rowOf = (row: Row, online: Readonly<Record<string, ReactNode>>) =>
-  row.away === null ? (
-    (online[row.computerId] ?? null)
-  ) : (
-    <AwayRow key={row.computerId} name={row.name} why={row.away} />
+type Send = ViewPropsOf<typeof ComputersShape>['send'];
+
+function Actions({
+  row: { computerId, name, state },
+  send,
+}: {
+  readonly row: Row;
+  readonly send: Send;
+}) {
+  if (state !== 'Stopped')
+    return (
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-label={`Stop ${name}`}
+        onClick={() => send({ _tag: 'StopAsked', computerId })}
+      >
+        Stop
+      </Button>
+    );
+  return (
+    <>
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-label={`Remove ${name}`}
+        onClick={() => send({ _tag: 'RemoveAsked', computerId })}
+      >
+        Remove
+      </Button>
+      <Button
+        size="sm"
+        aria-label={`Start ${name}`}
+        onClick={() => send({ _tag: 'StartAsked', computerId })}
+      >
+        Start
+      </Button>
+    </>
   );
+}
 
 export function Body({
   root,
+  model,
   data,
+  send,
   online,
 }: ViewPropsOf<typeof ComputersShape> & {
   readonly online: Readonly<Record<string, ReactNode>>;
@@ -89,11 +127,29 @@ export function Body({
             Couldn’t reach Cloud: {failure}. Trying again.
           </p>
         )}
+        {model.refused !== null && (
+          <p role="alert" className="text-label text-destructive">
+            Nothing changed: {model.refused}
+          </p>
+        )}
         <List aria-label="Computers">
           {isLoading({ data }) ? (
             <LoadingRow />
           ) : (
-            rows.map((row) => rowOf(row, online))
+            rows.map((row) => (
+              <Fragment key={row.computerId}>
+                {row.state === 'Online' ? (
+                  (online[row.computerId] ?? null)
+                ) : (
+                  <AwayRow name={row.name} why={row.away} />
+                )}
+                <ListItem divider="none">
+                  <div className="flex justify-end gap-2 px-(--gutter) pb-2">
+                    <Actions row={row} send={send} />
+                  </div>
+                </ListItem>
+              </Fragment>
+            ))
           )}
         </List>
       </ListSection>

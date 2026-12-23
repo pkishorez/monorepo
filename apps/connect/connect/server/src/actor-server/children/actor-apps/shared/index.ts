@@ -5,5 +5,4 @@ export {
   misfit,
   runnable,
   unkept,
-  waitAfter,
 } from './selectors.ts';

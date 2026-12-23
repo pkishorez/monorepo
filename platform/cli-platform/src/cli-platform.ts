@@ -1,8 +1,9 @@
 import { homedir, userInfo } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { Layer } from 'effect';
 import {
   backgroundLayer,
+  labelFor,
   linux,
   mac,
 } from './services/background/real/index.ts';
@@ -42,21 +43,28 @@ const passedOn = () =>
 export interface CliPlatformOptions {
   readonly app: string;
   readonly environment?: string;
+  readonly folder?: string | undefined;
 }
 
-const layer = ({ app, environment = 'production' }: CliPlatformOptions) => {
+const layer = ({
+  app,
+  environment = 'production',
+  folder: given,
+}: CliPlatformOptions) => {
   const home = homedir();
+  const own = given === undefined ? undefined : resolve(given);
   const folder = folderLayer(
-    folderPathOf({
-      app,
-      environment,
-      home,
-      kestackHome: process.env['KESTACK_HOME'],
-      dataHome: process.env['XDG_DATA_HOME'],
-    }),
+    own ??
+      folderPathOf({
+        app,
+        environment,
+        home,
+        kestackHome: process.env['KESTACK_HOME'],
+        dataHome: process.env['XDG_DATA_HOME'],
+      }),
   );
   const background = backgroundLayer({
-    label: `kestack-${app}-${environment}`,
+    label: labelFor({ app, environment, folder: own }),
     computer: `${process.platform}-${process.arch}`,
     keeper: keeperHere(home),
     env: passedOn(),

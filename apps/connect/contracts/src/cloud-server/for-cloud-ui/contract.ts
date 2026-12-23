@@ -16,85 +16,74 @@ const Online = Schema.TaggedStruct('Online', {
 
 const Offline = Schema.TaggedStruct('Offline', { why: Schema.String });
 
-const Status = Schema.Union([Online, Offline]);
+const Stopped = Schema.TaggedStruct('Stopped', {});
+
+const Status = Schema.Union([Online, Offline, Stopped]);
 
 const Computer = Schema.Struct({
   computerId: Schema.String,
   name: Schema.String,
   status: Status,
+  connectVersion: Schema.NullOr(Schema.String),
+  launcherVersion: Schema.String,
+  problem: Schema.NullOr(Schema.String),
+  lastHeardAt: Schema.String,
+  apps: Schema.Array(Schema.String),
 });
 
-const AppId = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/));
+const Versions = Schema.Struct({
+  connect: Schema.String,
+  apps: Schema.Record(Schema.String, Schema.String),
+});
 
-const AppVersion = Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/));
-
-const Versions = Schema.Record(Schema.String, Schema.String);
-
-const AppManifest = Schema.Struct({
-  id: AppId,
+const App = Schema.Struct({
+  id: Schema.String,
   name: Schema.String,
   icon: Schema.String,
   description: Schema.String,
-  version: AppVersion,
-  needs: Versions,
-  sha256: Versions,
 });
 
-const ConnectRelease = Schema.Struct({
-  version: Schema.String,
-  provides: Versions,
+const Releases = Schema.Struct({
+  yours: Versions,
+  latest: Versions,
+  apps: Schema.Array(App),
 });
 
-const CatalogApp = Schema.Struct({
-  id: AppId,
-  versions: Schema.Array(AppManifest),
-});
+const OneComputer = Schema.Struct({ computerId: Schema.String });
 
-const Catalog = Schema.Struct({
-  connect: Schema.Array(ConnectRelease),
-  apps: Schema.Array(CatalogApp),
-});
-
-const ComputerChoice = Schema.Struct({
-  computerId: Schema.String,
-  enabled: Schema.Boolean,
-});
-
-const ChosenApp = Schema.Struct({
-  id: AppId,
-  version: AppVersion,
-  onNewComputers: Schema.Boolean,
-  computers: Schema.Array(ComputerChoice),
-});
-
-const Chosen = Schema.Struct({
-  revision: Schema.Int,
-  connect: Schema.String,
-  apps: Schema.Array(ChosenApp),
-});
-
-const Choice = Schema.Struct({
-  basedOn: Schema.Int,
-  connect: Schema.String,
-  apps: Schema.Array(ChosenApp),
-});
-
-export { Catalog, Choice, Chosen };
+export { Computer, Releases };
 
 export const CloudServerForCloudUi = RpcGroup.make(
   AboutCall,
   Rpc.make('Computers', { success: Schema.Array(Computer) }).pipe(
     Authz.required,
   ),
-  Rpc.make('Catalog', { success: Catalog }).pipe(Authz.required),
-  Rpc.make('Chosen', { success: Chosen }).pipe(Authz.required),
-  Rpc.make('Choose', { payload: Choice, error: Refused }).pipe(Authz.required),
+  Rpc.make('Releases', { success: Releases }).pipe(Authz.required),
+  Rpc.make('SetApp', {
+    payload: {
+      computerId: Schema.String,
+      app: Schema.String,
+      on: Schema.Boolean,
+    },
+    error: Refused,
+  }).pipe(Authz.required),
+  Rpc.make('Update').pipe(Authz.required),
+  Rpc.make('StopComputer', { payload: OneComputer, error: Refused }).pipe(
+    Authz.required,
+  ),
+  Rpc.make('StartComputer', { payload: OneComputer, error: Refused }).pipe(
+    Authz.required,
+  ),
+  Rpc.make('RemoveComputer', { payload: OneComputer, error: Refused }).pipe(
+    Authz.required,
+  ),
 );
 
-export type AppManifest = typeof AppManifest.Type;
-export type Catalog = typeof Catalog.Type;
-export type Choice = typeof Choice.Type;
-export type Chosen = typeof Chosen.Type;
-export type ChosenApp = typeof ChosenApp.Type;
+export const appUiPath = (id: string, version: string) =>
+  `/releases/apps/${id}/${version}/ui.mjs`;
+
+export type App = typeof App.Type;
 export type Computer = typeof Computer.Type;
+export type Releases = typeof Releases.Type;
 export type Status = typeof Status.Type;
+export type Versions = typeof Versions.Type;

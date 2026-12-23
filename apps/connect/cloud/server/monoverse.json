@@ -2,17 +2,21 @@
   "$schema": "../../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/about.ts": {
-      "for": ["src/rpc"],
-      "why": "What this part says about itself, in every contract it answers."
-    },
     "src/db": {
       "for": ["src/services"],
       "why": "Only a service reads or writes the database."
     },
-    "src/services/*": {
-      "for": ["src/rpc", "src/http", "src/services", "src/publish-apps"],
-      "why": "What the answers are made of, the files they serve, and the catalog the deploy publishes Apps into."
+    "src/services/*/contract": {
+      "for": ["src/api", "src/services"],
+      "why": "An answer is made only of what a service promises."
+    },
+    "src/services/releases/bucket": {
+      "for": ["src/services/releases"],
+      "why": "Releases own the bucket: the service reads it, and publishing writes it."
+    },
+    "src/api/rpc/shared": {
+      "for": ["src/api/rpc"],
+      "why": "What Cloud says about itself, and which computer is asking."
     }
   },
   "exceptions": [

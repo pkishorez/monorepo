@@ -4,6 +4,7 @@ export {
   isEmpty,
   isLoading,
   onlineComputers,
+  reachesTo,
   computerRows,
 } from './selectors.ts';
 export type { Row } from './selectors.ts';

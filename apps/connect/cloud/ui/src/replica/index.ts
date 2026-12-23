@@ -1,25 +1,11 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
 import {
-  Catalog,
-  Choice,
-  Chosen,
+  Computer,
+  Releases,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
-import type { ChosenApp } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
-
-const Computer = Schema.Struct({
-  computerId: Schema.String,
-  name: Schema.String,
-  status: Schema.Union([
-    Schema.TaggedStruct('Online', {
-      address: Schema.String,
-      key: Schema.String,
-    }),
-    Schema.TaggedStruct('Offline', { why: Schema.String }),
-  ]),
-});
 
 const AppStatus = Schema.Union([
   Schema.TaggedStruct('Downloading', {}),
@@ -66,18 +52,11 @@ export const Hello = Replica.single('hello', {
     ),
 });
 
-export const AppCatalog = Replica.single('catalog', {
-  schema: Catalog,
+export const KnownReleases = Replica.single('releases', {
+  schema: Releases,
   persist: false,
   pollEvery: READ_CLOUD_EVERY,
-  fetch: () => Effect.flatMap(Cloud, ({ catalog }) => catalog),
-});
-
-export const ChosenApps = Replica.single('chosen', {
-  schema: Chosen,
-  persist: false,
-  pollEvery: READ_CLOUD_EVERY,
-  fetch: () => Effect.flatMap(Cloud, ({ chosen }) => chosen),
+  fetch: () => Effect.flatMap(Cloud, ({ releases }) => releases),
 });
 
 export const ComputerApps = Replica.single('computer-apps', {
@@ -95,38 +74,105 @@ export const ComputerApps = Replica.single('computer-apps', {
     }),
 });
 
-export const Choose = Replica.mutation('Choose', {
-  requires: { chosen: ChosenApps },
-  args: Choice,
-  error: Schema.Struct({ message: Schema.String }),
-  optimistic: (next, { chosen }) => {
-    chosen.at({}).update((now) => {
-      now.revision = next.basedOn + 1;
-      now.connect = next.connect;
-      now.apps = next.apps.map((app) => ({
-        ...app,
-        computers: [...app.computers],
-      }));
+const NotDone = Schema.Struct({ message: Schema.String });
+
+const tellConnect = (at: ReadonlyArray<typeof Reach.Type>) =>
+  Effect.flatMap(ConnectServer, ({ checkWithCloud }) =>
+    Effect.forEach(at, (reach) => Effect.ignore(checkWithCloud(reach)), {
+      concurrency: 'unbounded',
+      discard: true,
+    }),
+  );
+
+export const SetApp = Replica.mutation('SetApp', {
+  requires: { known: KnownComputers },
+  args: Schema.Struct({
+    computerId: Schema.String,
+    app: Schema.String,
+    on: Schema.Boolean,
+    tell: Schema.Array(Reach),
+  }),
+  error: NotDone,
+  optimistic: ({ computerId, app, on }, { known }) => {
+    known.at({}).update((now) => {
+      now.computers = now.computers.map((computer) => {
+        if (computer.computerId !== computerId) return computer;
+        const others = computer.apps.filter((id) => id !== app);
+        return { ...computer, apps: on ? [...others, app] : others };
+      });
     });
   },
-  run: (next) =>
-    Effect.flatMap(Cloud, ({ choose }) => choose(next)).pipe(
-      Effect.mapError(({ message }) => ({ message })),
-    ),
-  commit: (_, { basedOn, connect, apps }, { chosen }) => {
-    chosen.at({}).upsert({ revision: basedOn + 1, connect, apps });
+  run: ({ tell, ...which }) =>
+    Effect.gen(function* () {
+      yield* (yield* Cloud).setApp(which);
+      yield* tellConnect(tell);
+    }).pipe(Effect.mapError(({ message }) => ({ message }))),
+});
+
+export const UpdateEverything = Replica.mutation('UpdateEverything', {
+  requires: { releases: KnownReleases },
+  args: Schema.Struct({ tell: Schema.Array(Reach) }),
+  error: NotDone,
+  optimistic: (_, { releases }) => {
+    releases.at({}).update((now) => {
+      now.yours = now.latest;
+    });
   },
+  run: ({ tell }) =>
+    Effect.gen(function* () {
+      yield* (yield* Cloud).update;
+      yield* tellConnect(tell);
+    }).pipe(Effect.mapError(({ message }) => ({ message }))),
+});
+
+export const ChangeComputer = Replica.mutation('ChangeComputer', {
+  requires: { known: KnownComputers },
+  args: Schema.Struct({
+    computerId: Schema.String,
+    to: Schema.Literals(['Running', 'Stopped', 'Removed']),
+    tell: Schema.Array(Reach),
+  }),
+  error: NotDone,
+  optimistic: ({ computerId, to }, { known }) => {
+    known.at({}).update((now) => {
+      now.computers = now.computers.flatMap((computer) => {
+        if (computer.computerId !== computerId) return [computer];
+        switch (to) {
+          case 'Running':
+            return [
+              {
+                ...computer,
+                status: { _tag: 'Offline' as const, why: 'Starting…' },
+              },
+            ];
+          case 'Stopped':
+            return [{ ...computer, status: { _tag: 'Stopped' as const } }];
+          case 'Removed':
+            return [];
+        }
+      });
+    });
+  },
+  run: ({ computerId, to, tell }) =>
+    Effect.gen(function* () {
+      const cloud = yield* Cloud;
+      const change = {
+        Running: cloud.startComputer,
+        Stopped: cloud.stopComputer,
+        Removed: cloud.removeComputer,
+      }[to];
+      yield* change(computerId);
+      yield* tellConnect(tell);
+    }).pipe(Effect.mapError(({ message }) => ({ message }))),
 });
 
 export const replicaLayer = Layer.mergeAll(
   KnownComputers.layer,
   Hello.layer,
-  AppCatalog.layer,
-  ChosenApps.layer,
+  KnownReleases.layer,
   ComputerApps.layer,
 );
 
 export type AppsSeen = typeof AppsSeen.Type;
 export type AppStatus = typeof AppStatus.Type;
-export type { Catalog, Choice, Chosen, ChosenApp };
-export type Computer = typeof Computer.Type;
+export type { Computer, Releases };

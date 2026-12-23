@@ -18,9 +18,8 @@ const Offline = Schema.TaggedStruct('Offline', { why: Schema.String });
 
 const Status = Schema.Union([Online, Offline]);
 
-const Computer = Schema.Struct({
+const CheckIn = Schema.Struct({
   computerId: Schema.String,
-  name: Schema.String,
   connectVersion: Schema.String,
   status: Status,
 });
@@ -51,23 +50,26 @@ const WantedApp = Schema.Struct({
   server: AppFile,
 });
 
-export { AppId, AppManifest, AppVersion };
+const Run = Schema.TaggedStruct('Run', { apps: Schema.Array(WantedApp) });
+
+const Stop = Schema.TaggedStruct('Stop', {});
+
+const Answer = Schema.Union([Run, Stop]);
+
+export { AppId, AppManifest, AppVersion, WantedApp };
 
 export const CloudServerForConnectServer = RpcGroup.make(
   AboutCall,
-  Rpc.make('UpdateComputer', {
-    payload: Computer,
-    error: Refused,
-  }).pipe(Authz.required),
-  Rpc.make('WantedApps', {
-    payload: { computerId: Schema.String },
-    success: Schema.Array(WantedApp),
+  Rpc.make('CheckIn', {
+    payload: CheckIn,
+    success: Answer,
     error: Refused,
   }).pipe(Authz.required),
 );
 
 export type AppFile = typeof AppFile.Type;
 export type AppManifest = typeof AppManifest.Type;
-export type Computer = typeof Computer.Type;
+export type CheckIn = typeof CheckIn.Type;
+export type CheckInAnswer = typeof Answer.Type;
 export type Status = typeof Status.Type;
 export type WantedApp = typeof WantedApp.Type;

@@ -1,69 +1,57 @@
-import { Effect, Layer } from 'effect';
+import { createHash } from 'node:crypto';
+import { Effect } from 'effect';
+import type { Layer } from 'effect';
 import { Memory } from '@kestack/std-toolkit/db/memory';
+import { memoryBucket } from '../services/releases/bucket/index.ts';
 import { connectTable } from '../db/index.ts';
-import {
-  catalogLayer,
-  memoryBucket,
-  packApp,
-} from '../services/catalog/index.ts';
-import { releasesLayer } from '../services/releases/index.ts';
+import { builtApp, publish } from '../services/releases/publish/index.ts';
+import { servicesLayer } from '../services/index.ts';
 
 export const SITE = 'https://cloud.test';
 
-const NOW = {
+export const PROVIDES = {
   'connect-server/for-app-server': '1.2',
   'cloud-ui/for-app-ui': '1.0',
 };
 
-const connect = (
+export const connect = (
   version: string,
-  provides: { [contract: string]: string },
+  file = `Connect ${version}`,
+  provides: { readonly [contract: string]: string } = PROVIDES,
 ) => ({
-  version,
-  path: `/releases/connect/${version}/connect-server.mjs`,
-  sha256: version.replace(/\./g, '').repeat(64).slice(0, 64),
-  needsLauncher: '1.0',
-  provides,
+  release: {
+    version,
+    needsLauncher: '1.0',
+    provides,
+    sha256: createHash('sha256').update(file).digest('hex'),
+  },
+  file,
 });
 
-const RELEASES = {
-  connect: [
-    connect('2.0.0', NOW),
-    connect('1.0.0', { 'connect-server/for-app-server': '1.2' }),
-  ],
-  launcher: { version: '1.0.0' },
-} as const;
-
-const todos = (version: string, needs: { [contract: string]: string }) =>
-  packApp({
-    manifest: {
-      id: 'todos',
-      name: 'Todos',
-      icon: 'check',
-      description: 'What to do',
-      version,
-      needs,
-    },
-    files: {
-      'server.mjs': `export const todos = '${version}';`,
-      'ui.mjs': `export const ui = '${version}';`,
-    },
-  });
-
-export const bucket = await Effect.runPromise(
-  Effect.map(
-    Effect.all([
-      todos('1.0.0', NOW),
-      todos('1.10.0', NOW),
-      todos('3.0.0', { ...NOW, 'connect-server/for-app-server': '1.5' }),
-    ]),
-    (packed) => memoryBucket(Object.assign({}, ...packed)),
-  ),
-);
-
-export const freshServices = () =>
-  Layer.mergeAll(
-    Memory.bind(connectTable).layer,
-    releasesLayer(Effect.succeed(RELEASES), SITE),
-    catalogLayer(bucket, SITE),
+export const app = (
+  id: string,
+  version: string,
+  { needs = PROVIDES, server = `${id} ${version}, on a computer` } = {},
+) =>
+  builtApp(
+    { id, name: id.toUpperCase(), icon: id, description: '', version, needs },
+    { server, ui: `${id} ${version}, in the UI`, manifest: `${id} ${version}` },
   );
+
+export const freshCloud = () => {
+  const bucket = memoryBucket();
+  const services = servicesLayer({
+    table: Memory.bind(connectTable).layer,
+    bucket,
+    site: SITE,
+  });
+  return {
+    bucket,
+    services,
+    publish: (built: Parameters<typeof publish>[1]) =>
+      Effect.runPromise(publish(bucket, built)),
+    run: <A, E>(
+      work: Effect.Effect<A, E, Layer.Success<typeof services>>,
+    ): Promise<A> => Effect.runPromise(Effect.provide(work, services)),
+  };
+};

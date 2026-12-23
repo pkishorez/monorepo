@@ -10,9 +10,12 @@ export class Refused extends Schema.TaggedError<Refused>()('Refused', {
 
 const Setup = Schema.Struct({
   computerId: Schema.String,
+  name: Schema.String,
   token: Schema.String,
   cloud: Schema.String,
   environment: Schema.String,
+  folder: Schema.String,
+  userFolder: Schema.String,
 });
 
 export const LauncherForConnectServer = RpcGroup.make(

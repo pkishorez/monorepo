@@ -90,7 +90,6 @@ it(
           layer: Layer.succeedContext(services),
           input: {
             computerId: 'ada-macbook',
-            name: 'Ada-MacBook',
             version: '1.0.0',
             connect: local,
             pace: { again: 200, longest: 1_000 },

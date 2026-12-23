@@ -16,10 +16,9 @@
     }
   },
   "scripts": {
-    "build": "pnpm -F @kestack/connect-contracts build:json && pnpm -F @kestack/connect-server build && pnpm -F \"@kestack/connect-app-*\" build && tsx scripts/releases.ts",
+    "build": "pnpm -F @kestack/connect-contracts build:json && pnpm -F @kestack/connect-server build && pnpm -F \"@kestack/connect-app-*\" build",
     "start": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
     "dev": "pnpm build && pnpm start",
-    "dev:test": "pnpm build && tsx --conditions=@kestack/source src/test-cloud.ts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "pnpm -F @kestack/connect-contracts build:json && tsc --noEmit",
     "test": "pnpm -F @kestack/connect-contracts build:json && vitest run"
