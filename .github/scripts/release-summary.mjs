@@ -38,14 +38,17 @@ const isBreaking = (part) => breaksOf(part).length > 0;
 
 const shortName = (name) => name.replace(/^@kestack\//, '');
 
-const cell = (text) => text.replaceAll('|', '\\|');
+const cell = (texts) =>
+  (texts.length === 1 ? texts : texts.map((text) => `• ${text}`))
+    .join('<br>')
+    .replaceAll('|', '\\|');
 
 const breaksTable = (parts) => [
   '| | Version | What breaks |',
   '| --- | --- | --- |',
   ...parts.map(
     (part) =>
-      `| 🔴 **${shortName(part.name)}** | ${part.before} → **${part.after}** | ${cell(breaksOf(part).join('<br>'))} |`,
+      `| 🔴 **${shortName(part.name)}** | ${part.before} → **${part.after}** | ${cell(breaksOf(part))} |`,
   ),
   '',
 ];
@@ -89,7 +92,7 @@ export function summary({ isPullRequest, contracts, packages, websites }) {
   const inApps = packages.filter((part) => part.private);
   return [
     isPullRequest
-      ? 'What this pull request adds to the next release. Merging it releases nothing yet.'
+      ? '**What this adds to the next release.** Merging it releases nothing yet.'
       : 'Merging this releases everything below.',
     '',
     ...warning([...contracts, ...onNpm, ...inApps].filter(isBreaking)),
