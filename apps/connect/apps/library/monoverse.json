@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/ui/replica": {
+      "for": ["src/ui"],
+      "why": "The videos the server holds and what this device keeps, read and changed by any Actor."
+    },
+    "src/ui/**/view/shared": {
+      "for": ["../.."],
+      "why": "What the page of the list and the page of one video both draw."
+    },
+    "src/ui/**/children/shared": {
+      "for": [".."],
+      "why": "Actors that several Actors below this one place."
+    },
+    "src/server/library-server.ts": {
+      "for": ["src/fake.ts"],
+      "why": "The server as it is, over fakes of what it reaches outside."
+    },
+    "src/server/rpc/*/contract": {
+      "for": ["src"],
+      "why": "What the screens and the server agree on."
+    },
+    "src/server/db": {
+      "for": ["src/server"],
+      "why": "The server's one table, for the Shelf."
+    },
+    "src/server/services/*/contract": {
+      "for": ["src/server"],
+      "why": "What the Actors, the handlers and the other services work with."
+    },
+    "src/server/services/steps/services/*/contract": {
+      "for": ["src/server/services/steps"],
+      "why": "What a step is made with."
+    },
+    "src/server/services/steps/shared": {
+      "for": ["src/server/services/steps"],
+      "why": "How every Fake of a step is held, broken and mended."
+    },
+    "src/server/actor-items/index.ts": {
+      "for": ["src/server/rpc"],
+      "why": "Handlers ask the videos through their Operations."
+    },
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": {
+      "for": [".."],
+      "why": "The pure rules an Actor and those below it follow."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/tests/**",
+      "to": "*",
+      "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "**/scenes/**",
+      "to": "src/ui/actor-library",
+      "why": "A Scene plays the Actor it is kept beside."
+    }
+  ]
+}

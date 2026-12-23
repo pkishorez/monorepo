@@ -1,0 +1,18 @@
+export {
+  awaySays,
+  chapterNow,
+  cutsTold,
+  fileShown,
+  FIRST_TRIES,
+  inOriginal,
+  inVersion,
+  keptNow,
+  lineNow,
+  notesOf,
+  playerProblem,
+  readSource,
+  smallCutsLine,
+  sourceWanted,
+  versions,
+  versionShown,
+} from './selectors.ts';

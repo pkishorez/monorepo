@@ -1,0 +1,88 @@
+import type { ReactNode } from 'react';
+import { PlusIcon } from 'lucide-react';
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { ComputersButton } from '@kestack/connect-sdk/ui';
+import { GestureProvider } from '@kestack/use-gesture';
+import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
+import { Page } from '@kestack/web-platform/ui/blocks/page';
+import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import { places, toolsWanted } from '../shared/index.ts';
+import type { LibraryShape } from '../shape.ts';
+import { AddDialog } from './add-dialog.tsx';
+import { ToolNotice } from './shared/index.ts';
+import { Videos } from './videos.tsx';
+
+export function Body({
+  pictures,
+  video,
+  ...self
+}: ViewPropsOf<typeof LibraryShape> & {
+  readonly pictures: ReadonlyMap<string, ReactNode>;
+  readonly video: ReadonlyArray<ReactNode>;
+}) {
+  const { root, model, data, send } = self;
+  return (
+    <GestureProvider>
+      <div {...root} className="flex h-full">
+        <Trail
+          name="Library"
+          align="center"
+          over={video[0]}
+          onBack={() => send({ _tag: 'VideoClosed' })}
+        >
+          <Page
+            header={
+              <Header className="px-2">
+                <div className="flex min-w-0 flex-1">
+                  <ComputersButton
+                    computers={data.computers.value}
+                    onChoose={(computerId) =>
+                      send({ _tag: 'ComputerChosen', computerId })
+                    }
+                  />
+                </div>
+                <HeaderActions>
+                  <Button
+                    disabled={places(self).length === 0}
+                    onClick={() => send({ _tag: 'AddOpened' })}
+                  >
+                    <PlusIcon aria-hidden />
+                    Add
+                  </Button>
+                </HeaderActions>
+              </Header>
+            }
+          >
+            <div className="flex flex-col gap-4 pt-2">
+              <h1 className="text-screen">Library</h1>
+              {model.problem !== null && (
+                <p
+                  role="alert"
+                  className="text-label font-normal text-destructive"
+                >
+                  That didn’t work: {model.problem}.
+                </p>
+              )}
+              {toolsWanted(self).map(({ computer, tool }) => (
+                <ToolNotice
+                  key={`${computer.computerId}/${tool.tool}`}
+                  name={computer.name}
+                  seen={tool}
+                  onCheck={() =>
+                    send({
+                      _tag: 'ToolsChecked',
+                      computerId: computer.computerId,
+                    })
+                  }
+                />
+              ))}
+              <Videos {...self} pictures={pictures} />
+            </div>
+          </Page>
+        </Trail>
+        <AddDialog {...self} />
+      </div>
+    </GestureProvider>
+  );
+}
