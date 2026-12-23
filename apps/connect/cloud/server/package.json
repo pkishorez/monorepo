@@ -1,0 +1,50 @@
+{
+  "name": "@kestack/connect-cloud-server",
+  "version": "0.0.2",
+  "private": true,
+  "description": "Introduces your Computers to the Cloud UI, and keeps what you chose",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/cloud/server"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "pnpm -F @kestack/connect-contracts build:json && pnpm -F @kestack/connect-server build && pnpm -F \"@kestack/connect-app-*\" build && tsx scripts/releases.ts",
+    "start": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
+    "dev": "pnpm build && pnpm start",
+    "dev:test": "pnpm build && tsx --conditions=@kestack/source src/test-cloud.ts",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "pnpm -F @kestack/connect-contracts build:json && tsc --noEmit",
+    "test": "pnpm -F @kestack/connect-contracts build:json && vitest run"
+  },
+  "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@kestack/connect-app-todos": "workspace:*",
+    "@kestack/connect-server": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:",
+    "better-sqlite3": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -22,12 +22,9 @@ it('is read as it was published', async () => {
   const url = await serve(200, JSON.stringify(contracts));
   const live = await downloadContracts(url);
   expect(live).toEqual(contracts);
-  expect(Object.keys(live!['cloud/for-launcher']!.versions[0]!)).toEqual([
-    'version',
-    'date',
-    'changes',
-    'breaks',
-  ]);
+  expect(Object.keys(live!['cloud-server/for-launcher']!.versions[0]!)).toEqual(
+    ['version', 'date', 'changes', 'breaks'],
+  );
 });
 
 it('is unknown when production does not answer', async () => {
@@ -35,6 +32,6 @@ it('is unknown when production does not answer', async () => {
 });
 
 it('fails when production answers something else', async () => {
-  const url = await serve(200, '{"cloud/for-launcher":1}');
+  const url = await serve(200, '{"cloud-server/for-launcher":1}');
   await expect(downloadContracts(url)).rejects.toThrow();
 });

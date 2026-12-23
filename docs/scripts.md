@@ -30,7 +30,7 @@ and the Workbench all run any package the same way.
 |                                        | `lint` | `test`     | `build`   | `start` | `dev`     | `dev:fake`       |
 | -------------------------------------- | ------ | ---------- | --------- | ------- | --------- | ---------------- |
 | Package: a toolkit, Kabuki, a plugin   | yes    | yes        | yes       | –       | –         | –                |
-| Static site: the Connect UI            | yes    | yes        | yes       | –       | if useful | with a fake mode |
+| Static site: the Cloud UI              | yes    | yes        | yes       | –       | if useful | with a fake mode |
 | Program: the Launcher, Cloud, DevTools | yes    | yes        | yes       | yes     | if useful | with a fake mode |
 | Deployed app: Hybrid, Docs             | yes    | with tests | if needed | –       | yes       | with a fake mode |
 | The Auth Worker                        | yes    | –          | –         | yes     | yes       | –                |

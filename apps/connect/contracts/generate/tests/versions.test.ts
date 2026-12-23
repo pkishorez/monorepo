@@ -6,8 +6,8 @@ import { released } from '../release.ts';
 import type { Contract, LiveContract, Versions } from '../schema.ts';
 import { nextVersionsOfAll } from '../versions.ts';
 
-const NAME = 'cloud/for-launcher';
-const OTHER = 'cloud/for-connect-ui';
+const NAME = 'cloud-server/for-launcher';
+const OTHER = 'cloud-server/for-cloud-ui';
 const ADDRESS = '/rpc/for-launcher';
 const NOW = '2027-01-03T10:42:07.000Z';
 
@@ -127,7 +127,7 @@ describe('what is live', () => {
 
   it('cannot disappear from src', () => {
     expect(() => nextVersionsOfAll({ [NAME]: live }, {})).toThrow(
-      'gone from src/: cloud/for-launcher',
+      'gone from src/: cloud-server/for-launcher',
     );
   });
 });

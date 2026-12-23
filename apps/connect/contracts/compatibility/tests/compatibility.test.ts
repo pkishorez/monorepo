@@ -111,7 +111,7 @@ describe('what an App needs, against what Connect provides', () => {
   it('names what this Connect answers to Apps', () => {
     expect(Object.keys(PROVIDED_TO_APPS)).toEqual([
       'connect-server/for-app-server',
-      'connect-ui/for-app-ui',
+      'cloud-ui/for-app-ui',
     ]);
   });
 });

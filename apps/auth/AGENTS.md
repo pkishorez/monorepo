@@ -9,7 +9,7 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
 
 - Start `auth` the `fake` way. It needs nothing else.
 - It has no browser of its own: open one on an app that signs in through it,
-  such as `connect/ui`, and press **Continue with Google**. "Local sign-in"
+  such as `connect/cloud-ui`, and press **Continue with Google**. "Local sign-in"
   offers Ada, Ben or any name.
 - A link that signs in with no clicks is in
   [its README](README.md#run-it-without-google).

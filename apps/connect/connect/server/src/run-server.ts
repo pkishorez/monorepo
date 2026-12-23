@@ -11,7 +11,7 @@ import { about } from './about.ts';
 import { metParts, Server } from './actor-server/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
 import { handlersForAppServer } from './rpc/for-app-server/index.ts';
-import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
+import { handlersForCloudUi } from './rpc/for-cloud-ui/index.ts';
 import { appFilesLayer } from './services/app-files/real/index.ts';
 import { secretAppKeysLayer } from './services/app-keys/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
@@ -43,7 +43,7 @@ export const routesFor = ({
   readonly server: LiveInstance<typeof Server>;
 }) =>
   Layer.mergeAll(
-    handlersForConnectUi({ name, key, server }),
+    handlersForCloudUi({ name, key, server }),
     handlersForAppServer(server),
     forwardingForAppUi(server),
   );

@@ -3,7 +3,7 @@ import type { Effect } from 'effect';
 import type {
   CheckIn,
   CheckInAnswer,
-} from '@kestack/connect-contracts/cloud/for-launcher';
+} from '@kestack/connect-contracts/cloud-server/for-launcher';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
   readonly message: string;

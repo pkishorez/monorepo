@@ -19,38 +19,39 @@ connect.
 
 ## The parts
 
-Cloud introduces the Connect server and the Connect UI, which then talk
+Cloud introduces the Connect server and the Cloud UI, which then talk
 directly. The Launcher downloads the Connect server and keeps it running. Apps
 run on both. How an App is made, published, run and shown is the story in
 [docs/apps.md](docs/apps.md).
 
 ```
 contracts/src/     everything one part may ask another, one folder for each pair
-├── cloud/
+├── cloud-server/
 │   ├── for-launcher          (never breaks)
 │   ├── for-connect-server
-│   └── for-connect-ui
+│   └── for-cloud-ui
 ├── launcher/
 │   └── for-connect-server    (never breaks)
 ├── connect-server/
-│   ├── for-connect-ui
+│   ├── for-cloud-ui
 │   └── for-app-server
-└── connect-ui/
+└── cloud-ui/
     └── for-app-ui
 contracts/about/   the one call they all share, which never changes
 contracts/compatibility/  says whether two parts still fit
 contracts/generate/  works out each contract's versions, and checks them
-cloud/             on Cloudflare: introduces everyone, keeps the User's choices and every App
-launcher/          the CLI from npm: signs in, keeps the Connect server up to date
-connect/
-├── server/        on each Computer, downloaded by the Launcher; runs the Apps
+cloud/             the website; its two halves always go live together
+├── server/        on Cloudflare: introduces everyone, keeps the User's choices and every App
 └── ui/            what the User sees, Apps included
-sdk/               the Connect SDK, the one package an App imports
+launcher/          the CLI from npm: signs in, keeps the Connect server up to date
+connect/           what runs on each Computer
+├── server/        downloaded by the Launcher; runs the Apps
+└── sdk/           the Connect SDK, the one package an App imports
 apps/<id>/         one official App each, such as apps/todos/
 ```
 
 - **Run locally, a part takes its addresses only from its env**: `PORT`,
-  `CLOUD_URL`, `AUTH_URL` (`VITE_CLOUD_URL` and `VITE_AUTH_URL` in the Connect UI) and, for the
+  `CLOUD_URL`, `AUTH_URL` (`VITE_CLOUD_URL` and `VITE_AUTH_URL` in the Cloud UI) and, for the
   Launcher's files, `KESTACK_HOME`. None has a default address of another
   part; the repo's [workbench.ts](../../workbench.ts) says which part gets what.
 - **Two packages are published**: `@kestack/connect`, the Launcher, as one
@@ -60,8 +61,8 @@ apps/<id>/         one official App each, such as apps/todos/
 - **A changeset for anything the Launcher bundles also names
   `@kestack/connect`**, such as a fix in `cli-platform`. Without it, the fix
   never reaches a User.
-- **The names are fixed**: `cloud`, `launcher`, `connect-server`,
-  `connect-ui`, `app-server`, `app-ui`, `connect-sdk`. Never "the Server" or "the UI" alone,
+- **The names are fixed**: `cloud-server`, `launcher`, `connect-server`,
+  `cloud-ui`, `app-server`, `app-ui`, `connect-sdk`. Never "the Server" or "the UI" alone,
   as each could be two things.
 - `contracts/src/<who answers>/for-<who asks>/`. Each contract is for exactly
   those two, and holds its `contract.ts` and its `versions.json`.
@@ -75,38 +76,38 @@ src/rpc/for-<part>/     I answer my contract for this part
 src/services/<part>/    I ask this part
 ```
 
-- The Launcher, the Connect server and the Connect UI are Kabuki apps, and so is
+- The Launcher, the Connect server and the Cloud UI are Kabuki apps, and so is
   every app's UI, so each of their services has a `contract/` and a `real/`.
   A second implementation that also runs in a page sits beside them, as the
   Connect server's `tunnel/local/`.
   Only `real/`, `rpc/` and a service's `contract/` import a contract.
-- **Only the Connect UI has a fake world, and it runs the other parts for
+- **Only the Cloud UI has a fake world, and it runs the other parts for
   real.** Its `src/world.ts` runs the real Cloud, the Launcher and the Connect
   server in the page, over rpc-toolkit's fake `net`, so their services need
   no `fake/`. What is faked is only what a computer gives: the sign-in,
   cli-platform's folder, downloads and processes, the network, the Launcher's
   `connect-process`, which starts the Connect server in the page, and what a
-  device gives the Connect UI: haptics, and the frame an App's UI is drawn in.
+  device gives the Cloud UI: haptics, and the frame an App's UI is drawn in.
   Each Computer of the world is a Kabuki Machine, and runs each App's server
   in the page.
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
   take what Node gives from `main.ts`, and each package's `src/index.ts`
-  is the door the Connect UI's world imports.
+  is the door the Cloud UI's world imports.
 - Cloud and an app's server are not Kabuki. Cloud's
   `src/test-cloud.ts` is no fake: it is the real Cloud without Cloudflare, for
   trying the real Launcher and Connect on a computer.
 
 ## Who may ask whom
 
-| Contract                        | Answers            | Asks               |
-| ------------------------------- | ------------------ | ------------------ |
-| `cloud/for-launcher`            | Cloud              | the Launcher       |
-| `cloud/for-connect-server`      | Cloud              | the Connect server |
-| `cloud/for-connect-ui`          | Cloud              | the Connect UI     |
-| `launcher/for-connect-server`   | the Launcher       | the Connect server |
-| `connect-server/for-connect-ui` | the Connect server | the Connect UI     |
-| `connect-server/for-app-server` | the Connect server | every App server   |
-| `connect-ui/for-app-ui`         | the Connect UI     | every App UI       |
+| Contract                          | Answers            | Asks               |
+| --------------------------------- | ------------------ | ------------------ |
+| `cloud-server/for-launcher`       | Cloud              | the Launcher       |
+| `cloud-server/for-connect-server` | Cloud              | the Connect server |
+| `cloud-server/for-cloud-ui`       | Cloud              | the Cloud UI       |
+| `launcher/for-connect-server`     | the Launcher       | the Connect server |
+| `connect-server/for-cloud-ui`     | the Connect server | the Cloud UI       |
+| `connect-server/for-app-server`   | the Connect server | every App server   |
+| `cloud-ui/for-app-ui`             | the Cloud UI       | every App UI       |
 
 - An App asks only through the Connect SDK, which carries those last two
   contracts inside it. The SDK is the guest, not the App.
@@ -129,19 +130,19 @@ written once, in `contracts/about/`, and `generate` refuses any change to it.
 
 These calls are built:
 
-| Contract                        | Calls                                           |
-| ------------------------------- | ----------------------------------------------- |
-| `cloud/for-launcher`            | `CheckIn`                                       |
-| `cloud/for-connect-server`      | `UpdateComputer`, `WantedApps`                  |
-| `cloud/for-connect-ui`          | `Computers`, `Catalog`, `Chosen`, `Choose`      |
-| `launcher/for-connect-server`   | `GetSetup`, `CheckWithCloud`                    |
-| `connect-server/for-connect-ui` | `Hello`, `Apps`, `CheckWithCloud`, `DeleteData` |
-| `connect-server/for-app-server` | `Setup`, `Report`                               |
-| `connect-ui/for-app-ui`         | `AppServer`, `PlayHaptic`                       |
+| Contract                          | Calls                                           |
+| --------------------------------- | ----------------------------------------------- |
+| `cloud-server/for-launcher`       | `CheckIn`                                       |
+| `cloud-server/for-connect-server` | `UpdateComputer`, `WantedApps`                  |
+| `cloud-server/for-cloud-ui`       | `Computers`, `Catalog`, `Chosen`, `Choose`      |
+| `launcher/for-connect-server`     | `GetSetup`, `CheckWithCloud`                    |
+| `connect-server/for-cloud-ui`     | `Hello`, `Apps`, `CheckWithCloud`, `DeleteData` |
+| `connect-server/for-app-server`   | `Setup`, `Report`                               |
+| `cloud-ui/for-app-ui`             | `AppServer`, `PlayHaptic`                       |
 
-`StopComputer` is planned for `cloud/for-connect-ui`. `Choose` takes the whole
+`StopComputer` is planned for `cloud-server/for-cloud-ui`. `Choose` takes the whole
 chosen record, so it replaced the planned `ChooseConnect`, `ChooseApp`,
-`TurnApp` and `RemoveApp`. No `Pass` call is needed: the Connect UI gets an
+`TurnApp` and `RemoveApp`. No `Pass` call is needed: the Cloud UI gets an
 App's address and key from the Computer's `Apps`, and gives them to the App UI
 in `AppServer`.
 
@@ -149,7 +150,7 @@ in `AppServer`.
   once an hour, when its problem changes, and when Connect tells it to. The
   Connect server tells Cloud only when what it says changes.
 - **`CheckWithCloud` is safe to call any number of times.** It names nothing:
-  whoever is told always asks Cloud what to do. The Connect UI tells each
+  whoever is told always asks Cloud what to do. The Cloud UI tells each
   Computer's Connect server after a `Choose`; a Connect server tells its
   Launcher. Each part asks Cloud only about itself.
 - **Connect never reads an App's calls.** The Connect server forwards
@@ -204,7 +205,7 @@ can't.** Both write the same record in Cloud, found by the Computer's ID.
 
 ### Stop
 
-The Connect UI can never delete a Computer, only stop it.
+The Cloud UI can never delete a Computer, only stop it.
 
 - Cloud keeps the request first, against the sign-in that was running.
   From then on, Cloud answers that sign-in's `CheckIn` with `Stop` and refuses its
@@ -228,8 +229,8 @@ Connecting. **Outdated** is a Connect too old for Cloud or the Launcher, and
 - The tunnel is the free Cloudflare one for now, behind the `Tunnel` service,
   so another kind can be swapped in later.
 - An address is told to Cloud as soon as cloudflared says it is connected. A
-  new one is not in DNS for a few seconds, so the Connect UI keeps trying.
-- The key the Connect UI will use is made fresh on every start, and only
+  new one is not in DNS for a few seconds, so the Cloud UI keeps trying.
+- The key the Cloud UI will use is made fresh on every start, and only
   the Cloud service sends it. Neither it nor the sign-in token is ever in
   an Actor's data.
 
@@ -247,16 +248,18 @@ by hand, on every Computer.
 
 ## What moves together
 
-- **Connect is one version: its server and its UI.** The User chooses it and
-  Cloud keeps the choice. Cloud serves the UI of that version, and each
-  Computer runs the server of that version.
+- **Cloud is its server and its UI.** They go live together, and everyone always
+  has the newest. Neither has a version to choose.
+- **Connect is one version: its server.** The User chooses it in the Cloud UI,
+  Cloud keeps the choice, and each Computer runs that version. It has no UI of
+  its own, so the Cloud UI also meets older Connect servers.
 - **An app is one version: its UI and its server.** It works the same way.
 - **The User updates both from Connect's own screens.** Updating one half
   always updates the other.
 - **An app's UI never talks to another version of its server.** A Computer that has
   not caught up cannot be used in that app until it has.
 - So an app's UI and server may change how they speak to each other freely.
-- The Connect UI is kept on the device and opens offline. An App's UI is not
+- The Cloud UI is kept on the device and opens offline. An App's UI is not
   yet: its frame has no storage, as in [docs/apps.md](docs/apps.md#known-gaps).
 
 ## Contracts go one way
@@ -282,7 +285,7 @@ Connect and an app have none here: the version in a `package.json` is only a
 label for a download.
 
 - **Each contract has its own**, in the `versions.json` beside it. A break in
-  `cloud/for-launcher` changes nothing for the Connect server or the Connect UI.
+  `cloud-server/for-launcher` changes nothing for the Connect server or the Cloud UI.
 - **A break is a major, an addition a minor.** Nothing else moves it, so there
   is no patch: what else changed in the code is not known, and stops nobody
   from talking.
@@ -353,13 +356,13 @@ To build with the first production deploy:
 
 ## Tests
 
-Connect is tested with Kabuki's tools. The Connect UI drives everything: its
+Connect is tested with Kabuki's tools. The Cloud UI drives everything: its
 Scenes play the whole of Connect, every part real but the computer around it.
 
 - **An Actor's logic**: `tests/logic.test.ts` beside it, with `Story`. A few
   Stories for the paths that matter, `check` for what always holds, and
   `explore` for the order of events.
-- **What a person sees, end to end**: the Connect UI's Scene tree, which its
+- **What a person sees, end to end**: the Cloud UI's Scene tree, which its
   `src/tests/scenes.test.tsx` plays. The Launcher and the Connect server have
   no Scenes of their own.
 - **A Service with a `fake/`**: `tests/contract.test.ts`, the same checks run
@@ -374,7 +377,7 @@ Scenes play the whole of Connect, every part real but the computer around it.
 
 Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
 
-1. Start `auth` the `fake` way, then `connect/cloud`, `connect/ui` and
+1. Start `auth` the `fake` way, then `connect/cloud-server`, `connect/cloud-ui` and
    `connect/launcher`. The Launcher downloads and runs the Connect server, so
    that has no app of its own. Each start of `connect/launcher` adds a Launcher,
    which is one more Computer.
@@ -395,16 +398,16 @@ first: some of what the UI shows is said by the Connect server.
 
 | Changed               | Start again                                                                   |
 | --------------------- | ----------------------------------------------------------------------------- |
-| the Connect UI        | `connect/ui`                                                                  |
-| Cloud                 | `connect/cloud`                                                               |
+| the Cloud UI          | `connect/cloud-ui`                                                            |
+| Cloud                 | `connect/cloud-server`                                                        |
 | the Launcher          | your Launcher, by its name                                                    |
-| the Connect server    | `connect/cloud`, then your Launcher: it downloads it                          |
+| the Connect server    | `connect/cloud-server`, then your Launcher: it downloads it                   |
 | an App, such as Todos | nothing shows it yet: Cloud keeps the first build of a version. Tell the user |
 
 - Every Computer has this Mac's name, so they look alike. One whose Launcher was
   deleted stays in the list as "Can't reach it", and its refused connections
   fill the browser's log. Both are normal.
-- After `connect/cloud` starts again, the browser's log holds a few `502` and
+- After `connect/cloud-server` starts again, the browser's log holds a few `502` and
   `503` from while it was away.
 - The browser is a Kabuki Session only while it shows the UI, not Auth's pages.
 - The Launcher and its Connect server are Kabuki Sessions too, such as

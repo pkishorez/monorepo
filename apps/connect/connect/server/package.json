@@ -2,7 +2,7 @@
   "name": "@kestack/connect-server",
   "version": "0.0.2",
   "private": true,
-  "description": "Connect's half on a Computer: runs each app's server, and answers the Connect UI",
+  "description": "Connect on a Computer: runs each app's server, and answers the Cloud UI",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",

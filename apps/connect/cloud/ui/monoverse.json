@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/replica": {
+      "for": ["src/actor-app", "src/rpc"],
+      "why": "What the other parts answered, read by any Actor, and by the answers the Cloud UI gives."
+    },
+    "src/services/*/contract": {
+      "for": ["../../.."],
+      "why": "How the screens reach the other parts."
+    },
+    "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": {
+      "for": [".."],
+      "why": "What an Actor's View reads of its data."
+    },
+    "src/rpc/for-app-ui": {
+      "for": ["src/actor-app"],
+      "why": "An open App's Actor serves the Cloud UI's contract to the App's UI it shows."
+    },
+    "src/about.ts": {
+      "for": ["src/rpc"],
+      "why": "What the Cloud UI says about itself, in every contract it answers."
+    }
+  },
+  "exceptions": [
+    {
+      "from": "**/scenes/**",
+      "to": "src/actor-app",
+      "why": "A Scene plays the Actor it is kept beside."
+    }
+  ]
+}

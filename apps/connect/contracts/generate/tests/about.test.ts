@@ -6,7 +6,7 @@ import { About, AboutCall } from '../../about/index.ts';
 import { refuseChangedAbout } from '../about.ts';
 import { readContracts } from '../checkout.ts';
 
-const NAME = 'cloud/for-launcher';
+const NAME = 'cloud-server/for-launcher';
 const Join = Rpc.make('Join', { success: Schema.String });
 
 const withAbout = (fields: Schema.Struct.Fields) =>
@@ -40,7 +40,7 @@ describe('About', () => {
     ],
   ])('is refused when it %s', (_, group) => {
     expect(() => refuseChangedAbout(null, contract(group))).toThrow(
-      'About changed in cloud/for-launcher',
+      'About changed in cloud-server/for-launcher',
     );
   });
 
@@ -50,6 +50,6 @@ describe('About', () => {
         contract(withAbout({ name: Schema.String })),
         contract(RpcGroup.make(AboutCall)),
       ),
-    ).toThrow('About changed in cloud/for-launcher');
+    ).toThrow('About changed in cloud-server/for-launcher');
   });
 });

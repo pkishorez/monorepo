@@ -11,17 +11,17 @@ is shown. What is not done yet is gathered at the end. The words are in
 One version of an App is three files, kept in Cloud's R2 bucket under
 `apps/<id>/<version>/`:
 
-| File         | What it is                                                                                          | Who reads it           |
-| ------------ | --------------------------------------------------------------------------------------------------- | ---------------------- |
-| `app.json`   | The manifest: `id`, `name`, `icon`, `description`, `version`, `needs`, and the sha256 of each file. | everyone               |
-| `server.mjs` | The App server: one Node 24 program, every dependency inside it.                                    | the Connect server     |
-| `ui.mjs`     | The App UI: one ES module, its styles and fonts inside it.                                          | the Connect UI's frame |
+| File         | What it is                                                                                          | Who reads it         |
+| ------------ | --------------------------------------------------------------------------------------------------- | -------------------- |
+| `app.json`   | The manifest: `id`, `name`, `icon`, `description`, `version`, `needs`, and the sha256 of each file. | everyone             |
+| `server.mjs` | The App server: one Node 24 program, every dependency inside it.                                    | the Connect server   |
+| `ui.mjs`     | The App UI: one ES module, its styles and fonts inside it.                                          | the Cloud UI's frame |
 
 A version is written once and never changed. Cloud serves each file at
 `<cloud>/apps/<id>/<version>/<file>`, open to every origin and cached for
 ever. `needs` says which version of each Connect contract the App was built
-with. Each Cloud contract that carries `app.json`, `cloud/for-connect-server`
-and `cloud/for-connect-ui`, holds its own copy of its shape. An id is lowercase
+with. Each Cloud contract that carries `app.json`, `cloud-server/for-connect-server`
+and `cloud-server/for-cloud-ui`, holds its own copy of its shape. An id is lowercase
 letters, digits and dashes, and a version is numbers between dots, so neither
 can be `data`, `.` or `..` and leave its folder. Cloud, the publish plan, the
 SDK's build and the Connect server each refuse any other.
@@ -30,7 +30,7 @@ SDK's build and the Connect server each refuse any other.
 
 Every App is a private package in `apps/connect/apps/<id>/`, named
 `@kestack/connect-app-<id>`, built only on the
-[Connect SDK](../sdk/README.md). Todos is the first, in
+[Connect SDK](../connect/sdk/README.md). Todos is the first, in
 [`apps/todos/`](../apps/todos/README.md).
 
 - **The App server** is `defineAppServer({ contract, table, handlers })`: the
@@ -41,7 +41,7 @@ Every App is a private package in `apps/connect/apps/<id>/`, named
   storage.
 - **`connect-app build`** writes the three files into `dist/`. It writes
   `needs` from the two contracts the SDK carries,
-  `connect-server/for-app-server` and `connect-ui/for-app-ui`, so nobody
+  `connect-server/for-app-server` and `cloud-ui/for-app-ui`, so nobody
   writes it by hand.
 
 The SDK is published to npm with every other package when **Deploy to
@@ -52,7 +52,7 @@ package is private.
 ## 3. How an App is published
 
 An App's version is its `package.json`'s, moved by a changeset. Cloud's deploy
-publishes every App, through [`cloud/src/publish-apps/`](../cloud/src/publish-apps/):
+publishes every App, through [`cloud/server/src/publish-apps/`](../cloud/server/src/publish-apps/):
 
 1. Each `@kestack/connect-app-*` package is built, and its `dist/` must say
    the version its `package.json` says, with files matching their sha256.
@@ -66,14 +66,14 @@ publishes every App, through [`cloud/src/publish-apps/`](../cloud/src/publish-ap
    is uploaded, `app.json` last, so a version half uploaded is never listed.
 
 The deploy is the Alchemy Action `PublishApps` in
-[`cloud/alchemy.run.ts`](../cloud/alchemy.run.ts), so it runs on the same
+[`cloud/server/alchemy.run.ts`](../cloud/server/alchemy.run.ts), so it runs on the same
 Stages as Cloud and no other. `dev:test` publishes through the same code into
 a bucket in memory.
 
 ## 4. How the User chooses
 
 Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
-`cloud/for-connect-ui`:
+`cloud-server/for-cloud-ui`:
 
 ```ts
 {
@@ -94,13 +94,13 @@ Cloud keeps one record per User, **Chosen**, written whole by `Choose` on
   `needs` that Connect's `provides` do not fit.
 - `Choose` sends `basedOn`, the `revision` it was made from. Cloud writes it
   only when the stored revision is still that one, and counts one on;
-  otherwise it refuses, and the Connect UI reads the choice again. A choice
+  otherwise it refuses, and the Cloud UI reads the choice again. A choice
   made on a phone is never undone by one made on a laptop showing an older
   read.
 - **An App runs on a Computer** that is listed and enabled, or that is not
   listed when `onNewComputers` ("Add to new Computers") is true. A Computer
   that signs in later gets those Apps with no write.
-- After a `Choose`, the Connect UI tells each online Computer's Connect server
+- After a `Choose`, the Cloud UI tells each online Computer's Connect server
   to `CheckWithCloud`. Each part asks Cloud only about itself: the Connect
   server asks for its Apps, and tells its Launcher to ask for Connect.
 
@@ -131,8 +131,8 @@ with its sha256. Its Apps Actor keeps one App Actor for each.
 - **Forwarding**: `<Computer>/apps/<id>/*` is forwarded to the App's port with
   the prefix taken off, plain HTTP and WebSocket alike. An unknown id is
   answered 404, an App that is down 502.
-- **Status**: the Connect UI subscribes to `Apps` on
-  `connect-server/for-connect-ui`: each App is `Downloading`, `Starting`,
+- **Status**: the Cloud UI subscribes to `Apps` on
+  `connect-server/for-cloud-ui`: each App is `Downloading`, `Starting`,
   `Running` with its key, `Updating` to a version with its key, `Crashed` or
   `Outdated` with why. Data left behind is listed beside, and `DeleteData`
   removes it.
@@ -142,7 +142,7 @@ with its sha256. Its Apps Actor keeps one App Actor for each.
 
 ## 6. How an App is shown
 
-The Connect UI has two Tabs, **Apps** and **Computers**.
+The Cloud UI has two Tabs, **Apps** and **Computers**.
 
 - **Apps** shows a card per App in the Catalog: a switch per Computer, "Add to
   new Computers", and its version. Each change is one `Choose`.
@@ -152,13 +152,13 @@ The Connect UI has two Tabs, **Apps** and **Computers**.
   runs on more than one. It is drawn in an iframe sandboxed with
   `allow-scripts` only, loading `ui.mjs` from Cloud for the version that
   Computer runs.
-- **The App UI asks the Connect UI** over a `MessageChannel`, by
-  `connect-ui/for-app-ui`: `AppServer` gives its server's address on that
+- **The App UI asks the Cloud UI** over a `MessageChannel`, by
+  `cloud-ui/for-app-ui`: `AppServer` gives its server's address on that
   Computer and its key, again whenever either changes; `PlayHaptic` plays a
   haptic on the device. The App UI then talks to its server directly, at
   `<address>/apps/<id>/rpc`.
 
-In the Connect UI's fake world, each Computer is a Kabuki Machine running its
+In the Cloud UI's fake world, each Computer is a Kabuki Machine running its
 own Launcher and Connect server, each App server runs in the page on the fake
 net, and the App UI is drawn in the page over the same `MessageChannel`.
 
@@ -186,7 +186,7 @@ made on purpose, to come back to.
   storage, so nothing shows before the server answers and nothing works
   offline.
 - **No theme reaches the frame.** The App UI draws web-platform's default
-  theme, whatever the Connect UI shows.
+  theme, whatever the Cloud UI shows.
 - **The App UI reads its server's address and key separately at each
   connect.** If `AppServer` changes between the two reads, that connect is
   refused and the next one gets it right.
@@ -209,7 +209,7 @@ made on purpose, to come back to.
 - **Todos adds through a Dialog**, has one list, `inbox`, and gives an
   optimistic todo an empty `_u` until the server answers.
 - **Todos has no `dev` or `dev:fake` and no Scenes of its own.** It runs in the
-  Connect UI's fake world or in Connect; its logic is tested by Stories, its
+  Cloud UI's fake world or in Connect; its logic is tested by Stories, its
   server by a real client and server.
 
 ### Cloud and publishing
@@ -257,7 +257,7 @@ made on purpose, to come back to.
   is not seen until the next start; one that cannot be read counts as empty,
   with a warning.
 - **`for-app-server` is reachable through the tunnel.** It shares the port of
-  the Connect UI's calls, so anyone with the address can ask it. Only a pass
+  the Cloud UI's calls, so anyone with the address can ask it. Only a pass
   made by this run of Connect, for a start now running, is answered.
 - **A free port can be taken before the App listens.** The App then ends, and
   is started again on a new port.
@@ -272,14 +272,14 @@ made on purpose, to come back to.
   headers only the subprotocols cross. The real and the fake pass one
   contract test.
 - **The Launcher keeps a Fake of its own for Connect.** Both start programs
-  through cli-platform's `Processes`, but the Connect UI's Scenes press the
+  through cli-platform's `Processes`, but the Cloud UI's Scenes press the
   Launcher's `connect-process` controls.
 - **The Apps subscription sends the whole list on every change.** Only a
   list equal to the last one is held back.
 - **The handlers' tests are in `src/tests/`, not beside each group.** They
   share one Connect on the fake net.
 
-### The Connect UI
+### The Cloud UI
 
 - **A refused choice is a line on the Apps tab, not a Toast.** An Actor has
   no way to raise a Toast; the line reads "Cloud kept your last choice: …".
@@ -289,12 +289,12 @@ made on purpose, to come back to.
 - **The frame is found by its element id.** The View draws
   `<div id="connect-app-<id>">`, and the OpenApp Worker waits for it.
 - **The three file names are written in three parts.** The SDK's `./contract`
-  names them for the build and the Connect UI; Cloud's catalog and the
+  names them for the build and the Cloud UI; Cloud's catalog and the
   Connect server's `AppFiles` name them again, as neither depends on the SDK.
 - **Two quick choices can race.** Each sends the revision its optimistic
   write counted to; if the second reaches Cloud first, it is refused and the
   choice is read again.
-- **The Connect UI asks Cloud again every 5 seconds.** Computers, the
+- **The Cloud UI asks Cloud again every 5 seconds.** Computers, the
   Catalog and the User's choice are read on the same timer, so a new version
   or Computer shows within 5 seconds. Nothing is pushed.
 - **No Scene adds a todo.** In jsdom, pressing "Add" in Todos' Dialog never
@@ -319,9 +319,9 @@ made on purpose, to come back to.
 - **An App's data lasts one start.** Each start of Todos binds a new `Memory`
   table.
 - **The App UI is drawn in the page, not a frame**, so Todos' CSS loads into
-  the Connect UI. It has its own React root and id prefix.
-- **A Computer joins only while the Connect UI is closed, in the Scenes.**
-  The Connect UI asks Cloud for Computers every 5 seconds, longer than a
+  the Cloud UI. It has its own React root and id prefix.
+- **A Computer joins only while the Cloud UI is closed, in the Scenes.**
+  The Cloud UI asks Cloud for Computers every 5 seconds, longer than a
   Scene waits, so both Computers sign in before Ada opens Connect.
 - **Every Computer of the world exists from the start**, as a Machine made
   with the world, its Launcher installed and signed out.
