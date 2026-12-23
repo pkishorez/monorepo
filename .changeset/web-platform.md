@@ -51,3 +51,5 @@ The DevTools pipe of `vite dev` takes only a page of its own site, and dials Dev
 Every part that keeps clear of the notch reads `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` first, so a page in a frame, where `env()` is 0, is laid out as its host says.
 
 In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
+
+`app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
