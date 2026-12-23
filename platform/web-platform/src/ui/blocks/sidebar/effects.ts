@@ -67,7 +67,7 @@ function useScreenAndSafeInsets(): {
   useEffect(() => {
     const probe = document.createElement('div');
     probe.style.cssText =
-      'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+      'position:fixed;visibility:hidden;pointer-events:none;padding-top:var(--safe-top,env(safe-area-inset-top));padding-bottom:var(--safe-bottom,env(safe-area-inset-bottom))';
     document.body.appendChild(probe);
     const read = () => {
       const style = getComputedStyle(probe);

@@ -294,7 +294,7 @@ export function ImmersiveView({
             opacity,
             transformOrigin: '0 0',
             paddingBlock:
-              'env(safe-area-inset-top) env(safe-area-inset-bottom)',
+              'var(--safe-top,env(safe-area-inset-top)) var(--safe-bottom,env(safe-area-inset-bottom))',
           }}
           className="flex size-full flex-col overflow-hidden bg-background will-change-transform"
         >

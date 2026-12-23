@@ -26,7 +26,7 @@ export const HERE_CLASS =
   'relative size-1.5 shrink-0 rounded-full bg-muted-foreground';
 
 export const LEGEND_CLASS =
-  'absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex justify-center';
+  'absolute inset-x-0 bottom-[max(1.5rem,var(--safe-bottom,env(safe-area-inset-bottom)))] flex justify-center';
 
 export const LEGEND_PILL_CLASS =
   'flex items-center gap-3 rounded-full border border-border bg-popover/90 px-3 py-1 text-caption text-muted-foreground shadow-lg [&_svg]:size-3.5';
