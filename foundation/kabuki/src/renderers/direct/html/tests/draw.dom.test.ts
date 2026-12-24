@@ -494,6 +494,25 @@ it('restores a controlled radio group on a rejected edit', async () => {
   expect(inputs.map((el) => el.checked)).toEqual([true, false]);
 });
 
+it('restores a select controlled by its options on a rejected edit', async () => {
+  draw(
+    View.make(Counter, (h) =>
+      h.select.children(
+        h.option.selected((s) => s.model.count > 0).children('First'),
+        h.option.selected((s) => s.model.count === 0).children('Second'),
+        h.option.selected(false).children('Third'),
+      ),
+    ),
+  );
+  const select = find('select') as HTMLSelectElement;
+  for (const picked of [0, 2]) {
+    select.selectedIndex = picked;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    expect(select.selectedIndex).toBe(1);
+  }
+});
+
 it('handles focus, stopped clicks, SVG branches and ARIA false', async () => {
   draw(
     View.make(Counter, (h) =>
