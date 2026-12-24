@@ -2,10 +2,8 @@ import type { Layer } from 'effect';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { ComponentType } from 'react';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
-import type { AppServers } from './app-servers.ts';
-import type { Computers } from './computers.ts';
-import type { FullScreen, Haptics } from './device.ts';
-import type { Files } from './files.ts';
+import type { AppServers, Computers } from './computers/index.ts';
+import type { Files, FullScreen, Haptics } from './device/index.ts';
 
 /** What an App's UI may use, all of it in the Layer `app` is given. */
 export type AppUiServices =

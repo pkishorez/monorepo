@@ -52,9 +52,9 @@
       "default": "./dist/ui/index.js"
     },
     "./ui/browser": {
-      "@kestack/source": "./src/ui/browser.tsx",
-      "types": "./dist/ui/browser.d.ts",
-      "default": "./dist/ui/browser.js"
+      "@kestack/source": "./src/ui/frame/browser.tsx",
+      "types": "./dist/ui/frame/browser.d.ts",
+      "default": "./dist/ui/frame/browser.js"
     },
     "./fake": {
       "@kestack/source": "./src/fake/index.ts",

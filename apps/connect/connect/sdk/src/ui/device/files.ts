@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
-import { KeptFile } from '../connect/index.ts';
-import type { FileName } from '../connect/index.ts';
-import { fileUrl, Refused } from '../app-contract/index.ts';
-import { CloudUi, latest, refused, ToldComputers } from './cloud-ui.ts';
+import { KeptFile } from '../../connect/index.ts';
+import type { FileName } from '../../connect/index.ts';
+import { fileUrl, Refused } from '../../app-contract/index.ts';
+import { CloudUi, latest, refused, ToldComputers } from '../cloud-ui.ts';
 
 const isFile =
   ({ computerId, path }: FileName) =>

@@ -2,7 +2,7 @@ import { Context, Effect, Equal, Layer, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import type { ReplicaResult } from '@kestack/replica-toolkit';
-import { ToldComputers } from './cloud-ui.ts';
+import { ToldComputers } from '../cloud-ui.ts';
 
 const Computer = Schema.Struct({
   computerId: Schema.String,

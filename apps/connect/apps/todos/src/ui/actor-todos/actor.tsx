@@ -2,11 +2,11 @@ import { View } from '@kestack/kabuki/react';
 import { changeFailed, Computers } from '@kestack/connect-sdk/ui';
 import { DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
 import { add, showAddDialog, showDeleteQuestion } from './effects.ts';
-import { AppShape } from './shape.ts';
+import { TodosShape } from './shape.ts';
 import { isBlank } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-export const App = AppShape.build({
+export const Todos = TodosShape.build({
   init: () => ({ model: { problem: null }, state: { _tag: 'Listing' } }),
   on: {
     ComputerChosen: ({ computerId }) => ({
@@ -74,4 +74,4 @@ export const App = AppShape.build({
   data: { computers: Computers.read(), todos: Computers.readEach(TodoList) },
 });
 
-export const AppView = View.make(App, (self) => <Body {...self} />);
+export const TodosView = View.make(Todos, (self) => <Body {...self} />);

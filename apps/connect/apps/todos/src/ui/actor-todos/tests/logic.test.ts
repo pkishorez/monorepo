@@ -1,12 +1,12 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
-import { App } from '../index.ts';
+import { Todos } from '../index.ts';
 
-type Steps = Effect.Success<ReturnType<typeof Story.make<typeof App>>>;
+type Steps = Effect.Success<ReturnType<typeof Story.make<typeof Todos>>>;
 
 const story = <A>(use: (s: Steps) => A) =>
-  Effect.runPromise(Effect.scoped(Effect.map(Story.make(App), use)));
+  Effect.runPromise(Effect.scoped(Effect.map(Story.make(Todos), use)));
 
 const COMPUTER = 'ada-macbook';
 
@@ -51,7 +51,7 @@ const addsOnlyWritten = ({ running }: Seen) =>
         ran.args.title === ran.args.title.trim()),
   );
 
-describe('App', () => {
+describe('Todos', () => {
   it('lists, then opens the dialog and adds what was written, trimmed', () =>
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Listing' });
@@ -193,7 +193,7 @@ describe('App', () => {
   it('never adds a blank or untrimmed title, in any Story', () =>
     Effect.runPromise(
       Story.check(
-        App,
+        Todos,
         {},
         {
           commands: COMMANDS,
@@ -206,7 +206,7 @@ describe('App', () => {
   it('keeps its rules in every Story of five steps: never closed, as each add, tick and delete is one more Command waiting on the server', () => {
     expect(
       Story.explore(
-        App,
+        Todos,
         {},
         {
           depth: 5,

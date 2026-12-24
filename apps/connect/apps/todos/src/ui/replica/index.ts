@@ -7,7 +7,7 @@ import {
   Refused,
   Todo,
   TodosContract,
-} from '../server/rpc/todos/contract/index.ts';
+} from '../../server/rpc/todos/contract/index.ts';
 
 const todosServer = appServer(TodosContract);
 

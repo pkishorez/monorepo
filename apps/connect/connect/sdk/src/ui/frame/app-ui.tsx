@@ -3,7 +3,7 @@ import { Layer } from 'effect';
 import type { Rpc } from 'effect/rpc';
 import type { Socket } from 'effect/socket';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
-import type { AppUiDefinition } from './define.ts';
+import type { AppUiDefinition } from '../define.ts';
 import { appUiLayer } from './layer.ts';
 
 /** Draws an App's UI, given its port to Connect. */

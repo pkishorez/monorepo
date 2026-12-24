@@ -4,12 +4,12 @@ import { ComputersButton, reachableComputers } from '@kestack/connect-sdk/ui';
 import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { AppShape } from '../shape.ts';
+import type { TodosShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
 import { DeleteDrawer } from './delete-drawer.tsx';
 import { Todos } from './todos.tsx';
 
-export function Body(self: ViewPropsOf<typeof AppShape>) {
+export function Body(self: ViewPropsOf<typeof TodosShape>) {
   const { root, model, data, send } = self;
   return (
     <div {...root} className="h-full">

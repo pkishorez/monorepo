@@ -18,9 +18,25 @@
       "for": ["src/fake"],
       "why": "A fake Connect runs the App's real server and gives its UI the real services."
     },
-    "src/ui/layer.ts": {
+    "src/ui/frame": {
       "for": ["src/fake"],
       "why": "A fake Connect runs the App's real server and gives its UI the real services."
+    },
+    "src/ui/computers": {
+      "for": ["src/ui"],
+      "why": "The frame gives an App what reaches its Computers."
+    },
+    "src/ui/device": {
+      "for": ["src/ui"],
+      "why": "The frame gives an App what the device does for it."
+    },
+    "src/ui/cloud-ui.ts": {
+      "for": ["src/ui"],
+      "why": "The one line to the Cloud UI, which every part of an App's UI asks over."
+    },
+    "src/ui/define.ts": {
+      "for": ["src/ui"],
+      "why": "What an App's UI is, which the frame draws."
     }
   },
   "exceptions": [

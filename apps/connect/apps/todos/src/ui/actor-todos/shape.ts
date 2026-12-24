@@ -16,7 +16,7 @@ const WHY = Schema.String.annotate({
 
 const TITLE = Schema.String.annotate({ examples: ['Buy milk', '', '  '] });
 
-export const AppShape = Actor.define('App', {
+export const TodosShape = Actor.define('Todos', {
   description:
     'The Todos app: what to do on every Computer shown, ticked off or deleted, and a dialog to add one',
   requires: [

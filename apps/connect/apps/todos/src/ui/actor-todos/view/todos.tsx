@@ -22,9 +22,9 @@ import {
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { todoRows } from '../shared/index.ts';
-import type { AppShape } from '../shape.ts';
+import type { TodosShape } from '../shape.ts';
 
-export function Todos(self: ViewPropsOf<typeof AppShape>) {
+export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const { send } = self;
   const computers = self.data.computers.value;
   const { rows, status } = todoRows(self);

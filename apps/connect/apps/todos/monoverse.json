@@ -2,8 +2,8 @@
   "$schema": "../../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/replica": {
-      "for": ["src/actor-app"],
+    "src/ui/replica": {
+      "for": ["src/ui"],
       "why": "The todos the server holds, read and changed by any Actor."
     },
     "src/server/rpc/*/contract": {
@@ -23,7 +23,7 @@
   "exceptions": [
     {
       "from": "**/scenes/**",
-      "to": "src/actor-app",
+      "to": "src/ui/actor-todos",
       "why": "A Scene plays the Actor it is kept beside."
     }
   ]

@@ -19,9 +19,9 @@ import {
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
 import { isBlank, placeForNew } from '../shared/index.ts';
-import type { AppShape } from '../shape.ts';
+import type { TodosShape } from '../shape.ts';
 
-export function AddDialog(self: ViewPropsOf<typeof AppShape>) {
+export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
   const { state, send } = self;
   const adding = state._tag === 'Adding' ? state : null;
   const title = adding?.title ?? '';

@@ -1,14 +1,5 @@
 import { Context, Effect, Layer, Stream } from 'effect';
-import type { Pattern } from '../connect/index.ts';
-import type { Refused } from '../app-contract/index.ts';
-import { CloudUi, refused } from './cloud-ui.ts';
-
-export type { Pattern };
-
-export class Haptics extends Context.Service<
-  Haptics,
-  { readonly play: (pattern: Pattern) => Effect.Effect<void, Refused> }
->()('ConnectSdk/ui/Haptics') {}
+import { CloudUi } from '../cloud-ui.ts';
 
 export class FullScreen extends Context.Service<
   FullScreen,
@@ -17,14 +8,6 @@ export class FullScreen extends Context.Service<
     readonly untilBack: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/FullScreen') {}
-
-export const hapticsLayer = Layer.effect(
-  Haptics,
-  Effect.map(CloudUi, (cloudUi) => ({
-    play: (pattern) =>
-      cloudUi.PlayHaptic({ pattern }).pipe(Effect.mapError(refused)),
-  })),
-);
 
 export const fullScreenLayer = Layer.effect(
   FullScreen,

@@ -24,7 +24,7 @@ import type { AppServer, FileName } from '../connect/index.ts';
 import { fileUrl } from '../app-contract/index.ts';
 import { serveApp } from '../server/run.ts';
 import type { AppServerDefinition } from '../server/define.ts';
-import { appUiLayer } from '../ui/layer.ts';
+import { appUiLayer } from '../ui/frame/index.ts';
 import { fakeDisk } from './disk.ts';
 import { portPair } from './port.ts';
 
