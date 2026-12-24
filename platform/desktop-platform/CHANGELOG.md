@@ -1,5 +1,20 @@
 # @kestack/desktop-shell
 
+## 0.0.3
+
+### Patch Changes
+
+- [`13e157d`](https://github.com/pkishorez/monorepo/commit/13e157df48dc6ea3da39fdaf4dd0bdf4ac447fdb) Thanks [@pkishorez](https://github.com/pkishorez)! - **Breaking:** the package is now `@kestack/desktop-platform`, in place of `@kestack/desktop-shell`. Its CLI and main process read `app.config.ts`, whose `desktop` part is made with `defineDesktop` from `@kestack/desktop-platform/config`, in place of `shell.config.ts`.
+
+  A desktop plugin's context has `carried`: the version of each plugin with a desktop half the app is built with. `defineDesktop` drops `minBuild`; `updateUrl` is the download page `AppUpdate.openStore` opens.
+
+  The desktop app carries the website: `kestack-desktop` copies the built website from `dist/` (or `--dist`) and serves it at `app://<id>/`. A desktop half gets `website` in its context, with `serve(folder)` to serve a downloaded version. The live site and the offline page are gone.
+
+  Published to npm, as `@kestack/desktop-platform`.
+
+- Updated dependencies [[`b81f440`](https://github.com/pkishorez/monorepo/commit/b81f4401055ae86e1bb510abfbca594f87669c36), [`13e157d`](https://github.com/pkishorez/monorepo/commit/13e157df48dc6ea3da39fdaf4dd0bdf4ac447fdb)]:
+  - @kestack/web-platform@0.0.9
+
 ## 0.0.2
 
 ### Patch Changes

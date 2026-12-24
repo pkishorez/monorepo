@@ -1,5 +1,18 @@
 # @kestack/replica-toolkit
 
+## 0.0.9
+
+### Patch Changes
+
+- [#183](https://github.com/pkishorez/monorepo/pull/183) [`487284e`](https://github.com/pkishorez/monorepo/commit/487284edd88bfff8809aea0fb2ec3687ee80cf3a) Thanks [@kishorenuma](https://github.com/kishorenuma)! - A slow mutation no longer holds back its list: rows that sync brings while the backend works show at once, and only the answer itself is swapped in as one step. A mutation that fails undoes its own changes and never another mutation's.
+
+  In a Collection or Single without `version`, a mutation's answer that is left out because sync changed its row meanwhile now makes the source refresh, so a saved change no longer goes from the screen until the next sync.
+
+- [`e942cb8`](https://github.com/pkishorez/monorepo/commit/e942cb826948e84c71efc2956154078c6863da8e) Thanks [@pkishorez](https://github.com/pkishorez)! - Serve StdTable and Replica storage through an existing RPC group with `@kestack/std-toolkit/db/rpc` and `@kestack/replica-toolkit/rpc`. `IDB.storage` supports client-defined tables.
+- Updated dependencies [[`4e2ed18`](https://github.com/pkishorez/monorepo/commit/4e2ed18c7449581a24fc73e24a6de72b111c9f92), [`c169ba4`](https://github.com/pkishorez/monorepo/commit/c169ba46aaac8523e62da9b9b56c1fe67c904ca1), [`e942cb8`](https://github.com/pkishorez/monorepo/commit/e942cb826948e84c71efc2956154078c6863da8e)]:
+  - @kestack/kabuki@0.0.8
+  - @kestack/std-toolkit@0.0.9
+
 ## 0.0.8
 
 ### Patch Changes

@@ -1,5 +1,27 @@
 # @kestack/auth-toolkit
 
+## 0.0.9
+
+### Patch Changes
+
+- [#179](https://github.com/pkishorez/monorepo/pull/179) [`c169ba4`](https://github.com/pkishorez/monorepo/commit/c169ba46aaac8523e62da9b9b56c1fe67c904ca1) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Minor**
+
+  - `DeviceSignIn`, provided by `device()` and the Sign-in fake, gives a program the sign-in its Device keeps, token included, and tells when another program on the Device changes it.
+  - The Sign-in fake's `SignInElsewhere` control signs someone in without the app asking, as a terminal does.
+
+  A device sign-in in a native app or a browser no longer fails to start: where the bundler gives an empty `node:os`, the device names itself by its system instead.
+
+  `fakeDeviceSigning` signs a device's calls with the `signIn` fake's `DeviceSignIn`, as `device` does, so a program on a device and a browser tab can share one page.
+
+  A package whose RPCs use `Authz.required` builds its type declarations: `@kestack/auth-toolkit` exports `User`, and `@kestack/rpc-toolkit/rpc` exports `MiddlewareTag`. `Accounts.layer` looks at the platform only when its Layer is built, so an app that draws its pages at build time builds.
+
+- [#181](https://github.com/pkishorez/monorepo/pull/181) [`b81f440`](https://github.com/pkishorez/monorepo/commit/b81f4401055ae86e1bb510abfbca594f87669c36) Thanks [@kishorenuma](https://github.com/kishorenuma)! - Local development signs in without Google. `authWorker({ google: fakeGoogle() })`, from the new `@kestack/auth-toolkit/worker/fake-google` door, opens a page to pick anyone at `kestack.test` where Google's would be, and `/api/auth/fake/sign-in?as=ada&return_to=<url>` signs in with no clicks. The Connect UI and the Account menu now leave for Google at once, without the Login Screen. A browser's `signIn` fails `SignInCancelled` when the person comes back with the Back button, so the page no longer waits forever.
+- Updated dependencies [[`4e2ed18`](https://github.com/pkishorez/monorepo/commit/4e2ed18c7449581a24fc73e24a6de72b111c9f92), [`c169ba4`](https://github.com/pkishorez/monorepo/commit/c169ba46aaac8523e62da9b9b56c1fe67c904ca1), [`01937b1`](https://github.com/pkishorez/monorepo/commit/01937b1ed4920ffae2d05894a4f422626a535da7), [`487284e`](https://github.com/pkishorez/monorepo/commit/487284edd88bfff8809aea0fb2ec3687ee80cf3a), [`e942cb8`](https://github.com/pkishorez/monorepo/commit/e942cb826948e84c71efc2956154078c6863da8e), [`c169ba4`](https://github.com/pkishorez/monorepo/commit/c169ba46aaac8523e62da9b9b56c1fe67c904ca1)]:
+  - @kestack/kabuki@0.0.8
+  - @kestack/rpc-toolkit@0.0.9
+  - @kestack/replica-toolkit@0.0.9
+  - @kestack/std-toolkit@0.0.9
+
 ## 0.0.8
 
 ### Patch Changes

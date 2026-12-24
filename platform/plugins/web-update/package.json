@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-web-update",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The app's website, kept up to date, as an Effect Layer: the service worker in a browser, and a downloaded copy the app checks, verifies and switches to inside the iOS, Android and desktop apps.",
   "keywords": [

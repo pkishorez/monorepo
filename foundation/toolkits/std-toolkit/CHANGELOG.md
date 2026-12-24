@@ -1,5 +1,11 @@
 # @kestack/std-toolkit
 
+## 0.0.9
+
+### Patch Changes
+
+- [`e942cb8`](https://github.com/pkishorez/monorepo/commit/e942cb826948e84c71efc2956154078c6863da8e) Thanks [@pkishorez](https://github.com/pkishorez)! - Serve StdTable and Replica storage through an existing RPC group with `@kestack/std-toolkit/db/rpc` and `@kestack/replica-toolkit/rpc`. `IDB.storage` supports client-defined tables.
+
 ## 0.0.8
 
 ### Patch Changes
