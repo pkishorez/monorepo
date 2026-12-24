@@ -180,10 +180,20 @@ const changesOfVersion = ({ breaks = [], changes = [] } = {}) => [
   ...changes.map((text) => ({ isBreaking: false, text })),
 ];
 
-export function newContracts(base, here) {
-  return Object.entries(here).flatMap(([name, [next, live]]) => {
-    if (next.date !== null || live === undefined) return [];
-    const known = base[name]?.find(({ date }) => date === null);
+export function newContracts(base, here, production = {}) {
+  return Object.entries(here).flatMap(([name, [next]]) => {
+    const live = production[name]?.[0];
+    if (
+      next === undefined ||
+      live === undefined ||
+      next.version === live.version
+    )
+      return [];
+    const baseTop = base[name]?.[0];
+    const known =
+      baseTop !== undefined && baseTop.version !== live.version
+        ? baseTop
+        : undefined;
     if (JSON.stringify(known) === JSON.stringify(next)) return [];
     return {
       name,
@@ -195,6 +205,21 @@ export function newContracts(base, here) {
 }
 
 const EMPTY = { changesets: [], contracts: {} };
+
+function hasRef(ref) {
+  try {
+    execFileSync(
+      'git',
+      ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`],
+      {
+        stdio: 'ignore',
+      },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function readCommit(commit) {
   const files = run('git', 'ls-tree', '-r', '--name-only', commit).split('\n');
@@ -244,6 +269,8 @@ const previewUrls = () =>
 function collect(base) {
   const before = base === undefined ? EMPTY : readCommit(base);
   const here = readCommit('HEAD');
+  const tag = process.env.CONNECT_PRODUCTION_TAG ?? 'connect-prod';
+  const production = hasRef(tag) ? readCommit(tag).contracts : {};
   const known = changesIn(before.changesets);
   const changes = changesIn(here.changesets);
   const privates = JSON.parse(
@@ -253,7 +280,7 @@ function collect(base) {
     .map(({ name }) => name);
   return {
     isPullRequest: base !== undefined,
-    contracts: newContracts(before.contracts, here.contracts),
+    contracts: newContracts(before.contracts, here.contracts, production),
     packages: nextReleases(base).map(({ name, oldVersion, newVersion }) => ({
       name,
       private: privates.includes(name),

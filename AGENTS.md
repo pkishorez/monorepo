@@ -39,6 +39,10 @@ the thing it needs is. Move one of them down; never import upward.
 - Helps write, check or inspect code, and never ships inside an app:
   `devtools/`.
 
+Inside a package, a thing lives with what uses it, as deep as it can go. Only
+what several parts share sits above them, at the nearest level. Read
+[docs/folders.md](docs/folders.md) before you add, move or review a folder.
+
 A new package folder must match a glob in `pnpm-workspace.yaml`.
 
 ## Moving a package
@@ -89,21 +93,21 @@ package and every app has the same high bar.
 A name says what kind of thing it is, so a reader knows from the name alone
 whether it is pure, does IO, runs forever, or is a Layer.
 
-| Kind                      | Shape                          | Example                |
-| ------------------------- | ------------------------------ | ---------------------- |
-| RPC handlers              | `handlersFor<Asker>`           | `handlersForConnectUi` |
-| A request handler         | `<part>Handler`                | `cloudHandler`         |
-| A Layer                   | `<what it uses><Service>Layer` | `localTunnelLayer`     |
-| An Effect that does IO    | verb + noun                    | `listComputers`        |
-| An Effect that never ends | `run<Thing>`                   | `runServer`            |
-| A pure read of state      | the noun it gives back         | `onlineComputers`      |
-| A yes or no               | `is…`, `has…`                  | `isEmpty`              |
+| Kind                      | Shape                          | Example              |
+| ------------------------- | ------------------------------ | -------------------- |
+| RPC handlers              | `handlersFor<Asker>`           | `handlersForCloudUi` |
+| A request handler         | `<part>Handler`                | `cloudHandler`       |
+| A Layer                   | `<what it uses><Service>Layer` | `localTunnelLayer`   |
+| An Effect that does IO    | verb + noun                    | `listComputers`      |
+| An Effect that never ends | `run<Thing>`                   | `runServer`          |
+| A pure read of state      | the noun it gives back         | `onlineComputers`    |
+| A yes or no               | `is…`, `has…`                  | `isEmpty`            |
 
-- "For" follows a noun, as in `CloudForConnectUi` and `handlersForConnectUi`;
+- "For" follows a noun, as in `CloudServerForCloudUi` and `handlersForCloudUi`;
   a name never starts with it.
 - Never `…Of` or `…From`: each hides whether the thing is pure or does IO.
-- Folders nest by owner, then audience: `contracts/src/cloud/for-connect-ui/`,
-  `rpc/for-connect-ui/`, `services/cloud/`.
+- Folders nest by owner, then audience: `contracts/src/cloud-server/for-cloud-ui/`,
+  `rpc/for-cloud-ui/`, `services/cloud/`.
 
 ## Running and debugging apps
 

@@ -1,7 +1,7 @@
 import { cn } from '../../foundations/index.ts';
 
 export const REGION_CLASS = cn(
-  'start-[env(safe-area-inset-left,0px)] end-[env(safe-area-inset-right,0px)] mx-4 mb-4',
+  'start-[var(--safe-left)] end-[var(--safe-right)] mx-4 mb-4',
   'sm:start-auto sm:w-sm',
   'h-(--toast-front-height) data-expanded:h-[calc(var(--toast-stack-height)_+_(var(--toast-count)_-_1)_*_var(--spacing)_*_2)]',
   'isolate outline-none',

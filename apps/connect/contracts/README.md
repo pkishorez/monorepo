@@ -16,15 +16,15 @@ src/<who answers>/for-<who asks>/
 └── versions.json    its history, newest first, generated and kept in Git
 about/               the one call they all share, which never changes
 compatibility/       says whether a caller and a provider still fit
-generate/            works out each new version, and checks it
+generate/            works out each new version from the `connect-prod` Git tag, and checks it
+contracts.json       generated snapshot of every contract, read from `connect-prod`
 ```
 
 Each contract has its own version, a major and a minor, from `1.0`. Something
 added is a minor, something broken is a major, and any other change to the code
 moves neither. A break in one contract moves no other. Versions are counted
-from production, which publishes every contract at `/contracts.json`. That file
-is made from this folder when [Cloud](../cloud/README.md) is built, and is never
-in Git.
+from the `connect-prod` Git tag, which CI moves to `HEAD` after Connect ships
+to production.
 
 Every contract holds `About`, which tells the version of the contract that is
 answered now. A part compares it with the version it was built with: they fit
@@ -46,32 +46,32 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ## Exports
 
-### `@kestack/connect-contracts/cloud/for-launcher`
+### `@kestack/connect-contracts/cloud-server/for-launcher`
 
-| Export             | What it does                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `CloudForLauncher` | What the Launcher may ask: `About`, and `CheckIn`, which answers `Run` with the Connect to run, or `Stop`. |
-| `PATH`             | Where it is answered.                                                                                      |
-| `Refused`          | Why Cloud said no, in words for a person.                                                                  |
-| `VERSION`          | The contract's version when this was built.                                                                |
+| Export                   | What it does                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `CloudServerForLauncher` | What the Launcher may ask: `About`, and `CheckIn`, which answers `Run` with the Connect to run, or `Stop`. |
+| `PATH`                   | Where it is answered.                                                                                      |
+| `Refused`                | Why Cloud said no, in words for a person.                                                                  |
+| `VERSION`                | The contract's version when this was built.                                                                |
 
-### `@kestack/connect-contracts/cloud/for-connect-server`
+### `@kestack/connect-contracts/cloud-server/for-connect-server`
 
-| Export                  | What it does                                                                                                                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudForConnectServer` | What the Connect server may ask Cloud: `About`, `UpdateComputer`, with its name, version and how to reach it, and `WantedApps`, the Apps this Computer should run, each with its `needs` and where to get its `app.json` and `server.mjs`, with their sha256. |
-| `PATH`                  | Where it is answered.                                                                                                                                                                                                                                         |
-| `Refused`               | Why Cloud said no, such as a Computer that was stopped.                                                                                                                                                                                                       |
-| `VERSION`               | The contract's version when this was built.                                                                                                                                                                                                                   |
+| Export                        | What it does                                                                                                                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForConnectServer` | What the Connect server may ask Cloud: `About`, and `CheckIn`, with its version and how to reach it, which answers `Run` with this Computer's Apps, or `Stop`. Each App is `Running` or `Stopped`, with its `needs` and where to get its `app.json` and `server.mjs`, with their sha256. |
+| `PATH`                        | Where it is answered.                                                                                                                                                                                                                                                                    |
+| `Refused`                     | Why Cloud said no, such as a Computer that was stopped.                                                                                                                                                                                                                                  |
+| `VERSION`                     | The contract's version when this was built.                                                                                                                                                                                                                                              |
 
-### `@kestack/connect-contracts/cloud/for-connect-ui`
+### `@kestack/connect-contracts/cloud-server/for-cloud-ui`
 
-| Export              | What it does                                                                                                                                                                                                                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudForConnectUi` | What the Connect UI may ask Cloud: `About`, `Computers`, the signed-in User's Computers with how to reach each, `Catalog`, every Connect and App version there is, `Chosen`, what the User chose, and `Choose`, the whole of it at once, refused when it was made from an older `Chosen`. |
-| `PATH`              | Where it is answered.                                                                                                                                                                                                                                                                     |
-| `Refused`           | Why Cloud said no, such as an App that needs a newer Connect.                                                                                                                                                                                                                             |
-| `VERSION`           | The contract's version when this was built.                                                                                                                                                                                                                                               |
+| Export                  | What it does                                                                                                                                                                                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `About`, `Computers`, how to reach each and which Apps it has, `Releases`, the versions the User is on and the latest, and one call for each button: `AddApp`, `RemoveApp`, `SetApp`, `Update`, `UpdateApp`, `StartComputer`, `StopComputer` and `RemoveComputer`. |
+| `PATH`                  | Where it is answered.                                                                                                                                                                                                                                                                               |
+| `Refused`               | Why Cloud said no, such as a Computer that is not stopped yet and cannot be removed.                                                                                                                                                                                                                |
+| `VERSION`               | The contract's version when this was built.                                                                                                                                                                                                                                                         |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
@@ -82,14 +82,14 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `Refused`                  | Why the Launcher said no: a key it did not give.                                                             |
 | `VERSION`                  | The contract's version when this was built.                                                                  |
 
-### `@kestack/connect-contracts/connect-server/for-connect-ui`
+### `@kestack/connect-contracts/connect-server/for-cloud-ui`
 
-| Export                      | What it does                                                                                                                                                                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ConnectServerForConnectUi` | What the Connect UI may ask the Connect server, over a WebSocket opened with its key: `About`, `Hello`, `Apps`, which streams each App on the Computer with its status and key, `CheckWithCloud`, and `DeleteData`, for an App's data left behind. |
-| `PATH`                      | Where it is answered.                                                                                                                                                                                                                              |
-| `Refused`                   | Why the Connect server said no, such as data that belongs to an App still chosen.                                                                                                                                                                  |
-| `VERSION`                   | The contract's version when this was built.                                                                                                                                                                                                        |
+| Export                    | What it does                                                                                                                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForCloudUi` | What the Cloud UI may ask the Connect server, over a WebSocket opened with its key: `About`, `Apps`, which streams each App on the Computer with its status and key, `CheckWithCloud`, and `DeleteData`, for an App's data left behind. |
+| `PATH`                    | Where it is answered.                                                                                                                                                                                                                   |
+| `Refused`                 | Why the Connect server said no, such as data that belongs to an App still on the Computer.                                                                                                                                              |
+| `VERSION`                 | The contract's version when this was built.                                                                                                                                                                                             |
 
 ### `@kestack/connect-contracts/connect-server/for-app-server`
 
@@ -100,14 +100,23 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `Refused`                   | Why the Connect server said no, such as a pass it does not know.                                                                          |
 | `VERSION`                   | The contract's version when this was built.                                                                                               |
 
-### `@kestack/connect-contracts/connect-ui/for-app-ui`
+### `@kestack/connect-contracts/cloud-ui/for-app-ui`
 
-| Export              | What it does                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `ConnectUiForAppUi` | What an App's UI may ask the Connect UI over a MessagePort: `About`, `AppServer`, its server's address and key, and `PlayHaptic`. |
-| `HANDSHAKE`         | The tag of the message that hands an App's frame its port.                                                                        |
-| `Refused`           | Why the Connect UI said no, such as a haptic it cannot play.                                                                      |
-| `VERSION`           | The contract's version when this was built.                                                                                       |
+What an App's UI may ask the Cloud UI over a MessagePort. `CloudUiForAppUi` holds these calls:
+
+- `Computers`: each of the User's Computers that runs the App, with no `server` while it cannot be reached.
+- `KeptFiles`, `KeepFile`, `ForgetFile`, `OpenKeptFile`: files of the App's server kept on this device. A file is named by its Computer and its path, never by an address, because addresses change.
+- `Replica.*`: the App's own storage on this device, from `@kestack/replica-toolkit/rpc`.
+- `FullScreen`: Connect's tabs hide until this stream is closed, or the App is gone. It ends by itself when the person presses Back on their phone or browser.
+- `SafeArea`: how much of each edge of the App's frame the phone covers, in CSS pixels.
+- `About` and `PlayHaptic`.
+
+| Export            | What it does                                               |
+| ----------------- | ---------------------------------------------------------- |
+| `CloudUiForAppUi` | The contract above.                                        |
+| `HANDSHAKE`       | The tag of the message that hands an App's frame its port. |
+| `Refused`         | Why the Cloud UI said no, such as a haptic it cannot play. |
+| `VERSION`         | The contract's version when this was built.                |
 
 ### `@kestack/connect-contracts/compatibility`
 
@@ -121,13 +130,6 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 | `checkNeeds`           | Compares what an App needs, contract by contract, with what a Connect provides. A contract not provided is too old.    |
 | `needsMessage`         | Says one of those in words, and who must be updated.                                                                   |
 
-### `@kestack/connect-contracts/contracts.json`
-
-Every contract as it is now: its address, its versions, and its calls. Only Cloud reads it, to publish
-it. `pnpm -F @kestack/connect-contracts build:json` makes it, and dates each version
-that has no date with the time of the build. A deploy to production runs `generate` just before
-it, so a version that is already live keeps its date.
-
 ## Usage
 
 ### Ask another part what it is, and whether it still fits
@@ -135,10 +137,12 @@ it, so a version that is already live keeps its date.
 ```ts
 export const aboutCloud = (url: string) =>
   Effect.scoped(
-    Effect.flatMap(RpcClient.make(CloudForLauncher), (answerer) =>
+    Effect.flatMap(RpcClient.make(CloudServerForLauncher), (answerer) =>
       Effect.map(answerer.About(), checkAbout(VERSION)),
     ),
-  ).pipe(Effect.provide(client(CloudForLauncher, { url: `${url}${PATH}` })));
+  ).pipe(
+    Effect.provide(client(CloudServerForLauncher, { url: `${url}${PATH}` })),
+  );
 ```
 
 - `client` is from
@@ -154,19 +158,19 @@ Change its `contract.ts`, then:
 pnpm -F @kestack/connect-contracts generate
 ```
 
-1. It downloads `/contracts.json` from production, `https://connect.kishore.app`.
-   `CONNECT_PRODUCTION_URL` names another address, such as a stand-in's.
+1. It reads `apps/connect/contracts/contracts.json` from the `connect-prod` Git tag.
+   `CONNECT_PRODUCTION_TAG` names another Git ref if needed.
 2. It reads every contract in `src/`.
 3. It compares the two, contract by contract.
-4. It writes each `versions.json`: production's history, and one new entry on
-   top if the calls, or the address they are answered at, changed. A break is a major, anything else a minor.
+4. It writes each `versions.json` (production's history, and one new entry on
+   top if the calls or address changed: a break is a major, anything else a minor)
+   and updates `contracts.json`.
 
 The new entry says what changed:
 
 ```json
 {
   "version": "1.1",
-  "date": null,
   "changes": ["SafeJoin: a new call"],
   "breaks": []
 }
@@ -174,14 +178,11 @@ The new entry says what changed:
 
 - `breaks` lists what stops an older caller, and `changes` what does not. Each
   says where first: `Join.payload.code: a new required field`.
-- Never edit the file: whatever is edited is put back.
-- `date` is when the version was deployed to production, in UTC. It is `null` until
-  then, and is copied from production after that.
+- Never edit `versions.json` or `contracts.json`: whatever is edited is put back.
 - Run it as often as you like: there is only ever one new entry, and it goes
   away when the change is undone.
-- In a merge conflict, keep production's side and generate again.
-- If production does not answer it stops, unless every contract is still at its
-  first version.
+- In a merge conflict, run `generate` again.
+- Before the first production deploy (`connect-prod` tag absent), every contract stays at `1.0`.
 
 ### Add a contract
 
@@ -198,8 +199,7 @@ pnpm -F @kestack/connect-contracts generate:check
 It writes nothing. CI runs it on `main` and on every pull request, but for one
 that changes only changesets and changelogs. It fails when:
 
-- a `versions.json` differs from what `generate` would write, in anything but
-  `date`;
+- any `versions.json` or `contracts.json` differs from what `generate` would write;
 - a contract that is live is gone, or any `About` changed.
 
 A break does not fail it: it only has to be written down as one.

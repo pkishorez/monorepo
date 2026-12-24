@@ -331,8 +331,11 @@ replaced it and why.
   a select, a dialog and a sheet.
 - **The blur fades in with the dark,** from sharp and clear, on the
   popup's own timing, so the page softens rather than snapping out of
-  focus. Behind a sheet, UI SDK fades the dim as it moves, and its blur
-  fades with it.
+  focus. Behind a sheet it runs on the sheet's own curve, and follows the
+  finger as the sheet is pulled down.
+- **The blur and what fades it are one element.** A browser can't blur the
+  page from inside an element that is itself fading: the blur then snaps
+  in once the fade ends.
 - **The dim is put at the end of `<body>`,** outside whatever holds the
   control, so `z-overlay` counts across the whole page and covers the
   sticky bars too. It is drawn only in the browser, after hydration.

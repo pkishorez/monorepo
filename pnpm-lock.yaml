@@ -350,6 +350,9 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../foundation/toolkits/auth-toolkit
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../platform/mobile-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -379,11 +382,133 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)'
 
+  apps/connect:
+    dependencies:
+      '@kestack/connect-app-library':
+        specifier: workspace:*
+        version: link:apps/library
+      '@kestack/connect-app-todos':
+        specifier: workspace:*
+        version: link:apps/todos
+      '@kestack/connect-cloud-server':
+        specifier: workspace:*
+        version: link:cloud/server
+      '@kestack/connect-cloud-ui':
+        specifier: workspace:*
+        version: link:cloud/ui
+      '@kestack/connect-releases':
+        specifier: workspace:*
+        version: link:releases
+      '@kestack/connect-server':
+        specifier: workspace:*
+        version: link:connect/server
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../foundation/toolkits/std-toolkit
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../platform/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
+      '@alchemy.run/cloudflare':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/node@26.6.5)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0))(effect@4.1.5)(pg@8.23.0)(typescript@7.0.2)
+      '@effect/platform-node':
+        specifier: 4.1.5
+        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      alchemy:
+        specifier: 'catalog:'
+        version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0)
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+
+  apps/connect/apps/library:
+    dependencies:
+      '@kestack/ai-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/ai-toolkit
+      '@kestack/connect-sdk':
+        specifier: workspace:*
+        version: link:../../connect/sdk
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../../foundation/kabuki
+      '@kestack/replica-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/replica-toolkit
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 4.1.5
+        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
   apps/connect/apps/todos:
     dependencies:
       '@kestack/connect-sdk':
         specifier: workspace:*
-        version: link:../../sdk
+        version: link:../../connect/sdk
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../../../foundation/kabuki
@@ -440,63 +565,254 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  apps/connect/cloud:
+  apps/connect/cloud/server:
     dependencies:
       '@kestack/auth-toolkit':
         specifier: workspace:*
-        version: link:../../../foundation/toolkits/auth-toolkit
+        version: link:../../../../foundation/toolkits/auth-toolkit
       '@kestack/connect-contracts':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../../contracts
+      '@kestack/connect-releases':
+        specifier: workspace:*
+        version: link:../../releases
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/mobile-platform
       '@kestack/rpc-toolkit':
         specifier: workspace:*
-        version: link:../../../foundation/toolkits/rpc-toolkit
+        version: link:../../../../foundation/toolkits/rpc-toolkit
       '@kestack/std-toolkit':
         specifier: workspace:*
-        version: link:../../../foundation/toolkits/std-toolkit
+        version: link:../../../../foundation/toolkits/std-toolkit
       effect:
         specifier: 4.1.5
         version: 4.1.5
     devDependencies:
-      '@alchemy.run/cloudflare':
-        specifier: 'catalog:'
-        version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/node@26.6.5)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0))(effect@4.1.5)(pg@8.23.0)(typescript@7.0.2)
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261023.1
       '@effect/platform-node':
         specifier: 4.1.5
         version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
-      '@kestack/connect-app-todos':
-        specifier: workspace:*
-        version: link:../apps/todos
-      '@kestack/connect-server':
-        specifier: workspace:*
-        version: link:../connect/server
       '@kestack/monoverse':
         specifier: workspace:*
-        version: link:../../../devtools/monoverse
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../platform/web-platform
+        version: link:../../../../devtools/monoverse
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      alchemy:
-        specifier: 'catalog:'
-        version: 2.0.0-beta.87(@effect/platform-node@4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.5)(ws@8.23.0)
       better-sqlite3:
         specifier: 'catalog:'
         version: 13.0.3
-      tsx:
+      typescript:
         specifier: 'catalog:'
-        version: 4.23.15
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/connect/cloud/ui:
+    dependencies:
+      '@capacitor/app':
+        specifier: 'catalog:'
+        version: 9.0.2(@capacitor/core@9.1.0)
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@capacitor/keyboard':
+        specifier: 'catalog:'
+        version: 9.0.0(@capacitor/core@9.1.0)
+      '@kestack/auth-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/auth-toolkit
+      '@kestack/connect-contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@kestack/connect-sdk':
+        specifier: workspace:*
+        version: link:../../connect/sdk
+      '@kestack/devtools-kabuki':
+        specifier: workspace:*
+        version: link:../../../../devtools/kabuki
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../../foundation/kabuki
+      '@kestack/plugin-accounts':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/accounts
+      '@kestack/plugin-downloads':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/downloads
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/haptics
+      '@kestack/plugin-web-update':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/web-update
+      '@kestack/replica-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/replica-toolkit
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/web-platform
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@capacitor/android':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
+      '@capacitor/cli':
+        specifier: 'catalog:'
+        version: 9.1.0(supports-color@10.2.2)
+      '@capacitor/ios':
+        specifier: 'catalog:'
+        version: 9.1.0(@capacitor/core@9.1.0)
+      '@kestack/cli-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/cli-platform
+      '@kestack/connect':
+        specifier: workspace:*
+        version: link:../../launcher
+      '@kestack/connect-app-todos':
+        specifier: workspace:*
+        version: link:../../apps/todos
+      '@kestack/connect-cloud-server':
+        specifier: workspace:*
+        version: link:../server
+      '@kestack/connect-server':
+        specifier: workspace:*
+        version: link:../../connect/server
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/mobile-platform
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.1.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.6
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.3
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
       vite:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  apps/connect/connect/sdk:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.1.5
+        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../../foundation/kabuki
+      '@kestack/replica-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/replica-toolkit
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/std-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/std-toolkit
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/web-platform
+      '@tailwindcss/vite':
+        specifier: 'catalog:'
+        version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.1.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.3
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+    devDependencies:
+      '@kestack/connect-contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../../devtools/monoverse
+      '@tsconfig/node22':
+        specifier: 'catalog:'
+        version: 22.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3(@noble/hashes@2.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
       vitest:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
@@ -544,111 +860,17 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  apps/connect/connect/ui:
-    dependencies:
-      '@capacitor/core':
-        specifier: 'catalog:'
-        version: 9.1.0
-      '@kestack/auth-toolkit':
-        specifier: workspace:*
-        version: link:../../../../foundation/toolkits/auth-toolkit
-      '@kestack/connect-contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@kestack/devtools-kabuki':
-        specifier: workspace:*
-        version: link:../../../../devtools/kabuki
-      '@kestack/kabuki':
-        specifier: workspace:*
-        version: link:../../../../foundation/kabuki
-      '@kestack/plugin-haptics':
-        specifier: workspace:*
-        version: link:../../../../platform/plugins/haptics
-      '@kestack/replica-toolkit':
-        specifier: workspace:*
-        version: link:../../../../foundation/toolkits/replica-toolkit
-      '@kestack/rpc-toolkit':
-        specifier: workspace:*
-        version: link:../../../../foundation/toolkits/rpc-toolkit
-      '@kestack/use-gesture':
-        specifier: workspace:*
-        version: link:../../../../foundation/web/use-gesture
-      '@kestack/web-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/web-platform
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      lucide-react:
-        specifier: 'catalog:'
-        version: 1.61.0(@types/react@19.3.0)(react@19.3.1)
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      '@kestack/cli-platform':
-        specifier: workspace:*
-        version: link:../../../../platform/cli-platform
-      '@kestack/connect':
-        specifier: workspace:*
-        version: link:../../launcher
-      '@kestack/connect-app-todos':
-        specifier: workspace:*
-        version: link:../../apps/todos
-      '@kestack/connect-cloud':
-        specifier: workspace:*
-        version: link:../../cloud
-      '@kestack/connect-sdk':
-        specifier: workspace:*
-        version: link:../../sdk
-      '@kestack/connect-server':
-        specifier: workspace:*
-        version: link:../server
-      '@kestack/monoverse':
-        specifier: workspace:*
-        version: link:../../../../devtools/monoverse
-      '@kestack/std-toolkit':
-        specifier: workspace:*
-        version: link:../../../../foundation/toolkits/std-toolkit
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: 'catalog:'
-        version: 6.1.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
-      jsdom:
-        specifier: 'catalog:'
-        version: 30.1.3(@noble/hashes@2.2.0)
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-      vitest:
-        specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
-
   apps/connect/contracts:
     dependencies:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit
+      '@kestack/replica-toolkit':
+        specifier: workspace:*
+        version: link:../../../foundation/toolkits/replica-toolkit
+      '@kestack/rpc-toolkit':
+        specifier: workspace:*
+        version: link:../../../foundation/toolkits/rpc-toolkit
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -656,9 +878,6 @@ importers:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../devtools/monoverse
-      '@kestack/rpc-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/rpc-toolkit
       '@tsconfig/node22':
         specifier: 'catalog:'
         version: 22.0.6
@@ -723,48 +942,15 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
 
-  apps/connect/sdk:
+  apps/connect/releases:
     dependencies:
-      '@effect/platform-node':
-        specifier: 4.1.5
-        version: 4.1.5(effect@4.1.5)(redis@6.2.1(@opentelemetry/api@1.9.1))
-      '@kestack/replica-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/replica-toolkit
-      '@kestack/rpc-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/rpc-toolkit
-      '@kestack/std-toolkit':
-        specifier: workspace:*
-        version: link:../../../foundation/toolkits/std-toolkit
-      '@tailwindcss/vite':
-        specifier: 'catalog:'
-        version: 4.3.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
-      '@vitejs/plugin-react':
-        specifier: 'catalog:'
-        version: 6.1.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))
-      effect:
-        specifier: 4.1.5
-        version: 4.1.5
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.3
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.15
-      vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
-        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
-    devDependencies:
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../contracts
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+    devDependencies:
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../devtools/monoverse
@@ -774,18 +960,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.0)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
       vitest:
         specifier: 5.1.1
-        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))(vite@8.4.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/docs:
     dependencies:
@@ -1941,6 +2121,37 @@ importers:
       electron:
         specifier: 'catalog:'
         version: 45.6.1(supports-color@10.2.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(jsdom@30.1.3(@noble/hashes@2.2.0))(msw@2.14.6(@types/node@26.6.5)(typescript@7.0.2))
+
+  platform/plugins/downloads:
+    dependencies:
+      '@kestack/opfs-files':
+        specifier: workspace:*
+        version: link:../../../foundation/web/opfs-files
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.1.0
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../devtools/monoverse
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../web-platform
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

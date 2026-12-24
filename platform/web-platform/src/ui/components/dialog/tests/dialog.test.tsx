@@ -116,8 +116,8 @@ describe('Dialog', () => {
       expect.arrayContaining([
         'max-sm:pointer-coarse:bottom-auto',
         'max-sm:pointer-coarse:my-0',
-        'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
-        'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-var(--keyboard-height)-1rem)]',
+        'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top)))]',
+        'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top))-var(--keyboard-height)-1rem)]',
         'overflow-y-auto',
       ]),
     );
@@ -346,6 +346,22 @@ describe('Dialog', () => {
     for (const name of ['dialog-layer', 'dialog-content', 'dialog-backdrop']) {
       expect(slot(name)?.getAttribute('data-zone-gesture')).toBe('disabled');
     }
+  });
+
+  it('dims and blurs the page on one element, on the sheet’s own curve, so both fade in with it', () => {
+    draw({ phone: 'drawer', defaultOpen: true });
+    const backdrop = slot('dialog-backdrop');
+    expect(backdrop?.childElementCount).toBe(0);
+    const curve = 'ease-[cubic-bezier(0.32,0.72,0,1)]';
+    for (const name of [
+      'backdrop-blur-[6px]',
+      'transition-[opacity,backdrop-filter]',
+      'data-starting-style:opacity-0',
+      'data-held:not-data-ending-style:transition-none',
+      curve,
+    ])
+      expect(classes(backdrop)).toContain(name);
+    expect(classes(slot('dialog-content'))).toContain(curve);
   });
 
   it('leaves when let go far enough down or flicked, and not when brought back', () => {

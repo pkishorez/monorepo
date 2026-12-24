@@ -15,7 +15,7 @@ export const OfflineIndicator = (props: {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-60 flex justify-center"
+      className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,var(--safe-top))] z-60 flex justify-center"
     >
       {!online && (
         <span className="inline-flex items-center gap-2 rounded-full bg-foreground px-3 py-1.5 text-caption text-background shadow-md transition-[opacity,translate] duration-200 ease-out starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0">

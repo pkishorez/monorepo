@@ -1,0 +1,42 @@
+{
+  "name": "@kestack/connect-cloud-server",
+  "version": "0.0.2",
+  "private": true,
+  "description": "Introduces your Computers to the Cloud UI, and keeps what you chose",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/cloud/server"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect-contracts": "workspace:*",
+    "@kestack/connect-releases": "workspace:*",
+    "@kestack/mobile-platform": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@kestack/monoverse": "workspace:*",
+    "@types/node": "catalog:",
+    "better-sqlite3": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

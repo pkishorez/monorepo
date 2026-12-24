@@ -23,8 +23,8 @@ const auth = app({
   },
 });
 
-const cloud = app({
-  folder: 'apps/connect/cloud',
+const cloudServer = app({
+  folder: 'apps/connect',
   build: 'pnpm build',
   command: 'pnpm start',
   serves: true,
@@ -36,16 +36,23 @@ const launcher = app({
   folder: 'apps/connect/launcher',
   build: 'pnpm build',
   command: 'pnpm start',
-  env: { AUTH_URL: auth.url, CLOUD_URL: cloud.url },
+  env: { AUTH_URL: auth.url, CLOUD_URL: cloudServer.url },
   data: { env: 'KESTACK_HOME' },
   instances: 'many-per-worktree',
 });
 
-const ui = app({
-  folder: 'apps/connect/connect/ui',
+const cloudUi = app({
+  folder: 'apps/connect/cloud/ui',
   build: 'pnpm build',
-  staticSite: { files: 'dist', routes: { '/cloud': cloud.url } },
-  env: { VITE_AUTH_URL: auth.url, VITE_CLOUD_URL: '/cloud' },
+  staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
+  env: {
+    VITE_AUTH_URL: auth.url,
+    VITE_CLOUD_URL: '/cloud',
+    VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+  },
 });
 
-export default workbench({ auth, connect: { cloud, launcher, ui } });
+export default workbench({
+  auth,
+  connect: { 'cloud-server': cloudServer, 'cloud-ui': cloudUi, launcher },
+});

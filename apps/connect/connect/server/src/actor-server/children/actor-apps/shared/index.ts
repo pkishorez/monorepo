@@ -1,9 +1,9 @@
 export {
   appsSeen,
   installedKey,
+  isToRun,
   leftBehind,
   misfit,
   runnable,
   unkept,
-  waitAfter,
 } from './selectors.ts';

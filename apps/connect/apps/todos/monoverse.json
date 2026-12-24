@@ -2,13 +2,9 @@
   "$schema": "../../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/replica": {
-      "for": ["src/actor-app"],
+    "src/ui/replica": {
+      "for": ["src/ui"],
       "why": "The todos the server holds, read and changed by any Actor."
-    },
-    "src/services/*/contract": {
-      "for": ["src"],
-      "why": "How the screens reach the app's own server."
     },
     "src/server/rpc/*/contract": {
       "for": ["src"],
@@ -23,5 +19,12 @@
       "for": [".."],
       "why": "What an Actor's View reads of its data."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "**/scenes/**",
+      "to": "src/ui/actor-todos",
+      "why": "A Scene plays the Actor it is kept beside."
+    }
+  ]
 }

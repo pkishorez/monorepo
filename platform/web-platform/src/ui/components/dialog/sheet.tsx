@@ -6,13 +6,9 @@ import {
   useSwipe,
 } from '@kestack/use-gesture';
 import type { SwipeRelease } from '@kestack/use-gesture/types';
-import {
-  type AnimationPlaybackControls,
-  animate,
-  type MotionValue,
-} from 'motion/react';
+import { type AnimationPlaybackControls, animate } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { cn, SPRING } from '../../foundations/index.ts';
 import { GRIP_CLASS, SHEET_CLASS } from './styles.ts';
 
@@ -38,7 +34,7 @@ export const closes = (from: number, at: SwipeRelease, height: number) =>
 export type SheetBodyProps = {
   readonly className?: string | undefined;
   readonly children?: ReactNode;
-  readonly shown: MotionValue<number>;
+  readonly backdrop: RefObject<HTMLElement | null>;
   readonly onSwipeAway: () => boolean;
 };
 
@@ -57,7 +53,7 @@ export function SheetBody(props: SheetBodyProps) {
   );
 }
 
-function Drag({ children, shown, onSwipeAway }: SheetBodyProps) {
+function Drag({ children, backdrop, onSwipeAway }: SheetBodyProps) {
   const grip = useRef<HTMLDivElement>(null);
   const latest = useRef(onSwipeAway);
   latest.current = onSwipeAway;
@@ -75,7 +71,10 @@ function Drag({ children, shown, onSwipeAway }: SheetBodyProps) {
     y.current = at;
     const sheet = sheetOf();
     if (sheet !== null) sheet.style.translate = at === 0 ? '' : `0 ${at}px`;
-    shown.set(1 - Math.min(Math.max(at / heightOf(), 0), 1));
+    backdrop.current?.style.setProperty(
+      '--sheet-shown',
+      `${1 - Math.min(Math.max(at / heightOf(), 0), 1)}`,
+    );
   };
 
   const run = (to: number, velocity: number, spring: typeof LEAVE) => {
@@ -112,6 +111,7 @@ function Drag({ children, shown, onSwipeAway }: SheetBodyProps) {
       animation.current?.stop();
       base.current = y.current;
       tracking.current = true;
+      backdrop.current?.setAttribute('data-held', '');
       moved.current = true;
     },
     onCommit: decide,

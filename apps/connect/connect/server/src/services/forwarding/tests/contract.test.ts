@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { NodeHttpServer } from '@effect/platform-node';
-import { Context, Effect, Exit, Layer } from 'effect';
+import { Context, Effect, Exit, Layer, Stream } from 'effect';
 import type { Scope } from 'effect';
 import {
   FetchHttpClient,
@@ -89,6 +89,33 @@ const appRoutes = Layer.mergeAll(
           ['a', '1'],
           ['b', '2'],
         ]),
+      ),
+    ),
+  ),
+  HttpRouter.add(
+    'GET',
+    '/film',
+    Effect.map(HttpServerRequest.HttpServerRequest, ({ url, headers }) =>
+      HttpServerResponse.text('345', {
+        status: 206,
+        headers: {
+          etag: '"film"',
+          'access-control-allow-origin': '*',
+          'content-range': 'bytes 3-5/10',
+          'x-asked': `${headers['range']} ${url}`,
+        },
+      }),
+    ),
+  ),
+  HttpRouter.add(
+    'GET',
+    '/endless',
+    Effect.succeed(
+      HttpServerResponse.stream(
+        Stream.concat(
+          Stream.succeed(new TextEncoder().encode('first')),
+          Stream.never,
+        ),
       ),
     ),
   ),
@@ -184,6 +211,42 @@ const keepsTheContract = <R>(subject: Subject<R>) => {
         });
         expect([echoed.status, echoed.text]).toEqual([200, 'ping']);
         expect((yield* ask(`http://${at}${PREFIX}/nothing`)).status).toBe(404);
+      }),
+    ));
+
+  it('forwards the range of a file asked for, and its answer as it was', () =>
+    run(subject, (at) =>
+      Effect.gen(function* () {
+        const film = `http://${at}${PREFIX}/film?key=a%2Fb`;
+        const asked = { headers: { range: 'bytes=3-5' } };
+        const part = yield* ask(film, asked);
+        expect([part.status, part.text]).toEqual([206, '345']);
+        expect(Object.fromEntries(part.headers)).toMatchObject({
+          etag: '"film"',
+          'access-control-allow-origin': '*',
+          'content-length': '3',
+          'content-range': 'bytes 3-5/10',
+          'x-asked': 'bytes=3-5 /film?key=a%2Fb',
+        });
+        const head = yield* ask(film, { ...asked, method: 'HEAD' });
+        expect([head.status, head.text]).toEqual([206, '']);
+        expect(head.headers.get('content-length')).toBe('3');
+      }),
+    ));
+
+  it('gives a body on as it comes, before it ends', () =>
+    run(subject, (at) =>
+      Effect.gen(function* () {
+        const fetch = yield* FetchHttpClient.Fetch;
+        const stop = new AbortController();
+        const answer = yield* Effect.promise(() =>
+          fetch(`http://${at}${PREFIX}/endless`, { signal: stop.signal }),
+        );
+        const reader = answer.body?.getReader();
+        const first = yield* Effect.promise(async () => reader?.read());
+        expect(new TextDecoder().decode(first?.value)).toBe('first');
+        yield* Effect.promise(async () => reader?.cancel());
+        stop.abort();
       }),
     ));
 

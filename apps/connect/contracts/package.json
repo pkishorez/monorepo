@@ -11,52 +11,50 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./cloud/for-launcher": {
-      "@kestack/source": "./src/cloud/for-launcher/index.ts",
-      "types": "./dist/src/cloud/for-launcher/index.d.ts",
-      "default": "./dist/src/cloud/for-launcher/index.js"
+    "./cloud-server/for-launcher": {
+      "@kestack/source": "./src/cloud-server/for-launcher/index.ts",
+      "types": "./dist/src/cloud-server/for-launcher/index.d.ts",
+      "default": "./dist/src/cloud-server/for-launcher/index.js"
     },
-    "./cloud/for-connect-server": {
-      "@kestack/source": "./src/cloud/for-connect-server/index.ts",
-      "types": "./dist/src/cloud/for-connect-server/index.d.ts",
-      "default": "./dist/src/cloud/for-connect-server/index.js"
+    "./cloud-server/for-connect-server": {
+      "@kestack/source": "./src/cloud-server/for-connect-server/index.ts",
+      "types": "./dist/src/cloud-server/for-connect-server/index.d.ts",
+      "default": "./dist/src/cloud-server/for-connect-server/index.js"
     },
-    "./cloud/for-connect-ui": {
-      "@kestack/source": "./src/cloud/for-connect-ui/index.ts",
-      "types": "./dist/src/cloud/for-connect-ui/index.d.ts",
-      "default": "./dist/src/cloud/for-connect-ui/index.js"
+    "./cloud-server/for-cloud-ui": {
+      "@kestack/source": "./src/cloud-server/for-cloud-ui/index.ts",
+      "types": "./dist/src/cloud-server/for-cloud-ui/index.d.ts",
+      "default": "./dist/src/cloud-server/for-cloud-ui/index.js"
     },
     "./launcher/for-connect-server": {
       "@kestack/source": "./src/launcher/for-connect-server/index.ts",
       "types": "./dist/src/launcher/for-connect-server/index.d.ts",
       "default": "./dist/src/launcher/for-connect-server/index.js"
     },
-    "./connect-server/for-connect-ui": {
-      "@kestack/source": "./src/connect-server/for-connect-ui/index.ts",
-      "types": "./dist/src/connect-server/for-connect-ui/index.d.ts",
-      "default": "./dist/src/connect-server/for-connect-ui/index.js"
+    "./connect-server/for-cloud-ui": {
+      "@kestack/source": "./src/connect-server/for-cloud-ui/index.ts",
+      "types": "./dist/src/connect-server/for-cloud-ui/index.d.ts",
+      "default": "./dist/src/connect-server/for-cloud-ui/index.js"
     },
     "./connect-server/for-app-server": {
       "@kestack/source": "./src/connect-server/for-app-server/index.ts",
       "types": "./dist/src/connect-server/for-app-server/index.d.ts",
       "default": "./dist/src/connect-server/for-app-server/index.js"
     },
-    "./connect-ui/for-app-ui": {
-      "@kestack/source": "./src/connect-ui/for-app-ui/index.ts",
-      "types": "./dist/src/connect-ui/for-app-ui/index.d.ts",
-      "default": "./dist/src/connect-ui/for-app-ui/index.js"
+    "./cloud-ui/for-app-ui": {
+      "@kestack/source": "./src/cloud-ui/for-app-ui/index.ts",
+      "types": "./dist/src/cloud-ui/for-app-ui/index.d.ts",
+      "default": "./dist/src/cloud-ui/for-app-ui/index.js"
     },
     "./compatibility": {
       "@kestack/source": "./compatibility/index.ts",
       "types": "./dist/compatibility/index.d.ts",
       "default": "./dist/compatibility/index.js"
     },
-    "./contracts.json": "./dist/contracts.json",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && pnpm build:json",
-    "build:json": "tsx --conditions=@kestack/source generate/bundle.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run",
@@ -65,11 +63,12 @@
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/replica-toolkit": "workspace:*",
+    "@kestack/rpc-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
-    "@kestack/rpc-toolkit": "workspace:*",
     "@tsconfig/node22": "catalog:",
     "@types/node": "catalog:",
     "tsx": "catalog:",

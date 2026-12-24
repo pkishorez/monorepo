@@ -16,9 +16,6 @@
 @utility keyboard-room {
   padding-bottom: max(
     0px,
-    calc(
-      var(--keyboard-height, 0px) -
-        var(--safe-bottom, env(safe-area-inset-bottom))
-    )
+    calc(var(--keyboard-height, 0px) - var(--safe-bottom))
   );
 }

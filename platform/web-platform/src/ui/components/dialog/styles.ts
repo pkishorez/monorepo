@@ -22,11 +22,12 @@ export const BACKDROP_CLASS = cn(
 );
 
 export const SHEET_BACKDROP_CLASS = cn(
-  'fixed inset-0 touch-none transition-opacity duration-250 ease-out',
-  'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-200',
+  'fixed inset-0 touch-none opacity-(--sheet-shown,1)',
+  DIM,
+  DIM_FADE,
+  'duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-held:not-data-ending-style:transition-none',
+  'data-starting-style:opacity-0 data-starting-style:backdrop-blur-[0px] data-ending-style:opacity-0 data-ending-style:backdrop-blur-[0px] data-ending-style:duration-200',
 );
-
-export const SHEET_DIM_CLASS = cn('absolute inset-0', DIM);
 
 export const SHEET_CONTENT_CLASS = cn(
   'fixed inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col outline-none',
@@ -47,10 +48,10 @@ export const CONTENT_CLASS = cn(
 
 export const TOP_CLASS = cn(
   CONTENT_CLASS,
-  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top,env(safe-area-inset-top)))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
-  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-max(1rem,var(--safe-bottom,env(safe-area-inset-bottom))))]',
-  'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
-  'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-var(--keyboard-height)-1rem)]',
+  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
+  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))]',
+  'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top)))]',
+  'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top))-var(--keyboard-height)-1rem)]',
 );
 
 export const SHEET_CLASS = cn(SHEET, 'min-h-0');

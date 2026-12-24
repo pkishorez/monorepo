@@ -6,7 +6,7 @@ What every kestack program on a computer needs: its folder, downloads, a databas
 
 A program on somebody's computer has to solve the same few things before its own work starts: where its files go, how to download something once, how to keep running after the terminal closes, and how not to run twice. This Package does them, so a program such as Connect's Launcher holds only its own work.
 
-A program says who it is once, with `CliPlatform.layer({ app, environment })`, and gets five services. Everything they keep is in one folder, `~/.local/share/kestack/<app>/<environment>/` (`$XDG_DATA_HOME` is used when set, and `$KESTACK_HOME` in place of the whole `kestack` folder), for that User alone. Each environment, such as `production`, `staging` or `pr173`, has its own folder, its own background program and its own instance, so they run side by side. It works on macOS and Linux, not yet on Windows.
+A program says who it is once, with `CliPlatform.layer({ app, environment })`, and gets five services. Everything they keep is in one folder, `~/.local/share/kestack/<app>/<environment>/` (`$XDG_DATA_HOME` is used when set, and `$KESTACK_HOME` in place of the whole `kestack` folder), for that User alone. Each environment, such as `production`, `staging` or `pr173`, has its own folder, its own background program and its own instance, so they run side by side. A program given a `folder` of its own runs beside them too. It works on macOS and Linux, not yet on Windows.
 
 The root door holds the services' contracts and nothing from Node, and `./node` builds them for real, so a page can load the contracts and every Fake. The `database` Fake loads Node's SQLite only when a file is opened. Every service has a fake, for a program built on [`@kestack/kabuki`](../../foundation/kabuki/README.md). What each service promises, and how it keeps it on each system, is in [docs/services.md](./docs/services.md).
 
@@ -43,9 +43,9 @@ It needs Node 24, and `tar` to unpack an archive.
 
 ### `@kestack/cli-platform/node`
 
-| Export              | What it does                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `CliPlatform.layer` | Gives every service above, for one `app` in one `environment`, `production` unless given. |
+| Export              | What it does                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CliPlatform.layer` | Gives every service above, for one `app` in one `environment`, `production` unless given. A `folder` keeps everything in that folder instead, as a separate program. |
 
 ### `@kestack/cli-platform/fake`
 

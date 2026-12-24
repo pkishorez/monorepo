@@ -7,7 +7,7 @@ const SECONDS = {
   'foundation/toolkits/std-toolkit': 43,
   'platform/web-platform': 37,
   'foundation/kabuki': 34,
-  'apps/connect/connect/ui': 22,
+  'apps/connect/cloud/ui': 22,
   'foundation/toolkits/auth-toolkit': 21,
   'devtools/kabuki': 14,
   'foundation/toolkits/replica-toolkit': 9,

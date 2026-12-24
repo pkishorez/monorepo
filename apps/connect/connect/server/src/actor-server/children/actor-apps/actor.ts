@@ -2,20 +2,20 @@ import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { App } from './children/actor-app/index.ts';
 import {
-  check,
+  adopt,
   deleteData,
   operations,
   recover,
   removeVersion,
 } from './effects.ts';
-import { AppsShape, CHECK_EVERY } from './shape.ts';
+import { AppsShape } from './shape.ts';
 import type { Wanted } from './shape.ts';
 import {
   installedKey,
+  isToRun,
   leftBehind,
   runnable,
   unkept,
-  waitAfter,
 } from './shared/index.ts';
 
 type Model = InstanceOf<typeof AppsShape>['model'];
@@ -27,25 +27,8 @@ const wantedHeard = (heard: ReadonlyArray<Wanted>, model: Model) => {
   return {
     wanted,
     statuses: Object.fromEntries(
-      Object.entries(model.statuses).filter(([id]) =>
-        wanted.some((app) => app.id === id),
-      ),
+      Object.entries(model.statuses).filter(([id]) => isToRun(wanted, id)),
     ),
-    checks: model.checks + 1,
-    checkIn: CHECK_EVERY,
-    checkTries: 0,
-  };
-};
-
-const wantedNotHeard = (model: Model) => {
-  const tries =
-    waitAfter(model.pace, model.checkTries) === model.pace.longest
-      ? model.checkTries
-      : model.checkTries + 1;
-  return {
-    checks: model.checks + 1,
-    checkIn: waitAfter(model.pace, tries),
-    checkTries: tries,
   };
 };
 
@@ -59,41 +42,37 @@ export const Apps = AppsShape.build({
       deleting: [],
       statuses: {},
       starts: {},
-      checks: 0,
-      checkIn: 0,
-      checkTries: 0,
     },
     state: { _tag: 'Recovering' },
   }),
   operations,
   workers: {
-    check: {
-      each: ({ model, state }) =>
-        state._tag === 'Asking' || state._tag === 'Watching'
-          ? [`${model.checks}`]
-          : [],
-      run: check,
+    adopt: {
+      each: ({ props, state }) =>
+        state._tag === 'Recovering' || props.wanted === null
+          ? []
+          : [JSON.stringify(props.wanted)],
+      run: adopt,
     },
   },
   states: {
     Recovering: {
       on: {
-        Recovered: ({ withData, onDisk }) => ({
-          model: { withData, onDisk },
-          state: { _tag: 'Asking' },
-        }),
+        Recovered: ({ withData, onDisk, wanted }) =>
+          wanted === null
+            ? { model: { withData, onDisk }, state: { _tag: 'Waiting' } }
+            : {
+                model: { withData, onDisk, wanted },
+                state: { _tag: 'Watching' },
+              },
       },
       workers: { recover: { run: recover } },
     },
-    Asking: {
+    Waiting: {
       on: {
         WantedHeard: ({ wanted }, { model }) => ({
           model: wantedHeard(wanted, model),
           state: { _tag: 'Watching' },
-        }),
-        WantedNotHeard: (_, { model }) => ({ model: wantedNotHeard(model) }),
-        CheckAsked: (_, { model }) => ({
-          model: { checks: model.checks + 1, checkIn: 0 },
         }),
       },
     },
@@ -102,12 +81,8 @@ export const Apps = AppsShape.build({
         WantedHeard: ({ wanted }, { model }) => ({
           model: wantedHeard(wanted, model),
         }),
-        WantedNotHeard: (_, { model }) => ({ model: wantedNotHeard(model) }),
-        CheckAsked: (_, { model }) => ({
-          model: { checks: model.checks + 1, checkIn: 0 },
-        }),
         AppChanged: ({ id, status }, { model }) =>
-          model.wanted.some((app) => app.id === id)
+          isToRun(model.wanted, id)
             ? {
                 model: {
                   statuses: { ...model.statuses, [id]: status },

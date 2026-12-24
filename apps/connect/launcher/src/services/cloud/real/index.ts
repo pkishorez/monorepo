@@ -1,10 +1,10 @@
 import { Effect, Layer } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import {
-  CloudForLauncher,
+  CloudServerForLauncher,
   PATH,
   VERSION,
-} from '@kestack/connect-contracts/cloud/for-launcher';
+} from '@kestack/connect-contracts/cloud-server/for-launcher';
 import {
   checkAbout,
   compatibilityMessage,
@@ -58,7 +58,7 @@ export const cloudLayer = (url: string) => {
   };
 
   return Layer.effect(Cloud)(
-    Effect.map(RpcClient.make(CloudForLauncher), (cloud) => ({
+    Effect.map(RpcClient.make(CloudServerForLauncher), (cloud) => ({
       check: cloud
         .About()
         .pipe(
@@ -70,5 +70,7 @@ export const cloudLayer = (url: string) => {
       checkIn: (said) =>
         cloud.CheckIn(said).pipe(Effect.catchTags(refusals), patiently),
     })),
-  ).pipe(Layer.provide(client(CloudForLauncher, { url: `${url}${PATH}` })));
+  ).pipe(
+    Layer.provide(client(CloudServerForLauncher, { url: `${url}${PATH}` })),
+  );
 };

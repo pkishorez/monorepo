@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { Schema } from 'effect';
 import type { RpcGroup } from 'effect/rpc';
 import { captureContract } from '@kestack/rpc-toolkit/snapshot';
-import { type Contract, type Contracts, Versions } from './schema.ts';
+import { type Contract, Contracts, Versions } from './schema.ts';
 
 const SRC = new URL('../src/', import.meta.url);
+const SNAPSHOT = new URL('../contracts.json', import.meta.url);
 
 const versionsFile = (name: string) => new URL(`${name}/versions.json`, SRC);
 
@@ -47,6 +48,24 @@ export const writeVersions = (name: string, versions: Versions): void =>
   writeFileSync(
     versionsFile(name),
     `${JSON.stringify(versions, null, 2)}
+`,
+  );
+
+export const readSnapshot = (): Contracts | null => {
+  if (!existsSync(SNAPSHOT)) return null;
+  try {
+    return Schema.decodeUnknownSync(Contracts)(
+      JSON.parse(readFileSync(SNAPSHOT, 'utf8')),
+    );
+  } catch {
+    return null;
+  }
+};
+
+export const writeSnapshot = (contracts: Contracts): void =>
+  writeFileSync(
+    SNAPSHOT,
+    `${JSON.stringify(contracts, null, 2)}
 `,
   );
 

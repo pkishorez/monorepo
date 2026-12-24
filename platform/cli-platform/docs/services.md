@@ -52,6 +52,7 @@ What each service promises, and how.
 | macOS  | launchd, as a Launch Agent   | `~/Library/LaunchAgents/kestack-<app>-<environment>.plist`   |
 | Linux  | systemd, as a User's service | `~/.config/systemd/user/kestack-<app>-<environment>.service` |
 
+- A program given its own `folder` has the first 8 characters of that folder's SHA-256 after its name, so it runs beside the others.
 - The program is one JavaScript file that needs no other beside it.
 - It gets the `PATH`, `KESTACK_HOME` and `XDG_DATA_HOME` of the terminal that turned it on, and no other variable.
 - On Linux the service is asked to run with nobody logged in, so it stays up on a server after the terminal closes. Where that is refused, a warning gives the command that allows it.

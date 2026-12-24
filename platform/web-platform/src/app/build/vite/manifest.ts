@@ -44,6 +44,10 @@ export const manifestOf = async (
     plugins: nativePluginVersions(pwa.root),
   });
 
+/**
+ * Writes `/__manifest.json` when the app at `pwa.root` has an `app.config.ts`:
+ * `pwa(options, { written: writeManifest })`, for a site that does not use `app()`.
+ */
 export const writeManifest = async (pwa: PwaWritten): Promise<void> => {
   const file = join(pwa.root, 'app.config.ts');
   if (!existsSync(file)) return;

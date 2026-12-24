@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/mobile-platform": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

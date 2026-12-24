@@ -1,0 +1,41 @@
+{
+  "name": "@kestack/connect-cloud",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Deploys Connect's Cloud server, Cloud UI, and R2 releases together",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -F @kestack/connect-server build && pnpm -F \"@kestack/connect-app-*\" build",
+    "start": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
+    "dev": "pnpm build && pnpm start",
+    "lint": "vp check alchemy.run.ts && pnpm lint:tsc",
+    "lint:tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kestack/connect-app-library": "workspace:*",
+    "@kestack/connect-app-todos": "workspace:*",
+    "@kestack/connect-cloud-server": "workspace:*",
+    "@kestack/connect-cloud-ui": "workspace:*",
+    "@kestack/connect-releases": "workspace:*",
+    "@kestack/connect-server": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@tsconfig/node22": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

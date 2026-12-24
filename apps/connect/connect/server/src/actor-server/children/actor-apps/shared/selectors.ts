@@ -17,8 +17,16 @@ export const misfit = ({ id, needs }: Wanted) => {
   return misfit === undefined ? null : needsMessage(id, 'This Connect', misfit);
 };
 
+export const isToRun = (wanted: ReadonlyArray<Wanted>, id: string) =>
+  wanted.some((app) => app.id === id && app.state === 'Running');
+
 export const runnable = ({ wanted, deleting }: Model) =>
-  wanted.filter((app) => misfit(app) === null && !deleting.includes(app.id));
+  wanted.filter(
+    (app) =>
+      app.state === 'Running' &&
+      misfit(app) === null &&
+      !deleting.includes(app.id),
+  );
 
 export const leftBehind = ({
   wanted,
@@ -27,6 +35,8 @@ export const leftBehind = ({
   withData.filter((id) => !wanted.some((app) => app.id === id));
 
 const seen = (app: Wanted, { statuses }: Model): Seen => {
+  if (app.state === 'Stopped')
+    return { id: app.id, version: app.version, status: { _tag: 'Stopped' } };
   const why = misfit(app);
   if (why !== null)
     return {
@@ -66,7 +76,10 @@ const seen = (app: Wanted, { statuses }: Model): Seen => {
   }
 };
 
-export const appsSeen = ({ model, state }: Instance): AppsSeen => ({
+export const appsSeen = ({
+  model,
+  state,
+}: Pick<Instance, 'model' | 'state'>): AppsSeen => ({
   apps: model.wanted.map((app) => seen(app, model)),
   leftBehind: state._tag === 'Watching' ? leftBehind(model) : [],
 });
@@ -88,6 +101,3 @@ export const unkept = ({
       status.version === app.version
     );
   });
-
-export const waitAfter = ({ again, longest }: Model['pace'], tries: number) =>
-  tries === 0 ? 0 : Math.min(again * 2 ** (tries - 1), longest);

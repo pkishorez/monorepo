@@ -1,0 +1,7 @@
+# Native builds.
+/artifacts/
+/ios/build/
+/ios/build-device/
+# Made from app.config.ts by `pnpm sync:mobile`.
+/capacitor.config.json
+/.shell/

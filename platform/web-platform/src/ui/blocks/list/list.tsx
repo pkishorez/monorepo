@@ -9,6 +9,7 @@ import {
   CHECK_CLASS,
   CHEVRON_CLASS,
   DIVIDER_CLASS,
+  GLYPH_CLASS,
   ITEM_CLASS,
   LEAD_CLASS,
   LEAD_LINE_CLASS,
@@ -211,6 +212,16 @@ export function ListCheck({
       {children}
     </span>
   );
+}
+
+/**
+ * What a row is, as an icon on a soft square.
+ *
+ * It is for a thing, or a plus in a row that adds one. Use
+ * `divider="glyph"` on its `ListItem`.
+ */
+export function ListGlyph({ children }: { readonly children: ReactNode }) {
+  return <span className={GLYPH_CLASS}>{children}</span>;
 }
 
 /** A row's text: a `ListTitle`, and a `ListCaption` under it, taking the room left. */

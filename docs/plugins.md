@@ -12,7 +12,7 @@ everywhere and that a shell can do better. Why it is built this way is
 [ADR 0018](./adr/0018-a-device-capability-is-one-effect-service-the-platform-picks-the-code.md)
 and [ADR 0027](./adr/0027-a-native-app-carries-its-own-bundle.md).
 
-Every plugin named here except Accounts, Haptics, AppUpdate and WebUpdate is parked in [deprecated/](../deprecated/README.md)
+Every plugin named here except Accounts, Downloads, Haptics, AppUpdate and WebUpdate is parked in [deprecated/](../deprecated/README.md)
 while it is rewritten, one at a time; the paths below are where each
 returns.
 

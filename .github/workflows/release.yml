@@ -14,7 +14,7 @@ on:
       target:
         description: Run checks only, or what to deploy
         type: choice
-        options: [checks, docs, hybrid, auth]
+        options: [checks, docs, hybrid, auth, connect]
         default: checks
       stage:
         description: staging, pr<N>, or demo for Docs and Hybrid
@@ -136,8 +136,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # A merge commit, whose first parent is the base.
-          fetch-depth: 2
+          # Full history and tags so release-summary can read connect-prod and HEAD^1.
+          fetch-depth: 0
 
       - name: Set up workspace
         uses: ./.github/actions/setup
@@ -170,6 +170,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up workspace
         uses: ./.github/actions/setup
@@ -177,7 +179,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @kestack/connect-contracts...
 
-      - name: Check the versions against production
+      - name: Check the versions against the connect-prod tag
         run: pnpm --filter @kestack/connect-contracts run generate:check
 
   lint:
@@ -359,6 +361,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up workspace
         uses: ./.github/actions/setup
@@ -427,3 +431,19 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+  tag-connect-prod:
+    name: Tag connect-prod
+    needs: [scope, production]
+    if: ${{ !cancelled() && needs.production.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Move connect-prod tag to shipped commit
+        run: |
+          git tag -f connect-prod HEAD
+          git push -f origin refs/tags/connect-prod

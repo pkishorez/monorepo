@@ -25,6 +25,8 @@
   "files": [
     "bin/",
     "dist/",
+    "ios/",
+    "Package.swift",
     "README.md",
     "SKILL.md",
     "LICENSE",
@@ -34,6 +36,11 @@
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx"
   ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
   "exports": {
     ".": {
       "@kestack/source": "./src/cli/capacitor/index.ts",

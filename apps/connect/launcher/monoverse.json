@@ -2,22 +2,34 @@
   "$schema": "../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/about.ts": {
-      "for": ["src/rpc"],
-      "why": "What this part says about itself, in every contract it answers."
+    "src/commands/shared/*": {
+      "for": ["src/commands"],
+      "why": "Every command is about one Launcher, and two of them run it."
     },
-    "src/services/*/contract": {
-      "for": ["src"],
-      "why": "How the Actors, the commands and the program reach the world."
+    "src/launcher": {
+      "for": ["src/commands"],
+      "why": "A command runs the Launcher, or tells what it last said."
+    },
+    "src/launcher/services/connect-process/real": {
+      "for": ["src/commands/shared/run-launcher"],
+      "why": "Only a real computer starts a real Connect."
+    },
+    "src/services/cloud/contract": {
+      "for": ["src/commands", "src/launcher", "src/services/cloud"],
+      "why": "A command and the Launcher both ask Cloud."
+    },
+    "src/services/cloud/real": {
+      "for": ["src/commands/shared/which-launcher"],
+      "why": "The environment says which Cloud to ask."
+    },
+    "src/launcher/services/*/contract": {
+      "for": ["src/launcher"],
+      "why": "How the Launcher reaches the computer around it."
     },
     "src/**/actor-*/shape.ts": "*",
-    "src/actor-launcher/shared": {
-      "for": ["src/actor-launcher"],
+    "src/launcher/actor-launcher/shared": {
+      "for": ["src/launcher/actor-launcher"],
       "why": "The words the Launcher and its Connect share."
-    },
-    "src/actor-launcher": {
-      "for": ["src/commands"],
-      "why": "A command tells what the Launcher last said about its Connect."
     }
   }
 }

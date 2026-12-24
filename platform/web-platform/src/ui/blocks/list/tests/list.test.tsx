@@ -193,7 +193,7 @@ describe('ListSection and ListDot', () => {
   });
 
   it('centers a lead on a one-line row, whatever its text is set in', () => {
-    expect(rowClass()).toContain('[&>[data-list-lead]]:self-center');
+    expect(rowClass()).toContain('[&_[data-list-lead]]:self-center');
     expect(rowClass({ lines: 2 })).not.toContain('self-center');
     draw(<ListDot tone="ready" line="label" />);
     expect(host.firstElementChild?.hasAttribute('data-list-lead')).toBe(true);

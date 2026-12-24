@@ -1,10 +1,10 @@
 import { Effect, Layer, Redacted } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import {
-  CloudForConnectServer,
+  CloudServerForConnectServer,
   PATH,
   VERSION,
-} from '@kestack/connect-contracts/cloud/for-connect-server';
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Cloud, CloudRefused, CloudUnreachable } from '../contract/index.ts';
@@ -46,7 +46,7 @@ export const cloudLayer = ({
       unreachable(message),
   };
   return Layer.effect(Cloud)(
-    Effect.map(RpcClient.make(CloudForConnectServer), (cloud) => ({
+    Effect.map(RpcClient.make(CloudServerForConnectServer), (cloud) => ({
       about: cloud.About().pipe(
         Effect.map(checkAbout(VERSION)),
         Effect.catchTag('RpcClientError', ({ message }) =>
@@ -54,9 +54,9 @@ export const cloudLayer = ({
         ),
         patiently,
       ),
-      updateComputer: ({ status, ...said }) =>
+      checkIn: ({ status, ...said }) =>
         cloud
-          .UpdateComputer({
+          .CheckIn({
             ...said,
             status:
               status._tag === 'Online'
@@ -64,14 +64,10 @@ export const cloudLayer = ({
                 : status,
           })
           .pipe(Effect.catchTags(answered), patiently),
-      wantedApps: (computerId) =>
-        cloud
-          .WantedApps({ computerId })
-          .pipe(Effect.catchTags(answered), patiently),
     })),
   ).pipe(
     Layer.provide(
-      client(CloudForConnectServer, {
+      client(CloudServerForConnectServer, {
         url: `${url}${PATH}`,
         headers: { authorization: `Bearer ${Redacted.value(token)}` },
       }),

@@ -119,7 +119,9 @@ export function Menu(props: {
           >
             <div
               className={PLACE_CLASS}
-              style={{ top: `calc(env(safe-area-inset-top) + ${TOP}px)` }}
+              style={{
+                top: `calc(var(--safe-top) + ${TOP}px)`,
+              }}
             >
               <div ref={shaking} className="relative">
                 <AnimatePresence initial={false}>

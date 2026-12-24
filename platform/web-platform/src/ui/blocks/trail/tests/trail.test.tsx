@@ -271,6 +271,28 @@ describe('Trail', () => {
     expect(front()).toBe('0');
   });
 
+  it('fades in what was opened while the Trail was hidden', async () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    await show(0, { first: false });
+    await wait(50);
+    await click('#first');
+    await wait(50);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+    act(() => resized());
+    await wait(SETTLED_MS);
+    expect(later()!.style.opacity).toBe('1');
+  });
+
   it('is there at once when the page opens with it', async () => {
     await show(1000);
     await wait(50);

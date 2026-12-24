@@ -44,6 +44,18 @@ On iPhone, a swipe between tabs no longer stops halfway: the panels swipe in a z
 
 The DevTools pipe of `vite dev` takes only a page of its own site, and dials DevTools as this server, so a page on a tunnel reaches DevTools with no `--origin`.
 
-`ui/blocks/trail` gives `Trail` and `TrailBack`: screens opened one from another. On a phone it is a Stack. From `md` the newest is the largest, and each one before it lies behind it a step smaller, the far ones as strips with their names. The cursor resting on one slides the later ones aside, a right-click on one closes them, and new content fades in. `align="center"` keeps them all around the centre.
+`ui/blocks/trail` gives `Trail` and `TrailBack`: screens opened one from another. On a phone it is a Stack. From `md` the newest is the largest, and each one before it lies behind it a step smaller, the far ones as strips with their names. The cursor resting on one slides the later ones aside, a right-click on one closes them, and new content fades in, also when it was opened while the Trail was hidden. `align="center"` keeps them all around the centre.
 
 `Header` and `SidebarHeader` keep 8px above their row, 16px from `md`, or the notch where that is taller, so their buttons no longer sit against the top of the window. Where there is no notch both are 60px tall, 68px from `md`. A `Launcher` that fills the screen keeps the same room.
+
+`ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge, and every part keeps clear of the notch by them. A page in a frame, where `env()` is 0, sets them on `<html>` to what its host says.
+
+In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
+
+`app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
+
+A Drawer's dim and blur fade in with it, on its own curve: they were inside an element that was itself fading, where a browser can't blur, so the blur snapped in at the end. `ListGlyph` is the soft square that leads a row that is a thing, such as an App or a Computer. A sandboxed frame, which may keep nothing itself, follows its parent's theme.
+
+`TitleDrawer` is a place's large title over a line on how it is, and opens a drawer with tabs of more about it.
+
+`AccountMenu` takes `onSettings`, for a last row that opens the app's settings.

@@ -5,7 +5,10 @@ Reach your own Computers from anywhere, and run apps on them.
 ## Language
 
 **Cloud**:
-What runs on Cloudflare. It introduces the Connect server and the Connect UI to each other, and keeps what the User chose. Always the newest version.
+The website: the Cloud server and the Cloud UI, which always go live together and are always the newest. Said of what other parts ask, it means the Cloud server.
+
+**Cloud server**:
+Cloud's half on Cloudflare. It introduces the Connect server and the Cloud UI to each other, and keeps what the User chose.
 _Avoid_: backend, server
 
 **Launcher**:
@@ -13,22 +16,22 @@ The CLI the User installs from npm. It signs in, downloads the Connect server an
 _Avoid_: agent, runtime, installer
 
 **Connect server**:
-Connect's half on a Computer. It makes the Computer reachable, runs each app's server and answers the Connect UI.
+Connect on a Computer. It makes the Computer reachable, runs each app's server and answers the Cloud UI.
 _Avoid_: Server alone, CLI (that is the Launcher), daemon, core
 
-**Connect UI**:
-Connect's half in front of the User. It shows Computers, manages apps, and shows each app's UI inside it.
+**Cloud UI**:
+Cloud's half in front of the User. It shows Computers, manages apps, and shows each app's UI inside it.
 _Avoid_: Hub, UI alone, frontend, dashboard
 
 **Connect**:
-The Connect server and the Connect UI together, as one version the User chooses.
+The Connect server, as one version the User chooses. It has no UI of its own. Also the name of the whole product.
 
 **App**:
 Something the User adds to Connect, as one version of three files: `app.json`, `server.mjs` and `ui.mjs`. Only official Apps, from this repo, for now.
 _Avoid_: plug-in, plugin, extension
 
 **App server** and **App UI**:
-An App's two halves. The App server is a program the Connect server starts on each Computer the App runs on, and the App UI shows in a sandboxed frame inside the Connect UI. They talk directly, through the Computer's address, at `/apps/<id>`.
+An App's two halves. The App server is a program the Connect server starts on each Computer the App runs on, and the App UI shows in a sandboxed frame inside the Cloud UI. They talk directly, through the Computer's address, at `/apps/<id>`.
 _Avoid_: backend and frontend, app process
 
 **Connect SDK**:
@@ -48,11 +51,11 @@ What the Connect server gives an App server when it starts it, in `APP_PASS`, to
 _Avoid_: token, secret
 
 **Key** of an App:
-What the App server asks of every caller, made fresh at each start and sent in `Setup`. The App UI gets it through `AppServer`. It stays the same until the App stops.
+What the App server asks of every caller, made fresh at each start and sent in `Setup`. The App UI gets it through `Computers`. It stays the same until the App stops.
 _Avoid_: password, token
 
 **Left behind**:
-An App's data folder on a Computer where the App no longer runs. It is kept until the User chooses "Delete data".
+An App's data folder on a Computer the App was removed from. A stopped App's data is not left behind. It is kept until the User chooses "Delete data".
 _Avoid_: orphaned, stale
 
 **Add to new Computers**:
@@ -64,7 +67,7 @@ A machine of the User's running the Launcher.
 _Avoid_: device, node, connection
 
 **Contract**:
-Everything one part lets one other part ask of it. Named for both: `cloud/for-launcher` is what Cloud answers the Launcher.
+Everything one part lets one other part ask of it. Named for both: `cloud-server/for-launcher` is what Cloud answers the Launcher.
 _Avoid_: host, api
 
 **About**:
@@ -81,13 +84,17 @@ The packages that may import a contract: the one that answers it and the one tha
 **Provides** and **Depends on**:
 A part provides the contracts it answers, and depends on the contracts it asks by.
 
-**Chosen**:
-The one record of what the User picked, kept by Cloud and written whole by `Choose`: the version of Connect, and each App with its version, its Computers turned on or off, and whether to add it to new Computers, with a revision that counts each write. A `Choose` names the revision it was made from, and is refused when Cloud holds a newer one. Every Computer moves to it.
-_Avoid_: target, desired, pinned, installed
+**Stopped**:
+Of an App on a Computer: it does not run, and its files and data stay for when it does. Of a Computer: neither Connect nor its Apps run, and it stays signed in.
+_Avoid_: disabled, off, paused
+
+**Check in**:
+What the Launcher and the Connect server each do to say how they are and hear from Cloud what to run.
+_Avoid_: sync, heartbeat, poll
 
 **Version** of a contract:
 One entry in its `versions.json`: what it changes and what it breaks. A minor breaks nobody, a major does.
 _Avoid_: release
 
 **Live**:
-What production's Cloud publishes at `/contracts.json`. Every new version is counted from it.
+What the `connect-prod` Git tag holds in `apps/connect/contracts/contracts.json`. Every new contract version is counted from it.

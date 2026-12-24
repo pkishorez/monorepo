@@ -1,0 +1,383 @@
+import {
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Stream,
+  SubscriptionRef,
+} from 'effect';
+import type { FileSystem, Path, Scope } from 'effect';
+import { FetchHttpClient } from 'effect/http';
+import type { HttpPlatform } from 'effect/http';
+import type { Rpc } from 'effect/rpc';
+import { Socket } from 'effect/socket';
+import { Fake } from '@kestack/kabuki/fake';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
+import { net, netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
+import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
+import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
+import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { CloudUiForAppUi, ConnectRefused, KeptFile } from '../connect/index.ts';
+import type { AppServer, FileName } from '../connect/index.ts';
+import { fileUrl } from '../app-contract/index.ts';
+import { serveApp } from '../server/run.ts';
+import type { AppServerDefinition } from '../server/define.ts';
+import { appUiLayer } from '../ui/frame/index.ts';
+import { fakeDisk } from './disk.ts';
+import { portPair } from './port.ts';
+
+const COMPUTERS = [
+  { computerId: 'ada-macbook', name: 'Ada-MacBook', address: '10.0.0.3' },
+  { computerId: 'ada-mini', name: 'Ada-Mini', address: '10.0.0.5' },
+] as const;
+
+const PORT = 4100;
+
+const DATA_FOLDER = '/data';
+
+const State = Schema.Struct({
+  away: Schema.Array(Schema.String),
+  isHoldingFiles: Schema.Boolean,
+  keptFiles: Schema.Array(KeptFile),
+  fullScreens: Schema.Array(Schema.Int),
+  haptics: Schema.Array(Schema.String),
+});
+
+type State = typeof State.Type;
+
+const OneComputer = Schema.Struct({
+  computerId: Schema.Literals(['ada-macbook', 'ada-mini']),
+});
+
+class FakeCloudUi extends Context.Service<
+  FakeCloudUi,
+  { readonly open: Effect.Effect<Port, never, Scope.Scope> }
+>()('ConnectSdk/fake/CloudUi') {}
+
+const isFile = (file: FileName) => (kept: FileName) =>
+  kept.computerId === file.computerId && kept.path === file.path;
+
+const keyOf = ({ computerId, path }: FileName) => `${computerId}/${path}`;
+
+const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
+  definition: AppServerDefinition<Rpcs, Name>,
+  disk: DiskOf,
+) =>
+  Fake.make({
+    name: 'connect',
+    state: State,
+    initial: {
+      away: [],
+      isHoldingFiles: false,
+      keptFiles: [],
+      fullScreens: [],
+      haptics: [],
+    },
+    controls: {
+      GoAway: Fake.control(
+        State,
+        OneComputer.annotate({
+          description:
+            'Takes a Computer away, as one that went to sleep: its server stops.',
+        }),
+        ({ computerId }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            away: [...now.away.filter((one) => one !== computerId), computerId],
+          })),
+      ),
+      ComeBack: Fake.control(
+        State,
+        OneComputer.annotate({
+          description:
+            'Brings a Computer back: its server starts again with what it held and a new key.',
+        }),
+        ({ computerId }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            away: now.away.filter((one) => one !== computerId),
+          })),
+      ),
+      HoldFiles: Fake.control(
+        State,
+        Schema.Struct({}).annotate({
+          description: 'Holds every file on its way to this device.',
+        }),
+        (_, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            isHoldingFiles: true,
+          })),
+      ),
+      LetFilesGo: Fake.control(
+        State,
+        Schema.Struct({}).annotate({
+          description: 'Lets the files held come to this device.',
+        }),
+        (_, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            isHoldingFiles: false,
+          })),
+      ),
+      PressBack: Fake.control(
+        State,
+        Schema.Struct({}).annotate({
+          description:
+            'Presses the Back button of the phone or the browser: the full screen opened last hears it.',
+        }),
+        (_, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            fullScreens: now.fullScreens.slice(0, -1),
+          })),
+      ),
+    },
+    layer: (state) =>
+      Layer.effect(
+        FakeCloudUi,
+        Effect.gen(function* () {
+          const network = yield* Effect.context<
+            Net | Context.Service.Identifier<typeof FetchHttpClient.Fetch>
+          >();
+          const fetch = Context.get(network, FetchHttpClient.Fetch);
+          const scope = yield* Effect.scope;
+          const servers = yield* SubscriptionRef.make<
+            Readonly<Record<string, AppServer | null>>
+          >({});
+          const blobs = new Map<string, Blob>();
+          let starts = 0;
+          let screens = 0;
+
+          for (const { computerId, address } of COMPUTERS) {
+            const table = Memory.bind(definition.table);
+            const start = Effect.gen(function* () {
+              const key = `${computerId}-${++starts}`;
+              yield* serveApp(
+                definition,
+                {
+                  listen: (port) =>
+                    netHttpServerLayer(address, port).pipe(
+                      Layer.provide(Layer.succeedContext(network)),
+                    ),
+                  disk: disk(computerId),
+                  bindTable: () => table as never,
+                },
+                { dataFolder: DATA_FOLDER, port: PORT, key },
+              );
+              yield* Effect.acquireRelease(
+                SubscriptionRef.update(servers, (now) => ({
+                  ...now,
+                  [computerId]: { url: `http://${address}:${PORT}`, key },
+                })),
+                () =>
+                  SubscriptionRef.update(servers, (now) => ({
+                    ...now,
+                    [computerId]: null,
+                  })),
+              );
+              return yield* Effect.never;
+            });
+            yield* SubscriptionRef.changes(state).pipe(
+              Stream.map(({ away }) => away.includes(computerId)),
+              Stream.changes,
+              Stream.switchMap((isAway) =>
+                isAway ? Stream.never : Stream.fromEffect(Effect.scoped(start)),
+              ),
+              Stream.runDrain,
+              Effect.orDie,
+              Effect.forkScoped,
+            );
+          }
+
+          const setStatus = (file: FileName, status: KeptFile['status']) =>
+            SubscriptionRef.update(state, (now) => ({
+              ...now,
+              keptFiles: now.keptFiles.map((kept) =>
+                isFile(file)(kept) ? { ...kept, status } : kept,
+              ),
+            }));
+
+          const serverOf = ({ computerId }: FileName) =>
+            SubscriptionRef.changes(servers).pipe(
+              Stream.map((now) => now[computerId] ?? null),
+              Stream.filter((server) => server !== null),
+              Stream.runHead,
+              Effect.flatMap(Effect.fromOption),
+              Effect.orDie,
+            );
+
+          const download = (file: FileName) =>
+            Effect.gen(function* () {
+              const server = yield* serverOf(file);
+              const answer = yield* Effect.promise(() =>
+                fetch(fileUrl(server, file.path)),
+              );
+              if (!answer.ok)
+                return yield* setStatus(file, {
+                  _tag: 'Failed',
+                  why: 'The Computer no longer has this file',
+                });
+              const blob = yield* Effect.promise(() => answer.blob());
+              yield* setStatus(file, {
+                _tag: 'Downloading',
+                done: 0,
+                total: blob.size,
+              });
+              yield* Fake.until(state, ({ isHoldingFiles }) => !isHoldingFiles);
+              blobs.set(keyOf(file), blob);
+              return yield* setStatus(file, { _tag: 'Kept', size: blob.size });
+            });
+
+          const forget = (file: FileName) =>
+            Effect.andThen(
+              Effect.sync(() => blobs.delete(keyOf(file))),
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                keptFiles: now.keptFiles.filter((kept) => !isFile(file)(kept)),
+              })),
+            );
+
+          const untilBack = Effect.acquireUseRelease(
+            Effect.suspend(() => {
+              const mine = ++screens;
+              return Effect.as(
+                SubscriptionRef.update(state, (now) => ({
+                  ...now,
+                  fullScreens: [...now.fullScreens, mine],
+                })),
+                mine,
+              );
+            }),
+            (mine) =>
+              Fake.until(
+                state,
+                ({ fullScreens }) => !fullScreens.includes(mine),
+              ),
+            (mine) =>
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                fullScreens: now.fullScreens.filter((one) => one !== mine),
+              })),
+          );
+
+          const handlers = Layer.mergeAll(
+            CloudUiForAppUi.toLayerHandler('About', () =>
+              Effect.succeed({
+                name: 'Cloud UI',
+                description: 'A fake Cloud UI in the page',
+                version: '0.0.0',
+              }),
+            ),
+            CloudUiForAppUi.toLayerHandler('Computers', () =>
+              Stream.map(SubscriptionRef.changes(servers), (now) =>
+                COMPUTERS.map(({ computerId, name }) => ({
+                  computerId,
+                  name,
+                  server: now[computerId] ?? null,
+                })),
+              ),
+            ),
+            CloudUiForAppUi.toLayerHandler('KeptFiles', () =>
+              Stream.map(
+                SubscriptionRef.changes(state),
+                ({ keptFiles }) => keptFiles,
+              ).pipe(Stream.changes),
+            ),
+            CloudUiForAppUi.toLayerHandler(
+              'KeepFile',
+              ({ computerId, path, title }) =>
+                Effect.gen(function* () {
+                  const file = { computerId, path };
+                  yield* forget(file);
+                  yield* SubscriptionRef.update(state, (now) => ({
+                    ...now,
+                    keptFiles: [
+                      ...now.keptFiles,
+                      { ...file, title, status: { _tag: 'Waiting' as const } },
+                    ],
+                  }));
+                  yield* Effect.forkIn(download(file), scope);
+                }),
+            ),
+            CloudUiForAppUi.toLayerHandler('ForgetFile', forget),
+            CloudUiForAppUi.toLayerHandler('OpenKeptFile', (file) => {
+              const blob = blobs.get(keyOf(file));
+              return blob === undefined
+                ? Effect.fail(
+                    new ConnectRefused({
+                      why: 'This file is not kept on this device',
+                    }),
+                  )
+                : Effect.succeed(blob);
+            }),
+            CloudUiForAppUi.toLayerHandler('FullScreen', () =>
+              Stream.fromEffectDrain(untilBack),
+            ),
+            CloudUiForAppUi.toLayerHandler('SafeArea', () =>
+              Stream.concat(
+                Stream.succeed({ top: 0, right: 0, bottom: 0, left: 0 }),
+                Stream.never,
+              ),
+            ),
+            CloudUiForAppUi.toLayerHandler('PlayHaptic', ({ pattern }) =>
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                haptics: [...now.haptics, pattern],
+              })),
+            ),
+          );
+
+          const device = ReplicaMemory.shared();
+          return {
+            open: Effect.gen(function* () {
+              const [mine, theirs] = portPair();
+              yield* Layer.build(
+                portServer(CloudUiForAppUi, mine).pipe(
+                  Layer.provide([
+                    handlers,
+                    ReplicaRpc.handlers(device.layer()),
+                  ]),
+                ),
+              );
+              return theirs;
+            }),
+          };
+        }),
+      ),
+  });
+
+type DiskOf = (
+  computerId: string,
+) => Layer.Layer<FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform>;
+
+/**
+ * Connect in the page, for an App's Scenes and tests: a Cloud UI and two
+ * Computers, `ada-macbook` and `ada-mini`, each running the App's own server
+ * with data of its own.
+ *
+ * `fakes` go in the App's `FakeWorld`, and `layer` is what its
+ * `defineAppUi` is given, over that world. Each build of `layer` is the App
+ * opened once more on the same device.
+ */
+export const fakeConnect = <Rpcs extends Rpc.Any, Name extends string>({
+  server,
+  disk = () => fakeDisk(),
+}: {
+  readonly server: AppServerDefinition<Rpcs, Name>;
+  /** What each Computer's disk holds, the App's data folder being `/data`. */
+  readonly disk?: DiskOf;
+}) => ({
+  fakes: [net, connectFake(server, disk)] as const,
+  layer: Layer.unwrap(
+    Effect.gen(function* () {
+      const { open } = yield* FakeCloudUi;
+      const webSocket = yield* Socket.WebSocketConstructor;
+      return appUiLayer(server.contract, yield* open).pipe(
+        Layer.provide(Layer.succeed(Socket.WebSocketConstructor)(webSocket)),
+      );
+    }),
+  ),
+});

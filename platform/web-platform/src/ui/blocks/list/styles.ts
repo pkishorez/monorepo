@@ -26,7 +26,7 @@ export const ROW_CLASS =
   'relative flex w-full items-center gap-3 px-(--gutter) text-left lg:mx-2 lg:w-[calc(100%-1rem)] lg:rounded-control lg:px-[calc(var(--gutter)-0.5rem)]';
 
 export const ROW_LINES_CLASS = {
-  1: 'min-h-row py-2.5 pointer-fine:py-2 [&>[data-list-lead]]:self-center',
+  1: 'min-h-row py-2.5 pointer-fine:py-2 [&_[data-list-lead]]:self-center',
   2: 'min-h-row-2 py-1.75 pointer-fine:py-1.25',
 } as const;
 
@@ -42,6 +42,9 @@ export const LEAD_LINE_CLASS = {
 } as const;
 
 export const CHECK_CLASS = 'w-5';
+
+export const GLYPH_CLASS =
+  'grid size-9 shrink-0 place-items-center rounded-control bg-foreground/7 [&_svg]:size-5';
 
 export const TEXT_CLASS = 'flex min-w-0 flex-1 flex-col';
 

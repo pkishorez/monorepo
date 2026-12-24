@@ -1,0 +1,50 @@
+import { Effect, Layer } from 'effect';
+import type { RpcGuard } from '@kestack/auth-toolkit/server';
+import {
+  CloudServerForLauncher,
+  PATH,
+  Refused,
+  VERSION,
+} from '@kestack/connect-contracts/cloud-server/for-launcher';
+import { server } from '@kestack/rpc-toolkit/rpc/http';
+import { Computers } from '../../../services/computers/contract/index.ts';
+import { Releases } from '../../../services/releases/contract/index.ts';
+import { about, signedInComputer } from '../shared/index.ts';
+
+const handlers = CloudServerForLauncher.toLayer({
+  About: () => Effect.succeed({ ...about, version: VERSION }),
+  CheckIn: (said) =>
+    Effect.gen(function* () {
+      const by = yield* signedInComputer;
+      if (by === null)
+        return yield* new Refused({
+          why: 'Only a computer that signed in may check in',
+        });
+      const state = yield* (yield* Computers).launcherCheckedIn(by, said);
+      switch (state) {
+        case 'Running':
+          return {
+            _tag: 'Run',
+            ...(yield* (yield* Releases).connectFor(by.userId)),
+          };
+        case 'Stopped':
+          return { _tag: 'Stop' };
+        case 'Removed':
+          return {
+            _tag: 'SignOut',
+            why: 'This computer was removed from Connect.',
+          };
+      }
+    }),
+});
+
+export const handlersForLauncher = (
+  guard: RpcGuard,
+  services: Layer.Layer<Computers | Releases>,
+) => ({
+  path: PATH,
+  answer: server(
+    CloudServerForLauncher,
+    Layer.merge(Layer.provide(handlers, services), guard),
+  ),
+});

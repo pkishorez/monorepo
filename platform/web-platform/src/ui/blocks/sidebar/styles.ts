@@ -60,7 +60,7 @@ export const PATH_CLASS =
   'mt-0.5 block truncate text-caption text-muted-foreground';
 
 export const HEADER_CLASS =
-  'box-content flex h-13 shrink-0 items-center gap-1 px-1 pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-[max(1rem,env(safe-area-inset-top))]';
+  'box-content flex h-13 shrink-0 items-center gap-1 px-1 pt-[max(0.5rem,var(--safe-top))] md:pt-[max(1rem,var(--safe-top))]';
 export const HEADER_TITLE_CLASS = 'min-w-0 flex-1 truncate pl-3 text-bar';
 export const HEADER_END_CLASS = 'flex shrink-0 items-center';
 
