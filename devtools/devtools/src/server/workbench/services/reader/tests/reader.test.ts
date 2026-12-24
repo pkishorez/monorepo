@@ -78,9 +78,9 @@ describe('Reader', () => {
     );
     expect(Object.keys((await readBack(file)).apps)).toEqual([
       'auth',
-      'connect/cloud',
+      'connect/cloud-server',
+      'connect/cloud-ui',
       'connect/launcher',
-      'connect/ui',
     ]);
   });
 

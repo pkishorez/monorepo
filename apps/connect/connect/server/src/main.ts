@@ -19,11 +19,13 @@ const platform = ({ environment, folder }: Setup) =>
   CliPlatform.layer({ app: 'connect', environment, folder });
 
 const program = Effect.gen(function* () {
+  const version = process.env['CONNECT_VERSION'];
   return yield* runServer({
     launcher: {
       url: yield* Config.String('LAUNCHER_URL'),
       key: yield* takeKey,
     },
+    ...(version === undefined || version === '' ? {} : { version }),
     tunnel: (local, setup) =>
       setup.environment === 'local'
         ? localTunnelLayer(local)

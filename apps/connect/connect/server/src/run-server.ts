@@ -27,6 +27,7 @@ const pace = {
 
 export interface Given {
   readonly launcher: { readonly url: string; readonly key: string };
+  readonly version?: string;
   readonly tunnel: (local: string, setup: Setup) => Layer.Layer<Tunnel>;
   readonly computer: (
     setup: Setup,
@@ -46,7 +47,7 @@ export const routesFor = ({
     forwardingForAppUi(server),
   );
 
-export const runServer = ({ launcher, tunnel, computer }: Given) =>
+export const runServer = ({ launcher, version, tunnel, computer }: Given) =>
   Effect.gen(function* () {
     const setup = yield* askSetup(launcher);
     const key = yield* makeKey;
@@ -70,7 +71,7 @@ export const runServer = ({ launcher, tunnel, computer }: Given) =>
       layer: Layer.succeedContext(services),
       input: {
         computerId: setup.computerId,
-        version: manifest.version,
+        version: version ?? manifest.version,
         connect: local,
         pace,
       },
