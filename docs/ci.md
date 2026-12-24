@@ -32,8 +32,8 @@ check has passed. Auth has no previews: a pull request only plans its production
 `Checks`, which stops the merge and the release, but for **Test
 packages** and **Release summary**.
 
-**Contracts** compares the versions of Connect's contracts with what
-production publishes. What it checks is in
+**Contracts** compares Connect's contracts against the `connect-prod` Git tag
+(moved after Connect ships to production). What it checks is in
 [their README](../apps/connect/contracts/README.md).
 
 ## Staging and production
@@ -102,8 +102,8 @@ though npm still lists it. The publish then fails with `E404 Not Found - PUT`.
 ## Manual runs
 
 For a manual run choose **Verify and ship** and leave **target** at
-`checks` or choose one app. Docs and Hybrid accept `staging`, `demo` or
-`pr<N>`, and Auth `staging`. Any branch may go
+`checks` or choose one app. Docs, Hybrid and Connect accept `staging`, `demo`
+or `pr<N>`, and Auth `staging`. Any branch may go
 to staging, until main's next push replaces it. A manual run never publishes
 packages and never reaches production.
 

@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   cleanup:
-    if: ${{ !startsWith(github.head_ref, 'changeset-release/') && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'preview:docs') || contains(github.event.pull_request.labels.*.name, 'preview:hybrid')) }}
+    if: ${{ !startsWith(github.head_ref, 'changeset-release/') && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'preview:docs') || contains(github.event.pull_request.labels.*.name, 'preview:hybrid') || contains(github.event.pull_request.labels.*.name, 'preview:connect')) }}
     name: ${{ matrix.app }}
     runs-on: ubuntu-latest
     strategy:
@@ -29,6 +29,8 @@ jobs:
             stack: Docs
           - app: hybrid
             stack: Hybrid
+          - app: connect
+            stack: ConnectCloud
     # The same lock a deploy of this preview takes.
     concurrency:
       group: ${{ matrix.app }}-pr${{ inputs.pr || github.event.number }}

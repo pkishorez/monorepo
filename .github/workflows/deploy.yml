@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       app:
-        description: docs, hybrid or auth
+        description: docs, hybrid, auth or connect
         required: true
         type: string
       stage:

@@ -5,8 +5,8 @@ import {
   connectKey,
   contentType,
   readReleases,
-} from '../bucket/index.ts';
-import type { Bucket, ReleaseList } from '../bucket/index.ts';
+} from '@kestack/connect-releases';
+import type { Bucket, ReleaseList } from '@kestack/connect-releases';
 import { because, connectTable } from '../../../db/index.ts';
 import type { ConnectTable } from '../../../db/index.ts';
 import { AppUnknown, CannotUpdate, Releases } from '../contract/index.ts';

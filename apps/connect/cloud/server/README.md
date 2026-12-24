@@ -21,9 +21,7 @@ src/
 │   └── downloads/            the released files, for computers and browsers
 ├── services/                 the decisions, which api/ only asks for
 │   ├── computers/            checking in, Apps running or stopped, stop, start, remove
-│   └── releases/             which versions you are on, and Update
-│       ├── bucket/           where the files and the list of them are kept
-│       └── publish/          puts a new build in the bucket, when Cloud is deployed
+│   └── releases/             which versions you are on, and Update (reads R2 via @kestack/connect-releases)
 ├── db/                       one table with two records: User and Computer
 └── index.ts                  the parts without Cloudflare, for the Cloud UI's fake world
 ```
@@ -61,6 +59,4 @@ R2 in local files, and nothing deployed.
 - It takes `PORT` and `AUTH_URL`, with no default for either.
 - `build` builds the Connect server and every App, and each start publishes what
   is new to the local bucket.
-- To try an update, raise the `version` in the `package.json` of the Connect
-  server or of an App, and start it again.
-- `/contracts.json` is every contract, with its versions.
+- To try an update locally, change Connect or an App and restart `connect/cloud-server` (preview numbering appends `.1`, `.2`, … automatically).

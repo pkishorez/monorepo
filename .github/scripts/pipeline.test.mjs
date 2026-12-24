@@ -66,11 +66,12 @@ test('a push to main runs every check and deploys staging, never production', ()
       { app: 'docs', stage: 'staging' },
       { app: 'hybrid', stage: 'staging' },
       { app: 'auth', stage: 'staging' },
+      { app: 'connect', stage: 'staging' },
     ],
   });
 });
 test('merging the release pull request ships every app', () => {
-  const every = ['docs', 'hybrid', 'auth'];
+  const every = ['docs', 'hybrid', 'auth', 'connect'];
   const release = plan({ ...main, changesets: [] });
   assert.equal(release.needed, true);
   assert.deepEqual(release.ship, every);
@@ -89,11 +90,13 @@ test('dispatch defaults to checks and limits deployments to the requested target
     ['docs', 'demo'],
     ['hybrid', 'pr168'],
     ['auth', 'staging'],
+    ['connect', 'staging'],
+    ['connect', 'pr168'],
   ])
     assert.deepEqual(manual(app, stage), [{ app, stage }]);
   assert.throws(() => manual('auth', 'pr168'));
   assert.throws(() => manual('docs', 'prod'));
-  assert.throws(() => manual('connect', 'staging'));
+  assert.throws(() => manual('unknown', 'staging'));
   assert.throws(() => manual('docs', 'pr1\nprod'));
 });
 

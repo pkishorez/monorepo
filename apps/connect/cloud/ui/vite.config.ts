@@ -57,7 +57,7 @@ const offline = [
     {
       name: NAME,
       manifest: { description: 'Your Computers and the Apps on them' },
-      neverCache: ['/cloud/'],
+      neverCache: ['/cloud/', '/rpc/', '/releases/'],
     },
     { written: writeManifest },
   ),

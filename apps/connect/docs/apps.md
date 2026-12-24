@@ -54,28 +54,28 @@ package is private.
 
 ## 3. How an App is published
 
-An App's version is its `package.json`'s, moved by a changeset. Cloud's deploy
-publishes every App, through [`cloud/server/src/services/releases/publish/`](../cloud/server/src/services/releases/publish/):
+An App's version is its `package.json`'s, moved by a changeset. Connect's deploy
+publishes Connect and every App, through [`@kestack/connect-releases`](../releases/README.md):
 
 1. Each `@kestack/connect-app-*` package is built, and its `dist/` must say
    the version its `package.json` says, with files matching their sha256.
-2. `publishingPlan` decides, for each, from what R2 holds:
-   - a version already there is **skipped**, with a warning if it was built
-     again with other files;
+2. `publishingPlan` decides, for each, from what that stage's R2 bucket holds:
+   - a version already there is **skipped** (with a warning if it was built
+     again with other files);
    - a version not higher than the latest there is **refused**;
    - a version whose `needs` the latest Connect's `provides` do not fit, by
      `checkNeeds`, is **refused**, in the words of `needsMessage`.
-3. If any App is refused, nothing is published. Otherwise each new version
-   is uploaded, `app.json` last, so a version half uploaded is never listed.
+3. If anything is refused, nothing is published. Otherwise each new version
+   is uploaded, with `releases.json` last, so a version half uploaded is never listed.
 
 The deploy is the Alchemy Action `PublishBuilt` in
-[`cloud/server/alchemy.run.ts`](../cloud/server/alchemy.run.ts), so it runs on the same
-Stages as Cloud and no other.
+[`apps/connect/alchemy.run.ts`](../alchemy.run.ts), so it runs on every stage
+(`local`, `pr<N>`, `staging`, `prod`).
 
-On your own machine an App changes many times between two versions. There,
-`publishLocally` numbers each build that differs from the last: `0.0.1`,
-`0.0.1.1`, `0.0.1.2`. Every one is a version of its own, so a changed App
-shows its Update as a released one does.
+On non-production stages (`local`, `pr<N>`, `staging`), `publishPreview` numbers
+each changed build of Connect and each App off its `package.json` version:
+`0.0.1`, `0.0.1.1`, `0.0.1.2`. Every build is immutable in that stage's R2
+bucket, Git is untouched, and pressing **Update** works identically to production.
 
 ## 4. How the User chooses
 
@@ -201,26 +201,16 @@ made on purpose, to come back to.
 
 ### Cloud and publishing
 
-- **Cloud runs only on this machine**, so Apps are published only to the
-  `local` Stage, when `pnpm dev` deploys it. There is no CI deploy of Cloud
-  yet to publish from; when there is, `PublishBuilt` comes with it.
-- **Every deploy publishes as this machine does.** `PublishBuilt` always calls
-  `publishLocally`, which gives each changed build a version number of its own.
-  Before the first deploy of another Stage, it must choose by Stage: `publish`,
-  which keeps the version `package.json` says, everywhere but `local`.
 - **`PublishBuilt` runs when a build changes.** It is an Alchemy Action whose
-  input is each App's id, version and hash. A bucket emptied by hand is
-  filled again only with `alchemy dev --force` or a changed build.
-- **Every App is built before the plan.** Cloud's `build` builds each
-  `@kestack/connect-app-*`, published or not.
-- **A version built again with other files is skipped, with a warning.** It
-  is not refused: a build that is not byte for byte the same would then stop
+  input is the stage and each built part's version and hash. A bucket emptied
+  by hand is filled again only with `alchemy dev --force` or a changed build.
+- **A version built again with other files is skipped, with a warning, in prod.**
+  It is not refused: a build that is not byte for byte the same would then stop
   every deploy.
 - **One refused App stops every App.** Nothing is published until all fit.
-- **`provides` is the Connect built in the same deploy**, the first in
-  `dist/releases.json`, which is the latest.
-- **Every contract is still at its first version.** Production has never
-  answered `/contracts.json`, so `generate` folds the new calls into `1.0`.
+- **Every contract is still at its first version.** The `connect-prod` Git tag
+  does not exist until Connect's first production deploy, so `generate` folds
+  the new calls into `1.0`.
 - **The catalog reads every manifest on each ask.** A manifest never changes,
   so a cache would be safe; it waits until there are enough Apps to matter.
 - **A manifest the catalog cannot read is left out with a warning**, as is

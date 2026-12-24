@@ -1,0 +1,2587 @@
+{
+  "cloud-server/for-cloud-ui": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-cloud-ui",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "AddApp": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "app",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Computers": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "array",
+          "element": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "apps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "state",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "Running"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Stopped"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "computerId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connectVersion",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "lastHeardAt",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "launcherVersion",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "problem",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "status",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Online"
+                          }
+                        },
+                        {
+                          "name": "address",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "key",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Offline"
+                          }
+                        },
+                        {
+                          "name": "why",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Stopped"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "error": null
+      },
+      "Releases": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "apps",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "description",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "icon",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "id",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "name",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "latest",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "apps",
+                    "type": {
+                      "type": "record",
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "connect",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "yours",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "apps",
+                    "type": {
+                      "type": "record",
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "connect",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "RemoveApp": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "app",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": null
+      },
+      "RemoveComputer": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "SetApp": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "app",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "state",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "Running"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "Stopped"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "StartComputer": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "StopComputer": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Update": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": null
+      },
+      "UpdateApp": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "app",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cloud-server/for-connect-server": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-connect-server",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "CheckIn": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "connectVersion",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "status",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "_tag",
+                        "type": {
+                          "type": "literal",
+                          "value": "Online"
+                        }
+                      },
+                      {
+                        "name": "address",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "key",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "_tag",
+                        "type": {
+                          "type": "literal",
+                          "value": "Offline"
+                        }
+                      },
+                      {
+                        "name": "why",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "union",
+          "members": [
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Run"
+                  }
+                },
+                {
+                  "name": "apps",
+                  "type": {
+                    "type": "array",
+                    "element": {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "id",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^[a-z][a-z0-9-]*$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "manifest",
+                          "type": {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "sha256",
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "name": "url",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "needs",
+                          "type": {
+                            "type": "record",
+                            "value": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "name": "server",
+                          "type": {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "sha256",
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "name": "url",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "state",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "literal",
+                                "value": "Running"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "Stopped"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "version",
+                          "type": {
+                            "type": "string",
+                            "checks": [
+                              {
+                                "check": "pattern",
+                                "source": "^\\d+(\\.\\d+)*$",
+                                "flags": ""
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Stop"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cloud-server/for-launcher": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-launcher",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "CheckIn": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "launcherVersion",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "problem",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "union",
+          "members": [
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Run"
+                  }
+                },
+                {
+                  "name": "connect",
+                  "type": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "sha256",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "url",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "version",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "launcher",
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Stop"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "SignOut"
+                  }
+                },
+                {
+                  "name": "why",
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cloud-ui/for-app-ui": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "connect/for-app-ui",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "Computers": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "array",
+          "element": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "computerId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "server",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "key",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "url",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "ForgetFile": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "path",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "FullScreen": {
+        "kind": "stream",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "KeepFile": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "path",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "title",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "KeptFiles": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "array",
+          "element": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "computerId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "path",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "status",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Waiting"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Downloading"
+                          }
+                        },
+                        {
+                          "name": "done",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "total",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "check": "finite"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Kept"
+                          }
+                        },
+                        {
+                          "name": "size",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "_tag",
+                          "type": {
+                            "type": "literal",
+                            "value": "Failed"
+                          }
+                        },
+                        {
+                          "name": "why",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "OpenKeptFile": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "path",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "unknown"
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "PlayHaptic": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "pattern",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "light"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "medium"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "heavy"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "success"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "error"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Get": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "handle",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "union",
+          "members": [
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "type": "unknown"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Info": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "engine",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "literal",
+                    "value": "memory"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "idb"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "opfs"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "Replica.List": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "under",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "array",
+          "element": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Listen": {
+        "kind": "stream",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "topic",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "unknown"
+        },
+        "error": null
+      },
+      "Replica.Lock": {
+        "kind": "stream",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "union",
+          "members": [
+            {
+              "type": "literal",
+              "value": "Waiting"
+            },
+            {
+              "type": "literal",
+              "value": "Held"
+            }
+          ]
+        },
+        "error": null
+      },
+      "Replica.Meta": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "handle",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "key",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "value",
+              "optional": true,
+              "type": {
+                "type": "unknown"
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Open": {
+        "kind": "stream",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "indexes",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "name": "path",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "shape",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "union",
+          "members": [
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Opened"
+                  }
+                },
+                {
+                  "name": "handle",
+                  "type": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "check": "int"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "path",
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Change"
+                  }
+                },
+                {
+                  "name": "change",
+                  "type": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "meta",
+                        "type": {
+                          "type": "record",
+                          "value": {
+                            "type": "unknown"
+                          }
+                        }
+                      },
+                      {
+                        "name": "put",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "id",
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "name": "value",
+                                "type": {
+                                  "type": "unknown"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "remove",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "struct",
+              "fields": [
+                {
+                  "name": "_tag",
+                  "type": {
+                    "type": "literal",
+                    "value": "Removed"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Read": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "filter",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "index",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "values",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "array",
+                        "element": {
+                          "type": "unknown"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "handle",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "array",
+          "element": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "value",
+                "type": {
+                  "type": "unknown"
+                }
+              }
+            ]
+          }
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Remove": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "under",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Replica.Send": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "unknown"
+              }
+            },
+            {
+              "name": "topic",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": null
+      },
+      "Replica.Write": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "change",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "meta",
+                    "type": {
+                      "type": "record",
+                      "value": {
+                        "type": "unknown"
+                      }
+                    }
+                  },
+                  {
+                    "name": "put",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "id",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "value",
+                            "type": {
+                              "type": "unknown"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "remove",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "handle",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "int"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "SafeArea": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "bottom",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "left",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "right",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "top",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "connect-server/for-app-server": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-app-server",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "Report": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "pass",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Setup": {
+        "kind": "stream",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "pass",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "dataFolder",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "key",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "port",
+              "type": {
+                "type": "number",
+                "checks": [
+                  {
+                    "check": "finite"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "connect-server/for-cloud-ui": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-cloud-ui",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "Apps": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "apps",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "id",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "status",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Downloading"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Starting"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Running"
+                                }
+                              },
+                              {
+                                "name": "key",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Updating"
+                                }
+                              },
+                              {
+                                "name": "key",
+                                "type": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "name": "to",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Crashed"
+                                }
+                              },
+                              {
+                                "name": "why",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Outdated"
+                                }
+                              },
+                              {
+                                "name": "why",
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "struct",
+                            "fields": [
+                              {
+                                "name": "_tag",
+                                "type": {
+                                  "type": "literal",
+                                  "value": "Stopped"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "version",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "leftBehind",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "CheckWithCloud": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": null
+      },
+      "DeleteData": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "id",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "launcher/for-connect-server": {
+    "versions": [
+      {
+        "version": "1.0",
+        "changes": [],
+        "breaks": []
+      }
+    ],
+    "address": "/rpc/for-connect-server",
+    "calls": {
+      "About": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "description",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "version",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": null
+      },
+      "CheckWithCloud": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": null
+      },
+      "GetSetup": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "key",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "cloud",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "environment",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "folder",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "name",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "token",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "userFolder",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -39,10 +39,12 @@ contracts/src/     everything one part may ask another, one folder for each pair
     └── for-app-ui
 contracts/about/   the one call they all share, which never changes
 contracts/compatibility/  says whether two parts still fit
-contracts/generate/  works out each contract's versions, and checks them
+contracts/generate/  works out each contract's versions from the `connect-prod` Git tag, and checks them
+releases/          R2 bucket layout, compatibility checks, and stage-aware publishing
 cloud/             the website; its two halves always go live together
 ├── server/        on Cloudflare: introduces everyone, keeps the User's choices and every App
 └── ui/            what the User sees, Apps included; its rules are in DESIGN.md
+alchemy.run.ts     ConnectCloud stack: deploys Cloud server, Cloud UI, and R2 releases per stage
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
 connect/           what runs on each Computer
 ├── server/        downloaded by the Launcher; runs the Apps
@@ -333,32 +335,19 @@ label for a download.
 - So add a new call and leave the old one. Remove the old one later, once
   nobody needs it: that removal is the major.
 - An app's own contract has no version: its two halves always ship together.
-- **Never write a `versions.json`.** `pnpm -F @kestack/connect-contracts generate`
-  writes all of it, as in [its README](contracts/README.md).
-- **`date` is when a version reached production, in UTC.** It is `null` until then.
-  The deploy sets it, and `generate` copies it from production after that.
+- **Never write a `versions.json` or `contracts.json`.** `pnpm -F @kestack/connect-contracts generate`
+  writes all of them, as in [its README](contracts/README.md).
 - **A `versions.json` is production's history and at most one new entry**,
-  newest first.
-  However many changes merge between two deploys, they are one new version. It
-  is never counted from a preview, staging or `main`.
-- **Cloud publishes `/contracts.json`**: every contract as it is, with its
-  versions. It is made when Cloud is built and is never in Git. A preview
-  publishes its own, which is only a proposal.
-- **CI generates every `versions.json` again** and fails when one differs in
-  anything but `date`.
-  Production's address is in `contracts/generate/production.ts`, and
-  `CONNECT_PRODUCTION_URL` names another.
-- **If production does not answer, the check fails**, unless every contract is
-  still at its first version.
+  newest first, counted from the `connect-prod` Git tag (`contracts/contracts.json`).
+  However many changes merge between two production deploys, they are one new version.
+  CI moves `connect-prod` to `HEAD` only after Connect ships to production.
+- **CI runs `generate:check`** against `connect-prod` (entirely inside Git, with no
+  network call) and fails when any `versions.json` or `contracts.json` differs.
+  `CONNECT_PRODUCTION_TAG` names another Git ref if needed.
+- **If the `connect-prod` tag does not exist yet**, the check passes while every
+  contract is still at its first version (`1.0`).
 - All of this lives in `contracts/generate/`. Never write a second version
   check.
-
-To build with the first production deploy:
-
-- The same check runs again just before it, then `generate`, so that what is
-  live keeps its date, and then the build, which dates what is new.
-- A major runs freely in previews, and reaches production only once the user
-  approves it on GitHub.
 - The old Connect's stack on Cloudflare was named `Connect`. Never reuse that
   name, or remove what it left, without the user.
 
@@ -373,10 +362,11 @@ To build with the first production deploy:
 - **An App's version is its `package.json`'s**, moved by a changeset like any
   package. A version is published once and never changed, so a change to an
   App needs a changeset.
-- **Cloud's deploy publishes every App**, through `src/services/releases/publish/`: a
-  version already in R2 is skipped, one not higher than the latest is
-  refused, and so is one whose `needs` the latest Connect's `provides` do not
-  fit. A refusal publishes nothing.
+- **Connect's deploy publishes Connect and every App**, through `@kestack/connect-releases`:
+  in `prod`, exact `package.json` versions are uploaded (never overwritten; an existing
+  version with different bytes is skipped with a warning, and a lower version or unfit
+  `needs` is refused). In non-prod stages (`local`, `pr<N>`, `staging`), changed builds
+  append `.1`, `.2`, … in memory for that stage's R2 bucket only, never touching Git.
 - **Fit is between contracts, not packages.** An App fits a Connect when each
   contract in its `needs` is compatible with that Connect's `provides`, by
   `checkNeeds`. The SDK's own version says nothing about it.

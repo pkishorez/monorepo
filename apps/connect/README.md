@@ -15,6 +15,7 @@ Connect is a family of packages, not one. Its words are in
 | [`connect/sdk/`](connect/sdk/README.md)       | `@kestack/connect-sdk`, on npm  | The one package an App imports                                      |
 | [`apps/todos/`](apps/todos/README.md)         | `@kestack/connect-app-todos`    | The first App                                                       |
 | [`contracts/`](contracts/README.md)           | `@kestack/connect-contracts`    | Everything one part may ask another, with versions                  |
+| [`releases/`](releases/README.md)             | `@kestack/connect-releases`     | Checks built Connect and App releases and publishes them to R2      |
 
 How an App is made, published, chosen, run and shown is told in
 [docs/apps.md](docs/apps.md).

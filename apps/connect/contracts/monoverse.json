@@ -7,8 +7,12 @@
       "why": "Cloud answers it and the Launcher asks."
     },
     "./cloud-server/for-connect-server": {
-      "for": ["@kestack/connect-cloud-server", "@kestack/connect-server"],
-      "why": "Cloud answers it and the Connect server asks."
+      "for": [
+        "@kestack/connect-cloud-server",
+        "@kestack/connect-server",
+        "@kestack/connect-releases"
+      ],
+      "why": "Cloud answers it, the Connect server asks, and Releases reads the App manifest shape."
     },
     "./cloud-server/for-cloud-ui": {
       "for": ["@kestack/connect-cloud-server", "@kestack/connect-cloud-ui"],
@@ -33,10 +37,6 @@
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],
       "why": "Every part checks whether the parts it asks still fit it."
-    },
-    "./contracts.json": {
-      "for": ["@kestack/connect-cloud-server"],
-      "why": "Cloud publishes it, and the next version is counted from it."
     }
   },
   "folders": {

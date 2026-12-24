@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appUiPath } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { app, connect, freshCloud, SITE } from '../../../tests/fixture.ts';
-import { connectKey } from '../../../services/releases/bucket/index.ts';
+import { connectKey } from '@kestack/connect-releases';
 import { downloads } from '../index.ts';
 
 const cloud = freshCloud();

@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import { Effect } from 'effect';
 import type { Layer } from 'effect';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import { memoryBucket } from '../services/releases/bucket/index.ts';
-import { connectTable } from '../db/index.ts';
 import {
   builtApp,
+  memoryBucket,
   publish,
-  publishLocally,
-} from '../services/releases/publish/index.ts';
+  publishPreview,
+} from '@kestack/connect-releases';
+import { Memory } from '@kestack/std-toolkit/db/memory';
+import { connectTable } from '../db/index.ts';
 import { servicesLayer } from '../services/index.ts';
 
 export const SITE = 'https://cloud.test';
@@ -58,8 +58,8 @@ export const freshCloud = () => {
     services,
     publish: (built: Parameters<typeof publish>[1]) =>
       Effect.runPromise(publish(bucket, built)),
-    publishLocally: (built: Parameters<typeof publish>[1]) =>
-      Effect.runPromise(publishLocally(bucket, built)),
+    publishPreview: (built: Parameters<typeof publishPreview>[1]) =>
+      Effect.runPromise(publishPreview(bucket, built)),
     run: <A, E>(
       work: Effect.Effect<A, E, Layer.Success<typeof services>>,
     ): Promise<A> => Effect.runPromise(Effect.provide(work, services)),
