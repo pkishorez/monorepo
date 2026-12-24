@@ -51,6 +51,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       icon: Schema.String,
       version: Schema.String,
     }),
+    isShown: Schema.Boolean,
   },
   state: {
     Opening: {},

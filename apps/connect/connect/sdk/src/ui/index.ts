@@ -1,4 +1,11 @@
 export { AppUi } from './app-ui.tsx';
+export {
+  awayLine,
+  changeFailed,
+  computerForNew,
+  hasManyComputers,
+  reachableComputers,
+} from './app-helpers.ts';
 export { AppServers, appServer } from './app-servers.ts';
 export { ComputersButton } from './computers-button.tsx';
 export { Computers, rowsTogether, shownComputers } from './computers.ts';

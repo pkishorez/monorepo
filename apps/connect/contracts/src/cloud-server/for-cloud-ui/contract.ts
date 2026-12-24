@@ -20,10 +20,9 @@ const Stopped = Schema.TaggedStruct('Stopped', {});
 
 const Status = Schema.Union([Online, Offline, Stopped]);
 
-const AppOnComputer = Schema.Struct({
-  id: Schema.String,
-  state: Schema.Literals(['Running', 'Stopped']),
-});
+const AppState = Schema.Literals(['Running', 'Stopped']);
+
+const AppOnComputer = Schema.Struct({ id: Schema.String, state: AppState });
 
 const Computer = Schema.Struct({
   computerId: Schema.String,
@@ -72,7 +71,7 @@ export const CloudServerForCloudUi = RpcGroup.make(
     payload: {
       computerId: Schema.String,
       app: Schema.String,
-      state: Schema.Literals(['Running', 'Stopped', 'Removed']),
+      state: AppState,
     },
     error: Refused,
   }).pipe(Authz.required),

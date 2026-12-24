@@ -70,7 +70,11 @@ export const Tabs = TabsShape.build({
     openApps: Actor.child(OpenApp, {
       each: openedApps,
       key: ({ id }) => id,
-      props: ({ row, props }) => ({ ...props, app: row }),
+      props: ({ row, model, props }) => ({
+        ...props,
+        app: row,
+        isShown: shownApp(model) === row.id,
+      }),
       emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
     }),
   },

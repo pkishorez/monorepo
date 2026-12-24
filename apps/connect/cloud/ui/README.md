@@ -17,7 +17,7 @@ in [DESIGN.md](DESIGN.md).
 src/actor-cloud-ui/            signs in and out
 └── children/
     ├── actor-connections/     a connection to each online Computer; reads Cloud again while one is missing
-    ├── actor-files/           the files Apps keep on this device, fetched with the App closed too
+    ├── actor-files/           the files Apps keep on this device, fetched with the App closed too, and removed once it leaves the list
     └── actor-tabs/            the screens: Computers, and each open App
 ```
 

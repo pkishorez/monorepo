@@ -16,8 +16,10 @@ an App       the App itself, on the whole screen
 1. **Computers is always the first tab.** Every other tab is an App on the
    User's list, so the bar is the same with no Computer connected.
 2. **An App owns its whole screen**, its swipes included. Connect draws nothing
-   over it, and a swipe never changes tabs. The tabs go while the App asks for
-   the full screen, and come back when it is done.
+   over it, and a swipe never changes tabs. On a phone the tabs go while the App
+   asks for the full screen, and come back when it is done; beside a wide screen
+   they stay, so nothing on it moves. Only the App on the screen
+   can have it, and Back with it.
 3. **Details open in the Trail.** There is no Settings screen: a setting lies
    with the thing it changes.
 4. **An App is opened once, for all its Computers.** Its page stays when they
@@ -33,7 +35,8 @@ an App       the App itself, on the whole screen
 - Turning an App off keeps its data. Removing it from the list takes it off
   every Computer.
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
-  Removing does too, as it deletes nothing: data stays on the Computer.
+  Removing does too: data stays on the Computer, and the files the App kept
+  on this device go once Cloud agreed.
 - **Update everything** moves Connect and every App on the list. **Update
   Notes** moves that App alone, and Cloud refuses it, saying why, when it needs
   a newer Connect. A dot on the Computers tab says something is newer.
@@ -69,6 +72,8 @@ an App       the App itself, on the whole screen
 - A file is kept only when an App asks for it. One asked for while its Computer
   is away waits, and goes on where it stopped when the Computer is back, at a
   new address or with a new key too. Files arrive with the App closed.
+- A file leaves the device only when its App forgets it, when the App leaves the
+  User's list, on any device, or on **Sign out**.
 
 ## What signing out deletes
 

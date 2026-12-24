@@ -33,9 +33,8 @@ const clippedStatus = (status: Status): Status =>
 const withApp = (
   apps: ReadonlyArray<AppOnComputer>,
   id: string,
-  state: AppOnComputer['state'] | 'Removed',
+  state: AppOnComputer['state'],
 ) => {
-  if (state === 'Removed') return apps.filter((app) => app.id !== id);
   const isHere = apps.some((app) => app.id === id);
   if (!isHere) return state === 'Running' ? [...apps, { id, state }] : apps;
   return apps.map((app) => (app.id === id ? { id, state } : app));
@@ -151,7 +150,7 @@ export const computersLayer = Layer.effect(Computers)(
           items.filter(({ value }) => value.apps.some(({ id }) => id === app)),
           ({ value: { computerId } }) =>
             change({ userId, computerId }, ({ apps }) => ({
-              apps: withApp(apps, app, 'Removed'),
+              apps: apps.filter(({ id }) => id !== app),
             })).pipe(Effect.catchTag('ComputerUnknown', () => Effect.void)),
           { concurrency: 'unbounded', discard: true },
         );

@@ -30,7 +30,7 @@ export class Computers extends Context.Service<
     readonly setApp: (
       which: WhichComputer & {
         readonly app: string;
-        readonly state: AppOnComputer['state'] | 'Removed';
+        readonly state: AppOnComputer['state'];
       },
     ) => Effect.Effect<void, ComputerUnknown>;
     readonly removeApp: (userId: string, app: string) => Effect.Effect<void>;

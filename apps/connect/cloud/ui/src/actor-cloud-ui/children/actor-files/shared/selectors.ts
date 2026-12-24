@@ -4,6 +4,7 @@ import {
   downloadPrefix,
   fileAddress,
   filesWanted,
+  releasesSeen,
 } from '../../../shared/index.ts';
 import type { Downloads } from '../../../shared/index.ts';
 import type { FilesShape } from '../shape.ts';
@@ -30,16 +31,11 @@ export const fetches = (seen: Seen) => {
   });
 };
 
-export const unwanted = (seen: Seen) => {
-  const { model, props } = seen;
-  const files = filesWanted(seen);
-  if (files === null) return [];
-  const names = new Set(
-    files.map((file) => downloadName(props.account.id, file.id)),
-  );
-  return (model.listed ?? [])
-    .map(({ id }) => id)
-    .filter((id) => !names.has(id));
+export const appsLeft = (seen: Seen) => {
+  const releases = releasesSeen(seen);
+  if (releases === null) return [];
+  const apps = new Set((filesWanted(seen) ?? []).map(({ app }) => app));
+  return [...apps].filter((app) => !Object.hasOwn(releases.yours.apps, app));
 };
 
 export const told = (

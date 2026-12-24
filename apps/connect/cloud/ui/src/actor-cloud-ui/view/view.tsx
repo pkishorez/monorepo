@@ -23,7 +23,7 @@ export function Body({
         {state._tag === 'SignedIn' && state.notSignedOut !== null && (
           <p
             role="alert"
-            className="shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 text-label text-pretty text-destructive"
+            className="shrink-0 px-4 pt-[max(0.75rem,var(--safe-top))] pb-2 text-label text-pretty text-destructive"
           >
             You are still signed in: {state.notSignedOut}
           </p>

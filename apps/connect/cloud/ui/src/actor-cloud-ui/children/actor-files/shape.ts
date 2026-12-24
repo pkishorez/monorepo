@@ -5,7 +5,9 @@ import {
   FilesWanted,
   KnownComputers,
   KnownReleases,
+  WantedFiles,
 } from '../../../replica/index.ts';
+import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { Downloads as DownloadsService } from '../../../services/downloads/contract/index.ts';
 import { Account, Connections, Downloads } from '../../shared/index.ts';
 
@@ -15,10 +17,16 @@ const FileId = Schema.String.annotate({ examples: ['one'] });
 
 export const FilesShape = Actor.define('Files', {
   description:
-    'Downloads every file the User asked to keep on this device, from its own Computer, whether or not its App is open',
+    'Downloads every file the User asked to keep on this device, from its own Computer, whether or not its App is open, and removes the files of an App that left the User’s Apps',
   requires: [
+    Cloud,
     DownloadsService,
-    ...Replica.requires(KnownComputers, KnownReleases, FilesWanted),
+    ...Replica.requires(
+      KnownComputers,
+      KnownReleases,
+      FilesWanted,
+      WantedFiles,
+    ),
   ],
   props: { account: Account, connections: Connections },
   model: {

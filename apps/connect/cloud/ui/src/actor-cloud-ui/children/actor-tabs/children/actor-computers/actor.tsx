@@ -22,8 +22,8 @@ import {
   onlyComputer,
   openedApp,
   openedComputer,
-  outcomeOf,
-  reachOf,
+  pageOutcome,
+  computerReach,
   unreached,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -34,7 +34,7 @@ const refused = ({ message }: { readonly message: string }) =>
 const changing = (known: Known, computerIds: ReadonlyArray<string>) => {
   const computers = computerIds.map((computerId) => ({
     computerId,
-    at: reachOf(known, computerId),
+    at: computerReach(known, computerId),
   }));
   return {
     done: () => ({ _tag: 'ChangeKept', computers }) as const,
@@ -155,7 +155,7 @@ export const Computers = ComputersShape.build({
         : {}),
     }),
     DataUnwanted: ({ computerId, app }, { data }) => {
-      const at = reachOf({ data }, computerId);
+      const at = computerReach({ data }, computerId);
       return {
         model: UNCHANGED,
         ...(at === null
@@ -201,7 +201,7 @@ export const Computers = ComputersShape.build({
         account: self.props.account,
         connections: self.props.connections,
         computer: self.row,
-        outcome: outcomeOf(self),
+        outcome: pageOutcome(self),
       }),
       emits: {
         AppSet: ({ app, on }, computerId) => ({
@@ -229,7 +229,7 @@ export const Computers = ComputersShape.build({
         account: self.props.account,
         connections: self.props.connections,
         app: self.row,
-        outcome: outcomeOf(self),
+        outcome: pageOutcome(self),
         notUpdated:
           self.model.notUpdated?.app === self.row.id
             ? self.model.notUpdated.why

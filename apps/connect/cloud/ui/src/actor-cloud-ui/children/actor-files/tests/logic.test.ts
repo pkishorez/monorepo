@@ -1,8 +1,12 @@
-import { Effect } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
+import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
+import { WantedFiles } from '../../../../replica/index.ts';
+import { Downloads } from '../../../../services/downloads/contract/index.ts';
+import { fetchFile } from '../effects.ts';
 import { Files } from '../index.ts';
-import { fetches, unwanted } from '../shared/index.ts';
+import { appsLeft, fetches } from '../shared/index.ts';
 
 type Seen = Parameters<typeof fetches>[0];
 
@@ -113,13 +117,46 @@ describe('Files', () => {
     expect(urls(seenWith({ listed: [done] }))).toEqual([]);
   });
 
-  it('removes what nobody asks for any more, once it knows', () => {
-    expect(unwanted(seenWith({ listed: [done] }))).toEqual([]);
-    expect(unwanted(seenWith({ listed: [done], files: [] }))).toEqual([
-      done.id,
-    ]);
-    const { model } = seenWith({ listed: [done] });
-    expect(unwanted({ model, props })).toEqual([]);
+  it('fetches nothing for a file forgotten since it last looked', () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const seen = seenWith();
+        const started: Array<string> = [];
+        const downloads = Downloads.of({
+          start: ({ id }) => Effect.sync(() => void started.push(id)),
+          remove: () => Effect.void,
+          list: Stream.never,
+          open: () => Effect.die('Nothing opens a file here'),
+        });
+        const key = fetches(seen)[0]?.key ?? '';
+        const self = {
+          get: Effect.succeed(seen),
+          send: () => Effect.void,
+        } as unknown as Parameters<typeof fetchFile>[0];
+        const fetched = fetchFile(self, key).pipe(
+          Effect.provideService(Downloads, downloads),
+        );
+
+        yield* fetched;
+        expect(started).toEqual([]);
+
+        yield* WantedFiles.effect.upsert({ account: 'ada' }, [wanted]);
+        yield* fetched;
+        expect(started).toEqual([done.id]);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          WantedFiles.layer.pipe(Layer.provideMerge(ReplicaMemory.layer())),
+        ),
+      ),
+    ));
+
+  it('removes the files of an App that left your Apps, once it knows them', () => {
+    expect(appsLeft(seenWith())).toEqual([]);
+    const seen = seenWith({ files: [wanted, { ...wanted, app: 'notes' }] });
+    expect(appsLeft(seen)).toEqual(['notes']);
+    const { releases: _, ...unread } = seen.data ?? {};
+    expect(appsLeft({ ...seen, data: unread })).toEqual([]);
   });
 
   it('tells of a file this device refused, until it takes it', () => {
