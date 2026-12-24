@@ -38,6 +38,7 @@ export const WantedFile = Schema.Struct({
   path: Schema.String,
   title: Schema.String,
   askedAt: Schema.Finite,
+  forgotten: Schema.optional(Schema.Boolean),
 });
 
 export const WantedFiles = Replica.collection('wanted-files', {
@@ -62,8 +63,16 @@ export const FilesWanted = Replica.query('FilesWanted', {
           path: file.path,
           title: file.title,
           askedAt: file.askedAt,
+          forgotten: file.forgotten,
         })),
 });
+
+export const askedFile = (account: string, file: string) =>
+  Effect.map(FilesWanted.effect.snapshot({ account }), (read) =>
+    read._tag === 'Pending'
+      ? undefined
+      : read.value?.find(({ id }) => id === file),
+  );
 
 type AppOnComputer = Computer['apps'][number];
 

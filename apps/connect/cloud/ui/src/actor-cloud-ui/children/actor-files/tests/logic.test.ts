@@ -2,13 +2,16 @@ import { Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { WantedFiles } from '../../../../replica/index.ts';
+import { FilesWanted, WantedFiles } from '../../../../replica/index.ts';
+import type { WantedFile } from '../../../../replica/index.ts';
 import { Downloads } from '../../../../services/downloads/contract/index.ts';
-import { fetchFile } from '../effects.ts';
+import { fetchFile, removeFile } from '../effects.ts';
 import { Files } from '../index.ts';
-import { appsLeft, fetches } from '../shared/index.ts';
+import { appsLeft, fetches, forgets } from '../shared/index.ts';
 
 type Seen = Parameters<typeof fetches>[0];
+
+type WantedFilesId = Layer.Success<typeof WantedFiles.layer>;
 
 const read = <A>(value: A) => ({
   status: 'ready' as const,
@@ -31,12 +34,13 @@ const wanted = {
   path: 'a.mp4',
   title: 'A video',
   askedAt: 1,
+  forgotten: undefined,
 };
 
 const seenWith = ({
   key = 'one',
   link = 'Online' as 'Online' | 'Unreached',
-  files = [wanted],
+  files = [wanted] as ReadonlyArray<WantedFile>,
   listed = [] as NonNullable<Seen['model']['listed']> | null,
 } = {}): Seen => ({
   model: { listed, refused: {} },
@@ -78,7 +82,7 @@ const seenWith = ({
       latest: { connect: '0.0.1', apps: {} },
       yours: { connect: '0.0.1', apps: { todos: '0.0.1' } },
     }),
-    files: read(files),
+    files: read(files.map((file) => ({ ...file, forgotten: file.forgotten }))),
   },
 });
 
@@ -150,6 +154,63 @@ describe('Files', () => {
         ),
       ),
     ));
+
+  const forgotten = { ...wanted, forgotten: true };
+
+  const removing = (between: Effect.Effect<void, unknown, WantedFilesId>) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const seen = seenWith({ files: [forgotten], listed: [done] });
+        const removed: Array<string> = [];
+        const kept = yield* Effect.context<WantedFilesId>();
+        const downloads = Downloads.of({
+          start: () => Effect.die('Nothing is fetched here'),
+          remove: (id) =>
+            Effect.sync(() => void removed.push(id)).pipe(
+              Effect.andThen(between),
+              Effect.provideContext(kept),
+              Effect.orDie,
+            ),
+          list: Stream.never,
+          open: () => Effect.die('Nothing opens a file here'),
+        });
+        yield* WantedFiles.effect.upsert({ account: 'ada' }, [forgotten]);
+        const self = {
+          get: Effect.succeed(seen),
+        } as unknown as Parameters<typeof removeFile>[0];
+        yield* removeFile(self, forgets(seen)[0]?.key ?? '').pipe(
+          Effect.provideService(Downloads, downloads),
+        );
+        const left = yield* FilesWanted.effect.snapshot({ account: 'ada' });
+        return {
+          removed,
+          left: left._tag === 'Pending' ? null : left.value,
+        };
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          WantedFiles.layer.pipe(Layer.provideMerge(ReplicaMemory.layer())),
+        ),
+      ),
+    );
+
+  it('fetches nothing it was asked to forget, and removes it', async () => {
+    expect(urls(seenWith({ files: [forgotten] }))).toEqual([]);
+    expect(forgets(seenWith())).toEqual([]);
+    expect(await removing(Effect.void)).toEqual({
+      removed: [done.id],
+      left: [],
+    });
+  });
+
+  it('still wants a file asked for again while it was being removed', async () => {
+    const { left } = await removing(
+      WantedFiles.effect.upsert({ account: 'ada' }, [
+        { ...wanted, askedAt: 2 },
+      ]),
+    );
+    expect(left).toMatchObject([{ id: 'one', askedAt: 2 }]);
+  });
 
   it('removes the files of an App that left your Apps, once it knows them', () => {
     expect(appsLeft(seenWith())).toEqual([]);
