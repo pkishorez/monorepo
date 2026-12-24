@@ -129,7 +129,7 @@ export const find = (
   locator: Locator,
 ): Element | undefined =>
   [...screen.querySelectorAll('*')].find(
-    (element) => !hidden(element) && matches(element, locator),
+    (element) => matches(element, locator) && !hidden(element),
   );
 
 export const written = ({ by, value, name }: Locator): string =>

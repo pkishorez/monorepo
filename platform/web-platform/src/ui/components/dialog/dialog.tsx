@@ -1,4 +1,3 @@
-import { motion, useMotionValue } from 'motion/react';
 import {
   createDialogController,
   DialogBackdrop as BackdropPrimitive,
@@ -14,6 +13,7 @@ import { XIcon } from 'lucide-react';
 import {
   createContext,
   useContext,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -32,7 +32,6 @@ import {
   SHEET_BACKDROP_CLASS,
   SHEET_BODY_CLASS,
   SHEET_CONTENT_CLASS,
-  SHEET_DIM_CLASS,
   TITLE_CLASS,
   TOP_CLASS,
 } from './styles.ts';
@@ -192,7 +191,7 @@ export function DialogContent({
 }: DialogContentProps) {
   const swipeAway = useContext(SwipeAway);
   const atTop = useContext(AtTop);
-  const shown = useMotionValue(1);
+  const backdrop = useRef<HTMLDivElement>(null);
   const opensWithNoFieldInFocus =
     useSyncExternalStore(watchTouch, onTouch, onServer) &&
     (atTop || swipeAway !== undefined);
@@ -205,14 +204,10 @@ export function DialogContent({
       {swipeAway ? (
         <>
           <BackdropPrimitive
+            ref={backdrop}
             data-zone-gesture="disabled"
             className={SHEET_BACKDROP_CLASS}
-          >
-            <motion.div
-              className={SHEET_DIM_CLASS}
-              style={{ opacity: shown }}
-            />
-          </BackdropPrimitive>
+          />
           <ContentPrimitive
             {...props}
             {...(opensWithNoFieldInFocus
@@ -228,7 +223,7 @@ export function DialogContent({
           >
             <SheetBody
               className={className}
-              shown={shown}
+              backdrop={backdrop}
               onSwipeAway={swipeAway}
             >
               <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>

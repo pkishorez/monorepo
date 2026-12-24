@@ -29,6 +29,7 @@ export const TodosShape = Actor.define('Todos', {
   data: { computers: Computers.data, todos: Computers.eachData(TodoList) },
   state: {
     Listing: {},
+    TitleOpen: {},
     Adding: {
       title: Schema.String,
       computerId: Schema.NullOr(Schema.String),
@@ -37,6 +38,14 @@ export const TodosShape = Actor.define('Todos', {
     Deleting: { computerId: Schema.String, todoId: Schema.String },
   },
   message: {
+    TitleOpened: Schema.Struct({}).annotate({
+      title: 'Open the title',
+      description: 'Opens the drawer with the Computers and about this App',
+    }),
+    TitleClosed: Schema.Struct({}).annotate({
+      title: 'Close the title',
+      description: 'Closes that drawer',
+    }),
     ComputerChosen: Schema.Struct({
       computerId: Schema.NullOr(COMPUTER_ID),
     }).annotate({

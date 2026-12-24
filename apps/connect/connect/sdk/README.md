@@ -43,7 +43,7 @@ src/
 ├── app-contract/   what both halves of an App share: its calls, `Refused`, where its server answers
 ├── server/         an App's server: defining it, running it, its files, live changes
 ├── ui/             an App's UI
-│   ├── computers/  its Computers, its server on each, and the button that picks one
+│   ├── computers/  its Computers, its server on each, and the title that picks one
 │   ├── device/     what the device does for it: kept files, full screen, haptics
 │   └── frame/      draws it in the Cloud UI's frame
 ├── build/          makes the three files, for `connect-app build`
@@ -99,7 +99,7 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                    |
 | `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                         |
 | `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed. |
-| `ComputersButton`                                                                      | The button at the top left of an App: the list of its Computers, to show one or all.                                                                                  |
+| `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, and to read about the App.                                     |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
 | `FullScreen`                                                                           | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
@@ -200,8 +200,11 @@ data: { computers: Computers.data, todos: Computers.eachData(TodoList) },
 data: { computers: Computers.read(), todos: Computers.readEach(TodoList) },
 ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId }) }),
 
-// its View, first in the header
-<ComputersButton
+// its View, first in the header; `about` is from the App's package.json
+<AppTitle
+  about={{ ...pkg.connect, version: pkg.version }}
+  open={state._tag === 'TitleOpen'}
+  onOpenChange={(open) => send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })}
   computers={data.computers.value}
   onChoose={(computerId) => send({ _tag: 'ComputerChosen', computerId })}
 />
@@ -217,6 +220,8 @@ ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId })
 - Read one Computer at a time, with `.at({ computerId })`. A Collection's
   `.group(…)` neither opens a Computer never read before nor shows an
   optimistic change.
+- Run `fullScreen.untilBack` in the State that opens the title, so a phone's
+  tabs make room for its drawer and Back closes it.
 - `ask` fails with `Refused` at once when the Computer cannot be reached, and
   when it goes away before it answers.
 - `rows` waits while a Computer is away and carries on from where it was. What

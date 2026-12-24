@@ -54,8 +54,16 @@ export function runtime(config: RuntimeConfig): void {
 
   const inCookies = /^https?:$/.test(location.protocol);
 
+  const storage = (): Storage | undefined => {
+    try {
+      return localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+
   const stored = (): string | undefined =>
-    inCookies ? inCookie() : (localStorage.getItem(names.key) ?? undefined);
+    inCookies ? inCookie() : (storage()?.getItem(names.key) ?? undefined);
 
   const kept = (): Theme => {
     const theme = stored();
@@ -77,7 +85,7 @@ export function runtime(config: RuntimeConfig): void {
   };
 
   const keep = (theme: Theme): void => {
-    if (!inCookies) return localStorage.setItem(names.key, theme);
+    if (!inCookies) return storage()?.setItem(names.key, theme);
     const domain = sharedDomain();
     const scope = domain === undefined ? '' : `; Domain=${domain}`;
     const secure = location.protocol === 'https:' ? '; Secure' : '';

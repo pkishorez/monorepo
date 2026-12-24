@@ -6,17 +6,36 @@ import { AppStorage } from '../services/app-storage/contract/index.ts';
 import { Downloads } from '../services/downloads/contract/index.ts';
 import type { CloudUiShape } from './shape.ts';
 import { downloadPrefix } from './shared/index.ts';
+import type { Account } from './shared/index.ts';
 
 type Self = SelfOf<typeof CloudUiShape>;
+
+const plain = ({ id, email, name, image }: Account): Account => ({
+  id,
+  email,
+  name,
+  image,
+});
 
 export const watchAccounts = (self: Self) =>
   Effect.flatMap(Accounts, ({ state }) =>
     Stream.runForEach(state, (now) => {
       if (now._tag === 'SignedOut') return self.send({ _tag: 'SignedOutSeen' });
-      const account = now._tag === 'Checking' ? now.last : now.active;
-      if (account === undefined) return Effect.void;
-      const { id, email, name } = account;
-      return self.send({ _tag: 'SignedInSeen', account: { id, email, name } });
+      if (now._tag === 'SignedIn')
+        return self.send({
+          _tag: 'SignedInSeen',
+          who: {
+            account: plain(now.active),
+            accounts: now.accounts.map(plain),
+            switchingTo: now.switchingTo?.id ?? null,
+          },
+        });
+      if (now.last === undefined) return Effect.void;
+      const last = plain(now.last);
+      return self.send({
+        _tag: 'SignedInSeen',
+        who: { account: last, accounts: [last], switchingTo: null },
+      });
     }),
   );
 
@@ -42,8 +61,37 @@ export const signIn = (self: Self) =>
     Effect.flatMap((why) => self.send({ _tag: 'SignInEnded', why })),
   );
 
-export const signOut = (self: Self) =>
-  Effect.flatMap(Accounts, ({ signOutAll }) => signOutAll).pipe(
+export const switchTo = (self: Self, id: string) =>
+  Effect.flatMap(Accounts, (accounts) => accounts.switchTo(id)).pipe(
+    Effect.match({
+      onSuccess: () => null,
+      onFailure: ({ message }) => `Couldn’t switch accounts: ${message}`,
+    }),
+    Effect.catchDefect((defect) => Effect.succeed(String(defect))),
+    Effect.flatMap((problem) => self.send({ _tag: 'AccountChanged', problem })),
+  );
+
+export const addAccount = (self: Self) =>
+  Effect.flatMap(Accounts, (accounts) =>
+    accounts.signIn({ provider: 'google' }),
+  ).pipe(
+    Effect.match({
+      onSuccess: () => null,
+      onFailure: ({ _tag, message }) =>
+        _tag === 'SignInCancelled'
+          ? null
+          : `Couldn’t add an account: ${message}`,
+    }),
+    Effect.catchDefect((defect) => Effect.succeed(String(defect))),
+    Effect.flatMap((problem) => self.send({ _tag: 'AccountChanged', problem })),
+  );
+
+export const signOut = (self: SelfOf<typeof CloudUiShape, 'SigningOut'>) =>
+  Effect.gen(function* () {
+    const { who, isAll } = (yield* self.get).state;
+    const accounts = yield* Accounts;
+    yield* isAll ? accounts.signOutAll : accounts.signOut(who.account.id);
+  }).pipe(
     Effect.catch(({ message }) =>
       self.send({ _tag: 'SignOutFailed', why: message }),
     ),
@@ -70,15 +118,13 @@ const removeFiles = (account: string) =>
 export const clearDevice = (self: SelfOf<typeof CloudUiShape, 'Clearing'>) =>
   Effect.gen(function* () {
     const { state } = yield* self.get;
-    const { apps } = state;
-    const account = state.account.id;
     const { clear } = yield* AppStorage;
     yield* Effect.all(
-      [
+      state.leaving.flatMap(({ id: account }) => [
         AccountGroup.effect.clear({ account }),
         removeFiles(account),
-        ...apps.map((app) => clear({ account, app })),
-      ],
+        ...state.apps.map((app) => clear({ account, app })),
+      ]),
       { concurrency: 'unbounded', discard: true },
     );
   }).pipe(

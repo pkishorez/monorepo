@@ -68,7 +68,7 @@ const seenWith = (
 ): Seen => ({
   state,
   props: {
-    account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
+    account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada', image: null },
     connections,
     downloads,
     app: {

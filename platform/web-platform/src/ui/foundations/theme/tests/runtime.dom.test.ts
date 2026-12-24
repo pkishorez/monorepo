@@ -189,6 +189,20 @@ describe('a frame', () => {
     expect(shown(child)).toBe('midnight');
   });
 
+  it('follows its parent when it may keep nothing itself, as in a sandbox', () => {
+    const child = frame();
+    expect(child.location.protocol).toBe('about:');
+    Object.defineProperty(child, 'localStorage', {
+      get: () => {
+        throw new Error('The document is sandboxed');
+      },
+    });
+    run(child, themeScript({ defaultTheme: 'dark' }));
+    expect(shown(child)).toBe('dark');
+    receive(child, { type: 'ui-theme', theme: 'paper' }, child.parent);
+    expect(shown(child)).toBe('paper');
+  });
+
   it('takes a theme only from its own parent', () => {
     const child = frame();
     run(child, themeScript());

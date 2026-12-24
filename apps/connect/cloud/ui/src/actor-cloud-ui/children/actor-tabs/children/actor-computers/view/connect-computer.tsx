@@ -58,14 +58,14 @@ export function ConnectAnother({
     <Drawer>
       <DrawerTrigger
         render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Connect another Computer"
+          <button
+            type="button"
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-card border border-dashed border-foreground/20 px-4 text-label text-muted-foreground outline-none select-none touch-manipulation [-webkit-tap-highlight-color:transparent] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-foreground/5 pointer-fine:hover:text-foreground [&_svg]:size-4.5"
           />
         }
       >
         <PlusIcon aria-hidden />
+        Connect another Computer
       </DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>Connect another Computer</DrawerTitle>

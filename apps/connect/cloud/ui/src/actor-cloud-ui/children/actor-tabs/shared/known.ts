@@ -59,11 +59,10 @@ export const runningOn = (known: Known, app: string) =>
     apps.some(({ id, state }) => id === app && state === 'Running'),
   );
 
-const isBehind = (known: Known, { connectVersion }: Computer) =>
+export const isBehind = (known: Known, { connectVersion }: Computer) =>
   connectVersion !== versionOfConnect(known);
 
-export const computerLine = (
-  known: Known,
+export const computerStatus = (
   connections: Connections,
   computer: Computer,
 ) => {
@@ -71,10 +70,18 @@ export const computerLine = (
   if (link === 'Stopped') return 'Stopped';
   if (computer.problem !== null) return 'Needs you';
   if (link === 'Unreached') return 'Can’t reach it';
-  if (link === 'Connecting') return 'Connecting…';
-  return isBehind(known, computer)
+  return link === 'Connecting' ? 'Connecting…' : 'Online';
+};
+
+export const computerLine = (
+  known: Known,
+  connections: Connections,
+  computer: Computer,
+) => {
+  const status = computerStatus(connections, computer);
+  return status === 'Online' && isBehind(known, computer)
     ? `Online · Moving to Connect ${versionOfConnect(known)}`
-    : 'Online';
+    : status;
 };
 
 export const computerTone = (
@@ -87,6 +94,48 @@ export const computerTone = (
   if (computer.problem !== null) return 'failed';
   if (link === 'Unreached') return 'idle';
   return link === 'Connecting' || isBehind(known, computer) ? 'busy' : 'ready';
+};
+
+export const computersLine = (
+  known: Known,
+  connections: Connections,
+): { readonly tone: StatusTone; readonly line: string } => {
+  if (failureMessage(known) !== null)
+    return { tone: 'idle', line: 'Couldn’t check just now' };
+  if (isLoading(known)) return { tone: 'busy', line: 'Connecting…' };
+  const computers = computersSeen(known);
+  if (computers.length === 0) return { tone: 'idle', line: 'No Computer yet' };
+  const online = computers.filter(
+    (computer) => computerStatus(connections, computer) === 'Online',
+  ).length;
+  const counted =
+    online === computers.length
+      ? `${online}`
+      : `${online} of ${computers.length}`;
+  return {
+    tone: online === 0 ? 'idle' : 'ready',
+    line: `${counted} ${computers.length === 1 ? 'Computer' : 'Computers'} online`,
+  };
+};
+
+export const appTone = (
+  connections: Connections,
+  computer: Computer,
+  app: string,
+): StatusTone => {
+  if (linkTo(connections, computer) !== 'Online') return 'idle';
+  const status = connections[computer.computerId]?.seen?.apps.find(
+    ({ id }) => id === app,
+  )?.status;
+  switch (status?._tag) {
+    case 'Running':
+      return 'ready';
+    case 'Crashed':
+    case 'Outdated':
+      return 'failed';
+    default:
+      return 'busy';
+  }
 };
 
 export const appLine = (

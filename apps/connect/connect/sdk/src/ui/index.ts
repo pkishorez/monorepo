@@ -2,12 +2,12 @@ export { defineAppUi } from './define.ts';
 export { AppUi } from './frame/index.ts';
 export {
   AppServers,
+  AppTitle,
   appServer,
   awayLine,
   changeFailed,
   computerForNew,
   Computers,
-  ComputersButton,
   hasManyComputers,
   reachableComputers,
   rowsTogether,
@@ -18,6 +18,7 @@ export { KeptFile } from '../connect/index.ts';
 export type { FileName } from '../connect/index.ts';
 export type { AppUiDefinition, AppUiServices } from './define.ts';
 export type {
+  AboutApp,
   AppComputers,
   AppServerOnComputers,
   AppServerRows,

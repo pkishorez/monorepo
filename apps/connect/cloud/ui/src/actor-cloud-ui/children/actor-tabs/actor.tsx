@@ -48,30 +48,38 @@ export const Tabs = TabsShape.build({
           : {}),
       },
     }),
-    SignOutAsked: (_, { data }) => ({
+    AccountAsked: ({ ask }, { data }) => ({
       emit: {
-        _tag: 'SignOutAsked',
+        _tag: 'AccountAsked',
+        ask,
         apps: (releasesSeen({ data })?.apps ?? []).map(({ id }) => id),
       },
     }),
   },
   children: {
     computers: Actor.child(Computers, {
-      props: ({ model, props: { account, connections } }) => ({
+      props: ({
+        model,
+        props: { account, accounts, switchingTo, connections },
+      }) => ({
         account,
+        accounts,
+        switchingTo,
         connections,
         at: model.at,
       }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
-        SignOutAsked: () => ({ _tag: 'SignOutAsked' }),
+        AccountAsked: ({ ask }) => ({ _tag: 'AccountAsked', ask }),
       },
     }),
     openApps: Actor.child(OpenApp, {
       each: openedApps,
       key: ({ id }) => id,
-      props: ({ row, model, props }) => ({
-        ...props,
+      props: ({ row, model, props: { account, connections, downloads } }) => ({
+        account,
+        connections,
+        downloads,
         app: row,
         isShown: shownApp(model) === row.id,
       }),

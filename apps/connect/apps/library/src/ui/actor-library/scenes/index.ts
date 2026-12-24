@@ -42,7 +42,7 @@ const keptPaths = (
 
 export const scenes = [
   scene.opens('Opens the Library on two Computers', {
-    see: [noVideos, button('All Computers')],
+    see: [noVideos, button('Library'), Locator.text('All Computers')],
     next: [
       scene('opens the dialog', {
         steps: [scene.click(button('Add a video'))],

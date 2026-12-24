@@ -1,5 +1,6 @@
 import { BoxIcon, CheckIcon, LibraryIcon, NotebookIcon } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { ListGlyph } from '@kestack/web-platform/ui/blocks/list';
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   check: CheckIcon,
@@ -14,8 +15,8 @@ export function AppIcon({ icon }: { readonly icon: string }) {
 
 export function AppGlyph({ icon }: { readonly icon: string }) {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-control bg-foreground/7 [&_svg]:size-5">
+    <ListGlyph>
       <AppIcon icon={icon} />
-    </span>
+    </ListGlyph>
   );
 }

@@ -16,6 +16,9 @@ type Self = SelfOf<typeof LibraryShape>;
 
 const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
 
+export const showTitleDrawer = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'TitleClosed' }));
+
 export const showAddDialog = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'AddClosed' }));
 

@@ -4,15 +4,21 @@ import { Replica } from '@kestack/replica-toolkit';
 import { KnownComputers, KnownReleases } from '../../../replica/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
 import { Back } from '../../../services/back/contract/index.ts';
-import { Account, Connections, Downloads } from '../../shared/index.ts';
+import {
+  AccountAsk,
+  AccountAsked,
+  Connections,
+  Downloads,
+  Who,
+} from '../../shared/index.ts';
 import { Place, Went } from './shared/index.ts';
 
 export const TabsShape = Actor.define('Tabs', {
   description:
-    'Where the signed-in User is: on the Computers tab, or on the tab of one of their Apps. An App opened once keeps running behind the others',
+    'Where the signed-in User is: on the Computers tab, in the settings, or on the tab of one of their Apps. An App opened once keeps running behind the others',
   requires: [AppCode, Back, ...Replica.requires(KnownComputers, KnownReleases)],
   props: {
-    account: Account,
+    ...Who.fields,
     connections: Connections,
     downloads: Downloads,
   },
@@ -20,8 +26,10 @@ export const TabsShape = Actor.define('Tabs', {
   message: {
     Went,
     AppGone: { app: Schema.String.annotate({ examples: ['todos', 'notes'] }) },
-    SignOutAsked: {},
+    AccountAsked,
   },
-  emits: { SignOutAsked: { apps: Schema.Array(Schema.String) } },
+  emits: {
+    AccountAsked: { ask: AccountAsk, apps: Schema.Array(Schema.String) },
+  },
   data: { computers: KnownComputers.data, releases: KnownReleases.data },
 });

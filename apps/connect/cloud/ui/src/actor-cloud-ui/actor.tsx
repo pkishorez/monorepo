@@ -4,24 +4,27 @@ import { Connections } from './children/actor-connections/index.ts';
 import { Files } from './children/actor-files/index.ts';
 import { Tabs, TabsView } from './children/actor-tabs/index.ts';
 import {
+  addAccount,
   check,
   clearDevice,
   signIn,
   signOut,
+  switchTo,
   watchAccounts,
 } from './effects.ts';
 import { CloudUiShape } from './shape.ts';
-import { withConnection } from './shared/index.ts';
-import type { Account } from './shared/index.ts';
+import { isStillThere, withConnection } from './shared/index.ts';
+import type { Who } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-const signedIn = (account: Account) =>
+const signedIn = (who: Who, problem: string | null = null) =>
   ({
     _tag: 'SignedIn',
-    account,
+    who,
     connections: {},
     downloads: [],
-    notSignedOut: null,
+    asked: null,
+    problem,
   }) as const;
 
 export const CloudUi = CloudUiShape.build({
@@ -32,9 +35,7 @@ export const CloudUi = CloudUiShape.build({
       workers: { check: { run: check } },
       on: {
         CheckFailed: ({ why }) => ({ state: { _tag: 'Unchecked', why } }),
-        SignedInSeen: ({ account }) => ({
-          state: signedIn(account),
-        }),
+        SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignedOutSeen: () => ({
           state: { _tag: 'SignedOut', why: null, notCleared: null },
         }),
@@ -42,9 +43,7 @@ export const CloudUi = CloudUiShape.build({
     },
     Unchecked: {
       on: {
-        SignedInSeen: ({ account }) => ({
-          state: signedIn(account),
-        }),
+        SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignedOutSeen: () => ({
           state: { _tag: 'SignedOut', why: null, notCleared: null },
         }),
@@ -53,30 +52,37 @@ export const CloudUi = CloudUiShape.build({
     },
     SignedOut: {
       on: {
-        SignedInSeen: ({ account }) => ({
-          state: signedIn(account),
-        }),
+        SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignInAsked: () => ({ state: { _tag: 'SigningIn' } }),
       },
     },
     SigningIn: {
       workers: { signIn: { run: signIn } },
       on: {
-        SignedInSeen: ({ account }) => ({
-          state: signedIn(account),
-        }),
+        SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignInEnded: ({ why }) => ({
           state: { _tag: 'SignedOut', why, notCleared: null },
         }),
       },
     },
     SignedIn: {
+      workers: {
+        addAccount: {
+          while: ({ state }) => state.asked?._tag === 'Add',
+          run: addAccount,
+        },
+        switchTo: {
+          each: ({ state }) =>
+            state.asked?._tag === 'SwitchTo' ? [state.asked.id] : [],
+          run: switchTo,
+        },
+      },
       on: {
-        SignedInSeen: ({ account }, { state }) => ({
+        SignedInSeen: ({ who }, { state }) => ({
           state:
-            account.id === state.account.id
-              ? { ...state, account, notSignedOut: null }
-              : signedIn(account),
+            who.account.id === state.who.account.id
+              ? { ...state, who }
+              : { ...signedIn(who), asked: state.asked },
         }),
         SignedOutSeen: () => ({
           state: { _tag: 'SignedOut', why: null, notCleared: null },
@@ -94,16 +100,33 @@ export const CloudUi = CloudUiShape.build({
         DownloadsTold: ({ downloads }, { state }) => ({
           state: { ...state, downloads },
         }),
-        SignOutAsked: ({ apps }, { state: { account } }) => ({
-          state: { _tag: 'SigningOut', account, apps },
+        AccountAsked: ({ ask, apps }, { state }) => {
+          switch (ask._tag) {
+            case 'Add':
+            case 'SwitchTo':
+              return { state: { ...state, asked: ask, problem: null } };
+            case 'SignOut':
+            case 'SignOutAll':
+              return {
+                state: {
+                  _tag: 'SigningOut',
+                  who: state.who,
+                  isAll: ask._tag === 'SignOutAll',
+                  apps,
+                },
+              };
+          }
+        },
+        AccountChanged: ({ problem }, { state }) => ({
+          state: { ...state, asked: null, problem },
         }),
       },
       children: {
         connections: Actor.child(Connections, {
-          each: ({ state }) => [state.account],
-          key: ({ email }) => email,
-          props: ({ row, state: { connections } }) => ({
-            account: row,
+          each: ({ state }) => [state.who],
+          key: ({ account }) => account.email,
+          props: ({ row: { account }, state: { connections } }) => ({
+            account,
             connections,
           }),
           emits: {
@@ -115,10 +138,10 @@ export const CloudUi = CloudUiShape.build({
           },
         }),
         files: Actor.child(Files, {
-          each: ({ state }) => [state.account],
-          key: ({ email }) => email,
-          props: ({ row, state: { connections } }) => ({
-            account: row,
+          each: ({ state }) => [state.who],
+          key: ({ account }) => account.email,
+          props: ({ row: { account }, state: { connections } }) => ({
+            account,
             connections,
           }),
           emits: {
@@ -126,15 +149,19 @@ export const CloudUi = CloudUiShape.build({
           },
         }),
         tabs: Actor.child(Tabs, {
-          each: ({ state }) => [state.account],
-          key: ({ email }) => email,
+          each: ({ state }) => [state.who],
+          key: ({ account }) => account.email,
           props: ({ row, state: { connections, downloads } }) => ({
-            account: row,
+            ...row,
             connections,
             downloads,
           }),
           emits: {
-            SignOutAsked: ({ apps }) => ({ _tag: 'SignOutAsked', apps }),
+            AccountAsked: ({ ask, apps }) => ({
+              _tag: 'AccountAsked',
+              ask,
+              apps,
+            }),
           },
         }),
       },
@@ -142,20 +169,47 @@ export const CloudUi = CloudUiShape.build({
     SigningOut: {
       workers: { signOut: { run: signOut } },
       on: {
-        SignedOutSeen: (_, { state: { account, apps } }) => ({
-          state: { _tag: 'Clearing', account, apps },
+        SignedInSeen: ({ who }, { state }) =>
+          isStillThere(who, state.who)
+            ? {}
+            : {
+                state: {
+                  _tag: 'Clearing',
+                  leaving: [state.who.account],
+                  apps: state.apps,
+                  next: who,
+                },
+              },
+        SignedOutSeen: (_, { state: { who, isAll, apps } }) => ({
+          state: {
+            _tag: 'Clearing',
+            leaving: isAll ? who.accounts : [who.account],
+            apps,
+            next: null,
+          },
         }),
-        SignOutFailed: ({ why }, { state: { account } }) => ({
-          state: { ...signedIn(account), notSignedOut: why },
+        SignOutFailed: ({ why }, { state: { who } }) => ({
+          state: signedIn(who, `You are still signed in: ${why}`),
         }),
       },
     },
     Clearing: {
       workers: { clear: { run: clearDevice } },
       on: {
-        SignedInSeen: ({ account }) => ({ state: signedIn(account) }),
-        Cleared: ({ why }) => ({
-          state: { _tag: 'SignedOut', why: null, notCleared: why },
+        SignedInSeen: ({ who }, { state }) => ({
+          state: { ...state, next: who },
+        }),
+        SignedOutSeen: (_, { state }) => ({ state: { ...state, next: null } }),
+        Cleared: ({ why }, { state: { leaving, next } }) => ({
+          state:
+            next === null
+              ? { _tag: 'SignedOut', why: null, notCleared: why }
+              : signedIn(
+                  next,
+                  why === null
+                    ? null
+                    : `Some data of ${leaving.map(({ email }) => email).join(', ')} is still on this device: ${why}`,
+                ),
         }),
       },
     },

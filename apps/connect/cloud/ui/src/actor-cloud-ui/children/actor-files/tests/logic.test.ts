@@ -45,7 +45,7 @@ const seenWith = ({
 } = {}): Seen => ({
   model: { listed, refused: {} },
   props: {
-    account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
+    account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada', image: null },
     connections: {
       'ada-macbook': {
         link,

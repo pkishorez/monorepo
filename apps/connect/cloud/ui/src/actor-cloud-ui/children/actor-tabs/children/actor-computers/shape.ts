@@ -15,7 +15,12 @@ import {
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { NewBuild } from '../../../../../services/new-build/contract/index.ts';
-import { Account, Connections } from '../../../../shared/index.ts';
+import {
+  AccountAsk,
+  AccountAsked,
+  Connections,
+  Who,
+} from '../../../../shared/index.ts';
 import { Place, Went } from '../../shared/index.ts';
 
 const Why = Schema.String.annotate({
@@ -26,7 +31,7 @@ const NotUpdated = Schema.Struct({ app: Schema.String, why: Why });
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'The one page with the User’s Computers and their Apps, as Cloud last said, and the page opened from it',
+    'The one page with the User’s Computers and their Apps, as Cloud last said, and the page opened from it: a Computer, an App or the settings',
   requires: [
     Cloud,
     ConnectServer,
@@ -43,7 +48,8 @@ export const ComputersShape = Actor.define('Computers', {
       DeleteData,
     ),
   ],
-  props: { account: Account, connections: Connections, at: Place },
+  props: { ...Who.fields, connections: Connections, at: Place },
+  state: { Still: {}, Reloading: {} },
   model: {
     isPageOld: Schema.Boolean,
     refused: Schema.NullOr(Why),
@@ -58,6 +64,7 @@ export const ComputersShape = Actor.define('Computers', {
       description:
         'Asks Cloud again for the Computers, the Apps and their versions.',
     }),
+    Reloaded: {},
     AppAdded: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
     }).annotate({
@@ -109,11 +116,8 @@ export const ComputersShape = Actor.define('Computers', {
     },
     DataDeleted: {},
     ChangeRefused: { why: Why },
-    SignOutAsked: Schema.Struct({}).annotate({
-      title: 'Sign out',
-      description: 'Signs the User out of the Cloud UI on this device.',
-    }),
+    AccountAsked,
   },
-  emits: { Went, SignOutAsked: {} },
+  emits: { Went, AccountAsked: { ask: AccountAsk } },
   data: { computers: KnownComputers.data, releases: KnownReleases.data },
 });

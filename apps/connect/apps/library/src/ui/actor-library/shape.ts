@@ -71,6 +71,7 @@ export const LibraryShape = Actor.define('Library', {
   },
   state: {
     Listing: {},
+    TitleOpen: {},
     Adding: {
       link: Schema.String,
       settings: Schema.NullOr(Settings),
@@ -80,6 +81,14 @@ export const LibraryShape = Actor.define('Library', {
     Deleting: { computerId: Schema.String, videoId: Schema.String },
   },
   message: {
+    TitleOpened: Schema.Struct({}).annotate({
+      title: 'Open the title',
+      description: 'Opens the drawer with the Computers and about this App',
+    }),
+    TitleClosed: Schema.Struct({}).annotate({
+      title: 'Close the title',
+      description: 'Closes that drawer',
+    }),
     ComputerChosen: Schema.Struct({
       computerId: Schema.NullOr(COMPUTER_ID),
     }).annotate({

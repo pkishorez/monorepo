@@ -22,6 +22,7 @@ import {
   updateFile,
   showAddDialog,
   showDeleteQuestion,
+  showTitleDrawer,
 } from './effects.ts';
 import { LibraryShape } from './shape.ts';
 import {
@@ -116,6 +117,7 @@ export const Library = LibraryShape.build({
   states: {
     Listing: {
       on: {
+        TitleOpened: () => ({ state: { _tag: 'TitleOpen' } }),
         AddOpened: () => ({
           state: {
             _tag: 'Adding',
@@ -138,6 +140,10 @@ export const Library = LibraryShape.build({
           state: { _tag: 'Deleting', computerId, videoId },
         }),
       },
+    },
+    TitleOpen: {
+      on: { TitleClosed: () => ({ state: { _tag: 'Listing' } }) },
+      workers: { drawer: { run: showTitleDrawer } },
     },
     Adding: {
       on: {

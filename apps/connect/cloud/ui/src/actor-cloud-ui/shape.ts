@@ -4,12 +4,32 @@ import { Actor } from '@kestack/kabuki';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
 import { AppStorage } from '../services/app-storage/contract/index.ts';
 import { Downloads as DownloadsService } from '../services/downloads/contract/index.ts';
-import { Account, Connection, Connections, Downloads } from './shared/index.ts';
+import {
+  Account,
+  AccountAsk,
+  Connection,
+  Connections,
+  Downloads,
+  Who,
+} from './shared/index.ts';
 
-const SomeAccount = Account.annotate({
+const ada = {
+  id: 'ada',
+  email: 'ada@kestack.test',
+  name: 'Ada',
+  image: null,
+};
+const grace = {
+  id: 'grace',
+  email: 'grace@kestack.test',
+  name: 'Grace',
+  image: null,
+};
+
+const SomeWho = Who.annotate({
   examples: [
-    { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
-    { id: 'grace', email: 'grace@kestack.test', name: 'Grace' },
+    { account: ada, accounts: [ada, grace], switchingTo: null },
+    { account: grace, accounts: [grace], switchingTo: null },
   ],
 });
 
@@ -29,16 +49,21 @@ export const CloudUiShape = Actor.define('CloudUi', {
     SignedOut: { why: Schema.NullOr(Why), notCleared: Schema.NullOr(Why) },
     SigningIn: {},
     SignedIn: {
-      account: SomeAccount,
+      who: SomeWho,
       connections: Connections,
       downloads: Downloads,
-      notSignedOut: Schema.NullOr(Why),
+      asked: Schema.NullOr(AccountAsk),
+      problem: Schema.NullOr(Why),
     },
-    SigningOut: { account: SomeAccount, apps: Apps },
-    Clearing: { account: SomeAccount, apps: Apps },
+    SigningOut: { who: SomeWho, isAll: Schema.Boolean, apps: Apps },
+    Clearing: {
+      leaving: Schema.Array(Account),
+      apps: Apps,
+      next: Schema.NullOr(SomeWho),
+    },
   },
   message: {
-    SignedInSeen: { account: SomeAccount },
+    SignedInSeen: { who: SomeWho },
     SignedOutSeen: {},
     CheckFailed: { why: Why },
     CheckAsked: Schema.Struct({}).annotate({
@@ -55,7 +80,8 @@ export const CloudUiShape = Actor.define('CloudUi', {
       connection: Connection,
     },
     DownloadsTold: { downloads: Downloads },
-    SignOutAsked: { apps: Apps },
+    AccountAsked: { ask: AccountAsk, apps: Apps },
+    AccountChanged: { problem: Schema.NullOr(Why) },
     SignOutFailed: { why: Why },
     Cleared: { why: Schema.NullOr(Why) },
   },

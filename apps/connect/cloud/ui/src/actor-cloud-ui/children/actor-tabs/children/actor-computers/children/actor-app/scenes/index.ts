@@ -13,7 +13,7 @@ export const scenes = [
       runningOn(app, 'todos')
         .map(({ name }) => name)
         .join() === 'Ada-Mini',
-    see: [Locator.text('Online · 1 App')],
+    see: [Locator.role('button', { name: 'Todos on Ada-Mini' })],
     next: [
       scene('turns it off there again', {
         steps: [turn('Ada-MiniRunning')],
