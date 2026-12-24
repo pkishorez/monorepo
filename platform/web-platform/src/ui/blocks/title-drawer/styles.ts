@@ -1,5 +1,5 @@
 export const FRAME_CLASS =
-  'relative flex min-w-0 flex-1 flex-col items-start pl-1 transition-opacity duration-150 ease-out first:pl-3 has-[button:active]:opacity-60';
+  'relative flex min-w-0 flex-1 flex-col items-start gap-0.5 py-3 pl-1 md:py-1 transition-opacity duration-150 ease-out first:pl-3 has-[button:active]:opacity-60';
 
 export const HEADING_CLASS = 'flex max-w-full min-w-0';
 
