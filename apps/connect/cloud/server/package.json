@@ -12,7 +12,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "@kestack/source": "./src/index.ts"
+      "@kestack/source": "./src/index.ts",
+      "default": "./src/index.ts"
     }
   },
   "scripts": {

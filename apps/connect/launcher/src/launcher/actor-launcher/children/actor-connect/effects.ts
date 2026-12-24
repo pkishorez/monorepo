@@ -10,7 +10,11 @@ export const run = (self: SelfOf<typeof ConnectShape>) =>
     const { model } = yield* self.get;
     const { ended } = yield* (yield* ConnectProcess).start({
       file: model.file,
-      env: { LAUNCHER_URL: model.launcher, LAUNCHER_KEY: model.key },
+      env: {
+        LAUNCHER_URL: model.launcher,
+        LAUNCHER_KEY: model.key,
+        CONNECT_VERSION: model.version,
+      },
     });
     yield* self.send({ _tag: 'Started' });
     return yield* ended;
