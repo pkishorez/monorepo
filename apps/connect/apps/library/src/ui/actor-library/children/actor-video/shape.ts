@@ -159,6 +159,7 @@ export const VideoShape = Actor.define('Video', {
       url: Schema.String.annotate({ examples: ['blob:a', 'blob:b'] }),
       time: Time,
     },
+    FileReached: {},
     SourceLost: {},
     Played: { time: Time },
     PlayingChanged: { playing: Schema.Boolean },

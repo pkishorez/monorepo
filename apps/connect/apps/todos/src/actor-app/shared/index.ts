@@ -1,9 +1,1 @@
-export {
-  awayLine,
-  changeFailed,
-  isBlank,
-  placeForNew,
-  places,
-  showsComputers,
-  todoRows,
-} from './selectors.ts';
+export { isBlank, placeForNew, todoRows, todoToDelete } from './selectors.ts';

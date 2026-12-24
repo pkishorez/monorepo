@@ -18,7 +18,7 @@ export interface Background {
 
 const BUSY_BELOW = 18;
 
-export const frameOf = (levels: Levels, time: number) =>
+export const frameAt = (levels: Levels, time: number) =>
   Math.max(
     0,
     Math.min(
@@ -27,10 +27,10 @@ export const frameOf = (levels: Levels, time: number) =>
     ),
   );
 
-const timeOf = (levels: Levels, frame: number) =>
+const timeAt = (levels: Levels, frame: number) =>
   levels.start + frame * levels.step;
 
-export const backgroundOf = (
+export const soundBackground = (
   levels: Levels,
   words: ReadonlyArray<Word>,
 ): Background => {
@@ -39,8 +39,8 @@ export const backgroundOf = (
   const spoken: Array<number> = [];
   for (const word of words)
     for (
-      let frame = frameOf(levels, word.start);
-      frame <= frameOf(levels, word.end);
+      let frame = frameAt(levels, word.start);
+      frame <= frameAt(levels, word.end);
       frame++
     )
       spoken.push(levels.db[frame]!);
@@ -56,8 +56,8 @@ export const backgroundOf = (
 };
 
 export const levelAt = (levels: Levels, time: number, around = 0.02) => {
-  const first = frameOf(levels, time - around);
-  const last = frameOf(levels, time + around);
+  const first = frameAt(levels, time - around);
+  const last = frameAt(levels, time + around);
   let energy = 0;
   for (let frame = first; frame <= last; frame++)
     energy += 10 ** (levels.db[frame]! / 10);
@@ -80,7 +80,7 @@ export const quietestIn = (
   return best;
 };
 
-export const loudOf = (levels: Levels, range: Range, above: number) => {
+export const loudRuns = (levels: Levels, range: Range, above: number) => {
   const runs: Array<Range & { readonly level: number }> = [];
   let open: number | null = null;
   let energy = 0;
@@ -88,16 +88,16 @@ export const loudOf = (levels: Levels, range: Range, above: number) => {
   const close = (frame: number) => {
     if (open === null) return;
     runs.push({
-      start: timeOf(levels, open),
-      end: timeOf(levels, frame),
+      start: timeAt(levels, open),
+      end: timeAt(levels, frame),
       level: 10 * Math.log10(Math.max(1e-12, energy / Math.max(1, count))),
     });
     open = null;
     energy = 0;
     count = 0;
   };
-  const last = frameOf(levels, range.end);
-  for (let frame = frameOf(levels, range.start); frame < last; frame++) {
+  const last = frameAt(levels, range.end);
+  for (let frame = frameAt(levels, range.start); frame < last; frame++) {
     const db = levels.db[frame]!;
     if (db > above) {
       if (open === null) open = frame;

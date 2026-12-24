@@ -8,21 +8,51 @@ import {
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import { TrailBack } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { lineNow, notesOf } from '../shared/index.ts';
+import { lineNow, videoNotes } from '../shared/index.ts';
 import type { VideoShape } from '../shape.ts';
 import { Moment } from './moment.tsx';
 import { PlayButton } from './play-button.tsx';
 
 const Line = memo(Moment);
 
+const SCROLL_KEYS = [
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+];
+
 export function Transcript(self: ViewPropsOf<typeof VideoShape>) {
   const { model, send } = self;
-  const lines = notesOf(self)?.transcript ?? [];
+  const lines = videoNotes(self)?.transcript ?? [];
   const now = lineNow(self);
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const [follows, setFollows] = useState(true);
-  const leave = () => setFollows(false);
+
+  useEffect(() => {
+    const scroller = page.current;
+    if (scroller === null) return;
+    const stop = new AbortController();
+    const listening = { signal: stop.signal, passive: true };
+    const leave = () => setFollows(false);
+    scroller.addEventListener('wheel', leave, listening);
+    scroller.addEventListener('touchmove', leave, listening);
+    scroller.addEventListener(
+      'keydown',
+      ({ key }) => SCROLL_KEYS.includes(key) && leave(),
+      listening,
+    );
+    scroller.addEventListener(
+      'pointerdown',
+      ({ target, offsetX }) =>
+        target === scroller && offsetX >= scroller.clientWidth && leave(),
+      listening,
+    );
+    return () => stop.abort();
+  }, []);
 
   useEffect(() => {
     const line = list.current?.children[now];
@@ -72,12 +102,7 @@ export function Transcript(self: ViewPropsOf<typeof VideoShape>) {
         ) : undefined
       }
     >
-      <ol
-        ref={list}
-        className="-mx-2 flex flex-col pt-2"
-        onWheel={leave}
-        onTouchMove={leave}
-      >
+      <ol ref={list} className="-mx-2 flex flex-col pt-2">
         {lines.map(({ start, text }, index) => (
           <li key={start}>
             <Line at={start} isNow={index === now} onPick={pick}>

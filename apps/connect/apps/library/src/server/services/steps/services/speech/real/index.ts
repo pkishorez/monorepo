@@ -10,7 +10,7 @@ import {
   MODEL_BYTES,
   modelInstalled,
 } from './model.ts';
-import { piecesOf } from './pieces.ts';
+import { speechPieces } from './pieces.ts';
 import {
   installRuntime,
   requireSherpa,
@@ -86,7 +86,7 @@ export const speechLayer = Layer.effect(Speech)(
             yield* hearing(0);
             const model = yield* loadModel(folder, () => requireSherpa(folder));
             const samples = yield* soundIn(file, levels.rate);
-            const pieces = piecesOf(levels);
+            const pieces = speechPieces(levels);
             const words: Array<Word> = [];
             for (const [at, { start, end }] of pieces.entries()) {
               const heard = yield* model.hear(

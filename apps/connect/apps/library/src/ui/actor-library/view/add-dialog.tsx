@@ -1,4 +1,5 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { reachableComputers } from '@kestack/connect-sdk/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -19,14 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
-import { placeForNew, places, settingsForNew } from '../shared/index.ts';
+import { placeForNew, settingsForNew } from '../shared/index.ts';
 import type { LibraryShape } from '../shape.ts';
 import { SettingsFields } from './shared/index.ts';
 
 export function AddDialog(self: ViewPropsOf<typeof LibraryShape>) {
   const { state, send } = self;
   const adding = state._tag === 'Adding' ? state : null;
-  const open = places(self);
+  const open = reachableComputers(self.data.computers.value);
   const place = placeForNew(self);
   const settings = settingsForNew(self);
   return (
@@ -101,7 +102,7 @@ export function AddDialog(self: ViewPropsOf<typeof LibraryShape>) {
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose a Computer" />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {open.map(({ computerId, name }) => (

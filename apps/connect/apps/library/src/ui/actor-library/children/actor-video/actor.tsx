@@ -1,28 +1,33 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { changeFailed } from '@kestack/connect-sdk/ui';
 import {
   ChangeSettings,
   RetryVideo,
   VideoNotes,
 } from '../../../replica/index.ts';
-import { changeFailed, titleOf } from '../../shared/index.ts';
+import { videoTitle } from '../../shared/index.ts';
 import { Picture, PictureView } from '../shared/actor-picture/index.ts';
 import {
-  forgetFile,
+  forgetFiles,
   keepFile,
   openSource,
   rememberTime,
   showPage,
+  showQuestion,
   showVideo,
+  tellReached,
 } from './effects.ts';
 import { VideoShape } from './shape.ts';
 import {
+  filesToForget,
   fileShown,
   FIRST_TRIES,
   inOriginal,
   inVersion,
   sourceWanted,
+  waysToPlay,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
@@ -63,7 +68,12 @@ export const Video = VideoShape.build({
   workers: {
     video: { run: showVideo },
     page: { while: ({ model }) => model.page !== null, run: showPage },
+    question: {
+      while: ({ state }) => state._tag !== 'Open',
+      run: showQuestion,
+    },
     source: { each: sourceWanted, run: openSource },
+    reached: { each: waysToPlay, run: tellReached },
   },
   on: {
     BackAsked: () => ({ emit: { _tag: 'Closed' } }),
@@ -118,6 +128,9 @@ export const Video = VideoShape.build({
         },
       },
     }),
+    FileReached: (_, { model: { opening } }) => ({
+      model: { opening: { ...opening, triesLeft: FIRST_TRIES } },
+    }),
     SourceLost: (_, { model: { opening } }) => ({
       model: {
         source: null,
@@ -156,25 +169,22 @@ export const Video = VideoShape.build({
             command: keepFile({
               computerId: computer.computerId,
               path: file.path,
-              title: titleOf(video),
+              title: videoTitle(video),
             }),
           };
     },
     ForgetAsked: (_, self) => {
-      const file = fileShown(self);
       const { computer } = self.props;
-      return file === null
-        ? {}
-        : {
-            model: {
-              problem: null,
-              ...(computer.reachable ? {} : { source: null, playing: false }),
-            },
-            command: forgetFile({
-              computerId: computer.computerId,
-              path: file.path,
-            }),
-          };
+      return {
+        model: {
+          problem: null,
+          ...(computer.reachable ? {} : { source: null, playing: false }),
+        },
+        command: forgetFiles({
+          computerId: computer.computerId,
+          paths: filesToForget(self),
+        }),
+      };
     },
     RetryAsked: (_, { props: { computer, video } }) => ({
       model: { problem: null },

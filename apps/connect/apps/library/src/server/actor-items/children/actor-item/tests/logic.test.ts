@@ -11,7 +11,7 @@ import type {
 } from '../../../../rpc/library/contract/index.ts';
 import { nextStep } from '../../../shared/index.ts';
 import { Item } from '../index.ts';
-import { rowOf } from '../shared/index.ts';
+import { itemRow } from '../shared/index.ts';
 
 const FILE = { path: 'videos/one/original.mp4', size: 10, seconds: 40 };
 
@@ -132,7 +132,7 @@ describe('Working', () => {
         progress: 0.4,
         getting: 'SpeechModel',
       });
-      expect(rowOf(s.current).status).toEqual({
+      expect(itemRow(s.current).status).toEqual({
         _tag: 'Working',
         step: 'Download',
         progress: 0.4,
@@ -176,7 +176,7 @@ describe('Stopping', () => {
   it('goes away only once the work has stopped', () =>
     story(mounted(), (s) => {
       started(s, 'Describe').send({ _tag: 'DeleteAsked' });
-      expect(rowOf(s.current).status).toEqual({ _tag: 'Deleting' });
+      expect(itemRow(s.current).status).toEqual({ _tag: 'Deleting' });
       s.expectRunning('work', 'Describe');
       needed(s.resolve('work', 'Describe', { _tag: 'StepStopped' }), null);
       expect(s.state).toEqual({ _tag: 'Removing' });
@@ -229,7 +229,7 @@ describe('Failed', () => {
   it('stays with its reason, and tries again when asked', () =>
     story(mounted(), (s) => {
       failed(s);
-      expect(rowOf(s.current).status).toEqual({
+      expect(itemRow(s.current).status).toEqual({
         _tag: 'Failed',
         step: 'Describe',
         why: 'This video is private',

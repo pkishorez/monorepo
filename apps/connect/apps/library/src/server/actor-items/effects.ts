@@ -1,7 +1,6 @@
 import { Effect, Stream } from 'effect';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { TOOLS } from '../rpc/library/contract/index.ts';
-import type { Tool } from '../rpc/library/contract/index.ts';
 import { Programs } from '../services/programs/contract/index.ts';
 import { Shelf } from '../services/shelf/contract/index.ts';
 import type { ItemsShape } from './shape.ts';
@@ -36,9 +35,6 @@ export const lookAgain = (self: Self, key: string) =>
     Effect.forever,
   );
 
-const isChecking = (tools: Readonly<Record<Tool, string>>) =>
-  Object.values(tools).includes('Checking');
-
 export const operations = {
   add: (self, { row }) =>
     Effect.gen(function* () {
@@ -63,7 +59,13 @@ export const operations = {
     }),
   tools: (self) =>
     Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
-      Stream.map(({ model }) => model.tools),
+      Stream.map(({ model }) =>
+        TOOLS.map((tool) => ({
+          tool,
+          state: model.tools[tool],
+          checking: model.checking.includes(tool),
+        })),
+      ),
       Stream.changesWith(
         (before, after) => JSON.stringify(before) === JSON.stringify(after),
       ),
@@ -72,6 +74,6 @@ export const operations = {
   checkTools: (self) =>
     Effect.andThen(
       self.send({ _tag: 'ToolsAsked' }),
-      Effect.asVoid(self.until(({ model }) => !isChecking(model.tools))),
+      Effect.asVoid(self.until(({ model }) => model.checking.length === 0)),
     ),
 } satisfies OperationsOf<typeof ItemsShape>;

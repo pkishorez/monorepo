@@ -36,7 +36,7 @@ export const EVERYTHING: Settings = { shorten: 'Light', summary: true };
 
 export const newFolder = () => mkdtempSync(join(tmpdir(), 'library-test-'));
 
-export const copyOf = (folder: string) => {
+export const copyFolder = (folder: string) => {
   const copy = newFolder();
   cpSync(folder, copy, { recursive: true });
   return copy;

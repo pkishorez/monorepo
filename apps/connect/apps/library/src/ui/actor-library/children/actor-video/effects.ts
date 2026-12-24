@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { Files, FullScreen } from '@kestack/connect-sdk/ui';
+import { changeFailed, Files, FullScreen } from '@kestack/connect-sdk/ui';
 import { Positions, PositionsOn } from '../../../replica/index.ts';
 import type { VideoShape } from './shape.ts';
 import { readSource } from './shared/index.ts';
@@ -13,9 +13,6 @@ const FileNamed = Schema.Struct({
   path: Schema.String,
 });
 
-const changeFailed = ({ why }: { readonly why: string }) =>
-  ({ _tag: 'ChangeFailed', why }) as const;
-
 const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
 
 export const showVideo = (self: Self) =>
@@ -23,6 +20,9 @@ export const showVideo = (self: Self) =>
 
 export const showPage = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'PageClosed' }));
+
+export const showQuestion = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'QuestionClosed' }));
 
 const rememberedTime = (computerId: string, videoId: string) =>
   Effect.map(PositionsOn.effect.snapshot({ computerId }), (read) =>
@@ -45,6 +45,8 @@ export const openSource = (self: Self, key: string) =>
       return yield* Effect.never;
     }),
   ).pipe(Effect.catch(() => self.send({ _tag: 'SourceLost' })));
+
+export const tellReached = (self: Self) => self.send({ _tag: 'FileReached' });
 
 export const rememberTime = Command.make('rememberTime', {
   args: Schema.Struct({
@@ -70,10 +72,17 @@ export const keepFile = Command.make('keepFile', {
     ),
 });
 
-export const forgetFile = Command.make('forgetFile', {
-  args: FileNamed,
-  run: (file) =>
-    Effect.flatMap(Files, ({ forget }) => forget(file)).pipe(
+export const forgetFiles = Command.make('forgetFiles', {
+  args: Schema.Struct({
+    computerId: Schema.String,
+    paths: Schema.Array(Schema.String),
+  }),
+  run: ({ computerId, paths }) =>
+    Effect.flatMap(Files, ({ forget }) =>
+      Effect.forEach(paths, (path) => forget({ computerId, path }), {
+        discard: true,
+      }),
+    ).pipe(
       Effect.match({ onSuccess: () => undefined, onFailure: changeFailed }),
     ),
 });

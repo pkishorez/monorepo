@@ -24,8 +24,17 @@ const WHY = 'Ada-Mini cannot be reached';
 
 const FAILED = [{ _tag: 'ChangeFailed', why: WHY }] as const;
 
+const ADD_FAILED = {
+  _tag: 'AddFailed',
+  computerId: COMPUTER,
+  link: LINK,
+  settings: SETTINGS,
+  why: WHY,
+} as const;
+
 const COMMANDS = {
-  add: FAILED,
+  add: [ADD_FAILED],
+  'RetryVideo.run': FAILED,
   checkTools: FAILED,
   'DeleteVideo.run': FAILED,
   'Computers.choose': [],
@@ -111,6 +120,38 @@ describe('Library', () => {
         .send({ _tag: 'AddClosed' });
       expect(s.state).toEqual({ _tag: 'Listing' });
       expect(s.running).toEqual([]);
+    }));
+
+  it('opens the dialog again as it was when the video was not added', () =>
+    story((s) => {
+      s.send({ _tag: 'AddOpened' })
+        .send({ _tag: 'LinkChanged', link: LINK })
+        .send({
+          _tag: 'AddConfirmed',
+          computerId: COMPUTER,
+          settings: SETTINGS,
+        })
+        .resolve('add', ADD_FAILED);
+      expect(s.state).toEqual({
+        _tag: 'Adding',
+        link: LINK,
+        settings: SETTINGS,
+        computerId: COMPUTER,
+        problem: `That didn’t work: ${WHY}.`,
+      });
+    }));
+
+  it('tries a video again from the list, and asks before it deletes one', () =>
+    story((s) => {
+      s.send({ _tag: 'RetryAsked', ...VIDEO });
+      s.expectRunning('RetryVideo.run').resolve('RetryVideo.run');
+      s.send({ _tag: 'DeleteOpened', ...VIDEO }).send({ _tag: 'DeleteClosed' });
+      expect(s.running).toEqual([]);
+      s.send({ _tag: 'DeleteOpened', ...VIDEO }).send({
+        _tag: 'DeleteConfirmed',
+      });
+      expect(s.state).toEqual({ _tag: 'Listing' });
+      s.expectRunning('DeleteVideo.run').resolve('DeleteVideo.run');
     }));
 
   it('opens a video and closes it', () =>

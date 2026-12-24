@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import type * as Sherpa from 'sherpa-onnx-node';
-import { download, exists, failed, hashOf, untar } from './fetch.ts';
+import { download, exists, failed, readHash, untar } from './fetch.ts';
 
 const VERSION = '1.13.8';
 const RUNTIME = 'runtime';
@@ -69,7 +69,7 @@ const installPackage = (
         tarball,
         progress,
       );
-      if ((yield* hashOf(tarball, 'sha512', 'base64')) !== sha512)
+      if ((yield* readHash(tarball, 'sha512', 'base64')) !== sha512)
         return yield* failed(
           `${name} did not match its checksum, so it was thrown away. Retry it.`,
         );

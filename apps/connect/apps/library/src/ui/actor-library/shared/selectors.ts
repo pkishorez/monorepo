@@ -1,4 +1,8 @@
-import { rowsTogether, shownComputers } from '@kestack/connect-sdk/ui';
+import {
+  computerForNew,
+  rowsTogether,
+  shownComputers,
+} from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { youtubeId } from '../../../server/rpc/library/contract/index.ts';
 import type { ToolSeen } from '../../../server/rpc/library/contract/index.ts';
@@ -16,15 +20,6 @@ export interface Shelved {
   readonly row: VideoRow;
 }
 
-export const changeFailed = (
-  error:
-    | { readonly _tag: 'Refused'; readonly why: string }
-    | { readonly _tag: 'ReplicaMutationError'; readonly message: string },
-) => ({
-  _tag: 'ChangeFailed' as const,
-  why: error._tag === 'Refused' ? error.why : error.message,
-});
-
 export const videoRows = ({
   data,
 }: Pick<Seen, 'data'>): {
@@ -41,7 +36,9 @@ export const videoRows = ({
 };
 
 export const picturedVideos = (seen: Pick<Seen, 'data'>) =>
-  videoRows(seen).rows.filter(({ row }) => row.picture !== null);
+  videoRows(seen).rows.filter(
+    ({ row }) => row.picture !== null && row.status._tag !== 'Deleting',
+  );
 
 export const videoKey = ({ computer, row }: Shelved) =>
   `${computer.computerId}/${row.videoId}`;
@@ -72,28 +69,27 @@ export const toolsWanted = (seen: Pick<Seen, 'data'>) => {
   });
 };
 
-export const showsComputers = ({ data }: Pick<Seen, 'data'>) =>
-  shownComputers(data.computers.value).length > 1;
-
-export const places = ({ data }: Pick<Seen, 'data'>) =>
-  shownComputers(data.computers.value).filter(({ reachable }) => reachable);
+export const videoToDelete = ({ data, state }: Seen) =>
+  state._tag === 'Deleting'
+    ? videoRows({ data }).rows.find(
+        ({ computer, row }) =>
+          computer.computerId === state.computerId &&
+          row.videoId === state.videoId,
+      )
+    : undefined;
 
 const lastChoice = ({ data }: Pick<Seen, 'data'>) => {
   const read = data.last.value;
   return read._tag === 'Pending' ? null : (read.value ?? null);
 };
 
-export const placeForNew = (seen: Seen): string | null => {
-  const open = places(seen);
-  const [only] = open;
-  if (open.length === 1 && only !== undefined) return only.computerId;
-  const picked =
+export const placeForNew = (seen: Seen) =>
+  computerForNew(
+    seen.data.computers.value,
     (seen.state._tag === 'Adding' ? seen.state.computerId : null) ??
-    lastChoice(seen)?.computerId;
-  return (
-    open.find(({ computerId }) => computerId === picked)?.computerId ?? null
+      lastChoice(seen)?.computerId ??
+      null,
   );
-};
 
 export const settingsForNew = (seen: Seen) =>
   (seen.state._tag === 'Adding' ? seen.state.settings : null) ??
@@ -123,11 +119,6 @@ export const openedVideo = ({ data, model }: Opened) =>
       computer.computerId === model.opened?.computerId &&
       row.videoId === model.opened.videoId,
   );
-
-export const awayLine = ({ data }: Pick<Seen, 'data'>) =>
-  `${new Intl.ListFormat('en').format(
-    shownComputers(data.computers.value).map(({ name }) => name),
-  )} can’t be reached`;
 
 export const hasNoComputer = ({ data }: Pick<Seen, 'data'>) =>
   data.computers.value?.all.length === 0;

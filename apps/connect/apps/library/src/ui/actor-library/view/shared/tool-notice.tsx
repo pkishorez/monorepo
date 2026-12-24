@@ -4,7 +4,7 @@ import type { ToolSeen } from '../../../../server/rpc/library/contract/index.ts'
 
 export function ToolNotice({
   name,
-  seen: { tool, state, fix },
+  seen: { tool, state, checking, fix },
   onCheck,
 }: {
   readonly name: string;
@@ -23,7 +23,10 @@ export function ToolNotice({
             : `${name} needs ${tool}`}
         </h2>
         <p className="text-label font-normal text-pretty text-muted-foreground">
-          {fix?.text} Your videos then go on by themselves.
+          {fix?.text}{' '}
+          {state === 'SignedOut'
+            ? 'Then check again.'
+            : 'Your videos then go on by themselves.'}
         </p>
       </div>
       {fix !== null && fix.command !== null && (
@@ -39,8 +42,13 @@ export function ToolNotice({
           />
         </div>
       )}
-      <Button variant="secondary" className="self-start" onClick={onCheck}>
-        Check again
+      <Button
+        variant="secondary"
+        className="self-start"
+        disabled={checking}
+        onClick={onCheck}
+      >
+        {checking ? 'Checking…' : 'Check again'}
       </Button>
     </section>
   );

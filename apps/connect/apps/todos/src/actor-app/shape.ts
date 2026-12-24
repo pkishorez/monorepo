@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { AppServers, Computers } from '@kestack/connect-sdk/ui';
+import { AppServers, Computers, FullScreen } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import { AddTodo, DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
 
@@ -10,6 +10,10 @@ const TODO_ID = Schema.String.annotate({
 
 const COMPUTER_ID = Schema.String.annotate({ examples: ['ada-macbook'] });
 
+const WHY = Schema.String.annotate({
+  examples: ['Ada-Mini cannot be reached'],
+});
+
 const TITLE = Schema.String.annotate({ examples: ['Buy milk', '', '  '] });
 
 export const AppShape = Actor.define('App', {
@@ -18,6 +22,7 @@ export const AppShape = Actor.define('App', {
   requires: [
     Computers,
     AppServers,
+    FullScreen,
     ...Replica.requires(TodoList, AddTodo, SetDone, DeleteTodo),
   ],
   model: { problem: Schema.NullOr(Schema.String) },
@@ -27,7 +32,9 @@ export const AppShape = Actor.define('App', {
     Adding: {
       title: Schema.String,
       computerId: Schema.NullOr(Schema.String),
+      problem: Schema.NullOr(Schema.String),
     },
+    Deleting: { computerId: Schema.String, todoId: Schema.String },
   },
   message: {
     ComputerChosen: Schema.Struct({
@@ -65,15 +72,22 @@ export const AppShape = Actor.define('App', {
       title: 'Tick a todo',
       description: 'Marks a todo done, or not done again',
     }),
-    TodoDeleted: Schema.Struct({
+    DeleteOpened: Schema.Struct({
       computerId: COMPUTER_ID,
       todoId: TODO_ID,
     }).annotate({
       title: 'Delete a todo',
-      description: 'Deletes a todo for good',
+      description: 'Asks before the todo is deleted',
     }),
-    ChangeFailed: {
-      why: Schema.String.annotate({ examples: ['Ada-Mini cannot be reached'] }),
-    },
+    DeleteConfirmed: Schema.Struct({}).annotate({
+      title: 'Delete it for good',
+      description: 'Deletes the todo from its Computer',
+    }),
+    DeleteClosed: Schema.Struct({}).annotate({
+      title: 'Keep the todo',
+      description: 'Closes the question without deleting anything',
+    }),
+    AddFailed: { computerId: COMPUTER_ID, title: TITLE, why: WHY },
+    ChangeFailed: { why: WHY },
   },
 });

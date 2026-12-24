@@ -1,5 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { jobOf, nextStep } from '../../shared/index.ts';
+import { jobName, nextStep } from '../../shared/index.ts';
 import type { Step } from '../../../rpc/library/contract/index.ts';
 import { keep, operations, remove, work } from './effects.ts';
 import { ItemShape } from './shape.ts';
@@ -102,8 +102,8 @@ export const Item = ItemShape.build({
         }),
         SettingsChosen: ({ settings }, { model, state }) => {
           const facts = { ...model.facts, settings };
-          return jobOf(nextStep(facts), settings) ===
-            jobOf(state.step, model.facts.settings)
+          return jobName(nextStep(facts), settings) ===
+            jobName(state.step, model.facts.settings)
             ? { model: { facts } }
             : {
                 model: { facts },

@@ -13,7 +13,7 @@ export const TALK = [
 
 const SPOKEN = 0.7;
 
-export const wordsOf = (talk: string) =>
+export const spokenWords = (talk: string) =>
   talk.split(' ').map((text, at) => ({ text, start: at, end: at + SPOKEN }));
 
 export const speech = (talk = TALK) =>
@@ -28,7 +28,7 @@ export const speech = (talk = TALK) =>
             Effect.fail(failed(`${tool} is missing`)),
           );
           yield* hearing(1);
-          return talk === '' ? [] : wordsOf(talk);
+          return talk === '' ? [] : spokenWords(talk);
         }),
     }),
   });

@@ -16,13 +16,14 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
-import { clock, titleOf } from '../../../shared/index.ts';
+import { clock, videoTitle } from '../../../shared/index.ts';
+import { DeleteDrawer } from '../../../view/shared/index.ts';
 import { versions, versionShown } from '../shared/index.ts';
 import type { VideoShape } from '../shape.ts';
+import { ChangeDrawer } from './change-drawer.tsx';
 import { Cuts } from './cuts.tsx';
 import { Keep } from './keep.tsx';
 import { Player } from './player.tsx';
-import { ChangeDrawer, DeleteDrawer } from './questions.tsx';
 import { Said } from './said.tsx';
 import { Status } from './status.tsx';
 import { Transcript } from './transcript.tsx';
@@ -34,10 +35,11 @@ export function Body({
   const {
     root,
     props: { computer, namesComputer, video },
+    state,
     model,
     send,
   } = self;
-  const title = titleOf(video);
+  const title = videoTitle(video);
   const there = versions(self);
   const version = versionShown(self);
   return (
@@ -143,7 +145,13 @@ export function Body({
           </div>
         </Page>
         <ChangeDrawer {...self} />
-        <DeleteDrawer {...self} title={title} />
+        <DeleteDrawer
+          open={state._tag === 'Deleting'}
+          title={title}
+          computer={computer.name}
+          onClose={() => send({ _tag: 'QuestionClosed' })}
+          onDelete={() => send({ _tag: 'DeleteConfirmed' })}
+        />
       </div>
     </Trail>
   );

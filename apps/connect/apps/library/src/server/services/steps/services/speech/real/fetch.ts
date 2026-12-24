@@ -10,7 +10,7 @@ export const failed = (why: string) => new SpeechFailed({ why });
 const reason = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
 
-export const sizeOf = (file: string) =>
+export const readSize = (file: string) =>
   Effect.promise(() =>
     stat(file).then(
       (found) => found.size,
@@ -32,7 +32,7 @@ export const download = (
   progress: (done: number) => Effect.Effect<void>,
 ) =>
   Effect.gen(function* () {
-    const have = yield* sizeOf(file);
+    const have = yield* readSize(file);
     const response = yield* Effect.tryPromise({
       try: (signal) =>
         fetch(url, {
@@ -82,7 +82,7 @@ export const download = (
       return yield* failed(`The download ended at ${done} of ${total} bytes`);
   }).pipe(Effect.scoped);
 
-export const hashOf = (
+export const readHash = (
   file: string,
   algorithm: 'sha256' | 'sha512',
   encoding: 'hex' | 'base64',

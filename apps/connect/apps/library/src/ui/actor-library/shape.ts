@@ -1,12 +1,18 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { AppServers, Computers, Files } from '@kestack/connect-sdk/ui';
+import {
+  AppServers,
+  Computers,
+  Files,
+  FullScreen,
+} from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   AddVideo,
   DeleteVideo,
   LastAdded,
   LastChoice,
+  RetryVideo,
   ToolsOn,
   VideoList,
   VideoNotes,
@@ -17,6 +23,10 @@ const COMPUTER_ID = Schema.String.annotate({ examples: ['ada-macbook'] });
 
 const VIDEO_ID = Schema.String.annotate({
   examples: ['0b6c7d1e-2f4a-4c1b-9d3e-5a6b7c8d9e0f'],
+});
+
+const WHY = Schema.String.annotate({
+  examples: ['Ada-Mini cannot be reached'],
 });
 
 const LINK = Schema.String.annotate({
@@ -36,6 +46,7 @@ export const LibraryShape = Actor.define('Library', {
     Computers,
     AppServers,
     Files,
+    FullScreen,
     ...Replica.requires(
       VideoList,
       ToolsOn,
@@ -44,6 +55,7 @@ export const LibraryShape = Actor.define('Library', {
       LastChoice,
       AddVideo,
       DeleteVideo,
+      RetryVideo,
     ),
   ],
   model: {
@@ -65,6 +77,7 @@ export const LibraryShape = Actor.define('Library', {
       computerId: Schema.NullOr(Schema.String),
       problem: Schema.NullOr(Schema.String),
     },
+    Deleting: { computerId: Schema.String, videoId: Schema.String },
   },
   message: {
     ComputerChosen: Schema.Struct({
@@ -114,9 +127,29 @@ export const LibraryShape = Actor.define('Library', {
       title: 'Check the tools again',
       description: 'Has that Computer look for the tools it is missing',
     }),
+    RetryAsked: Schema.Struct(OneVideo).annotate({
+      title: 'Try again',
+      description: 'Does the step of that video that failed once more',
+    }),
+    DeleteOpened: Schema.Struct(OneVideo).annotate({
+      title: 'Delete a video',
+      description: 'Asks before the video is deleted',
+    }),
+    DeleteConfirmed: Schema.Struct({}).annotate({
+      title: 'Delete it for good',
+      description: 'Deletes the video from its Computer and from this device',
+    }),
+    DeleteClosed: Schema.Struct({}).annotate({
+      title: 'Keep the video',
+      description: 'Closes the question without deleting anything',
+    }),
     VideoDeleted: OneVideo,
-    ChangeFailed: {
-      why: Schema.String.annotate({ examples: ['Ada-Mini cannot be reached'] }),
+    AddFailed: {
+      computerId: COMPUTER_ID,
+      link: LINK,
+      settings: Picked,
+      why: WHY,
     },
+    ChangeFailed: { why: WHY },
   },
 });

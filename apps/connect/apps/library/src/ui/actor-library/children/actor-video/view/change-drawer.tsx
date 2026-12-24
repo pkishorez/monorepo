@@ -48,38 +48,3 @@ export function ChangeDrawer({
     </Drawer>
   );
 }
-
-export function DeleteDrawer({
-  state,
-  props: { computer },
-  title,
-  send,
-}: ViewPropsOf<typeof VideoShape> & { readonly title: string }) {
-  return (
-    <Drawer
-      open={state._tag === 'Deleting'}
-      onOpenChange={(open: boolean) => {
-        if (!open) send({ _tag: 'QuestionClosed' });
-      }}
-    >
-      <DrawerContent>
-        <DrawerTitle>Delete this video?</DrawerTitle>
-        <DrawerDescription>
-          “{title}” and all that was made from it are deleted from{' '}
-          {computer.name} and from this device.
-        </DrawerDescription>
-        <DrawerActions>
-          <DrawerClose render={<Button variant="secondary" />}>
-            Cancel
-          </DrawerClose>
-          <Button
-            variant="destructive"
-            onClick={() => send({ _tag: 'DeleteConfirmed' })}
-          >
-            Delete
-          </Button>
-        </DrawerActions>
-      </DrawerContent>
-    </Drawer>
-  );
-}

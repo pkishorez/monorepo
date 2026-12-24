@@ -195,7 +195,7 @@ export const mediaLayer = Layer.effect(Media)(
         const out = join(folder, 'sound.m4a');
         const frame = 4 * channels;
         let rest: Buffer = Buffer.alloc(0);
-        const bytesOf = (floats: Float32Array) =>
+        const asBytes = (floats: Float32Array) =>
           Buffer.from(floats.buffer, floats.byteOffset, floats.byteLength);
         const raw = [
           '-f',
@@ -238,7 +238,7 @@ export const mediaLayer = Layer.effect(Media)(
               const all = Buffer.concat([rest, bytes]);
               const whole = all.length - (all.length % frame);
               rest = Buffer.from(all.subarray(whole));
-              return bytesOf(
+              return asBytes(
                 fader.push(
                   new Float32Array(
                     all.buffer.slice(all.byteOffset, all.byteOffset + whole),
@@ -246,7 +246,7 @@ export const mediaLayer = Layer.effect(Media)(
                 ),
               );
             },
-            end: () => bytesOf(fader.end()),
+            end: () => asBytes(fader.end()),
           },
         );
         yield* orFail(ended.to, 'ffmpeg could not write the sound');

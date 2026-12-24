@@ -5,6 +5,7 @@ import {
 } from '../../../../../server/rpc/library/contract/index.ts';
 import type { Notes } from '../../../../../server/rpc/library/contract/index.ts';
 import {
+  fileVideoId,
   isOnDevice,
   keptFile,
   secondsCut,
@@ -20,19 +21,20 @@ export const FIRST_TRIES = 2;
 
 const EMPTY: Notes = { transcript: [], cuts: [], summary: null };
 
-export const notesOf = ({ data }: Pick<Seen, 'data'>): Notes | null => {
+export const videoNotes = ({ data }: Pick<Seen, 'data'>): Notes | null => {
   const read = data.notes.value;
   return read._tag === 'Pending' ? null : read.value;
 };
 
-const cutsOf = (seen: Pick<Seen, 'data'>) => (notesOf(seen) ?? EMPTY).cuts;
+const videoCuts = (seen: Pick<Seen, 'data'>) =>
+  (videoNotes(seen) ?? EMPTY).cuts;
 
-const fileOf = ({ props: { video } }: Props, version: Version) =>
+const versionFile = ({ props: { video } }: Props, version: Version) =>
   version === 'Short' ? (video.short?.file ?? null) : video.original;
 
 export const versions = (seen: Props) =>
   (['Short', 'Original'] as const).flatMap((version) => {
-    const file = fileOf(seen, version);
+    const file = versionFile(seen, version);
     return file === null
       ? []
       : [{ version, seconds: file.seconds, canPlay: canPlay(seen, version) }];
@@ -41,7 +43,8 @@ export const versions = (seen: Props) =>
 const canPlay = (seen: Props, version: Version) => {
   const { computer, files } = seen.props;
   return (
-    computer.reachable || isOnDevice(files, computer, fileOf(seen, version))
+    computer.reachable ||
+    isOnDevice(files, computer, versionFile(seen, version))
   );
 };
 
@@ -56,7 +59,30 @@ export const versionShown = (
 
 export const fileShown = (seen: Pick<Seen, 'props' | 'model'>) => {
   const version = versionShown(seen);
-  return version === null ? null : fileOf(seen, version);
+  return version === null ? null : versionFile(seen, version);
+};
+
+export const waysToPlay = (seen: Seen): ReadonlyArray<string> => [
+  ...(seen.props.computer.reachable ? ['Computer'] : []),
+  ...(keptNow(seen)?._tag === 'Kept' ? ['Device'] : []),
+];
+
+export const filesToForget = (
+  seen: Pick<Seen, 'props' | 'model'>,
+): ReadonlyArray<string> => {
+  const { computer, files, video } = seen.props;
+  const paths = files
+    .filter(
+      ({ computerId, path }) =>
+        computerId === computer.computerId &&
+        fileVideoId(path) === video.videoId,
+    )
+    .map(({ path }) => path);
+  const shown = fileShown(seen)?.path;
+  const current = versions(seen).map(
+    ({ version }) => versionFile(seen, version)?.path,
+  );
+  return paths.filter((path) => path === shown || !current.includes(path));
 };
 
 export const keptNow = (seen: Pick<Seen, 'props' | 'model'>) =>
@@ -68,7 +94,7 @@ export const sourceWanted = (seen: Seen): ReadonlyArray<string> => {
   const file = fileShown(seen);
   if (version === null || file === null || !canPlay(seen, version)) return [];
   if (seen.model.opening.triesLeft === 0) return [];
-  const knowsCuts = notesOf(seen) !== null || !seen.props.computer.reachable;
+  const knowsCuts = videoNotes(seen) !== null || !seen.props.computer.reachable;
   if (version === 'Short' && !knowsCuts) return [];
   return [`${seen.model.opening.count}|${version}|${file.path}`];
 };
@@ -92,25 +118,25 @@ export const inVersion = (
   seen: Pick<Seen, 'data'>,
   version: Version,
   time: number,
-) => (version === 'Short' ? shortTime(cutsOf(seen), time) : time);
+) => (version === 'Short' ? shortTime(videoCuts(seen), time) : time);
 
 export const inOriginal = (
   seen: Pick<Seen, 'data'>,
   version: Version,
   time: number,
-) => (version === 'Short' ? originalTime(cutsOf(seen), time) : time);
+) => (version === 'Short' ? originalTime(videoCuts(seen), time) : time);
 
 export const lineNow = (seen: Seen) => {
   const { time } = seen.model;
   if (time === null) return -1;
-  const lines = (notesOf(seen) ?? EMPTY).transcript;
+  const lines = (videoNotes(seen) ?? EMPTY).transcript;
   return lines.findLastIndex(({ start }) => start <= time + 0.05);
 };
 
 export const chapterNow = (seen: Seen) => {
   const { time } = seen.model;
   if (time === null || time === 0) return -1;
-  const chapters = notesOf(seen)?.summary?.chapters ?? [];
+  const chapters = videoNotes(seen)?.summary?.chapters ?? [];
   return chapters.findLastIndex(({ at }) => at <= time + 0.05);
 };
 
@@ -118,7 +144,7 @@ const SMALL: ReadonlyArray<Notes['cuts'][number]['kind']> = ['Pause', 'Filler'];
 
 export const cutsTold = (seen: Pick<Seen, 'data' | 'props'>) => ({
   total: secondsCut(seen.props.video),
-  parts: cutsOf(seen)
+  parts: videoCuts(seen)
     .filter(({ kind }) => !SMALL.includes(kind))
     .toSorted((one, other) => one.start - other.start),
 });
@@ -127,7 +153,7 @@ const counted = (count: number, one: string, many: string) =>
   count === 0 ? [] : [`${count} ${count === 1 ? one : many}`];
 
 export const smallCutsLine = (seen: Pick<Seen, 'data'>) => {
-  const small = cutsOf(seen).filter(({ kind }) => SMALL.includes(kind));
+  const small = videoCuts(seen).filter(({ kind }) => SMALL.includes(kind));
   if (small.length === 0) return null;
   const pauses = small.filter(({ kind }) => kind === 'Pause').length;
   const seconds = small.reduce((sum, { start, end }) => sum + end - start, 0);

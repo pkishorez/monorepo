@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import type * as Sherpa from 'sherpa-onnx-node';
-import { download, exists, failed, hashOf, sizeOf } from './fetch.ts';
+import { download, exists, failed, readHash, readSize } from './fetch.ts';
 import { heardWords } from './words.ts';
 
 const PARAKEET =
@@ -65,12 +65,12 @@ export const installModel = (
       const whole = join(modelIn(folder), part.name);
       if (!(yield* exists(whole))) {
         const file = `${whole}.part`;
-        if ((yield* sizeOf(file)) > part.size)
+        if ((yield* readSize(file)) > part.size)
           yield* Effect.promise(() => rm(file, { force: true }));
         yield* download(`${PARAKEET}${part.name}`, file, (done) =>
           progress(before + Math.min(done, part.size)),
         );
-        if ((yield* hashOf(file, 'sha256', 'hex')) !== part.sha256) {
+        if ((yield* readHash(file, 'sha256', 'hex')) !== part.sha256) {
           yield* Effect.promise(() => rm(file, { force: true }));
           return yield* failed(
             `${part.name} did not match its checksum, so it was thrown away. Retry it.`,

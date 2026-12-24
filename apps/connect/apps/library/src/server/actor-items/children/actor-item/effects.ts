@@ -5,7 +5,7 @@ import { Shelf } from '../../../services/shelf/contract/index.ts';
 import type { ShelfFailed } from '../../../services/shelf/contract/index.ts';
 import { Steps } from '../../../services/steps/contract/index.ts';
 import type { ItemShape } from './shape.ts';
-import { isKept, rowOf } from './shared/index.ts';
+import { isKept, itemRow } from './shared/index.ts';
 
 type Self = SelfOf<typeof ItemShape>;
 
@@ -25,7 +25,7 @@ const untilItWorks = (
 export const keep = (self: Self) =>
   Effect.gen(function* () {
     const item = yield* self.until((now) => !isKept(now));
-    const row = rowOf(item);
+    const row = itemRow(item);
     yield* untilItWorks(
       'A video could not be written down',
       (yield* Shelf).keep(row, item.model.kept === null ? 'Insert' : 'Update'),

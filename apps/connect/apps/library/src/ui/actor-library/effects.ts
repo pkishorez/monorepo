@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { Files } from '@kestack/connect-sdk/ui';
+import { changeFailed, Files, FullScreen } from '@kestack/connect-sdk/ui';
 import {
   AddVideo,
   libraryServer,
@@ -10,13 +10,17 @@ import {
 } from '../replica/index.ts';
 import { Settings } from '../../server/rpc/library/contract/index.ts';
 import type { LibraryShape } from './shape.ts';
-import {
-  changeFailed,
-  readFileOutdated,
-  readNotesWanted,
-} from './shared/index.ts';
+import { readFileChore, readNotesWanted } from './shared/index.ts';
 
 type Self = SelfOf<typeof LibraryShape>;
+
+const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
+
+export const showAddDialog = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'AddClosed' }));
+
+export const showDeleteQuestion = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'DeleteClosed' }));
 
 export const add = Command.make('add', {
   args: Schema.Struct({
@@ -39,7 +43,17 @@ export const add = Command.make('add', {
         settings,
       }),
     ).pipe(
-      Effect.match({ onSuccess: () => undefined, onFailure: changeFailed }),
+      Effect.match({
+        onSuccess: () => undefined,
+        onFailure: (error) =>
+          ({
+            _tag: 'AddFailed',
+            computerId,
+            link,
+            settings,
+            why: changeFailed(error).why,
+          }) as const,
+      }),
     ),
 });
 
@@ -67,14 +81,15 @@ export const refreshNotes = (_: Self, key: string) =>
     ),
   );
 
-export const replaceFile = (_: Self, key: string) =>
+export const updateFile = (_: Self, key: string) =>
   Effect.gen(function* () {
-    const { computerId, path, now } = readFileOutdated(key);
+    const { computerId, path, keepAs } = readFileChore(key);
     const files = yield* Files;
-    if (now !== null) yield* files.keep({ computerId, ...now });
-    yield* files.forget({ computerId, path });
+    yield* keepAs === null
+      ? files.forget({ computerId, path })
+      : files.keep({ computerId, path, title: keepAs });
   }).pipe(
     Effect.catch(({ why }) =>
-      Effect.logWarning('An old file is still on this device', why),
+      Effect.logWarning('The files on this device are not up to date', why),
     ),
   );

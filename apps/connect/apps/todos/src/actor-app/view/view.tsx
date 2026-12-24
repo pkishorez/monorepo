@@ -1,12 +1,12 @@
 import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { ComputersButton } from '@kestack/connect-sdk/ui';
+import { ComputersButton, reachableComputers } from '@kestack/connect-sdk/ui';
 import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { places } from '../shared/index.ts';
 import type { AppShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
+import { DeleteDrawer } from './delete-drawer.tsx';
 import { Todos } from './todos.tsx';
 
 export function Body(self: ViewPropsOf<typeof AppShape>) {
@@ -26,7 +26,7 @@ export function Body(self: ViewPropsOf<typeof AppShape>) {
             </div>
             <HeaderActions>
               <Button
-                disabled={places(self).length === 0}
+                disabled={reachableComputers(data.computers.value).length === 0}
                 onClick={() => send({ _tag: 'AddOpened' })}
               >
                 <PlusIcon aria-hidden />
@@ -47,6 +47,7 @@ export function Body(self: ViewPropsOf<typeof AppShape>) {
         </div>
       </Page>
       <AddDialog {...self} />
+      <DeleteDrawer {...self} />
     </div>
   );
 }

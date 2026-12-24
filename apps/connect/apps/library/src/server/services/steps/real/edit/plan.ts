@@ -2,9 +2,9 @@ import type { Shorten } from '../../../../rpc/library/contract/index.ts';
 import type { Levels } from '../../services/media/contract/index.ts';
 import {
   type Background,
-  backgroundOf,
-  frameOf,
-  loudOf,
+  soundBackground,
+  frameAt,
+  loudRuns,
   quietestIn,
 } from './audio.ts';
 import { isFiller, type Range, type Sentence, type Word } from './words.ts';
@@ -98,7 +98,7 @@ interface Removal extends Range {
   readonly text: string;
 }
 
-const ownersOf = (input: PlanInput): Array<Cut | 'filler' | null> => {
+const wordOwners = (input: PlanInput): Array<Cut | 'filler' | null> => {
   const owners: Array<Cut | 'filler' | null> = input.words.map((word) =>
     isFiller(word.text) ? 'filler' : null,
   );
@@ -112,7 +112,7 @@ const ownersOf = (input: PlanInput): Array<Cut | 'filler' | null> => {
 };
 
 const breathy = (levels: Levels, bg: Background, time: number) => {
-  const db = levels.db[frameOf(levels, time)]!;
+  const db = levels.db[frameAt(levels, time)]!;
   return db > bg.quiet && db < bg.speech - BREATH_BELOW_SPEECH;
 };
 
@@ -138,7 +138,7 @@ const widened = (
   return { start, end };
 };
 
-const spansOf = (
+const keptSpans = (
   input: PlanInput,
   bg: Background,
   owners: ReadonlyArray<Cut | 'filler' | null>,
@@ -165,8 +165,8 @@ const spansOf = (
 const quietRun = (levels: Levels, range: Range, below: number) => {
   let run = 0;
   let longest = 0;
-  const last = frameOf(levels, range.end);
-  for (let frame = frameOf(levels, range.start); frame < last; frame++) {
+  const last = frameAt(levels, range.end);
+  for (let frame = frameAt(levels, range.start); frame < last; frame++) {
     run = levels.db[frame]! < below ? run + 1 : 0;
     longest = Math.max(longest, run);
   }
@@ -178,7 +178,7 @@ const islandIn = (levels: Levels, bg: Background, gap: Range, run: Range) =>
     HIDDEN_ISLAND &&
   quietRun(levels, { start: run.end, end: gap.end }, bg.quiet) >= HIDDEN_ISLAND;
 
-const hiddenOf = (input: PlanInput, bg: Background): Array<Removal> => {
+const hiddenFillers = (input: PlanInput, bg: Background): Array<Removal> => {
   if (bg.busy) return [];
   const found: Array<Removal> = [];
   for (let i = 0; i + 1 < input.words.length; i++) {
@@ -191,7 +191,7 @@ const hiddenOf = (input: PlanInput, bg: Background): Array<Removal> => {
       end: gap.end - HIDDEN_MARGIN,
     };
     if (inner.end - inner.start < HIDDEN_SHORTEST) continue;
-    for (const run of loudOf(
+    for (const run of loudRuns(
       input.levels,
       inner,
       bg.speech - BREATH_BELOW_SPEECH,
@@ -213,7 +213,7 @@ const hiddenOf = (input: PlanInput, bg: Background): Array<Removal> => {
   return found;
 };
 
-const removalsOf = (
+const allRemovals = (
   input: PlanInput,
   owners: ReadonlyArray<Cut | 'filler' | null>,
   bg: Background,
@@ -225,7 +225,7 @@ const removalsOf = (
         ? []
         : [{ start: word.start, end: word.end, owner, text: word.text }];
     }),
-    ...hiddenOf(input, bg),
+    ...hiddenFillers(input, bg),
   ].sort((a, b) => a.start - b.start);
 
 const quietNear = (input: PlanInput, time: number, bounds: Range): number => {
@@ -242,8 +242,8 @@ const quietNear = (input: PlanInput, time: number, bounds: Range): number => {
 const quietWindow = (input: PlanInput, bounds: Range, length: number) => {
   const { levels } = input;
   const span = Math.max(1, Math.round(length / levels.step));
-  const first = frameOf(levels, bounds.start);
-  const last = frameOf(levels, bounds.end) - span;
+  const first = frameAt(levels, bounds.start);
+  const last = frameAt(levels, bounds.end) - span;
   if (last <= first) {
     const middle = (bounds.start + bounds.end) / 2;
     return { start: middle - length / 2, end: middle + length / 2 };
@@ -272,8 +272,8 @@ const quietEdges = (levels: Levels, range: Range, bg: Background) => {
   const { db } = levels;
   const at = (frame: number) =>
     db[Math.max(0, Math.min(db.length - 1, frame))]!;
-  let first = frameOf(levels, range.start);
-  let last = frameOf(levels, range.end) - 1;
+  let first = frameAt(levels, range.start);
+  let last = frameAt(levels, range.end) - 1;
   while (first < last && db[first]! > bg.quiet) first++;
   while (last > first && db[last]! > bg.quiet) last--;
   while (first < last) {
@@ -298,12 +298,15 @@ const cutIn = (
   bg: Background,
   region: Range,
   must: Range | null,
-  pauseOf: number,
+  pauseLength: number,
 ): Range | null => {
   const pause = PAUSES[input.choice];
   if (must === null) {
-    if (pause === null || pauseOf <= pause.limit) return null;
-    const length = Math.min(region.end - region.start, pauseOf - pause.keep);
+    if (pause === null || pauseLength <= pause.limit) return null;
+    const length = Math.min(
+      region.end - region.start,
+      pauseLength - pause.keep,
+    );
     if (length <= 0) return null;
     const window = quietWindow(input, region, length);
     const placed = {
@@ -370,7 +373,7 @@ const complement = (cuts: ReadonlyArray<Range>, end: number): Array<Range> => {
   return kept;
 };
 
-const labelOf = (cut: Range, removals: ReadonlyArray<Removal>): Gone => {
+const labelledCut = (cut: Range, removals: ReadonlyArray<Removal>): Gone => {
   const inside = removals.filter(
     (removal) => removal.start < cut.end && removal.end > cut.start,
   );
@@ -392,10 +395,10 @@ const labelOf = (cut: Range, removals: ReadonlyArray<Removal>): Gone => {
 };
 
 export const plan = (input: PlanInput): Plan => {
-  const bg = backgroundOf(input.levels, input.words);
-  const owners = ownersOf(input);
-  const spans = spansOf(input, bg, owners);
-  const removals = removalsOf(input, owners, bg);
+  const bg = soundBackground(input.levels, input.words);
+  const owners = wordOwners(input);
+  const spans = keptSpans(input, bg, owners);
+  const removals = allRemovals(input, owners, bg);
   const end = lastFrame(input);
   const raw: Array<Range> = [];
   const edges = input.choice === 'Fillers' ? null : EDGE_KEEP;
@@ -443,9 +446,9 @@ export const plan = (input: PlanInput): Plan => {
                 Math.max(...inside.map((each) => each.end)),
               ),
             };
-      const pauseOf =
+      const pauseLength =
         input.words[b.words[0]!]!.start - input.words[a.words.at(-1)!]!.end;
-      const cut = cutIn(input, bg, region, must, pauseOf);
+      const cut = cutIn(input, bg, region, must, pauseLength);
       if (cut === null || cut.end <= cut.start) continue;
       const barely =
         must !== null &&
@@ -501,6 +504,6 @@ export const plan = (input: PlanInput): Plan => {
     fade: bg.busy ? BUSY_FADE : FADE,
     background: bg,
     kept,
-    removed: gaps.map((gap) => labelOf(gap, removals)),
+    removed: gaps.map((gap) => labelledCut(gap, removals)),
   };
 };

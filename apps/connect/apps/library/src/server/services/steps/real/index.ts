@@ -36,12 +36,12 @@ export const stepsLayer = Layer.effect(Steps)(
     const speech = yield* Speech;
     const editor = yield* Editor;
 
-    const wordsOf = ({ videoId }: VideoFacts) =>
+    const readWords = ({ videoId }: VideoFacts) =>
       files.readNote(files.path(videoId, 'words.json'), Words);
 
-    const toldOf = (video: VideoFacts) =>
+    const readTold = (video: VideoFacts) =>
       Effect.map(
-        orFail(wordsOf(video), 'The transcript of this video is gone'),
+        orFail(readWords(video), 'The transcript of this video is gone'),
         ({ words }) => ({
           title: video.title ?? '',
           channel: video.channel ?? '',
@@ -49,7 +49,7 @@ export const stepsLayer = Layer.effect(Steps)(
         }),
       );
 
-    const originalOf = ({ original }: VideoFacts) =>
+    const findOriginal = ({ original }: VideoFacts) =>
       original === null
         ? Effect.fail(failed('This video is not downloaded yet'))
         : Effect.succeed(files.onDisk(original.path));
@@ -77,7 +77,7 @@ export const stepsLayer = Layer.effect(Steps)(
       Effect.gen(function* () {
         const problem = languageProblem(video.language);
         if (problem !== null) return yield* failed(problem);
-        const file = yield* originalOf(video);
+        const file = yield* findOriginal(video);
         const probe = yield* media.probe(file);
         if (!probe.hasSound)
           return yield* failed(
@@ -128,10 +128,10 @@ export const stepsLayer = Layer.effect(Steps)(
           yield* files.removeShorts(videoId, shorten);
           return { short: null };
         }
-        const file = yield* originalOf(video);
-        const { sentences: all } = yield* toldOf(video);
+        const file = yield* findOriginal(video);
+        const { sentences: all } = yield* readTold(video);
         const { words } = yield* orFail(
-          wordsOf(video),
+          readWords(video),
           'The transcript of this video is gone',
         );
         const found =
@@ -148,13 +148,16 @@ export const stepsLayer = Layer.effect(Steps)(
         const levels = yield* media.sound({ file, probe, out: null }, (part) =>
           progress(part * SOUND_SHARE),
         );
+        const pictureEnd =
+          probe.videoStart + (probe.videoDuration ?? probe.duration);
+        const duration = Math.min(probe.duration, pictureEnd);
         const made = plan({
-          words,
+          words: words.filter(({ start }) => start < duration),
           sentences: all,
           cuts: cutsAt(found.cuts, shorten),
           levels,
           choice: shorten,
-          duration: probe.duration,
+          duration,
           fps: probe.fps,
           origin: probe.videoStart,
         });
@@ -162,8 +165,7 @@ export const stepsLayer = Layer.effect(Steps)(
           return yield* failed(
             'Shortened this much, nothing of the video would be left',
           );
-        const isWorthIt =
-          probe.duration - made.length >= probe.duration * WORTH_CUTTING;
+        const isWorthIt = duration - made.length >= duration * WORTH_CUTTING;
         const removed = isWorthIt ? made.removed : [];
         const short = isWorthIt
           ? yield* Effect.gen(function* () {
@@ -191,7 +193,7 @@ export const stepsLayer = Layer.effect(Steps)(
 
     const summarise = (video: VideoFacts, progress: Progress) =>
       Effect.gen(function* () {
-        const told = yield* toldOf(video);
+        const told = yield* readTold(video);
         const { overview, points, chapters } = yield* editor.summarise(
           told,
           progress,
@@ -225,7 +227,7 @@ export const stepsLayer = Layer.effect(Steps)(
     const download = (video: VideoFacts, folder: string, progress: Progress) =>
       Effect.gen(function* () {
         const path = files.path(video.videoId, 'original.mp4');
-        const known = yield* files.sizeOf(path);
+        const known = yield* files.readSize(path);
         const size =
           known ??
           (yield* files.keep(
@@ -238,7 +240,7 @@ export const stepsLayer = Layer.effect(Steps)(
 
     const findCuts = (video: VideoFacts, progress: Progress) =>
       Effect.gen(function* () {
-        const cuts = yield* editor.findCuts(yield* toldOf(video), progress);
+        const cuts = yield* editor.findCuts(yield* readTold(video), progress);
         yield* files.writeNote(files.path(video.videoId, 'found-cuts.json'), {
           cuts,
         });
@@ -273,7 +275,7 @@ export const stepsLayer = Layer.effect(Steps)(
         ),
       notes: (video) =>
         Effect.gen(function* () {
-          const words = yield* wordsOf(video);
+          const words = yield* readWords(video);
           const cuts =
             video.short === null
               ? null

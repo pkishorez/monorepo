@@ -20,7 +20,7 @@ interface Running {
   readonly ended: Effect.Effect<Ended, ToolGone>;
 }
 
-const toolOf = ({ command }: Program) =>
+const programTool = ({ command }: Program) =>
   command === 'yt-dlp' ? 'yt-dlp' : 'ffmpeg';
 
 const linesIn = (from: Readable) =>
@@ -68,7 +68,7 @@ const started = (program: Program, stdin: 'ignore' | 'pipe') =>
           Deferred.doneUnsafe(
             ended,
             Effect.fail(
-              new ToolGone({ tool: toolOf(program), state: 'Missing' }),
+              new ToolGone({ tool: programTool(program), state: 'Missing' }),
             ),
           );
       });

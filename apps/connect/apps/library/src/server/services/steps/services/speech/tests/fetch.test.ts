@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { download, hashOf } from '../real/fetch.ts';
+import { download, readHash } from '../real/fetch.ts';
 
 const WHOLE = 'the whole speech model';
 
@@ -67,7 +67,7 @@ describe('download', () => {
 it('knows a file by its checksum', async () => {
   const file = newFile();
   writeFileSync(file, 'abc');
-  expect(await Effect.runPromise(hashOf(file, 'sha256', 'hex'))).toBe(
+  expect(await Effect.runPromise(readHash(file, 'sha256', 'hex'))).toBe(
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
   );
 });

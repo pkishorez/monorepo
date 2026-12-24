@@ -11,7 +11,7 @@ import { crossfader } from '../services/media/real/render.ts';
 
 const RATE = 16_000;
 
-const levelsOf = (pcm: Int16Array): Levels => {
+const pcmLevels = (pcm: Int16Array): Levels => {
   const { read, levels } = levelsReader(0);
   read(Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
   return levels();
@@ -88,7 +88,7 @@ const made = (ground: Ground, choice: Amount): Plan => {
     words: WORDS,
     sentences: sentences(WORDS),
     cuts: [],
-    levels: levelsOf(pcm),
+    levels: pcmLevels(pcm),
     choice,
     duration: LENGTH,
     fps: 30,
@@ -119,7 +119,7 @@ interface Join {
   readonly jump: number;
 }
 
-const joinsOf = (
+const soundJoins = (
   made: Plan,
   levels: Levels,
   words: ReadonlyArray<Word>,
@@ -232,7 +232,7 @@ describe.skipIf(!hasFfmpeg)('natural cuts on audio made with ffmpeg', () => {
 
   it('leaves no loud jump and no lost word at any join', () => {
     const pcm = synth('noisy');
-    const levels = levelsOf(pcm);
+    const levels = pcmLevels(pcm);
     const result = plan({
       words: WORDS,
       sentences: sentences(WORDS),
@@ -243,7 +243,7 @@ describe.skipIf(!hasFfmpeg)('natural cuts on audio made with ffmpeg', () => {
       fps: 30,
       origin: 0,
     });
-    const joins = joinsOf(result, levels, WORDS);
+    const joins = soundJoins(result, levels, WORDS);
     expect(joins.length).toBeGreaterThan(0);
     for (const join of joins) expect(join.jump).toBeLessThan(6);
     for (const { text, start, end } of WORDS)
@@ -349,7 +349,7 @@ describe('the crossfader', () => {
             bed * Math.sin(2 * Math.PI * 110 * t)),
       );
     }
-    const levels = levelsOf(pcm);
+    const levels = pcmLevels(pcm);
     const result = plan({
       words: said,
       sentences: sentences(said),
@@ -367,7 +367,7 @@ describe('the crossfader', () => {
     expect(levelAt(levels, pause!.start - 0.02)).toBeLessThan(
       result.background.floor - 3,
     );
-    for (const join of joinsOf(result, levels, said))
+    for (const join of soundJoins(result, levels, said))
       expect(join.jump).toBeLessThan(6);
   });
 });

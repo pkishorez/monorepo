@@ -12,12 +12,19 @@ const COMPUTER = 'ada-macbook';
 
 const TODO = '0b6c7d1e-2f4a-4c1b-9d3e-5a6b7c8d9e0f';
 
-const FAILED = [
-  { _tag: 'ChangeFailed', why: 'Ada-Mini cannot be reached' },
-] as const;
+const WHY = 'Ada-Mini cannot be reached';
+
+const FAILED = [{ _tag: 'ChangeFailed', why: WHY }] as const;
+
+const ADD_FAILED = {
+  _tag: 'AddFailed',
+  computerId: COMPUTER,
+  title: 'Buy milk',
+  why: WHY,
+} as const;
 
 const COMMANDS = {
-  add: FAILED,
+  add: [ADD_FAILED],
   'SetDone.run': FAILED,
   'DeleteTodo.run': FAILED,
   'Computers.choose': [],
@@ -49,7 +56,12 @@ describe('App', () => {
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Listing' });
       s.send({ _tag: 'AddOpened' });
-      expect(s.state).toEqual({ _tag: 'Adding', title: '', computerId: null });
+      expect(s.state).toEqual({
+        _tag: 'Adding',
+        title: '',
+        computerId: null,
+        problem: null,
+      });
       s.send({ _tag: 'TitleChanged', title: '  Buy milk ' });
       s.send({ _tag: 'AddConfirmed', computerId: COMPUTER });
       expect(s.state).toEqual({ _tag: 'Listing' });
@@ -70,8 +82,9 @@ describe('App', () => {
         _tag: 'Adding',
         title: '  ',
         computerId: null,
+        problem: null,
       });
-      expect(s.running).toEqual([]);
+      expect(s.running.some(({ name }) => name === 'add')).toBe(false);
     }));
 
   it('closes the dialog without adding', () =>
@@ -83,18 +96,31 @@ describe('App', () => {
       expect(s.running).toEqual([]);
     }));
 
-  it('ticks and deletes a todo in any State', () =>
+  it('ticks a todo in any State', () =>
     story((s) => {
+      s.send({ _tag: 'AddOpened' });
       s.send({
         _tag: 'DoneChanged',
         computerId: COMPUTER,
         todoId: TODO,
         done: true,
       });
+      expect(s.state).toMatchObject({ _tag: 'Adding' });
       s.expectRunning('SetDone.run').resolve('SetDone.run');
-      s.send({ _tag: 'AddOpened' });
-      s.send({ _tag: 'TodoDeleted', computerId: COMPUTER, todoId: TODO });
-      expect(s.state).toEqual({ _tag: 'Adding', title: '', computerId: null });
+    }));
+
+  it('asks before it deletes a todo', () =>
+    story((s) => {
+      const asked = {
+        _tag: 'DeleteOpened',
+        computerId: COMPUTER,
+        todoId: TODO,
+      } as const;
+      s.send(asked).send({ _tag: 'DeleteClosed' });
+      expect(s.state).toEqual({ _tag: 'Listing' });
+      expect(s.running).toEqual([]);
+      s.send(asked).send({ _tag: 'DeleteConfirmed' });
+      expect(s.state).toEqual({ _tag: 'Listing' });
       s.expectRunning('DeleteTodo.run').resolve('DeleteTodo.run');
     }));
 
@@ -107,25 +133,55 @@ describe('App', () => {
         _tag: 'Adding',
         title: 'Buy milk',
         computerId: COMPUTER,
+        problem: null,
       });
+    }));
+
+  it('opens the dialog again as it was when the todo was not saved', () =>
+    story((s) => {
+      s.send({ _tag: 'AddOpened' })
+        .send({ _tag: 'TitleChanged', title: 'Buy milk' })
+        .send({ _tag: 'AddConfirmed', computerId: COMPUTER })
+        .resolve('add', ADD_FAILED);
+      expect(s.state).toEqual({
+        _tag: 'Adding',
+        title: 'Buy milk',
+        computerId: COMPUTER,
+        problem: WHY,
+      });
+      s.send({ _tag: 'TitleChanged', title: 'Buy oat milk' });
+      expect(s.state).toMatchObject({ problem: null });
+    }));
+
+  it('leaves another todo being written alone when one was not saved', () =>
+    story((s) => {
+      s.send({ _tag: 'AddOpened' })
+        .send({ _tag: 'TitleChanged', title: 'Buy milk' })
+        .send({ _tag: 'AddConfirmed', computerId: COMPUTER })
+        .send({ _tag: 'AddOpened' })
+        .send({ _tag: 'TitleChanged', title: 'Call Ben' })
+        .resolve('add', ADD_FAILED);
+      expect(s.state).toMatchObject({ title: 'Call Ben', problem: null });
+      expect(s.model.problem).toBe(WHY);
     }));
 
   it('says why a change was not saved, until the next one', () =>
     story((s) => {
       const change = {
-        _tag: 'TodoDeleted',
+        _tag: 'DoneChanged',
         computerId: COMPUTER,
         todoId: TODO,
+        done: true,
       } as const;
       s.send(change);
-      s.resolve('DeleteTodo.run', {
+      s.resolve('SetDone.run', {
         _tag: 'ChangeFailed',
-        why: 'Ada-Mini cannot be reached',
+        why: WHY,
       });
-      expect(s.model.problem).toBe('Ada-Mini cannot be reached');
+      expect(s.model.problem).toBe(WHY);
       s.send(change);
       expect(s.model.problem).toBeNull();
-      s.resolve('DeleteTodo.run');
+      s.resolve('SetDone.run');
     }));
 
   it('shows one Computer when it is chosen', () =>

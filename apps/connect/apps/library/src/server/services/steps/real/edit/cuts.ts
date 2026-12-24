@@ -4,7 +4,7 @@ import type { Amount, Cut } from './plan.ts';
 const STRENGTH = { Fillers: 0, Light: 1, Normal: 2, Heavy: 3 } as const;
 const FIRST = { Ad: 0, Ask: 1, FillerTalk: 2 } as const;
 
-const strengthOf = ({ kind, lightest }: FoundCut) =>
+const cutStrength = ({ kind, lightest }: FoundCut) =>
   kind === 'FillerTalk'
     ? Math.max(STRENGTH.Normal, STRENGTH[lightest])
     : STRENGTH.Light;
@@ -22,7 +22,7 @@ export const cutsAt = (
   amount: Amount,
 ): ReadonlyArray<Cut> =>
   found
-    .filter((cut) => strengthOf(cut) <= STRENGTH[amount])
+    .filter((cut) => cutStrength(cut) <= STRENGTH[amount])
     .map(({ from, to, kind, reason }): Cut => ({ from, to, kind, reason }))
     .sort((one, other) => one.from - other.from || one.to - other.to)
     .reduce<ReadonlyArray<Cut>>((all, cut) => {
