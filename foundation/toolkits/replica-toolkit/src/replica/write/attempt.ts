@@ -1,5 +1,5 @@
 import { createTransaction } from '@tanstack/db';
-import { Cause, Effect, Exit, Fiber } from 'effect';
+import { Cause, Effect, Exit } from 'effect';
 import { ReplicaStorageError } from '../../contract/index.js';
 import type { Target } from '../../contract/index.js';
 import { commitHandles, optimisticHandles, refreshAll } from './handles.js';
@@ -19,48 +19,39 @@ export interface Plan<A, E, R> {
 const threw = (cause: unknown) =>
   new ReplicaStorageError({ message: 'its optimistic changes threw', cause });
 
-export const optimistic = <A, E, R>(options: {
+export const optimistic = <A, E, R, E2, R2>(options: {
   readonly apply: () => void;
   readonly run: Effect.Effect<A, E, R>;
-}): Effect.Effect<A, E | ReplicaStorageError, R> =>
+  readonly reconcile: (result: A) => Effect.Effect<void, E2, R2>;
+}): Effect.Effect<A, E | E2 | ReplicaStorageError, R | R2> =>
   Effect.uninterruptibleMask((restore) =>
     Effect.gen(function* () {
-      let fiber: Fiber.Fiber<A, E> | null = null;
+      let finish: () => void = () => {};
+      const finished = new Promise<void>((resolve) => (finish = resolve));
       const transaction = createTransaction({
         autoCommit: false,
-        mutationFn: async () => {
-          if (fiber === null) throw new Error('the mutation never ran');
-          const outcome = await Effect.runPromise(Fiber.await(fiber));
-          if (Exit.isFailure(outcome)) throw Cause.squash(outcome.cause);
-        },
+        mutationFn: () => finished,
       });
+      const undo = () => transaction.rollback({ isSecondaryRollback: true });
       try {
         transaction.mutate(options.apply);
       } catch (cause) {
-        transaction.rollback();
+        undo();
         return yield* threw(cause);
       }
-      if (transaction.mutations.length === 0) {
-        transaction.rollback();
-        return yield* restore(options.run);
-      }
-      const running = yield* Effect.forkChild(restore(options.run), {
-        startImmediately: true,
-      });
-      fiber = running;
-      const settled = transaction.commit().then(
-        () => undefined,
-        () => undefined,
+      const result = yield* restore(options.run).pipe(
+        Effect.onError(() => Effect.sync(undo)),
       );
-      yield* restore(Effect.promise(() => settled)).pipe(
-        Effect.onInterrupt(() =>
-          Fiber.interrupt(running).pipe(
-            Effect.andThen(Effect.promise(() => settled)),
-          ),
+      const settled = transaction.commit();
+      yield* restore(options.reconcile(result)).pipe(
+        Effect.ensuring(
+          Effect.promise(() => {
+            finish();
+            return settled;
+          }),
         ),
       );
-      const ended = yield* Fiber.await(running);
-      return yield* ended;
+      return result;
     }),
   );
 
@@ -107,8 +98,7 @@ export const attempt = <A, E, R>(writes: Writes, plan: Plan<A, E, R>) =>
     return optimistic({
       apply: () =>
         plan.optimistic(optimisticHandles(writes, plan.shapes, touched)),
-      run: Effect.tap(landed(plan), (result) =>
-        reconciled(writes, plan, touched, result),
-      ),
+      run: landed(plan),
+      reconcile: (result) => reconciled(writes, plan, touched, result),
     });
   });

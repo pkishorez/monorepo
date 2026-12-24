@@ -614,6 +614,7 @@ rows show again, as they were before the change.
 An `upsert` never undoes something newer. With a `version`, the newer version
 stays. Without one, an answer is left out when its row changed after the
 write began: a live list brought it, or a later write to it answered first.
+If a list brought something else than the answer, the source is read again.
 `insert` adds a row only when there is none yet.
 
 An optimistic write shows only in the source it was made on: a write on

@@ -1,4 +1,4 @@
-import { Effect, Semaphore } from 'effect';
+import { Effect, Equal, Semaphore } from 'effect';
 import type {
   ReplicaStorageError,
   StoredRow,
@@ -52,7 +52,7 @@ export interface Rows {
     began: number,
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
-  ) => Effect.Effect<void, ReplicaStorageError>;
+  ) => Effect.Effect<{ readonly outdated: boolean }, ReplicaStorageError>;
   readonly insert: (
     put: ReadonlyArray<object>,
   ) => Effect.Effect<void, ReplicaStorageError>;
@@ -78,12 +78,17 @@ interface Entry {
   readonly row: object;
 }
 
+interface Changed {
+  readonly at: number;
+  readonly by: 'answer' | 'other';
+}
+
 export const makeRows = (options: RowsOptions): Rows => {
   const { codec, layout } = options;
   const rows = new Map<string, object>();
   const listeners = new Set<Listener>();
   const touched = new Map<string, number>();
-  const changedAt = new Map<string, number>();
+  const changed = new Map<string, Changed>();
   const serial = Semaphore.makeUnsafe(1);
   let order = 0;
   let revision = 0;
@@ -103,8 +108,8 @@ export const makeRows = (options: RowsOptions): Rows => {
 
   const begin = () => (order += 1);
 
-  const mark = (ids: ReadonlyArray<string>, at: number) => {
-    for (const id of ids) changedAt.set(id, at);
+  const mark = (ids: ReadonlyArray<string>, change: Changed) => {
+    for (const id of ids) changed.set(id, change);
   };
 
   const show = (changes: ReadonlyArray<Change>) => {
@@ -175,7 +180,12 @@ export const makeRows = (options: RowsOptions): Rows => {
           }),
           Effect.sync(() => {
             options.meta(meta);
-            mark([...kept.map(codec.id), ...removed], began ?? begin());
+            mark(
+              [...kept.map(codec.id), ...removed],
+              began === undefined
+                ? { at: begin(), by: 'other' }
+                : { at: began, by: 'answer' },
+            );
             publish(
               kept.map((row) => ({ id: codec.id(row), row })),
               removed,
@@ -195,13 +205,20 @@ export const makeRows = (options: RowsOptions): Rows => {
 
   const confirm: Rows['confirm'] = (began, put, remove) =>
     exclusive(
-      Effect.flatMap(options.table, (table) => {
-        const current = put.filter(
-          (row) =>
-            options.versions.versioned ||
-            (changedAt.get(codec.id(row)) ?? 0) < began,
-        );
-        return commit(table, current, remove, {}, undefined, began);
+      Effect.gen(function* () {
+        const table = yield* options.table;
+        const current: Array<object> = [];
+        let outdated = false;
+        for (const row of put) {
+          const id = codec.id(row);
+          const last = changed.get(id);
+          if (options.versions.versioned || (last?.at ?? 0) < began)
+            current.push(row);
+          else if (last?.by === 'other')
+            outdated ||= !Equal.equals(yield* known(table, id), row);
+        }
+        yield* commit(table, current, remove, {}, undefined, began);
+        return { outdated };
       }),
     );
 
@@ -231,7 +248,10 @@ export const makeRows = (options: RowsOptions): Rows => {
     exclusive(
       Effect.sync(() => {
         options.meta(change.meta);
-        mark([...change.put.map(({ id }) => id), ...change.remove], begin());
+        mark([...change.put.map(({ id }) => id), ...change.remove], {
+          at: begin(),
+          by: 'other',
+        });
         publish(decoded(change.put), change.remove);
         options.changed();
       }),

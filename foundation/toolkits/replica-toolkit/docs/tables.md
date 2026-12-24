@@ -79,7 +79,8 @@ goes through it, under one lock, one at a time:
 
 - `write`: a local or synced write, storage first, then memory;
 - `confirm`: a mutation's answer, the same way, but without `version` only
-  the rows that did not change since that write began;
+  the rows that did not change since that write began, and says when one it
+  left out is `outdated`;
 - `update`: reads the row from disk and writes the changed row;
 - `heard`: a change another tab wrote;
 - `load` and `reload`: a partition's disk read, and a focus reload;
@@ -211,7 +212,10 @@ mutation's answer. `rows.ts` numbers every change to a row; a write takes a
 number when it begins (`begin`), and its answer (`confirm`) is left out for a
 row with a later one. So an answer never covers what a live list brought
 meanwhile, and of two quick writes the later one stays, whichever answers
-first. The check and the write run
+first. A row left out because of anything but a later answer, and that
+differs from its answer, is `outdated`: nobody can tell which of the two is
+newer, so the mutation refreshes its source. A `version` needs no such
+request. The check and the write run
 one at a time per table in a runtime; two tabs writing the same row at once
 can still race on disk, and each tab keeps the newer in memory.
 

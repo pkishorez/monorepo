@@ -51,26 +51,24 @@ describe('an optimistic write', () => {
                   updatedAt: 2,
                 });
               },
-              run: Effect.promise(() => gate).pipe(
-                Effect.andThen(
-                  confirm(source).upsert!([
-                    {
-                      id: 'a',
-                      projectId: 'p',
-                      assigneeId: 'u',
-                      title: 'A!',
-                      updatedAt: 3,
-                    },
-                    {
-                      id: 'b',
-                      projectId: 'p',
-                      assigneeId: 'u',
-                      title: 'B',
-                      updatedAt: 3,
-                    },
-                  ]),
-                ),
-              ),
+              run: Effect.promise(() => gate),
+              reconcile: () =>
+                confirm(source).upsert!([
+                  {
+                    id: 'a',
+                    projectId: 'p',
+                    assigneeId: 'u',
+                    title: 'A!',
+                    updatedAt: 3,
+                  },
+                  {
+                    id: 'b',
+                    projectId: 'p',
+                    assigneeId: 'u',
+                    title: 'B',
+                    updatedAt: 3,
+                  },
+                ]),
             }),
           );
           yield* eventually(() =>
@@ -136,6 +134,7 @@ describe('an optimistic write', () => {
                   }),
                 ),
               ),
+              reconcile: () => Effect.void,
             }),
           );
           yield* eventually(() =>

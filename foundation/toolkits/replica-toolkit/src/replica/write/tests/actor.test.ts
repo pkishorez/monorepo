@@ -98,6 +98,9 @@ describe('a mutation in a Kabuki Actor', () => {
         yield* eventually(() =>
           expect(app.root.model.log).toEqual(['failed TransferError']),
         );
+        yield* eventually(() =>
+          expect(app.root.data.pending.value).toHaveLength(2),
+        );
 
         server.next = Effect.void;
         const [first, second] = app.root.data.pending.value!;

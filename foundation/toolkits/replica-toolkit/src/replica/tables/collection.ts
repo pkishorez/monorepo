@@ -39,7 +39,14 @@ import type {
   Strategy,
   Version,
 } from './table/index.js';
-import { deleteRow, insertRow, strip, updateRow, waited } from './writes.js';
+import {
+  answered,
+  deleteRow,
+  insertRow,
+  strip,
+  updateRow,
+  waited,
+} from './writes.js';
 
 export interface RowWrites<Row> {
   readonly insert: (row: Row) => void;
@@ -145,6 +152,7 @@ const targetOf = (info: Info) => {
   const table = info.service.tableOf(info.keys);
   const began = table.begin();
   const refreshing = refreshHeld(info);
+  const refreshed = waited(refreshing);
   return {
     key: info.id,
     writes: {
@@ -156,11 +164,12 @@ const targetOf = (info: Info) => {
     confirms: {
       insert: (rows: ReadonlyArray<object>) => table.insert(rows.map(strip)),
       upsert: (rows: ReadonlyArray<object>) =>
-        table.confirm(began, rows.map(strip), []),
-      remove: (ids: ReadonlyArray<string>) => table.confirm(began, [], ids),
+        answered(table.confirm(began, rows.map(strip), []), refreshed),
+      remove: (ids: ReadonlyArray<string>) =>
+        Effect.asVoid(table.confirm(began, [], ids)),
       refresh: () => Effect.asVoid(refreshing),
     },
-    refreshed: waited(refreshing),
+    refreshed,
   };
 };
 

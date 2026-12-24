@@ -12,11 +12,46 @@ this page says how they work. They are built on the `writes` operations
 ```text
 src/replica/write/
 ├── mutation.ts      Replica.mutation: .args / .run / .retry / .dismiss / .transactions / .effect
-├── attempt.ts       one attempt, and `optimistic`: apply in a TanStack DB transaction held while `run` runs
+├── attempt.ts       one attempt, and `optimistic`: apply in a TanStack DB transaction, run, then swap in the answer
 ├── handles.ts       the handles optimistic and commit get, and the refresh of touched sources
 ├── ledger.ts        Tx, and the ledger: the only code that reads or changes the list
 └── transactions.ts  Replica.transactions: filters the ledger and dispatches retry and dismiss
 ```
+
+## The model
+
+What a view shows is its saved rows with the changes on their way on top, in
+the order they were made. Each mutation's changes are one TanStack DB
+transaction, across every collection and single it touches: they are kept or
+undone together, and apart from every other mutation's.
+
+A transaction goes through two states, and the difference matters:
+
+| State        | While                      | New rows from sync                           |
+| ------------ | -------------------------- | -------------------------------------------- |
+| `pending`    | the backend works (step 2) | show at once, under the changes on their way |
+| `persisting` | the answer lands (step 3)  | wait, then show together with the answer     |
+
+So a slow backend never stops a list from updating, and the answer replaces
+the optimistic row in one step.
+
+### Several mutations on one row
+
+They run side by side; nothing puts them in order. The newest change is on
+top, and TanStack DB keeps each change as a copy of the whole row, not only
+of the fields it changed:
+
+| Case                            | What the row shows                                                        |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| both succeed                    | the later change, then what was saved                                     |
+| the later one fails             | the earlier change again                                                  |
+| the earlier one fails           | its value stays, inside the later one's copy, until that one ends         |
+| the later one's answer is first | without `version`, the earlier change for a moment, then the later answer |
+| sync brings another field of it | the new field once the change on its way ends                             |
+
+An inserted row should have its final id, made by the app. When the backend
+makes the id, a live list can bring the real row before the answer comes, and
+both show until it does.
 
 ## One attempt
 
@@ -30,18 +65,20 @@ Then three steps run, each with its own failure path:
    across every collection and single it touches, each row marked
    `$sync: pending`. If it throws, nothing is applied and the attempt fails.
 2. **Backend outcome.** `run(args)` calls the backend while the
-   transaction is held. If it fails, TanStack DB rolls the whole
-   transaction back: an updated row gets its old value, an inserted row
+   transaction is `pending`. If it fails, the whole transaction, and no
+   other, is rolled back: an updated row gets its old value, an inserted row
    goes, a deleted row comes back `synced`; the record becomes `failed`.
    If it succeeds, the record is removed from the ledger at once: the
    backend has the change, so it is never retryable from here on.
 3. **Local reconciliation.** `commit(result, args, handles)` collects
-   `insert`, `upsert`, `remove` and `refresh` calls, then runs them in order, still
-   inside the held transaction. Each confirmed row is written to storage
+   `insert`, `upsert`, `remove` and `refresh` calls, then runs them in order, with
+   the transaction `persisting`. Each confirmed row is written to storage
    and pushed to the views before the optimistic layer drops, so no frame
    shows the old value. The handle made in step 1 is used again, so an
    answer knows when its write began: without a `version`, it is left out
-   for a row that changed since (see [Versions](tables.md#versions)).
+   for a row that changed since (see [Versions](tables.md#versions)). When
+   sync, and not a later answer, changed it to something else, the source is
+   refreshed, because that row may be older than the answer.
    Without `commit`, every source `optimistic` wrote
    to is refreshed (`writes.at(source).refreshed`): the partitions that are syncing
    ask their tab to fetch again, and the attempt waits until each of them
@@ -59,10 +96,9 @@ backend's result.
 
 ### Interruption
 
-`optimistic` runs `run` on a child fiber it keeps; the transaction's
-`mutationFn` waits for that fiber. Interrupting the caller interrupts the
-fiber, then waits for the transaction to roll back before the interruption
-finishes. Interrupted before the backend succeeded, the record is kept as
+Interrupting the caller interrupts `run`, then rolls the transaction back
+before the interruption finishes. Interrupted in step 3, the optimistic
+layer drops and the saved rows show. Interrupted before the backend succeeded, the record is kept as
 `failed` with `ReplicaMutationError { message: 'interrupted' }`; after, it
 is already gone, as in step 2.
 

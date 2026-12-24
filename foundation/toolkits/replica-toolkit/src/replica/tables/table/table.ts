@@ -103,7 +103,7 @@ export interface LiveTable {
     began: number,
     put: ReadonlyArray<object>,
     remove: ReadonlyArray<string>,
-  ) => Effect.Effect<void, ReplicaStorageError>;
+  ) => Effect.Effect<{ readonly outdated: boolean }, ReplicaStorageError>;
   readonly insert: (
     put: ReadonlyArray<object>,
   ) => Effect.Effect<void, ReplicaStorageError>;

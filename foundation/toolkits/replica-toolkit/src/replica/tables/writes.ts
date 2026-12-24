@@ -66,6 +66,14 @@ export const waited = (
     ),
   );
 
+export const answered = (
+  confirmed: Effect.Effect<{ readonly outdated: boolean }, ReplicaStorageError>,
+  refreshed: Effect.Effect<void, ReplicaStorageError>,
+): Effect.Effect<void, ReplicaStorageError> =>
+  Effect.flatMap(confirmed, ({ outdated }) =>
+    outdated ? refreshed : Effect.void,
+  );
+
 export const writes = {
   at: (source: unknown): Target => {
     const info = sourceInfo(source);
