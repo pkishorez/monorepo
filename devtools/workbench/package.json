@@ -1,6 +1,6 @@
 {
   "name": "@kestack/workbench",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": false,
   "description": "The workbench.ts a project writes for DevTools' Workbench: its apps, how each is built and run, the env each is given and its instances",
   "keywords": [

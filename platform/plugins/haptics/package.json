@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-haptics",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Touch feedback as an Effect service: six named patterns, light to error, played the same way by the iOS app, the Android app and Android browsers.",
   "keywords": [

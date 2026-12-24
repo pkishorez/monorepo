@@ -1,5 +1,11 @@
 # @kestack/use-gesture
 
+## 0.0.5
+
+### Patch Changes
+
+- [#180](https://github.com/pkishorez/monorepo/pull/180) [`2a3dde1`](https://github.com/pkishorez/monorepo/commit/2a3dde147ca98d0ffac2954229a4355a079aab10) Thanks [@kishorenuma](https://github.com/kishorenuma)! - The README says a `GestureZone` needs a box of its own: iOS lets only a box cancel a touchmove, so a zone with `display: contents` loses its swipes to the browser.
+
 ## 0.0.4
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@kestack/devtools-kabuki",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": false,
   "description": "DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, its Actors in full, its Scenes, its fake world and a console, and the same Inspector for an app open elsewhere, through the DevTools Server",
   "repository": {

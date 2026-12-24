@@ -1,6 +1,6 @@
 {
   "name": "@kestack/cli-platform",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "What every kestack program on a computer needs: its folder, downloads, a database, running in the background, and one instance at a time",
   "keywords": [
     "cli",
