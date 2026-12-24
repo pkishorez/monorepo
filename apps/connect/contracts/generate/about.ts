@@ -1,7 +1,7 @@
 import { RpcGroup } from 'effect/rpc';
 import { captureContract, diffContract } from '@kestack/rpc-toolkit/snapshot';
 import { AboutCall } from '../about/index.ts';
-import type { Contract, Contracts, LiveContracts } from './schema.ts';
+import type { Contract, Contracts } from './schema.ts';
 
 type Calls = Contract['calls'];
 
@@ -14,7 +14,7 @@ const isSameAbout = (a: Calls, b: Calls) =>
   diffContract(aboutIn(a), aboutIn(b)).length === 0;
 
 export const refuseChangedAbout = (
-  production: LiveContracts | null,
+  production: Contracts | null,
   here: Contracts,
 ): void => {
   const changed = Object.entries(here)

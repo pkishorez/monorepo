@@ -10,10 +10,6 @@
       "for": ["src/api", "src/services"],
       "why": "An answer is made only of what a service promises."
     },
-    "src/services/releases/bucket": {
-      "for": ["src/services/releases"],
-      "why": "Releases own the bucket: the service reads it, and publishing writes it."
-    },
     "src/api/rpc/shared": {
       "for": ["src/api/rpc"],
       "why": "What Cloud says about itself, and which computer is asking."

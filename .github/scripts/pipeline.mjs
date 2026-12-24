@@ -6,6 +6,7 @@ export const apps = {
   docs: ['apps/docs'],
   hybrid: ['apps/hybrid'],
   auth: ['apps/auth'],
+  connect: ['apps/connect'],
 };
 
 const reaches = (path, dir) => path.endsWith('/' + dir);

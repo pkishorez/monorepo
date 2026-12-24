@@ -9,11 +9,8 @@ import type {
 } from '../bucket/index.ts';
 import { CannotPublish } from './errors.ts';
 
-const CONNECT_PACKAGE = new URL(
-  '../../../../../../connect/server/',
-  import.meta.url,
-);
-const APP_PACKAGES = new URL('../../../../../../apps/', import.meta.url);
+const CONNECT_PACKAGE = new URL('../../../connect/server/', import.meta.url);
+const APP_PACKAGES = new URL('../../../apps/', import.meta.url);
 const APP_PACKAGE = '@kestack/connect-app-';
 
 const Package = Schema.Struct({ name: Schema.String, version: Schema.String });

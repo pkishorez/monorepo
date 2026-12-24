@@ -2,14 +2,12 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { captureContract } from '@kestack/rpc-toolkit/snapshot';
 import { describe, expect, it } from 'vitest';
-import { released } from '../release.ts';
-import type { Contract, LiveContract, Versions } from '../schema.ts';
+import type { Contract, Versions } from '../schema.ts';
 import { nextVersionsOfAll } from '../versions.ts';
 
 const NAME = 'cloud-server/for-launcher';
 const OTHER = 'cloud-server/for-cloud-ui';
 const ADDRESS = '/rpc/for-launcher';
-const NOW = '2027-01-03T10:42:07.000Z';
 
 const Join = Rpc.make('Join', { success: Schema.String });
 const SafeJoin = Rpc.make('SafeJoin', { success: Schema.String });
@@ -20,23 +18,21 @@ const safeJoin = captureContract(RpcGroup.make(SafeJoin));
 
 const FIRST = {
   version: '1.0',
-  date: '2026-12-18T09:00:00.000Z',
   changes: [],
   breaks: [],
 };
 const ADDED = {
   version: '1.1',
-  date: null,
   changes: ['SafeJoin: a new call'],
   breaks: [],
 };
 
-const live: LiveContract = { address: ADDRESS, calls: join, versions: [FIRST] };
+const live: Contract = { address: ADDRESS, calls: join, versions: [FIRST] };
 
 const next = (
   calls: Contract['calls'],
   versions: Versions,
-  production: LiveContract | undefined = live,
+  production: Contract | undefined = live,
 ) =>
   nextVersionsOfAll(production === undefined ? {} : { [NAME]: production }, {
     [NAME]: { address: ADDRESS, calls, versions },
@@ -55,7 +51,6 @@ describe('a new version', () => {
     expect(next(safeJoin, [FIRST])).toEqual([
       {
         version: '2.0',
-        date: null,
         changes: ['SafeJoin: a new call'],
         breaks: ['Join: the call was removed'],
       },
@@ -80,7 +75,7 @@ describe('a new version', () => {
         {},
         { [NAME]: { address: ADDRESS, calls: join, versions: [] } },
       ),
-    ).toEqual({ [NAME]: [{ ...FIRST, date: null }] });
+    ).toEqual({ [NAME]: [FIRST] });
   });
 
   it('counts from production, not from the last one generated', () => {
@@ -95,7 +90,6 @@ describe('a new version', () => {
   it('counts after what others released meanwhile', () => {
     const theirs = {
       ...ADDED,
-      date: NOW,
       changes: ['Rename: a new call'],
     };
     expect(
@@ -132,36 +126,10 @@ describe('what is live', () => {
   });
 });
 
-describe('the date', () => {
-  const shipped = { address: ADDRESS, calls: both, versions: [ADDED, FIRST] };
-
-  it('is missing until the version is live', () => {
-    expect(next(both, [{ ...ADDED, date: 'soon' }, FIRST])).toEqual([
-      ADDED,
-      FIRST,
-    ]);
-  });
-
-  it('is the day it was released', () => {
-    expect(released({ [NAME]: shipped }, NOW)[NAME]?.versions).toEqual([
-      { ...ADDED, date: NOW },
-      FIRST,
-    ]);
-  });
-
-  it('always comes from production once it is live', () => {
-    const production = released({ [NAME]: shipped }, NOW)[NAME];
-    for (const date of [null, '1999-01-01'])
-      expect(next(both, [{ ...ADDED, date }, FIRST], production)).toEqual(
-        production?.versions,
-      );
-  });
-});
-
-describe('when production does not answer', () => {
+describe('when the production tag does not exist yet', () => {
   it('passes while every contract is at its first version', () => {
     expect(nextVersionsOfAll(null, { [NAME]: live })).toEqual({
-      [NAME]: [{ ...FIRST, date: null }],
+      [NAME]: [FIRST],
     });
   });
 
@@ -170,7 +138,7 @@ describe('when production does not answer', () => {
       [NAME]: { address: ADDRESS, calls: both, versions: [ADDED, FIRST] },
     };
     expect(() => nextVersionsOfAll(null, here)).toThrow(
-      'Production did not answer',
+      'Git tag for production was not found',
     );
   });
 });

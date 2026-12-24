@@ -1,0 +1,10 @@
+{
+  "extends": ["@tsconfig/node22/tsconfig.json", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "types": ["node"],
+    "target": "ESNext",
+    "rootDir": "."
+  },
+  "include": ["alchemy.run.ts"],
+  "exclude": ["node_modules", ".alchemy"]
+}

@@ -16,15 +16,15 @@ src/<who answers>/for-<who asks>/
 └── versions.json    its history, newest first, generated and kept in Git
 about/               the one call they all share, which never changes
 compatibility/       says whether a caller and a provider still fit
-generate/            works out each new version, and checks it
+generate/            works out each new version from the `connect-prod` Git tag, and checks it
+contracts.json       generated snapshot of every contract, read from `connect-prod`
 ```
 
 Each contract has its own version, a major and a minor, from `1.0`. Something
 added is a minor, something broken is a major, and any other change to the code
 moves neither. A break in one contract moves no other. Versions are counted
-from production, which publishes every contract at `/contracts.json`. That file
-is made from this folder when [Cloud](../cloud/server/README.md) is built, and is never
-in Git.
+from the `connect-prod` Git tag, which CI moves to `HEAD` after Connect ships
+to production.
 
 Every contract holds `About`, which tells the version of the contract that is
 answered now. A part compares it with the version it was built with: they fit
@@ -130,13 +130,6 @@ What an App's UI may ask the Cloud UI over a MessagePort. `CloudUiForAppUi` hold
 | `checkNeeds`           | Compares what an App needs, contract by contract, with what a Connect provides. A contract not provided is too old.    |
 | `needsMessage`         | Says one of those in words, and who must be updated.                                                                   |
 
-### `@kestack/connect-contracts/contracts.json`
-
-Every contract as it is now: its address, its versions, and its calls. Only Cloud reads it, to publish
-it. `pnpm -F @kestack/connect-contracts build:json` makes it, and dates each version
-that has no date with the time of the build. A deploy to production runs `generate` just before
-it, so a version that is already live keeps its date.
-
 ## Usage
 
 ### Ask another part what it is, and whether it still fits
@@ -165,19 +158,19 @@ Change its `contract.ts`, then:
 pnpm -F @kestack/connect-contracts generate
 ```
 
-1. It downloads `/contracts.json` from production, `https://connect.kishore.app`.
-   `CONNECT_PRODUCTION_URL` names another address, such as a stand-in's.
+1. It reads `apps/connect/contracts/contracts.json` from the `connect-prod` Git tag.
+   `CONNECT_PRODUCTION_TAG` names another Git ref if needed.
 2. It reads every contract in `src/`.
 3. It compares the two, contract by contract.
-4. It writes each `versions.json`: production's history, and one new entry on
-   top if the calls, or the address they are answered at, changed. A break is a major, anything else a minor.
+4. It writes each `versions.json` (production's history, and one new entry on
+   top if the calls or address changed: a break is a major, anything else a minor)
+   and updates `contracts.json`.
 
 The new entry says what changed:
 
 ```json
 {
   "version": "1.1",
-  "date": null,
   "changes": ["SafeJoin: a new call"],
   "breaks": []
 }
@@ -185,14 +178,11 @@ The new entry says what changed:
 
 - `breaks` lists what stops an older caller, and `changes` what does not. Each
   says where first: `Join.payload.code: a new required field`.
-- Never edit the file: whatever is edited is put back.
-- `date` is when the version was deployed to production, in UTC. It is `null` until
-  then, and is copied from production after that.
+- Never edit `versions.json` or `contracts.json`: whatever is edited is put back.
 - Run it as often as you like: there is only ever one new entry, and it goes
   away when the change is undone.
-- In a merge conflict, keep production's side and generate again.
-- If production does not answer it stops, unless every contract is still at its
-  first version.
+- In a merge conflict, run `generate` again.
+- Before the first production deploy (`connect-prod` tag absent), every contract stays at `1.0`.
 
 ### Add a contract
 
@@ -209,8 +199,7 @@ pnpm -F @kestack/connect-contracts generate:check
 It writes nothing. CI runs it on `main` and on every pull request, but for one
 that changes only changesets and changelogs. It fails when:
 
-- a `versions.json` differs from what `generate` would write, in anything but
-  `date`;
+- any `versions.json` or `contracts.json` differs from what `generate` would write;
 - a contract that is live is gone, or any `About` changed.
 
 A break does not fail it: it only has to be written down as one.

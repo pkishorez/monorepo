@@ -136,10 +136,11 @@ test('a pull request says it releases nothing yet', () => {
   );
 });
 
-test('a contract counts when it has a version that is not live', () => {
-  const live = { version: '1.0', date: '2027-01-03', changes: [], breaks: [] };
-  const next = { ...live, version: '2.0', date: null, breaks: ['Join: gone'] };
+test('a contract counts when it moved past the production tag', () => {
+  const live = { version: '1.0', changes: [], breaks: [] };
+  const next = { version: '2.0', changes: [], breaks: ['Join: gone'] };
   const more = { ...next, breaks: ['Join: gone', 'Hello: gone'] };
+  const prod = { a: [live], b: [live] };
   const found = (text) => [
     {
       name: 'a',
@@ -149,13 +150,16 @@ test('a contract counts when it has a version that is not live', () => {
     },
   ];
   assert.deepEqual(
-    newContracts({}, { a: [next, live], b: [live] }),
+    newContracts({}, { a: [next, live], b: [live] }, prod),
     found('Join: gone'),
   );
-  assert.deepEqual(newContracts({ a: [next, live] }, { a: [next, live] }), []);
   assert.deepEqual(
-    newContracts({ a: [next, live] }, { a: [more, live] }),
+    newContracts({ a: [next, live] }, { a: [next, live] }, prod),
+    [],
+  );
+  assert.deepEqual(
+    newContracts({ a: [next, live] }, { a: [more, live] }, prod),
     found('Hello: gone'),
   );
-  assert.deepEqual(newContracts({}, { a: [{ ...live, date: null }] }), []);
+  assert.deepEqual(newContracts({}, { a: [live] }, {}), []);
 });

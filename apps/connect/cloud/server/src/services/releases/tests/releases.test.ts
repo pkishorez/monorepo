@@ -7,7 +7,7 @@ import {
   PROVIDES,
   SITE,
 } from '../../../tests/fixture.ts';
-import { connectKey } from '../bucket/index.ts';
+import { connectKey } from '@kestack/connect-releases';
 import { Releases } from '../contract/index.ts';
 
 let cloud = freshCloud();

@@ -16,35 +16,26 @@
     }
   },
   "scripts": {
-    "build": "pnpm -F @kestack/connect-contracts build:json && pnpm -F @kestack/connect-server build && pnpm -F \"@kestack/connect-app-*\" build",
-    "start": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
-    "dev": "pnpm build && pnpm start",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
-    "lint:tsc": "pnpm -F @kestack/connect-contracts build:json && tsc --noEmit",
-    "test": "pnpm -F @kestack/connect-contracts build:json && vitest run"
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
+    "@kestack/connect-releases": "workspace:*",
     "@kestack/mobile-platform": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@alchemy.run/cloudflare": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@kestack/connect-app-todos": "workspace:*",
-    "@kestack/connect-server": "workspace:*",
     "@kestack/monoverse": "workspace:*",
-    "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",
-    "alchemy": "catalog:",
     "better-sqlite3": "catalog:",
-    "tsx": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

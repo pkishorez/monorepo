@@ -51,12 +51,10 @@
       "types": "./dist/compatibility/index.d.ts",
       "default": "./dist/compatibility/index.js"
     },
-    "./contracts.json": "./dist/contracts.json",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && pnpm build:json",
-    "build:json": "tsx --conditions=@kestack/source generate/bundle.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run",

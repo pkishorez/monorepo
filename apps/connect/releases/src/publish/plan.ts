@@ -31,18 +31,26 @@ const planConnect = (
   released: ReleaseList['connect'],
 ): Publishing => {
   const named = { name: 'Connect', version: built.version };
+  if (!Schema.is(AppVersion)(built.version))
+    return {
+      _tag: 'Refuse',
+      ...named,
+      why: `Connect ${built.version} cannot be published: a version is numbers between dots`,
+    };
+  const same = released.find((other) => other.version === built.version);
+  if (same !== undefined)
+    return {
+      _tag: same.sha256 === built.sha256 ? 'Skip' : 'Changed',
+      ...named,
+    };
   const [latest] = released;
-  if (latest === undefined || isNewer(built.version, latest.version))
-    return { _tag: 'Upload', ...named };
-  if (built.version !== latest.version)
+  if (latest !== undefined && !isNewer(built.version, latest.version))
     return {
       _tag: 'Refuse',
       ...named,
       why: `Connect ${built.version} cannot be published: it is not higher than ${latest.version}, the latest`,
     };
-  return built.sha256 === latest.sha256
-    ? { _tag: 'Skip', ...named }
-    : { _tag: 'Replace', ...named };
+  return { _tag: 'Upload', ...named };
 };
 
 const refusedApp = (id: string, version: string, why: string): Publishing => ({
@@ -123,18 +131,25 @@ export const publishingPlan = (
     readonly apps: ReadonlyArray<BuiltApp>;
   },
   released: ReleaseList,
-) => ({
-  connect: planConnect(built.connect, released.connect),
-  apps: [
-    ...built.apps.map((app) =>
-      planApp(app, built.apps, released.apps, built.connect),
-    ),
-    ...leftUnfit(built.apps, released.apps, built.connect),
-  ],
-});
+) => {
+  const connect = planConnect(built.connect, released.connect);
+  const activeConnect =
+    connect._tag === 'Upload'
+      ? built.connect
+      : (released.connect[0] ?? built.connect);
+  return {
+    connect,
+    apps: [
+      ...built.apps.map((app) =>
+        planApp(app, built.apps, released.apps, activeConnect),
+      ),
+      ...leftUnfit(built.apps, released.apps, activeConnect),
+    ],
+  };
+};
 
 export interface Publishing {
-  readonly _tag: 'Upload' | 'Replace' | 'Skip' | 'Changed' | 'Refuse';
+  readonly _tag: 'Upload' | 'Skip' | 'Changed' | 'Refuse';
   readonly name: string;
   readonly version: string;
   readonly why?: string;

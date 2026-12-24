@@ -8,17 +8,15 @@ import {
 import type { ReleasedApp, WritableBucket } from '../bucket/index.ts';
 import type { Built, BuiltApp } from './built.ts';
 import { CannotPublish } from './errors.ts';
-import { numbered } from './numbered.ts';
+import { numberedApp, numberedConnect } from './numbered.ts';
 import { publishingPlan } from './plan.ts';
 import type { Publishing } from './plan.ts';
 
-const isSent = ({ _tag }: Publishing) =>
-  _tag === 'Upload' || _tag === 'Replace';
+const isSent = ({ _tag }: Publishing) => _tag === 'Upload';
 
 const said = ({ _tag, name, version }: Publishing) =>
   ({
     Upload: `${name} ${version} is published`,
-    Replace: `${name} ${version} is published again, with other files`,
     Skip: `${name} ${version} is already published`,
     Changed: `${name} ${version} is already published with other files: bump its version to publish them`,
     Refuse: `${name} ${version} is not published`,
@@ -45,7 +43,6 @@ export const publish = (bucket: WritableBucket, { connect, apps }: Built) =>
       return yield* new CannotPublish({ why: refused.join('\n') });
     const newApps = apps.filter((_, at) => isSent(plan.apps[at]!));
     if (all.some(isSent)) {
-      const { version } = connect.release;
       yield* publishFiles(
         bucket,
         Object.fromEntries([
@@ -60,27 +57,38 @@ export const publish = (bucket: WritableBucket, { connect, apps }: Built) =>
           ),
         ]),
         {
-          connect: [
-            connect.release,
-            ...released.connect.filter((one) => one.version !== version),
-          ],
+          connect: isSent(plan.connect)
+            ? [connect.release, ...released.connect]
+            : released.connect,
           apps: newApps.reduce(withApp, released.apps),
         },
       );
     }
-    yield* Effect.forEach(all, (one) => Effect.logInfo(said(one)), {
-      discard: true,
-    });
+    yield* Effect.forEach(
+      all,
+      (one) =>
+        one._tag === 'Changed'
+          ? Effect.logWarning(said(one))
+          : Effect.logInfo(said(one)),
+      { discard: true },
+    );
     return plan;
   });
 
-export const publishLocally = (
+export const publishPreview = (
   bucket: WritableBucket,
   { connect, apps }: Built,
 ) =>
   Effect.flatMap(readReleases(bucket), (released) =>
     publish(bucket, {
-      connect,
-      apps: apps.map((app) => numbered(app, released.apps)),
+      connect: numberedConnect(connect, released.connect),
+      apps: apps.map((app) => numberedApp(app, released.apps)),
     }),
   );
+
+export const publishForStage = (
+  stage: string,
+  bucket: WritableBucket,
+  built: Built,
+) =>
+  stage === 'prod' ? publish(bucket, built) : publishPreview(bucket, built);

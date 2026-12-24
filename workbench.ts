@@ -24,7 +24,7 @@ const auth = app({
 });
 
 const cloudServer = app({
-  folder: 'apps/connect/cloud/server',
+  folder: 'apps/connect',
   build: 'pnpm build',
   command: 'pnpm start',
   serves: true,

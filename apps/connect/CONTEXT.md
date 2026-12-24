@@ -97,4 +97,4 @@ One entry in its `versions.json`: what it changes and what it breaks. A minor br
 _Avoid_: release
 
 **Live**:
-What production's Cloud publishes at `/contracts.json`. Every new version is counted from it.
+What the `connect-prod` Git tag holds in `apps/connect/contracts/contracts.json`. Every new contract version is counted from it.
