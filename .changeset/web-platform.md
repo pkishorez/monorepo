@@ -48,7 +48,7 @@ The DevTools pipe of `vite dev` takes only a page of its own site, and dials Dev
 
 `Header` and `SidebarHeader` keep 8px above their row, 16px from `md`, or the notch where that is taller, so their buttons no longer sit against the top of the window. Where there is no notch both are 60px tall, 68px from `md`. A `Launcher` that fills the screen keeps the same room.
 
-Every part that keeps clear of the notch reads `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` first, so a page in a frame, where `env()` is 0, is laid out as its host says.
+`ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge, and every part keeps clear of the notch by them. A page in a frame, where `env()` is 0, sets them on `<html>` to what its host says.
 
 In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 

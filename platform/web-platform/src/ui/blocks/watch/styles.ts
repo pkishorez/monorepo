@@ -7,7 +7,7 @@ export const DIM_CLASS = cn('absolute inset-0 hidden md:block', DIM);
 
 export const PAGE_CLASS = cn(
   'absolute inset-0 flex touch-pan-x touch-pan-y flex-col overflow-hidden bg-background text-foreground outline-none',
-  'pt-[var(--safe-top,env(safe-area-inset-top))]',
+  'pt-[var(--safe-top)]',
   'md:inset-x-8 md:inset-y-6 md:mx-auto md:max-w-5xl md:rounded-sheet md:border md:border-border md:pt-0 md:shadow-sheet',
   'data-minimized:pointer-events-none data-closing:pointer-events-none',
 );
@@ -19,7 +19,7 @@ export const STAGE_CLASS =
 
 export const DETAILS_CLASS = cn(
   'min-h-0 flex-1 overflow-y-auto overscroll-contain',
-  'px-4 pt-3 pb-[calc(1.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))] md:px-6 md:pt-4 md:pb-6',
+  'px-4 pt-3 pb-[calc(1.5rem+var(--safe-bottom))] md:px-6 md:pt-4 md:pb-6',
 );
 
 export const HEAD_CLASS = 'flex flex-col gap-1 pb-4';
@@ -40,7 +40,7 @@ export const CHEVRON_CLASS =
 
 export const MINI_CLASS = cn(
   'pointer-events-auto absolute inset-x-2 flex touch-pan-x touch-pan-y items-center gap-1 rounded-surface bg-popover p-2 text-popover-foreground shadow-sheet',
-  'bottom-[calc(0.5rem+var(--safe-bottom,env(safe-area-inset-bottom)))]',
+  'bottom-[calc(0.5rem+var(--safe-bottom))]',
   'md:inset-x-auto md:right-4 md:bottom-4 md:w-80 md:flex-col md:items-stretch md:gap-2',
   'data-full:pointer-events-none data-closing:pointer-events-none',
 );

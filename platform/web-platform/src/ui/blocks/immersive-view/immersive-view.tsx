@@ -293,8 +293,7 @@ export function ImmersiveView({
             clipPath,
             opacity,
             transformOrigin: '0 0',
-            paddingBlock:
-              'var(--safe-top,env(safe-area-inset-top)) var(--safe-bottom,env(safe-area-inset-bottom))',
+            paddingBlock: 'var(--safe-top) var(--safe-bottom)',
           }}
           className="flex size-full flex-col overflow-hidden bg-background will-change-transform"
         >

@@ -148,6 +148,6 @@ Whoever opens a Picker chooses its Picker Mode for touch:
   Drawer behind one button.
 - Fields are 16px or larger, so iOS does not zoom.
 - Respect the safe areas at every screen edge:
-  `var(--safe-top,env(safe-area-inset-top))`, and the same for the other three.
-  `env()` is 0 inside a frame, so a page in a frame, such as an App in Connect,
-  sets `--safe-*` to what its host says.
+  `var(--safe-top)`, and the same for the other three. `ui/styles.css` sets them
+  to what the device says. That is 0 inside a frame, so a page in one, such as
+  an App in Connect, sets them on `<html>` to what its host says.
