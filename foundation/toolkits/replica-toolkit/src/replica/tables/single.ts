@@ -43,7 +43,14 @@ import type { Info } from './service.js';
 import type { Selector, Source } from './source/index.js';
 import { ID_FIELD, Where, fetchOne } from './table/index.js';
 import type { PartKey, RowCodec, Strategy, Version } from './table/index.js';
-import { deleteRow, insertRow, strip, updateRow, waited } from './writes.js';
+import {
+  answered,
+  deleteRow,
+  insertRow,
+  strip,
+  updateRow,
+  waited,
+} from './writes.js';
 
 type SingleRow<A> = A & { readonly $key: string };
 
@@ -249,6 +256,7 @@ const targetOf = (info: Info) => {
   const table = info.service.tableOf(info.keys);
   const began = table.begin();
   const refreshing = refreshOf(info);
+  const refreshed = waited(refreshing);
   return {
     key: info.id,
     writes: {
@@ -258,11 +266,14 @@ const targetOf = (info: Info) => {
     },
     confirms: {
       upsert: (value: object) =>
-        table.confirm(began, [{ ...strip(value), $key: key }], []),
-      remove: () => table.confirm(began, [], [key]),
+        answered(
+          table.confirm(began, [{ ...strip(value), $key: key }], []),
+          refreshed,
+        ),
+      remove: () => Effect.asVoid(table.confirm(began, [], [key])),
       refresh: () => Effect.asVoid(refreshing),
     },
-    refreshed: waited(refreshing),
+    refreshed,
   };
 };
 

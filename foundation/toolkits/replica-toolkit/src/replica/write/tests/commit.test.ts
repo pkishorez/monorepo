@@ -20,7 +20,7 @@ const world = (pushes: boolean) =>
     const list = yield* SubscriptionRef.make<ReadonlyArray<Todo>>([
       { id: 't1', title: 'Old' },
     ]);
-    const answers = new Map<string, Deferred.Deferred<void>>();
+    const answers = new Map<string, Deferred.Deferred<void, string>>();
     let reads = 0;
     const read = <A>(value: A) => {
       reads += 1;
@@ -47,9 +47,10 @@ const world = (pushes: boolean) =>
         todos.at().update('t1', (todo) => {
           todo.title = title;
         }),
+      error: Schema.String,
       run: ({ title }) =>
         Effect.gen(function* () {
-          const answer = yield* Deferred.make<void>();
+          const answer = yield* Deferred.make<void, string>();
           answers.set(title, answer);
           yield* Deferred.await(answer);
           return { id: 't1', title };
@@ -78,9 +79,12 @@ const world = (pushes: boolean) =>
     return {
       list,
       shows,
+      push: (rows: ReadonlyArray<Todo>) =>
+        Effect.provideContext(Todos.effect.upsert(rows), context),
       titles: () => view.toArray.map(({ title }) => title),
       reads: () => reads,
       remove: Effect.provideContext(Remove.effect.run({}), context),
+      refuse: (title: string) => Deferred.fail(answers.get(title)!, 'refused'),
       rename: (title: string) =>
         Effect.gen(function* () {
           const running = yield* Effect.forkScoped(
@@ -149,6 +153,19 @@ describe('a committed answer', () => {
       }),
     ));
 
+  it('reads the list again when an older list came while it was on its way', () =>
+    run(
+      Effect.gen(function* () {
+        const { rename, push, list, titles, reads } = yield* world(false);
+        const answered = yield* rename('Mine');
+        yield* push([{ id: 't1', title: 'Older' }]);
+        yield* SubscriptionRef.set(list, [{ id: 't1', title: 'Mine' }]);
+        yield* answered;
+        expect(titles()).toEqual(['Mine']);
+        expect(reads()).toBe(2);
+      }),
+    ));
+
   it('does not bring back a row removed since', () =>
     run(
       Effect.gen(function* () {
@@ -159,6 +176,37 @@ describe('a committed answer', () => {
         yield* Effect.sleep('5 millis');
         expect(titles()).toEqual([]);
         expect(reads()).toBe(1);
+      }),
+    ));
+});
+
+describe('while an answer is on its way', () => {
+  it('shows what the list brings for other rows', () =>
+    run(
+      Effect.gen(function* () {
+        const { rename, list, shows } = yield* world(true);
+        const answered = yield* rename('New');
+        yield* SubscriptionRef.set(list, [
+          { id: 't1', title: 'Old' },
+          { id: 't2', title: 'Other' },
+        ]);
+        yield* shows('New', 'Other');
+        yield* answered;
+      }),
+    ));
+
+  it('undoes only the change that failed', () =>
+    run(
+      Effect.gen(function* () {
+        const { rename, refuse, shows, titles } = yield* world(true);
+        const first = yield* rename('First');
+        const second = yield* rename('Second');
+        yield* refuse('First');
+        yield* Effect.exit(first);
+        expect(titles()).toEqual(['Second']);
+        yield* refuse('Second');
+        yield* Effect.exit(second);
+        yield* shows('Old');
       }),
     ));
 });
