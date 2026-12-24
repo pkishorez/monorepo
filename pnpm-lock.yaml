@@ -350,6 +350,9 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../foundation/toolkits/auth-toolkit
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../platform/mobile-platform
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -515,6 +518,9 @@ importers:
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../../contracts
+      '@kestack/mobile-platform':
+        specifier: workspace:*
+        version: link:../../../../platform/mobile-platform
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/rpc-toolkit

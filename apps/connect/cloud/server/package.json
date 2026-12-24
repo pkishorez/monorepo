@@ -26,6 +26,7 @@
   "dependencies": {
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
+    "@kestack/mobile-platform": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "effect": "catalog:"
