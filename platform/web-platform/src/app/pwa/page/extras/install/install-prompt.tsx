@@ -60,7 +60,7 @@ export const InstallPrompt = (props: {
   return (
     <aside
       aria-labelledby={titleId}
-      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
+      className="fixed right-[max(1rem,var(--safe-right))] bottom-[max(1rem,var(--safe-bottom))] z-50 flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0"
     >
       <div className="flex flex-col gap-1">
         <h2 id={titleId} className="text-label">

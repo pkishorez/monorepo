@@ -139,7 +139,7 @@ describe('Sidebar on a phone', () => {
     expect(title.className).toContain('text-bar');
     expect(title.parentElement?.className).toContain('h-13');
     expect(title.parentElement?.className).toContain(
-      'pt-[max(0.5rem,var(--safe-top,env(safe-area-inset-top)))]',
+      'pt-[max(0.5rem,var(--safe-top))]',
     );
   });
 

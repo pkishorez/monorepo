@@ -4,7 +4,7 @@ export const SCROLLER_CLASS =
   'min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none] @container/transcript';
 
 export const COLUMN_CLASS =
-  'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right,env(safe-area-inset-right)))] pb-6 pl-[max(1rem,var(--safe-left,env(safe-area-inset-left)))] @3xl/transcript:px-8';
+  'mx-auto w-full max-w-3xl pr-[max(1rem,var(--safe-right))] pb-6 pl-[max(1rem,var(--safe-left))] @3xl/transcript:px-8';
 
 export const OLDER_CLASS = 'flex h-12 items-center justify-center';
 

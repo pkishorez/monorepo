@@ -47,10 +47,10 @@ export const CONTENT_CLASS = cn(
 
 export const TOP_CLASS = cn(
   CONTENT_CLASS,
-  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top,env(safe-area-inset-top)))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
-  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-max(1rem,var(--safe-bottom,env(safe-area-inset-bottom))))]',
-  'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top,env(safe-area-inset-top))))]',
-  'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top,env(safe-area-inset-top)))-var(--keyboard-height)-1rem)]',
+  'max-sm:pointer-coarse:top-[max(1rem,var(--safe-top))] max-sm:pointer-coarse:bottom-auto max-sm:pointer-coarse:my-0',
+  'max-sm:pointer-coarse:max-h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))]',
+  'max-sm:pointer-coarse:data-typing:not-keyboard-open:max-h-[calc(56svh-max(1rem,var(--safe-top)))]',
+  'max-sm:pointer-coarse:keyboard-open:max-h-[calc(100dvh-max(1rem,var(--safe-top))-var(--keyboard-height)-1rem)]',
 );
 
 export const SHEET_CLASS = cn(SHEET, 'min-h-0');

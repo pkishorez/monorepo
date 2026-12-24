@@ -6,7 +6,18 @@
  * never a zoom, as an app is never zoomed: `manipulation` scrolls either
  * way and ends the double tap's zoom, and a field a finger types in is
  * never under 16px, so iOS never zooms in on it as it takes focus.
+ *
+ * `--safe-*` is what the device covers of each edge of the page. `env()` is
+ * 0 inside a frame, so a page in one sets them on `<html>` to what its host
+ * says.
  */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
