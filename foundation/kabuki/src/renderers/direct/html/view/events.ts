@@ -121,6 +121,11 @@ export class Events {
     const editing = edits.has(type);
     for (const element of event.composedPath() as Element[]) {
       if (element === this.host) return;
+      if (type === 'change' && element instanceof HTMLSelectElement)
+        for (const owner of new Set(
+          Array.from(element.options, (option) => controlled.get(option)),
+        ))
+          if (owner?.events === this) owner.refresh();
       const field = editing ? controlled.get(element) : undefined;
       if (field?.events === this) {
         if (type === 'compositionstart') composing.add(element);
