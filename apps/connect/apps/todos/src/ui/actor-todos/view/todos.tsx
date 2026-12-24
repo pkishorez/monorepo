@@ -21,6 +21,7 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { todoRows } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 
@@ -30,10 +31,13 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const { rows, status } = todoRows(self);
   if (status === 'loading')
     return (
-      <div className="flex flex-col gap-2" aria-label="Loading">
-        <Skeleton className="h-10" />
-        <Skeleton className="h-10" />
-        <Skeleton className="h-10" />
+      <div aria-label="Loading">
+        {['w-3/5', 'w-2/5', 'w-1/2'].map((width) => (
+          <div key={width} className="flex min-h-13 items-center gap-3">
+            <Skeleton className="size-5 rounded-inset" />
+            <Skeleton className={cn('h-4', width)} />
+          </div>
+        ))}
       </div>
     );
   if (status === 'away')
@@ -70,10 +74,10 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
             <ContextMenu
               label={title}
               disabled={!reachable}
-              className={rowClass({
-                lines: namesComputers ? 2 : 1,
-                press: false,
-              })}
+              className={cn(
+                rowClass({ lines: namesComputers ? 2 : 1, press: false }),
+                'py-1 pointer-fine:py-1',
+              )}
               items={
                 <MenuItem destructive onClick={askToDelete}>
                   <Trash2Icon aria-hidden /> Delete
@@ -116,6 +120,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
               <Button
                 variant="ghost"
                 size="icon"
+                className="-mr-3.5 text-muted-foreground pointer-fine:-mr-2.5"
                 disabled={!reachable}
                 aria-label={`Delete ${title}`}
                 onClick={askToDelete}
