@@ -65,7 +65,7 @@ export interface ReadOnComputer<A> extends Computer {
   readonly read: ReplicaResult<A>;
 }
 
-const idsOf = (computers: ReadonlyArray<Computer>) =>
+const computerIds = (computers: ReadonlyArray<Computer>) =>
   computers.map(({ computerId }) => computerId);
 
 export class Computers extends Context.Service<
@@ -119,7 +119,7 @@ export class Computers extends Context.Service<
     }): Effect.Effect<void, never, Computers | R> =>
       Effect.flatMap(Computers, ({ changes }) =>
         changes.pipe(
-          Stream.map((computers) => idsOf(shownComputers(computers))),
+          Stream.map((computers) => computerIds(shownComputers(computers))),
           Stream.changesWith((left, right) => Equal.equals(left, right)),
           Stream.switchMap((ids) =>
             ids.length === 0

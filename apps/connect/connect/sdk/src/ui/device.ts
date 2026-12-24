@@ -13,7 +13,7 @@ export class Haptics extends Context.Service<
 export class FullScreen extends Context.Service<
   FullScreen,
   {
-    /** Hides Connect's tabs while it runs, and ends when the person presses Back. */
+    /** Hides Connect's tabs on a phone while it runs, and ends when the person presses Back or leaves the App's tab. */
     readonly untilBack: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/FullScreen') {}

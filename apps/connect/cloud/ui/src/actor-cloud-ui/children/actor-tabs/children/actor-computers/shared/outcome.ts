@@ -19,7 +19,7 @@ interface Page extends Known {
   readonly props: { readonly connections: Connections; readonly at: Place };
 }
 
-const unreachedOf = (page: Page, computerIds: ReadonlyArray<string>) =>
+const unreachedComputers = (page: Page, computerIds: ReadonlyArray<string>) =>
   computersSeen(page).filter(
     (computer) =>
       computerIds.includes(computer.computerId) &&
@@ -27,12 +27,14 @@ const unreachedOf = (page: Page, computerIds: ReadonlyArray<string>) =>
   );
 
 export const unreached = (page: Page, computerIds: ReadonlyArray<string>) =>
-  unreachedOf(page, computerIds).map(({ computerId }) => computerId);
+  unreachedComputers(page, computerIds).map(({ computerId }) => computerId);
 
-export const outcomeOf = (page: Page): Outcome =>
+export const pageOutcome = (page: Page): Outcome =>
   Equal.equals(page.model.saidAt, page.props.at)
     ? {
         refused: page.model.refused,
-        later: unreachedOf(page, page.model.changed).map(({ name }) => name),
+        later: unreachedComputers(page, page.model.changed).map(
+          ({ name }) => name,
+        ),
       }
     : { refused: null, later: [] };

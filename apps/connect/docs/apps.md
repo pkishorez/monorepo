@@ -82,9 +82,10 @@ shows its Update as a released one does.
 Cloud keeps two things, and every Computer follows them:
 
 - **For the User**: the version of Connect, and of each App they added. `Update`
-  moves them all to the latest; nothing moves before that.
+  moves them all to the latest, and `UpdateApp` moves one App alone; nothing
+  moves before that. `RemoveApp` takes an App off the list and off every Computer.
 - **For each Computer**: its Apps, each `Running` or `Stopped`. `SetApp` changes
-  one of them on one Computer, to `Running`, `Stopped` or `Removed`.
+  one of them on one Computer.
 
 A change goes to Cloud first. The Computer's Connect server hears it at its next
 check with Cloud, or at once when the Cloud UI tells it to `CheckWithCloud`, as
@@ -146,13 +147,13 @@ page, and a tab for each App on their list. Its rules are in
   `cloud-ui/for-app-ui`: which `Computers` run it, with the address and key of
   each one that can be reached; its rows, in a store of its own; the files it
   keeps on the device; the edges of the screen; a haptic; and `FullScreen`,
-  which hides Connect's tabs for as long as it is open, and ends when the
-  person presses Back. It then talks to its
+  which hides a phone's tabs for as long as it is open, and ends when the
+  person presses Back or another tab is shown. It then talks to its
   servers directly, at `<address>/apps/<id>/`.
 - **What is kept on the device** is kept by the Cloud UI, as a sandboxed frame
   has no storage: the Cloud UI itself, each App's `ui.mjs`, one IndexedDB
   database per account and App for its rows, and the files the User chose to
-  keep. So Connect opens, and its Apps show what they know, with nothing
+  keep, until the App forgets one or leaves the User's list. So Connect opens, and its Apps show what they know, with nothing
   reachable. Nothing can be changed on a Computer that is away.
 
 In the Cloud UI's fake world, each Computer is a Kabuki Machine running its
@@ -203,6 +204,10 @@ made on purpose, to come back to.
 - **Cloud runs only on this machine**, so Apps are published only to the
   `local` Stage, when `pnpm dev` deploys it. There is no CI deploy of Cloud
   yet to publish from; when there is, `PublishBuilt` comes with it.
+- **Every deploy publishes as this machine does.** `PublishBuilt` always calls
+  `publishLocally`, which gives each changed build a version number of its own.
+  Before the first deploy of another Stage, it must choose by Stage: `publish`,
+  which keeps the version `package.json` says, everywhere but `local`.
 - **`PublishBuilt` runs when a build changes.** It is an Alchemy Action whose
   input is each App's id, version and hash. A bucket emptied by hand is
   filled again only with `alchemy dev --force` or a changed build.

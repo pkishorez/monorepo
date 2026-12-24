@@ -1,4 +1,6 @@
+import { Schema } from 'effect';
 import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Downloads } from '../../../../../shared/index.ts';
 import { OpenApp } from '../index.ts';
 
 const scene = Scene.for(OpenApp);
@@ -11,6 +13,11 @@ const restore = (host: string) => Scene.control('net', 'Restore', { host });
 
 const CLOUD = 'cloud.test';
 const MACBOOK = '10.0.0.3';
+
+const OnDevice = Schema.Struct({ files: Downloads });
+
+export const filesOnDevice = (world: { readonly [fake: string]: unknown }) =>
+  Schema.decodeUnknownSync(OnDevice)(world['downloads']).files.length;
 
 const video = (line: string) => Locator.text(`First video: ${line}`);
 
@@ -95,6 +102,7 @@ export const tryOnOne = [
       }),
       scene('forgets it', {
         steps: [press('Forget the video')],
+        expect: (_, world) => filesOnDevice(world) === 0,
         see: [video('On this device').absent()],
       }),
     ],

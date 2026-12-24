@@ -3,9 +3,9 @@ import {
   KnownComputers,
   KnownReleases,
 } from '../../../replica/index.ts';
-import { fetchFile, removeFile, watchDownloads } from './effects.ts';
+import { fetchFile, removeAppFiles, watchDownloads } from './effects.ts';
 import { FilesShape } from './shape.ts';
-import { fetches, told, unwanted } from './shared/index.ts';
+import { appsLeft, fetches, told } from './shared/index.ts';
 
 export const Files = FilesShape.build({
   init: () => ({ model: { listed: null, refused: {} } }),
@@ -24,7 +24,7 @@ export const Files = FilesShape.build({
       each: (self) => fetches(self).map(({ key }) => key),
       run: fetchFile,
     },
-    remove: { each: unwanted, run: removeFile },
+    appLeft: { each: appsLeft, run: removeAppFiles },
   },
   on: {
     Listed: ({ downloads }, { model, props }) => ({

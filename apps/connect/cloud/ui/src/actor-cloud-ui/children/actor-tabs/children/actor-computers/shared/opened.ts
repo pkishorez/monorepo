@@ -28,7 +28,7 @@ export const onlyComputer = (known: Known) => {
   return first === undefined || others.length > 0 ? null : first.computerId;
 };
 
-export const reachOf = (known: Known, computerId: string) => {
+export const computerReach = (known: Known, computerId: string) => {
   const status = computersSeen(known).find(
     (computer) => computer.computerId === computerId,
   )?.status;

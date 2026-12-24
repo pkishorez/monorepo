@@ -10,13 +10,12 @@ import { AppIcon } from './shared/index.ts';
 import { useDocked } from './use-docked.ts';
 
 const BAR_CLASS =
-  'flex shrink-0 items-center border-t-(length:--hairline) border-border bg-background pt-1 pr-[env(safe-area-inset-right)] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] transition-[translate,opacity] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity md:w-24 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:py-3';
+  'flex shrink-0 items-center border-t-(length:--hairline) border-border bg-background pt-1 pr-[var(--safe-right)] pb-[max(0.5rem,var(--safe-bottom))] pl-[var(--safe-left)] transition-[translate,opacity,visibility] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-opacity md:w-24 md:flex-col md:border-t-0 md:border-r-(length:--hairline) md:py-3';
 
-const FLOATING_CLASS =
-  'absolute inset-x-0 bottom-0 z-sticky md:inset-y-0 md:right-auto';
+const FLOATING_CLASS = 'absolute inset-x-0 bottom-0 z-sticky md:static';
 
 const AWAY_CLASS =
-  'translate-y-full duration-200 motion-reduce:translate-none motion-reduce:opacity-0 md:-translate-x-full md:translate-y-0';
+  'pointer-events-none invisible translate-y-full duration-200 motion-reduce:translate-none motion-reduce:opacity-0 md:pointer-events-auto md:visible md:translate-none md:opacity-100';
 
 export function Body({
   root,
@@ -46,7 +45,6 @@ export function Body({
     >
       <nav
         ref={bar}
-        inert={isAway}
         aria-label="Connect"
         className={cn(
           BAR_CLASS,

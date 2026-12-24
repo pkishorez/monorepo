@@ -77,19 +77,20 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/ui`
 
-| Export            | What it does                                                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defineAppUi`     | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                  |
-| `appServer`       | The App's own server on any Computer, typed by its contract: `ask` it once, `follow` a stream across reconnects, or keep its `rows` in a replica-toolkit Collection. |
-| `AppServers`      | The Service behind `appServer`, for an Actor's `requires`.                                                                                                           |
-| `Computers`       | The Service with the App's Computers and the one the User chose; `data`, `read`, `eachData`, `readEach` and `choose` are ready for an Actor.                         |
-| `shownComputers`  | The Computers the App should show: the chosen one, or all of them.                                                                                                   |
-| `rowsTogether`    | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                        |
-| `ComputersButton` | The button at the top left of an App: the list of its Computers, to show one or all.                                                                                 |
-| `Files`           | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                   |
-| `FullScreen`      | The Service that hides Connect's tabs for as long as a Scope is open.                                                                                                |
-| `Haptics`         | The Service that plays a haptic on the User's device.                                                                                                                |
-| `AppUi`           | Draws a UI definition on a MessagePort the Cloud UI serves, as Connect's frame and a fake do.                                                                        |
+| Export                                                                                 | What it does                                                                                                                                                          |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defineAppUi`                                                                          | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                   |
+| `appServer`                                                                            | The App's own server on any Computer, typed by its contract: `ask` it once, `follow` a stream across reconnects, or keep its `rows` in a replica-toolkit Collection.  |
+| `AppServers`                                                                           | The Service behind `appServer`, for an Actor's `requires`.                                                                                                            |
+| `Computers`                                                                            | The Service with the App's Computers and the one the User chose; `data`, `read`, `eachData`, `readEach` and `choose` are ready for an Actor.                          |
+| `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                    |
+| `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                         |
+| `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed. |
+| `ComputersButton`                                                                      | The button at the top left of an App: the list of its Computers, to show one or all.                                                                                  |
+| `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
+| `FullScreen`                                                                           | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
+| `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
+| `AppUi`                                                                                | Draws a UI definition on a MessagePort the Cloud UI serves, as Connect's frame and a fake do.                                                                         |
 
 ### `@kestack/connect-sdk/ui/browser`
 
@@ -211,7 +212,7 @@ ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId })
   `Effect.flatMap(Files, (files) => files.keep({ computerId, path, title }))`.
   `files.open({ computerId, path })` gives an address for a `<video>` for as
   long as its Scope is open: the kept file's, else the Computer's own.
-  `fullScreen.untilBack` hides Connect's tabs while it runs, and ends when the
+  `fullScreen.untilBack` hides a phone's tabs while it runs, and ends when the
   person presses Back on their phone or browser: close that screen then. Run
   one for each screen opened over another.
 - The page's theme and safe areas are already set: web-platform's parts read

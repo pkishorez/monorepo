@@ -81,9 +81,9 @@ describe('a computer', () => {
     expect(await refusal(connectCheckIn('unknown'))).toBe('ComputerUnknown');
   });
 
-  it('keeps each App as running or stopped, until it is removed', async () => {
+  it('keeps each App as running or stopped', async () => {
     await launcherCheckIn();
-    const set = (app: string, state: 'Running' | 'Stopped' | 'Removed') =>
+    const set = (app: string, state: 'Running' | 'Stopped') =>
       asked(({ setApp }) => setApp({ ...MACBOOK, app, state }));
     await set('todos', 'Running');
     await set('todos', 'Running');
@@ -94,8 +94,6 @@ describe('a computer', () => {
       { id: 'todos', state: 'Stopped' },
       NOTES,
     ]);
-    await set('todos', 'Removed');
-    expect((await connectCheckIn()).apps).toEqual([NOTES]);
   });
 
   it('stopping an App already removed elsewhere does not bring it back', async () => {

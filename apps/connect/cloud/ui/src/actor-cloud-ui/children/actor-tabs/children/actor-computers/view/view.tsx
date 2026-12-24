@@ -22,7 +22,7 @@ import {
   yourApps,
 } from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
-import { outcomeOf } from '../shared/index.ts';
+import { pageOutcome } from '../shared/index.ts';
 import { AccountMenu } from './account-menu.tsx';
 import { AddApp } from './add-app.tsx';
 import { AppRows } from './app-rows.tsx';
@@ -85,7 +85,7 @@ export function Body(
             </Header>
           }
         >
-          <OutcomeNote outcome={outcomeOf(self)} />
+          <OutcomeNote outcome={pageOutcome(self)} />
           {failure !== null && (
             <p
               role="alert"

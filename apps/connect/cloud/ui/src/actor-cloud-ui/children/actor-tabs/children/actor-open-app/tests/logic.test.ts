@@ -76,6 +76,7 @@ const seenWith = (
       icon: 'list-checks',
       version: '0.0.1',
     },
+    isShown: true,
   },
   data: {
     computers: read({

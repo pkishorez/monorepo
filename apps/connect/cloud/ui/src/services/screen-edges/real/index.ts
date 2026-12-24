@@ -9,7 +9,7 @@ const probe = Effect.acquireRelease(
   Effect.sync(() => {
     const element = document.createElement('div');
     element.ariaHidden = 'true';
-    element.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;${SIDES.map((side) => `padding-${side}:var(--safe-${side}, env(safe-area-inset-${side}))`).join(';')}`;
+    element.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;${SIDES.map((side) => `padding-${side}:var(--safe-${side})`).join(';')}`;
     document.body.append(element);
     return element;
   }),

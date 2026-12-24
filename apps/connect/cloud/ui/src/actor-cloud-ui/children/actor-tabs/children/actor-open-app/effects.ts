@@ -78,7 +78,7 @@ const namedFile = (self: Self, { computerId, path }: FileName) =>
 const refused = ({ message }: { readonly message: string }) =>
   new Refused({ why: message });
 
-const files = (self: Self, open: Downloads['Service']['open']) => ({
+const files = (self: Self, { open, remove }: Downloads['Service']) => ({
   keepFile: ({
     computerId,
     path,
@@ -104,6 +104,7 @@ const files = (self: Self, open: Downloads['Service']['open']) => ({
     Effect.gen(function* () {
       const { account, id } = yield* namedFile(self, file);
       yield* WantedFiles.effect.remove({ account }, [id]);
+      yield* remove(downloadName(account, id));
     }).pipe(Effect.mapError(refused)),
   openKeptFile: (file: FileName) =>
     Effect.gen(function* () {
@@ -126,9 +127,13 @@ export const showFrame = (self: Self, version: string) =>
     const { port1, port2 } = yield* channel;
     const { pressed } = yield* Back;
     const immersed = yield* SubscriptionRef.make(0);
+    const left = following(self, ({ props }) => props.isShown).pipe(
+      Stream.filter((isShown) => !isShown),
+      Stream.runHead,
+    );
     yield* serveAppUi(
       {
-        ...files(self, (yield* Downloads).open),
+        ...files(self, yield* Downloads),
         storage: (yield* AppStorage).storage({
           account: props.account.id,
           app: id,
@@ -141,7 +146,7 @@ export const showFrame = (self: Self, version: string) =>
               SubscriptionRef.update(immersed, (open) => open + 1),
               () => SubscriptionRef.update(immersed, (open) => open - 1),
             ),
-            Stream.fromEffectDrain(pressed),
+            Stream.fromEffectDrain(Effect.race(pressed, left)),
           ),
         ),
         safeArea: (yield* ScreenEdges).covering(into),

@@ -1,5 +1,7 @@
+import { Schema } from 'effect';
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import {
+  filesOnDevice,
   openOnOne,
   tryOnOne,
   tryOnTwo,
@@ -16,6 +18,13 @@ export { connectProcess } from '../children/actor-computers/scenes/index.ts';
 const scene = Scene.for(Tabs);
 
 const press = (name: string) => scene.click(Locator.role('button', { name }));
+
+const Back = Schema.Struct({ waiting: Schema.Array(Schema.Int) });
+
+const isBackWanted = (world: { readonly [fake: string]: unknown }) =>
+  Schema.decodeUnknownSync(Back)(world['back']).waiting.length > 0;
+
+const removesNotes = [press('Notes'), press('Remove Notes…'), press('Remove')];
 
 const onComputersTab = {
   steps: [press('Computers')],
@@ -71,6 +80,34 @@ export const withOneComputer = [
         expect: ({ model }) => model.at._tag === 'Computers',
       }),
       scene.child('openApps', 'notes', tryOnOne),
+      scene('fills the screen, and another tab is shown', {
+        about: 'Only the App on the screen can hold Back.',
+        steps: [
+          press('Fill the screen'),
+          scene.send({ _tag: 'Went', to: { _tag: 'Computers' } }),
+        ],
+        expect: (_, world) => !isBackWanted(world),
+      }),
+      scene('keeps the video', {
+        steps: [press('Keep the video from Ada-MacBook')],
+        expect: (_, world) => filesOnDevice(world) === 1,
+        see: [Locator.text('First video: On this device')],
+        next: [
+          scene('removes Notes, and its video leaves this device', {
+            steps: removesNotes,
+            expect: (_, world) => filesOnDevice(world) === 0,
+          }),
+          scene('Cloud goes away, and removes Notes', {
+            about: 'Nothing was removed, so the video stays.',
+            steps: [
+              Scene.control('net', 'Cut', { host: 'cloud.test' }),
+              ...removesNotes,
+            ],
+            expect: (_, world) => filesOnDevice(world) === 1,
+            see: [Locator.text('That didn’t work: Cloud can’t be reached')],
+          }),
+        ],
+      }),
       scene('updates Notes while its new screens can’t be downloaded', {
         steps: [
           Scene.control('appCode', 'TakeAppCodeAway', {}),
