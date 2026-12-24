@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CloudUi } from '../cloud-ui.ts';
-import { ComputersButton } from '../computers-button.tsx';
-import type { AppComputers } from '../computers.ts';
-import { safeAreaLayer } from '../device.ts';
+import { ComputersButton } from '../computers/index.ts';
+import type { AppComputers } from '../computers/index.ts';
+import { safeAreaLayer } from '../device/index.ts';
 
 const MACBOOK = {
   computerId: 'ada-macbook',

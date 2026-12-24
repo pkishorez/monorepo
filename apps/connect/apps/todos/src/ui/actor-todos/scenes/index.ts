@@ -1,7 +1,7 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
-import { App } from '../index.ts';
+import { Todos } from '../index.ts';
 
-const scene = Scene.for(App);
+const scene = Scene.for(Todos);
 
 const MACBOOK = { computerId: 'ada-macbook' };
 const MINI = { computerId: 'ada-mini' };

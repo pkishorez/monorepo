@@ -3,9 +3,9 @@ import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { changeFailed, FullScreen } from '@kestack/connect-sdk/ui';
 import { AddTodo } from '../replica/index.ts';
-import type { AppShape } from './shape.ts';
+import type { TodosShape } from './shape.ts';
 
-type Self = SelfOf<typeof AppShape>;
+type Self = SelfOf<typeof TodosShape>;
 
 const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
 

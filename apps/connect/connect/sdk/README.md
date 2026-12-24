@@ -38,6 +38,19 @@ merges, on its own `0.0.x` version, and carries Connect's two contracts for
 Apps inside it. Whether an App fits a Connect is told by those contracts'
 versions, in `needs`, never by the SDK's version.
 
+```
+src/
+├── app-contract/   what both halves of an App share: its calls, `Refused`, where its server answers
+├── server/         an App's server: defining it, running it, its files, live changes
+├── ui/             an App's UI
+│   ├── computers/  its Computers, its server on each, and the button that picks one
+│   ├── device/     what the device does for it: kept files, full screen, haptics
+│   └── frame/      draws it in the Cloud UI's frame
+├── build/          makes the three files, for `connect-app build`
+├── fake/           a Connect in the page, to test an App with
+└── connect/        the only door to Connect's own contracts
+```
+
 ## Install
 
 ```sh

@@ -1,8 +1,8 @@
 import { computerForNew, rowsTogether } from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { AppShape } from '../shape.ts';
+import type { TodosShape } from '../shape.ts';
 
-type Seen = Pick<InstanceOf<typeof AppShape>, 'data' | 'state'>;
+type Seen = Pick<InstanceOf<typeof TodosShape>, 'data' | 'state'>;
 
 export const isBlank = (title: string) => title.trim() === '';
 

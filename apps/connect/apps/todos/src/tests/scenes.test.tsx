@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Runtime } from '@kestack/kabuki';
 import { Scene } from '@kestack/kabuki/fake';
 import { Kabuki } from '@kestack/kabuki/react';
-import { App, AppView } from '../actor-app/index.ts';
+import { Todos, TodosView } from '../ui/actor-todos/index.ts';
 import { layer, world } from '../fake.ts';
 
 Element.prototype.getAnimations ??= () => [];
@@ -23,7 +23,7 @@ const stage = Effect.suspend(() => {
   const drawn = document.createElement('div');
   document.body.replaceChildren(drawn);
   const root = createRoot(drawn);
-  return Scene.headless(App, world, {
+  return Scene.headless(Todos, world, {
     input: {},
     layer,
     screen: {
@@ -31,7 +31,7 @@ const stage = Effect.suspend(() => {
       draw: (runtime) =>
         flushSync(() =>
           root.render(
-            <Kabuki of={runtime as Runtime<typeof App>} view={AppView} />,
+            <Kabuki of={runtime as Runtime<typeof Todos>} view={TodosView} />,
           ),
         ),
     },

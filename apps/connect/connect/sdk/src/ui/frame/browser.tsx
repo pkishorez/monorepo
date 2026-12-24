@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import type { Rpc } from 'effect/rpc';
 import { createRoot } from 'react-dom/client';
 import { DEVICE_SCRIPT } from '@kestack/web-platform/ui/foundations';
-import { HANDSHAKE } from '../connect/index.ts';
+import { HANDSHAKE } from '../../connect/index.ts';
 import { AppUi } from './app-ui.tsx';
-import type { AppUiDefinition } from './define.ts';
+import type { AppUiDefinition } from '../define.ts';
 
 const isHandshake = (event: MessageEvent) =>
   typeof event.data === 'object' &&

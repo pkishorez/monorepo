@@ -21,9 +21,9 @@ import {
   status,
 } from '@kestack/rpc-toolkit/rpc/websocket';
 import type { EntityMeta } from '@kestack/std-toolkit/core';
-import type { AppServer } from '../connect/index.ts';
-import { APP_PATH, Refused } from '../app-contract/index.ts';
-import { ToldComputers } from './cloud-ui.ts';
+import type { AppServer } from '../../connect/index.ts';
+import { APP_PATH, Refused } from '../../app-contract/index.ts';
+import { ToldComputers } from '../cloud-ui.ts';
 
 const PATIENCE = '10 seconds';
 
@@ -283,3 +283,13 @@ export const appServer = <Rpcs extends Rpc.Any>(
 
   return { ask, follow, rows };
 };
+
+/** The Message `ChangeFailed`, with why an App's server or the replica refused a change. */
+export const changeFailed = (
+  error:
+    | { readonly _tag: 'Refused'; readonly why: string }
+    | { readonly _tag: 'ReplicaMutationError'; readonly message: string },
+) => ({
+  _tag: 'ChangeFailed' as const,
+  why: error._tag === 'Refused' ? error.why : error.message,
+});

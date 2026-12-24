@@ -28,13 +28,3 @@ export const awayLine = (computers: AppComputers | null): string => {
     ? 'No Computer runs this App'
     : `${new Intl.ListFormat('en').format(names)} can’t be reached`;
 };
-
-/** The Message `ChangeFailed`, with why an App's server or the replica refused a change. */
-export const changeFailed = (
-  error:
-    | { readonly _tag: 'Refused'; readonly why: string }
-    | { readonly _tag: 'ReplicaMutationError'; readonly message: string },
-) => ({
-  _tag: 'ChangeFailed' as const,
-  why: error._tag === 'Refused' ? error.why : error.message,
-});

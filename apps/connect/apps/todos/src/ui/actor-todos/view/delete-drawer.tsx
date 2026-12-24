@@ -9,9 +9,9 @@ import {
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
 import { todoToDelete } from '../shared/index.ts';
-import type { AppShape } from '../shape.ts';
+import type { TodosShape } from '../shape.ts';
 
-export function DeleteDrawer(self: ViewPropsOf<typeof AppShape>) {
+export function DeleteDrawer(self: ViewPropsOf<typeof TodosShape>) {
   const { state, send } = self;
   const asked = todoToDelete(self);
   return (
