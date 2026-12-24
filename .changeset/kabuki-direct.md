@@ -8,7 +8,7 @@ Reduce memory used by Actor subscriptions and Direct HTML bindings. Keyed Childr
 
 Allocate Actor lifetimes only when needed and reuse prepared HTML for repeated conditional Views.
 
-Breaking change. Remove the Preact and Snabbdom renderers and all subpaths under `@kestack/kabuki/preact` and `@kestack/kabuki/snabbdom`. Migrate those Views to React, Lit or Direct HTML. Use React or Lit for server rendering.
+**Breaking:** The Preact and Snabbdom renderers are removed, with all subpaths under `@kestack/kabuki/preact` and `@kestack/kabuki/snabbdom`. Migrate those Views to React, Lit or Direct HTML. Use React or Lit for server rendering.
 
 Reduce memory used by Direct HTML conditional text by sharing the parent View’s subscription.
 
