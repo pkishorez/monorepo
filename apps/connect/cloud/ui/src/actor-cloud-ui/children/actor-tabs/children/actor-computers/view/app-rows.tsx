@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { SquareArrowOutUpRightIcon } from 'lucide-react';
 import {
   List,
@@ -28,11 +29,13 @@ const whereLine = (known: Known, app: string) => {
 export function AppRows({
   known,
   at,
+  end,
   onGo,
   onOpen,
 }: {
   readonly known: Known;
   readonly at: Place;
+  readonly end: ReactNode;
   readonly onGo: (app: string) => void;
   readonly onOpen: (app: string) => void;
 }) {
@@ -67,6 +70,7 @@ export function AppRows({
           </ContextMenu>
         </ListItem>
       ))}
+      {end}
     </List>
   );
 }

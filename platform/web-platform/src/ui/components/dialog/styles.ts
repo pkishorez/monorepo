@@ -22,11 +22,12 @@ export const BACKDROP_CLASS = cn(
 );
 
 export const SHEET_BACKDROP_CLASS = cn(
-  'fixed inset-0 touch-none transition-opacity duration-250 ease-out',
-  'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-200',
+  'fixed inset-0 touch-none opacity-(--sheet-shown,1)',
+  DIM,
+  DIM_FADE,
+  'duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] data-held:not-data-ending-style:transition-none',
+  'data-starting-style:opacity-0 data-starting-style:backdrop-blur-[0px] data-ending-style:opacity-0 data-ending-style:backdrop-blur-[0px] data-ending-style:duration-200',
 );
-
-export const SHEET_DIM_CLASS = cn('absolute inset-0', DIM);
 
 export const SHEET_CONTENT_CLASS = cn(
   'fixed inset-x-0 bottom-0 mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col outline-none',

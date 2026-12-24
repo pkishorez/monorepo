@@ -1,4 +1,4 @@
-import { LogOut, UserPlus } from 'lucide-react';
+import { LogOut, Settings, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Avatar } from '../../components/avatar/index.ts';
@@ -115,6 +115,8 @@ export interface AccountMenuProps {
   readonly onAdd: () => void;
   readonly onSignOut: () => void;
   readonly onSignOutAll: () => void;
+  /** Opens the app's settings, from a last row of the menu; with none, there is no such row. */
+  readonly onSettings?: () => void;
 }
 
 export function AccountMenu({
@@ -129,6 +131,7 @@ export function AccountMenu({
   onAdd,
   onSignOut,
   onSignOutAll,
+  onSettings,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const full = accounts.length >= maxAccounts;
@@ -254,6 +257,18 @@ export function AccountMenu({
             >
               {failed}
             </p>
+          ) : null}
+          {onSettings !== undefined ? (
+            <>
+              <MenuSeparator />
+              <MenuItem onSelect={() => onSettings()}>
+                <Settings
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                />
+                Settings
+              </MenuItem>
+            </>
           ) : null}
         </div>
       </MenuContent>

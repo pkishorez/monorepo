@@ -53,3 +53,9 @@ The DevTools pipe of `vite dev` takes only a page of its own site, and dials Dev
 In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 
 `app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
+
+A Drawer's dim and blur fade in with it, on its own curve: they were inside an element that was itself fading, where a browser can't blur, so the blur snapped in at the end. `ListGlyph` is the soft square that leads a row that is a thing, such as an App or a Computer. A sandboxed frame, which may keep nothing itself, follows its parent's theme.
+
+`TitleDrawer` is a place's large title over a line on how it is, and opens a drawer with tabs of more about it.
+
+`AccountMenu` takes `onSettings`, for a last row that opens the app's settings.

@@ -12,6 +12,8 @@ const scene = Scene.for(CloudUi);
 
 const ada = { email: 'ada@kestack.test', name: 'Ada' };
 
+const grace = { email: 'grace@kestack.test', name: 'Grace' };
+
 const signInButton = Locator.role('button', { name: 'Continue with Google' });
 
 const SignIn = Schema.Struct({ asking: Schema.NullOr(Schema.Unknown) });
@@ -31,9 +33,13 @@ const clearedApps = (world: { readonly [fake: string]: unknown }) =>
 
 const signsOut = [
   scene.click(
-    Locator.role('button', { name: 'Account, signed in as ada@kestack.test' }),
+    Locator.role('button', {
+      name: 'Accounts. Signed in as ada@kestack.test',
+    }),
   ),
-  scene.click(Locator.role('menuitem', { name: 'Sign out' })),
+  scene.click(
+    Locator.role('menuitem', { name: 'Sign out of ada@kestack.test' }),
+  ),
 ];
 
 export const scenes = [
@@ -132,7 +138,41 @@ export const scenes = [
       scene('signs in as Ada', {
         steps: asAda,
         see: [Locator.text('Ada-MacBook'), Locator.text('Ada-Mini')],
-        next: [scene.child('tabs', ada.email, withTwoComputers)],
+        next: [
+          scene.child('tabs', ada.email, withTwoComputers),
+          scene('adds Grace’s account', {
+            steps: [
+              scene.click(
+                Locator.role('button', {
+                  name: 'Accounts. Signed in as ada@kestack.test',
+                }),
+              ),
+              scene.click(
+                Locator.role('menuitem', { name: 'Add another account' }),
+              ),
+              Scene.control('signIn', 'SignInAs', grace),
+            ],
+            see: [Locator.text('Your first Computer goes here')],
+            next: [
+              scene('signs out of it, and Ada’s Computers are back', {
+                about: 'Only what this device kept for Grace is deleted.',
+                steps: [
+                  scene.click(
+                    Locator.role('button', {
+                      name: 'Accounts. Signed in as grace@kestack.test',
+                    }),
+                  ),
+                  scene.click(
+                    Locator.role('menuitem', {
+                      name: 'Sign out of grace@kestack.test',
+                    }),
+                  ),
+                ],
+                see: [Locator.text('Ada-MacBook')],
+              }),
+            ],
+          }),
+        ],
       }),
     ],
   }),

@@ -15,7 +15,7 @@ import { computersSeen } from '../../../../shared/index.ts';
 import type { Known } from '../../../../shared/index.ts';
 import { App, AppView } from './children/actor-app/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
-import { takeNewPage, tellToCheck, watchPage } from './effects.ts';
+import { reload, takeNewPage, tellToCheck, watchPage } from './effects.ts';
 import { runningOn } from '../../shared/index.ts';
 import { ComputersShape } from './shape.ts';
 import {
@@ -50,7 +50,10 @@ const UNCHANGED = {
 } as const;
 
 export const Computers = ComputersShape.build({
-  init: () => ({ model: { ...UNCHANGED, isPageOld: false } }),
+  init: () => ({
+    model: { ...UNCHANGED, isPageOld: false },
+    state: { _tag: 'Still' },
+  }),
   data: {
     computers: KnownComputers.read(({ props }) => ({
       account: props.account.id,
@@ -64,13 +67,6 @@ export const Computers = ComputersShape.build({
     Went: ({ to }) => ({
       model: UNCHANGED,
       emit: { _tag: 'Went', to },
-    }),
-    ReloadAsked: (_, { props: { account } }) => ({
-      model: UNCHANGED,
-      command: [
-        KnownComputers.refresh({ account: account.id }),
-        KnownReleases.refresh({ account: account.id }),
-      ],
     }),
     AppAdded: ({ app }, { props: { account }, data }) => {
       const runOn = onlyComputer({ data });
@@ -191,7 +187,21 @@ export const Computers = ComputersShape.build({
         KnownReleases.refresh({ account: account.id }),
       ],
     }),
-    SignOutAsked: () => ({ emit: { _tag: 'SignOutAsked' } }),
+    AccountAsked: ({ ask }) => ({ emit: { _tag: 'AccountAsked', ask } }),
+  },
+  states: {
+    Still: {
+      on: {
+        ReloadAsked: () => ({
+          model: UNCHANGED,
+          state: { _tag: 'Reloading' },
+        }),
+      },
+    },
+    Reloading: {
+      workers: { reload: { run: reload } },
+      on: { Reloaded: () => ({ state: { _tag: 'Still' } }) },
+    },
   },
   children: {
     computer: Actor.child(Computer, {

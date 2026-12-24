@@ -4,8 +4,10 @@ What the User agreed to, and why. The words for UI are in the
 [web platform guidelines](../../../../.claude/skills/web-platform-guidelines/SKILL.md).
 
 ```
-bottom tabs: Computers | Todos | …one for each App on the User's list
-Computers    one page: Computers, Apps, Update, and adding both
+bottom tabs: ( Computers | Todos | …one for each App on the User's list )
+the avatar   tap → Menu · accounts, Settings → Trail
+the title    tap → Drawer · Computers | About, the same in Connect and every App
+Computers    one page: a card for each Computer with the Apps it runs, Apps, Update, and adding both
   Computer   tap → Trail · which Apps it runs · Stop, Start, Remove
   App        tap → Trail · which Computers run it · Open, Remove
 an App       the App itself, on the whole screen
@@ -20,8 +22,8 @@ an App       the App itself, on the whole screen
    asks for the full screen, and come back when it is done; beside a wide screen
    they stay, so nothing on it moves. Only the App on the screen
    can have it, and Back with it.
-3. **Details open in the Trail.** There is no Settings screen: a setting lies
-   with the thing it changes.
+3. **Details open in the Trail.** A setting lies with the thing it changes.
+   Settings holds only what is for all of Connect: the theme and the account.
 4. **An App is opened once, for all its Computers.** Its page stays when they
    are all away, and it is told which one can be reached.
 5. **Color only shows a state.**
@@ -43,7 +45,7 @@ an App       the App itself, on the whole screen
 - A newer build of the page itself is offered with **Reload page**, never taken
   by itself.
 - Cloud is read when the page opens, after a change, when the network comes
-  back, and on **Reload**. The
+  back, and when it is pulled down or on **Reload**. The
   newest versions are read when the page is looked at again, too. It is
   also read while a Computer that should be online can't be reached and the
   page is in sight, 2 seconds after it went and then ever more slowly, down to
@@ -80,6 +82,8 @@ an App       the App itself, on the whole screen
 - **Sign out** deletes what this device holds for that account: the lists, with
   the addresses and keys of Computers, what each App stored, and the files it
   kept. An App's screens stay; they hold nothing of the User's.
+- With more accounts on the device, only those signed out of are deleted, and
+  the next one shows once that is done. Switching between them deletes nothing.
 - When deleting takes longer than 10 seconds or fails, the User is signed out
   all the same and told that something is left.
 - A session that only expired deletes nothing, so signing in again shows it all

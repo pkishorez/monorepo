@@ -1,7 +1,12 @@
 import { View } from '@kestack/kabuki/react';
 import { changeFailed, Computers } from '@kestack/connect-sdk/ui';
 import { DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
-import { add, showAddDialog, showDeleteQuestion } from './effects.ts';
+import {
+  add,
+  showAddDialog,
+  showDeleteQuestion,
+  showTitleDrawer,
+} from './effects.ts';
 import { TodosShape } from './shape.ts';
 import { isBlank } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -25,6 +30,7 @@ export const Todos = TodosShape.build({
   states: {
     Listing: {
       on: {
+        TitleOpened: () => ({ state: { _tag: 'TitleOpen' } }),
         AddOpened: () => ({
           state: { _tag: 'Adding', title: '', computerId: null, problem: null },
         }),
@@ -35,6 +41,10 @@ export const Todos = TodosShape.build({
           state: { _tag: 'Deleting', computerId, todoId },
         }),
       },
+    },
+    TitleOpen: {
+      on: { TitleClosed: () => ({ state: { _tag: 'Listing' } }) },
+      workers: { drawer: { run: showTitleDrawer } },
     },
     Adding: {
       on: {

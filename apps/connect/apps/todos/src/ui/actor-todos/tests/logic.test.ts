@@ -87,6 +87,15 @@ describe('Todos', () => {
       expect(s.running.some(({ name }) => name === 'add')).toBe(false);
     }));
 
+  it('opens the title’s drawer, and closes it', () =>
+    story((s) => {
+      s.send({ _tag: 'TitleOpened' });
+      expect(s.state).toEqual({ _tag: 'TitleOpen' });
+      s.send({ _tag: 'TitleClosed' });
+      expect(s.state).toEqual({ _tag: 'Listing' });
+      expect(s.running).toEqual([]);
+    }));
+
   it('closes the dialog without adding', () =>
     story((s) => {
       s.send({ _tag: 'AddOpened' })

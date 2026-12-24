@@ -4,7 +4,7 @@ export {
   appServersLayer,
   changeFailed,
 } from './app-servers.ts';
-export { ComputersButton } from './computers-button.tsx';
+export { AppTitle } from './app-title.tsx';
 export {
   Computers,
   computersLayer,
@@ -17,6 +17,7 @@ export {
   hasManyComputers,
   reachableComputers,
 } from './shown.ts';
+export type { AboutApp } from './app-title.tsx';
 export type { AppServerOnComputers, AppServerRows } from './app-servers.ts';
 export type {
   AppComputers,

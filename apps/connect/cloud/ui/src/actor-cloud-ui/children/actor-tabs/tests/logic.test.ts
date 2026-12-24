@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Tabs } from '../index.ts';
 
+const ada = {
+  id: 'ada',
+  email: 'ada@kestack.test',
+  name: 'Ada',
+  image: null,
+};
+
 const props = {
-  account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada' },
+  account: ada,
+  accounts: [ada],
+  switchingTo: null,
   connections: {},
   downloads: [],
 };
@@ -31,5 +40,15 @@ describe('Tabs', () => {
     s.send({ _tag: 'Went', to: todos });
     s.send({ _tag: 'Went', to: { _tag: 'App', app: 'todos' } });
     expect(s.model.opened).toEqual(['todos']);
+  });
+
+  it('adds which Apps to clear to what is asked of the accounts', () => {
+    const s = Story.start(Tabs, { props });
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } });
+    s.emitted({
+      _tag: 'AccountAsked',
+      ask: { _tag: 'SignOut' },
+      apps: [],
+    });
   });
 });

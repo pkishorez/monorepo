@@ -348,6 +348,22 @@ describe('Dialog', () => {
     }
   });
 
+  it('dims and blurs the page on one element, on the sheet’s own curve, so both fade in with it', () => {
+    draw({ phone: 'drawer', defaultOpen: true });
+    const backdrop = slot('dialog-backdrop');
+    expect(backdrop?.childElementCount).toBe(0);
+    const curve = 'ease-[cubic-bezier(0.32,0.72,0,1)]';
+    for (const name of [
+      'backdrop-blur-[6px]',
+      'transition-[opacity,backdrop-filter]',
+      'data-starting-style:opacity-0',
+      'data-held:not-data-ending-style:transition-none',
+      curve,
+    ])
+      expect(classes(backdrop)).toContain(name);
+    expect(classes(slot('dialog-content'))).toContain(curve);
+  });
+
   it('leaves when let go far enough down or flicked, and not when brought back', () => {
     const at = (offset: number, velocity: number, furthest = offset) => ({
       offset,

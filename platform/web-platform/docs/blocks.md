@@ -13,7 +13,7 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   sidebar, above a tab bar or alone the same way.
 - Its content sizes from the page, not the viewport: it is the `page`
   container. Write `@md/page:`, never `md:`, to change its layout.
-- A `Header` is one row, 52px at every pointer, holding what the app puts in
+- A `Header` is one row, at least 52px at every pointer, holding what the app puts in
   it, in order: a `SidebarTrigger` or a back button, a `HeaderTitle`, then
   `HeaderActions`. It is a plain element in the flow, above what scrolls.
 - The room above that row is the `Header`'s: 8px, 16px from
@@ -40,6 +40,18 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   drag without lag.
 - A badge on a tab's icon is ringed in the bar's color, so it reads over the
   icon.
+
+## Title Drawer
+
+- The large title of a place, with a chevron, over one line on how it is: a
+  `StatusDot` and a few words. It goes first in a `Header`, in place of a
+  `HeaderTitle`, on the page an app opens on.
+- The whole of it is one target. Only the title is the button's name, and the
+  line is a status, so a screen reader says when it changes.
+- Its drawer has a tab for each section, and opens on the first. It keeps one
+  height, 26rem or 65% of a low screen, so a short list never makes a small
+  sheet and changing tabs never moves its edge; a long list scrolls inside.
+- It opens and closes as told. The app closes it once something is picked.
 
 ## Theme Picker
 

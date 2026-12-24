@@ -23,7 +23,7 @@ const onBoth = [
 
 export const scenes = [
   scene.opens('Opens Todos on two Computers', {
-    see: [nothingToDo, button('All Computers')],
+    see: [nothingToDo, button('Todos'), Locator.text('All Computers')],
     next: [
       scene('opens the dialog', {
         steps: [scene.click(button('Add'))],
@@ -65,6 +65,14 @@ export const scenes = [
             see: [Locator.text('No Computer can be reached to keep it.')],
           }),
         ],
+      }),
+      scene('opens the title, and presses Back on the phone', {
+        steps: [
+          scene.click(button('Todos')),
+          Scene.control('connect', 'PressBack', {}),
+        ],
+        expect: ({ _tag }) => _tag === 'Listing',
+        see: [button('Ada-MacBookOnline').absent()],
       }),
       scene('adds Buy milk to Ada-Mini', {
         steps: onBoth,
@@ -135,10 +143,11 @@ export const scenes = [
           }),
           scene('shows only Ada-MacBook', {
             steps: [
-              scene.click(button('All Computers')),
-              scene.click(Locator.text('Ada-MacBook')),
+              scene.click(button('Todos')),
+              scene.click(button('Ada-MacBookOnline')),
             ],
-            see: [nothingToDo, button('Ada-MacBook')],
+            expect: ({ _tag }) => _tag === 'Listing',
+            see: [nothingToDo, Locator.text('Ada-MacBook')],
           }),
         ],
       }),

@@ -1,4 +1,10 @@
-export { Account } from './account.ts';
+export {
+  Account,
+  AccountAsk,
+  AccountAsked,
+  isStillThere,
+  Who,
+} from './account.ts';
 export {
   appServer,
   Connection,

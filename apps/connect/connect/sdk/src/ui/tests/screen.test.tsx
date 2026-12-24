@@ -1,9 +1,9 @@
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CloudUi } from '../cloud-ui.ts';
-import { ComputersButton } from '../computers/index.ts';
+import { AppTitle } from '../computers/index.ts';
 import type { AppComputers } from '../computers/index.ts';
 import { safeAreaLayer } from '../device/index.ts';
 
@@ -29,55 +29,83 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const ABOUT = {
+  name: 'Todos',
+  description: 'What to do, kept on your own Computer',
+  version: '0.0.1',
+};
+
 const drawn = async (computers: AppComputers | null) => {
   const chosen: Array<string | null> = [];
+  const Title = () => {
+    const [isOpen, setOpen] = useState(false);
+    return (
+      <AppTitle
+        about={ABOUT}
+        computers={computers}
+        open={isOpen}
+        onOpenChange={setOpen}
+        onChoose={(computerId) => chosen.push(computerId)}
+      />
+    );
+  };
   const root = createRoot(
     document.body.appendChild(document.createElement('div')),
   );
-  await act(async () =>
-    root.render(
-      <ComputersButton
-        computers={computers}
-        onChoose={(computerId) => chosen.push(computerId)}
-      />,
-    ),
-  );
+  await act(async () => root.render(<Title />));
   const click = async (text: string) => {
     const button = [...document.querySelectorAll('button')].find((one) =>
-      one.textContent?.includes(text),
+      one.textContent?.startsWith(text),
     );
     if (button === undefined) throw new Error(`No button says ${text}`);
     await act(async () => button.click());
   };
-  return { chosen, click };
+  const line = () => document.querySelector('[role="status"]')?.textContent;
+  return { chosen, click, line };
 };
 
-describe('ComputersButton', () => {
-  it('draws nothing until Connect says which Computers there are', async () => {
-    await drawn(null);
-    expect(document.querySelector('button')).toBeNull();
+describe('AppTitle', () => {
+  it('is the App’s name before Connect says which Computers there are', async () => {
+    const { line } = await drawn(null);
+    expect(document.querySelector('h1')?.textContent).toBe('Todos');
+    expect(line()).toBe('Connecting…');
   });
 
   it('opens the list, says who is away, and picks one', async () => {
-    const { chosen, click } = await drawn({
+    const { chosen, click, line } = await drawn({
       all: [MACBOOK, MINI],
       chosen: null,
     });
-    await click('All Computers');
-    expect(document.body.textContent).toContain('Ada-Mini can’t be reached');
+    expect(line()).toBe('All Computers · 1 away');
+    await click('Todos');
     await click('Ada-MiniCan’t be reached');
     expect(chosen).toEqual(['ada-mini']);
   });
 
   it('shows the one chosen, and goes back to all', async () => {
-    const { chosen, click } = await drawn({
+    const { chosen, click, line } = await drawn({
       all: [MACBOOK, MINI],
       chosen: 'ada-mini',
     });
-    expect(document.querySelector('button')?.textContent).toBe('Ada-Mini');
-    await click('Ada-Mini');
+    expect(line()).toBe('Ada-Mini · Away');
+    await click('Todos');
     await click('All Computers');
     expect(chosen).toEqual([null]);
+  });
+
+  it('names the only Computer', async () => {
+    const { line } = await drawn({ all: [MACBOOK], chosen: null });
+    expect(line()).toBe('Ada-MacBook');
+  });
+
+  it('says which version it is and where it runs, under About', async () => {
+    const { click } = await drawn({ all: [MACBOOK, MINI], chosen: null });
+    await click('Todos');
+    await click('About');
+    expect(document.body.textContent).toContain('Version0.0.1');
+    expect(document.body.textContent).toContain(
+      'Runs onAda-MacBook and Ada-Mini',
+    );
   });
 });
 

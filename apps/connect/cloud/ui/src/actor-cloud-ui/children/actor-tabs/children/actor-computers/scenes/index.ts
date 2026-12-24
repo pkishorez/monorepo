@@ -244,4 +244,21 @@ export const withTwoComputers = [
       }),
     ],
   }),
+  scene('opens the settings', {
+    steps: [
+      press('Accounts. Signed in as ada@kestack.test'),
+      scene.click(Locator.role('menuitem', { name: 'Settings' })),
+    ],
+    expect: ({ props }) => props?.at._tag === 'Settings',
+    see: [
+      Locator.role('heading', { name: 'Appearance' }),
+      Locator.role('button', { name: 'Theme' }),
+    ],
+    next: [
+      scene('goes back from them', {
+        steps: [press('Back to Computers')],
+        expect: ({ props }) => props?.at._tag === 'Computers',
+      }),
+    ],
+  }),
 ];

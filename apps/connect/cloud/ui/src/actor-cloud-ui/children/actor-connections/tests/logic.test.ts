@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { Connections } from '../../../shared/index.ts';
 import { differences, missing, reachable } from '../shared/index.ts';
 
-const account = { id: 'ada', email: 'ada@kestack.test', name: 'Ada' };
+const account = {
+  id: 'ada',
+  email: 'ada@kestack.test',
+  name: 'Ada',
+  image: null,
+};
 
 const read = <A>(value: A) => ({
   status: 'ready' as const,

@@ -20,12 +20,12 @@ export function Body({
         {...root}
         className="flex h-full flex-col bg-background text-foreground"
       >
-        {state._tag === 'SignedIn' && state.notSignedOut !== null && (
+        {state._tag === 'SignedIn' && state.problem !== null && (
           <p
             role="alert"
             className="shrink-0 px-4 pt-[max(0.75rem,var(--safe-top))] pb-2 text-label text-pretty text-destructive"
           >
-            You are still signed in: {state.notSignedOut}
+            {state.problem}
           </p>
         )}
         {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}

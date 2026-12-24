@@ -44,9 +44,7 @@ describe('real', () => {
     const frame = new DOMParser()
       .parseFromString(open, 'text/html')
       .querySelector('iframe');
-    expect(frame?.getAttribute('srcdoc')).toContain(
-      `${THEME_ATTRIBUTE}="light"`,
-    );
+    expect(frame?.getAttribute('srcdoc')).toContain('"fallback":"light"');
   });
 
   it('shows the App in a frame that may run scripts and nothing more, and takes it away', async () => {

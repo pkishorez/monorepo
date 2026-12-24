@@ -43,6 +43,9 @@ export const LEAD_LINE_CLASS = {
 
 export const CHECK_CLASS = 'w-5';
 
+export const GLYPH_CLASS =
+  'grid size-9 shrink-0 place-items-center rounded-control bg-foreground/7 [&_svg]:size-5';
+
 export const TEXT_CLASS = 'flex min-w-0 flex-1 flex-col';
 
 export const TITLE_CLASS = 'truncate text-control font-medium';
