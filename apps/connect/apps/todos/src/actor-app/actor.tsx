@@ -1,9 +1,9 @@
 import { View } from '@kestack/kabuki/react';
-import { Computers } from '@kestack/connect-sdk/ui';
+import { changeFailed, Computers } from '@kestack/connect-sdk/ui';
 import { DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
-import { add } from './effects.ts';
+import { add, showAddDialog, showDeleteQuestion } from './effects.ts';
 import { AppShape } from './shape.ts';
-import { changeFailed, isBlank } from './shared/index.ts';
+import { isBlank } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const App = AppShape.build({
@@ -19,27 +19,30 @@ export const App = AppShape.build({
         { failed: changeFailed },
       ),
     }),
-    TodoDeleted: ({ computerId, todoId }) => ({
-      model: { problem: null },
-      command: DeleteTodo.run({ computerId, todoId }, { failed: changeFailed }),
-    }),
+    AddFailed: ({ why }) => ({ model: { problem: why } }),
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
   },
   states: {
     Listing: {
       on: {
         AddOpened: () => ({
-          state: { _tag: 'Adding', title: '', computerId: null },
+          state: { _tag: 'Adding', title: '', computerId: null, problem: null },
+        }),
+        AddFailed: ({ computerId, title, why }) => ({
+          state: { _tag: 'Adding', title, computerId, problem: why },
+        }),
+        DeleteOpened: ({ computerId, todoId }) => ({
+          state: { _tag: 'Deleting', computerId, todoId },
         }),
       },
     },
     Adding: {
       on: {
         TitleChanged: ({ title }, { state }) => ({
-          state: { ...state, title },
+          state: { ...state, title, problem: null },
         }),
         PlacePicked: ({ computerId }, { state }) => ({
-          state: { ...state, computerId },
+          state: { ...state, computerId, problem: null },
         }),
         AddConfirmed: ({ computerId }, { state }) =>
           isBlank(state.title)
@@ -51,6 +54,21 @@ export const App = AppShape.build({
               },
         AddClosed: () => ({ state: { _tag: 'Listing' } }),
       },
+      workers: { dialog: { run: showAddDialog } },
+    },
+    Deleting: {
+      on: {
+        DeleteConfirmed: (_, { state: { computerId, todoId } }) => ({
+          model: { problem: null },
+          state: { _tag: 'Listing' },
+          command: DeleteTodo.run(
+            { computerId, todoId },
+            { failed: changeFailed },
+          ),
+        }),
+        DeleteClosed: () => ({ state: { _tag: 'Listing' } }),
+      },
+      workers: { question: { run: showDeleteQuestion } },
     },
   },
   data: { computers: Computers.read(), todos: Computers.readEach(TodoList) },

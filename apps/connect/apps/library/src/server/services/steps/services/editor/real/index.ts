@@ -41,7 +41,7 @@ const Summary = Schema.Struct({
   ),
 });
 
-export const partsOf = <A>(
+export const overlappingParts = <A>(
   all: ReadonlyArray<A>,
   size = SENTENCES_AT_ONCE,
   overlap = OVERLAP,
@@ -104,7 +104,7 @@ const editing = (claude: ClaudeGiven): Context.Service.Shape<typeof Editor> => {
       place: { readonly index: number; readonly count: number },
     ) => Effect.Effect<A, Effect.Error<ReturnType<typeof ask>>>,
   ) => {
-    const parts = partsOf(sentences);
+    const parts = overlappingParts(sentences);
     return Effect.forEach(parts, (part, at) =>
       Effect.tap(one(part, { index: at + 1, count: parts.length }), () =>
         progress((at + 1) / (parts.length + 1)),

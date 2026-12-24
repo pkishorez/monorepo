@@ -38,6 +38,24 @@ export const scenes = [
             steps: [scene.click(button('Cancel'))],
             expect: ({ _tag }) => _tag === 'Listing',
             see: [nothingToDo],
+            next: [
+              scene('opens it again, and presses Back on the phone', {
+                steps: [
+                  scene.click(button('Add')),
+                  Scene.control('connect', 'PressBack', {}),
+                ],
+                expect: ({ _tag }) => _tag === 'Listing',
+                see: [nothingToDo],
+              }),
+            ],
+          }),
+          scene('adds without picking a Computer', {
+            about: 'The first Computer that can be reached is picked already.',
+            steps: [
+              scene.type(title, 'Buy milk'),
+              scene.click(button('Add todo')),
+            ],
+            see: [row('Buy milk'), Locator.text('Ada-MacBook')],
           }),
           scene('both Computers go away', {
             steps: [
@@ -63,9 +81,20 @@ export const scenes = [
                   ),
               ) === true,
             next: [
-              scene('deletes it', {
+              scene('asks to delete it', {
                 steps: [scene.click(button('Delete Buy milk'))],
-                see: [nothingToDo],
+                see: [Locator.text('Delete this todo?'), row('Buy milk')],
+                next: [
+                  scene('deletes it', {
+                    steps: [scene.click(button('Delete'))],
+                    see: [nothingToDo],
+                  }),
+                  scene('presses Back on the phone', {
+                    steps: [Scene.control('connect', 'PressBack', {})],
+                    expect: ({ _tag }) => _tag === 'Listing',
+                    see: [row('Buy milk')],
+                  }),
+                ],
               }),
             ],
           }),
@@ -116,9 +145,22 @@ export const scenes = [
       scene('a change is sent to a Computer that just went away', {
         steps: [
           Scene.control('connect', 'GoAway', MINI),
-          scene.send({ _tag: 'TodoDeleted', ...MINI, todoId: 'gone' }),
+          scene.send({ _tag: 'DeleteOpened', ...MINI, todoId: 'gone' }),
+          scene.send({ _tag: 'DeleteConfirmed' }),
         ],
         see: [Locator.role('alert')],
+        next: [
+          scene('a todo is added to it, and what was written is still there', {
+            steps: [
+              scene.click(button('Add')),
+              scene.type(title, 'Buy milk'),
+              scene.send({ _tag: 'AddConfirmed', ...MINI }),
+            ],
+            expect: ({ state }) =>
+              state._tag === 'Adding' && state.problem !== null,
+            see: [title.hasValue('Buy milk')],
+          }),
+        ],
       }),
     ],
   }),

@@ -48,7 +48,7 @@ export const crossfader = (
   let flushed = 0;
   let position = 0;
   let first = 0;
-  const gainOf = (range: (typeof ranges)[number], source: number) => {
+  const gainAt = (range: (typeof ranges)[number], source: number) => {
     let gain = 1;
     if (range.fadeIn > 0 && source < range.start + range.fadeIn) {
       const t =
@@ -102,7 +102,7 @@ export const crossfader = (
           if (source >= range.end + range.fadeOut) continue;
           const out = range.at + (source - range.start);
           if (out < flushed || out >= total) continue;
-          const gain = gainOf(range, source);
+          const gain = gainAt(range, source);
           const slot = (out % size) * channels;
           for (let channel = 0; channel < channels; channel++)
             ring[slot + channel] =

@@ -27,7 +27,7 @@ const quietest = (levels: Levels, from: number, to: number) => {
   return (at + span / 2) * levels.step;
 };
 
-export const piecesOf = (levels: Levels) => {
+export const speechPieces = (levels: Levels) => {
   const seconds = levels.db.length * levels.step;
   const found: Array<{ readonly start: number; readonly end: number }> = [];
   let start = 0;

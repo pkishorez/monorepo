@@ -104,6 +104,7 @@ export const Video = EntityESchema.make('Video', 'videoId', {
 export const ToolSeen = Schema.Struct({
   tool: Tool,
   state: ToolState,
+  checking: Schema.Boolean,
   fix: Schema.NullOr(
     Schema.Struct({
       text: Schema.String,

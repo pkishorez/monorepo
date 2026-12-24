@@ -1,24 +1,35 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Computers, Files } from '@kestack/connect-sdk/ui';
+import {
+  changeFailed,
+  Computers,
+  Files,
+  hasManyComputers,
+} from '@kestack/connect-sdk/ui';
 import {
   DeleteVideo,
   LastChoice,
+  RetryVideo,
   ToolsOn,
   VideoList,
 } from '../replica/index.ts';
 import { Video, VideoView } from './children/actor-video/index.ts';
 import { Picture, PictureView } from './children/shared/actor-picture/index.ts';
-import { add, checkTools, refreshNotes, replaceFile } from './effects.ts';
+import {
+  add,
+  checkTools,
+  refreshNotes,
+  updateFile,
+  showAddDialog,
+  showDeleteQuestion,
+} from './effects.ts';
 import { LibraryShape } from './shape.ts';
 import {
-  changeFailed,
-  filesOutdated,
+  filesWanted,
   linkProblem,
   notesWanted,
   openedVideo,
   picturedVideos,
-  showsComputers,
   toolsOn,
   videoKey,
 } from './shared/index.ts';
@@ -55,11 +66,19 @@ export const Library = LibraryShape.build({
       model: { problem: null },
       command: checkTools({ computerId }),
     }),
+    RetryAsked: ({ computerId, videoId }) => ({
+      model: { problem: null },
+      command: RetryVideo.run(
+        { computerId, videoId },
+        { failed: changeFailed },
+      ),
+    }),
+    AddFailed: ({ why }) => ({ model: { problem: why } }),
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
   },
   workers: {
     notes: { each: notesWanted, run: refreshNotes },
-    files: { each: filesOutdated, run: replaceFile },
+    files: { each: filesWanted, run: updateFile },
   },
   children: {
     video: Actor.child(Video, {
@@ -67,7 +86,7 @@ export const Library = LibraryShape.build({
       key: videoKey,
       props: (self) => ({
         computer: self.row.computer,
-        namesComputer: showsComputers(self),
+        namesComputer: hasManyComputers(self.data.computers.value),
         video: self.row.row,
         files: self.data.files.value ?? [],
         tools: toolsOn(self, self.row.computer.computerId),
@@ -106,6 +125,18 @@ export const Library = LibraryShape.build({
             problem: null,
           },
         }),
+        AddFailed: ({ computerId, link, settings, why }) => ({
+          state: {
+            _tag: 'Adding',
+            link,
+            settings,
+            computerId,
+            problem: `That didn’t work: ${why}.`,
+          },
+        }),
+        DeleteOpened: ({ computerId, videoId }) => ({
+          state: { _tag: 'Deleting', computerId, videoId },
+        }),
       },
     },
     Adding: {
@@ -131,6 +162,21 @@ export const Library = LibraryShape.build({
         },
         AddClosed: () => ({ state: { _tag: 'Listing' } }),
       },
+      workers: { dialog: { run: showAddDialog } },
+    },
+    Deleting: {
+      on: {
+        DeleteConfirmed: (_, { state: { computerId, videoId } }) => ({
+          model: { problem: null },
+          state: { _tag: 'Listing' },
+          command: DeleteVideo.run(
+            { computerId, videoId },
+            { failed: changeFailed },
+          ),
+        }),
+        DeleteClosed: () => ({ state: { _tag: 'Listing' } }),
+      },
+      workers: { question: { run: showDeleteQuestion } },
     },
   },
 });

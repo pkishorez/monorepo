@@ -12,7 +12,7 @@ export class Files extends Context.Service<
     readonly path: (videoId: string, name: VideoFileName) => string;
     readonly onDisk: (path: string) => string;
     readonly served: (path: string) => Effect.Effect<string | null>;
-    readonly sizeOf: (path: string) => Effect.Effect<number | null>;
+    readonly readSize: (path: string) => Effect.Effect<number | null>;
     readonly workFolder: (
       videoId: string,
     ) => Effect.Effect<string, FilesFailed, Scope.Scope>;

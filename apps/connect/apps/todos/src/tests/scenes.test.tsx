@@ -38,6 +38,26 @@ const stage = Effect.suspend(() => {
   });
 });
 
+const afterScene = (id: string, look: Effect.Effect<void>) =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const made = yield* stage;
+        const { failure } = yield* Scene.play(made, id, { timeout: 4000 });
+        expect(failure).toBeNull();
+        yield* look;
+      }),
+    ),
+  );
+
+const withText = (text: string) =>
+  Array.from(document.querySelectorAll('span')).find(
+    (one) => one.textContent === text,
+  );
+
+const waitFor = (look: () => void) =>
+  Effect.promise(() => vi.waitFor(look, { timeout: 2000 }));
+
 describe('Todos scenes', () => {
   for (const { id } of Scene.list(world))
     it(
@@ -56,4 +76,32 @@ describe('Todos scenes', () => {
       },
       20_000,
     );
+});
+
+const LISTED = 'opens-todos-on-two-computers/adds-buy-milk-to-ada-mini';
+
+describe('Todos on the screen', () => {
+  it('keeps a todo readable while its Computer is away', () =>
+    afterScene(
+      `${LISTED}/ada-mini-goes-away`,
+      waitFor(() => {
+        expect(withText('Buy milk')).toBeDefined();
+        expect(withText('Buy milk')?.closest('.opacity-50')).toBeNull();
+      }),
+    ));
+
+  it('opens what can be done with a todo on a right-click', () =>
+    afterScene(
+      LISTED,
+      Effect.gen(function* () {
+        withText('Buy milk')?.dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+        );
+        yield* waitFor(() =>
+          expect(document.querySelector('[role="menuitem"]')?.textContent).toBe(
+            ' Delete',
+          ),
+        );
+      }),
+    ));
 });

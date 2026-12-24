@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { ComputersButton } from '@kestack/connect-sdk/ui';
+import { ComputersButton, reachableComputers } from '@kestack/connect-sdk/ui';
 import { GestureProvider } from '@kestack/use-gesture';
 import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { places, toolsWanted } from '../shared/index.ts';
+import { toolsWanted, videoTitle, videoToDelete } from '../shared/index.ts';
 import type { LibraryShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
-import { ToolNotice } from './shared/index.ts';
+import { DeleteDrawer, ToolNotice } from './shared/index.ts';
 import { Videos } from './videos.tsx';
 
 export function Body({
@@ -21,7 +21,8 @@ export function Body({
   readonly pictures: ReadonlyMap<string, ReactNode>;
   readonly video: ReadonlyArray<ReactNode>;
 }) {
-  const { root, model, data, send } = self;
+  const { root, state, model, data, send } = self;
+  const asked = videoToDelete(self);
   return (
     <GestureProvider>
       <div {...root} className="flex h-full">
@@ -44,7 +45,9 @@ export function Body({
                 </div>
                 <HeaderActions>
                   <Button
-                    disabled={places(self).length === 0}
+                    disabled={
+                      reachableComputers(data.computers.value).length === 0
+                    }
                     onClick={() => send({ _tag: 'AddOpened' })}
                   >
                     <PlusIcon aria-hidden />
@@ -82,6 +85,13 @@ export function Body({
           </Page>
         </Trail>
         <AddDialog {...self} />
+        <DeleteDrawer
+          open={state._tag === 'Deleting'}
+          title={asked === undefined ? 'This video' : videoTitle(asked.row)}
+          computer={asked?.computer.name ?? 'its Computer'}
+          onClose={() => send({ _tag: 'DeleteClosed' })}
+          onDelete={() => send({ _tag: 'DeleteConfirmed' })}
+        />
       </div>
     </GestureProvider>
   );

@@ -30,6 +30,8 @@ export const keptFile = (
     (one) => one.computerId === computerId && one.path === file?.path,
   ) ?? null;
 
+export const fileVideoId = (path: string) => path.split('/')[1];
+
 export const isOnDevice = (
   files: ReadonlyArray<KeptFile>,
   computer: Place,
@@ -45,7 +47,7 @@ export const playsOffline = (
     isOnDevice(files, computer, file),
   );
 
-export const titleOf = ({ title, youtubeId }: VideoRow) =>
+export const videoTitle = ({ title, youtubeId }: VideoRow) =>
   title ?? youtubeLink(youtubeId).replace('https://www.', '');
 
 export const toolMissing = (
@@ -77,7 +79,7 @@ export const lengthWords = (video: VideoRow) => {
     : `${clock(whole - cut)} · ${spell(cut)} shorter`;
 };
 
-export const lineOf = (
+export const videoLine = (
   computer: Place,
   video: VideoRow,
   tools: ReadonlyArray<ToolSeen>,

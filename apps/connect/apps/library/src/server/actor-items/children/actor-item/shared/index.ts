@@ -1,1 +1,1 @@
-export { isKept, rowOf } from './selectors.ts';
+export { isKept, itemRow } from './selectors.ts';

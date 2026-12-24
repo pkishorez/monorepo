@@ -18,7 +18,7 @@ export const { group, gate, sync } = libraryServer.rows({
   live: (server, after) => server.Videos({ after }),
 });
 
-const OneVideo = { computerId: Schema.String, videoId: Schema.String };
+export const OneVideo = { computerId: Schema.String, videoId: Schema.String };
 
 export const Videos = Replica.collection('videos', {
   ...stdEntity(Video),
@@ -108,21 +108,5 @@ export const RetryVideo = Replica.mutation('RetryVideo', {
     libraryServer.ask(computerId, (server) => server.RetryVideo({ videoId })),
   commit: (saved, { computerId }, { videos }) => {
     videos.at({ computerId }).upsert([stdRow(saved)]);
-  },
-});
-
-export const DeleteVideo = Replica.mutation('DeleteVideo', {
-  requires: { videos: Videos },
-  args: Schema.Struct(OneVideo),
-  error: Refused,
-  optimistic: ({ computerId, videoId }, { videos }) => {
-    videos.at({ computerId }).update(videoId, (draft) => {
-      draft.status = { _tag: 'Deleting' };
-    });
-  },
-  run: ({ computerId, videoId }) =>
-    libraryServer.ask(computerId, (server) => server.DeleteVideo({ videoId })),
-  commit: (deleted, { computerId }, { videos }) => {
-    videos.at({ computerId }).upsert([stdRow(deleted)]);
   },
 });

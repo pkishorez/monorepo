@@ -3,7 +3,7 @@ import type { KeptFile } from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { LibraryShape } from '../shape.ts';
 import { videoRows } from './selectors.ts';
-import { keptFile, titleOf } from './video.ts';
+import { fileVideoId, isOnDevice, keptFile, videoTitle } from './video.ts';
 
 type Seen = Pick<InstanceOf<typeof LibraryShape>, 'data' | 'model'>;
 
@@ -15,21 +15,17 @@ const NotesWanted = Schema.fromJsonString(
   }),
 );
 
-const FileOutdated = Schema.fromJsonString(
+const FileChore = Schema.fromJsonString(
   Schema.Struct({
     computerId: Schema.String,
     path: Schema.String,
-    now: Schema.NullOr(
-      Schema.Struct({ path: Schema.String, title: Schema.String }),
-    ),
+    keepAs: Schema.NullOr(Schema.String),
   }),
 );
 
 export const readNotesWanted = Schema.decodeSync(NotesWanted);
 
-export const readFileOutdated = Schema.decodeSync(FileOutdated);
-
-const videoIdOf = (path: string) => path.split('/')[1];
+export const readFileChore = Schema.decodeSync(FileChore);
 
 export const notesWanted = (seen: Seen) => {
   const files = seen.data.files.value ?? [];
@@ -38,13 +34,14 @@ export const notesWanted = (seen: Seen) => {
     .rows.filter(
       ({ computer: { computerId, reachable }, row }) =>
         reachable &&
+        row.status._tag !== 'Deleting' &&
         row.notes > 0 &&
         ((opened?.computerId === computerId &&
           opened.videoId === row.videoId) ||
           files.some(
             (file) =>
               file.computerId === computerId &&
-              videoIdOf(file.path) === row.videoId,
+              fileVideoId(file.path) === row.videoId,
           )),
     )
     .map(({ computer: { computerId }, row: { videoId, notes } }) =>
@@ -52,30 +49,23 @@ export const notesWanted = (seen: Seen) => {
     );
 };
 
-const outdated = (
+const fileChores = (
   files: ReadonlyArray<KeptFile>,
   { computerId, path }: KeptFile,
   one: ReturnType<typeof videoRows>['rows'][number] | undefined,
-) => {
-  if (one === undefined || one.row.status._tag === 'Deleting')
-    return [{ computerId, path, now: null }];
+): ReadonlyArray<typeof FileChore.Type> => {
+  const forget = [{ computerId, path, keepAs: null }];
+  if (one === undefined || one.row.status._tag === 'Deleting') return forget;
   const { computer, row } = one;
-  const { original, short } = row;
-  if (path === original?.path || path === short?.file?.path) return [];
-  const instead = short?.file ?? original;
-  return [
-    {
-      computerId,
-      path,
-      now:
-        instead === null || keptFile(files, computer, instead) !== null
-          ? null
-          : { path: instead.path, title: titleOf(row) },
-    },
-  ];
+  const short = row.short?.file ?? null;
+  if (path === row.original?.path || path === short?.path) return [];
+  if (short === null || isOnDevice(files, computer, short)) return forget;
+  return keptFile(files, computer, short) === null
+    ? [{ computerId, path: short.path, keepAs: videoTitle(row) }]
+    : [];
 };
 
-export const filesOutdated = (seen: Seen) => {
+export const filesWanted = (seen: Seen) => {
   const files = seen.data.files.value ?? [];
   const { rows } = videoRows(seen);
   const known = (seen.data.videos.value ?? []).filter(
@@ -86,20 +76,21 @@ export const filesOutdated = (seen: Seen) => {
       !read.stale &&
       !read.paused,
   );
-  return files
+  const chores = files
     .filter((file) =>
       known.some(({ computerId }) => computerId === file.computerId),
     )
     .flatMap((file) =>
-      outdated(
+      fileChores(
         files,
         file,
         rows.find(
           ({ computer, row }) =>
             computer.computerId === file.computerId &&
-            row.videoId === videoIdOf(file.path),
+            row.videoId === fileVideoId(file.path),
         ),
       ),
     )
-    .map((file) => Schema.encodeSync(FileOutdated)(file));
+    .map((chore) => Schema.encodeSync(FileChore)(chore));
+  return [...new Set(chores)];
 };

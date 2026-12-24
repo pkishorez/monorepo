@@ -3,6 +3,7 @@ import { Picture, ToolsOn, VideoNotes } from './details.ts';
 import { LastAdded, Positions } from './device.ts';
 import { Videos } from './videos.ts';
 
+export { DeleteVideo } from './delete.ts';
 export { Picture, ToolsOn, VideoNotes } from './details.ts';
 export {
   LastAdded,
@@ -14,7 +15,6 @@ export {
 export {
   AddVideo,
   ChangeSettings,
-  DeleteVideo,
   libraryServer,
   RetryVideo,
   VideoList,

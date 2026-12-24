@@ -37,6 +37,13 @@ const props = {
   tools: [],
 };
 
+const KEPT = {
+  computerId: 'ada-mini',
+  path: `${FOLDER}/original.mp4`,
+  title: 'Keeping bees',
+  status: { _tag: 'Kept', size: 9_000_000 },
+} as const;
+
 const away = { ...props, computer: { ...props.computer, reachable: false } };
 
 const story = <A>(use: (s: Steps) => A) =>
@@ -58,7 +65,7 @@ const FAILED = [{ _tag: 'ChangeFailed', why: WHY }] as const;
 const COMMANDS = {
   rememberTime: [],
   keepFile: FAILED,
-  forgetFile: FAILED,
+  forgetFiles: FAILED,
   'ChangeSettings.run': FAILED,
   'RetryVideo.run': FAILED,
 };
@@ -127,6 +134,36 @@ describe('Video', () => {
       expect(s.model.time).toBe(12);
     }));
 
+  it('opens a video that broke again once its Computer is back, or it is kept', () =>
+    story((s) => {
+      s.resolve('reached', 'Computer', { _tag: 'FileReached' });
+      s.resolve('source', OPENED)
+        .send({ _tag: 'SourceLost' })
+        .resolve('source', { _tag: 'SourceLost' });
+      s.props(away);
+      expect(wantsSource(s)).toBe(false);
+      s.props(props).resolve('reached', 'Computer', { _tag: 'FileReached' });
+      expect(wantsSource(s)).toBe(true);
+      s.resolve('source', { _tag: 'SourceLost' });
+      s.resolve('source', { _tag: 'SourceLost' });
+      expect(wantsSource(s)).toBe(false);
+      s.props({ ...props, files: [KEPT] });
+      s.resolve('reached', 'Device', { _tag: 'FileReached' });
+      expect(wantsSource(s)).toBe(true);
+    }));
+
+  it('takes a short it was once cut to off this device too', () =>
+    story((s) => {
+      const old = { ...KEPT, path: `${FOLDER}/short-Light.mp4` };
+      s.props({ ...props, files: [old, KEPT] }).send({ _tag: 'ForgetAsked' });
+      expect(s.running).toContainEqual({
+        kind: 'command',
+        name: 'forgetFiles',
+        args: { computerId: 'ada-mini', paths: [old.path, KEPT.path] },
+      });
+      s.resolve('forgetFiles');
+    }));
+
   it('plays from a moment that was picked, and from a cut in the original', () =>
     story((s) => {
       s.resolve('source', OPENED).send({ _tag: 'MomentPicked', time: 20 });
@@ -145,14 +182,7 @@ describe('Video', () => {
       expect(wantsSource(s)).toBe(false);
       s.props({
         ...away,
-        files: [
-          {
-            computerId: 'ada-mini',
-            path: `${FOLDER}/original.mp4`,
-            title: 'Keeping bees',
-            status: { _tag: 'Kept', size: 9_000_000 },
-          },
-        ],
+        files: [KEPT],
       });
       expect(wantsSource(s)).toBe(true);
     }));
@@ -173,7 +203,7 @@ describe('Video', () => {
       expect(s.model.problem).toBe(WHY);
       s.send({ _tag: 'ForgetAsked' });
       expect(s.model.problem).toBeNull();
-      s.expectRunning('forgetFile').resolve('forgetFile');
+      s.expectRunning('forgetFiles').resolve('forgetFiles');
     }));
 
   it('changes its settings once they are saved, and not when left', () =>

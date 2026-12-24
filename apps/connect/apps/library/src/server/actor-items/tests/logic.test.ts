@@ -10,7 +10,7 @@ import type {
   VideoRow,
 } from '../../rpc/library/contract/index.ts';
 import { Items } from '../index.ts';
-import { laneOf, turns } from '../shared/index.ts';
+import { stepLane, turns } from '../shared/index.ts';
 
 const row = (videoId: string, status?: Status): VideoRow => ({
   videoId,
@@ -160,14 +160,31 @@ describe('a program that is missing', () => {
       expect(withTurn(s)).toEqual([]);
     }));
 
+  it('stays signed out until it is asked to check again', () =>
+    story((s) => {
+      checked(opened(s, row('1')));
+      needs(s, '1', 'FindCuts', true);
+      s.childEmit('items', '1', {
+        _tag: 'ToolLost',
+        tool: 'Claude Code',
+        state: 'SignedOut',
+      });
+      expect(withTurn(s)).toEqual([]);
+      expect(s.running.map(({ name }) => name)).not.toContain('lookAgain');
+      s.send({ _tag: 'ToolsAsked' });
+      s.resolve('check', 'Claude Code', {
+        _tag: 'ToolChecked',
+        tool: 'Claude Code',
+        state: 'Ready',
+      });
+      expect(withTurn(s)).toEqual(['1']);
+    }));
+
   it('is checked at once when asked, and the ones that are there are not', () =>
     story((s) => {
       checked(opened(s), { ffmpeg: 'Missing' }).send({ _tag: 'ToolsAsked' });
-      expect(s.model.tools).toEqual({
-        'yt-dlp': 'Ready',
-        ffmpeg: 'Checking',
-        'Claude Code': 'Ready',
-      });
+      expect(s.model.tools.ffmpeg).toBe('Missing');
+      expect(s.model.checking).toEqual(['ffmpeg']);
       s.expectRunning('check', 'ffmpeg');
     }));
 });
@@ -213,7 +230,7 @@ describe('every Story', () => {
     invariant: ({ model, children }) => {
       const heavy = (children.items ?? []).filter(({ key, props }) => {
         const step = model.items.find(({ videoId }) => videoId === key)?.step;
-        return props.turn && step != null && laneOf(step) === 'Heavy';
+        return props.turn && step != null && stepLane(step) === 'Heavy';
       });
       expect(heavy.length).toBeLessThanOrEqual(1);
       for (const { videoId, working } of model.items)

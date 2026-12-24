@@ -14,7 +14,7 @@ const because = (error: { readonly _tag: string; readonly message?: string }) =>
     why: `The Library could not be read or written (${error.message || error._tag})`,
   });
 
-const rowOf = ({ list: _list, ...row }: Video): VideoRow => row;
+const withoutList = ({ list: _list, ...row }: Video): VideoRow => row;
 
 const missing = new ShelfFailed({ why: 'This video is not in the Library' });
 
@@ -49,7 +49,9 @@ export const shelfLayer = Layer.effect(Shelf)(
     return {
       feed,
       videos: Effect.map(changesAfter(feed, null), (all) =>
-        all.filter(({ meta }) => !meta._d).map(({ value }) => rowOf(value)),
+        all
+          .filter(({ meta }) => !meta._d)
+          .map(({ value }) => withoutList(value)),
       ),
       get: (videoId) =>
         videos.get({ list: EVERY_VIDEO, videoId }).pipe(

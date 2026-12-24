@@ -1,4 +1,5 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { reachableComputers } from '@kestack/connect-sdk/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -7,24 +8,30 @@ import {
   DialogContent,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
-import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+} from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
-import { isBlank, placeForNew, places } from '../shared/index.ts';
+import { isBlank, placeForNew } from '../shared/index.ts';
 import type { AppShape } from '../shape.ts';
 
 export function AddDialog(self: ViewPropsOf<typeof AppShape>) {
   const { state, send } = self;
-  const title = state._tag === 'Adding' ? state.title : '';
-  const open = places(self);
+  const adding = state._tag === 'Adding' ? state : null;
+  const title = adding?.title ?? '';
+  const problem = adding?.problem ?? null;
+  const open = reachableComputers(self.data.computers.value);
   const place = placeForNew(self);
   return (
     <Dialog
       phone="top"
-      open={state._tag === 'Adding'}
+      open={adding !== null}
       onOpenChange={(next: boolean) => {
         if (!next) send({ _tag: 'AddClosed' });
       }}
@@ -39,7 +46,7 @@ export function AddDialog(self: ViewPropsOf<typeof AppShape>) {
           }}
         >
           <DialogTitle>Add a todo</DialogTitle>
-          <Field>
+          <Field invalid={problem !== null}>
             <FieldLabel>What to do</FieldLabel>
             <Input
               autoFocus
@@ -48,6 +55,9 @@ export function AddDialog(self: ViewPropsOf<typeof AppShape>) {
                 send({ _tag: 'TitleChanged', title: event.currentTarget.value })
               }
             />
+            {problem !== null && (
+              <FieldError match>That was not saved: {problem}.</FieldError>
+            )}
           </Field>
           {open.length === 0 && (
             <p role="alert" className="text-caption text-muted-foreground">

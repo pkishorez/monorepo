@@ -23,7 +23,7 @@ export const nextStep = (facts: VideoFacts): Step | null => {
   return null;
 };
 
-export const jobOf = (step: Step | null, { shorten }: Settings) => {
+export const jobName = (step: Step | null, { shorten }: Settings) => {
   switch (step) {
     case 'Listen':
       return `Listen ${shorten === 'None'}`;
@@ -34,7 +34,7 @@ export const jobOf = (step: Step | null, { shorten }: Settings) => {
   }
 };
 
-export const stepOf = ({
+export const stepNeeded = ({
   status,
   ...facts
 }: VideoFacts & { readonly status: Status }) =>

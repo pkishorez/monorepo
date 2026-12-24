@@ -15,7 +15,7 @@ import { programs } from '../../../../programs/fake/index.ts';
 import { Editor, EditorFailed } from '../contract/index.ts';
 import type { Told } from '../contract/index.ts';
 import { editor } from '../fake/index.ts';
-import { editorLayer, partsOf } from '../real/index.ts';
+import { editorLayer, overlappingParts } from '../real/index.ts';
 
 const TOLD: Told = {
   title: 'Keeping bees',
@@ -183,12 +183,12 @@ describe('fake', () => {
 describe('a long video', () => {
   it('is read in parts that overlap, and none is left out', () => {
     const all = Array.from({ length: 25 }, (_, at) => at);
-    const parts = partsOf(all, 10, 2);
+    const parts = overlappingParts(all, 10, 2);
     expect(parts.map((part) => [part[0], part.at(-1)])).toEqual([
       [0, 9],
       [8, 17],
       [16, 24],
     ]);
-    expect(partsOf([1, 2, 3], 10, 2)).toEqual([[1, 2, 3]]);
+    expect(overlappingParts([1, 2, 3], 10, 2)).toEqual([[1, 2, 3]]);
   });
 });

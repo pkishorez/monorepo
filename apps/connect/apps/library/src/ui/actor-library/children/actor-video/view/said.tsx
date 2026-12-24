@@ -12,7 +12,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { spell } from '../../../shared/index.ts';
-import { chapterNow, cutsTold, notesOf } from '../shared/index.ts';
+import { chapterNow, cutsTold, videoNotes } from '../shared/index.ts';
 import type { VideoShape } from '../shape.ts';
 import { Moment } from './moment.tsx';
 
@@ -22,7 +22,7 @@ export function Said(self: ViewPropsOf<typeof VideoShape>) {
     model: { page },
     send,
   } = self;
-  const notes = notesOf(self);
+  const notes = videoNotes(self);
   if (notes === null) {
     if (video.notes === 0) return null;
     return computer.reachable ? (

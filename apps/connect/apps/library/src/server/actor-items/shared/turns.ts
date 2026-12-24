@@ -15,7 +15,7 @@ const AT_ONCE = { Describe: 2, Download: 2, Heavy: 1 } as const;
 
 const LANES = ['Describe', 'Download', 'Heavy'] as const;
 
-export const laneOf = (step: Step) =>
+export const stepLane = (step: Step) =>
   step === 'Describe' || step === 'Download' ? step : 'Heavy';
 
 export const turns = (
@@ -24,7 +24,7 @@ export const turns = (
 ): ReadonlyArray<string> =>
   LANES.flatMap((lane) => {
     const inLane = needs.filter(
-      ({ step }) => step !== null && laneOf(step) === lane,
+      ({ step }) => step !== null && stepLane(step) === lane,
     );
     const working = inLane.filter((need) => need.working);
     const able = inLane.filter(
@@ -48,7 +48,5 @@ export const toolsAsked = (
       step === null || working ? [] : toolsFor(step),
     ),
   );
-  return [...asked].filter(
-    (tool) => tools[tool] === 'Missing' || tools[tool] === 'SignedOut',
-  );
+  return [...asked].filter((tool) => tools[tool] === 'Missing');
 };

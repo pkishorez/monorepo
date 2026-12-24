@@ -1,19 +1,19 @@
 import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { TOOLS } from '../rpc/library/contract/index.ts';
-import type { ToolState, VideoRow } from '../rpc/library/contract/index.ts';
+import type { VideoRow } from '../rpc/library/contract/index.ts';
 import { Item } from './children/actor-item/index.ts';
 import { check, lookAgain, operations, recover } from './effects.ts';
 import { ItemsShape } from './shape.ts';
-import { stepOf, toolsAsked, turns } from './shared/index.ts';
+import { stepNeeded, toolsAsked, turns } from './shared/index.ts';
 
 type ItemHere = InstanceOf<typeof ItemsShape>['model']['items'][number];
 
-const itemOf = (row: VideoRow, isKept: boolean): ItemHere => ({
+const newItem = (row: VideoRow, isKept: boolean): ItemHere => ({
   videoId: row.videoId,
   row,
   isKept,
-  step: stepOf(row),
+  step: stepNeeded(row),
   working: false,
 });
 
@@ -24,9 +24,6 @@ const changed = (
 ) =>
   items.map((item) => (item.videoId === videoId ? { ...item, ...to } : item));
 
-const askedAgain = (state: ToolState): ToolState =>
-  state === 'Ready' ? state : 'Checking';
-
 export const Items = ItemsShape.build({
   init: () => ({
     model: {
@@ -36,28 +33,27 @@ export const Items = ItemsShape.build({
         ffmpeg: 'Checking',
         'Claude Code': 'Checking',
       },
+      checking: TOOLS,
     },
     state: { _tag: 'Recovering' },
   }),
   operations,
   on: {
     ToolChecked: ({ tool, state }, { model }) => ({
-      model: { tools: { ...model.tools, [tool]: state } },
+      model: {
+        tools: { ...model.tools, [tool]: state },
+        checking: model.checking.filter((one) => one !== tool),
+      },
     }),
     ToolsAsked: (_, { model }) => ({
       model: {
-        tools: {
-          'yt-dlp': askedAgain(model.tools['yt-dlp']),
-          ffmpeg: askedAgain(model.tools.ffmpeg),
-          'Claude Code': askedAgain(model.tools['Claude Code']),
-        },
+        checking: TOOLS.filter((tool) => model.tools[tool] !== 'Ready'),
       },
     }),
   },
   workers: {
     check: {
-      each: ({ model }) =>
-        TOOLS.filter((tool) => model.tools[tool] === 'Checking'),
+      each: ({ model }) => model.checking,
       run: check,
     },
     lookAgain: {
@@ -74,7 +70,7 @@ export const Items = ItemsShape.build({
               .toSorted((one, other) =>
                 one.addedAt.localeCompare(other.addedAt),
               )
-              .map((row) => itemOf(row, true)),
+              .map((row) => newItem(row, true)),
           },
           state: { _tag: 'Open' },
         }),
@@ -90,7 +86,7 @@ export const Items = ItemsShape.build({
               item.row.youtubeId === row.youtubeId,
           )
             ? {}
-            : { model: { items: [...model.items, itemOf(row, false)] } },
+            : { model: { items: [...model.items, newItem(row, false)] } },
         ItemNeeded: ({ videoId, step, working }, { model }) => ({
           model: { items: changed(model.items, videoId, { step, working }) },
         }),

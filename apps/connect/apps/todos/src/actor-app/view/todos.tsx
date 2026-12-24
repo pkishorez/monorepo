@@ -1,5 +1,6 @@
 import { CheckIcon, MonitorOffIcon, Trash2Icon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { awayLine, hasManyComputers } from '@kestack/connect-sdk/ui';
 import {
   List,
   ListCaption,
@@ -11,19 +12,21 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
+import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
   Empty,
   EmptyDescription,
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { cn } from '@kestack/web-platform/ui/foundations';
-import { awayLine, showsComputers, todoRows } from '../shared/index.ts';
+import { todoRows } from '../shared/index.ts';
 import type { AppShape } from '../shape.ts';
 
 export function Todos(self: ViewPropsOf<typeof AppShape>) {
   const { send } = self;
+  const computers = self.data.computers.value;
   const { rows, status } = todoRows(self);
   if (status === 'loading')
     return (
@@ -39,7 +42,7 @@ export function Todos(self: ViewPropsOf<typeof AppShape>) {
         <EmptyIcon>
           <MonitorOffIcon />
         </EmptyIcon>
-        <EmptyTitle>{awayLine(self)}</EmptyTitle>
+        <EmptyTitle>{awayLine(computers)}</EmptyTitle>
         <EmptyDescription>Todos show here once it is back.</EmptyDescription>
       </Empty>
     );
@@ -55,18 +58,27 @@ export function Todos(self: ViewPropsOf<typeof AppShape>) {
         </EmptyDescription>
       </Empty>
     );
-  const namesComputers = showsComputers(self);
+  const namesComputers = hasManyComputers(computers);
   return (
     <List aria-label="Todos">
       {rows.map(({ computer, row: { todoId, title, done } }) => {
         const { computerId, name, reachable } = computer;
+        const askToDelete = () =>
+          send({ _tag: 'DeleteOpened', computerId, todoId });
         return (
           <ListItem key={`${computerId}/${todoId}`} divider="check">
-            <div
-              className={cn(
-                rowClass({ lines: namesComputers ? 2 : 1, press: false }),
-                !reachable && 'opacity-50',
-              )}
+            <ContextMenu
+              label={title}
+              disabled={!reachable}
+              className={rowClass({
+                lines: namesComputers ? 2 : 1,
+                press: false,
+              })}
+              items={
+                <MenuItem destructive onClick={askToDelete}>
+                  <Trash2Icon aria-hidden /> Delete
+                </MenuItem>
+              }
             >
               <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
                 <ListCheck>
@@ -106,13 +118,11 @@ export function Todos(self: ViewPropsOf<typeof AppShape>) {
                 size="icon"
                 disabled={!reachable}
                 aria-label={`Delete ${title}`}
-                onClick={() =>
-                  send({ _tag: 'TodoDeleted', computerId, todoId })
-                }
+                onClick={askToDelete}
               >
                 <Trash2Icon aria-hidden />
               </Button>
-            </div>
+            </ContextMenu>
           </ListItem>
         );
       })}

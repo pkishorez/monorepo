@@ -8,7 +8,7 @@ import type { ItemShape } from '../shape.ts';
 
 type Item = Pick<InstanceOf<typeof ItemShape>, 'model' | 'state'>;
 
-const statusOf = (state: Item['state']): Status => {
+const itemStatus = (state: Item['state']): Status => {
   switch (state._tag) {
     case 'Stopping':
       return state.next === 'Remove'
@@ -21,10 +21,10 @@ const statusOf = (state: Item['state']): Status => {
   }
 };
 
-export const rowOf = ({ model, state }: Item): VideoRow => ({
+export const itemRow = ({ model, state }: Item): VideoRow => ({
   ...model.facts,
-  status: statusOf(state),
+  status: itemStatus(state),
 });
 
 export const isKept = (item: Item) =>
-  Equal.equals(rowOf(item), item.model.kept);
+  Equal.equals(itemRow(item), item.model.kept);

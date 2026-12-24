@@ -5,12 +5,7 @@ import type { Items } from '../../../actor-items/index.ts';
 import { Programs } from '../../../services/programs/contract/index.ts';
 import { Shelf } from '../../../services/shelf/contract/index.ts';
 import { Steps } from '../../../services/steps/contract/index.ts';
-import {
-  LibraryContract,
-  Refused,
-  TOOLS,
-  youtubeId,
-} from '../contract/index.ts';
+import { LibraryContract, Refused, youtubeId } from '../contract/index.ts';
 import type { VideoRow } from '../contract/index.ts';
 
 type Item = NonNullable<ReturnType<LiveInstance<typeof Items>['child']>>;
@@ -71,7 +66,7 @@ export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
       const shelf = yield* Shelf;
       const steps = yield* Steps;
 
-      const itemOf = (videoId: string) =>
+      const findItem = (videoId: string) =>
         Effect.gen(function* () {
           const open = yield* items.until(({ state }) => state._tag === 'Open');
           const item = open.child('items', videoId);
@@ -86,7 +81,7 @@ export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
       ) =>
         answered(
           Effect.andThen(
-            Effect.flatMap(itemOf(videoId), change),
+            Effect.flatMap(findItem(videoId), change),
             shelf.get(videoId),
           ),
         );
@@ -102,10 +97,9 @@ export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
             Effect.map(items.operations.tools(), Stream.fromQueue),
           ).pipe(
             Stream.map((tools) =>
-              TOOLS.map((tool) => ({
-                tool,
-                state: tools[tool],
-                fix: programs.fix(tool, tools[tool]),
+              tools.map((now) => ({
+                ...now,
+                fix: programs.fix(now.tool, now.state),
               })),
             ),
             Stream.mapError(() => refused('The Library is stopping')),

@@ -7,7 +7,7 @@ import { libraryTable } from '../db/index.ts';
 import type { Step } from '../rpc/library/contract/index.ts';
 import {
   add,
-  copyOf,
+  copyFolder,
   makeWorld,
   newFolder,
   ONE,
@@ -79,7 +79,7 @@ const leftByAKill = ({ step, maker, call }: Kill) =>
           schedule: Schedule.spaced('5 millis'),
         }),
       );
-      return copyOf(folder);
+      return copyFolder(folder);
     }),
   );
 

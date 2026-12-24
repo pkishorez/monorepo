@@ -27,7 +27,7 @@ export const filesLayer = Layer.effect(Files)(
     const { folder } = yield* AppData;
     const onDisk = (path: string) => join(folder, ...path.split('/'));
     const videoFolder = (videoId: string) => `${VIDEOS}/${videoId}`;
-    const sizeOf = (path: string) =>
+    const readSize = (path: string) =>
       disk.stat(onDisk(path)).pipe(
         Effect.map(({ size }) => Number(size)),
         Effect.orElseSucceed(() => null),
@@ -42,10 +42,10 @@ export const filesLayer = Layer.effect(Files)(
     return {
       path: (videoId, name) => `${videoFolder(videoId)}/${name}`,
       onDisk,
-      sizeOf,
+      readSize,
       served: (path) =>
         SERVED.test(path)
-          ? Effect.map(sizeOf(path), (size) => (size === null ? null : path))
+          ? Effect.map(readSize(path), (size) => (size === null ? null : path))
           : Effect.succeed(null),
       workFolder: (videoId) =>
         wholly(

@@ -19,8 +19,9 @@ all go on with only what is still missing. A change of settings from Light to
 Heavy cuts again, but asks Claude nothing.
 
 yt-dlp, ffmpeg and Claude Code are the Computer's own. When one is missing or
-signed out, `Tools` says which and what to do, only the videos that need it
-wait, and they go on once it is there. The speech model, about 670 MB, is
+signed out, `Tools` says which and what to do, and only the videos that need it
+wait. They go on by themselves once a missing one is there, and at "Check again"
+once you have signed in. The speech model, about 670 MB, is
 downloaded the first time a video is listened to and checked against its
 SHA-256. It hears English only. Claude is asked through
 [@kestack/ai-toolkit](../../../../foundation/toolkits/ai-toolkit/README.md),

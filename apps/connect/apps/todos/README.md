@@ -12,7 +12,7 @@ RPC with no Kabuki. Its UI is a Kabuki app on web-platform that shows the todos
 of every Computer the User chose in one list. Each Computer's rows are a
 replica-toolkit Collection of their own, fed by that Computer's subscription
 and kept on the device, so the list opens with no Computer reachable. A row
-whose Computer is away is dimmed and cannot change.
+whose Computer is away says so and cannot change.
 
 `src/index.ts` is the door the Cloud UI's fake world imports: `server` and
 `ui`, the two definitions, and `manifest`, what `app.json` says of it. What is

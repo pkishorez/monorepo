@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react';
-import { LibraryIcon, MonitorIcon, MonitorOffIcon } from 'lucide-react';
+import {
+  LibraryIcon,
+  MonitorIcon,
+  MonitorOffIcon,
+  RotateCwIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import {
+  awayLine,
+  hasManyComputers,
+  reachableComputers,
+} from '@kestack/connect-sdk/ui';
 import {
   List,
   ListCaption,
@@ -10,6 +21,7 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
   Empty,
   EmptyActions,
@@ -17,18 +29,16 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Progress } from '@kestack/web-platform/ui/components/progress';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import {
-  awayLine,
   hasNoComputer,
-  lineOf,
-  places,
+  videoLine,
   playsOffline,
-  showsComputers,
   shownProgress,
-  titleOf,
+  videoTitle,
   toolMissing,
   toolsOn,
   videoKey,
@@ -43,6 +53,7 @@ export function Videos({
   readonly pictures: ReadonlyMap<string, ReactNode>;
 }) {
   const { model, send } = self;
+  const computers = self.data.computers.value;
   const { rows, status } = videoRows(self);
   if (hasNoComputer(self))
     return (
@@ -77,7 +88,7 @@ export function Videos({
         <EmptyIcon>
           <MonitorOffIcon />
         </EmptyIcon>
-        <EmptyTitle>{awayLine(self)}</EmptyTitle>
+        <EmptyTitle>{awayLine(computers)}</EmptyTitle>
         <EmptyDescription>
           Your videos show here once it is back.
         </EmptyDescription>
@@ -94,7 +105,7 @@ export function Videos({
           Add a YouTube link. Your Computer downloads it, cuts what isn’t worth
           your time and sums it up.
         </EmptyDescription>
-        {places(self).length > 0 && (
+        {reachableComputers(computers).length > 0 && (
           <EmptyActions>
             <Button
               variant="secondary"
@@ -106,7 +117,7 @@ export function Videos({
         )}
       </Empty>
     );
-  const namesComputers = showsComputers(self);
+  const namesComputers = hasManyComputers(computers);
   return (
     <List navigable aria-label="Videos">
       {rows.map((one) => {
@@ -115,69 +126,108 @@ export function Videos({
         const key = videoKey(one);
         const tools = toolsOn(self, computerId);
         const files = self.data.files.value ?? [];
-        const line = lineOf(computer, row, tools, files);
+        const line = videoLine(computer, row, tools, files);
         const canPlay = reachable || playsOffline(files, computer, row);
         const hasStopped =
           reachable &&
           (row.status._tag === 'Failed' || toolMissing(row, tools) !== null);
+        const isDeleting = row.status._tag === 'Deleting';
         const progress = reachable ? shownProgress(row.status) : null;
         return (
           <ListItem key={key} divider="media">
-            <button
-              {...ROW_DATA}
-              type="button"
-              disabled={row.status._tag === 'Deleting'}
-              aria-current={
-                model.opened?.computerId === computerId &&
-                model.opened.videoId === row.videoId
-                  ? 'page'
-                  : undefined
-              }
-              className={cn(
-                rowClass({ lines: 2 }),
-                'py-2.5 pointer-fine:py-2.5',
-                (!canPlay || row.status._tag === 'Deleting') && 'opacity-50',
-              )}
-              onClick={() =>
-                send({
-                  _tag: 'VideoOpened',
-                  computerId,
-                  videoId: row.videoId,
-                })
+            <ContextMenu
+              label={videoTitle(row)}
+              disabled={!reachable || isDeleting}
+              items={
+                <>
+                  {row.status._tag === 'Failed' && (
+                    <MenuItem
+                      onClick={() =>
+                        send({
+                          _tag: 'RetryAsked',
+                          computerId,
+                          videoId: row.videoId,
+                        })
+                      }
+                    >
+                      <RotateCwIcon aria-hidden /> Try again
+                    </MenuItem>
+                  )}
+                  <MenuItem
+                    destructive
+                    onClick={() =>
+                      send({
+                        _tag: 'DeleteOpened',
+                        computerId,
+                        videoId: row.videoId,
+                      })
+                    }
+                  >
+                    <Trash2Icon aria-hidden /> Delete
+                  </MenuItem>
+                </>
               }
             >
-              <span className="aspect-video w-24 shrink-0 self-start overflow-hidden rounded-inset bg-muted">
-                {pictures.get(key)}
-              </span>
-              <ListText>
-                <span className="line-clamp-2 text-control font-medium text-pretty wrap-anywhere">
-                  {titleOf(row)}
+              <button
+                {...ROW_DATA}
+                type="button"
+                disabled={isDeleting}
+                aria-current={
+                  model.opened?.computerId === computerId &&
+                  model.opened.videoId === row.videoId
+                    ? 'page'
+                    : undefined
+                }
+                className={cn(
+                  rowClass({ lines: 2 }),
+                  'py-2.5 pointer-fine:py-2.5',
+                )}
+                onClick={() =>
+                  send({
+                    _tag: 'VideoOpened',
+                    computerId,
+                    videoId: row.videoId,
+                  })
+                }
+              >
+                <span
+                  className={cn(
+                    'aspect-video w-24 shrink-0 self-start overflow-hidden rounded-inset bg-muted',
+                    (!canPlay || isDeleting) && 'opacity-50',
+                  )}
+                >
+                  {pictures.get(key)}
                 </span>
-                {row.channel !== null && (
-                  <ListCaption>{row.channel}</ListCaption>
-                )}
-                {line !== null && (
-                  <span
-                    className={cn(
-                      'truncate text-caption text-muted-foreground tabular-nums',
-                      hasStopped && 'text-destructive',
-                    )}
-                  >
-                    {line}
+                <ListText>
+                  <span className="line-clamp-2 text-control font-medium text-pretty wrap-anywhere">
+                    {videoTitle(row)}
                   </span>
-                )}
-                {progress !== null && (
-                  <span className="py-1.5">
-                    <Progress value={progress} label={line ?? ''} />
-                  </span>
-                )}
-                {namesComputers && (
-                  <ListCaption>
-                    {reachable ? name : `Can’t reach ${name}`}
-                  </ListCaption>
-                )}
-              </ListText>
-            </button>
+                  {row.channel !== null && (
+                    <ListCaption>{row.channel}</ListCaption>
+                  )}
+                  {line !== null && (
+                    <span
+                      className={cn(
+                        'truncate text-caption text-muted-foreground tabular-nums',
+                        hasStopped && 'text-destructive',
+                      )}
+                    >
+                      {line}
+                    </span>
+                  )}
+                  {progress !== null && (
+                    <span className="py-1.5">
+                      <Progress value={progress} label={line ?? ''} />
+                    </span>
+                  )}
+                  {namesComputers && (
+                    <ListCaption>
+                      {reachable ? name : `Can’t reach ${name}`}
+                    </ListCaption>
+                  )}
+                </ListText>
+              </button>
+            </ContextMenu>
           </ListItem>
         );
       })}
