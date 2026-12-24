@@ -56,6 +56,7 @@ const wanted = {
   path: 'videos/a b.mp4',
   title: 'A video',
   askedAt: 1,
+  forgotten: undefined,
 };
 
 type Seen = Parameters<typeof news>[0];
@@ -188,6 +189,12 @@ describe('OpenApp', () => {
       done: 1,
       total: 2,
     });
+  });
+
+  it('says nothing of a file it was asked to forget', () => {
+    const seen = seenWith({ 'ada-macbook': online('0.0.1') });
+    const files = read([{ ...wanted, forgotten: true }]);
+    expect(filesKept({ ...seen, data: { ...seen.data, files } })).toEqual([]);
   });
 
   it('keeps a file playable while its Computer is away', () => {

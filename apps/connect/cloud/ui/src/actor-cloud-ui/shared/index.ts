@@ -18,6 +18,7 @@ export {
 export {
   cloudReads,
   computersSeen,
+  filesForgotten,
   filesWanted,
   hasComputers,
   releasesSeen,

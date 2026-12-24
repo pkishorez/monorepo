@@ -3,6 +3,7 @@ import {
   downloadName,
   downloadPrefix,
   fileAddress,
+  filesForgotten,
   filesWanted,
   releasesSeen,
 } from '../../../shared/index.ts';
@@ -19,7 +20,7 @@ export const fetches = (seen: Seen) => {
   const { model, props } = seen;
   const { listed } = model;
   if (listed === null) return [];
-  return (filesWanted(seen) ?? []).flatMap((file) => {
+  return filesWanted(seen).flatMap((file) => {
     const url = fileAddress(seen, file);
     const name = downloadName(props.account.id, file.id);
     const isDone = listed.some(
@@ -31,10 +32,16 @@ export const fetches = (seen: Seen) => {
   });
 };
 
+export const forgets = (seen: Seen) =>
+  filesForgotten(seen).map((file) => ({
+    key: `${file.id} ${file.askedAt}`,
+    file,
+  }));
+
 export const appsLeft = (seen: Seen) => {
   const releases = releasesSeen(seen);
   if (releases === null) return [];
-  const apps = new Set((filesWanted(seen) ?? []).map(({ app }) => app));
+  const apps = new Set(filesWanted(seen).map(({ app }) => app));
   return [...apps].filter((app) => !Object.hasOwn(releases.yours.apps, app));
 };
 

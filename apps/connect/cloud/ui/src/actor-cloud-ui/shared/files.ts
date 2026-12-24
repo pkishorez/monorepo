@@ -83,7 +83,7 @@ export const keptFiles = (
     readonly downloads: Downloads;
   },
 ): ReadonlyArray<KeptFile> =>
-  (filesWanted(seen) ?? [])
+  filesWanted(seen)
     .filter((file) => file.app === app)
     .map((file) => ({
       computerId: file.computerId,

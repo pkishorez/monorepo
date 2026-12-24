@@ -19,10 +19,16 @@ const computersRead = ({ data }: Known) => data?.computers?.value ?? PENDING;
 
 const releasesRead = ({ data }: Known) => data?.releases?.value ?? PENDING;
 
-export const filesWanted = ({ data }: Known) => {
+const filesAsked = ({ data }: Known): ReadonlyArray<WantedFile> => {
   const read = data?.files?.value ?? PENDING;
-  return read._tag === 'Pending' ? null : read.value;
+  return read._tag === 'Pending' ? [] : (read.value ?? []);
 };
+
+export const filesWanted = (known: Known) =>
+  filesAsked(known).filter(({ forgotten }) => forgotten !== true);
+
+export const filesForgotten = (known: Known) =>
+  filesAsked(known).filter(({ forgotten }) => forgotten === true);
 
 export const cloudReads = (known: Known) => [
   computersRead(known),

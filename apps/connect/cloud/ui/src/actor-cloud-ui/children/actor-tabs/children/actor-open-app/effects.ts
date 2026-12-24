@@ -2,7 +2,7 @@ import { Cause, Clock, Effect, Equal, Stream, SubscriptionRef } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Refused } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
 import type { FileName } from '@kestack/connect-contracts/cloud-ui/for-app-ui';
-import { WantedFiles } from '../../../../../replica/index.ts';
+import { askedFile, WantedFiles } from '../../../../../replica/index.ts';
 import { serveAppUi } from '../../../../../rpc/for-app-ui/index.ts';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
@@ -78,7 +78,7 @@ const namedFile = (self: Self, { computerId, path }: FileName) =>
 const refused = ({ message }: { readonly message: string }) =>
   new Refused({ why: message });
 
-const files = (self: Self, { open, remove }: Downloads['Service']) => ({
+const files = (self: Self, { open }: Downloads['Service']) => ({
   keepFile: ({
     computerId,
     path,
@@ -103,8 +103,11 @@ const files = (self: Self, { open, remove }: Downloads['Service']) => ({
   forgetFile: (file: FileName) =>
     Effect.gen(function* () {
       const { account, id } = yield* namedFile(self, file);
-      yield* WantedFiles.effect.remove({ account }, [id]);
-      yield* remove(downloadName(account, id));
+      const asked = yield* askedFile(account, id);
+      if (asked !== undefined)
+        yield* WantedFiles.effect.upsert({ account }, [
+          { ...asked, forgotten: true },
+        ]);
     }).pipe(Effect.mapError(refused)),
   openKeptFile: (file: FileName) =>
     Effect.gen(function* () {
