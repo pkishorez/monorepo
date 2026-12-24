@@ -1,13 +1,10 @@
-const APP_ORIGINS = [
-  'capacitor://kestack-page.invalid',
-  'https://kestack-page.invalid',
-];
+import { MOBILE_ORIGINS } from '@kestack/mobile-platform/config';
 
-export const forApps =
+export const phoneAppsHandler =
   (answer: (request: Request) => Promise<Response>) =>
   async (request: Request): Promise<Response> => {
     const origin = request.headers.get('origin');
-    if (origin === null || !APP_ORIGINS.includes(origin))
+    if (origin === null || !MOBILE_ORIGINS.includes(origin))
       return answer(request);
     const { body, status, headers } =
       request.method === 'OPTIONS'

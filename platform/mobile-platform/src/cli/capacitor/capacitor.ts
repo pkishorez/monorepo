@@ -1,9 +1,7 @@
 import type { PluginPackageInfo } from '@kestack/web-platform/plugins/node';
-import type { MobileAppConfig } from '../../config/index.ts';
+import { OWN_HOSTNAME, type MobileAppConfig } from '../../config/index.ts';
 
 export const WEB_DIR = '.shell/mobile';
-
-export const OWN_HOSTNAME = 'kestack-page.invalid';
 
 const KEYBOARD = { Keyboard: { resize: 'none', resizeOnFullScreen: true } };
 

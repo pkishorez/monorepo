@@ -10,6 +10,8 @@ both projects are ready to open in Xcode and Android Studio.
 cli                  the `init`, `patch` and `sync` commands
   capacitor          writes Capacitor's config and the offline page
   native             checks dependencies, patches and stamps the iOS and Android projects
+config               what `app.config.ts` says of the apps, and the origins their pages run at
+ios                  a Capacitor plugin that keeps every plugin for the app's own page
 ```
 
 ## How they work together
@@ -76,3 +78,4 @@ other. There are no exceptions either.
 | Check one more thing in `Info.plist`     | `cli/native`    |
 | Stamp the version people see, too        | `cli/native`    |
 | A command beside `sync`                  | `cli`           |
+| Something every iOS app needs natively   | `ios`           |

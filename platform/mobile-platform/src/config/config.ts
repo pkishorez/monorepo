@@ -1,5 +1,13 @@
 import type { AppConfig } from '@kestack/web-platform/config';
 
+export const OWN_HOSTNAME = 'kestack-page.invalid';
+
+/** The origins an app's own pages run at, on iOS and on Android. */
+export const MOBILE_ORIGINS: ReadonlyArray<string> = [
+  `capacitor://${OWN_HOSTNAME}`,
+  `https://${OWN_HOSTNAME}`,
+];
+
 export interface MobileConfig {
   readonly build: number;
   readonly allowNavigation?: ReadonlyArray<string>;

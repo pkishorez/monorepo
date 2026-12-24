@@ -83,8 +83,8 @@ const updates = Layer.mergeAll(WebUpdate.layer, AppUpdate.layer);
 ```
 
 To sign in, list the app's `id` (e.g. `app.example.notes`) in the Auth Worker's
-`nativeSchemes`, and its pages' origins (`capacitor://kestack-page.invalid`,
-`https://kestack-page.invalid`) in `deviceOrigins`, so `@kestack/plugin-accounts`
+`nativeSchemes`, and its pages' origins (`MOBILE_ORIGINS` from
+`@kestack/mobile-platform/config`) in `deviceOrigins`, so `@kestack/plugin-accounts`
 can return from `ASWebAuthenticationSession` (iOS) or a Custom Tab (Android)
 and redeem its token.
 
@@ -130,8 +130,8 @@ pnpm kestack-mobile sync                # validate everything, stamp build, and 
 ```
 
 Build the website before `sync`: it copies `dist/` (or `--dist <folder>`).
-The app serves it at `kestack-page.invalid`, which the Auth Worker's
-`deviceOrigins` and the app's backend must list. `mobile.allowNavigation`
+The app serves it at `kestack-page.invalid`. The Auth Worker's
+`deviceOrigins` and the app's backend must list `MOBILE_ORIGINS`. `mobile.allowNavigation`
 lists other hosts the page may navigate to; anything else opens outside the
 app.
 

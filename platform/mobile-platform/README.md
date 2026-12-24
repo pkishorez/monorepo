@@ -53,10 +53,25 @@ pnpm add @kestack/web-platform @capacitor/app @capacitor/keyboard
 | ----------------- | ------------------------------------------------------------------------- |
 | `capacitorConfig` | Capacitor's config for a shell config and the site its updates come from. |
 | `WEB_DIR`         | Where the website the app carries is copied, beside its `package.json`.   |
-| `OWN_HOSTNAME`    | The host the app serves its website at: `kestack-page.invalid`.           |
 | `carried`         | The version of each Capacitor plugin the app is built with.               |
 
 The `kestack-mobile` command is the usual way in; these are what it writes.
+
+### `@kestack/mobile-platform/config`
+
+| Export           | What it does                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `defineMobile`   | The `mobile` part of `app.config.ts`: the build number and the hosts the app may go to.           |
+| `mobileAppOf`    | That config checked: it throws when the app has no `mobile` part.                                 |
+| `OWN_HOSTNAME`   | The host the app serves its website at: `kestack-page.invalid`.                                   |
+| `MOBILE_ORIGINS` | The origins the website runs at inside the apps: `capacitor://` on iOS and `https://` on Android. |
+
+### The app's own half
+
+The package is a Capacitor plugin too, which `cap sync` finds and adds to the
+iOS project. It has nothing to call: it keeps every plugin for the website
+itself, so a page the website shows in an `<iframe>` can't reach one.
+Capacitor does this on Android already.
 
 ## Usage
 
@@ -87,8 +102,8 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 
 - Build the website first: `sync` copies it from `dist/`, or `--dist`.
 - Its updates come from `--url`, else `SHELL_URL`, else the config's `url`.
-- The app serves the website at `kestack-page.invalid`, which the Auth
-  Worker's `deviceOrigins` and the app's backend must list.
+- The app serves the website at `kestack-page.invalid`. The Auth Worker's
+  `deviceOrigins` and the app's backend must list `MOBILE_ORIGINS`.
   `mobile.allowNavigation` lists other hosts the page may go to; anywhere
   else opens outside the app.
 - `capacitor.config.json` and `.shell/` are written each time; keep them out of git.

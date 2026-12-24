@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
-import { forApps } from '../for-apps.ts';
+import { phoneAppsHandler } from '../phone-apps.ts';
 
 const PHONE = 'capacitor://kestack-page.invalid';
 
 const asked = (method: string, origin?: string) =>
-  forApps(() => Promise.resolve(new Response('answered', { status: 201 })))(
+  phoneAppsHandler(() =>
+    Promise.resolve(new Response('answered', { status: 201 })),
+  )(
     new Request('https://cloud.test/rpc', {
       method,
       headers: {
