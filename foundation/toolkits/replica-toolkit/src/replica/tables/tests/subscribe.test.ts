@@ -312,6 +312,57 @@ describe('Sync.snapshot with only a subscription', () => {
     ));
 });
 
+describe('Sync.oldToNew with only a subscription', () => {
+  it('catches up with its first batch, and opens again after the newest row', () =>
+    timed(
+      Effect.gen(function* () {
+        const server = backend();
+        const asked: Array<number | null> = [];
+        const Tasks = Replica.collection('tasks', {
+          schema: Task,
+          id: 'id',
+          version: (row) => row.updatedAt,
+          sync: () =>
+            Sync.oldToNew<Task>({
+              subscribe: ({ after }) => {
+                asked.push(after?.updatedAt ?? null);
+                return server.subscribe();
+              },
+            }),
+        });
+        const context = yield* Layer.build(
+          Tasks.layer.pipe(Layer.provideMerge(memory())),
+        );
+        yield* Effect.gen(function* () {
+          const tasks = yield* Tasks;
+          const mounted = yield* mount(tasks.at());
+          yield* eventually(() => expect(server.opened).toHaveLength(1));
+          yield* pause;
+          expect(mounted.current()).toMatchObject({
+            synced: false,
+            fetching: true,
+          });
+          yield* Queue.offer(server.last(), [task('a')]);
+          yield* eventually(() =>
+            expect(mounted.current()).toMatchObject({
+              synced: true,
+              fetching: false,
+            }),
+          );
+          yield* Queue.offer(server.last(), [{ ...task('b'), updatedAt: 2 }]);
+          yield* eventually(() => expect(tasks.at().size).toBe(2));
+          yield* Queue.end(server.last());
+          yield* pause;
+          yield* TestClock.adjust('1 second');
+          yield* eventually(() => expect(asked).toEqual([null, 2]));
+          yield* Queue.offer(server.last(), []);
+          yield* eventually(() => expect(mounted.current().synced).toBe(true));
+          expect(tasks.at().size).toBe(2);
+        }).pipe(Effect.provideContext(context));
+      }),
+    ));
+});
+
 describe('RetryAfter', () => {
   const failing = (first: Duration.Input) =>
     Effect.gen(function* () {
