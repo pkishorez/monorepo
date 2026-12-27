@@ -161,6 +161,7 @@ const settled = Effect.fn(function* (
       key,
     }),
   );
+  yield* connect.CheckWithCloud().pipe(Effect.timeout('4 seconds'));
   const seen = yield* connect.Apps().pipe(
     Stream.filter(
       ({ apps }) =>
@@ -240,7 +241,7 @@ it(
           ),
           eventually,
         );
-        const { now: apps } = yield* ask.Apps();
+        const { now: apps } = yield* eventually(ask.Apps());
         for (const { id } of apps) yield* ask.AddApp({ computerId, app: id });
 
         let before = yield* eventually(settled(ask));
