@@ -6,7 +6,6 @@ import {
   cloud,
   computerIn,
   computers,
-  opensComputer,
   press,
   scene,
   text,
@@ -22,19 +21,19 @@ export const onComputers = [
     see: [text('Cloud can’t be reached'), text('Ada-MacBook')],
   }),
   scene('stops Ada-MacBook', {
-    steps: [
-      opensComputer('Ada-MacBook'),
-      press('More'),
-      choose('Stop this Computer'),
-    ],
-    see: [text('You stopped this Computer. Nothing runs on it.')],
+    steps: [press('More for Ada-MacBook'), choose('Stop this Computer')],
+    see: [text('Stopped')],
     next: [
       scene('starts it again', {
         steps: [press('Start')],
-        see: [text('You stopped this Computer. Nothing runs on it.').absent()],
+        see: [text('Stopped').absent()],
       }),
       scene('removes it', {
-        steps: [press('More'), choose('Remove Ada-MacBook…'), press('Remove')],
+        steps: [
+          press('More for Ada-MacBook'),
+          choose('Remove Ada-MacBook…'),
+          press('Remove'),
+        ],
         see: [text('Your first Computer goes here')],
       }),
     ],
@@ -51,9 +50,7 @@ export const onComputers = [
         steps: [
           ...adds('Notes'),
           press('Computers'),
-          opensComputer('Ada-Mini'),
-          press('Add an App'),
-          press('Add Notes'),
+          ...adds('Notes', 'Ada-Mini'),
           press('Notes'),
         ],
         see: [text('Ada-MacBook: here'), text('Ada-Mini: here')],

@@ -33,21 +33,23 @@ export const appAt = (known: Known, which: string) =>
 export const runningOn = (known: Known, app: string) =>
   computersSeen(known).filter((computer) => runs(computer, app));
 
-export const computerProblem = (
+export const computerStatus = (
   connections: Connections,
   computer: Computer,
 ) => {
   const link = linkTo(connections, computer);
-  if (link === 'Stopped') return 'Stopped';
-  if (computer.problem !== null) return 'Needs you';
+  if (link === 'Stopped') return { tone: 'idle', line: 'Stopped' } as const;
+  if (computer.problem !== null)
+    return { tone: 'failed', line: 'Needs you' } as const;
   switch (link) {
     case 'Waiting':
-      return 'Waiting to update';
+      return { tone: 'busy', line: 'Waiting to update' } as const;
     case 'Unreached':
-      return 'Can’t reach it';
+      return { tone: 'idle', line: 'Can’t reach it' } as const;
     case 'Connecting':
+      return { tone: 'busy', line: 'Connecting…' } as const;
     case 'Online':
-      return null;
+      return { tone: 'ready', line: 'Online' } as const;
   }
 };
 

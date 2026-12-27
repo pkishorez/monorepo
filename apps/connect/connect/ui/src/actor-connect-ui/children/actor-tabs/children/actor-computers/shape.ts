@@ -46,7 +46,7 @@ const Reached = Schema.Array(
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'The User’s Computers, as Cloud last said, and the page opened from them: a Computer or the settings',
+    'The User’s Computers, as Cloud last said, each with its Apps, and the settings opened from them',
   requires: [
     Cloud,
     ConnectServer,

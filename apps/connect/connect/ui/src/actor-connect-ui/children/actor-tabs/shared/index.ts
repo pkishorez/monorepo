@@ -5,7 +5,7 @@ export {
   appFiles,
   appsOn,
   comingApps,
-  computerProblem,
+  computerStatus,
   failureMessage,
   isLoading,
   isReading,

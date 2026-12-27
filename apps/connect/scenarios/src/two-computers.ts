@@ -1,9 +1,9 @@
 import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
+  addButtons,
   addTodos,
   approve,
-  computerRows,
   connected,
   openTab,
   see,
@@ -22,7 +22,7 @@ export default scenario('Two Computers', async (run) => {
   const second = await run.start('connect/launcher');
   await run.step('Connect a second Computer', async () => {
     await approve(page, second);
-    await expect(computerRows(page)).toHaveCount(2);
+    await expect(addButtons(page)).toHaveCount(2);
   });
   await run.step('The second goes offline', async () => {
     await run.stop(second);

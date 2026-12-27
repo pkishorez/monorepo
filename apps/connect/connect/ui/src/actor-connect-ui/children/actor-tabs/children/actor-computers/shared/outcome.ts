@@ -4,6 +4,7 @@ import type { Connections, Known } from '../../../../../shared/index.ts';
 import type { Place } from '../../../shared/index.ts';
 
 export const RemovedApp = Schema.Struct({
+  computerId: Schema.String,
   id: Schema.String,
   name: Schema.String,
 });

@@ -7,8 +7,8 @@ What the User agreed to, and why. The words for UI are in the
 bottom tabs: ( Computers | Todos | …one for each App on any Computer )
 the avatar   tap → Menu · accounts, Settings → Trail
 the title    tap → Drawer · About, with Update; in an App, its Computers too
-Computers    one page: the names of the Computers · + connects another
-  Computer   tap → Trail · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
+Computers    one page, a section for each Computer · + connects another
+  Computer   its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
     App      tap → Drawer · Update, Remove, Open
 an App       the App itself, on the whole screen
 ```
@@ -28,14 +28,14 @@ an App       the App itself, on the whole screen
    are all away, and it is told which one can be reached.
 5. **Color only shows a state.**
 6. **An empty screen shows the next step.**
-7. **Only what is wrong is said.** A Computer that is well is its name and
-   nothing more; words stand beside one only when it is away, stopped or
-   waiting, or has no Apps yet.
+7. **Computers answers at a glance.** Each Computer shows its name, one or two
+   words on how it is, and its Apps. A sentence is there only when the User has
+   something to do, and nothing has to be opened to add, open or update an App.
 
 ## What happens without asking
 
 - A new User and a new Computer start with no Apps.
-- An App is added to one Computer at a time, on that Computer's page, and gets
+- An App is added to one Computer at a time, in that Computer's section, and gets
   a tab with the first.
 - Removing an App from a Computer happens at once, with **Undo**, and keeps its
   data. What is left behind can be deleted in that Computer's "⋯".
@@ -107,6 +107,8 @@ an App       the App itself, on the whole screen
 
 ## What was tried and left
 
+- **A bare list of the Computers' names**, each opening a page with its Apps:
+  it said nothing, and everything was one page further away.
 - **An App's page, with a switch for each Computer**: the same thing could be
   done in two places, and pressing an App's tab again led there unasked.
 - **A card for each Computer, one for the update and a list of every App**, all

@@ -7,7 +7,6 @@ import {
   computers,
   device,
   filesIn,
-  opensComputer,
   press,
   scene,
   text,
@@ -33,7 +32,6 @@ const keepingFiles = [
       scene('removes Notes, and its video leaves this device', {
         steps: [
           press('Computers'),
-          opensComputer('Ada-MacBook'),
           press('Notes on Ada-MacBook'),
           press('Remove from Ada-MacBook'),
         ],
@@ -94,11 +92,7 @@ export const onApps = [
     see: [text('Nothing to do')],
     next: [
       scene('it crashes, and its Computer says so', {
-        steps: [
-          computers.crash('Ada-MacBook', 'todos'),
-          press('Computers'),
-          opensComputer('Ada-MacBook'),
-        ],
+        steps: [computers.crash('Ada-MacBook', 'todos'), press('Computers')],
         see: [text('Crashed')],
       }),
       scene('presses its tab again, and stays in it', {
@@ -109,7 +103,6 @@ export const onApps = [
         about: 'It goes at once, and what it kept stays.',
         steps: [
           press('Computers'),
-          opensComputer('Ada-MacBook'),
           press('Todos on Ada-MacBook'),
           press('Remove from Ada-MacBook'),
         ],
@@ -121,10 +114,10 @@ export const onApps = [
           }),
           scene('deletes the data it left', {
             steps: [
-              press('More'),
+              press('More for Ada-MacBook'),
               choose('Delete Todos’s data…'),
               press('Delete'),
-              press('More'),
+              press('More for Ada-MacBook'),
             ],
             see: [
               text('Stop this Computer'),

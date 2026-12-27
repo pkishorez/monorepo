@@ -49,7 +49,14 @@ export function ComputerMenu({
     <>
       <Menu>
         <MenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label="More" />}
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-mr-2"
+              aria-label={`More for ${computer}`}
+            />
+          }
         >
           <EllipsisIcon aria-hidden />
         </MenuTrigger>

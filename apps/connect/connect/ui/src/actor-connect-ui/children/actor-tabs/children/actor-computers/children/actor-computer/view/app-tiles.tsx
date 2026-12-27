@@ -28,6 +28,7 @@ interface AppHere {
 
 export function AppTiles({
   computer,
+  isAway,
   apps,
   update,
   end,
@@ -36,6 +37,7 @@ export function AppTiles({
   onUpdate,
 }: {
   readonly computer: string;
+  readonly isAway: boolean;
   readonly apps: ReadonlyArray<AppHere>;
   readonly update: WaitingUpdate | null;
   readonly end: ReactNode;
@@ -48,7 +50,10 @@ export function AppTiles({
   const app = apps.find(({ id }) => id === pressed?.id) ?? pressed;
   return (
     <>
-      <ul aria-label="Apps" className="flex flex-wrap gap-x-3 gap-y-4 pt-3">
+      <ul
+        aria-label={`Apps on ${computer}`}
+        className="flex flex-wrap gap-x-3 gap-y-4"
+      >
         {apps.map((one) => (
           <li key={one.id}>
             <Tile
@@ -70,6 +75,7 @@ export function AppTiles({
                 </>
               }
               name={one.name}
+              tone={isAway ? 'away' : 'app'}
               line={
                 one.state !== null && (
                   <span

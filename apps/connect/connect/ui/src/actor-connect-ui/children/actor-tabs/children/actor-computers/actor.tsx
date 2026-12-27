@@ -9,12 +9,12 @@ import {
   KnownNews,
   RemoveApp,
 } from '../../../../../replica/index.ts';
-import { reachable } from '../../../../shared/index.ts';
+import { computersSeen, reachable } from '../../../../shared/index.ts';
 import { allApps } from '../../shared/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
 import { changeAccounts, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
-import { openedComputer, pageOutcome, unreached } from './shared/index.ts';
+import { unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const refused = ({ message }: { readonly message: string }) =>
@@ -75,6 +75,7 @@ export const Computers = ComputersShape.build({
       model: {
         ...UNCHANGED,
         removed: {
+          computerId,
           id: app,
           name: allApps(self).find(({ id }) => id === app)?.name ?? app,
         },
@@ -91,11 +92,6 @@ export const Computers = ComputersShape.build({
         { account: self.props.account.id, computerId, to },
         changing(self, computerId),
       ),
-      ...(to === 'Removed'
-        ? {
-            emit: { _tag: 'Went' as const, to: { _tag: 'Computers' as const } },
-          }
-        : {}),
     }),
     DataUnwanted: ({ computerId, app }, self) => {
       const at = computerReach(self, computerId);
@@ -159,13 +155,12 @@ export const Computers = ComputersShape.build({
   },
   children: {
     computer: Actor.child(Computer, {
-      each: openedComputer,
+      each: computersSeen,
       key: ({ computerId }) => computerId,
       props: (self) => ({
         account: self.props.account,
         connections: self.props.connections,
         computer: self.row,
-        outcome: pageOutcome(self),
         update: self.props.update,
       }),
       emits: {
@@ -202,9 +197,8 @@ export const Computers = ComputersShape.build({
 export const ComputersView = View.make(Computers, (self) => (
   <Body
     {...self}
-    pages={self.children.computer.map((one) => ({
-      name: one.props.computer.name,
-      page: <ComputerView key={one.key} instance={one} />,
-    }))}
+    computers={self.children.computer.map((one) => (
+      <ComputerView key={one.key} instance={one} />
+    ))}
   />
 ));

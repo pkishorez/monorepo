@@ -9,17 +9,15 @@ import {
 } from '../../../../../../../replica/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { WaitingUpdate } from '../../../../shared/index.ts';
-import { Outcome } from '../../shared/index.ts';
 
 export const ComputerShape = Actor.define('Computer', {
   description:
-    'One Computer’s page: which Apps it runs, and stopping, starting and removing it',
+    'One Computer: how it is, which Apps it runs, and stopping, starting and removing it',
   requires: Replica.requires(KnownComputers, KnownApps, DeleteData),
   props: {
     account: Account,
     connections: Connections,
     computer: Computer,
-    outcome: Outcome,
     update: Schema.NullOr(WaitingUpdate),
   },
   message: {
@@ -38,8 +36,7 @@ export const ComputerShape = Actor.define('Computer', {
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
     }).annotate({
       title: 'Add an App here',
-      description:
-        'Adds an App to this Computer, and runs it. Undo of a removal does the same.',
+      description: 'Adds an App to this Computer, and runs it.',
     }),
     AppRemoved: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
