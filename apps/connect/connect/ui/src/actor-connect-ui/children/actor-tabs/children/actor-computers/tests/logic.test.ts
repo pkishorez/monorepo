@@ -17,6 +17,7 @@ const props = {
   accountProblem: null,
   connections: { connectServer: 'connect-1', computers: {} },
   at: { _tag: 'Computers' },
+  update: null,
 } as const;
 
 const start = () => Story.start(Computers, { props });
@@ -26,12 +27,9 @@ interface Seen {
   readonly running: ReadonlyArray<{ readonly name: string }>;
 }
 
-const doesOneThing = ({ state, running }: Seen) => {
+const reloadsOnlyWhenAsked = ({ state, running }: Seen) => {
   const names = running.map(({ name }) => name);
-  return (
-    names.includes('reload') === (state._tag === 'Reloading') &&
-    names.includes('update') === (state._tag === 'Updating')
-  );
+  return names.includes('reload') === (state._tag === 'Reloading');
 };
 
 describe('Computers', () => {
@@ -42,29 +40,38 @@ describe('Computers', () => {
     expect(s.model.refused).toBeNull();
   });
 
-  it('updates when asked while it is reloading', () => {
+  it('says which App it removed, until something else is done', () => {
     const s = start();
-    s.send({ _tag: 'ReloadAsked' }).send({ _tag: 'UpdateAsked' });
-    s.expectRunning('update');
-    expect(s.state).toEqual({ _tag: 'Updating', update: null });
+    s.send({ _tag: 'AppRemoved', computerId: 'ada-macbook', app: 'todos' });
+    expect(s.model.removed).toEqual({ id: 'todos', name: 'todos' });
+    s.send({ _tag: 'ChangeKept', computers: [] });
+    expect(s.model.removed).toEqual({ id: 'todos', name: 'todos' });
+    s.send({ _tag: 'AppAdded', computerId: 'ada-macbook', app: 'todos' });
+    expect(s.model.removed).toBeNull();
   });
 
-  it('says why it did not update, until it is asked again', () => {
+  it('offers no Undo of a removal that was refused', () => {
     const s = start();
-    s.send({ _tag: 'UpdateAsked' });
-    s.resolve('update', { _tag: 'NotUpdated', why: 'No answer' });
-    expect(s.state).toEqual({ _tag: 'Still' });
-    expect(s.model.notUpdated).toBe('No answer');
-    s.send({ _tag: 'UpdateAsked' });
-    expect(s.model.notUpdated).toBeNull();
+    s.send({ _tag: 'AppRemoved', computerId: 'ada-macbook', app: 'todos' });
+    s.send({ _tag: 'ChangeRefused', why: 'No answer' });
+    expect(s.model.removed).toBeNull();
+    expect(s.model.refused).toBe('No answer');
   });
 
-  it('reloads or updates only when asked, in random Stories', () =>
+  it('reloads only when asked, in random Stories', () =>
     Effect.runPromise(
-      Story.check(Computers, { props }, { invariant: doesOneThing, runs: 100 }),
+      Story.check(
+        Computers,
+        { props },
+        { invariant: reloadsOnlyWhenAsked, runs: 100 },
+      ),
     ));
 
-  it('reloads or updates only when asked, in Stories of 3 steps, as what it keeps running grows without end', () => {
-    Story.explore(Computers, { props }, { invariant: doesOneThing, depth: 3 });
+  it('reloads only when asked, in Stories of 3 steps, as what it keeps running grows without end', () => {
+    Story.explore(
+      Computers,
+      { props },
+      { invariant: reloadsOnlyWhenAsked, depth: 3 },
+    );
   });
 });

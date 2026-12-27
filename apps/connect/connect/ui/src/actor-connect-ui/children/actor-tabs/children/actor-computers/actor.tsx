@@ -8,24 +8,13 @@ import {
   KnownApps,
   KnownNews,
   RemoveApp,
-  SetApp,
 } from '../../../../../replica/index.ts';
-import {
-  computersSeen,
-  reachable,
-  updateSeen,
-} from '../../../../shared/index.ts';
-import { App, AppView } from './children/actor-app/index.ts';
+import { reachable } from '../../../../shared/index.ts';
+import { allApps } from '../../shared/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
-import { changeAccounts, reload, tellToCheck, update } from './effects.ts';
+import { changeAccounts, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
-import {
-  onlyComputer,
-  openedApp,
-  openedComputer,
-  pageOutcome,
-  unreached,
-} from './shared/index.ts';
+import { openedComputer, pageOutcome, unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const refused = ({ message }: { readonly message: string }) =>
@@ -50,7 +39,7 @@ const changing = (seen: Seen, computerId: string) => {
 
 const UNCHANGED = {
   refused: null,
-  notUpdated: null,
+  removed: null,
   changed: [],
   saidAt: { _tag: 'Computers' },
 } as const;
@@ -74,56 +63,27 @@ export const Computers = ComputersShape.build({
       model: UNCHANGED,
       emit: { _tag: 'Went', to },
     }),
-    AppAdded: ({ app }, self) => {
-      const { account } = self.props;
-      const computerId = onlyComputer(self);
-      return computerId === null
-        ? {
-            model: UNCHANGED,
-            emit: { _tag: 'Went', to: { _tag: 'App', app } },
-          }
-        : {
-            model: UNCHANGED,
-            command: AddApp.run(
-              { account: account.id, computerId, app },
-              changing(self, computerId),
-            ),
-          };
-    },
-    AppRemoved: ({ app, computerIds }, self) => ({
+    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
+    AppAdded: ({ computerId, app }, self) => ({
       model: UNCHANGED,
-      command: computerIds.map((computerId) =>
-        RemoveApp.run(
-          { account: self.props.account.id, computerId, app },
-          changing(self, computerId),
-        ),
+      command: AddApp.run(
+        { account: self.props.account.id, computerId, app },
+        changing(self, computerId),
       ),
-      ...(self.props.at._tag === 'App'
-        ? {
-            emit: { _tag: 'Went' as const, to: { _tag: 'Computers' as const } },
-          }
-        : {}),
     }),
-    AppSet: ({ computerId, app, on }, self) => ({
-      model: UNCHANGED,
-      command: computersSeen(self).some(
-        (computer) =>
-          computer.computerId === computerId &&
-          computer.apps.some(({ id }) => id === app),
-      )
-        ? SetApp.run(
-            {
-              account: self.props.account.id,
-              computerId,
-              app,
-              state: on ? 'Running' : 'Stopped',
-            },
-            changing(self, computerId),
-          )
-        : AddApp.run(
-            { account: self.props.account.id, computerId, app },
-            changing(self, computerId),
-          ),
+    AppRemoved: ({ computerId, app }, self) => ({
+      model: {
+        ...UNCHANGED,
+        removed: {
+          id: app,
+          name: allApps(self).find(({ id }) => id === app)?.name ?? app,
+        },
+        saidAt: self.props.at,
+      },
+      command: RemoveApp.run(
+        { account: self.props.account.id, computerId, app },
+        changing(self, computerId),
+      ),
     }),
     ComputerChanged: ({ computerId, to }, self) => ({
       model: UNCHANGED,
@@ -173,7 +133,7 @@ export const Computers = ComputersShape.build({
       }),
     }),
     ChangeRefused: ({ why }, { props: { account, at } }) => ({
-      model: { refused: why, notUpdated: null, changed: [], saidAt: at },
+      model: { refused: why, removed: null, changed: [], saidAt: at },
       command: [
         KnownComputers.refresh({ account: account.id }),
         KnownApps.refresh({ account: account.id }),
@@ -188,43 +148,12 @@ export const Computers = ComputersShape.build({
           model: UNCHANGED,
           state: { _tag: 'Reloading' },
         }),
-        UpdateAsked: (_, { data }) => ({
-          model: UNCHANGED,
-          state: { _tag: 'Updating', update: updateSeen({ data }) },
-        }),
       },
     },
     Reloading: {
       workers: { reload: { run: reload } },
       on: {
         Reloaded: () => ({ state: { _tag: 'Still' } }),
-        UpdateAsked: (_, { data }) => ({
-          model: UNCHANGED,
-          state: { _tag: 'Updating', update: updateSeen({ data }) },
-        }),
-      },
-    },
-    Updating: {
-      workers: { update: { run: update } },
-      on: {
-        Updated: (_, self) => ({
-          state: { _tag: 'Still' },
-          model: {
-            changed: unreached(
-              self,
-              computersSeen(self).map(({ computerId }) => computerId),
-            ),
-            saidAt: self.props.at,
-          },
-          command: [
-            KnownComputers.refresh({ account: self.props.account.id }),
-            KnownApps.refresh({ account: self.props.account.id }),
-          ],
-        }),
-        NotUpdated: ({ why }) => ({
-          state: { _tag: 'Still' },
-          model: { notUpdated: why },
-        }),
       },
     },
   },
@@ -237,18 +166,23 @@ export const Computers = ComputersShape.build({
         connections: self.props.connections,
         computer: self.row,
         outcome: pageOutcome(self),
+        update: self.props.update,
       }),
       emits: {
-        AppSet: ({ app, on }, computerId) => ({
-          _tag: 'AppSet',
+        UpdateAsked: () => ({ _tag: 'UpdateAsked' }),
+        AppOpened: ({ app }) => ({
+          _tag: 'Went',
+          to: { _tag: 'OpenApp', app },
+        }),
+        AppAdded: ({ app }, computerId) => ({
+          _tag: 'AppAdded',
           computerId,
           app,
-          on,
         }),
         AppRemoved: ({ app }, computerId) => ({
           _tag: 'AppRemoved',
+          computerId,
           app,
-          computerIds: [computerId],
         }),
         DataUnwanted: ({ app }, computerId) => ({
           _tag: 'DataUnwanted',
@@ -262,45 +196,15 @@ export const Computers = ComputersShape.build({
         }),
       },
     }),
-    app: Actor.child(App, {
-      each: openedApp,
-      key: ({ id }) => id,
-      props: (self) => ({
-        account: self.props.account,
-        connections: self.props.connections,
-        app: self.row,
-        outcome: pageOutcome(self),
-      }),
-      emits: {
-        Set: ({ computerId, on }, app) => ({
-          _tag: 'AppSet',
-          computerId,
-          app,
-          on,
-        }),
-        Opened: (_, app) => ({ _tag: 'Went', to: { _tag: 'OpenApp', app } }),
-        Removed: ({ computerIds }, app) => ({
-          _tag: 'AppRemoved',
-          app,
-          computerIds,
-        }),
-      },
-    }),
   },
 });
 
 export const ComputersView = View.make(Computers, (self) => (
   <Body
     {...self}
-    pages={[
-      ...self.children.computer.map((one) => ({
-        name: one.props.computer.name,
-        page: <ComputerView key={one.key} instance={one} />,
-      })),
-      ...self.children.app.map((one) => ({
-        name: one.props.app.name,
-        page: <AppView key={one.key} instance={one} />,
-      })),
-    ]}
+    pages={self.children.computer.map((one) => ({
+      name: one.props.computer.name,
+      page: <ComputerView key={one.key} instance={one} />,
+    }))}
   />
 ));

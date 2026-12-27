@@ -5,6 +5,7 @@ export {
   TOOLS_PATH,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 export {
+  AppUpdate,
   COMPUTER_GROUP,
   ConnectUiForAppUi,
   HANDSHAKE,

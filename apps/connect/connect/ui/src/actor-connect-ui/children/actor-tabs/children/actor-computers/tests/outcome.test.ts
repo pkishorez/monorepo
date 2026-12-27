@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { Place } from '../../../shared/index.ts';
 import { pageOutcome } from '../shared/index.ts';
 
-const todos: Place = { _tag: 'App', app: 'todos' };
-const notes: Place = { _tag: 'App', app: 'notes' };
+const macbook: Place = { _tag: 'Computer', computerId: 'ada-macbook' };
+const mini: Place = { _tag: 'Computer', computerId: 'ada-mini' };
 
 const seenAt = (at: Place) => ({
-  model: { refused: 'No answer', changed: [], saidAt: todos },
+  model: { refused: 'No answer', removed: null, changed: [], saidAt: macbook },
   props: { connections: { connectServer: 'connect-1', computers: {} }, at },
 });
 
 describe('what came of a change', () => {
   it('is said on the page it was said on, and on no other', () => {
-    expect(pageOutcome(seenAt({ ...todos })).refused).toBe('No answer');
-    expect(pageOutcome(seenAt(notes)).refused).toBeNull();
+    expect(pageOutcome(seenAt({ ...macbook })).refused).toBe('No answer');
+    expect(pageOutcome(seenAt(mini)).refused).toBeNull();
   });
 });

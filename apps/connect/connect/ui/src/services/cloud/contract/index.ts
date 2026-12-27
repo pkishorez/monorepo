@@ -30,8 +30,6 @@ export class Cloud extends Context.Service<
     readonly update: Answer<void>;
     readonly addApp: (which: OneApp) => Answer<void>;
     readonly removeApp: (which: OneApp) => Answer<void>;
-    readonly startApp: (which: OneApp) => Answer<void>;
-    readonly stopApp: (which: OneApp) => Answer<void>;
     readonly stopComputer: (computerId: string) => Answer<void>;
     readonly startComputer: (computerId: string) => Answer<void>;
     readonly removeComputer: (computerId: string) => Answer<void>;

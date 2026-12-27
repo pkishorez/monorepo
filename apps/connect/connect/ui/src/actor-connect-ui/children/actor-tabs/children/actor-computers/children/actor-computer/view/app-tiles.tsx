@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Drawer,
+  DrawerActions,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@kestack/web-platform/ui/components/drawer';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import { appUpdate, restartsLine } from '../../../../../shared/index.ts';
+import type { WaitingUpdate } from '../../../../../shared/index.ts';
+import { AppIcon } from '../../../../../view/shared/index.ts';
+import type { AppState } from '../shared/index.ts';
+import { Tile } from './tile.tsx';
+
+interface AppHere {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+  readonly description: string;
+  readonly state: AppState | null;
+}
+
+export function AppTiles({
+  computer,
+  apps,
+  update,
+  end,
+  onOpen,
+  onRemove,
+  onUpdate,
+}: {
+  readonly computer: string;
+  readonly apps: ReadonlyArray<AppHere>;
+  readonly update: WaitingUpdate | null;
+  readonly end: ReactNode;
+  readonly onOpen: (app: string) => void;
+  readonly onRemove: (app: string) => void;
+  readonly onUpdate: () => void;
+}) {
+  const [pressed, setPressed] = useState<AppHere | null>(null);
+  const [isOpen, setOpen] = useState(false);
+  const app = apps.find(({ id }) => id === pressed?.id) ?? pressed;
+  return (
+    <>
+      <ul aria-label="Apps" className="flex flex-wrap gap-x-3 gap-y-4 pt-3">
+        {apps.map((one) => (
+          <li key={one.id}>
+            <Tile
+              aria-label={`${one.name} on ${computer}`}
+              aria-description={
+                appUpdate(update, one) === null
+                  ? one.state?.line
+                  : 'Update available'
+              }
+              icon={
+                <>
+                  <AppIcon icon={one.icon} />
+                  {appUpdate(update, one) !== null && (
+                    <StatusDot
+                      tone="ready"
+                      className="absolute top-2 right-2"
+                    />
+                  )}
+                </>
+              }
+              name={one.name}
+              line={
+                one.state !== null && (
+                  <span
+                    className={cn(
+                      'truncate',
+                      one.state.crash === null
+                        ? 'text-muted-foreground'
+                        : 'text-destructive',
+                    )}
+                  >
+                    {one.state.line}
+                  </span>
+                )
+              }
+              onClick={() => {
+                setPressed(one);
+                setOpen(true);
+              }}
+            />
+          </li>
+        ))}
+        {end}
+      </ul>
+      <Drawer open={isOpen} onOpenChange={setOpen}>
+        {app !== null && (
+          <OneApp
+            app={app}
+            computer={computer}
+            update={appUpdate(update, app)}
+            onOpen={() => onOpen(app.id)}
+            onRemove={() => onRemove(app.id)}
+            onUpdate={onUpdate}
+          />
+        )}
+      </Drawer>
+    </>
+  );
+}
+
+function OneApp({
+  app: { name, description, state },
+  computer,
+  update,
+  onOpen,
+  onRemove,
+  onUpdate,
+}: {
+  readonly app: AppHere;
+  readonly computer: string;
+  readonly update: ReturnType<typeof appUpdate>;
+  readonly onOpen: () => void;
+  readonly onRemove: () => void;
+  readonly onUpdate: () => void;
+}) {
+  return (
+    <DrawerContent>
+      <DrawerTitle>{name}</DrawerTitle>
+      <DrawerDescription>{description}</DrawerDescription>
+      {typeof state?.crash === 'string' && (
+        <p
+          role="alert"
+          className="pt-2 text-label text-pretty text-destructive"
+        >
+          It crashed: {state.crash}
+        </p>
+      )}
+      {update !== null && (
+        <TitleDrawerUpdate
+          line={restartsLine(update)}
+          isUpdating={update.isUpdating}
+          problem={update.problem}
+          onUpdate={onUpdate}
+        />
+      )}
+      <DrawerActions>
+        <DrawerClose render={<Button variant="quiet" />} onClick={onRemove}>
+          Remove from {computer}
+        </DrawerClose>
+        <DrawerClose
+          render={
+            <Button variant={update === null ? 'primary' : 'secondary'} />
+          }
+          onClick={onOpen}
+        >
+          Open
+        </DrawerClose>
+      </DrawerActions>
+    </DrawerContent>
+  );
+}

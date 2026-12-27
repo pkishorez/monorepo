@@ -20,6 +20,7 @@ import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import {
   APP_UI_REVISION,
+  AppUpdate,
   ConnectUiForAppUi,
   ConnectRefused,
   KeptFile,
@@ -47,6 +48,7 @@ const State = Schema.Struct({
   isHoldingFiles: Schema.Boolean,
   keptFiles: Schema.Array(KeptFile),
   holds: Schema.Array(Schema.Int),
+  update: Schema.NullOr(AppUpdate),
   haptics: Schema.Array(Schema.String),
 });
 
@@ -78,6 +80,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
       isHoldingFiles: false,
       keptFiles: [],
       holds: [],
+      update: null,
       haptics: [],
     },
     controls: {
@@ -125,6 +128,20 @@ const connectFake = <Parts extends AppParts, Name extends string>(
           SubscriptionRef.update(state, (now) => ({
             ...now,
             isHoldingFiles: false,
+          })),
+      ),
+      ReleaseUpdate: Fake.control(
+        State,
+        Schema.Struct({
+          restarts: Schema.Array(Schema.String),
+        }).annotate({
+          description:
+            'Puts out a release with something new for this App, and says which Apps it restarts.',
+        }),
+        ({ restarts }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            update: { restarts, isUpdating: false, problem: null },
           })),
       ),
       PressBack: Fake.control(
@@ -280,6 +297,19 @@ const connectFake = <Parts extends AppParts, Name extends string>(
                   name,
                   server: now[computerId] ?? null,
                 })),
+              })),
+            ),
+            ConnectUiForAppUi.toLayerHandler('Release.Watch', () =>
+              SubscriptionRef.changes(state).pipe(
+                Stream.map(({ update }) => update),
+                Stream.changes,
+                Stream.map((update) => ({ update })),
+              ),
+            ),
+            ConnectUiForAppUi.toLayerHandler('Release.Update', () =>
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                update: null,
               })),
             ),
             ConnectUiForAppUi.toLayerHandler('Files.Watch', () =>

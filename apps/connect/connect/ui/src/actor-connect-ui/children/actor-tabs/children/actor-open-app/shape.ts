@@ -7,6 +7,7 @@ import {
   KnownApps,
   WantedFiles,
 } from '../../../../../replica/index.ts';
+import { AppUpdate } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Downloads as DeviceDownloads } from '@kestack/plugin-downloads';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
@@ -15,7 +16,6 @@ import { Back } from '../../../../../services/back/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { Account, Connections, Downloads } from '../../../../shared/index.ts';
-import { Went } from '../../shared/index.ts';
 
 const Sha256 = Schema.String.annotate({
   examples: ['todos-ui-1', 'todos-ui-2'],
@@ -50,6 +50,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
     }),
     isShown: Schema.Boolean,
+    update: Schema.NullOr(AppUpdate),
   },
   state: {
     Opening: {},
@@ -57,16 +58,20 @@ export const OpenAppShape = Actor.define('OpenApp', {
     Failed: { sha256: Sha256, why: Why },
   },
   message: {
-    Went,
     FrameShown: { sha256: Sha256 },
     FrameFailed: { sha256: Sha256, why: Why },
     FullScreenSaid: { isOn: Schema.Boolean },
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update',
+      description:
+        'Moves Connect and its Apps to the newest release on every Computer, as asked in the App.',
+    }),
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',
       description: 'Opens the App again after its screens could not be shown.',
     }),
   },
-  emits: { Went },
+  emits: { UpdateAsked: {} },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,

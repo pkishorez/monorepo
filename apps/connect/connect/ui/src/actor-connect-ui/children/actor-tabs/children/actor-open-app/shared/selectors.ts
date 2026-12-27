@@ -13,12 +13,6 @@ type Seen = Pick<Instance, 'state' | 'props'> & {
   readonly data?: Partial<Instance['data']>;
 };
 
-interface News {
-  readonly title: string;
-  readonly line: string;
-  readonly next: 'choose where' | 'try again';
-}
-
 const choices = (seen: Seen) => runningOn(seen, seen.props.app.id);
 
 export const hasComputer = (seen: Seen, computerId: string) =>
@@ -37,40 +31,22 @@ export const filesKept = (seen: Seen): ReadonlyArray<KeptFile> =>
     downloads: seen.props.downloads,
   });
 
+export const failure = ({ state, props }: Seen) =>
+  state._tag === 'Failed' && state.sha256 === props.app.ui.sha256
+    ? state.why
+    : null;
+
 export const frameFiles = (seen: Seen) => {
-  const { state, props } = seen;
-  const { sha256 } = props.app.ui;
-  const hasFailed = state._tag === 'Failed' && state.sha256 === sha256;
-  return choices(seen).length === 0 || hasFailed ? [] : [sha256];
+  const { sha256 } = seen.props.app.ui;
+  return choices(seen).length === 0 || failure(seen) !== null ? [] : [sha256];
 };
 
 export const frameElement = (id: string) => `connect-app-${id}`;
-
-export const news = (seen: Seen): News | null => {
-  const { state, props } = seen;
-  const { name, ui } = props.app;
-  if (choices(seen).length === 0)
-    return {
-      title: `${name} isn’t running anywhere`,
-      line: 'It’s one of your Apps, but no Computer runs it.',
-      next: 'choose where',
-    };
-  if (state._tag === 'Failed' && state.sha256 === ui.sha256)
-    return {
-      title: `Couldn’t show ${name}`,
-      line: state.why,
-      next: 'try again',
-    };
-  return null;
-};
 
 export const isFrameShown = ({ state, props }: Seen) =>
   state._tag === 'Shown' && state.sha256 === props.app.ui.sha256;
 
 export const fullScreenApp = (seen: Seen) =>
-  seen.state._tag === 'Shown' &&
-  seen.state.isFullScreen &&
-  isFrameShown(seen) &&
-  news(seen) === null
+  seen.state._tag === 'Shown' && seen.state.isFullScreen && isFrameShown(seen)
     ? seen.props.app.id
     : null;

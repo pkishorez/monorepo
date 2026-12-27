@@ -1,14 +1,17 @@
+import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addTodos,
   approve,
+  computerRows,
   connected,
   openTab,
   see,
   todos,
   writeTodo,
-  words,
 } from './shared/index.ts';
+
+const AWAY = 'Can’t reach it';
 
 export default scenario('Two Computers', async (run) => {
   const { page } = await connected(run);
@@ -19,11 +22,11 @@ export default scenario('Two Computers', async (run) => {
   const second = await run.start('connect/launcher');
   await run.step('Connect a second Computer', async () => {
     await approve(page, second);
-    await see(words(page, '2 Computers online'));
+    await expect(computerRows(page)).toHaveCount(2);
   });
   await run.step('The second goes offline', async () => {
     await run.stop(second);
-    await see(words(page, '1 of 2 Computers online'));
+    await see(page.getByText(AWAY));
   });
   await run.step('The first still works', async () => {
     await openTab(page, 'Todos');
@@ -32,8 +35,8 @@ export default scenario('Two Computers', async (run) => {
   });
   await run.step('The second comes back by itself', async () => {
     await openTab(page, 'Computers');
-    await see(words(page, '1 of 2 Computers online'));
+    await see(page.getByText(AWAY));
     await run.start(second);
-    await see(words(page, '2 Computers online'));
+    await expect(page.getByText(AWAY)).toHaveCount(0, { timeout: 30_000 });
   });
 });

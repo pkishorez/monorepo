@@ -1,2 +1,2 @@
-export { Outcome, pageOutcome, unreached } from './outcome.ts';
-export { onlyComputer, openedApp, openedComputer } from './opened.ts';
+export { Outcome, pageOutcome, RemovedApp, unreached } from './outcome.ts';
+export { openedComputer } from './opened.ts';

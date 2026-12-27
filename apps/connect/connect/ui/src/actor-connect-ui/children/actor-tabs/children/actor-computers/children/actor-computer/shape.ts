@@ -8,6 +8,7 @@ import {
   KnownApps,
 } from '../../../../../../../replica/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
+import { WaitingUpdate } from '../../../../shared/index.ts';
 import { Outcome } from '../../shared/index.ts';
 
 export const ComputerShape = Actor.define('Computer', {
@@ -19,21 +20,26 @@ export const ComputerShape = Actor.define('Computer', {
     connections: Connections,
     computer: Computer,
     outcome: Outcome,
+    update: Schema.NullOr(WaitingUpdate),
   },
   message: {
-    AppTurned: Schema.Struct({
+    OpenAsked: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-      on: Schema.Boolean,
     }).annotate({
-      title: 'Turn an App on or off here',
+      title: 'Open an App',
+      description: 'Goes to the App’s own tab.',
+    }),
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update',
       description:
-        'Runs the App on this Computer, or stops it there and keeps its data.',
+        'Moves Connect and its Apps to the newest release on every Computer.',
     }),
     AppAdded: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
     }).annotate({
       title: 'Add an App here',
-      description: 'Adds an App to this Computer, and runs it.',
+      description:
+        'Adds an App to this Computer, and runs it. Undo of a removal does the same.',
     }),
     AppRemoved: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
@@ -63,7 +69,9 @@ export const ComputerShape = Actor.define('Computer', {
     }),
   },
   emits: {
-    AppSet: { app: Schema.String, on: Schema.Boolean },
+    UpdateAsked: {},
+    AppOpened: { app: Schema.String },
+    AppAdded: { app: Schema.String },
     AppRemoved: { app: Schema.String },
     DataUnwanted: { app: Schema.String },
     Changed: { to: Schema.Literals(['Running', 'Stopped', 'Removed']) },

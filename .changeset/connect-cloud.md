@@ -20,3 +20,5 @@ The Connect server runs the Apps Cloud wants: it downloads each one, starts its 
 An App's id can never name a folder outside it: every part refuses any id but lowercase letters, digits and dashes.
 
 An App server serves with the key of the first `Setup` it is sent, one per start.
+
+Adding an App that is stopped on a Computer runs it again.

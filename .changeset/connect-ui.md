@@ -24,4 +24,8 @@ Connect and its Apps open in one step: what this device remembers is simply ther
 
 Safari no longer flashes white as an App opens in a dark theme, and the App fades in over its title once it has drawn. Connect keeps an open App above the keyboard.
 
-Updating is one step: the card says “Updating…” until it is done, and the page reloads only once it has the new Connect, so it opens at once.
+Updating is one step: Connect says “Updating…” until it is done, and the page reloads only once it has the new Connect, so it opens at once.
+
+Computers is a plain list of names. Each Computer opens a page with a tile for each of its Apps, one more to add an App, and the rest behind “⋯”. Removing an App happens at once, with Undo, and keeps its data. The page of an App, with its switches, is gone.
+
+An update shows on the App it changes: a dot on its tab, and **Update** in its About. Pressing the tab of the App you are in no longer leaves it.

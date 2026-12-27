@@ -105,9 +105,10 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                    |
 | `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                         |
 | `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed. |
-| `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, and to read about the App.                                     |
+| `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to update it.                       |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
+| `Updates`                                                                              | The Service that says whether an update changes this App, and starts it; `data`, `read` and `start` are ready for an Actor.                                           |
 | `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
 | `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                       |
 
@@ -242,9 +243,18 @@ export const AddTodo = app.mutation('AddTodo', {
 export const replicaLayer = Todos.layer;
 
 // an Actor: in its Shape, then in its build
-data: { computers: Computers.data, todos: Computers.eachData(TodoList) },
-data: { computers: Computers.read(), todos: Computers.readEach(TodoList) },
+data: {
+  computers: Computers.data,
+  update: Updates.data,
+  todos: Computers.eachData(TodoList),
+},
+data: {
+  computers: Computers.read(),
+  update: Updates.read(),
+  todos: Computers.readEach(TodoList),
+},
 ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId }) }),
+UpdateAsked: () => ({ command: Updates.start({}) }),
 
 // its View, first in the header; `about` is from the App's package.json
 <AppTitle
@@ -253,12 +263,17 @@ ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId })
   onOpenChange={(open) => send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })}
   computers={data.computers.value}
   onChoose={(computerId) => send({ _tag: 'ComputerChosen', computerId })}
+  update={data.update.value}
+  onUpdate={() => send({ _tag: 'UpdateAsked' })}
 />
 ```
 
 - `Computers.data` is `null` until Connect answers, then
   `{ all: [{ computerId, name, reachable }], chosen }`, where `chosen` is a
   `computerId` or `null` for all. `choose` is remembered for this App.
+- `Updates.data` is `null` unless an update changes this App, then
+  `{ restarts, isUpdating, problem }`. `AppTitle` says so under the title and
+  offers **Update** in its About. An update moves Connect and every App.
 - `Computers.readEach(query)` reads a Query on every Computer shown:
   `[{ computerId, name, reachable, read }]`, where `read` is its
   `ReplicaResult`. `rowsTogether(value)` makes them one list of

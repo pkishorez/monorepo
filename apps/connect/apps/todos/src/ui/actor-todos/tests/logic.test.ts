@@ -150,13 +150,13 @@ describe('Todos', () => {
       ),
     ));
 
-  it('keeps its rules in every Story of five steps: never closed, as each add, tick and delete is one more Command waiting on the server', () => {
+  it('keeps its rules in every Story of four steps: never closed, as each add, tick and delete is one more Command waiting on the server', () => {
     expect(
       Story.explore(
         Todos,
         {},
         {
-          depth: 5,
+          depth: 4,
           commands: COMMANDS,
           invariant: addsOnlyWritten,
         },

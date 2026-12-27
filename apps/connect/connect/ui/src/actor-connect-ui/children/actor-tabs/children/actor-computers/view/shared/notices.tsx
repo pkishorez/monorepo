@@ -15,6 +15,9 @@ const problemNotice = (id: string, text: string): PageNotice => ({
 export const accountNotice = (problem: string | null) =>
   problem === null ? null : problemNotice('account', problem);
 
+export const laterLine = (later: ReadonlyArray<string>) =>
+  `${names.format(later)} will get this when ${later.length === 1 ? 'it’s' : 'they’re'} back.`;
+
 export const outcomeNotice = ({
   refused,
   later,
@@ -29,8 +32,7 @@ export const outcomeNotice = ({
         role="status"
         className="pt-3 text-label text-pretty text-muted-foreground"
       >
-        Saved. {names.format(later)} will get this when{' '}
-        {later.length === 1 ? 'it’s' : 'they’re'} back.
+        Saved. {laterLine(later)}
       </p>
     ),
   };

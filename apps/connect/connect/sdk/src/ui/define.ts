@@ -3,7 +3,7 @@ import type { Layer } from 'effect';
 import type { ComponentType } from 'react';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
 import type { AppServers, Computers } from './computers/index.ts';
-import type { Files, Haptics, Screen } from './device/index.ts';
+import type { Files, Haptics, Screen, Updates } from './device/index.ts';
 
 /** What an App's UI may use, all of it in the Layer `app` is given. */
 export type AppUiServices =
@@ -12,6 +12,7 @@ export type AppUiServices =
   | Files
   | Haptics
   | Screen
+  | Updates
   | ReplicaStorage;
 
 export interface AppUiDefinition {

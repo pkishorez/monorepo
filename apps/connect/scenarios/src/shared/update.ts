@@ -6,7 +6,7 @@ const COMPUTERS =
 
 export const NEW_TODO_TITLE = 'Write one more todo';
 
-export const NEW_CONNECT_LINE = 'Connect one more Computer';
+export const NEW_CONNECT_BUTTON = 'Connect one more Computer';
 
 export const publishNewTodos = async (run: Run) => {
   await run.edit(
@@ -25,8 +25,8 @@ export const publishNewTodos = async (run: Run) => {
 export const publishNewConnect = async (run: Run) => {
   await run.edit(
     `${COMPUTERS}/view/connect-computer.tsx`,
-    '<PlusIcon aria-hidden />\n        Connect another Computer',
-    `<PlusIcon aria-hidden />\n        ${NEW_CONNECT_LINE}`,
+    'aria-label="Connect another Computer"',
+    `aria-label="${NEW_CONNECT_BUTTON}"`,
   );
   await run.edit(
     'apps/connect/connect/server/src/actor-server/effects.ts',

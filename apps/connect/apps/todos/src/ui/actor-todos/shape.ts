@@ -1,6 +1,11 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { AppServers, Computers, Screen } from '@kestack/connect-sdk/ui';
+import {
+  AppServers,
+  Computers,
+  Screen,
+  Updates,
+} from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import { AddTodo, DeleteTodo, UpdateTodo, TodoList } from '../replica/index.ts';
 
@@ -23,10 +28,15 @@ export const TodosShape = Actor.define('Todos', {
     Computers,
     AppServers,
     Screen,
+    Updates,
     ...Replica.requires(TodoList, AddTodo, UpdateTodo, DeleteTodo),
   ],
   model: { problem: Schema.NullOr(Schema.String) },
-  data: { computers: Computers.data, todos: Computers.eachData(TodoList) },
+  data: {
+    computers: Computers.data,
+    update: Updates.data,
+    todos: Computers.eachData(TodoList),
+  },
   state: {
     Listing: {},
     TitleOpen: {},
@@ -51,6 +61,11 @@ export const TodosShape = Actor.define('Todos', {
     }).annotate({
       title: 'Choose a Computer',
       description: 'Shows the todos of one Computer, or of all for null',
+    }),
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update',
+      description:
+        'Moves Connect and all its Apps to the newest release, on every Computer',
     }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a todo',

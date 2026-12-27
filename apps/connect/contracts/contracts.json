@@ -2267,6 +2267,101 @@
           ]
         }
       },
+      "Release.Update": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Release.Watch": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "update",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "isUpdating",
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
+                        "name": "problem",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "restarts",
+                        "type": {
+                          "type": "array",
+                          "element": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
       "Replica.Get": {
         "kind": "unary",
         "payload": {

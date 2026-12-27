@@ -3,18 +3,17 @@ import { scenario } from '@kestack/workbench/scenario';
 import {
   addTodos,
   button,
+  checkUntilOffered,
   connected,
   connectStarts,
-  NEW_CONNECT_LINE,
+  NEW_CONNECT_BUTTON,
   openTab,
   publishNewConnect,
-  reloadUntilOffered,
   see,
   seesTodosElsewhere,
   todos,
   until,
   writeTodo,
-  words,
 } from './shared/index.ts';
 
 export default scenario('Update Connect', async (run) => {
@@ -25,17 +24,20 @@ export default scenario('Update Connect', async (run) => {
     await writeTodo(page, 'Water the plants');
   });
   await run.step('Publish a new Connect', () => publishNewConnect(run));
-  await run.step('Reload, and nothing changed by itself', async () => {
-    await openTab(page, 'Computers');
-    await reloadUntilOffered(page, 'Update available');
-    await expect(page.getByText(NEW_CONNECT_LINE)).toHaveCount(0);
-    expect(await connectStarts(computer)).toBe(1);
-  });
+  await run.step(
+    'Check for updates, and nothing changed by itself',
+    async () => {
+      await openTab(page, 'Computers');
+      await checkUntilOffered(page, 'Update available');
+      await expect(button(page, NEW_CONNECT_BUTTON)).toHaveCount(0);
+      expect(await connectStarts(computer)).toBe(1);
+    },
+  );
   await run.step('Update, and the page opens the new Connect', async () => {
     await button(page, 'Update').click();
-    await see(page.getByText(NEW_CONNECT_LINE));
+    await see(button(page, NEW_CONNECT_BUTTON));
     await until(() => connectStarts(computer)).toBe(2);
-    await see(words(page, '1 Computer online'));
+    await expect(page.getByText('Waiting to update')).toHaveCount(0);
   });
   await run.step('The todo is still there, and one more is saved', async () => {
     await openTab(page, 'Todos');

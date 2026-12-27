@@ -1,4 +1,4 @@
-export { addTodos, openTab, todos, writeTodo } from './apps.ts';
+export { addTodos, computerRows, openTab, todos, writeTodo } from './apps.ts';
 export { connectStarts } from './computer.ts';
 export {
   AGENT,
@@ -8,10 +8,10 @@ export {
   signIn,
 } from './connected.ts';
 export { downloadsOf, keptFor } from './device.ts';
-export { button, see, until, words } from './page.ts';
-export { reloadUntilOffered } from './update-card.ts';
+export { button, see, until } from './page.ts';
+export { checkUntilOffered, updateAndClose } from './updating.ts';
 export {
-  NEW_CONNECT_LINE,
+  NEW_CONNECT_BUTTON,
   NEW_TODO_TITLE,
   publishNewConnect,
   publishNewTodos,

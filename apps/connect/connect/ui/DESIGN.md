@@ -6,10 +6,10 @@ What the User agreed to, and why. The words for UI are in the
 ```
 bottom tabs: ( Computers | Todos | …one for each App on any Computer )
 the avatar   tap → Menu · accounts, Settings → Trail
-the title    tap → Drawer · Computers | About, the same in Connect and every App
-Computers    one page: a card for each Computer with the Apps it runs, Update, the Apps there are
-  Computer   tap → Trail · which Apps it runs · Stop, Start, Remove
-  App        tap → Trail · which Computers run it · Open, Remove from all
+the title    tap → Drawer · About, with Update; in an App, its Computers too
+Computers    one page: the names of the Computers · + connects another
+  Computer   tap → Trail · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
+    App      tap → Drawer · Update, Remove, Open
 an App       the App itself, on the whole screen
 ```
 
@@ -28,27 +28,34 @@ an App       the App itself, on the whole screen
    are all away, and it is told which one can be reached.
 5. **Color only shows a state.**
 6. **An empty screen shows the next step.**
+7. **Only what is wrong is said.** A Computer that is well is its name and
+   nothing more; words stand beside one only when it is away, stopped or
+   waiting, or has no Apps yet.
 
 ## What happens without asking
 
 - A new User and a new Computer start with no Apps.
-- An App is turned on for one Computer at a time, and gets a tab with the first.
-- Turning an App off keeps its data, and so does removing it, from one Computer
-  on its page or from all of them on the App's: what is left behind can be
-  deleted on the Computer's page.
+- An App is added to one Computer at a time, on that Computer's page, and gets
+  a tab with the first.
+- Removing an App from a Computer happens at once, with **Undo**, and keeps its
+  data. What is left behind can be deleted in that Computer's "⋯".
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
   Once an App is on no Computer and Cloud agreed, the files it kept on this
   device go.
-- **Update** moves Connect and every App, on every Computer. Its card says first
-  what is new and what will restart. Nothing moves before it is pressed, these
-  screens included. A dot on the Computers tab says there is one.
+- **Update** moves Connect and every App, on every Computer. It says first what
+  is new and what will restart, and nothing moves before it is pressed, these
+  screens included.
+- An update shows where it matters: a dot on the tab of each App that changed,
+  "Update available" under its title, and **Update** in its About. The Computers
+  tab has a dot only when Connect itself changed, or an App with no tab. Connect's
+  own About offers any update there is.
 - A Computer on another Connect server is **Waiting to update**: it was away when
   the User updated, and catches up by itself.
 - After an update the page reloads into the new screens, on the User's other
   devices too, and only if Connect itself changed. A newer build of the page
   around them comes along then, or the next time Connect is opened.
 - Cloud is read when the page opens, after a change, when the network comes
-  back, and when it is pulled down or on **Reload**. Whether there is an update is
+  back, and when it is pulled down or on **Check for updates** in Connect's About. Whether there is an update is
   read when the page is looked at again, too. It is
   also read while a Computer that should be online can't be reached and the
   page is in sight, 2 seconds after it went and then ever more slowly, down to
@@ -60,8 +67,7 @@ an App       the App itself, on the whole screen
   it touches are told to check with Cloud.
 - A change for a Computer that is away is kept: "Ada-Mini will get this when
   it’s back."
-- Pressing an App's tab again opens its page, the way from an App to its
-  settings.
+- Pressing the tab of the App you are in does nothing.
 - An App opened once keeps running behind the others.
 
 ## What works with no network
@@ -101,6 +107,10 @@ an App       the App itself, on the whole screen
 
 ## What was tried and left
 
+- **An App's page, with a switch for each Computer**: the same thing could be
+  done in two places, and pressing an App's tab again led there unasked.
+- **A card for each Computer, one for the update and a list of every App**, all
+  on one page: too much at once for a page that is seldom needed.
 - **Computers and Apps as two tabs**: an App needs both, so people went back
   and forth between them.
 - **One Home that lists running Apps**: a tab for each App already does that,

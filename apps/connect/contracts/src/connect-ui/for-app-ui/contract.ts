@@ -42,6 +42,12 @@ const SafeArea = Schema.Struct({
   left: Schema.Finite,
 });
 
+const AppUpdate = Schema.Struct({
+  restarts: Schema.Array(Schema.String),
+  isUpdating: Schema.Boolean,
+  problem: Schema.NullOr(Schema.String),
+});
+
 const Pattern = Schema.Literals([
   'light',
   'medium',
@@ -50,7 +56,7 @@ const Pattern = Schema.Literals([
   'error',
 ]);
 
-export { KeptFile };
+export { AppUpdate, KeptFile };
 
 const Computers = RpcGroup.make(
   Rpc.make('Watch', {
@@ -87,6 +93,15 @@ const Files = RpcGroup.make(
   }),
 ).prefix('Files.');
 
+const Release = RpcGroup.make(
+  Rpc.make('Watch', {
+    success: Schema.Struct({ update: Schema.NullOr(AppUpdate) }),
+    error: Refused,
+    stream: true,
+  }),
+  Rpc.make('Update', { error: Refused }),
+).prefix('Release.');
+
 const Haptics = RpcGroup.make(
   Rpc.make('Play', { payload: { pattern: Pattern }, error: Refused }),
 ).prefix('Haptics.');
@@ -95,12 +110,14 @@ export const ConnectUiForAppUi = RpcGroup.make(AboutCall).merge(
   Computers,
   Screen,
   Files,
+  Release,
   Haptics,
   ReplicaRpc.group,
 );
 
 export type AppComputer = typeof AppComputer.Type;
 export type AppServer = typeof AppServer.Type;
+export type AppUpdate = typeof AppUpdate.Type;
 export type FileName = typeof FileName.Type;
 export type KeptFile = typeof KeptFile.Type;
 export type Pattern = typeof Pattern.Type;

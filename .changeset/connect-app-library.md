@@ -7,3 +7,5 @@ Library, an App for Connect that keeps YouTube videos on your own Computer. Its 
 An AI can add a video, list them, read a transcript or a summary, and change, retry or delete one.
 
 A video that is closed is kept as it was, paused where it stopped. On a phone a swipe left brings it back, and its transcript too.
+
+Library says under its title when an update changes it, and About has the button that starts it.

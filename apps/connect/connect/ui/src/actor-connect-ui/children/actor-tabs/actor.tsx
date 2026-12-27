@@ -11,14 +11,23 @@ import {
   OpenApp,
   OpenAppView,
 } from './children/actor-open-app/index.ts';
-import { forget, goBack, keepCode } from './effects.ts';
+import { forget, goBack, keepCode, update } from './effects.ts';
+import { updateSeen } from '../../shared/index.ts';
 import { TabsShape } from './shape.ts';
-import { appFiles, goneApps, openedApps, shownApp } from './shared/index.ts';
+import {
+  appFiles,
+  appUpdate,
+  goneApps,
+  openedApps,
+  shownApp,
+  waitingUpdate,
+} from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Tabs = TabsShape.build({
   init: () => ({
-    model: { at: { _tag: 'Computers' }, opened: [] },
+    model: { at: { _tag: 'Computers' }, opened: [], notUpdated: null },
+    state: { _tag: 'Still' },
   }),
   data: {
     computers: KnownComputers.read(({ props }) => ({
@@ -53,34 +62,60 @@ export const Tabs = TabsShape.build({
       },
     }),
   },
+  states: {
+    Still: {
+      on: {
+        UpdateAsked: (_, { data }) => ({
+          model: { notUpdated: null },
+          state: { _tag: 'Updating', update: updateSeen({ data }) },
+        }),
+      },
+    },
+    Updating: {
+      workers: { update: { run: update } },
+      on: {
+        Updated: (_, { props: { account } }) => ({
+          state: { _tag: 'Still' },
+          command: [
+            KnownComputers.refresh({ account: account.id }),
+            KnownApps.refresh({ account: account.id }),
+          ],
+        }),
+        NotUpdated: ({ why }) => ({
+          model: { notUpdated: why },
+          state: { _tag: 'Still' },
+        }),
+      },
+    },
+  },
   children: {
     computers: Actor.child(Computers, {
-      props: ({
-        model,
-        props: { account, accounts, switchingTo, accountProblem, connections },
-      }) => ({
-        account,
-        accounts,
-        switchingTo,
-        accountProblem,
-        connections,
-        at: model.at,
+      props: (self) => ({
+        account: self.props.account,
+        accounts: self.props.accounts,
+        switchingTo: self.props.switchingTo,
+        accountProblem: self.props.accountProblem,
+        connections: self.props.connections,
+        at: self.model.at,
+        update: waitingUpdate(self),
       }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
+        UpdateAsked: () => ({ _tag: 'UpdateAsked' }),
       },
     }),
     openApps: Actor.child(OpenApp, {
       each: openedApps,
       key: ({ id }) => id,
-      props: ({ row, model, props: { account, connections, downloads } }) => ({
-        account,
-        connections,
-        downloads,
-        app: row,
-        isShown: shownApp(model) === row.id,
+      props: (self) => ({
+        account: self.props.account,
+        connections: self.props.connections,
+        downloads: self.props.downloads,
+        app: self.row,
+        isShown: shownApp(self.model) === self.row.id,
+        update: appUpdate(waitingUpdate(self), self.row),
       }),
-      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
+      emits: { UpdateAsked: () => ({ _tag: 'UpdateAsked' }) },
     }),
   },
 });

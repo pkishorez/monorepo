@@ -28,3 +28,5 @@ The Connect server may tell the Launcher where an AI finds the Apps' tools, with
 What an App's UI may ask Connect is grouped by category: `Computers.Watch`, `Screen.Watch`, `Screen.HoldUntilBack`, `Files.Watch`, `Files.Keep`, `Files.Forget`, `Files.Open` and `Haptics.Play`. `Watch` streams what is true now, `Hold…` lasts while it is open, and any other verb answers once, with an object that can gain fields.
 
 **Breaking:** every call between two parts of Connect but `About` is now named `Category.Verb`, so an account on an older Connect cannot open it until its release is updated once with `Release.Update`, and each of its Computers must then run `npx @kestack/connect` again. `Get` reads once, what every call answers is an object, an App's id is always `appId`, and `serverSha256` says which server file something is. `Apps.Start` and `Apps.Stop` replace `SetApp`, and `Accounts.Add`, `Accounts.SwitchTo`, `Accounts.SignOut` and `Accounts.SignOutAll` replace `ChangeAccounts`.
+
+An App may ask Connect whether an update changes it, with `Release.Watch`, and start it with `Release.Update`.

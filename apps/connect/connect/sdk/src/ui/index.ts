@@ -14,7 +14,7 @@ export {
   rowsTogether,
   shownComputers,
 } from './computers/index.ts';
-export { Files, Haptics, Screen } from './device/index.ts';
+export { Files, Haptics, Screen, Updates } from './device/index.ts';
 export { KeptFile } from '../connect/index.ts';
 export type { FileName } from '../connect/index.ts';
 export type { AppUiDefinition, AppUiServices } from './define.ts';
@@ -26,4 +26,4 @@ export type {
   ReadOnComputer,
   RowOnComputer,
 } from './computers/index.ts';
-export type { Pattern } from './device/index.ts';
+export type { AppUpdate, Pattern } from './device/index.ts';

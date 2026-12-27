@@ -14,7 +14,9 @@ import {
   TitleDrawer,
   TitleDrawerFact,
   TitleDrawerLoading,
+  TitleDrawerUpdate,
 } from '@kestack/web-platform/ui/blocks/title-drawer';
+import type { AppUpdate } from '../device/index.ts';
 import { shownComputers } from './computers.ts';
 import type { AppComputers, Computer } from './computers.ts';
 
@@ -46,26 +48,45 @@ const status = (computers: AppComputers) => {
       } as const);
 };
 
+const names = new Intl.ListFormat('en');
+
+const restartLine = ({ restarts }: AppUpdate) =>
+  restarts.length === 0
+    ? 'Nothing restarts.'
+    : `${names.format(restarts)} will restart.`;
+
+const updateStatus = ({ isUpdating }: AppUpdate) =>
+  isUpdating
+    ? ({ tone: 'busy', line: 'Updating…' } as const)
+    : ({ tone: 'ready', line: 'Update available' } as const);
+
 /**
  * An App's title, first in its header, with the Computers it shows under it.
  *
- * It opens a drawer to change those, and to read about the App.
+ * It opens a drawer to change those, to read about the App, and to update it.
+ * While an update waits the title says so, and the drawer opens on it.
  */
 export function AppTitle({
   about,
   computers,
+  update,
   open,
   onOpenChange,
   onChoose,
+  onUpdate,
 }: {
   readonly about: AboutApp;
   /** What `Computers.read()` gives: `null` until Connect answers. */
   readonly computers: AppComputers | null;
+  /** What `Updates.read()` gives: `null` while there is none. */
+  readonly update: AppUpdate | null;
   readonly open: boolean;
   /** Called too when a Computer is picked, just before `onChoose`. */
   readonly onOpenChange: (open: boolean) => void;
   /** The Computer picked, or `null` for all. */
   readonly onChoose: (computerId: string | null) => void;
+  /** Update was pressed: run `Updates.start`. */
+  readonly onUpdate: () => void;
 }) {
   if (computers === null)
     return <TitleDrawerLoading title={about.name} line="Connecting…" />;
@@ -77,7 +98,8 @@ export function AppTitle({
   return (
     <TitleDrawer
       title={about.name}
-      {...status(computers)}
+      {...(update === null ? status(computers) : updateStatus(update))}
+      opensOn={update === null ? 'Computers' : 'About'}
       open={open}
       onOpenChange={onOpenChange}
       sections={[
@@ -86,7 +108,7 @@ export function AppTitle({
           content:
             all.length === 0 ? (
               <p className="py-3 text-body text-pretty text-muted-foreground">
-                Turn {about.name} on for a Computer in the Computers tab.
+                Add {about.name} to a Computer in the Computers tab.
               </p>
             ) : (
               <List aria-label="Computers" navigable>
@@ -118,6 +140,14 @@ export function AppTitle({
           name: 'About',
           content: (
             <>
+              {update !== null && (
+                <TitleDrawerUpdate
+                  line={restartLine(update)}
+                  isUpdating={update.isUpdating}
+                  problem={update.problem}
+                  onUpdate={onUpdate}
+                />
+              )}
               <p className="pt-2 pb-3 text-body text-pretty text-muted-foreground">
                 {about.description}.
               </p>
@@ -125,9 +155,7 @@ export function AppTitle({
                 <TitleDrawerFact name="Runs on">
                   {all.length === 0
                     ? 'No Computer yet'
-                    : new Intl.ListFormat('en').format(
-                        all.map(({ name }) => name),
-                      )}
+                    : names.format(all.map(({ name }) => name))}
                 </TitleDrawerFact>
               </List>
             </>

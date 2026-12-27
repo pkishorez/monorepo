@@ -1,6 +1,5 @@
 import { computersSeen } from '../../../../../shared/index.ts';
 import type { Known } from '../../../../../shared/index.ts';
-import { allApps } from '../../../shared/index.ts';
 import type { Place } from '../../../shared/index.ts';
 
 interface Opened extends Known {
@@ -14,16 +13,4 @@ export const openedComputer = (page: Opened) => {
         ({ computerId }) => computerId === at.computerId,
       )
     : [];
-};
-
-export const openedApp = (page: Opened) => {
-  const { at } = page.props;
-  return at._tag === 'App'
-    ? allApps(page).filter(({ id }) => id === at.app)
-    : [];
-};
-
-export const onlyComputer = (known: Known) => {
-  const [first, ...others] = computersSeen(known);
-  return first === undefined || others.length > 0 ? null : first.computerId;
 };
