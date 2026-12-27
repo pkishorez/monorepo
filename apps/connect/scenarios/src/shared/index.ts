@@ -1,4 +1,4 @@
-export { addTodos, computerRows, openTab, todos, writeTodo } from './apps.ts';
+export { addButtons, addTodos, openTab, todos, writeTodo } from './apps.ts';
 export { connectStarts } from './computer.ts';
 export {
   AGENT,

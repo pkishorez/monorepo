@@ -16,13 +16,10 @@ export const pressText = (words: string) => scene.click(text(words));
 export const choose = (name: string) =>
   scene.click(Locator.role('menuitem', { name }));
 
-export const opensComputer = (computer: Computer) => pressText(computer);
-
-export const adds = (app: 'Todos' | 'Notes') => [
-  opensComputer('Ada-MacBook'),
-  press('Add an App'),
-  press(`Add ${app}`),
-];
+export const adds = (
+  app: 'Todos' | 'Notes',
+  computer: Computer = 'Ada-MacBook',
+) => [press(`Add an App to ${computer}`), press(`Add ${app}`)];
 
 export const checksForUpdates = [
   press('Computers'),

@@ -43,9 +43,13 @@ describe('Computers', () => {
   it('says which App it removed, until something else is done', () => {
     const s = start();
     s.send({ _tag: 'AppRemoved', computerId: 'ada-macbook', app: 'todos' });
-    expect(s.model.removed).toEqual({ id: 'todos', name: 'todos' });
+    expect(s.model.removed).toEqual({
+      computerId: 'ada-macbook',
+      id: 'todos',
+      name: 'todos',
+    });
     s.send({ _tag: 'ChangeKept', computers: [] });
-    expect(s.model.removed).toEqual({ id: 'todos', name: 'todos' });
+    expect(s.model.removed?.name).toBe('todos');
     s.send({ _tag: 'AppAdded', computerId: 'ada-macbook', app: 'todos' });
     expect(s.model.removed).toBeNull();
   });

@@ -11,7 +11,7 @@ export function Tile({
   readonly icon: ReactNode;
   readonly name: string;
   readonly line?: ReactNode;
-  readonly tone?: 'app' | 'add';
+  readonly tone?: 'app' | 'away' | 'add';
 }) {
   const isAdd = tone === 'add';
   return (
@@ -26,6 +26,7 @@ export function Tile({
           isAdd
             ? 'border border-dashed border-foreground/25 text-muted-foreground group-hover:bg-foreground/5'
             : 'bg-foreground/7 group-hover:bg-foreground/10',
+          tone === 'away' && 'text-muted-foreground',
         )}
       >
         {icon}
@@ -34,7 +35,7 @@ export function Tile({
         <span
           className={cn(
             'truncate font-medium',
-            isAdd && 'text-muted-foreground',
+            tone !== 'app' && 'text-muted-foreground',
           )}
         >
           {name}

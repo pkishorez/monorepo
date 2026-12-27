@@ -474,7 +474,7 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
    `Connect is Online`.
 4. Go back to the UI's address. A first Computer opens Connect by itself; for
    another, press the title **Connect**, then **Check for updates**.
-   Press the Computer, **Add**, then Todos. Its tile is there at once, and its
+   Under the Computer, press **Add**, then Todos. Its tile is there at once, and its
    tab shows the App about a second later.
 
 After a change, start again what builds it. Search for where a text comes from

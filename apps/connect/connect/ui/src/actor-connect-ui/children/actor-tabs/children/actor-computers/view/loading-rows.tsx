@@ -1,21 +1,10 @@
-import {
-  List,
-  ListItem,
-  ListText,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 
 export function LoadingRows() {
   return (
-    <List aria-label="Loading">
-      <ListItem>
-        <div className={rowClass({ press: false })}>
-          <ListText>
-            <Skeleton className="my-1 h-4 w-32" />
-          </ListText>
-        </div>
-      </ListItem>
-    </List>
+    <div aria-hidden className="flex flex-col gap-3 pt-4">
+      <Skeleton className="h-11 w-40" />
+      <Skeleton className="size-18 rounded-card" />
+    </div>
   );
 }

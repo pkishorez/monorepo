@@ -21,10 +21,12 @@ interface Offered {
 }
 
 export function AddApp({
+  computer,
   apps,
   coming,
   onAdd,
 }: {
+  readonly computer: string;
   readonly apps: ReadonlyArray<Offered>;
   readonly coming: ReadonlyArray<Offered>;
   readonly onAdd: (app: string) => void;
@@ -37,7 +39,7 @@ export function AddApp({
           <DrawerTrigger
             render={
               <Tile
-                aria-label="Add an App"
+                aria-label={`Add an App to ${computer}`}
                 icon={<PlusIcon aria-hidden strokeWidth={1.75} />}
                 name="Add"
                 tone="add"
@@ -49,7 +51,7 @@ export function AddApp({
       <DrawerContent>
         <DrawerTitle>Add an App</DrawerTitle>
         <DrawerDescription>
-          It runs on this Computer, and gets a tab.
+          It runs on {computer}, and gets a tab.
         </DrawerDescription>
         <ul className="flex flex-col divide-y divide-border pt-2">
           {apps.map((app) => (

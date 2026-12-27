@@ -9,12 +9,10 @@ import {
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { computersSeen } from '../../../../../shared/index.ts';
 import type { AccountAsk } from '../../../../../shared/index.ts';
 import { failureMessage, isLoading, isUnknown } from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
 import { pageOutcome } from '../shared/index.ts';
-import { ComputerRows } from './computer-rows.tsx';
 import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
 import { HomeTitle } from './home-title.tsx';
 import { LoadingRows } from './loading-rows.tsx';
@@ -25,43 +23,17 @@ const MAX_ACCOUNTS = 5;
 
 export function Body(
   self: ViewPropsOf<typeof ComputersShape> & {
-    readonly pages: ReadonlyArray<{
-      readonly name: string;
-      readonly page: ReactNode;
-    }>;
+    readonly computers: ReadonlyArray<ReactNode>;
   },
 ) {
-  const { root, state, data, send } = self;
-  const {
-    account,
-    accounts,
-    switchingTo,
-    accountProblem,
-    connections,
-    at,
-    update,
-  } = self.props;
+  const { root, state, data, send, computers } = self;
+  const { account, accounts, switchingTo, accountProblem, at, update } =
+    self.props;
   const known = { data };
-  const computers = computersSeen(known);
   const failure = failureMessage(known);
   const isReloading = state._tag === 'Reloading';
   const reload = () => send({ _tag: 'ReloadAsked' });
   const ask = (asked: AccountAsk) => send({ _tag: 'AccountAsked', ask: asked });
-  const [opened] =
-    at._tag === 'Settings'
-      ? [
-          {
-            name: 'Settings',
-            page: (
-              <SettingsPage
-                account={account}
-                problem={accountProblem}
-                onSignOut={() => ask({ _tag: 'SignOut' })}
-              />
-            ),
-          },
-        ]
-      : self.pages;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail align="center">
@@ -79,7 +51,9 @@ export function Body(
             }}
             notices={[
               accountNotice(accountProblem),
-              at._tag === 'Computers' ? outcomeNotice(pageOutcome(self)) : null,
+              outcomeNotice(pageOutcome(self), (added) =>
+                send({ _tag: 'AppAdded', ...added }),
+              ),
             ]}
             header={
               <Header>
@@ -146,22 +120,22 @@ export function Body(
                   onReload={reload}
                 />
               ) : (
-                <ComputerRows
-                  computers={computers}
-                  connections={connections}
-                  onOpen={(computerId) =>
-                    send({ _tag: 'Went', to: { _tag: 'Computer', computerId } })
-                  }
-                />
+                <div className="flex flex-col gap-8 pt-4">{computers}</div>
               ))}
           </Page>
         </TrailScreen>
         <TrailNext
           onOpenChange={() => send({ _tag: 'Went', to: { _tag: 'Computers' } })}
         >
-          {opened && (
+          {at._tag === 'Settings' && (
             <Trail>
-              <TrailScreen name={opened.name}>{opened.page}</TrailScreen>
+              <TrailScreen name="Settings">
+                <SettingsPage
+                  account={account}
+                  problem={accountProblem}
+                  onSignOut={() => ask({ _tag: 'SignOut' })}
+                />
+              </TrailScreen>
             </Trail>
           )}
         </TrailNext>
