@@ -13,12 +13,17 @@ export const DIM_CLASS =
 const SHEET_CLASS =
   'absolute inset-0 z-sticky flex min-h-0 flex-col bg-background overflow-clip shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.25)] outline-none md:transform-none! md:rounded-none! md:shadow-none';
 
-export const PEEK = 6;
+export const LAYER_CLASS =
+  'relative isolate flex min-h-0 min-w-0 flex-1 flex-col';
 
-export const CORNER = 16;
+export const PEEK = 12;
+
+export const CORNER = 20;
 
 export const EDGE_CLASS =
-  'pointer-events-none absolute inset-0 z-sticky rounded-[inherit] border-l-(length:--hairline) border-foreground/20 bg-foreground/5 md:hidden';
+  'pointer-events-none absolute inset-0 z-sticky flex items-center rounded-[inherit] border-l border-foreground/25 bg-[color-mix(in_oklab,var(--foreground)_12%,var(--background))] pl-1 md:hidden';
+
+export const GRIP_CLASS = 'h-10 w-1 rounded-full bg-foreground/50';
 
 export const SHEET = {
   page: SHEET_CLASS,

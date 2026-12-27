@@ -3,7 +3,12 @@ import type { ReactNode } from 'react';
 import { GestureZone, useForwardSwipe } from '@kestack/use-gesture';
 import { motion, useTransform } from 'motion/react';
 import { SELECTABLE } from '../../components/shared/index.ts';
-import { BASE_CLASS, DIM_CLASS, SCREEN_ZONE_CLASS } from './styles.ts';
+import {
+  BASE_CLASS,
+  DIM_CLASS,
+  LAYER_CLASS,
+  SCREEN_ZONE_CLASS,
+} from './styles.ts';
 import { useWithin } from './within.ts';
 
 const ASIDE = -25;
@@ -38,7 +43,7 @@ export function StackScreen({ children }: { readonly children: ReactNode }) {
         style={{ x: aside }}
         className={BASE_CLASS}
       >
-        {children}
+        <div className={LAYER_CLASS}>{children}</div>
         {next !== 'none' && (
           <motion.div
             aria-hidden

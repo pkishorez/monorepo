@@ -140,13 +140,13 @@ describe('Stack with screens that are kept', () => {
     await escape();
     await wait(SETTLED_MS);
     const sheet = sheetOf('transcript');
-    const sliver = `translateX(${innerWidth - 6}px)`;
+    const sliver = `translateX(${innerWidth - 12}px)`;
     expect(sheet.style.transform).toBe(sliver);
     expect(sheet.style.visibility).toBe('inherit');
     await finger('down', '#video', 700);
     await finger('move', '#video', 660);
     await finger('move', '#video', 600);
-    expect(sheet.style.transform).toBe(`translateX(${innerWidth - 106}px)`);
+    expect(sheet.style.transform).toBe(`translateX(${innerWidth - 112}px)`);
     expect(isOpen('transcript')).toBe(false);
     await finger('move', '#video', 640);
     await finger('up', '#video', 640);
