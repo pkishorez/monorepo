@@ -21,3 +21,5 @@ Connect's tabs are a rounded capsule whose pill can be dragged. Settings opens f
 How Cloud is doing is said in the line under the title. Any other message fades in and the page glides to make room, so nothing jumps.
 
 Connect and its Apps open in one step: what this device remembers is simply there, with no loading screens before it. An App’s title shows at once, where it stays. Only a wait past half a second says that something is loading.
+
+An App fades in over its title once it has drawn, so Safari no longer flashes white as one opens. Connect keeps an open App above the keyboard.

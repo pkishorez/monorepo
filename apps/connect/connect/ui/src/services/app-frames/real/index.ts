@@ -8,6 +8,8 @@ const ALLOWED = ['autoplay', 'clipboard-write', 'fullscreen']
   .map((feature) => `${feature} *`)
   .join('; ');
 
+const UNSEEN = 'opacity-0';
+
 const loaded = (frame: HTMLIFrameElement) =>
   Effect.callback<void>((resume) => {
     const done = () => resume(Effect.void);
@@ -26,6 +28,14 @@ const drawn = (frame: HTMLIFrameElement) =>
     return Effect.sync(() => removeEventListener('message', listener));
   });
 
+const fadedIn = (frame: HTMLIFrameElement) =>
+  Effect.promise(() => {
+    frame.classList.remove(UNSEEN);
+    return Promise.allSettled(
+      frame.getAnimations().map(({ finished }) => finished),
+    );
+  });
+
 const sandboxed = (
   { name, safeArea }: Pick<Frame, 'name' | 'safeArea'>,
   into: HTMLElement,
@@ -35,7 +45,7 @@ const sandboxed = (
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.allow = ALLOWED;
     frame.title = name;
-    frame.className = 'size-full border-0';
+    frame.className = `size-full border-0 transition-opacity duration-200 ease-out ${UNSEEN}`;
     frame.srcdoc = pageLike(document.documentElement, safeArea);
     const arrived = loaded(frame);
     yield* Effect.acquireRelease(
@@ -52,6 +62,7 @@ export const sandboxedAppFramesLayer = Layer.succeed(AppFrames)({
       const frame = yield* sandboxed({ name, safeArea }, into);
       frame.contentWindow?.postMessage({ _tag: HANDSHAKE, code }, '*', [port]);
       yield* drawn(frame);
+      yield* fadedIn(frame);
     }),
 });
 
