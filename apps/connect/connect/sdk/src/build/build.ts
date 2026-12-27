@@ -1,17 +1,16 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
 import { Schema } from 'effect';
-import { build, defaultClientConditions } from 'vite';
-import type { Plugin } from 'vite';
+import { build } from 'vite';
+import type { InlineConfig, Plugin } from 'vite';
 import { MANIFEST_FILE, SERVER_FILE, UI_FILE } from '../app-contract/index.ts';
 import { AppPackage, appManifest } from './manifest.ts';
 import type { AppManifest } from './manifest.ts';
 
 const SERVER_ENTRY = 'virtual:connect-app/server';
 const UI_ENTRY = 'virtual:connect-app/ui';
-const SOURCE = '@kestack/source';
 
 const virtualEntry = (id: string, code: string): Plugin => ({
   name: `connect-app:${id}`,
@@ -37,8 +36,17 @@ const stylesInScript = (file: string): Plugin => ({
   },
 });
 
-const buildServer = (folder: string, dist: string) =>
-  build({
+const buildScript = async (config: InlineConfig): Promise<string> => {
+  const [built] = [
+    await build({ ...config, build: { ...config.build, write: false } }),
+  ].flat();
+  if (built === undefined || !('output' in built))
+    throw new Error('The build made no script');
+  return built.output[0].code;
+};
+
+const buildServer = (folder: string) =>
+  buildScript({
     root: folder,
     configFile: false,
     logLevel: 'error',
@@ -48,13 +56,8 @@ const buildServer = (folder: string, dist: string) =>
         `import app from ${JSON.stringify(join(folder, 'src/app-server.ts'))};\nimport { runAppServerOnNode } from '@kestack/connect-sdk/server/node';\nrunAppServerOnNode(app);\n`,
       ),
     ],
-    ssr: {
-      noExternal: true,
-      resolve: { conditions: [SOURCE, 'node'] },
-    },
+    ssr: { noExternal: true },
     build: {
-      outDir: dist,
-      emptyOutDir: true,
       ssr: true,
       rolldownOptions: {
         input: SERVER_ENTRY,
@@ -63,15 +66,12 @@ const buildServer = (folder: string, dist: string) =>
     },
   });
 
-const buildUi = (folder: string, dist: string) =>
-  build({
+const buildUi = (folder: string) =>
+  buildScript({
     root: folder,
     configFile: false,
     logLevel: 'error',
-    resolve: {
-      dedupe: ['effect', 'react', 'react-dom'],
-      conditions: [SOURCE, ...defaultClientConditions],
-    },
+    resolve: { dedupe: ['effect', 'react', 'react-dom'] },
     plugins: [
       virtualEntry(
         UI_ENTRY,
@@ -82,8 +82,6 @@ const buildUi = (folder: string, dist: string) =>
       stylesInScript(UI_FILE),
     ],
     build: {
-      outDir: dist,
-      emptyOutDir: false,
       cssCodeSplit: false,
       assetsInlineLimit: () => true,
       rolldownOptions: {
@@ -97,14 +95,19 @@ const buildUi = (folder: string, dist: string) =>
     },
   });
 
+/** Makes an App's three files, or leaves the last ones as they were when it fails. */
 export const buildApp = async (folder: string): Promise<AppManifest> => {
   const found = Schema.decodeUnknownSync(AppPackage)(
     JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')),
   );
-  const dist = join(folder, 'dist');
-  await buildServer(folder, dist);
-  await buildUi(folder, dist);
   const manifest = appManifest(found);
+  const server = await buildServer(folder);
+  const ui = await buildUi(folder);
+  const dist = join(folder, 'dist');
+  rmSync(dist, { recursive: true, force: true });
+  mkdirSync(dist);
+  writeFileSync(join(dist, SERVER_FILE), server);
+  writeFileSync(join(dist, UI_FILE), ui);
   writeFileSync(
     join(dist, MANIFEST_FILE),
     `${JSON.stringify(manifest, null, 2)}\n`,

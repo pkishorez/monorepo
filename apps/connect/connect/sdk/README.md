@@ -327,3 +327,8 @@ connect-app build
 - `ui.mjs` is one ES module with its styles and fonts in it, loaded in the
   frame.
 - `app.json` holds the `connect` fields and the Connect number it was built for.
+- A build that fails leaves the last three files as they were.
+- It always runs the SDK's `dist/`, in this monorepo too, so an official App is
+  built just as one made outside. After a change to the SDK or a package it
+  uses, run `pnpm -F "@kestack/connect-sdk..." build` before building an App or
+  running the SDK's tests, which build an App outside the monorepo.

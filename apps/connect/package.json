@@ -13,7 +13,7 @@
   "scripts": {
     "build": "pnpm -F @kestack/connect-server build && pnpm -F @kestack/connect-ui build && pnpm -F \"@kestack/connect-app-*\" build",
     "start": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
-    "dev": "pnpm build && pnpm start",
+    "dev": "pnpm -F \"@kestack/connect-sdk...\" build && pnpm build && pnpm start",
     "lint": "vp check alchemy.run.ts && pnpm lint:tsc",
     "lint:tsc": "tsc --noEmit"
   },

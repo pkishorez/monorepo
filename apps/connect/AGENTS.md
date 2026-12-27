@@ -412,6 +412,8 @@ How they are kept is in [releases/README.md](releases/README.md).
   the Connect SDK, never another App and never a part of Connect.
 - **`connect-app build` makes the three files.** Every App is built for the
   Connect number of the same commit; publishing refuses any other.
+- **An official App is built as one made outside is**: from what the SDK and its
+  packages publish in `dist/`, never from their source.
 - **An App's data is kept** across updates and removals, in `apps/<id>/data/`,
   until the User deletes it.
 

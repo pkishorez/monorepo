@@ -25,7 +25,7 @@ const auth = app({
 
 const cloudServer = app({
   folder: 'apps/connect',
-  build: 'pnpm build',
+  build: 'pnpm -F "@kestack/connect-sdk..." build && pnpm build',
   command: 'pnpm start',
   serves: true,
   env: { AUTH_URL: auth.url },
