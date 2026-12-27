@@ -50,6 +50,12 @@ pnpm add @kestack/plugin-downloads @kestack/web-platform @capacitor/core effect
 | `DownloadsSupport` | `Background`, or `WhileOpen` with a `reason`: `Browser` or `AppLacksPlugin`.                             |
 | `DownloadsError`   | Why a call could not do what it was asked: `NotFound`, `NotDone` or `Failed`.                            |
 
+### `@kestack/plugin-downloads/fake`
+
+| Export      | What it does                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `downloads` | The whole service as a Kabuki Fake, for a FakeWorld: `HoldDownloads`, `BreakDownloads`, `FillDevice` and `BreakRemoving`, and one control to undo each. Needs `@kestack/kabuki`. |
+
 ## Usage
 
 ### Download a film and show how far it is

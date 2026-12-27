@@ -110,11 +110,11 @@ export const Launcher = LauncherShape.build({
             checkIn: next(model.checkIn, model.pace.again),
           },
         }),
-        LauncherOutdated: ({ outdated, told }, { model }) => ({
+        LauncherOutdated: ({ why, told }, { model }) => ({
           model: {
-            asked: outdated.version === null ? model.asked : 'Run',
+            asked: 'Run',
             told,
-            outdated,
+            outdated: why,
             checkIn: next(model.checkIn, model.pace.check),
           },
         }),
@@ -177,7 +177,6 @@ export const Launcher = LauncherShape.build({
             launcher: model.launcher,
             key: model.key,
             restartAfter: model.pace.restart,
-            version: row.version,
             file: row.file,
           }),
           emits: {

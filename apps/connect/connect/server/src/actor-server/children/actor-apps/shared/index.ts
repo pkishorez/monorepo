@@ -3,7 +3,6 @@ export {
   installedKey,
   isToRun,
   leftBehind,
-  misfit,
   runnable,
   unkept,
 } from './selectors.ts';

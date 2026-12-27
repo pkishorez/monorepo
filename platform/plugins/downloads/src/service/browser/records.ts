@@ -19,7 +19,8 @@ export interface Records {
   readonly get: (id: string) => Kept | null;
   readonly put: (kept: Kept) => void;
   readonly drop: (id: string) => void;
-  readonly onOtherTab: (heard: () => void) => void;
+  readonly onOtherPage: (heard: () => void) => void;
+  readonly close: () => void;
 }
 
 const PREFIX = 'kestack.downloads/';
@@ -35,7 +36,7 @@ const parsed = (text: string | null): Kept | null => {
 
 export const recordsIn = (
   storage: Storage,
-  tab: Pick<Window, 'addEventListener'>,
+  channel: Pick<BroadcastChannel, 'postMessage' | 'addEventListener' | 'close'>,
 ): Records => ({
   all: () =>
     Array.from({ length: storage.length }, (_, at) => storage.key(at))
@@ -47,10 +48,14 @@ export const recordsIn = (
       })
       .sort((one, other) => other.startedAt - one.startedAt),
   get: (id) => parsed(storage.getItem(PREFIX + id)),
-  put: (kept) => storage.setItem(PREFIX + kept.id, JSON.stringify(kept)),
-  drop: (id) => storage.removeItem(PREFIX + id),
-  onOtherTab: (heard) =>
-    tab.addEventListener('storage', ({ key }) => {
-      if (key === null || key.startsWith(PREFIX)) heard();
-    }),
+  put: (kept) => {
+    storage.setItem(PREFIX + kept.id, JSON.stringify(kept));
+    channel.postMessage(kept.id);
+  },
+  drop: (id) => {
+    storage.removeItem(PREFIX + id);
+    channel.postMessage(id);
+  },
+  onOtherPage: (heard) => channel.addEventListener('message', heard),
+  close: () => channel.close(),
 });

@@ -13,13 +13,11 @@ export const Pace = Schema.Struct({
 });
 
 export const Release = Schema.Struct({
-  version: Schema.String,
   url: Schema.String,
   sha256: Schema.String,
 });
 
 export const Status = Schema.Struct({
-  version: Schema.NullOr(Schema.String),
   status: Schema.String,
   why: Schema.NullOr(Schema.String),
 });
@@ -60,11 +58,6 @@ const Attempt = Schema.Struct({
   after: Schema.Finite,
 });
 
-const Outdated = Schema.Struct({
-  why: Schema.String,
-  version: Schema.NullOr(Schema.String),
-});
-
 const Input = {
   name: Schema.String,
   version: Schema.String,
@@ -87,7 +80,7 @@ export const LauncherShape = Actor.define('Launcher', {
     wanted: Schema.NullOr(Release),
     downloaded: Schema.NullOr(Downloaded),
     downloadFailed: Schema.NullOr(Schema.String),
-    outdated: Schema.NullOr(Outdated),
+    outdated: Schema.NullOr(Schema.String),
     connect: Schema.NullOr(Status),
     told: Schema.NullOr(Schema.String),
     look: Attempt,
@@ -112,7 +105,7 @@ export const LauncherShape = Actor.define('Launcher', {
     LookFailed: {},
     RunAsked: { release: Release, told: Schema.NullOr(Schema.String) },
     LauncherOutdated: {
-      outdated: Outdated,
+      why: Schema.String,
       told: Schema.NullOr(Schema.String),
     },
     StopAsked: { told: Schema.NullOr(Schema.String) },

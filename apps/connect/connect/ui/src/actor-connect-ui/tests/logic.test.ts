@@ -1,0 +1,97 @@
+import { Effect } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { Story } from '@kestack/kabuki/fake';
+import { ConnectUi } from '../index.ts';
+
+const ada = {
+  id: 'ada',
+  email: 'ada@kestack.test',
+  name: 'Ada',
+  image: null,
+};
+
+const who = { account: ada, accounts: [ada], switchingTo: null, problem: null };
+
+const opened = {
+  _tag: 'Open',
+  who,
+  connections: { connectServer: 'connect-1', computers: {} },
+  downloads: [],
+};
+
+const start = () => Story.start(ConnectUi, {});
+
+const open = () => {
+  const s = start();
+  s.resolve('open', { _tag: 'Opened', who, connectServer: 'connect-1' });
+  return s;
+};
+
+interface Seen {
+  readonly state: { readonly _tag: string };
+  readonly running: ReadonlyArray<{ readonly name: string }>;
+}
+
+const listensOnceOpen = ({ state, running }: Seen) => {
+  const names = running.map(({ name }) => name);
+  return (
+    names.includes('open') === (state._tag === 'Opening') &&
+    names.includes('accounts') === (state._tag === 'Open')
+  );
+};
+
+describe('ConnectUi', () => {
+  it('opens for the account signed in, and hears what changes', () => {
+    const s = open();
+    expect(s.state).toEqual(opened);
+    s.send({
+      _tag: 'AccountsTold',
+      who: { ...who, problem: 'Couldn’t switch' },
+    });
+    expect(s.state).toEqual({
+      ...opened,
+      who: { ...who, problem: 'Couldn’t switch' },
+    });
+  });
+
+  it('says why it could not open, and opens again when asked', () => {
+    const s = start();
+    s.resolve('open', { _tag: 'OpenFailed', why: 'No answer' });
+    expect(s.state).toEqual({ _tag: 'Failed', why: 'No answer' });
+    s.send({ _tag: 'TryAsked' }).expectRunning('open');
+    expect(s.state).toEqual({ _tag: 'Opening' });
+  });
+
+  it('keeps what a Computer said last while its connection is broken', () => {
+    const seen = { apps: [], leftBehind: ['todos'] };
+    const s = open();
+    for (const connection of [
+      { link: 'Online', seen },
+      { link: 'Unreached', seen: null },
+    ] as const)
+      s.send({
+        _tag: 'ConnectionSaid',
+        computerId: 'ada-macbook',
+        connection,
+      });
+    expect(s.state).toEqual({
+      ...opened,
+      connections: {
+        connectServer: 'connect-1',
+        computers: { 'ada-macbook': { link: 'Unreached', seen } },
+      },
+    });
+  });
+
+  it('listens to the page it opened in only once open, in random Stories', () =>
+    Effect.runPromise(
+      Story.check(ConnectUi, {}, { invariant: listensOnceOpen, runs: 100 }),
+    ));
+
+  it('listens to the page it opened in only once open, in every Story', () => {
+    expect(
+      Story.explore(ConnectUi, {}, { invariant: listensOnceOpen, depth: 10 })
+        .closed,
+    ).toBe(true);
+  });
+});

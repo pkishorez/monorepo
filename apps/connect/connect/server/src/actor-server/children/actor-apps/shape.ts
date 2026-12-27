@@ -1,26 +1,18 @@
 import { Schema } from 'effect';
-import {
-  AppId,
-  AppVersion,
-} from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import { AppId } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
-import { AppDownload, AppStatus } from './children/actor-app/index.ts';
+import { AppDownload, AppStatus, Sha256 } from './children/actor-app/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
 const Id = AppId.annotate({ examples: ['todos', 'notes'] });
 
-const Version = AppVersion.annotate({ examples: ['1.4.0', '1.5.0'] });
-
-const Installed = Schema.Struct({ id: Id, version: Version });
+const Installed = Schema.Struct({ id: Id, sha256: Sha256 });
 
 const Wanted = Schema.Struct({
   id: Id,
   state: Schema.Literals(['Running', 'Stopped']),
-  version: Version,
-  needs: Schema.Record(Schema.String, Schema.String),
-  manifest: AppDownload,
   server: AppDownload,
 });
 
@@ -33,15 +25,14 @@ const Seen = Schema.Union([
   Schema.TaggedStruct('Downloading', {}),
   Schema.TaggedStruct('Starting', {}),
   Schema.TaggedStruct('Running', { start: Schema.Finite }),
-  Schema.TaggedStruct('Updating', { to: Schema.String, start: Schema.Finite }),
+  Schema.TaggedStruct('Updating', { start: Schema.Finite }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
-  Schema.TaggedStruct('Outdated', { why: Schema.String }),
   Schema.TaggedStruct('Stopped', {}),
 ]);
 
 const AppsSeen = Schema.Struct({
   apps: Schema.Array(
-    Schema.Struct({ id: Schema.String, version: Schema.String, status: Seen }),
+    Schema.Struct({ id: Schema.String, server: Schema.String, status: Seen }),
   ),
   leftBehind: Schema.Array(Schema.String),
 });
@@ -50,7 +41,7 @@ export const Refused = Schema.TaggedStruct('Refused', { why: Schema.String });
 
 export const AppsShape = Actor.define('Apps', {
   description:
-    'The Apps Cloud wants on this Computer, each run by its own App unless it is stopped; the versions no longer wanted, deleted; and the data of Apps no longer wanted',
+    'The Apps Cloud wants on this Computer, each run by its own App unless it is stopped; the files no longer wanted, deleted; and the data of Apps no longer wanted',
   requires: [AppFiles],
   input: Input,
   props: { wanted: Schema.NullOr(Schema.Array(Wanted)) },
@@ -79,7 +70,7 @@ export const AppsShape = Actor.define('Apps', {
     DeleteAsked: { id: Id },
     DataDeleted: { id: Id },
     DeleteFailed: { id: Id, why: Schema.String },
-    VersionRemoved: { id: Id, version: Version },
+    ServerRemoved: { id: Id, sha256: Sha256 },
   },
   operations: {
     apps: { args: {}, stream: AppsSeen },

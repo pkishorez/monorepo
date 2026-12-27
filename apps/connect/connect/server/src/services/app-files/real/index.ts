@@ -2,7 +2,6 @@ import { Effect, Layer, RcMap, Schema, Semaphore } from 'effect';
 import { Downloads, Folder } from '@kestack/cli-platform';
 import {
   AppId,
-  AppVersion,
   WantedApp,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { AppFiles, AppFilesFailed } from '../contract/index.ts';
@@ -19,17 +18,17 @@ const failed = <A, R>(
 ) => Effect.mapError(work, ({ message }) => new AppFilesFailed({ message }));
 
 const isAppId = Schema.is(AppId);
-const isAppVersion = Schema.is(AppVersion);
+const isSha256 = (name: string) => /^[0-9a-f]{64}$/.test(name);
 
 const plain = <A>(
-  { id, version }: { readonly id: string; readonly version?: string },
+  { id, sha256 }: { readonly id: string; readonly sha256?: string },
   work: Effect.Effect<A, AppFilesFailed>,
 ) =>
-  isAppId(id) && (version === undefined || isAppVersion(version))
+  isAppId(id) && (sha256 === undefined || isSha256(sha256))
     ? work
     : Effect.fail(
         new AppFilesFailed({
-          message: `${id} ${version ?? ''} is not a plain App id and version, so it has no folder`,
+          message: `${id} ${sha256 ?? ''} is not a plain App id and SHA-256, so it has no folder`,
         }),
       );
 
@@ -40,8 +39,8 @@ export const appFilesLayer = (userFolder: string) =>
       const downloads = yield* Downloads;
       const apps = `${userFolder}/apps`;
       const remembered = folder.json(`${userFolder}/apps.json`, RememberedApps);
-      const versionFolder = (id: string, version: string) =>
-        `${apps}/${id}/${version}`;
+      const serverFolder = (id: string, sha256: string) =>
+        `${apps}/${id}/${sha256}`;
       const dataLocks = yield* RcMap.make({
         lookup: (_id: string) => Semaphore.make(1),
       });
@@ -53,22 +52,14 @@ export const appFilesLayer = (userFolder: string) =>
       return {
         remembered: Effect.map(failed(remembered.get), ({ apps }) => apps),
         remember: (apps) => Effect.asVoid(failed(remembered.set({ apps }))),
-        install: ({ id, version, manifest, server }) =>
+        install: ({ id, server }) =>
           plain(
-            { id, version },
+            { id, sha256: server.sha256 },
             failed(
-              Effect.gen(function* () {
-                const at = versionFolder(id, version);
-                const file = yield* downloads.getAt(
-                  { name: `${id}-${version}`, ...server },
-                  `${at}/server.mjs`,
-                );
-                yield* downloads.getAt(
-                  { name: `${id}-${version}-manifest`, ...manifest },
-                  `${at}/app.json`,
-                );
-                return file;
-              }),
+              downloads.getAt(
+                { name: id, ...server },
+                `${serverFolder(id, server.sha256)}/server.mjs`,
+              ),
             ),
           ),
         holdData,
@@ -84,8 +75,8 @@ export const appFilesLayer = (userFolder: string) =>
             withData: found
               .filter(({ names }) => names.includes(DATA))
               .map(({ id }) => id),
-            versions: found.flatMap(({ id, names }) =>
-              names.filter(isAppVersion).map((version) => ({ id, version })),
+            servers: found.flatMap(({ id, names }) =>
+              names.filter(isSha256).map((sha256) => ({ id, sha256 })),
             ),
           };
         }),
@@ -99,10 +90,10 @@ export const appFilesLayer = (userFolder: string) =>
               ),
             ),
           ),
-        removeVersion: ({ id, version }) =>
+        removeServer: ({ id, sha256 }) =>
           plain(
-            { id, version },
-            failed(folder.remove(versionFolder(id, version))),
+            { id, sha256 },
+            failed(folder.remove(serverFolder(id, sha256))),
           ),
       };
     }),

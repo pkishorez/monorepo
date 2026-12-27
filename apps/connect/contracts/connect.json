@@ -1,0 +1,7 @@
+[
+  {
+    "connect": 1,
+    "connect-server/for-app-server": 1,
+    "connect-ui/for-app-ui": 1
+  }
+]

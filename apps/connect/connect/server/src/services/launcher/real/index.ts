@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import {
   LauncherForConnectServer,
   PATH,
-  VERSION,
+  REVISION,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -36,7 +36,7 @@ export const launcherLayer = (url: string) =>
   Layer.effect(Launcher)(
     Effect.map(RpcClient.make(LauncherForConnectServer), (launcher) => ({
       about: launcher.About().pipe(
-        Effect.map(checkAbout(VERSION)),
+        Effect.map(checkAbout(REVISION)),
         Effect.mapError(() => new LauncherUnreachable()),
       ),
       checkWithCloud: launcher

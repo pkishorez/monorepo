@@ -1,51 +1,62 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Schema } from 'effect';
-import { Contracts } from './schema.ts';
+import {
+  NUMBERS_FILE,
+  parseNumbers,
+  parseRevisions,
+  parseSnapshots,
+  revisionsFile,
+  SNAPSHOT_FILE,
+} from './checkout.ts';
+import type { Shipped } from './schema.ts';
 
-export const DEFAULT_PRODUCTION_TAG = 'connect-prod';
-export const SNAPSHOT_GIT_PATH = 'apps/connect/contracts/contracts.json';
+export const PRODUCTION_TAG = 'connect-prod';
+export const CONTRACTS_GIT_PATH = 'apps/connect/contracts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
-export const productionTag = (): string =>
-  process.env['CONNECT_PRODUCTION_TAG'] ?? DEFAULT_PRODUCTION_TAG;
-
-const hasRef = (ref: string, cwd: string): boolean => {
+const git = (cwd: string, ...args: readonly string[]): string | null => {
   try {
-    execFileSync(
-      'git',
-      ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`],
-      {
-        cwd,
-        stdio: 'ignore',
-      },
-    );
-    return true;
+    return execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 30_000,
+    });
   } catch {
-    return false;
+    return null;
   }
 };
 
-export const readProductionContracts = (
-  ref: string = productionTag(),
-  options: { readonly cwd?: string; readonly path?: string } = {},
-): Contracts | null => {
-  const cwd = options.cwd ?? REPO_ROOT;
-  const path = options.path ?? SNAPSHOT_GIT_PATH;
-  if (!hasRef(ref, cwd)) return null;
-  let text: string;
-  try {
-    text = execFileSync('git', ['show', `${ref}:${path}`], {
-      cwd,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch (cause) {
-    throw new Error(
-      `Git tag ${ref} exists, but ${path} could not be read from it`,
-      { cause },
-    );
-  }
-  return Schema.decodeUnknownSync(Contracts)(JSON.parse(text));
+export const fetchProductionTag = (cwd: string = REPO_ROOT): boolean => {
+  const ref = `refs/tags/${PRODUCTION_TAG}`;
+  return git(cwd, 'fetch', '--quiet', 'origin', `+${ref}:${ref}`) !== null;
+};
+
+export const readProduction = (cwd: string = REPO_ROOT): Shipped | null => {
+  const commit = `${PRODUCTION_TAG}^{commit}`;
+  if (git(cwd, 'rev-parse', '--verify', '--quiet', commit) === null)
+    return null;
+  const read = (file: string) => {
+    const path = `${CONTRACTS_GIT_PATH}/${file}`;
+    const text = git(cwd, 'show', `${PRODUCTION_TAG}:${path}`);
+    if (text === null)
+      throw new Error(
+        `The Git tag ${PRODUCTION_TAG} exists, but ${path} is not in it`,
+      );
+    return text;
+  };
+  return {
+    contracts: Object.fromEntries(
+      Object.entries(parseSnapshots(read(SNAPSHOT_FILE))).map(
+        ([name, snapshot]) => [
+          name,
+          { ...snapshot, revisions: parseRevisions(read(revisionsFile(name))) },
+        ],
+      ),
+    ),
+    numbers: parseNumbers(read(NUMBERS_FILE)),
+  };
 };

@@ -7,12 +7,11 @@ import { connectRuntime } from '@kestack/devtools-kabuki/program';
 import { Runtime } from '@kestack/kabuki';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
-import manifest from '../package.json' with { type: 'json' };
 import { about } from './about.ts';
 import { metParts, Server } from './actor-server/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
 import { handlersForAppServer } from './rpc/for-app-server/index.ts';
-import { handlersForCloudUi } from './rpc/for-cloud-ui/index.ts';
+import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
 import { appFilesLayer } from './services/app-files/real/index.ts';
 import { secretAppKeysLayer } from './services/app-keys/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
@@ -27,7 +26,6 @@ const pace = {
 
 export interface Given {
   readonly launcher: { readonly url: string; readonly key: string };
-  readonly version?: string;
   readonly tunnel: (local: string, setup: Setup) => Layer.Layer<Tunnel>;
   readonly computer: (
     setup: Setup,
@@ -42,12 +40,12 @@ export const routesFor = ({
   readonly server: LiveInstance<typeof Server>;
 }) =>
   Layer.mergeAll(
-    handlersForCloudUi({ key, server }),
+    handlersForConnectUi({ key, server }),
     handlersForAppServer(server),
     forwardingForAppUi(server),
   );
 
-export const runServer = ({ launcher, version, tunnel, computer }: Given) =>
+export const runServer = ({ launcher, tunnel, computer }: Given) =>
   Effect.gen(function* () {
     const setup = yield* askSetup(launcher);
     const key = yield* makeKey;
@@ -71,7 +69,7 @@ export const runServer = ({ launcher, version, tunnel, computer }: Given) =>
       layer: Layer.succeedContext(services),
       input: {
         computerId: setup.computerId,
-        version: version ?? manifest.version,
+        sha256: setup.connect,
         connect: local,
         pace,
       },

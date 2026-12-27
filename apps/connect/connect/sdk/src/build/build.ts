@@ -104,10 +104,7 @@ export const buildApp = async (folder: string): Promise<AppManifest> => {
   const dist = join(folder, 'dist');
   await buildServer(folder, dist);
   await buildUi(folder, dist);
-  const manifest = appManifest(found, {
-    server: readFileSync(join(dist, SERVER_FILE)),
-    ui: readFileSync(join(dist, UI_FILE)),
-  });
+  const manifest = appManifest(found);
   writeFileSync(
     join(dist, MANIFEST_FILE),
     `${JSON.stringify(manifest, null, 2)}\n`,

@@ -30,9 +30,9 @@
       "for": ["src/ui"],
       "why": "The frame gives an App what the device does for it."
     },
-    "src/ui/cloud-ui.ts": {
+    "src/ui/connect-ui.ts": {
       "for": ["src/ui"],
-      "why": "The one line to the Cloud UI, which every part of an App's UI asks over."
+      "why": "The one line to the Connect UI, which every part of an App's UI asks over."
     },
     "src/ui/define.ts": {
       "for": ["src/ui"],

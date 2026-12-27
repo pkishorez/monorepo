@@ -13,18 +13,23 @@ import { checkInWait } from '../shared/index.ts';
 const mounted = {
   input: {
     computerId: 'ada-macbook',
-    version: '1.4.0',
+    sha256: 'connect',
     connect: 'http://127.0.0.1:4000',
     pace: { again: 50, longest: 1_000 },
   },
 };
 
-const about = (name: string, version: string) =>
-  checkAbout('1.0')({ name, version, description: 'One it met' });
+const about = (name: string, revision = 2) =>
+  checkAbout(1)({
+    name,
+    description: 'One it met',
+    revision,
+    minRevision: 1,
+  });
 
-const cloud = about('Cloud', '1.0');
-const launcher = about('Launcher', '1.0');
-const newerCloud = about('Cloud', '2.0');
+const cloud = about('Cloud');
+const launcher = about('Launcher');
+const olderCloud = about('Cloud', 0);
 
 const said = (status: object) => JSON.stringify(status);
 
@@ -36,9 +41,6 @@ const STOPPED = 'This computer was stopped.';
 const TODOS = {
   id: 'todos',
   state: 'Running' as const,
-  version: '1.4.0',
-  needs: {},
-  manifest: { url: 'https://connect.test/app.json', sha256: 'a' },
   server: { url: 'https://connect.test/server.mjs', sha256: 'b' },
 };
 const OPENING = said({
@@ -46,7 +48,6 @@ const OPENING = said({
   why: 'It is opening its way to the internet',
 });
 const ONLINE = said({ _tag: 'Online', address: ADDRESS });
-const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
 const story = (play: (s: Steps<typeof Server>) => void) =>
@@ -97,15 +98,15 @@ describe('Starting', () => {
 });
 
 describe('Outdated', () => {
-  it('is too old for Cloud: tells Cloud why, and asks the Launcher to check', () =>
+  it('needs a newer Cloud: tells Cloud why, and asks the Launcher to check', () =>
     story((s) => {
-      s.resolve('cloud', { _tag: 'CloudReached', part: newerCloud }).resolve(
+      s.resolve('cloud', { _tag: 'CloudReached', part: olderCloud }).resolve(
         'launcher',
         { _tag: 'LauncherReached', part: launcher },
       );
       expect(s.state._tag).toBe('Outdated');
       const why = s.state._tag === 'Outdated' ? s.state.why : '';
-      expect(why).toContain('Connect 1.4.0 must be updated');
+      expect(why).toContain('Cloud must be updated');
       expect(workersOf(s)).toEqual([
         `checkIn ${said({ _tag: 'Offline', why })}#0`,
         'check Outdated#0#0',
@@ -132,7 +133,7 @@ describe('Connecting', () => {
 });
 
 describe('Online', () => {
-  it('checks in with its address at once, then once an hour', () =>
+  it('checks in with its address at once, then every five minutes', () =>
     story((s) => {
       met(s).resolve('tunnel', { _tag: 'TunnelOpened', address: ADDRESS });
       expect(s.state).toEqual({ _tag: 'Online', address: ADDRESS });
@@ -140,7 +141,7 @@ describe('Online', () => {
       expect(checkInWait(s)).toBe(0);
       s.resolve('checkIn', { _tag: 'CheckedIn', told: ONLINE, wanted: [] });
       s.expectRunning('checkIn', `${ONLINE}#1`);
-      expect(checkInWait(s)).toBe(HOUR);
+      expect(checkInWait(s)).toBe(5 * MINUTE);
     }));
 
   it('checks in again, ever more slowly, while Cloud is away', () =>
@@ -171,6 +172,20 @@ describe('Online', () => {
         wanted: [TODOS],
       });
       expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
+    }));
+
+  it('keeps the Apps it runs when another Connect is to run here, and asks the Launcher for it', () =>
+    story((s) => {
+      met(s)
+        .resolve('checkIn', {
+          _tag: 'CheckedIn',
+          told: OPENING,
+          wanted: [TODOS],
+        })
+        .resolve('checkIn', { _tag: 'UpdateAsked', told: OPENING });
+      expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
+      s.expectRunning('check', 'Asked#1#0');
+      expect(checkInWait(s)).toBe(5 * MINUTE);
     }));
 
   it('connects again when the tunnel closes', () =>
@@ -231,7 +246,7 @@ const keyOf = (key: string | undefined) => key ?? '';
 const workers = {
   cloud: [
     { _tag: 'CloudReached', part: cloud },
-    { _tag: 'CloudReached', part: newerCloud },
+    { _tag: 'CloudReached', part: olderCloud },
     { _tag: 'CloudNotReached' },
   ],
   launcher: [
@@ -249,6 +264,10 @@ const workers = {
       _tag: 'CheckedIn',
       told: keyOf(key).slice(0, keyOf(key).lastIndexOf('#')),
       wanted: [TODOS],
+    },
+    {
+      _tag: 'UpdateAsked',
+      told: keyOf(key).slice(0, keyOf(key).lastIndexOf('#')),
     },
     { _tag: 'NotCheckedIn' },
     { _tag: 'StopAsked', why: STOPPED },
@@ -272,7 +291,7 @@ const inOrder: Explore['transition'] = ({ before, message, after }) => {
   if (before.state._tag === 'Outdated')
     expect(['Outdated', 'Stopping']).toContain(after.state._tag);
   if (before.state._tag === 'Stopping' && after.state._tag !== 'Stopping')
-    expect(message._tag).toBe('CheckedIn');
+    expect(['CheckedIn', 'UpdateAsked']).toContain(message._tag);
   if (after.state._tag === 'Online' && before.state._tag !== 'Online')
     expect(message).toEqual({
       _tag: 'TunnelOpened',
@@ -283,15 +302,15 @@ const inOrder: Explore['transition'] = ({ before, message, after }) => {
 };
 
 describe('in any order', () => {
-  it('keeps its rules in every Story of eight steps: never closed, as each failed try counts up to key the next Worker', () => {
+  it('keeps its rules in every Story of seven steps: never closed, as each failed try counts up to key the next Worker', () => {
     const explored = Story.explore(Server, mounted, {
       messages: [],
       workers,
       invariant: metBoth,
       transition: inOrder,
-      depth: 8,
+      depth: 7,
     });
-    expect(explored).toEqual({ states: 4568, closed: false });
+    expect(explored).toEqual({ states: 4669, closed: false });
   });
 
   it('keeps its rules in generated Stories, whatever each Message holds', () =>

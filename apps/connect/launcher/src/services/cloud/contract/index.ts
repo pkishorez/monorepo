@@ -9,10 +9,6 @@ export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
   readonly message: string;
 }> {}
 
-export class LauncherTooOld extends Data.TaggedError('LauncherTooOld')<{
-  readonly message: string;
-}> {}
-
 export class SignInRefused extends Data.TaggedError('SignInRefused')<{}> {
   override readonly message = 'Connect did not accept the sign-in';
 }
@@ -24,7 +20,7 @@ export class CloudRefused extends Data.TaggedError('CloudRefused')<{
 export class Cloud extends Context.Service<
   Cloud,
   {
-    readonly check: Effect.Effect<string, CloudUnreachable | LauncherTooOld>;
+    readonly check: Effect.Effect<string, CloudUnreachable>;
     readonly checkIn: (
       said: CheckIn,
     ) => Effect.Effect<

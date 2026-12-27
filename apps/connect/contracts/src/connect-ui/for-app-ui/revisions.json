@@ -1,0 +1,50 @@
+[
+  {
+    "revision": 1,
+    "calls": [
+      "Computers",
+      "ForgetFile",
+      "FullScreen",
+      "KeepFile",
+      "KeptFiles",
+      "OpenKeptFile",
+      "PlayHaptic",
+      "Replica.Get",
+      "Replica.Info",
+      "Replica.List",
+      "Replica.Listen",
+      "Replica.Lock",
+      "Replica.Meta",
+      "Replica.Open",
+      "Replica.Read",
+      "Replica.Remove",
+      "Replica.Send",
+      "Replica.Write",
+      "SafeArea"
+    ],
+    "deprecated": [],
+    "changes": {
+      "added": [
+        "Computers",
+        "ForgetFile",
+        "FullScreen",
+        "KeepFile",
+        "KeptFiles",
+        "OpenKeptFile",
+        "PlayHaptic",
+        "Replica.Get",
+        "Replica.Info",
+        "Replica.List",
+        "Replica.Listen",
+        "Replica.Lock",
+        "Replica.Meta",
+        "Replica.Open",
+        "Replica.Read",
+        "Replica.Remove",
+        "Replica.Send",
+        "Replica.Write",
+        "SafeArea"
+      ]
+    }
+  }
+]

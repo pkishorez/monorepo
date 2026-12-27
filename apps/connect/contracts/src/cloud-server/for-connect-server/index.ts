@@ -1,14 +1,17 @@
-import versions from './versions.json' with { type: 'json' };
+import { CloudServerForConnectServer } from './contract.ts';
+import { Deprecated } from './deprecated.ts';
+import revisions from './revisions.json' with { type: 'json' };
 
 export {
   AppId,
-  AppManifest,
-  AppVersion,
   CloudServerForConnectServer,
   PATH,
   Refused,
   WantedApp,
 } from './contract.ts';
-export const VERSION = versions[0]!.version;
+export const CloudServerForConnectServerAnswers =
+  CloudServerForConnectServer.merge(Deprecated);
+export const REVISION = revisions[0]!.revision;
+export const PROVIDED = { revision: REVISION, minRevision: 1 };
 
-export type { AppFile, CheckIn, CheckInAnswer, Status } from './contract.ts';
+export type { CheckIn, CheckInAnswer, File, Status } from './contract.ts';

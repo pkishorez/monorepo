@@ -8,9 +8,13 @@
     }
   },
   "folders": {
+    "src/release": {
+      "for": ["src/bucket", "src/publish"],
+      "why": "What a release is, for whoever reads or writes one."
+    },
     "src/bucket": {
       "for": ["src/publish"],
-      "why": "Publishing reads and writes the bucket layout."
+      "why": "Publishing writes the bucket's files."
     }
   }
 }

@@ -13,35 +13,14 @@ const mounted = {
   props: { wanted: null },
 };
 
-const NEEDS = {
-  'connect-server/for-app-server': '1.0',
-  'cloud-ui/for-app-ui': '1.0',
-};
-
-const wanted = (
-  id: string,
-  version = '1.4.0',
-  needs: Record<string, string> = NEEDS,
-) => ({
+const wanted = (id: string, sha256 = 'aaaa') => ({
   id,
   state: 'Running' as 'Running' | 'Stopped',
-  version,
-  needs,
-  manifest: {
-    url: `https://apps.kestack.dev/${id}/${version}/app.json`,
-    sha256: `sha-${id}-${version}-manifest`,
-  },
-  server: {
-    url: `https://apps.kestack.dev/${id}/${version}/server.mjs`,
-    sha256: `sha-${id}-${version}`,
-  },
+  server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
 });
 
 const TODOS = wanted('todos');
 const STOPPED = { ...TODOS, state: 'Stopped' as const };
-const FUTURE = wanted('notes', '2.0.0', {
-  'connect-server/for-app-server': '9.0',
-});
 const CRASHED = 'todos stopped by itself (1)';
 
 const story = (play: (s: Steps<typeof Apps>) => void) =>
@@ -50,14 +29,14 @@ const story = (play: (s: Steps<typeof Apps>) => void) =>
 const waiting = (
   s: Steps<typeof Apps>,
   withData: Array<string> = [],
-  onDisk: Array<{ id: string; version: string }> = [],
+  onDisk: Array<{ id: string; sha256: string }> = [],
 ) =>
   s.resolve('recover', { _tag: 'Recovered', withData, onDisk, wanted: null });
 
-const running = (s: Steps<typeof Apps>, id: string, version: string) =>
+const running = (s: Steps<typeof Apps>, id: string, sha256: string) =>
   s.childEmit('apps', id, {
     _tag: 'Changed',
-    status: { _tag: 'Running', version, start: 1 },
+    status: { _tag: 'Running', sha256, start: 1 },
   });
 
 const heard = (s: Steps<typeof Apps>, ...apps: Array<typeof TODOS>) =>
@@ -72,34 +51,34 @@ const runningWorkers = (s: Steps<typeof Apps>) =>
   );
 
 describe('Recovering', () => {
-  it('finds the data and the versions on this Computer, then waits to hear which Apps to run, deleting nothing yet', () =>
+  it('finds the data and the files on this Computer, then waits to hear which Apps to run, deleting nothing yet', () =>
     story((s) => {
       expect(s.state._tag).toBe('Recovering');
       expect(runningWorkers(s)).toEqual(['recover']);
-      waiting(s, ['todos', 'old'], [{ id: 'old', version: '1.0.0' }]);
+      waiting(s, ['todos', 'old'], [{ id: 'old', sha256: 'cccc' }]);
       expect(s.state._tag).toBe('Waiting');
       expect(s.model).toMatchObject({
         withData: ['todos', 'old'],
-        onDisk: [{ id: 'old', version: '1.0.0' }],
+        onDisk: [{ id: 'old', sha256: 'cccc' }],
       });
       expect(runningWorkers(s)).toEqual([]);
     }));
 
-  it('deletes the versions found of Apps Cloud no longer wants, once it says so', () =>
+  it('deletes the files found of Apps Cloud no longer wants, once it says so', () =>
     story((s) => {
       heard(
         waiting(
           s,
           ['todos'],
           [
-            { id: 'todos', version: '1.4.0' },
-            { id: 'old', version: '1.0.0' },
+            { id: 'todos', sha256: 'aaaa' },
+            { id: 'old', sha256: 'cccc' },
           ],
         ),
         TODOS,
       );
-      expect(runningWorkers(s)).toContain('removeVersion old/1.0.0');
-      expect(runningWorkers(s)).not.toContain('removeVersion todos/1.4.0');
+      expect(runningWorkers(s)).toContain('removeServer old/cccc');
+      expect(runningWorkers(s)).not.toContain('removeServer todos/aaaa');
     }));
 });
 
@@ -109,7 +88,7 @@ describe('a Computer that starts without Cloud', () => {
       s.resolve('recover', {
         _tag: 'Recovered',
         withData: ['todos'],
-        onDisk: [{ id: 'todos', version: '1.4.0' }],
+        onDisk: [{ id: 'todos', sha256: 'aaaa' }],
         wanted: [TODOS],
       });
       expect(s.state._tag).toBe('Watching');
@@ -138,7 +117,7 @@ it('a stopped App stays stopped when the Computer starts without Cloud', () =>
     s.resolve('recover', {
       _tag: 'Recovered',
       withData: ['todos'],
-      onDisk: [{ id: 'todos', version: '1.4.0' }],
+      onDisk: [{ id: 'todos', sha256: 'aaaa' }],
       wanted: [STOPPED],
     });
     expect(s.state._tag).toBe('Watching');
@@ -149,7 +128,7 @@ it('a stopped App stays stopped when the Computer starts without Cloud', () =>
 describe('Waiting', () => {
   it('runs nothing, deletes nothing and shows no data as left behind until Cloud answers', () =>
     story((s) => {
-      waiting(s, ['todos'], [{ id: 'todos', version: '1.4.0' }]).send({
+      waiting(s, ['todos'], [{ id: 'todos', sha256: 'aaaa' }]).send({
         _tag: 'DeleteAsked',
         id: 'todos',
       });
@@ -173,28 +152,22 @@ describe('Watching', () => {
         {
           key: 'todos',
           input: { id: 'todos', connect: 'http://127.0.0.1:4000' },
-          props: { version: '1.4.0', server: TODOS.server },
+          props: { server: TODOS.server },
         },
       ]);
     }));
 
   it('runs an App Cloud names twice only once', () =>
     story((s) => {
-      heard(waiting(s), TODOS, wanted('todos', '1.5.0'));
+      heard(waiting(s), TODOS, wanted('todos', 'bbbb'));
       expect(s.model.wanted).toEqual([TODOS]);
-    }));
-
-  it('runs no App this Connect is too old for, and says why', () =>
-    story((s) => {
-      heard(waiting(s), TODOS, FUTURE);
-      expect(placed(s.children)).toEqual(['todos']);
     }));
 
   it('stops an App no longer wanted, and keeps its data as left behind', () =>
     story((s) => {
       heard(waiting(s), TODOS).childEmit('apps', 'todos', {
         _tag: 'Changed',
-        status: { _tag: 'Running', version: '1.4.0', start: 1 },
+        status: { _tag: 'Running', sha256: 'aaaa', start: 1 },
       });
       expect(s.model.withData).toEqual(['todos']);
       heard(s);
@@ -204,7 +177,7 @@ describe('Watching', () => {
 
   it('remembers the last start of an App it stopped, so its next run numbers on from it', () =>
     story((s) => {
-      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
+      running(heard(waiting(s), TODOS), 'todos', 'aaaa');
       heard(s);
       heard(s, TODOS);
       expect(s.model.starts).toEqual({ todos: 1 });
@@ -213,33 +186,33 @@ describe('Watching', () => {
       ]);
     }));
 
-  it('deletes the version of an App no longer wanted at once, and keeps its data', () =>
+  it('deletes the file of an App no longer wanted at once, and keeps its data', () =>
     story((s) => {
-      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
-      expect(s.model.onDisk).toEqual([{ id: 'todos', version: '1.4.0' }]);
+      running(heard(waiting(s), TODOS), 'todos', 'aaaa');
+      expect(s.model.onDisk).toEqual([{ id: 'todos', sha256: 'aaaa' }]);
       heard(s);
-      s.expectRunning('removeVersion', 'todos/1.4.0');
-      s.resolve('removeVersion', 'todos/1.4.0', {
-        _tag: 'VersionRemoved',
+      s.expectRunning('removeServer', 'todos/aaaa');
+      s.resolve('removeServer', 'todos/aaaa', {
+        _tag: 'ServerRemoved',
         id: 'todos',
-        version: '1.4.0',
+        sha256: 'aaaa',
       });
       expect(s.model).toMatchObject({ onDisk: [], withData: ['todos'] });
     }));
 
   it('stops an App and keeps its files and its data, until it runs again', () =>
     story((s) => {
-      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
+      running(heard(waiting(s), TODOS), 'todos', 'aaaa');
       heard(s, STOPPED);
       expect(placed(s.children)).toEqual([]);
       expect(runningWorkers(s)).toEqual([]);
       expect(s.model).toMatchObject({
         statuses: {},
-        onDisk: [{ id: 'todos', version: '1.4.0' }],
+        onDisk: [{ id: 'todos', sha256: 'aaaa' }],
         withData: ['todos'],
       });
       expect(appsSeen({ model: s.model, state: s.state })).toEqual({
-        apps: [{ id: 'todos', version: '1.4.0', status: { _tag: 'Stopped' } }],
+        apps: [{ id: 'todos', server: 'aaaa', status: { _tag: 'Stopped' } }],
         leftBehind: [],
       });
       heard(s, TODOS);
@@ -257,20 +230,20 @@ describe('Watching', () => {
       expect(s.model.deleting).toEqual([]);
     }));
 
-  it('deletes the old version of an updated App once the new one runs', () =>
+  it('deletes the old file of an updated App once the new one runs', () =>
     story((s) => {
-      running(heard(waiting(s), TODOS), 'todos', '1.4.0');
-      heard(s, wanted('todos', '1.5.0'));
+      running(heard(waiting(s), TODOS), 'todos', 'aaaa');
+      heard(s, wanted('todos', 'bbbb'));
       s.childEmit('apps', 'todos', {
         _tag: 'Changed',
-        status: { _tag: 'Starting', version: '1.5.0', start: 2 },
+        status: { _tag: 'Starting', sha256: 'bbbb', start: 2 },
       });
       expect(
-        runningWorkers(s).some((name) => name.startsWith('removeVersion')),
+        runningWorkers(s).some((name) => name.startsWith('removeServer')),
       ).toBe(false);
-      running(s, 'todos', '1.5.0');
-      expect(runningWorkers(s)).toContain('removeVersion todos/1.4.0');
-      expect(runningWorkers(s)).not.toContain('removeVersion todos/1.5.0');
+      running(s, 'todos', 'bbbb');
+      expect(runningWorkers(s)).toContain('removeServer todos/aaaa');
+      expect(runningWorkers(s)).not.toContain('removeServer todos/bbbb');
     }));
 
   it('deletes data left behind, once asked', () =>
@@ -306,10 +279,10 @@ describe('Watching', () => {
     story((s) => {
       heard(waiting(s), TODOS).childEmit('apps', 'todos', {
         _tag: 'Changed',
-        status: { _tag: 'Crashed', version: '1.4.0', why: CRASHED },
+        status: { _tag: 'Crashed', sha256: 'aaaa', why: CRASHED },
       });
       expect(s.model.statuses).toEqual({
-        todos: { _tag: 'Crashed', version: '1.4.0', why: CRASHED },
+        todos: { _tag: 'Crashed', sha256: 'aaaa', why: CRASHED },
       });
     }));
 });
@@ -322,17 +295,17 @@ describe('in any order', () => {
           _tag: 'Recovered',
           withData: ['old'],
           onDisk: [
-            { id: 'old', version: '1.0.0' },
-            { id: 'todos', version: '1.4.0' },
+            { id: 'old', sha256: 'cccc' },
+            { id: 'todos', sha256: 'aaaa' },
           ],
           wanted: null,
         },
         { _tag: 'Recovered', withData: [], onDisk: [], wanted: [TODOS] },
         { _tag: 'Recovered', withData: [], onDisk: [], wanted: [STOPPED] },
       ],
-      removeVersion: (key = '') => {
-        const [id = '', version = ''] = key.split('/');
-        return [{ _tag: 'VersionRemoved', id, version }];
+      removeServer: (key = '') => {
+        const [id = '', sha256 = ''] = key.split('/');
+        return [{ _tag: 'ServerRemoved', id, sha256 }];
       },
       deleteData: (id = '') => [
         { _tag: 'DataDeleted', id },
@@ -353,9 +326,9 @@ describe('in any order', () => {
         expect(placed(children)).toEqual(runnable(model).map(({ id }) => id));
       expect(
         unkept(model).every(
-          ({ id, version }) =>
+          ({ id, sha256 }) =>
             !model.wanted.some(
-              (app) => app.id === id && app.version === version,
+              (app) => app.id === id && app.server.sha256 === sha256,
             ),
         ),
       ).toBe(true);

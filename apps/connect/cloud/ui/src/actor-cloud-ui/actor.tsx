@@ -1,35 +1,37 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Connections } from './children/actor-connections/index.ts';
-import { Files } from './children/actor-files/index.ts';
-import { Tabs, TabsView } from './children/actor-tabs/index.ts';
+import { ConnectUi, ConnectUiView } from './children/actor-connect-ui/index.ts';
 import {
   addAccount,
   check,
-  clearDevice,
+  clear,
   signIn,
   signOut,
   switchTo,
+  tidy,
   watchAccounts,
 } from './effects.ts';
 import { CloudUiShape } from './shape.ts';
-import { isStillThere, withConnection } from './shared/index.ts';
+import { isStillThere } from './shared/index.ts';
 import type { Who } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const signedIn = (who: Who, problem: string | null = null) =>
-  ({
-    _tag: 'SignedIn',
-    who,
-    connections: {},
-    downloads: [],
-    asked: null,
-    problem,
-  }) as const;
+  ({ _tag: 'SignedIn', who, asked: null, problem }) as const;
 
 export const CloudUi = CloudUiShape.build({
-  init: () => ({ state: { _tag: 'Checking' } }),
-  workers: { accounts: { run: watchAccounts } },
+  init: () => ({ model: { signedIn: null }, state: { _tag: 'Checking' } }),
+  workers: {
+    accounts: { run: watchAccounts },
+    tidy: {
+      each: ({ model: { signedIn }, state }) =>
+        signedIn === null || state._tag === 'Clearing'
+          ? []
+          : [signedIn.join(' ')],
+      run: tidy,
+    },
+  },
+  on: { AccountsSeen: ({ ids }) => ({ model: { signedIn: ids } }) },
   states: {
     Checking: {
       workers: { check: { run: check } },
@@ -84,23 +86,10 @@ export const CloudUi = CloudUiShape.build({
               ? { ...state, who }
               : { ...signedIn(who), asked: state.asked },
         }),
-        SignedOutSeen: () => ({
-          state: { _tag: 'SignedOut', why: null, notCleared: null },
+        SignedOutSeen: (_, { state: { who } }) => ({
+          state: { _tag: 'Clearing', leaving: who.accounts, next: null },
         }),
-        ConnectionSaid: ({ computerId, connection }, { state }) => ({
-          state: {
-            ...state,
-            connections: withConnection(
-              state.connections,
-              computerId,
-              connection,
-            ),
-          },
-        }),
-        DownloadsTold: ({ downloads }, { state }) => ({
-          state: { ...state, downloads },
-        }),
-        AccountAsked: ({ ask, apps }, { state }) => {
+        AccountAsked: ({ ask }, { state }) => {
           switch (ask._tag) {
             case 'Add':
             case 'SwitchTo':
@@ -112,7 +101,6 @@ export const CloudUi = CloudUiShape.build({
                   _tag: 'SigningOut',
                   who: state.who,
                   isAll: ask._tag === 'SignOutAll',
-                  apps,
                 },
               };
           }
@@ -122,46 +110,12 @@ export const CloudUi = CloudUiShape.build({
         }),
       },
       children: {
-        connections: Actor.child(Connections, {
+        connectUi: Actor.child(ConnectUi, {
           each: ({ state }) => [state.who],
           key: ({ account }) => account.email,
-          props: ({ row: { account }, state: { connections } }) => ({
-            account,
-            connections,
-          }),
+          props: ({ row, state: { problem } }) => ({ ...row, problem }),
           emits: {
-            Said: ({ computerId, connection }) => ({
-              _tag: 'ConnectionSaid',
-              computerId,
-              connection,
-            }),
-          },
-        }),
-        files: Actor.child(Files, {
-          each: ({ state }) => [state.who],
-          key: ({ account }) => account.email,
-          props: ({ row: { account }, state: { connections } }) => ({
-            account,
-            connections,
-          }),
-          emits: {
-            Told: ({ downloads }) => ({ _tag: 'DownloadsTold', downloads }),
-          },
-        }),
-        tabs: Actor.child(Tabs, {
-          each: ({ state }) => [state.who],
-          key: ({ account }) => account.email,
-          props: ({ row, state: { connections, downloads } }) => ({
-            ...row,
-            connections,
-            downloads,
-          }),
-          emits: {
-            AccountAsked: ({ ask, apps }) => ({
-              _tag: 'AccountAsked',
-              ask,
-              apps,
-            }),
+            AccountAsked: ({ ask }) => ({ _tag: 'AccountAsked', ask }),
           },
         }),
       },
@@ -176,15 +130,13 @@ export const CloudUi = CloudUiShape.build({
                 state: {
                   _tag: 'Clearing',
                   leaving: [state.who.account],
-                  apps: state.apps,
                   next: who,
                 },
               },
-        SignedOutSeen: (_, { state: { who, isAll, apps } }) => ({
+        SignedOutSeen: (_, { state: { who, isAll } }) => ({
           state: {
             _tag: 'Clearing',
             leaving: isAll ? who.accounts : [who.account],
-            apps,
             next: null,
           },
         }),
@@ -194,7 +146,7 @@ export const CloudUi = CloudUiShape.build({
       },
     },
     Clearing: {
-      workers: { clear: { run: clearDevice } },
+      workers: { clear: { run: clear } },
       on: {
         SignedInSeen: ({ who }, { state }) => ({
           state: { ...state, next: who },
@@ -219,10 +171,10 @@ export const CloudUi = CloudUiShape.build({
 export const CloudUiView = View.make(CloudUi, (self) => (
   <Body
     {...self}
-    tabs={
+    connectUi={
       self._tag === 'SignedIn'
-        ? self.children.tabs.map((one) => (
-            <TabsView key={one.key} instance={one} />
+        ? self.children.connectUi.map((one) => (
+            <ConnectUiView key={one.key} instance={one} />
           ))
         : null
     }

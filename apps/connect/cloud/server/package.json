@@ -2,7 +2,7 @@
   "name": "@kestack/connect-cloud-server",
   "version": "0.0.2",
   "private": true,
-  "description": "Introduces your Computers to the Cloud UI, and keeps what you chose",
+  "description": "Introduces your Computers to your screens, and keeps what you chose",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",

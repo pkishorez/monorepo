@@ -94,6 +94,7 @@ export const fakeBrowser = (get: typeof fetch) => {
   const files = memoryFileStore();
   const storage = fakeStorage();
   const held = new Map<string, Promise<unknown>>();
+  const channels = new Set<EventTarget>();
   let clock = 0;
   const lock: Page['lock'] = (name, run) => {
     const next = (held.get(name) ?? Promise.resolve()).then(run, run);
@@ -104,10 +105,20 @@ export const fakeBrowser = (get: typeof fetch) => {
     return next;
   };
   const openPage = () => {
-    const tab = new EventTarget();
+    const channel = new EventTarget();
+    channels.add(channel);
+    const postMessage = () =>
+      queueMicrotask(() => {
+        for (const one of channels)
+          if (one !== channel) one.dispatchEvent(new Event('message'));
+      });
     const plugin = downloadsInPage({
       files,
-      records: recordsIn(storage, tab as unknown as Window),
+      records: recordsIn(storage, {
+        postMessage,
+        addEventListener: channel.addEventListener.bind(channel),
+        close: () => void channels.delete(channel),
+      }),
       get,
       lock,
       waitToRetry: async () => undefined,
@@ -115,8 +126,6 @@ export const fakeBrowser = (get: typeof fetch) => {
       urls: { createObjectURL: () => 'blob:it', revokeObjectURL: () => {} },
       now: () => (clock += 1),
     });
-    const heardOtherTab = () =>
-      tab.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
     const until = async (
       id: string,
       isSo: (one: NativeDownload | undefined) => boolean,
@@ -129,7 +138,7 @@ export const fakeBrowser = (get: typeof fetch) => {
       }
       throw new Error(`Never so: ${JSON.stringify(await plugin.list())}`);
     };
-    return { plugin, until, heardOtherTab };
+    return { plugin, until };
   };
   return { files, storage, openPage };
 };

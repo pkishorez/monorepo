@@ -1,18 +1,15 @@
 export {
-  appKey,
-  connectKey,
   contentType,
-  publishFiles,
-  readReleases,
+  fileKey,
+  isNamedByContent,
+  isPublic,
+  readLatest,
+  readRelease,
+  writeFiles,
+  writeLatest,
+  writeRelease,
 } from './bucket.ts';
 export { memoryBucket } from './memory.ts';
+export { publicBucket, withFilesFrom } from './production.ts';
 
-export type {
-  AppRelease,
-  Bucket,
-  ConnectRelease,
-  ReadableBucket,
-  ReleasedApp,
-  ReleaseList,
-  WritableBucket,
-} from './bucket.ts';
+export type { Bucket, WritableBucket } from './bucket.ts';

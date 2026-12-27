@@ -1,58 +1,49 @@
-import { isDeepStrictEqual } from 'node:util';
 import { refuseChangedAbout } from './about.ts';
+import { outdatedFiles, readContracts, writeFiles } from './checkout.ts';
 import {
-  readContracts,
-  readSnapshot,
-  writeSnapshot,
-  writeVersions,
-} from './checkout.ts';
-import { productionTag, readProductionContracts } from './production.ts';
-import type { Contracts } from './schema.ts';
-import { nextVersionsOfAll } from './versions.ts';
+  fetchProductionTag,
+  PRODUCTION_TAG,
+  readProduction,
+} from './production.ts';
+import { nextNumbers } from './numbers.ts';
+import { nextContracts } from './revisions.ts';
 
-const generate = async (isCheck: boolean) => {
-  const tag = productionTag();
-  const production = readProductionContracts(tag);
-  const here = await readContracts();
-  refuseChangedAbout(production, here);
-  const next = nextVersionsOfAll(production, here);
+const isCheck = process.argv.includes('--check');
 
-  const outdated = Object.entries(next).filter(
-    ([name, versions]) => !isDeepStrictEqual(here[name]!.versions, versions),
-  );
-  for (const [name, versions] of outdated)
-    console.log(
-      `${name} ${isCheck ? 'should be' : 'is now'} ${versions[0]?.version}`,
-    );
-
-  const nextContracts: Contracts = Object.fromEntries(
-    Object.entries(here).map(([name, contract]) => [
-      name,
-      { ...contract, versions: next[name]! },
-    ]),
-  );
-  const snapshotOutdated = !isDeepStrictEqual(readSnapshot(), nextContracts);
-  if (snapshotOutdated)
-    console.log(`contracts.json ${isCheck ? 'is out of date' : 'is updated'}`);
-
+const generate = async () => {
+  const isFetched = fetchProductionTag();
+  const production = readProduction();
   if (production === null)
     console.log(
-      `No ${tag} Git tag yet. Every contract is at its first version`,
+      `No ${PRODUCTION_TAG} Git tag yet, so every contract is at its first revision`,
     );
-  if (!isCheck) {
-    for (const [name, versions] of Object.entries(next))
-      writeVersions(name, versions);
-    writeSnapshot(nextContracts);
-  } else if (outdated.length > 0 || snapshotOutdated) {
-    throw new Error(
-      'Contract versions or contracts.json do not match. Run pnpm -F @kestack/connect-contracts generate, and commit what it writes',
+  else if (!isFetched)
+    console.log(
+      `Could not fetch ${PRODUCTION_TAG}, so this compares with the one already here`,
     );
-  }
 
-  console.log('Every contract version and contracts.json is right');
+  const here = await readContracts();
+  refuseChangedAbout(production?.contracts ?? null, here);
+  const contracts = nextContracts({
+    production: production?.contracts ?? null,
+    here,
+  });
+  const next = {
+    contracts,
+    numbers: nextNumbers(production?.numbers ?? [], contracts),
+  };
+
+  const outdated = outdatedFiles(next);
+  if (isCheck && outdated.length > 0)
+    throw new Error(
+      `Out of date: ${outdated.join(', ')}. Run pnpm -F @kestack/connect-contracts generate, and commit what it writes`,
+    );
+  if (!isCheck) writeFiles(next);
+  for (const file of outdated) console.log(`Wrote ${file}`);
+  console.log('Every contract is right');
 };
 
-await generate(process.argv.includes('--check')).catch((error: Error) => {
+await generate().catch((error: Error) => {
   console.error(error.message);
   process.exitCode = 1;
 });

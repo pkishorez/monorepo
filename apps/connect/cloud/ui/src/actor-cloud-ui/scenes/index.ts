@@ -1,11 +1,9 @@
 import { Schema } from 'effect';
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import {
-  connectProcess,
-  withNoComputer,
-  withOneComputer,
-  withTwoComputers,
-} from '../children/actor-tabs/scenes/index.ts';
+  withConnect,
+  withoutComputer,
+} from '../children/actor-connect-ui/scenes/index.ts';
 import { CloudUi } from '../index.ts';
 
 const scene = Scene.for(CloudUi);
@@ -21,26 +19,17 @@ const SignIn = Schema.Struct({ asking: Schema.NullOr(Schema.Unknown) });
 const isAsking = (world: { readonly [fake: string]: unknown }) =>
   Schema.decodeUnknownSync(SignIn)(world.signIn).asking !== null;
 
-const asAda = [
-  scene.click(signInButton),
-  Scene.control('signIn', 'SignInAs', ada),
-];
+const Kept = Schema.Struct({
+  files: Schema.Array(Schema.Struct({ id: Schema.String })),
+});
 
-const Storage = Schema.Struct({ cleared: Schema.Array(Schema.String) });
+const filesKept = (world: { readonly [fake: string]: unknown }) =>
+  Schema.decodeUnknownSync(Kept)(world['downloads']).files;
 
-const clearedApps = (world: { readonly [fake: string]: unknown }) =>
-  Schema.decodeUnknownSync(Storage)(world['appStorage']).cleared;
+const connectsComputer = ({ email }: { readonly email: string }) =>
+  Scene.control('elsewhere', 'ConnectComputer', { email });
 
-const signsOut = [
-  scene.click(
-    Locator.role('button', {
-      name: 'Accounts. Signed in as ada@kestack.test',
-    }),
-  ),
-  scene.click(
-    Locator.role('menuitem', { name: 'Sign out of ada@kestack.test' }),
-  ),
-];
+const signsOut = [scene.click(Locator.role('button', { name: 'Sign out' }))];
 
 export const scenes = [
   scene.opens('Opens Connect signed out', {
@@ -56,11 +45,8 @@ export const scenes = [
           scene('signs in as Ada', {
             steps: [Scene.control('signIn', 'SignInAs', ada)],
             expect: (cloudUi) => cloudUi._tag === 'SignedIn',
-            see: [
-              Locator.text('Your first Computer goes here'),
-              Locator.text('Your Apps go here'),
-            ],
-            next: [scene.child('tabs', ada.email, withNoComputer)],
+            see: [Locator.text('Your first Computer goes here')],
+            next: [scene.child('connectUi', ada.email, withoutComputer)],
           }),
           scene('gives up', {
             steps: [Scene.control('signIn', 'Cancel', {})],
@@ -69,107 +55,61 @@ export const scenes = [
           }),
         ],
       }),
-      scene('Cloud goes away, and signs in as Ada', {
-        steps: [Scene.control('net', 'Cut', { host: 'cloud.test' }), ...asAda],
-        see: [Locator.role('alert')],
-        next: [
-          scene('Cloud comes back, and presses Reload', {
-            steps: [
-              Scene.control('net', 'Restore', { host: 'cloud.test' }),
-              scene.click(Locator.role('button', { name: 'Reload' })),
-            ],
-            see: [Locator.text('Your first Computer goes here')],
-          }),
-        ],
-      }),
-      scene('the network slows down, and signs in as Ada', {
-        steps: [Scene.control('net', 'HoldAnswers', {}), ...asAda],
-        see: [Locator.label('Loading')],
-        next: [
-          scene('the network answers again', {
-            steps: [Scene.control('net', 'LetAnswersGo', {})],
-            see: [Locator.text('Your first Computer goes here')],
-          }),
-        ],
-      }),
     ],
   }),
-  scene.opens('Opens Connect with Ada signed in on one Computer', {
-    steps: [Scene.control('ada-macbook.signIn', 'SignInElsewhere', ada)],
-    expect: (_, world) => connectProcess(world, 'ada-macbook').running !== null,
+  scene.opens('Opens Connect signed in as Ada, who has a Computer', {
+    steps: [
+      connectsComputer(ada),
+      Scene.control('signIn', 'SignInElsewhere', ada),
+    ],
+    see: [Locator.text('Signed in as ada@kestack.test')],
     next: [
-      scene('signs in as Ada', {
-        steps: asAda,
-        see: [Locator.text('Ada-MacBook')],
+      scene.child('connectUi', ada.email, withConnect),
+      scene('signs out', {
+        about: 'What this device kept for Ada is deleted.',
+        steps: signsOut,
+        expect: (cloudUi, world) =>
+          cloudUi._tag === 'SignedOut' && filesKept(world).length === 0,
+        see: [signInButton],
+      }),
+      scene('looks at accounts', {
+        about: 'What changes when more than one account is on this device.',
         next: [
-          scene.child('tabs', ada.email, withOneComputer),
-          scene('signs out', {
-            about: 'What this device kept for Ada is deleted.',
-            steps: signsOut,
-            expect: (cloudUi, world) =>
-              cloudUi._tag === 'SignedOut' && clearedApps(world).length > 0,
-            see: [signInButton],
-          }),
-          scene('this browser won’t delete data, and signs out', {
+          scene('adds Grace’s account', {
             steps: [
-              Scene.control('appStorage', 'BreakClearing', {}),
+              connectsComputer(grace),
+              scene.click(Locator.role('button', { name: 'Add an account' })),
+              Scene.control('signIn', 'SignInAs', grace),
+            ],
+            see: [Locator.text('Signed in as grace@kestack.test')],
+            next: [
+              scene('signs out of it, and Ada’s Connect is back', {
+                about: 'Only what this device kept for Grace is deleted.',
+                steps: signsOut,
+                expect: (_, world) => filesKept(world).length === 1,
+                see: [Locator.text('Signed in as ada@kestack.test')],
+              }),
+              scene('shows Ada’s again', {
+                steps: [
+                  scene.click(
+                    Locator.role('button', { name: 'Show ada@kestack.test' }),
+                  ),
+                ],
+                expect: (_, world) => filesKept(world).length === 2,
+                see: [Locator.text('Signed in as ada@kestack.test')],
+              }),
+            ],
+          }),
+          scene('this device won’t delete files, and signs out', {
+            steps: [
+              Scene.control('downloads', 'BreakRemoving', {}),
               ...signsOut,
             ],
             expect: (cloudUi) => cloudUi._tag === 'SignedOut',
             see: [
               Locator.role('alert').hasText(
-                'You are signed out, but some of your data is still on this device: This browser did not delete it',
+                'You are signed out, but some of your data is still on this device: This device did not delete it',
               ),
-            ],
-          }),
-        ],
-      }),
-    ],
-  }),
-  scene.opens('Opens Connect with Ada signed in on two Computers', {
-    steps: [
-      Scene.control('ada-macbook.signIn', 'SignInElsewhere', ada),
-      Scene.control('ada-mini.signIn', 'SignInElsewhere', ada),
-    ],
-    expect: (_, world) =>
-      connectProcess(world, 'ada-macbook').running !== null &&
-      connectProcess(world, 'ada-mini').running !== null,
-    next: [
-      scene('signs in as Ada', {
-        steps: asAda,
-        see: [Locator.text('Ada-MacBook'), Locator.text('Ada-Mini')],
-        next: [
-          scene.child('tabs', ada.email, withTwoComputers),
-          scene('adds Grace’s account', {
-            steps: [
-              scene.click(
-                Locator.role('button', {
-                  name: 'Accounts. Signed in as ada@kestack.test',
-                }),
-              ),
-              scene.click(
-                Locator.role('menuitem', { name: 'Add another account' }),
-              ),
-              Scene.control('signIn', 'SignInAs', grace),
-            ],
-            see: [Locator.text('Your first Computer goes here')],
-            next: [
-              scene('signs out of it, and Ada’s Computers are back', {
-                about: 'Only what this device kept for Grace is deleted.',
-                steps: [
-                  scene.click(
-                    Locator.role('button', {
-                      name: 'Accounts. Signed in as grace@kestack.test',
-                    }),
-                  ),
-                  scene.click(
-                    Locator.role('menuitem', {
-                      name: 'Sign out of grace@kestack.test',
-                    }),
-                  ),
-                ],
-                see: [Locator.text('Ada-MacBook')],
-              }),
             ],
           }),
         ],

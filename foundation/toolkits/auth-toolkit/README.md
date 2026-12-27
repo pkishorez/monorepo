@@ -172,6 +172,7 @@ this monorepo, lint refuses it.
 | `DeviceLoginFailed`     | Error when a Device Login was denied, its code expired, or its Auth Worker moved.                                           |
 | `AccountLimitReached`   | Error when one more Account would pass the limit.                                                                           |
 | `SignInCancelled`       | Error when the person closed the sign-in sheet before signing in; nothing changed.                                          |
+| `signedElsewhere`       | The Guard's client half for a program that hands its guarded calls to another, which signs and sends them.                  |
 
 ### `@kestack/auth-toolkit/client/browser`
 

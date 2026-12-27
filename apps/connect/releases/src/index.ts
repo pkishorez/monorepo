@@ -1,34 +1,23 @@
 export {
-  appKey,
-  connectKey,
   contentType,
+  fileKey,
+  isNamedByContent,
+  isPublic,
   memoryBucket,
-  publishFiles,
-  readReleases,
+  publicBucket,
+  readLatest,
+  readRelease,
+  withFilesFrom,
+  writeLatest,
 } from './bucket/index.ts';
 export {
-  builtApp,
   CannotPublish,
-  isNewer,
   publish,
-  publishForStage,
-  publishPreview,
-  publishingPlan,
   readBuilt,
+  releaseBuilt,
 } from './publish/index.ts';
+export { changesBetween } from './release/index.ts';
 
-export type {
-  AppRelease,
-  Bucket,
-  ConnectRelease,
-  ReadableBucket,
-  ReleasedApp,
-  ReleaseList,
-  WritableBucket,
-} from './bucket/index.ts';
-export type {
-  Built,
-  BuiltApp,
-  BuiltConnect,
-  Publishing,
-} from './publish/index.ts';
+export type { Bucket, WritableBucket } from './bucket/index.ts';
+export type { Built } from './publish/index.ts';
+export type { Changes, Release, ReleasedApp } from './release/index.ts';

@@ -6,17 +6,14 @@ import { FakeWorld } from '@kestack/kabuki/fake';
 import { AppFiles } from '../contract/index.ts';
 import { appFilesLayer } from '../real/index.ts';
 
-const release = (version: string) => ({
+const OLD = 'a'.repeat(64);
+const NEW = 'b'.repeat(64);
+
+const fileUrl = (sha256: string) => `https://connect.test/files/${sha256}.mjs`;
+
+const todos = (sha256: string) => ({
   id: 'todos',
-  version,
-  manifest: {
-    url: `https://apps.kestack.dev/todos/${version}/app.json`,
-    sha256: 'b'.repeat(64),
-  },
-  server: {
-    url: `https://apps.kestack.dev/todos/${version}/server.mjs`,
-    sha256: 'a'.repeat(64),
-  },
+  server: { url: fileUrl(sha256), sha256 },
 });
 
 const asked = Ref.makeUnsafe<
@@ -51,29 +48,31 @@ const withFiles = <A, E>(
   );
 };
 
-const sorted = (versions: ReadonlyArray<{ id: string; version: string }>) =>
-  versions.map(({ id, version }) => `${id}/${version}`).sort();
+const sorted = (servers: ReadonlyArray<{ id: string; sha256: string }>) =>
+  servers.map(({ id, sha256 }) => `${id}/${sha256}`).sort();
 
 describe('app files', () => {
-  it('installs each version of an App in a folder of its own, beside its data', async () => {
+  it('installs each file of an App in a folder of its own, beside its data', async () => {
     const { first, again, scanned } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
-        const first = yield* files.install(release('1.4.0'));
-        const again = yield* files.install(release('1.4.0'));
-        yield* files.install(release('1.5.0'));
+        const first = yield* files.install(todos(OLD));
+        const again = yield* files.install(todos(OLD));
+        yield* files.install(todos(NEW));
         yield* files.dataFolder('todos');
         return { first, again, scanned: yield* files.scan };
       }),
     );
-    expect(first).toMatch(/\/users\/ada\/apps\/todos\/1\.4\.0\/server\.mjs$/);
+    expect(first.endsWith(`/users/ada/apps/todos/${OLD}/server.mjs`)).toBe(
+      true,
+    );
     expect(again).toBe(first);
     expect(Ref.getUnsafe(asked)).toContainEqual({
-      url: 'https://apps.kestack.dev/todos/1.4.0/app.json',
-      at: 'users/ada/apps/todos/1.4.0/app.json',
+      url: fileUrl(OLD),
+      at: `users/ada/apps/todos/${OLD}/server.mjs`,
     });
     expect(scanned.withData).toEqual(['todos']);
-    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0', 'todos/1.5.0']);
+    expect(sorted(scanned.servers)).toEqual([`todos/${OLD}`, `todos/${NEW}`]);
   });
 
   it('deletes data only once nothing holds it, and holds each App apart', async () => {
@@ -95,26 +94,26 @@ describe('app files', () => {
     expect(seen).toEqual({ whileHeld: ['todos'], after: [] });
   });
 
-  it('deletes one version, and keeps the data and every other version', async () => {
+  it('deletes one file, and keeps the data and every other file', async () => {
     const scanned = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
-        yield* files.install(release('1.4.0'));
-        yield* files.install(release('1.5.0'));
+        yield* files.install(todos(OLD));
+        yield* files.install(todos(NEW));
         yield* files.dataFolder('todos');
-        yield* files.removeVersion({ id: 'todos', version: '1.4.0' });
+        yield* files.removeServer({ id: 'todos', sha256: OLD });
         return yield* files.scan;
       }),
     );
     expect(scanned.withData).toEqual(['todos']);
-    expect(sorted(scanned.versions)).toEqual(['todos/1.5.0']);
+    expect(sorted(scanned.servers)).toEqual([`todos/${NEW}`]);
   });
 
-  it("deletes an App's data, and keeps its versions and every other App's data", async () => {
+  it("deletes an App's data, and keeps its files and every other App's data", async () => {
     const scanned = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
-        yield* files.install(release('1.4.0'));
+        yield* files.install(todos(OLD));
         yield* files.dataFolder('todos');
         yield* files.dataFolder('notes');
         yield* files.removeData('todos');
@@ -122,20 +121,26 @@ describe('app files', () => {
       }),
     );
     expect(scanned.withData).toEqual(['notes']);
-    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
+    expect(sorted(scanned.servers)).toEqual([`todos/${OLD}`]);
   });
 
-  it('refuses an id or a version that is not plain, and the data stays', async () => {
+  it('refuses an id or a hash that is not plain, and the data stays', async () => {
     const { refused, scanned } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
-        yield* files.install(release('1.4.0'));
+        yield* files.install(todos(OLD));
         yield* files.dataFolder('todos');
         const tries = [
-          files.install({ ...release('1.4.0'), version: 'data' }),
-          files.install({ ...release('1.4.0'), version: '..' }),
-          files.removeVersion({ id: 'todos', version: 'data' }),
-          files.removeVersion({ id: 'todos', version: '..' }),
+          files.install({
+            id: 'todos',
+            server: { url: fileUrl(OLD), sha256: 'data' },
+          }),
+          files.install({
+            id: 'todos',
+            server: { url: fileUrl(OLD), sha256: '..' },
+          }),
+          files.removeServer({ id: 'todos', sha256: 'data' }),
+          files.removeServer({ id: 'todos', sha256: '..' }),
           files.removeData('../todos'),
           files.dataFolder('..'),
         ];
@@ -147,37 +152,34 @@ describe('app files', () => {
     );
     expect(new Set(refused)).toEqual(new Set(['AppFilesFailed']));
     expect(scanned.withData).toEqual(['todos']);
-    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
+    expect(sorted(scanned.servers)).toEqual([`todos/${OLD}`]);
   });
 
   it('remembers the Apps it was asked to run', async () => {
-    const todos = {
-      ...release('1.4.0'),
-      state: 'Stopped' as const,
-      needs: {},
-    };
+    const stopped = { ...todos(OLD), state: 'Stopped' as const };
     const { before, after } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
         const before = yield* files.remembered;
-        yield* files.remember([todos]);
+        yield* files.remember([stopped]);
         return { before, after: yield* files.remembered };
       }),
     );
     expect(before).toBeNull();
-    expect(after).toEqual([todos]);
+    expect(after).toEqual([stopped]);
   });
 
-  it('finds only plain ids and versions on disk', async () => {
+  it('finds only plain ids and hashes on disk', async () => {
     const scanned = await withFiles(
       Effect.gen(function* () {
         const folder = yield* Folder;
-        yield* folder.directory('users/ada/apps/todos/1.4.0');
+        yield* folder.directory(`users/ada/apps/todos/${OLD}`);
         yield* folder.directory('users/ada/apps/todos/notes.txt');
-        yield* folder.directory('users/ada/apps/Odd Name/1.0.0');
+        yield* folder.directory('users/ada/apps/todos/1.4.0');
+        yield* folder.directory(`users/ada/apps/Odd Name/${OLD}`);
         return yield* (yield* AppFiles).scan;
       }),
     );
-    expect(sorted(scanned.versions)).toEqual(['todos/1.4.0']);
+    expect(sorted(scanned.servers)).toEqual([`todos/${OLD}`]);
   });
 });

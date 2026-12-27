@@ -1,0 +1,16 @@
+import { Effect, Schema } from 'effect';
+import { expect, it } from 'vitest';
+import { UserRecord } from '../user.ts';
+
+it('an account kept before releases had one hash joins a release again', async () => {
+  const kept = {
+    _v: 'v1',
+    userId: 'ada',
+    versions: { connect: '1.0.0', apps: { todos: '1.0.0' } },
+  };
+  expect(
+    await Effect.runPromise(
+      Schema.decodeUnknownEffect(UserRecord.schema)(kept),
+    ),
+  ).toMatchObject({ userId: 'ada', release: null });
+});

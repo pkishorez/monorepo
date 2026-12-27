@@ -1,13 +1,13 @@
 # @kestack/connect-server
 
-Connect on a Computer: runs each app's server, and answers the Cloud UI
+Connect on a Computer: runs each app's server, and answers the Connect UI
 
 ## Big picture
 
-What the User calls Connect: one version, which they choose in the Cloud UI. An
-App for it is built with [`connect/sdk`](../sdk/README.md). It is a Kabuki app with no screen: its root Actor asks Cloud and the
+Half of Connect; [`connect/ui`](../ui/README.md) is the other, and both are in
+one release. An App for it is built with [`connect/sdk`](../sdk/README.md). It is a Kabuki app with no screen: its root Actor asks Cloud and the
 Launcher, and runs the Apps Cloud wants on this Computer. `src/rpc/` answers
-the Cloud UI and each App's server, and `src/http/` forwards an App's UI to
+the Connect UI and each App's server, and `src/http/` forwards an App's UI to
 its server.
 
 ```
@@ -18,12 +18,12 @@ src/
 │           └── children/
 │               └── actor-app/   one App: Downloading → Starting → Running → Crashed
 ├── rpc/
-│   ├── for-cloud-ui/  About, Apps, CheckWithCloud, DeleteData
+│   ├── for-connect-ui/  Apps, CheckWithCloud, DeleteData
 │   └── for-app-server/  Setup and Report, guarded by each App's pass
 ├── http/
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
-│   ├── app-files/       apps/<id>/<version>/ for each version, and apps/<id>/data/ beside them
+│   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
 │   ├── forwarding/      an App's HTTP and WebSockets: raw bytes on Node, message by message on the fake net
@@ -41,9 +41,9 @@ each start. cloudflared is downloaded once, pinned to one version by its
 SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md).
 
 Once Cloud knows the Computer, it asks Cloud which Apps to run: at start,
-every hour, and when the Cloud UI calls `CheckWithCloud`. Each version of an App
-is kept in `apps/<id>/<version>/`, its `server.mjs` downloaded beside a
-temporary name and renamed only once its SHA-256 is checked. A version no
+every five minutes, and when the Connect UI calls `CheckWithCloud`. Each build of an App
+is kept in `apps/<id>/<sha256>/`, its `server.mjs` downloaded beside a
+temporary name and renamed only once its SHA-256 is checked. A build no
 longer wanted is deleted at once, an updated App's old one once the new one
 runs; `apps/<id>/data/` stays until `DeleteData`. A stopped App keeps its files
 and has no program. An App's next start, and `DeleteData`, wait until its last
@@ -54,7 +54,7 @@ and gets its port, its key and its data folder; the App is Running from then
 on. The Connect key never reaches an App: an App's pass and key are made from
 a secret Connect makes at each start, so no Actor holds either, and an App
 that ends is started again, ever more slowly. `for-app-server` is on the same
-port as the Cloud UI's calls, guarded by the pass instead of the key. An
+port as the Connect UI's calls, guarded by the pass instead of the key. An
 App's UI reaches its server at `/apps/<id>/`, which Connect forwards to the
 App's port without the prefix, adding `x-forwarded-prefix`; the App checks
 its own key. What is not done yet is in
@@ -66,10 +66,10 @@ its own key. What is not done yet is in
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-cloud-ui dev:fake
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
-- The Cloud UI's fake runs this Connect server in the page, started by the
+- The Connect UI's fake runs this Connect server in the page, started by the
   Launcher, with Cloud, over a fake network. Its tunnel is the local one.
 - `runServer`, from this package, is the whole program without Node, so the
   page runs it as a computer would. `@kestack/connect-server/fake` gives
@@ -92,5 +92,5 @@ in DevTools' Workbench, as [Try it](../../AGENTS.md#try-it) says.
 pnpm -F @kestack/connect-server build
 ```
 
-- `dist/connect-server.mjs` is all of it in one file, and `dist/release.json`
-  says its version, its SHA-256 and the Launcher it needs.
+- `dist/connect-server.mjs` is all of it in one file, and `dist/connect.json`
+  says the Launcher it needs, by the revision of the Launcher's contract.

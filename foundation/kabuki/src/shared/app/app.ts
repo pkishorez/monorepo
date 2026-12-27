@@ -35,6 +35,11 @@ export interface AppOptions {
    * the next mount of an app with this name, after a hot reload too.
    */
   readonly name?: string;
+  /**
+   * With `true`, each mount starts from init, and leaves what the last one with
+   * this name was at: for an app opened again for someone or something else.
+   */
+  readonly startsFresh?: boolean;
   /** A Snapshot saved before: the app is first drawn at it, and its Runtime carries on from there. */
   readonly saved?: SavedSnapshot;
   /**
@@ -206,7 +211,7 @@ export const createApp = <A extends AnyActor>(
   };
   const own = () => (options.saved ? read(options.saved) : fresh());
   const adopt = (): Snapshot<A> => {
-    const left = registry.left(name);
+    const left = options.startsFresh ? undefined : registry.left(name);
     if (!left) return own();
     if (left.actor === actor) return left.snapshot as Snapshot<A>;
     return read(Snapshot.save(left.actor, left.snapshot));

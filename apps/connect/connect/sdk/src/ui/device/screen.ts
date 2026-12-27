@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Stream } from 'effect';
-import { CloudUi } from '../cloud-ui.ts';
+import { ConnectUi } from '../connect-ui.ts';
 
 export class FullScreen extends Context.Service<
   FullScreen,
@@ -11,8 +11,8 @@ export class FullScreen extends Context.Service<
 
 export const fullScreenLayer = Layer.effect(
   FullScreen,
-  Effect.map(CloudUi, (cloudUi) => ({
-    untilBack: cloudUi.FullScreen().pipe(
+  Effect.map(ConnectUi, (connectUi) => ({
+    untilBack: connectUi.FullScreen().pipe(
       Stream.runDrain,
       Effect.catch((error) =>
         Effect.andThen(
@@ -28,8 +28,8 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 export const safeAreaLayer = (page: HTMLElement) =>
   Layer.effectDiscard(
-    Effect.flatMap(CloudUi, (cloudUi) =>
-      cloudUi.SafeArea().pipe(
+    Effect.flatMap(ConnectUi, (connectUi) =>
+      connectUi.SafeArea().pipe(
         Stream.runForEach((area) =>
           Effect.sync(() => {
             for (const side of SIDES)

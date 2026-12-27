@@ -14,8 +14,6 @@ import { AddDialog } from './add-dialog.tsx';
 import { DeleteDrawer, ToolNotice } from './shared/index.ts';
 import { Videos } from './videos.tsx';
 
-const ABOUT = { ...pkg.connect, version: pkg.version };
-
 export function Body({
   pictures,
   video,
@@ -39,7 +37,7 @@ export function Body({
             header={
               <Header>
                 <AppTitle
-                  about={ABOUT}
+                  about={pkg.connect}
                   open={state._tag === 'TitleOpen'}
                   onOpenChange={(open) =>
                     send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })

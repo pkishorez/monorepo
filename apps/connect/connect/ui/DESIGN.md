@@ -1,0 +1,109 @@
+# How Connect's screens are designed
+
+What the User agreed to, and why. The words for UI are in the
+[web platform guidelines](../../../../.claude/skills/web-platform-guidelines/SKILL.md).
+
+```
+bottom tabs: ( Computers | Todos | …one for each App on any Computer )
+the avatar   tap → Menu · accounts, Settings → Trail
+the title    tap → Drawer · Computers | About, the same in Connect and every App
+Computers    one page: a card for each Computer with the Apps it runs, Update, the Apps there are
+  Computer   tap → Trail · which Apps it runs · Stop, Start, Remove
+  App        tap → Trail · which Computers run it · Open, Remove from all
+an App       the App itself, on the whole screen
+```
+
+## The rules
+
+1. **Computers is always the first tab.** Every other tab is an App on any
+   of the User's Computers, so the bar is the same with none of them connected.
+2. **An App owns its whole screen**, its swipes included. Connect draws nothing
+   over it, and a swipe never changes tabs. On a phone the tabs go while the App
+   asks for the full screen, and come back when it is done; beside a wide screen
+   they stay, so nothing on it moves. Only the App on the screen
+   can have it, and Back with it.
+3. **Details open in the Trail.** A setting lies with the thing it changes.
+   Settings holds only what is for all of Connect: the theme and the account.
+4. **An App is opened once, for all its Computers.** Its page stays when they
+   are all away, and it is told which one can be reached.
+5. **Color only shows a state.**
+6. **An empty screen shows the next step.**
+
+## What happens without asking
+
+- A new User and a new Computer start with no Apps.
+- An App is turned on for one Computer at a time, and gets a tab with the first.
+- Turning an App off keeps its data, and so does removing it, from one Computer
+  on its page or from all of them on the App's: what is left behind can be
+  deleted on the Computer's page.
+- Every change shows at once. If Cloud refuses it, it goes back and says why.
+  Once an App is on no Computer and Cloud agreed, the files it kept on this
+  device go.
+- **Update** moves Connect and every App, on every Computer. Its card says first
+  what is new and what will restart. Nothing moves before it is pressed, these
+  screens included. A dot on the Computers tab says there is one.
+- A Computer on another Connect server is **Waiting to update**: it was away when
+  the User updated, and catches up by itself.
+- After an update the page reloads into the new screens, on the User's other
+  devices too, and only if Connect itself changed. A newer build of the page
+  around them comes along then, or the next time Connect is opened.
+- Cloud is read when the page opens, after a change, when the network comes
+  back, and when it is pulled down or on **Reload**. Whether there is an update is
+  read when the page is looked at again, too. It is
+  also read while a Computer that should be online can't be reached and the
+  page is in sight, 2 seconds after it went and then ever more slowly, down to
+  every 30 seconds, and once when a Computer runs other Apps
+  than Cloud said. A read that failed is tried again,
+  ever more slowly. Never on any other timer.
+- While the User is signed in, the page holds a connection to every online
+  Computer, on every tab. A change goes to Cloud, and then only the Computers
+  it touches are told to check with Cloud.
+- A change for a Computer that is away is kept: "Ada-Mini will get this when
+  it’s back."
+- Pressing an App's tab again opens its page, the way from an App to its
+  settings.
+- An App opened once keeps running behind the others.
+
+## What works with no network
+
+- After one visit, Connect opens with no network, signed in, showing the lists
+  as they were.
+- An App's screens are kept once their SHA-256 is checked: the ones in use,
+  and the older ones only until the new ones are here. So are Connect's own. Each App's screens are
+  downloaded as soon as it is on a Computer, so it opens offline before it was
+  ever opened.
+- What an App stores is under its account and its id. No App reads another's,
+  and no account another account's.
+- A file is kept only when an App asks for it. One asked for while its Computer
+  is away waits, and goes on where it stopped when the Computer is back, at a
+  new address or with a new key too. Files arrive with the App closed.
+- A file leaves the device only when its App forgets it, when the App is on no
+  Computer any more, when its Computer is removed, or on **Sign out**.
+- What an App stored of a Computer goes when that Computer is removed, and all of
+  it when the App is on no Computer.
+
+## What signing out deletes
+
+- **Sign out** deletes what this device holds for that account: the lists, with
+  the addresses and keys of Computers, what each App stored, and the files it
+  kept. Its copies of Connect's and each App's
+  screens go too.
+- With more accounts on the device, only those signed out of are deleted, and
+  the next one shows once that is done. Switching between them deletes nothing.
+- When deleting takes longer than 10 seconds or fails, the User is signed out
+  all the same and told that something is left.
+- A sign-in that expired, or was ended from elsewhere, deletes the same: signed
+  out means nothing is left. Being offline is not signed out, and deletes nothing.
+- What a clean-up did not get to is deleted the next time Connect opens.
+- A Computer's address and key are stored as they are. Only Connect's own pages
+  can read them, an App never can, since its frame has an origin of its own. A
+  Computer makes a new key each time Connect starts on it.
+
+## What was tried and left
+
+- **Computers and Apps as two tabs**: an App needs both, so people went back
+  and forth between them.
+- **One Home that lists running Apps**: a tab for each App already does that,
+  and Home needed a Computer to be of any use.
+- **An App on one chosen Computer**, with a drawer to choose: one page for all
+  of them needs no choice, and shows what each one has.

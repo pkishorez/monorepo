@@ -67,14 +67,22 @@ export const checkIn = (self: Self) =>
     yield* sleep(checkInWait(server));
     const answer = yield* (yield* Cloud).checkIn({
       computerId: server.model.computerId,
-      connectVersion: server.model.version,
+      connect: server.model.sha256,
       status: statusReport(server),
     });
-    yield* self.send(
-      answer._tag === 'Run'
-        ? { _tag: 'CheckedIn', told: statusSaid(server), wanted: answer.apps }
-        : { _tag: 'StopAsked', why: STOPPED },
-    );
+    const told = statusSaid(server);
+    switch (answer._tag) {
+      case 'Run':
+        return yield* self.send({
+          _tag: 'CheckedIn',
+          told,
+          wanted: answer.apps,
+        });
+      case 'Update':
+        return yield* self.send({ _tag: 'UpdateAsked', told });
+      case 'Stop':
+        return yield* self.send({ _tag: 'StopAsked', why: STOPPED });
+    }
   }).pipe(
     Effect.catchTag('CloudRefused', ({ message }) =>
       self.send({ _tag: 'StopAsked', why: message }),

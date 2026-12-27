@@ -20,11 +20,9 @@ export const download = (self: Self) =>
     yield* sleep(waitAfter(model.pace, model.downloads));
     const file = yield* (yield* AppFiles).install({
       id: model.id,
-      version: props.version,
-      manifest: props.manifest,
       server: props.server,
     });
-    yield* self.send({ _tag: 'Downloaded', version: props.version, file });
+    yield* self.send({ _tag: 'Downloaded', sha256: props.server.sha256, file });
   }).pipe(
     Effect.catchCause((cause) =>
       self.send({ _tag: 'DownloadFailed', why: Cause.pretty(cause) }),

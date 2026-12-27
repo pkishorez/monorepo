@@ -142,7 +142,7 @@ const previewsSection = (urls) =>
 const websitesSection = (urls) => ['### Websites', '', ...links(urls)];
 
 export function summary({ isPullRequest, websites, ...parts }) {
-  const contracts = parts.contracts.map(withMajor);
+  const { contracts } = parts;
   const packages = parts.packages.map(withMajor);
   const onNpm = packages.filter((part) => !part.private);
   const inApps = packages.filter((part) => part.private);
@@ -175,32 +175,34 @@ const without = (known, changes) =>
       ),
   );
 
-const changesOfVersion = ({ breaks = [], changes = [] } = {}) => [
-  ...breaks.map((text) => ({ isBreaking: true, text })),
-  ...changes.map((text) => ({ isBreaking: false, text })),
-];
+const named = (verb, names = []) =>
+  names.map((name) => ({ isBreaking: false, text: `${verb} \`${name}\`` }));
+
+const changesSince = (live, [{ revision, changes }]) =>
+  revision === live[0].revision
+    ? []
+    : [
+        ...named('Deprecates', changes.deprecated),
+        ...named('Adds', changes.added),
+        ...named('Changes', changes.changed),
+      ];
 
 export function newContracts(base, here, production = {}) {
-  return Object.entries(here).flatMap(([name, [next]]) => {
-    const live = production[name]?.[0];
-    if (
-      next === undefined ||
-      live === undefined ||
-      next.version === live.version
-    )
-      return [];
-    const baseTop = base[name]?.[0];
-    const known =
-      baseTop !== undefined && baseTop.version !== live.version
-        ? baseTop
-        : undefined;
-    if (JSON.stringify(known) === JSON.stringify(next)) return [];
-    return {
-      name,
-      before: live.version,
-      after: next.version,
-      changes: without(changesOfVersion(known), changesOfVersion(next)),
-    };
+  return Object.entries(here).flatMap(([name, next]) => {
+    const live = production[name];
+    if (live === undefined) return [];
+    const changes = without(
+      base[name] === undefined ? [] : changesSince(live, base[name]),
+      changesSince(live, next),
+    );
+    return changes.length === 0
+      ? []
+      : {
+          name,
+          before: live[0].revision,
+          after: next[0].revision,
+          changes,
+        };
   });
 }
 
@@ -221,6 +223,24 @@ function hasRef(ref) {
   }
 }
 
+const CONTRACTS = 'apps/connect/contracts/';
+
+function readContracts(files, read) {
+  const names = files.flatMap((path) => {
+    const [, name] =
+      /^src\/(.+)\/revisions\.json$/.exec(
+        path.startsWith(CONTRACTS) ? path.slice(CONTRACTS.length) : '',
+      ) ?? [];
+    return name === undefined ? [] : [name];
+  });
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      JSON.parse(read(`${CONTRACTS}src/${name}/revisions.json`)),
+    ]),
+  );
+}
+
 function readCommit(commit) {
   const files = run('git', 'ls-tree', '-r', '--name-only', commit).split('\n');
   const read = (path) => run('git', 'show', `${commit}:${path}`);
@@ -228,14 +248,7 @@ function readCommit(commit) {
     changesets: files
       .filter((file) => /^\.changeset\/(?!README)[^/]+\.md$/.test(file))
       .map(read),
-    contracts: Object.fromEntries(
-      files.flatMap((path) => {
-        const [, name] =
-          /^apps\/connect\/contracts\/src\/(.+)\/versions\.json$/.exec(path) ??
-          [];
-        return name === undefined ? [] : [[name, JSON.parse(read(path))]];
-      }),
-    ),
+    contracts: readContracts(files, read),
   };
 }
 
@@ -269,7 +282,7 @@ const previewUrls = () =>
 function collect(base) {
   const before = base === undefined ? EMPTY : readCommit(base);
   const here = readCommit('HEAD');
-  const tag = process.env.CONNECT_PRODUCTION_TAG ?? 'connect-prod';
+  const tag = 'connect-prod';
   const production = hasRef(tag) ? readCommit(tag).contracts : {};
   const known = changesIn(before.changesets);
   const changes = changesIn(here.changesets);

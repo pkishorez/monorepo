@@ -99,16 +99,29 @@ test('a new major breaks, though its changeset does not say so', () => {
   assert.match(text, /plugin-haptics\*\* .* A new major version/);
 });
 
-test('a broken contract is a breaking release', () => {
-  const contract = {
-    name: 'cloud-server/for-launcher',
-    before: '1.0',
-    after: '2.0',
-    changes: [{ isBreaking: true, text: 'Join: the call was removed' }],
-  };
-  const text = summary({ ...nothing, contracts: [contract] });
-  assert.match(text, /1 breaking release:\*\* cloud-server\/for-launcher/);
-  assert.match(text, /Join: the call was removed/);
+const contractAt = (...revisions) =>
+  revisions.map(([revision, changes]) => ({ revision, changes }));
+
+const started = [1, { added: ['Report'] }];
+
+test('a contract says what it adds and deprecates, and never breaks', () => {
+  const next = contractAt(
+    [2, { added: ['ReportCrash'], deprecated: ['Report'] }],
+    started,
+  );
+  const contracts = newContracts({}, { a: next }, { a: contractAt(started) });
+  assert.deepEqual(contracts, [
+    {
+      name: 'a',
+      before: 1,
+      after: 2,
+      changes: [
+        { isBreaking: false, text: 'Deprecates `Report`' },
+        { isBreaking: false, text: 'Adds `ReportCrash`' },
+      ],
+    },
+  ]);
+  assert.match(summary({ ...nothing, contracts }), /Nothing breaks/);
 });
 
 test('a release lists its websites', () => {
@@ -136,30 +149,30 @@ test('a pull request says it releases nothing yet', () => {
   );
 });
 
-test('a contract counts when it moved past the production tag', () => {
-  const live = { version: '1.0', changes: [], breaks: [] };
-  const next = { version: '2.0', changes: [], breaks: ['Join: gone'] };
-  const more = { ...next, breaks: ['Join: gone', 'Hello: gone'] };
-  const prod = { a: [live], b: [live] };
-  const found = (text) => [
+test('a pull request says only what it adds to a contract', () => {
+  const production = { a: contractAt(started), b: contractAt(started) };
+  const added = (...names) => contractAt([2, { added: names }], started);
+  const found = (...names) => [
     {
       name: 'a',
-      before: '1.0',
-      after: '2.0',
-      changes: [{ isBreaking: true, text }],
+      before: 1,
+      after: 2,
+      changes: names.map((name) => ({
+        isBreaking: false,
+        text: `Adds \`${name}\``,
+      })),
     },
   ];
+  const compare = (base, here, live = production) =>
+    newContracts(base, here, live);
   assert.deepEqual(
-    newContracts({}, { a: [next, live], b: [live] }, prod),
-    found('Join: gone'),
+    compare({}, { ...production, a: added('Notify') }),
+    found('Notify'),
   );
+  assert.deepEqual(compare({ a: added('Notify') }, { a: added('Notify') }), []);
   assert.deepEqual(
-    newContracts({ a: [next, live] }, { a: [next, live] }, prod),
-    [],
+    compare({ a: added('Notify') }, { a: added('Notify', 'Hello') }),
+    found('Hello'),
   );
-  assert.deepEqual(
-    newContracts({ a: [next, live] }, { a: [more, live] }, prod),
-    found('Hello: gone'),
-  );
-  assert.deepEqual(newContracts({}, { a: [live] }, {}), []);
+  assert.deepEqual(compare({}, production, {}), []);
 });

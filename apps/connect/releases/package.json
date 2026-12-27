@@ -2,7 +2,7 @@
   "name": "@kestack/connect-releases",
   "version": "0.0.1",
   "private": true,
-  "description": "Reads built Connect and App releases, checks compatibility, and publishes them to R2",
+  "description": "What a Connect release is, the bucket that keeps every one, and publishing what was built",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",

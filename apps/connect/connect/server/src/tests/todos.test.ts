@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,11 +10,11 @@ import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import { beforeAll, expect, it } from 'vitest';
 import {
-  ConnectServerForCloudUi,
-  PATH as CLOUD_UI_PATH,
-} from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+  ConnectServerForConnectUi,
+  PATH as CONNECT_UI_PATH,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
-import type { AppStatus } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+import type { AppStatus } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { processesLayer } from '@kestack/cli-platform/node';
 import { Runtime } from '@kestack/kabuki';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -65,12 +65,9 @@ it(
   () =>
     Effect.runPromise(
       Effect.gen(function* () {
-        const manifest = JSON.parse(
-          readFileSync(join(BUILT, 'app.json'), 'utf8'),
-        );
         const data = mkdtempSync(join(tmpdir(), 'connect-todos-'));
         const apps = yield* Ref.make<ReadonlyArray<WantedApp>>([
-          { ...wanted('todos', manifest.version), needs: manifest.needs },
+          wanted('todos'),
         ]);
         const server = yield* HttpServer.HttpServer;
         const local = HttpServer.formatAddress(server.address);
@@ -90,7 +87,7 @@ it(
           layer: Layer.succeedContext(services),
           input: {
             computerId: 'ada-macbook',
-            version: '1.0.0',
+            sha256: 'connect',
             connect: local,
             pace: { again: 200, longest: 1_000 },
           },
@@ -102,8 +99,8 @@ it(
         );
         const ws = local.replace(/^http/, 'ws');
         const ui = yield* rpcAt(
-          ConnectServerForCloudUi,
-          `${ws}${CLOUD_UI_PATH}`,
+          ConnectServerForConnectUi,
+          `${ws}${CONNECT_UI_PATH}`,
           KEY,
         );
         const becomes = (wantedStatus: AppStatus['_tag']) =>

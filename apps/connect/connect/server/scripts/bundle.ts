@@ -1,10 +1,7 @@
-import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { PROVIDED_TO_APPS } from '@kestack/connect-contracts/compatibility';
-import { VERSION } from '@kestack/connect-contracts/launcher/for-connect-server';
-import manifest from '../package.json' with { type: 'json' };
+import { REVISION } from '@kestack/connect-contracts/launcher/for-connect-server';
 
 const FILE = 'connect-server.mjs';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -25,15 +22,4 @@ await build({
   },
 });
 
-writeFileSync(
-  `${dist}release.json`,
-  JSON.stringify({
-    version: manifest.version,
-    file: FILE,
-    sha256: createHash('sha256')
-      .update(readFileSync(`${dist}${FILE}`))
-      .digest('hex'),
-    needsLauncher: VERSION,
-    provides: PROVIDED_TO_APPS,
-  }),
-);
+writeFileSync(`${dist}connect.json`, JSON.stringify({ launcher: REVISION }));

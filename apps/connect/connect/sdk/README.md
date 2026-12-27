@@ -6,7 +6,7 @@ Builds an app for Connect: its server, its UI, and the three files Connect runs
 
 An App in Connect has two halves. Its server runs on the User's own Computer,
 started by the Connect server, and keeps its data in a folder Connect gives
-it. Its UI runs in a sandboxed frame inside the Cloud UI, and reaches its
+it. Its UI runs in a sandboxed frame inside the Connect UI, and reaches its
 server through the Computer's address. This package is the only part of
 Connect an App imports: it says how each half is defined, runs them, and
 builds them into the files Connect installs.
@@ -18,7 +18,7 @@ and the React component to draw, given a Layer with what an App's UI may use.
 The `connect-app build` command writes the Node and browser entries around
 them.
 
-One App's UI talks to its server on **every** Computer that runs it. The Cloud
+One App's UI talks to its server on **every** Computer that runs it. The Connect
 UI is its host: it says which Computers there are and how to reach each, and
 keeps the App's rows and files on the device, so an App opens and shows what it
 knows with no Computer reachable. The App never sees an address or a key: it
@@ -27,16 +27,17 @@ names a Computer by its `computerId`, and a file by its Computer and its path.
 The App's server asks the Connect server for its `Setup` over
 [`connect-server/for-app-server`](../../contracts/README.md), with the pass in
 `APP_PASS`, and serves with the key it is sent, which is new at every start.
-The App's UI asks the Cloud UI over
-[`cloud-ui/for-app-ui`](../../contracts/README.md), on a MessagePort. How an
+The App's UI asks the Connect UI over
+[`connect-ui/for-app-ui`](../../contracts/README.md), on a MessagePort. How an
 App goes from here to a Computer is the story in
 [docs/apps.md](../../docs/apps.md); what is not done yet is in
 [its known gaps](../../docs/apps.md#the-connect-sdk-and-todos).
 
 It is published to npm with the other packages when **Deploy to production**
 merges, on its own `0.0.x` version, and carries Connect's two contracts for
-Apps inside it. Whether an App fits a Connect is told by those contracts'
-versions, in `needs`, never by the SDK's version.
+Apps inside it. The Connect number an App is built for comes
+from those contracts, never from the SDK's version, and every later Connect runs
+it.
 
 ```
 src/
@@ -45,7 +46,7 @@ src/
 ├── ui/             an App's UI
 │   ├── computers/  its Computers, its server on each, and the title that picks one
 │   ├── device/     what the device does for it: kept files, full screen, haptics
-│   └── frame/      draws it in the Cloud UI's frame
+│   └── frame/      draws it in the Connect UI's frame
 ├── build/          makes the three files, for `connect-app build`
 ├── fake/           a Connect in the page, to test an App with
 └── connect/        the only door to Connect's own contracts
@@ -64,13 +65,13 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/contract`
 
-| Export              | What it does                                                            |
-| ------------------- | ----------------------------------------------------------------------- |
-| `defineAppContract` | Makes an App's RPC group from its calls.                                |
-| `Refused`           | The error an App's call fails with, saying why in words for a User.     |
-| `APP_PATH`          | Where an App's server answers its contract, under its own address.      |
-| `fileUrl`           | The address of one of an App server's files, key included.              |
-| `NEEDS`             | The version of each Connect contract this SDK speaks: an App's `needs`. |
+| Export              | What it does                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| `defineAppContract` | Makes an App's RPC group from its calls.                            |
+| `Refused`           | The error an App's call fails with, saying why in words for a User. |
+| `APP_PATH`          | Where an App's server answers its contract, under its own address.  |
+| `fileUrl`           | The address of one of an App server's files, key included.          |
+| `CONNECT`           | The Connect number this SDK builds an App for.                      |
 
 ### `@kestack/connect-sdk/server`
 
@@ -103,29 +104,29 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
 | `FullScreen`                                                                           | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
-| `AppUi`                                                                                | Draws a UI definition on a MessagePort the Cloud UI serves, as Connect's frame and a fake do.                                                                         |
+| `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                       |
 
 ### `@kestack/connect-sdk/ui/browser`
 
-| Export       | What it does                                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `mountAppUi` | Waits for the Cloud UI's handshake in a frame, then draws the UI definition on its port, in the theme the Cloud UI gave the frame. |
+| Export       | What it does                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `mountAppUi` | Waits for the Connect UI's handshake in a frame, then draws the UI definition on its port, in the theme the Connect UI gave the frame. |
 
 ### `@kestack/connect-sdk/fake`
 
-| Export        | What it does                                                                                                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fakeConnect` | A Cloud UI and two Computers in the page, each running the App's real server: the Fakes for a FakeWorld and the SDK's Layer, for an App's Scenes and tests. |
-| `fakeDisk`    | A Computer's files in memory, read and written, for an App server run in the page.                                                                          |
+| Export        | What it does                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeConnect` | A Connect UI and two Computers in the page, each running the App's real server: the Fakes for a FakeWorld and the SDK's Layer, for an App's Scenes and tests. |
+| `fakeDisk`    | A Computer's files in memory, read and written, for an App server run in the page.                                                                            |
 
 ### `@kestack/connect-sdk/build`
 
-| Export                                    | What it does                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------ |
-| `buildApp`                                | Builds the App in a folder into `dist/app.json`, `server.mjs` and `ui.mjs`.    |
-| `appManifest`                             | Makes `app.json` from the App's `package.json` and the two files it hashes.    |
-| `AppPackage`                              | The Schema of the `package.json` fields an App needs, `connect` and `version`. |
-| `MANIFEST_FILE`, `SERVER_FILE`, `UI_FILE` | The names of the three files a build writes.                                   |
+| Export                                    | What it does                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `buildApp`                                | Builds the App in a folder into `dist/app.json`, `server.mjs` and `ui.mjs`. |
+| `appManifest`                             | Makes `app.json` from the App's `package.json`.                             |
+| `AppPackage`                              | The Schema of `connect`, the `package.json` field an App needs.             |
+| `MANIFEST_FILE`, `SERVER_FILE`, `UI_FILE` | The names of the three files a build writes.                                |
 
 ## Usage
 
@@ -202,7 +203,7 @@ ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId })
 
 // its View, first in the header; `about` is from the App's package.json
 <AppTitle
-  about={{ ...pkg.connect, version: pkg.version }}
+  about={pkg.connect}
   open={state._tag === 'TitleOpen'}
   onOpenChange={(open) => send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })}
   computers={data.computers.value}
@@ -275,5 +276,4 @@ connect-app build
   `CONNECT_URL` and `APP_PASS`.
 - `ui.mjs` is one ES module with its styles and fonts in it, loaded in the
   frame.
-- `app.json` holds the `connect` fields, the version, `needs` and the
-  sha256 of the two files.
+- `app.json` holds the `connect` fields and the Connect number it was built for.

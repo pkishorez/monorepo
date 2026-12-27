@@ -11,6 +11,6 @@
     "moduleResolution": "nodenext",
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*", "about/**/*", "compatibility/**/*"],
+  "include": ["src/**/*", "about/**/*", "connect/**/*", "compatibility/**/*"],
   "exclude": ["node_modules", "dist", "**/tests/**"]
 }

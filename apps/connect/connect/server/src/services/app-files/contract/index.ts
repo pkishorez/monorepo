@@ -16,14 +16,12 @@ export class AppFiles extends Context.Service<
     readonly remember: (
       apps: ReadonlyArray<WantedApp>,
     ) => Effect.Effect<void, AppFilesFailed>;
-    readonly install: (
-      app: AppRelease,
-    ) => Effect.Effect<string, AppFilesFailed>;
+    readonly install: (app: AppServer) => Effect.Effect<string, AppFilesFailed>;
     readonly holdData: (id: string) => Effect.Effect<void, never, Scope.Scope>;
     readonly dataFolder: (id: string) => Effect.Effect<string, AppFilesFailed>;
     readonly scan: Effect.Effect<OnDisk, AppFilesFailed>;
     readonly removeData: (id: string) => Effect.Effect<void, AppFilesFailed>;
-    readonly removeVersion: (
+    readonly removeServer: (
       installed: Installed,
     ) => Effect.Effect<void, AppFilesFailed>;
   }
@@ -31,7 +29,7 @@ export class AppFiles extends Context.Service<
 
 export interface Installed {
   readonly id: string;
-  readonly version: string;
+  readonly sha256: string;
 }
 
 export interface AppDownload {
@@ -39,12 +37,12 @@ export interface AppDownload {
   readonly sha256: string;
 }
 
-export interface AppRelease extends Installed {
-  readonly manifest: AppDownload;
+export interface AppServer {
+  readonly id: string;
   readonly server: AppDownload;
 }
 
 export interface OnDisk {
   readonly withData: ReadonlyArray<string>;
-  readonly versions: ReadonlyArray<Installed>;
+  readonly servers: ReadonlyArray<Installed>;
 }

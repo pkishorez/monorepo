@@ -5,7 +5,12 @@ import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Config, Effect, Layer, Schedule } from 'effect';
 import { connectTable } from '@kestack/connect-cloud-server';
-import { publishForStage, readBuilt } from '@kestack/connect-releases';
+import {
+  publish,
+  readBuilt,
+  releaseBuilt,
+  writeLatest,
+} from '@kestack/connect-releases';
 import type { WritableBucket } from '@kestack/connect-releases';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { State, backend, where } from '@kestack/web-platform/app/alchemy';
@@ -15,6 +20,8 @@ const CONNECT = {
   zone: 'kishore.app',
   testZone: 'kestack.dev',
 } as const;
+
+const PRODUCTION = `https://${CONNECT.host}.${CONNECT.zone}`;
 
 const UI_DIR = fileURLToPath(new URL('./cloud/ui', import.meta.url));
 
@@ -49,32 +56,36 @@ const writable = (client: Cloudflare.R2.ReadWriteBucketClient) =>
     };
   });
 
-export const PublishBuilt = Action(
-  'PublishBuilt',
-  Effect.gen(function* () {
-    const stage = yield* Stage;
-    const bucket = yield* Cloudflare.R2.ReadWriteBucket(
-      yield* Releases.pipe(RemovalPolicy.protect(stage === 'prod')),
-    );
-    return Effect.fn(function* ({
-      built,
-    }: {
-      readonly stage: string;
-      readonly built: ReadonlyArray<string>;
-    }) {
-      yield* Effect.logInfo(`Publishing ${built.join(', ')}`);
-      yield* publishForStage(stage, yield* writable(bucket), yield* readBuilt);
-    });
-  }).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal)),
+const releasesBucket = Effect.gen(function* () {
+  const stage = yield* Stage;
+  return yield* Cloudflare.R2.ReadWriteBucket(
+    yield* Releases.pipe(RemovalPolicy.protect(stage === 'prod')),
+  );
+});
+
+export const PublishRelease = Action(
+  'PublishRelease',
+  Effect.map(releasesBucket, (bucket) =>
+    Effect.fn(function* ({ release }: { readonly release: string }) {
+      yield* Effect.logInfo(`Publishing release ${release.slice(0, 8)}`);
+      return yield* publish(yield* writable(bucket), yield* readBuilt);
+    }),
+  ).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal)),
 );
 
-const builtNames = Effect.map(readBuilt, ({ connect: { release }, apps }) => [
-  `Connect ${release.version} (${release.sha256.slice(0, 8)})`,
-  ...apps.map(
-    ({ id, release }) =>
-      `${id} ${release.version} (${release.sha256['app.json'].slice(0, 8)})`,
-  ),
-]);
+export const OfferRelease = Action(
+  'OfferRelease',
+  Effect.map(releasesBucket, (bucket) =>
+    Effect.fn(function* ({
+      release,
+    }: {
+      readonly release: string;
+      readonly cloud: string;
+    }) {
+      yield* writeLatest(yield* writable(bucket), release);
+    }),
+  ).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal)),
+);
 
 const buildCloudUi = (env: {
   readonly VITE_AUTH_URL: string;
@@ -133,6 +144,7 @@ export const CloudWorker = Cloudflare.Worker(
         AUTH_URL: authUrl,
         DB: database,
         RELEASES: releases,
+        ...(at.dev || isProd ? {} : { PRODUCTION_URL: PRODUCTION }),
       },
     };
   }),
@@ -145,11 +157,12 @@ export default Stack(
     state: State,
   },
   Effect.gen(function* () {
-    const stage = yield* Stage;
-    yield* PublishBuilt({
-      stage,
-      built: yield* Effect.orDie(builtNames),
+    const built = yield* Effect.orDie(readBuilt);
+    const release = yield* PublishRelease({
+      release: (yield* releaseBuilt(built)).hash,
     });
-    return yield* CloudWorker;
+    const worker = yield* CloudWorker;
+    yield* OfferRelease({ release, cloud: worker.workerName });
+    return worker;
   }),
 );

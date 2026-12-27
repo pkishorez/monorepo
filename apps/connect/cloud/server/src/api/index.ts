@@ -5,6 +5,7 @@ import type { Releases } from '../services/releases/contract/index.ts';
 import { downloads } from './downloads/index.ts';
 import { handlersForCloudUi } from './rpc/for-cloud-ui/index.ts';
 import { handlersForConnectServer } from './rpc/for-connect-server/index.ts';
+import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
 import { handlersForLauncher } from './rpc/for-launcher/index.ts';
 
 export const cloudHandler = (
@@ -15,6 +16,7 @@ export const cloudHandler = (
     handlersForLauncher(guard, services),
     handlersForConnectServer(guard, services),
     handlersForCloudUi(guard, services),
+    handlersForConnectUi(guard, services),
   ];
   const files = downloads(services);
   return async (request: Request): Promise<Response> => {

@@ -1,94 +1,79 @@
-import { Effect } from 'effect';
-import {
-  appKey,
-  connectKey,
-  publishFiles,
-  readReleases,
-} from '../bucket/index.ts';
-import type { ReleasedApp, WritableBucket } from '../bucket/index.ts';
-import type { Built, BuiltApp } from './built.ts';
+import { Effect, Schema } from 'effect';
+import { writeFiles, writeRelease } from '../bucket/index.ts';
+import type { WritableBucket } from '../bucket/index.ts';
+import { Release } from '../release/index.ts';
+import type { Built } from './built.ts';
 import { CannotPublish } from './errors.ts';
-import { numberedApp, numberedConnect } from './numbered.ts';
-import { publishingPlan } from './plan.ts';
-import type { Publishing } from './plan.ts';
 
-const isSent = ({ _tag }: Publishing) => _tag === 'Upload';
+const APP_ID = /^[a-z][a-z0-9-]*$/;
 
-const said = ({ _tag, name, version }: Publishing) =>
-  ({
-    Upload: `${name} ${version} is published`,
-    Skip: `${name} ${version} is already published`,
-    Changed: `${name} ${version} is already published with other files: bump its version to publish them`,
-    Refuse: `${name} ${version} is not published`,
-  })[_tag];
-
-const withApp = (
-  released: ReadonlyArray<ReleasedApp>,
-  { id, name, icon, description, release }: BuiltApp,
-): ReadonlyArray<ReleasedApp> => {
-  const versions = released.find((app) => app.id === id)?.versions ?? [];
-  return [
-    ...released.filter((app) => app.id !== id),
-    { id, name, icon, description, versions: [release, ...versions] },
-  ].sort((one, other) => one.id.localeCompare(other.id));
-};
-
-export const publish = (bucket: WritableBucket, { connect, apps }: Built) =>
-  Effect.gen(function* () {
-    const released = yield* readReleases(bucket);
-    const plan = publishingPlan({ connect: connect.release, apps }, released);
-    const all = [plan.connect, ...plan.apps];
-    const refused = all.flatMap(({ why }) => why ?? []);
-    if (refused.length > 0)
-      return yield* new CannotPublish({ why: refused.join('\n') });
-    const newApps = apps.filter((_, at) => isSent(plan.apps[at]!));
-    if (all.some(isSent)) {
-      yield* publishFiles(
-        bucket,
-        Object.fromEntries([
-          ...(isSent(plan.connect)
-            ? [[connectKey(connect.release), connect.file]]
-            : []),
-          ...newApps.flatMap(({ id, release, files }) =>
-            (['server.mjs', 'ui.mjs', 'app.json'] as const).map((file) => [
-              appKey(id, release.version, file),
-              files[file],
-            ]),
-          ),
-        ]),
-        {
-          connect: isSent(plan.connect)
-            ? [connect.release, ...released.connect]
-            : released.connect,
-          apps: newApps.reduce(withApp, released.apps),
-        },
-      );
-    }
-    yield* Effect.forEach(
-      all,
-      (one) =>
-        one._tag === 'Changed'
-          ? Effect.logWarning(said(one))
-          : Effect.logInfo(said(one)),
-      { discard: true },
-    );
-    return plan;
-  });
-
-export const publishPreview = (
-  bucket: WritableBucket,
-  { connect, apps }: Built,
-) =>
-  Effect.flatMap(readReleases(bucket), (released) =>
-    publish(bucket, {
-      connect: numberedConnect(connect, released.connect),
-      apps: apps.map((app) => numberedApp(app, released.apps)),
-    }),
+const sha256 = (text: string) =>
+  Effect.map(
+    Effect.promise(() =>
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
+    ),
+    (digest) =>
+      Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join(''),
   );
 
-export const publishForStage = (
-  stage: string,
-  bucket: WritableBucket,
-  built: Built,
+const problemsWith = ({ connect, apps }: Built) =>
+  apps.flatMap(({ id, connect: builtFor }) => [
+    ...(APP_ID.test(id)
+      ? []
+      : [`${id}: an id is lowercase letters, digits and dashes`]),
+    ...(apps.filter((other) => other.id === id).length > 1
+      ? [`${id}: more than one App package has this id`]
+      : []),
+    ...(builtFor === connect.number
+      ? []
+      : [
+          `${id}: it is built for Connect ${builtFor}, and this is Connect ${connect.number}. Build it again`,
+        ]),
+  ]);
+
+const hashed = <A extends { readonly server: string; readonly ui: string }>(
+  part: A,
 ) =>
-  stage === 'prod' ? publish(bucket, built) : publishPreview(bucket, built);
+  Effect.all({ server: sha256(part.server), ui: sha256(part.ui) }).pipe(
+    Effect.map((hashes) => ({
+      named: { ...part, ...hashes },
+      files: [
+        [hashes.server, part.server],
+        [hashes.ui, part.ui],
+      ] as const,
+    })),
+  );
+
+export const releaseBuilt = (built: Built) =>
+  Effect.gen(function* () {
+    const connect = yield* hashed(built.connect);
+    const apps = yield* Effect.forEach(built.apps, hashed);
+    const release: Release = {
+      connect: connect.named,
+      apps: apps
+        .map(({ named }) => named)
+        .sort((one, other) => one.id.localeCompare(other.id)),
+    };
+    const text = `${JSON.stringify(Schema.encodeSync(Release)(release), null, 2)}\n`;
+    return {
+      release,
+      hash: yield* sha256(text),
+      text,
+      files: Object.fromEntries(
+        [connect, ...apps].flatMap(({ files }) => files),
+      ),
+    };
+  });
+
+export const publish = (bucket: WritableBucket, built: Built) =>
+  Effect.gen(function* () {
+    const problems = problemsWith(built);
+    if (problems.length > 0)
+      return yield* new CannotPublish({ why: problems.join('\n') });
+    const { files, ...written } = yield* releaseBuilt(built);
+    yield* writeFiles(bucket, files);
+    yield* writeRelease(bucket, written);
+    return written.hash;
+  });

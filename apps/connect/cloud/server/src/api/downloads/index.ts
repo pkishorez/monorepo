@@ -8,8 +8,10 @@ const SHARED = {
 
 const FOR_EVER = 'public, max-age=31536000, immutable';
 
+const PREFIX = '/releases/';
+
 export const downloads = (services: Layer.Layer<Releases>) => ({
-  prefix: '/releases/',
+  prefix: PREFIX,
   answer: (request: Request): Promise<Response> => {
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return Promise.resolve(
@@ -21,7 +23,7 @@ export const downloads = (services: Layer.Layer<Releases>) => ({
     return Effect.runPromise(
       Effect.map(
         Effect.flatMap(Releases, ({ file }) =>
-          file(new URL(request.url).pathname),
+          file(new URL(request.url).pathname.slice(PREFIX.length)),
         ),
         (file) =>
           file === null
@@ -30,7 +32,7 @@ export const downloads = (services: Layer.Layer<Releases>) => ({
                 headers: {
                   ...SHARED,
                   'content-type': file.contentType,
-                  'cache-control': FOR_EVER,
+                  'cache-control': file.changes ? 'no-cache' : FOR_EVER,
                 },
               }),
       ).pipe(Effect.provide(services)),

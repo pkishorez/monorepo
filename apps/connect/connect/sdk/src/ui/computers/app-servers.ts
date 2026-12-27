@@ -21,9 +21,10 @@ import {
   status,
 } from '@kestack/rpc-toolkit/rpc/websocket';
 import type { EntityMeta } from '@kestack/std-toolkit/core';
+import { COMPUTER_GROUP } from '../../connect/index.ts';
 import type { AppServer } from '../../connect/index.ts';
 import { APP_PATH, Refused } from '../../app-contract/index.ts';
-import { ToldComputers } from '../cloud-ui.ts';
+import { ToldComputers } from '../connect-ui.ts';
 
 const PATIENCE = '10 seconds';
 
@@ -176,7 +177,7 @@ export const appServersLayer = <Rpcs extends Rpc.Any>(
     }),
   );
 
-const ComputerGroup = Replica.root().child('computerId');
+const ComputerGroup = Replica.root().child(COMPUTER_GROUP);
 
 interface Envelope<T extends object> {
   readonly value: T;

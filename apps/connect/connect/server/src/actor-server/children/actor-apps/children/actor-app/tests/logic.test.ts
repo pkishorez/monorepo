@@ -4,16 +4,8 @@ import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
 import { App } from '../index.ts';
 
-const release = (version: string) => ({
-  version,
-  manifest: {
-    url: `https://apps.kestack.dev/todos/${version}/app.json`,
-    sha256: `sha-${version}-manifest`,
-  },
-  server: {
-    url: `https://apps.kestack.dev/todos/${version}/server.mjs`,
-    sha256: `sha-${version}`,
-  },
+const release = (sha256: string) => ({
+  server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
 });
 
 const mounted = {
@@ -23,72 +15,72 @@ const mounted = {
     pace: { again: 50, longest: 1_000 },
     startsBefore: 0,
   },
-  props: release('1.4.0'),
+  props: release('aaaa'),
 };
 
-const FILE = '/apps/todos/1.4.0/server.mjs';
-const NEWER = '/apps/todos/1.5.0/server.mjs';
+const FILE = '/apps/todos/aaaa/server.mjs';
+const NEWER = '/apps/todos/bbbb/server.mjs';
 const CRASHED = 'todos stopped by itself (1)';
 const REPORTED = 'The table could not be opened';
 
 const story = (play: (s: Steps<typeof App>) => void) =>
   Effect.runPromise(Effect.scoped(Effect.map(Story.make(App, mounted), play)));
 
-const started = (s: Steps<typeof App>, version = '1.4.0', start = 1) =>
-  s.emitted({ _tag: 'Changed', status: { _tag: 'Starting', version, start } });
+const started = (s: Steps<typeof App>, sha256 = 'aaaa', start = 1) =>
+  s.emitted({ _tag: 'Changed', status: { _tag: 'Starting', sha256, start } });
 
 const downloaded = (s: Steps<typeof App>) =>
   started(
     s.resolve('download', {
       _tag: 'Downloaded',
-      version: '1.4.0',
+      sha256: 'aaaa',
       file: FILE,
     }),
   );
 
-const running = (s: Steps<typeof App>, start = 1, version = '1.4.0') =>
+const running = (s: Steps<typeof App>, start = 1, sha256 = 'aaaa') =>
   s
     .resolve('run', { _tag: 'Launched', start, port: 41000 })
     .send({ _tag: 'Subscribed', start })
     .emitted({
       _tag: 'Changed',
-      status: { _tag: 'Running', version, start },
+      status: { _tag: 'Running', sha256, start },
     });
 
 const crashed = (s: Steps<typeof App>, why: string, start = 1) =>
   s.resolve('run', { _tag: 'Ended', start, why }).emitted({
     _tag: 'Changed',
-    status: { _tag: 'Crashed', version: '1.4.0', why },
+    status: { _tag: 'Crashed', sha256: 'aaaa', why },
   });
 
 describe('Downloading', () => {
-  it('downloads the wanted version, then starts it', () =>
+  it('downloads the wanted file, then starts it', () =>
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Downloading' });
-      s.expectRunning('download', '1.4.0#0');
+      s.expectRunning('download', 'aaaa#0');
       downloaded(s);
       expect(s.state).toEqual({
         _tag: 'Starting',
-        version: '1.4.0',
+        sha256: 'aaaa',
         file: FILE,
         start: 1,
         port: null,
       });
-      s.expectRunning('run', '1.4.0#1');
+      s.expectRunning('run', 'aaaa#1');
     }));
 
   it('downloads again, ever more slowly, while the download fails', () =>
     story((s) => {
       s.resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
       expect(s.state._tag).toBe('Downloading');
-      s.expectRunning('download', '1.4.0#1');
+      s.expectRunning('download', 'aaaa#1');
     }));
 
   it('keeps downloading at the longest wait, however often the download fails', () =>
     story((s) => {
       for (let tries = 0; tries < 8; tries++)
         s.resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
-      s.expectRunning('download', '1.4.0#8');
+      s.expectRunning('download', 'aaaa#8');
     }));
 
   it('numbers its first start after the starts before it, so a pass is never given twice', () =>
@@ -103,10 +95,10 @@ describe('Downloading', () => {
             started(
               s.resolve('download', {
                 _tag: 'Downloaded',
-                version: '1.4.0',
+                sha256: 'aaaa',
                 file: FILE,
               }),
-              '1.4.0',
+              'aaaa',
               4,
             ),
         ),
@@ -122,7 +114,7 @@ describe('Starting', () => {
       expect(s.state).toMatchObject({ _tag: 'Starting', port: 41000 });
       running(s);
       expect(s.state).toMatchObject({ _tag: 'Running', start: 1, port: 41000 });
-      s.expectRunning('run', '1.4.0#1');
+      s.expectRunning('run', 'aaaa#1');
     }));
 
   it('waits for a port before it hears a subscription', () =>
@@ -136,7 +128,7 @@ describe('Starting', () => {
       crashed(downloaded(s), CRASHED);
       expect(s.state).toEqual({
         _tag: 'Crashed',
-        version: '1.4.0',
+        sha256: 'aaaa',
         file: FILE,
         why: CRASHED,
       });
@@ -153,15 +145,15 @@ describe('Crashed', () => {
       });
       crashed(s, REPORTED);
       expect(s.running).toEqual([{ kind: 'worker', name: 'restart' }]);
-      started(s.resolve('restart', { _tag: 'RestartWaited' }), '1.4.0', 2);
+      started(s.resolve('restart', { _tag: 'RestartWaited' }), 'aaaa', 2);
       expect(s.model).toMatchObject({ starts: 2, crashes: 1, reported: null });
-      s.expectRunning('run', '1.4.0#2');
+      s.expectRunning('run', 'aaaa#2');
     }));
 
   it('hears nothing from an earlier start', () =>
     story((s) => {
       crashed(downloaded(s), CRASHED);
-      started(s.resolve('restart', { _tag: 'RestartWaited' }), '1.4.0', 2);
+      started(s.resolve('restart', { _tag: 'RestartWaited' }), 'aaaa', 2);
       s.send({ _tag: 'Reported', start: 1, why: REPORTED })
         .send({ _tag: 'Ended', start: 1, why: CRASHED })
         .send({ _tag: 'Subscribed', start: 1 });
@@ -171,39 +163,39 @@ describe('Crashed', () => {
 });
 
 describe('Updating', () => {
-  it('downloads the new version while the old one runs, then starts it', () =>
+  it('downloads the new file while the old one runs, then starts it', () =>
     story((s) => {
-      running(downloaded(s)).props(release('1.5.0'));
+      running(downloaded(s)).props(release('bbbb'));
       expect(s.state._tag).toBe('Running');
-      s.expectRunning('run', '1.4.0#1').expectRunning('download', '1.5.0#0');
+      s.expectRunning('run', 'aaaa#1').expectRunning('download', 'bbbb#0');
       started(
         s.resolve('download', {
           _tag: 'Downloaded',
-          version: '1.5.0',
+          sha256: 'bbbb',
           file: NEWER,
         }),
-        '1.5.0',
+        'bbbb',
         2,
       );
       expect(s.running).toEqual([
-        { kind: 'worker', name: 'run', key: '1.5.0#2' },
+        { kind: 'worker', name: 'run', key: 'bbbb#2' },
       ]);
     }));
 
-  it('keeps the old version running when the new one fails to download', () =>
+  it('keeps the old one running when the new one fails to download', () =>
     story((s) => {
       running(downloaded(s))
-        .props(release('1.5.0'))
+        .props(release('bbbb'))
         .resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
-      expect(s.state).toMatchObject({ _tag: 'Running', version: '1.4.0' });
-      s.expectRunning('download', '1.5.0#1');
+      expect(s.state).toMatchObject({ _tag: 'Running', sha256: 'aaaa' });
+      s.expectRunning('download', 'bbbb#1');
     }));
 
-  it('ignores a download of a version no longer wanted', () =>
+  it('ignores a download of a file no longer wanted', () =>
     story((s) => {
-      s.props(release('1.5.0')).send({
+      s.props(release('bbbb')).send({
         _tag: 'Downloaded',
-        version: '1.4.0',
+        sha256: 'aaaa',
         file: FILE,
       });
       expect(s.state._tag).toBe('Downloading');
@@ -214,10 +206,10 @@ describe('in any order', () => {
   const startInKey = (key = '') => Number(key.split('#')[1]);
 
   const rules = {
-    props: [release('1.4.0'), release('1.5.0')],
+    props: [release('aaaa'), release('bbbb')],
     workers: {
       download: (key = '') => [
-        { _tag: 'Downloaded', version: key.split('#')[0] ?? '', file: FILE },
+        { _tag: 'Downloaded', sha256: key.split('#')[0] ?? '', file: FILE },
         { _tag: 'DownloadFailed', why: 'Not found' },
       ],
       run: (key?: string) => [
@@ -235,13 +227,15 @@ describe('in any order', () => {
               {
                 kind: 'worker',
                 name: 'run',
-                key: `${state.version}#${state.start}`,
+                key: `${state.sha256}#${state.start}`,
               },
             ]
           : [],
       );
       expect(downloads.length).toBe(
-        state._tag === 'Downloading' || state.version !== props.version ? 1 : 0,
+        state._tag === 'Downloading' || state.sha256 !== props.server.sha256
+          ? 1
+          : 0,
       );
       if (state._tag === 'Starting' || state._tag === 'Running')
         expect(state.start).toBe(model.starts);

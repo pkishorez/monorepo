@@ -9,8 +9,10 @@ if (command !== 'build') {
 }
 
 await buildApp(process.cwd()).then(
-  ({ id, version }) =>
-    console.log(`Built ${id} ${version}: dist/app.json, server.mjs, ui.mjs`),
+  ({ id, connect }) =>
+    console.log(
+      `Built ${id} for Connect ${connect}: dist/app.json, server.mjs, ui.mjs`,
+    ),
   (error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

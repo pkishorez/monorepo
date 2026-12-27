@@ -12,7 +12,10 @@ it('a computer kept before Apps could be stopped still runs its Apps', async () 
     state: 'Running',
     lastHeardAt: '2026-12-01T00:00:00.000Z',
     launcher: { version: '1.0.0', problem: null },
-    connect: null,
+    connect: {
+      version: '1.0.0',
+      status: { _tag: 'Offline', why: 'Asleep' },
+    },
     apps: ['todos', 'notes'],
   };
   expect(
@@ -21,6 +24,7 @@ it('a computer kept before Apps could be stopped still runs its Apps', async () 
     ),
   ).toMatchObject({
     name: 'MacBook',
+    connect: null,
     apps: [
       { id: 'todos', state: 'Running' },
       { id: 'notes', state: 'Running' },

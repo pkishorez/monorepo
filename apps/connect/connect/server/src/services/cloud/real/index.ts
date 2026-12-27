@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import {
   CloudServerForConnectServer,
   PATH,
-  VERSION,
+  REVISION,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -48,7 +48,7 @@ export const cloudLayer = ({
   return Layer.effect(Cloud)(
     Effect.map(RpcClient.make(CloudServerForConnectServer), (cloud) => ({
       about: cloud.About().pipe(
-        Effect.map(checkAbout(VERSION)),
+        Effect.map(checkAbout(REVISION)),
         Effect.catchTag('RpcClientError', ({ message }) =>
           unreachable(message),
         ),

@@ -7,6 +7,7 @@ import { AppUi } from './app-ui.tsx';
 import type { AppUiDefinition } from '../define.ts';
 
 const isHandshake = (event: MessageEvent) =>
+  event.source === window &&
   typeof event.data === 'object' &&
   event.data !== null &&
   (event.data as { readonly _tag?: unknown })._tag === HANDSHAKE &&

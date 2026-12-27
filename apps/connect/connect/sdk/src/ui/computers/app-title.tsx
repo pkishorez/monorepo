@@ -21,7 +21,6 @@ import type { AppComputers, Computer } from './computers.ts';
 export interface AboutApp {
   readonly name: string;
   readonly description: string;
-  readonly version: string;
 }
 
 const isHere = ({ reachable }: Computer) => reachable;
@@ -124,9 +123,6 @@ export function AppTitle({
                 {about.description}.
               </p>
               <List aria-label={`About ${about.name}`}>
-                <TitleDrawerFact name="Version">
-                  {about.version}
-                </TitleDrawerFact>
                 <TitleDrawerFact name="Runs on">
                   {all.length === 0
                     ? 'No Computer yet'

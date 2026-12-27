@@ -22,21 +22,20 @@ const mounted = {
   },
 };
 
-const releaseOf = (version: string) => ({
-  version,
-  url: `https://connect.test/${version}/connect-server.mjs`,
-  sha256: version.replaceAll('.', ''),
+const releaseOf = (sha256: string) => ({
+  url: `https://connect.test/files/${sha256}.mjs`,
+  sha256,
 });
 
-const downloadedOf = (version: string) => ({
-  ...releaseOf(version),
-  file: `connect-server-${version}`,
+const downloadedOf = (sha256: string) => ({
+  ...releaseOf(sha256),
+  file: `connect-server-${sha256}`,
 });
 
-const first = releaseOf('1.4.0');
-const newer = releaseOf('1.5.0');
+const first = releaseOf('aaaa');
+const newer = releaseOf('bbbb');
 const ada = { id: 'ada-sign-in', userId: 'ada', email: 'ada@kestack.test' };
-const DAMAGED = 'The download of Connect 1.5.0 arrived damaged';
+const DAMAGED = 'The download of Connect arrived damaged';
 const OUTDATED = 'Launcher must be updated';
 const REMOVED = 'This computer was removed.';
 
@@ -55,12 +54,12 @@ const recovered = (
     _tag: 'Recovered',
     computerId: signedIn ? 'ada-macbook' : null,
     asked,
-    downloaded: installed ? downloadedOf('1.4.0') : null,
+    downloaded: installed ? downloadedOf('aaaa') : null,
     signIn: signedIn ? ada : null,
   });
 
 const connectsOf = (s: Launching) =>
-  (s.children.connect ?? []).map(({ key, input }) => `${key} ${input.version}`);
+  (s.children.connect ?? []).map(({ key, input }) => `${key} ${input.file}`);
 
 const namesOf = (s: Launching) => s.running.map(({ name }) => name);
 
@@ -78,11 +77,11 @@ describe('Recovering', () => {
     story((s) => {
       recovered(s);
       expect(s.state).toEqual({ _tag: 'SignedIn', signIn: ada });
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
       expect(s.children.connect?.[0]?.input).toMatchObject({
         launcher: 'http://127.0.0.1:1',
         key: 'the-key',
-        file: 'connect-server-1.4.0',
+        file: 'connect-server-aaaa',
       });
       expect([...namesOf(s)].sort()).toEqual([
         'checkIn',
@@ -101,13 +100,13 @@ describe('SignedIn', () => {
         release: newer,
         told: null,
       });
-      s.expectRunning('download', '150#0');
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      s.expectRunning('download', 'bbbb#0');
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
       s.resolve('download', {
         _tag: 'Downloaded',
-        downloaded: downloadedOf('1.5.0'),
+        downloaded: downloadedOf('bbbb'),
       });
-      expect(connectsOf(s)).toEqual(['150 1.5.0']);
+      expect(connectsOf(s)).toEqual(['bbbb connect-server-bbbb']);
       expect(namesOf(s)).not.toContain('download');
     }));
 
@@ -120,18 +119,18 @@ describe('SignedIn', () => {
           told: null,
         })
         .resolve('download', { _tag: 'DownloadFailed', why: DAMAGED });
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
       expect(s.model.downloadFailed).toBe(DAMAGED);
       s.expectRunning('checkIn', '1');
       s.expectRunning('tellProblem', DAMAGED);
-      s.expectRunning('download', '150#1');
+      s.expectRunning('download', 'bbbb#1');
     }));
 
   it('checks in again, a little later, while Cloud is away', () =>
     story((s) => {
       recovered(s).resolve('checkIn', { _tag: 'CloudNotReached' });
       expect(s.model.checkIn).toEqual({ number: 1, after: pace.again });
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
     }));
 
   it('checks in at once when Connect asks it to', () =>
@@ -143,8 +142,8 @@ describe('SignedIn', () => {
 
   it('keeps what its Connect last said', () =>
     story((s) => {
-      const status = { version: '1.4.0', status: 'Running', why: null };
-      recovered(s).childEmit('connect', '140', { _tag: 'Changed', status });
+      const status = { status: 'Running', why: null };
+      recovered(s).childEmit('connect', 'aaaa', { _tag: 'Changed', status });
       expect(s.model.connect).toEqual(status);
       expect(launcherStatus(s)).toEqual(status);
     }));
@@ -152,9 +151,9 @@ describe('SignedIn', () => {
   it('never puts off its next check while Connect keeps crashing', () =>
     story((s) => {
       const crashing = (why: string | null) =>
-        s.childEmit('connect', '140', {
+        s.childEmit('connect', 'aaaa', {
           _tag: 'Changed',
-          status: { version: '1.4.0', status: 'Running', why },
+          status: { status: 'Running', why },
         });
       recovered(s).resolve('checkIn', {
         _tag: 'RunAsked',
@@ -179,17 +178,15 @@ describe('SignedIn', () => {
 });
 
 describe('a Launcher that is too old', () => {
-  const outdated = { why: OUTDATED, version: '2.0.0' };
-
   it('keeps the old Connect running, and says why', () =>
     story((s) => {
       recovered(s).resolve('checkIn', {
         _tag: 'LauncherOutdated',
-        outdated,
+        why: OUTDATED,
         told: null,
       });
       expect(s.state._tag).toBe('SignedIn');
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
       expect(launcherStatus(s)?.why).toBe(OUTDATED);
       s.expectRunning('checkIn', '1');
       s.expectRunning('tellProblem', OUTDATED);
@@ -198,7 +195,11 @@ describe('a Launcher that is too old', () => {
   it('says nothing more once Cloud asks for a Connect that fits', () =>
     story((s) => {
       recovered(s)
-        .resolve('checkIn', { _tag: 'LauncherOutdated', outdated, told: null })
+        .resolve('checkIn', {
+          _tag: 'LauncherOutdated',
+          why: OUTDATED,
+          told: null,
+        })
         .resolve('checkIn', { _tag: 'RunAsked', release: first, told: null });
       expect(launcherStatus(s)?.why).toBeNull();
     }));
@@ -210,7 +211,7 @@ describe('stopped by its User', () => {
       recovered(s).resolve('checkIn', { _tag: 'StopAsked', told: null });
       expect(s.state).toEqual({ _tag: 'SignedIn', signIn: ada });
       expect(connectsOf(s)).toEqual([]);
-      s.expectRunning('keep', 'Stop:140');
+      s.expectRunning('keep', 'Stop:aaaa');
       expect(s.model.checkIn).toEqual({ number: 1, after: pace.again });
       expect(launcherStatus(s)?.status).toContain('Stopped');
     }));
@@ -230,8 +231,8 @@ describe('stopped by its User', () => {
         release: first,
         told: null,
       });
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
-      s.expectRunning('keep', 'Run:140');
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
+      s.expectRunning('keep', 'Run:aaaa');
       expect(namesOf(s)).not.toContain('download');
     }));
 });
@@ -262,7 +263,7 @@ describe('a new sign-in', () => {
       });
       expect(connectsOf(s)).toEqual([]);
       recovered(s);
-      expect(connectsOf(s)).toEqual(['140 1.4.0']);
+      expect(connectsOf(s)).toEqual(['aaaa connect-server-aaaa']);
     }));
 });
 
@@ -275,12 +276,12 @@ describe('in any order', () => {
       { signIn: ada, downloaded: null, asked: 'Run' as const },
       {
         signIn: ada,
-        downloaded: downloadedOf('1.4.0'),
+        downloaded: downloadedOf('aaaa'),
         asked: 'Run' as const,
       },
       {
         signIn: ada,
-        downloaded: downloadedOf('1.4.0'),
+        downloaded: downloadedOf('aaaa'),
         asked: 'Stop' as const,
       },
     ].map((found) => ({
@@ -294,7 +295,7 @@ describe('in any order', () => {
       { _tag: 'RunAsked', release: newer, told: DAMAGED },
       {
         _tag: 'LauncherOutdated',
-        outdated: { why: OUTDATED, version: '2.0.0' },
+        why: OUTDATED,
         told: null,
       },
       { _tag: 'StopAsked', told: null },
@@ -304,9 +305,9 @@ describe('in any order', () => {
     download: (key: string | undefined) => [
       {
         _tag: 'Downloaded',
-        downloaded: (key ?? '').startsWith('150')
-          ? downloadedOf('1.5.0')
-          : downloadedOf('1.4.0'),
+        downloaded: (key ?? '').startsWith('bbbb')
+          ? downloadedOf('bbbb')
+          : downloadedOf('aaaa'),
       },
       { _tag: 'DownloadFailed', why: DAMAGED },
     ],
@@ -351,7 +352,7 @@ describe('in any order', () => {
     { _tag: 'CheckAsked' },
     {
       _tag: 'ConnectChanged',
-      status: { version: '1.4.0', status: 'Running', why: null },
+      status: { status: 'Running', why: null },
     },
   ] as const;
 

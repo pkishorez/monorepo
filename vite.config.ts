@@ -154,7 +154,8 @@ export default defineConfig({
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
       '**/package.json',
-      'apps/connect/contracts/src/**/versions.json',
+      'apps/connect/contracts/contracts.json',
+      'apps/connect/contracts/src/**/revisions.json',
     ],
   },
   staged: {

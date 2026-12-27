@@ -1,18 +1,18 @@
 import { Schema } from 'effect';
 import { Processes } from '@kestack/cli-platform';
-import { AppVersion } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
+export const Sha256 = Schema.String.annotate({ examples: ['aaaa', 'bbbb'] });
+
 export const AppDownload = Schema.Struct({
   url: Schema.String,
-  sha256: Schema.String,
+  sha256: Sha256,
 });
 
-const Version = AppVersion.annotate({ examples: ['1.4.0', '1.5.0'] });
 const Start = Schema.Finite.annotate({ examples: [1, 2] });
 const Why = Schema.String.annotate({
   examples: ['todos stopped by itself (1)'],
@@ -27,15 +27,15 @@ const Input = {
 
 export const AppStatus = Schema.Union([
   Schema.TaggedStruct('Starting', {
-    version: Version,
+    sha256: Sha256,
     start: Schema.Finite,
   }),
   Schema.TaggedStruct('Running', {
-    version: Version,
+    sha256: Sha256,
     start: Schema.Finite,
   }),
   Schema.TaggedStruct('Crashed', {
-    version: Version,
+    sha256: Sha256,
     why: Schema.String,
   }),
 ]);
@@ -56,8 +56,6 @@ export const AppShape = Actor.define('App', {
   requires: [AppFiles, AppKeys, Processes],
   input: Input,
   props: {
-    version: Version,
-    manifest: AppDownload,
     server: AppDownload,
   },
   model: {
@@ -70,26 +68,26 @@ export const AppShape = Actor.define('App', {
   state: {
     Downloading: {},
     Starting: {
-      version: Version,
+      sha256: Sha256,
       file: Schema.String,
       start: Schema.Finite,
       port: Schema.NullOr(Schema.Finite),
     },
     Running: {
-      version: Version,
+      sha256: Sha256,
       file: Schema.String,
       start: Schema.Finite,
       port: Schema.Finite,
       since: Schema.Finite,
     },
     Crashed: {
-      version: Version,
+      sha256: Sha256,
       file: Schema.String,
       why: Schema.String,
     },
   },
   message: {
-    Downloaded: { version: Version, file: Schema.String },
+    Downloaded: { sha256: Sha256, file: Schema.String },
     DownloadFailed: { why: Why },
     Launched: { start: Start, port: Schema.Finite },
     Subscribed: { start: Start },

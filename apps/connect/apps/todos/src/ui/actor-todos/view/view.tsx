@@ -10,8 +10,6 @@ import { AddDialog } from './add-dialog.tsx';
 import { DeleteDrawer } from './delete-drawer.tsx';
 import { Todos } from './todos.tsx';
 
-const ABOUT = { ...pkg.connect, version: pkg.version };
-
 export function Body(self: ViewPropsOf<typeof TodosShape>) {
   const { root, state, model, data, send } = self;
   return (
@@ -20,7 +18,7 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
         header={
           <Header>
             <AppTitle
-              about={ABOUT}
+              about={pkg.connect}
               open={state._tag === 'TitleOpen'}
               onOpenChange={(open) =>
                 send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })

@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
-import type { AppOnComputer } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
+import type { AppOnComputer } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { CheckIn as ConnectCheckIn } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import type { CheckIn as LauncherCheckIn } from '@kestack/connect-contracts/cloud-server/for-launcher';
 
@@ -33,7 +33,12 @@ export class Computers extends Context.Service<
         readonly state: AppOnComputer['state'];
       },
     ) => Effect.Effect<void, ComputerUnknown>;
-    readonly removeApp: (userId: string, app: string) => Effect.Effect<void>;
+    readonly addApp: (
+      which: WhichComputer & { readonly app: string },
+    ) => Effect.Effect<void, ComputerUnknown>;
+    readonly removeApp: (
+      which: WhichComputer & { readonly app: string },
+    ) => Effect.Effect<void, ComputerUnknown>;
     readonly stop: (
       which: WhichComputer,
     ) => Effect.Effect<void, ComputerUnknown>;
@@ -73,7 +78,7 @@ export interface Computer {
     readonly problem: string | null;
   };
   readonly connect: {
-    readonly version: string;
+    readonly server: string;
     readonly status: ConnectCheckIn['status'];
   } | null;
   readonly apps: ReadonlyArray<AppOnComputer>;

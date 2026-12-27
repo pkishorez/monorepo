@@ -37,7 +37,8 @@ const connect = Effect.gen(function* () {
           Effect.succeed({
             name: 'Connect',
             description: 'test',
-            version: '1.0',
+            revision: 1,
+            minRevision: 1,
           }),
         Setup: ({ pass }) =>
           pass === PASS

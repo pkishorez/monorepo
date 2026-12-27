@@ -1,18 +1,18 @@
 import { Effect, Layer } from 'effect';
 import type { RpcGuard } from '@kestack/auth-toolkit/server';
 import {
-  CloudServerForLauncher,
+  CloudServerForLauncherAnswers,
   PATH,
   Refused,
-  VERSION,
+  PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-launcher';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Computers } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, signedInComputer } from '../shared/index.ts';
 
-const handlers = CloudServerForLauncher.toLayer({
-  About: () => Effect.succeed({ ...about, version: VERSION }),
+const handlers = CloudServerForLauncherAnswers.toLayer({
+  About: () => Effect.succeed({ ...about, ...PROVIDED }),
   CheckIn: (said) =>
     Effect.gen(function* () {
       const by = yield* signedInComputer;
@@ -22,11 +22,15 @@ const handlers = CloudServerForLauncher.toLayer({
         });
       const state = yield* (yield* Computers).launcherCheckedIn(by, said);
       switch (state) {
-        case 'Running':
+        case 'Running': {
+          const releases = yield* Releases;
+          const { connect } = yield* releases.join(by.userId);
           return {
             _tag: 'Run',
-            ...(yield* (yield* Releases).connectFor(by.userId)),
+            launcher: connect.launcher,
+            connect: releases.download(connect.server),
           };
+        }
         case 'Stopped':
           return { _tag: 'Stop' };
         case 'Removed':
@@ -44,7 +48,7 @@ export const handlersForLauncher = (
 ) => ({
   path: PATH,
   answer: server(
-    CloudServerForLauncher,
+    CloudServerForLauncherAnswers,
     Layer.merge(Layer.provide(handlers, services), guard),
   ),
 });

@@ -99,6 +99,16 @@ describe('an app', () => {
     expect(input).toHaveBeenCalledOnce();
   });
 
+  it('starts from init when it starts fresh, whatever the last one was at', async () => {
+    const first = await open();
+    await first.running();
+    first.bump();
+    first.stop();
+    const second = await open({ startsFresh: true });
+    expect(second.count()).toBe(0);
+    expect(logged()).toEqual([]);
+  });
+
   it('is an error while another of its name is mounted, and keeps its own Snapshot', async () => {
     const one = await open();
     const two = await open({ input: () => ({ start: 5 }) });

@@ -2,7 +2,11 @@ import { Effect, Layer } from 'effect';
 import type { Rpc, RpcGroup } from 'effect/rpc';
 import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
-import { CloudUi, cloudUiLayer, toldComputersLayer } from '../cloud-ui.ts';
+import {
+  ConnectUi,
+  connectUiLayer,
+  toldComputersLayer,
+} from '../connect-ui.ts';
 import { appServersLayer, computersLayer } from '../computers/index.ts';
 import type { AppUiServices } from '../define.ts';
 import {
@@ -12,7 +16,7 @@ import {
   safeAreaLayer,
 } from '../device/index.ts';
 
-const storageLayer = Layer.unwrap(Effect.map(CloudUi, ReplicaRpc.layer));
+const storageLayer = Layer.unwrap(Effect.map(ConnectUi, ReplicaRpc.layer));
 
 export const appUiLayer = <Rpcs extends Rpc.Any>(
   contract: RpcGroup.RpcGroup<Rpcs>,
@@ -29,5 +33,5 @@ export const appUiLayer = <Rpcs extends Rpc.Any>(
   ).pipe(
     Layer.provideMerge(storageLayer),
     Layer.provide(toldComputersLayer),
-    Layer.provide(cloudUiLayer(port)),
+    Layer.provide(connectUiLayer(port)),
   );

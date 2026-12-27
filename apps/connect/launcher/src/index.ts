@@ -1,4 +1,4 @@
-export { VERSION as LAUNCHER_VERSION } from '@kestack/connect-contracts/launcher/for-connect-server';
+export { REVISION as LAUNCHER_REVISION } from '@kestack/connect-contracts/launcher/for-connect-server';
 export { runLauncher } from './launcher/index.ts';
 export { connectProcess } from './launcher/services/connect-process/fake/index.ts';
 export { cloudLayer } from './services/cloud/real/index.ts';

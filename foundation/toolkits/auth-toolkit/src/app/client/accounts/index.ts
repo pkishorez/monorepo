@@ -12,7 +12,7 @@ export { authWorkerApi } from './auth-worker-api.js';
 export { DeviceSignIn, deviceSignInOf, sameSignIn } from './device-sign-in.js';
 export { makeAccounts, signedOut } from './engine.js';
 export { codeFromSheet } from './sheet.js';
-export { signing } from './signing.js';
+export { signedElsewhere, signing } from './signing.js';
 export { AccountSchema, SnapshotSchema } from './snapshot.js';
 export { watchTabs } from './tabs.js';
 

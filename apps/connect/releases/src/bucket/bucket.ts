@@ -1,58 +1,28 @@
 import { Effect, Schema } from 'effect';
-import {
-  AppId,
-  AppVersion,
-} from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import { Release } from '../release/index.ts';
 
-const LIST = 'releases.json';
+const LATEST = 'latest.json';
 
-const Versions = Schema.Record(Schema.String, Schema.String);
+const Latest = Schema.fromJsonString(Schema.Struct({ release: Schema.String }));
 
-const ConnectRelease = Schema.Struct({
-  version: AppVersion,
-  needsLauncher: Schema.String,
-  provides: Versions,
-  sha256: Schema.String,
-});
-
-const AppRelease = Schema.Struct({
-  version: AppVersion,
-  needs: Versions,
-  sha256: Schema.Struct({
-    'app.json': Schema.String,
-    'server.mjs': Schema.String,
-    'ui.mjs': Schema.String,
-  }),
-});
-
-const ReleasedApp = Schema.Struct({
-  id: AppId,
-  name: Schema.String,
-  icon: Schema.String,
-  description: Schema.String,
-  versions: Schema.Array(AppRelease),
-});
-
-const ReleaseList = Schema.Struct({
-  connect: Schema.Array(ConnectRelease),
-  apps: Schema.Array(ReleasedApp),
-});
-
-const ReleaseListFile = Schema.fromJsonString(ReleaseList);
-
-export const connectKey = ({
-  version,
-  sha256,
-}: Pick<ConnectRelease, 'version' | 'sha256'>) =>
-  `connect/${version}/${sha256}/connect-server.mjs`;
-
-export const appKey = (id: string, version: string, file: AppFileName) =>
-  `apps/${id}/${version}/${file}`;
+const ReleaseFile = Schema.fromJsonString(Release);
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   json: 'application/json',
   mjs: 'text/javascript',
 };
+
+const NAMED_BY_CONTENT =
+  /^(files\/[0-9a-f]{64}\.mjs|releases\/[0-9a-f]{64}\.json)$/;
+
+export const fileKey = (sha256: string) => `files/${sha256}.mjs`;
+
+const releaseKey = (hash: string) => `releases/${hash}.json`;
+
+export const isNamedByContent = (key: string) => NAMED_BY_CONTENT.test(key);
+
+export const isPublic = (key: string) =>
+  key === LATEST || isNamedByContent(key);
 
 export const contentType = (key: string) =>
   CONTENT_TYPES[key.slice(key.lastIndexOf('.') + 1)] ??
@@ -61,14 +31,25 @@ export const contentType = (key: string) =>
 const fromBucket = <A>(work: () => Promise<A>) =>
   Effect.orDie(Effect.tryPromise(work));
 
-export const readReleases = (bucket: ReadableBucket) =>
+const readText = (bucket: Bucket, key: string) =>
+  fromBucket(async () => (await bucket.get(key))?.text() ?? null);
+
+export const readLatest = (bucket: Bucket) =>
   Effect.gen(function* () {
-    const object = yield* fromBucket(() => bucket.get(LIST));
-    if (object === null) return { connect: [], apps: [] };
-    const text = yield* fromBucket(() => object.text());
-    return yield* Effect.orDie(
-      Schema.decodeUnknownEffect(ReleaseListFile)(text),
+    const text = yield* readText(bucket, LATEST);
+    if (text === null) return null;
+    const { release } = yield* Effect.orDie(
+      Schema.decodeUnknownEffect(Latest)(text),
     );
+    return release;
+  });
+
+export const readRelease = (bucket: Bucket, hash: string) =>
+  Effect.gen(function* () {
+    const text = yield* readText(bucket, releaseKey(hash));
+    return text === null
+      ? null
+      : yield* Effect.orDie(Schema.decodeUnknownEffect(ReleaseFile)(text));
   });
 
 const putFile = (bucket: WritableBucket, key: string, text: string) =>
@@ -76,47 +57,44 @@ const putFile = (bucket: WritableBucket, key: string, text: string) =>
     bucket.put(key, text, { httpMetadata: { contentType: contentType(key) } }),
   );
 
-export const publishFiles = (
-  bucket: WritableBucket,
-  files: { readonly [key: string]: string },
-  list: ReleaseList,
-) =>
+const putNewFile = (bucket: WritableBucket, key: string, text: string) =>
   Effect.gen(function* () {
-    yield* Effect.forEach(
-      Object.entries(files),
-      ([key, text]) => putFile(bucket, key, text),
-      { concurrency: 4, discard: true },
-    );
-    yield* putFile(
-      bucket,
-      LIST,
-      yield* Effect.orDie(Schema.encodeEffect(ReleaseListFile)(list)),
-    );
+    const isThere = (yield* fromBucket(() => bucket.get(key))) !== null;
+    if (!isThere) yield* putFile(bucket, key, text);
   });
 
-export interface ReadableBucket {
-  readonly get: (
-    key: string,
-  ) => Promise<{ readonly text: () => Promise<string> } | null>;
-}
+export const writeFiles = (
+  bucket: WritableBucket,
+  files: { readonly [sha256: string]: string },
+) =>
+  Effect.forEach(
+    Object.entries(files),
+    ([sha256, text]) => putNewFile(bucket, fileKey(sha256), text),
+    { concurrency: 4, discard: true },
+  );
+
+export const writeRelease = (
+  bucket: WritableBucket,
+  { hash, text }: { readonly hash: string; readonly text: string },
+) => putNewFile(bucket, releaseKey(hash), text);
+
+export const writeLatest = (bucket: WritableBucket, hash: string) =>
+  putFile(bucket, LATEST, Schema.encodeSync(Latest)({ release: hash }));
 
 export interface Bucket {
-  readonly get: (key: string) => Promise<{
-    readonly body: ReadableStream;
-    readonly text: () => Promise<string>;
-  } | null>;
+  readonly get: (key: string) => Promise<StoredFile | null>;
 }
 
-export interface WritableBucket extends ReadableBucket {
+export interface StoredFile {
+  readonly body: ReadableStream;
+  readonly text: () => Promise<string>;
+}
+
+export interface WritableBucket {
+  readonly get: (key: string) => Promise<Pick<StoredFile, 'text'> | null>;
   readonly put: (
     key: string,
     text: string,
     options: { readonly httpMetadata: { readonly contentType: string } },
   ) => Promise<unknown>;
 }
-
-export type AppFileName = keyof AppRelease['sha256'];
-export type AppRelease = typeof AppRelease.Type;
-export type ConnectRelease = typeof ConnectRelease.Type;
-export type ReleasedApp = typeof ReleasedApp.Type;
-export type ReleaseList = typeof ReleaseList.Type;
