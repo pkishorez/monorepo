@@ -38,9 +38,8 @@ export const onKeyboard = (listener: () => void): (() => void) => {
  * Says how much of the page the keyboard covers.
  *
  * It sets `--keyboard-height` and `data-keyboard-open` on `<html>`, and every
- * `useKeyboard`. A page in a frame is told by the page around it, which
- * alone sees the keyboard. `open` is for a browser that shrinks the page
- * instead: the keyboard is up, and covers nothing.
+ * `useKeyboard`. `watchKeyboard` calls it. `open` is for a browser that
+ * shrinks the page instead: the keyboard is up, and covers nothing.
  */
 export const setKeyboard = (next: number, open = next > SEEN): void => {
   const covered = next > SEEN ? Math.round(next) : 0;
@@ -62,14 +61,13 @@ type ShellKeyboardEvent = Event & { readonly keyboardHeight?: number };
  *
  * In an app's shell, the shell says as the keyboard starts to move; in a
  * browser, the visual viewport shows what it covers once it has moved, or
- * the page itself has shrunk. A page in a frame sees neither, so it watches
- * nothing.
+ * the page itself has shrunk. A page in a frame shrinks with its frame, so
+ * the page around it only keeps the frame above the keyboard.
  */
 export const watchKeyboard = (): (() => void) => {
-  if (typeof window === 'undefined' || window.parent !== window)
-    return () => undefined;
+  if (typeof window === 'undefined') return () => undefined;
   let fromShell = false;
-  const view = window.visualViewport;
+  const view = window.visualViewport ?? null;
   const shown = (event: Event) => {
     fromShell = true;
     setKeyboard((event as ShellKeyboardEvent).keyboardHeight ?? 0);

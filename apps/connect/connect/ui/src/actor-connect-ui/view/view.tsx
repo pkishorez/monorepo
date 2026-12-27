@@ -16,7 +16,7 @@ export function Body({
     <GestureProvider>
       <div
         {...root}
-        className="flex h-full flex-col bg-background text-foreground antialiased"
+        className="flex h-full flex-col bg-background pb-(--keyboard-height,0px) text-foreground antialiased"
       >
         {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
         {state._tag === 'Failed' && (

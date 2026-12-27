@@ -5,6 +5,7 @@ import { connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import type { Downloads } from '@kestack/plugin-downloads';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
+import { watchKeyboard } from '@kestack/web-platform/ui/foundations';
 import { ConnectUiView } from './actor-connect-ui/index.ts';
 import { overPortLayer } from './layer.ts';
 import type { AppFrames } from './services/app-frames/contract/index.ts';
@@ -45,6 +46,7 @@ export const drawConnectUi = ({
     startsFresh: true,
     attach: [connect()],
   });
+  const unwatch = watchKeyboard();
   const root = createRoot(into, {
     identifierPrefix: 'connect-',
     onUncaughtError: onBroken,
@@ -54,5 +56,8 @@ export const drawConnectUi = ({
       <Shown />
     </StrictMode>,
   );
-  return () => root.unmount();
+  return () => {
+    root.unmount();
+    unwatch();
+  };
 };
