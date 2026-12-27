@@ -77,6 +77,20 @@ describe('watching the keyboard', () => {
     field.remove();
   });
 
+  it('is up in a frame that shrinks for it', () => {
+    vi.stubGlobal('parent', {});
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    stop = watchKeyboard();
+    vi.stubGlobal('innerHeight', 516);
+    viewAt(516);
+    expect(html.hasAttribute('data-keyboard-open')).toBe(true);
+    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
+    field.remove();
+  });
+
   it('covers nothing once the page has shrunk, even when the page shrinks last', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const field = document.createElement('input');

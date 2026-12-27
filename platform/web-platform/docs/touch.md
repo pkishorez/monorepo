@@ -67,9 +67,12 @@ does not, as in an older Safari, the page makes the room as in the shell.
   while it is up. In an app's shell the shell says so as the keyboard starts
   to move; in a browser the visual viewport shows it once it has moved. A
   browser that shrank the page for it has `data-keyboard-open` with a
-  `--keyboard-height` of `0px`. A
-  page in a frame sees neither; the page around it says, with
-  `setKeyboard`, as Connect's Hub does.
+  `--keyboard-height` of `0px`.
+- A page in a frame starts `watchKeyboard` too. The page around it keeps the
+  frame above the keyboard, by a padding of `--keyboard-height`, and the page
+  inside sees its frame shrink. `keyboard-room` is too little there: the frame
+  may reach the screen's edge, with no safe area at its foot. Connect does
+  this for its Apps.
 - `keyboard-room` goes on the one column that fills the screen, such as a
   Page, a Connect app's PageShell or the Launcher's whole screen. Its foot
   moves up over the keyboard in one step, what scrolls above it gives up

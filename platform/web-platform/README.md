@@ -67,7 +67,7 @@ The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and ev
 | `cn`                           | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                                                     |
 | `DEVICE_SCRIPT`                | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it.                       |
 | `watchKeyboard`                | Follows the software keyboard and puts how much it covers on `<html>`: `--keyboard-height` and `data-keyboard-open`. The Document starts it.              |
-| `setKeyboard`                  | Says how much the keyboard covers, for a page in a frame that the page around it tells.                                                                   |
+| `setKeyboard`                  | Says how much the keyboard covers; `watchKeyboard` calls it.                                                                                              |
 | `useKeyboard`                  | Whether the keyboard is up, and how much it covers: `{ open, height }`.                                                                                   |
 | `useLarge`                     | Whether the screen is `md` or wider, 48rem, where a Stack shows a panel beside its list: `true` there and `false` on a phone, following it as it changes. |
 | `keyboardHeight`, `onKeyboard` | How much the keyboard covers now, and a listener for each change, for code outside React.                                                                 |
