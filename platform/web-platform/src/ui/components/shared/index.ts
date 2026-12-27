@@ -19,5 +19,5 @@ export {
   SHEET_BODY,
   SHEET_GRIP,
 } from './surfaces.ts';
-export { Opened, useEscape } from './opened.ts';
+export { isFilled, IsOpen, Opened, useEscape } from './opened.ts';
 export { DockSlotContext, UnderContext } from './page-header.ts';

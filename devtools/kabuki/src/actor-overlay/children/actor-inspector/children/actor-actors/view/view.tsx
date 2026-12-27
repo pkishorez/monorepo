@@ -2,7 +2,11 @@ import { CrosshairIcon, LocateFixedIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { GestureProvider } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Stack } from '@kestack/web-platform/ui/blocks/stack';
+import {
+  Stack,
+  StackNext,
+  StackScreen,
+} from '@kestack/web-platform/ui/blocks/stack';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { canPick, isPicking, markedOf, rowsOf } from '../shared/index.ts';
@@ -86,61 +90,62 @@ export function Body(self: BodyProps) {
   const picking = isPicking(self);
   return (
     <GestureProvider>
-      <Stack
-        over={instance}
-        wide={props.wide}
-        onBack={() => send({ _tag: 'Closed' })}
-      >
-        <div className="flex min-h-0 flex-1 flex-col">
-          {canPick(self) && (
-            <Bar
-              picking={picking}
-              marked={markedOf(self)}
-              onPick={() =>
-                send(
-                  picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' },
-                )
-              }
-              onClear={() => send({ _tag: 'Cleared' })}
-            />
-          )}
-          <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <ul aria-label="Actors" className={cn(COLUMNS, 'pb-4')}>
-              <Header />
-              {rowsOf(self).map((entry) => {
-                const { id, address } = entry;
-                return (
-                  <Row
-                    key={id}
-                    entry={entry}
-                    onTurn={() => send({ _tag: 'Turned', id })}
-                    onOpen={
-                      address === null
-                        ? null
-                        : () => send({ _tag: 'Opened', address })
-                    }
-                    end={
-                      address === null || !entry.drawn ? (
-                        <span aria-hidden className="w-row shrink-0" />
-                      ) : (
-                        <Target
-                          entry={entry}
-                          onPress={() =>
-                            send(
-                              entry.marked
-                                ? { _tag: 'Cleared' }
-                                : { _tag: 'Located', address },
-                            )
-                          }
-                        />
-                      )
-                    }
-                  />
-                );
-              })}
-            </ul>
+      <Stack wide={props.wide}>
+        <StackScreen>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {canPick(self) && (
+              <Bar
+                picking={picking}
+                marked={markedOf(self)}
+                onPick={() =>
+                  send(
+                    picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' },
+                  )
+                }
+                onClear={() => send({ _tag: 'Cleared' })}
+              />
+            )}
+            <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <ul aria-label="Actors" className={cn(COLUMNS, 'pb-4')}>
+                <Header />
+                {rowsOf(self).map((entry) => {
+                  const { id, address } = entry;
+                  return (
+                    <Row
+                      key={id}
+                      entry={entry}
+                      onTurn={() => send({ _tag: 'Turned', id })}
+                      onOpen={
+                        address === null
+                          ? null
+                          : () => send({ _tag: 'Opened', address })
+                      }
+                      end={
+                        address === null || !entry.drawn ? (
+                          <span aria-hidden className="w-row shrink-0" />
+                        ) : (
+                          <Target
+                            entry={entry}
+                            onPress={() =>
+                              send(
+                                entry.marked
+                                  ? { _tag: 'Cleared' }
+                                  : { _tag: 'Located', address },
+                              )
+                            }
+                          />
+                        )
+                      }
+                    />
+                  );
+                })}
+              </ul>
+            </div>
           </div>
-        </div>
+        </StackScreen>
+        <StackNext onOpenChange={() => send({ _tag: 'Closed' })}>
+          {instance}
+        </StackNext>
       </Stack>
     </GestureProvider>
   );

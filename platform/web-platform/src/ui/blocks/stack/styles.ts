@@ -19,3 +19,5 @@ export const SHEET = {
 } as const satisfies Record<StackWide, string>;
 
 export const ZONE_CLASS = 'contents';
+
+export const SCREEN_ZONE_CLASS = 'flex min-h-0 min-w-0 flex-1';

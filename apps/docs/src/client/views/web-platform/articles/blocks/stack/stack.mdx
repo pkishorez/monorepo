@@ -7,47 +7,43 @@ at once, as a whole page or as a panel beside the list.
 
 <ThemeSwitch />
 
-<Lab hint="Open a letter. On a phone, swipe right to go back; with a keyboard, press Esc.">
+<Lab hint="Open a letter. On a phone, swipe right to go back, and left to bring it back; with a keyboard, press Esc.">
   <Letters />
 </Lab>
 
 ## How it works
 
 ```tsx
-import { Stack, StackBack } from '@kestack/web-platform/ui/blocks/stack';
+import {
+  Stack,
+  StackBack,
+  StackNext,
+  StackScreen,
+} from '@kestack/web-platform/ui/blocks/stack';
 
-<Stack
-  wide="panel"
-  onBack={() => setOpened(null)}
-  over={
-    opened && (
-      <Page
-        header={
-          <Header>
-            <StackBack label="Back to letters" />
-            <HeaderTitle>{opened.title}</HeaderTitle>
-          </Header>
-        }
-      >
-        <Letter letter={opened} />
-      </Page>
-    )
-  }
->
-  <Page header={…}>
-    <LetterList onOpen={setOpened} />
-  </Page>
+<Stack wide="panel">
+  <StackScreen>
+    <LetterList onOpen={open} />
+  </StackScreen>
+  <StackNext open={isOpen} onOpenChange={setIsOpen}>
+    {letter && <LetterPage key={letter.id} letter={letter} />}
+  </StackNext>
 </Stack>;
 ```
 
-Give `over` a screen to open it, and take it away in `onBack`, which runs
-once a swipe, the `StackBack` or Esc has sent it off. In a routed app, `over`
-is the Outlet and `onBack` goes to the list's Route. `wide` is what it is
-from 768px: a `page`, the default, or a `panel`. It needs a
-`GestureProvider` above it.
+Put the list in `StackScreen` and the opened screen in `StackNext`, with a
+`StackBack` first in its header. `onOpenChange(false)` runs once a swipe right,
+the `StackBack` or Esc has sent it off. While `open` is false the screen is kept
+as it is, and on a phone a swipe left brings it back: `onOpenChange(true)`.
+`useStackOpen` says whether the screen it is called in is open.
 
-For one more level, put a Stack in the opened screen. Esc and a swipe each
-take back one screen.
+To keep nothing, leave `open` out and take the screen away when it closes. In a
+routed app the next screen is the Outlet, and closing goes to the list's Route.
+`wide` is what the next screen is from 768px: a `page`, the default, or a
+`panel`. It needs a `GestureProvider` above it.
+
+For one more level, put a Stack in the `StackNext`. Esc and a swipe each close
+one screen.
 
 ## When to use it
 

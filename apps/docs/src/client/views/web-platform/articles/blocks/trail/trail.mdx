@@ -9,45 +9,65 @@ close them.
 
 <ThemeSwitch />
 
-<Lab hint="Open a shelf, then a book. Now rest the cursor on the shelves: the later screens slide aside. On a phone, swipe right.">
+<Lab hint="Open a shelf, then a book. Now rest the cursor on the shelves: the later screens slide aside. On a phone, swipe right to close one, and left to bring it back.">
   <Library />
 </Lab>
 
 ## How it works
 
 ```tsx
-import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailBack,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 
-<Trail
-  name="Shelves"
-  onBack={() => closeShelf()}
-  over={
-    shelf && (
-      <Trail
-        name={shelf.name}
-        onBack={() => closeBook()}
-        over={
-          book && (
-            <Trail name={book.name}>
-              <BookPage book={book} />
-            </Trail>
-          )
-        }
-      >
-        <ShelfPage shelf={shelf} />
-      </Trail>
-    )
-  }
->
-  <ShelvesPage />
+<Trail>
+  <TrailScreen name="Shelves">
+    <ShelvesPage />
+  </TrailScreen>
+  <TrailNext open={isShelfOpen} onOpenChange={setIsShelfOpen}>
+    {shelf && <Shelf key={shelf.id} shelf={shelf} />}
+  </TrailNext>
 </Trail>;
 ```
 
-Every screen is a Trail, the last too. `name` is what it is called: it is
-written along it while only a strip shows. Give `over` a Trail to open it, and
-take it away in `onBack`. In a routed app, `over` is the Outlet and `onBack`
-goes to the Route of the screen before. Put a `TrailBack` first in each opened
-screen's header. It needs a `GestureProvider` above it.
+A Trail is one screen and the next one opened from it. The next one is a Trail
+too, here inside `Shelf`, so it can open one more. `name` is what a screen is
+called: it is written along it while only a strip shows. Put a `TrailBack`
+first in each opened screen's header. It needs a `GestureProvider` above it.
+
+| `TrailNext`              | What you see                                            |
+| ------------------------ | ------------------------------------------------------- |
+| is empty                 | Only the first screen                                   |
+| has a screen, `open`     | The next screen                                         |
+| has a screen, not `open` | Only the first: the next one is kept, and can come back |
+
+`onOpenChange(false)` is a swipe right, the `TrailBack`, a right-click on an
+earlier screen or Esc. `onOpenChange(true)` is a swipe left, on a phone.
+
+A kept screen keeps its scroll, what was typed in it and what was opened from
+it. Give each thing its own `key`, so another one starts afresh. To keep
+nothing, leave `open` out and take the screen away when it closes. A routed app
+does that: the next screen is the Outlet, and closing goes to the Route before.
+
+## Pausing what is closed
+
+A kept screen still runs, so a video in it would play on. `useTrailOpen` says
+whether the screen it is called in is open:
+
+```tsx
+const isOpen = useTrailOpen();
+
+useEffect(() => {
+  if (!isOpen) video.current?.pause();
+}, [isOpen]);
+```
+
+It is false once that screen, or one before it, is closed. A screen that
+another one covers is still open, so a video plays on while its transcript is
+read.
 
 Every screen is 55% of the room, from 360px to 760px, so lay it out as you
 would for a phone. Mark the row that is open with `aria-current="page"`.

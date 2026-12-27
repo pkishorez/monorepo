@@ -38,7 +38,7 @@ import { Body } from './view/index.ts';
 
 export const Library = LibraryShape.build({
   init: () => ({
-    model: { problem: null, opened: null },
+    model: { problem: null, opened: null, isVideoOpen: false },
     state: { _tag: 'Listing' },
   }),
   data: {
@@ -53,11 +53,15 @@ export const Library = LibraryShape.build({
       command: Computers.choose({ computerId }),
     }),
     VideoOpened: ({ computerId, videoId }) => ({
-      model: { problem: null, opened: { computerId, videoId } },
+      model: {
+        problem: null,
+        opened: { computerId, videoId },
+        isVideoOpen: true,
+      },
     }),
-    VideoClosed: () => ({ model: { opened: null } }),
+    VideoClosed: () => ({ model: { isVideoOpen: false } }),
     VideoDeleted: ({ computerId, videoId }) => ({
-      model: { problem: null, opened: null },
+      model: { problem: null, opened: null, isVideoOpen: false },
       command: DeleteVideo.run(
         { computerId, videoId },
         { failed: changeFailed },
@@ -91,6 +95,7 @@ export const Library = LibraryShape.build({
         video: self.row.row,
         files: self.data.files.value ?? [],
         tools: toolsOn(self, self.row.computer.computerId),
+        isOpen: self.model.isVideoOpen,
       }),
       emits: {
         Closed: () => ({ _tag: 'VideoClosed' }),

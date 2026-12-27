@@ -56,10 +56,23 @@ From 768px. Each rule holds on its own.
 14. **Esc or × closes the newest.** The one before becomes the newest, and grows
     to full size.
 
+**What is closed**
+
+15. **The app says whether a closed screen is kept.** `TrailNext` with a screen
+    and `open` false keeps it, out of sight and out of reach: its scroll, what
+    was typed and what was opened from it are as they were.
+16. **Each screen keeps one**, the last opened from it. Opening another replaces
+    it, so there is never a pile. Several levels can still be closed and brought
+    back one by one, as each keeps its own.
+17. **On a desktop it comes back with a click** on its entry. There is no swipe.
+18. **It goes quiet, by the app.** A closed screen still runs. `useTrailOpen` is
+    false in it, so a video there pauses. One that is only covered is still open.
+
 ## On a phone
 
 It is a Stack: one screen at a time, full size. A tap opens the next, and a
-swipe right from anywhere goes back.
+swipe right from anywhere closes it. If the app keeps it, a swipe left from
+anywhere draws it back in, under the finger.
 
 Without a cursor on a wide screen, a tap on an earlier screen slides the later
 ones aside, and × closes. The keyboard's focus does what the cursor does.
@@ -86,7 +99,7 @@ ones aside, and × closes. The keyboard's focus does what the cursor does.
   earlier screen.
 - Give each screen the `name` of what it shows. A new `name` is new content: it
   fades in, and is brought to the reader.
-- Every opened screen is a Trail of its own, the last too: that gives it a
+- Every opened screen is a `Trail` with a `TrailScreen`, the last too: that gives it a
   place behind the others, and its strip a name.
 - Start a row with what names it. A screen behind shows its left part first.
 - Two to four screens. Deeper than that, the thing opened is a place of its

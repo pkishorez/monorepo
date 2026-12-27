@@ -56,6 +56,7 @@ export const LibraryShape = Actor.define('Library', {
   model: {
     problem: Schema.NullOr(Schema.String),
     opened: Schema.NullOr(Schema.Struct(OneVideo)),
+    isVideoOpen: Schema.Boolean,
   },
   data: {
     computers: Computers.data,
@@ -125,7 +126,8 @@ export const LibraryShape = Actor.define('Library', {
     }),
     VideoClosed: Schema.Struct({}).annotate({
       title: 'Go back to the list',
-      description: 'Closes the page of the open video',
+      description:
+        'Closes the page of the open video, which stays as it is to be brought back',
     }),
     ToolsChecked: Schema.Struct({ computerId: COMPUTER_ID }).annotate({
       title: 'Check the tools again',

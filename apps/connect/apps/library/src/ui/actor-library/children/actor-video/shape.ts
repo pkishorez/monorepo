@@ -56,10 +56,12 @@ export const VideoShape = Actor.define('Video', {
     video: VideoRow,
     files: Schema.Array(KeptFile),
     tools: Schema.Array(ToolSeen),
+    isOpen: Schema.Boolean,
   },
   model: {
     problem: Schema.NullOr(Schema.String),
     page: Schema.NullOr(Page),
+    isPageOpen: Schema.Boolean,
     picked: Schema.NullOr(Version),
     source: Schema.NullOr(
       Schema.Struct({ version: Version, url: Schema.String }),
@@ -86,7 +88,8 @@ export const VideoShape = Actor.define('Video', {
     }),
     PageClosed: Schema.Struct({}).annotate({
       title: 'Go back to the video',
-      description: 'Closes the transcript or the cuts',
+      description:
+        'Closes the transcript or the cuts, which stay as they are to be brought back',
     }),
     VersionPicked: Schema.Struct({ version: Version }).annotate({
       title: 'Pick the short or the original',

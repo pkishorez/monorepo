@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
-import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailBack,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -157,22 +161,24 @@ export function Body(self: Self) {
   if (shown === null)
     return (
       <div {...root} className="flex min-h-0 flex-1 flex-col">
-        <Trail name={props.instance}>
-          <Page
-            header={
-              <Header>
-                <TrailBack label="Back to the worktree" />
-                <HeaderTitle>{props.instance}</HeaderTitle>
-              </Header>
-            }
-          >
-            <Empty>
-              <EmptyTitle>Not in this worktree</EmptyTitle>
-              <EmptyDescription>
-                Go back and start it to see it here.
-              </EmptyDescription>
-            </Empty>
-          </Page>
+        <Trail>
+          <TrailScreen name={props.instance}>
+            <Page
+              header={
+                <Header>
+                  <TrailBack label="Back to the worktree" />
+                  <HeaderTitle>{props.instance}</HeaderTitle>
+                </Header>
+              }
+            >
+              <Empty>
+                <EmptyTitle>Not in this worktree</EmptyTitle>
+                <EmptyDescription>
+                  Go back and start it to see it here.
+                </EmptyDescription>
+              </Empty>
+            </Page>
+          </TrailScreen>
         </Trail>
       </div>
     );
@@ -180,42 +186,44 @@ export function Body(self: Self) {
   const { title, worktree, app, instance } = shown;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <Trail name={title}>
-        <Page
-          header={
-            <Header>
-              <TrailBack label={`Back to ${worktree}`} />
-              <HeaderTitle subtitle={worktree}>{title}</HeaderTitle>
-              <InstanceMenu
-                name={title}
-                data={app.data}
-                isUp={isUp(instance)}
-                onStart={() => send({ _tag: 'Started' })}
-                onStop={() => send({ _tag: 'Stopped' })}
-                onDelete={() => send({ _tag: 'Deleted' })}
+      <Trail>
+        <TrailScreen name={title}>
+          <Page
+            header={
+              <Header>
+                <TrailBack label={`Back to ${worktree}`} />
+                <HeaderTitle subtitle={worktree}>{title}</HeaderTitle>
+                <InstanceMenu
+                  name={title}
+                  data={app.data}
+                  isUp={isUp(instance)}
+                  onStart={() => send({ _tag: 'Started' })}
+                  onStop={() => send({ _tag: 'Stopped' })}
+                  onDelete={() => send({ _tag: 'Deleted' })}
+                />
+              </Header>
+            }
+            dock={<Actions shown={shown} send={send} />}
+          >
+            <div className="flex flex-col gap-8 pt-3">
+              <Facts shown={shown} send={send} />
+              {model.refused !== null && (
+                <p role="alert" className="text-label text-destructive">
+                  {model.refused}
+                </p>
+              )}
+              <Sessions sessions={sessionsWithin(self, instance)} />
+              <Log
+                key={instance.name}
+                text={
+                  data.log.value._tag === 'Pending'
+                    ? ''
+                    : (data.log.value.value?.text ?? '')
+                }
               />
-            </Header>
-          }
-          dock={<Actions shown={shown} send={send} />}
-        >
-          <div className="flex flex-col gap-8 pt-3">
-            <Facts shown={shown} send={send} />
-            {model.refused !== null && (
-              <p role="alert" className="text-label text-destructive">
-                {model.refused}
-              </p>
-            )}
-            <Sessions sessions={sessionsWithin(self, instance)} />
-            <Log
-              key={instance.name}
-              text={
-                data.log.value._tag === 'Pending'
-                  ? ''
-                  : (data.log.value.value?.text ?? '')
-              }
-            />
-          </div>
-        </Page>
+            </div>
+          </Page>
+        </TrailScreen>
       </Trail>
       <SecretsDialog {...self} />
       <TakeOverDrawer {...self} />

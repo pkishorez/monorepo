@@ -9,7 +9,12 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailBack,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Panel } from '../../../shared/panel/index.ts';
@@ -89,60 +94,65 @@ export function Library({
   readonly align?: 'start' | 'center';
 }) {
   const [shelf, setShelf] = useState<string | null>(null);
-  const [book, setBook] = useState<string | null>(null);
-  const books = shelf === null ? {} : (SHELVES[shelf] ?? {});
+  const [isShelfOpen, setIsShelfOpen] = useState(false);
   return (
     <Panel>
       <div className="flex h-96 overflow-hidden rounded-card border border-border">
         <GestureProvider>
-          <Trail
-            name="Shelves"
-            align={align}
-            onBack={() => {
-              setShelf(null);
-              setBook(null);
-            }}
-            over={
-              shelf !== null && (
-                <Trail
-                  name={shelf}
-                  onBack={() => setBook(null)}
-                  over={
-                    book !== null && (
-                      <Trail name={book}>
-                        <Screen title={book} back={shelf}>
-                          <p className="pt-3 text-body">{books[book]}</p>
-                        </Screen>
-                      </Trail>
-                    )
-                  }
-                >
-                  <Screen title={shelf} back="shelves">
-                    <Rows
-                      label={shelf}
-                      names={Object.keys(books)}
-                      shown={book}
-                      onOpen={setBook}
-                    />
-                  </Screen>
-                </Trail>
-              )
-            }
-          >
-            <Screen title="Shelves">
-              <Rows
-                label="Shelves"
-                names={Object.keys(SHELVES)}
-                shown={shelf}
-                onOpen={(name) => {
-                  setShelf(name);
-                  setBook(null);
-                }}
-              />
-            </Screen>
+          <Trail align={align}>
+            <TrailScreen name="Shelves">
+              <Screen title="Shelves">
+                <Rows
+                  label="Shelves"
+                  names={Object.keys(SHELVES)}
+                  shown={isShelfOpen ? shelf : null}
+                  onOpen={(name) => {
+                    setShelf(name);
+                    setIsShelfOpen(true);
+                  }}
+                />
+              </Screen>
+            </TrailScreen>
+            <TrailNext open={isShelfOpen} onOpenChange={setIsShelfOpen}>
+              {shelf !== null && <Shelf key={shelf} name={shelf} />}
+            </TrailNext>
           </Trail>
         </GestureProvider>
       </div>
     </Panel>
+  );
+}
+
+function Shelf({ name }: { readonly name: string }) {
+  const [book, setBook] = useState<string | null>(null);
+  const [isBookOpen, setIsBookOpen] = useState(false);
+  const books = SHELVES[name] ?? {};
+  return (
+    <Trail>
+      <TrailScreen name={name}>
+        <Screen title={name} back="shelves">
+          <Rows
+            label={name}
+            names={Object.keys(books)}
+            shown={isBookOpen ? book : null}
+            onOpen={(title) => {
+              setBook(title);
+              setIsBookOpen(true);
+            }}
+          />
+        </Screen>
+      </TrailScreen>
+      <TrailNext open={isBookOpen} onOpenChange={setIsBookOpen}>
+        {book !== null && (
+          <Trail key={book}>
+            <TrailScreen name={book}>
+              <Screen title={book} back={name}>
+                <p className="pt-3 text-body">{books[book]}</p>
+              </Screen>
+            </TrailScreen>
+          </Trail>
+        )}
+      </TrailNext>
+    </Trail>
   );
 }

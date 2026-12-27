@@ -19,7 +19,7 @@ import { Moment } from './moment.tsx';
 export function Said(self: ViewPropsOf<typeof VideoShape>) {
   const {
     props: { computer, video },
-    model: { page },
+    model: { page, isPageOpen },
     send,
   } = self;
   const notes = videoNotes(self);
@@ -64,7 +64,9 @@ export function Said(self: ViewPropsOf<typeof VideoShape>) {
                 {...ROW_DATA}
                 type="button"
                 className={rowClass({ lines: 1 })}
-                aria-current={page === one.page ? 'page' : undefined}
+                aria-current={
+                  isPageOpen && page === one.page ? 'page' : undefined
+                }
                 onClick={() => send({ _tag: 'PageOpened', page: one.page })}
               >
                 <ListText>

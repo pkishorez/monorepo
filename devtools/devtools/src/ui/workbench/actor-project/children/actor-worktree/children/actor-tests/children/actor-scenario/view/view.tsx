@@ -3,7 +3,11 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailBack,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Empty,
@@ -76,86 +80,88 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
     : (run?.problem ?? null);
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <Trail name={test?.name ?? props.scenario}>
-        <Page
-          header={
-            <Header>
-              <TrailBack label="Back to the tests" />
-              <HeaderTitle
-                subtitle={test === null ? undefined : runTitle(test)}
-              >
-                {test?.name ?? props.scenario}
-              </HeaderTitle>
-            </Header>
-          }
-          dock={
-            test !== null && (
-              <Dock bar>
-                <div className="flex gap-2 *:flex-1 md:*:flex-none">
-                  {isLive(test) ? (
-                    <Button
-                      variant="secondary"
-                      onClick={() => send({ _tag: 'Stopped' })}
-                    >
-                      Stop
-                    </Button>
-                  ) : (
-                    <Button onClick={() => send({ _tag: 'Played' })}>
-                      {run === null ? 'Play' : 'Play again'}
-                    </Button>
-                  )}
-                </div>
-              </Dock>
-            )
-          }
-        >
-          <div className="flex flex-col gap-6 px-2 pt-3">
-            {[model.refused, said].map(
-              (problem) =>
-                problem !== null && (
-                  <p
-                    key={problem}
-                    role="alert"
-                    className="text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
-                  >
-                    {problem}
-                  </p>
-                ),
-            )}
-            {copy !== null && (
-              <p className="text-label font-normal text-pretty text-muted-foreground">
-                Its apps and browsers are still open, as it left them.{' '}
-                <Router.Link
-                  to={routes.Workbench.Worktree({
-                    project: props.project,
-                    worktree: copy,
-                  })}
-                  className="rounded-inset text-foreground underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      <Trail>
+        <TrailScreen name={test?.name ?? props.scenario}>
+          <Page
+            header={
+              <Header>
+                <TrailBack label="Back to the tests" />
+                <HeaderTitle
+                  subtitle={test === null ? undefined : runTitle(test)}
                 >
-                  Look at them
-                </Router.Link>
-              </p>
-            )}
-            {steps.length === 0 ? (
-              <Empty>
-                <EmptyTitle>
-                  {test === null ? 'Not in this worktree' : 'No steps yet'}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {test === null
-                    ? 'Go back to see the tests there are.'
-                    : 'Each step shows here with its picture as it plays.'}
-                </EmptyDescription>
-              </Empty>
-            ) : (
-              <ol className="flex flex-col gap-6">
-                {steps.map((step, at) => (
-                  <Step key={at} number={at + 1} step={step} />
-                ))}
-              </ol>
-            )}
-          </div>
-        </Page>
+                  {test?.name ?? props.scenario}
+                </HeaderTitle>
+              </Header>
+            }
+            dock={
+              test !== null && (
+                <Dock bar>
+                  <div className="flex gap-2 *:flex-1 md:*:flex-none">
+                    {isLive(test) ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => send({ _tag: 'Stopped' })}
+                      >
+                        Stop
+                      </Button>
+                    ) : (
+                      <Button onClick={() => send({ _tag: 'Played' })}>
+                        {run === null ? 'Play' : 'Play again'}
+                      </Button>
+                    )}
+                  </div>
+                </Dock>
+              )
+            }
+          >
+            <div className="flex flex-col gap-6 px-2 pt-3">
+              {[model.refused, said].map(
+                (problem) =>
+                  problem !== null && (
+                    <p
+                      key={problem}
+                      role="alert"
+                      className="text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
+                    >
+                      {problem}
+                    </p>
+                  ),
+              )}
+              {copy !== null && (
+                <p className="text-label font-normal text-pretty text-muted-foreground">
+                  Its apps and browsers are still open, as it left them.{' '}
+                  <Router.Link
+                    to={routes.Workbench.Worktree({
+                      project: props.project,
+                      worktree: copy,
+                    })}
+                    className="rounded-inset text-foreground underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Look at them
+                  </Router.Link>
+                </p>
+              )}
+              {steps.length === 0 ? (
+                <Empty>
+                  <EmptyTitle>
+                    {test === null ? 'Not in this worktree' : 'No steps yet'}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {test === null
+                      ? 'Go back to see the tests there are.'
+                      : 'Each step shows here with its picture as it plays.'}
+                  </EmptyDescription>
+                </Empty>
+              ) : (
+                <ol className="flex flex-col gap-6">
+                  {steps.map((step, at) => (
+                    <Step key={at} number={at + 1} step={step} />
+                  ))}
+                </ol>
+              )}
+            </div>
+          </Page>
+        </TrailScreen>
       </Trail>
     </div>
   );

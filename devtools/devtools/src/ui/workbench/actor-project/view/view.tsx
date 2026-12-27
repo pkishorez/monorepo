@@ -14,7 +14,11 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { SidebarButton } from '../../../actor-app/view/shared/index.js';
 import { routes } from '../../../routes.js';
@@ -102,71 +106,73 @@ export function Body({
     route?._tag === 'Workbench' ? (route.child?.params.worktree ?? null) : null;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <Trail
-        name={props.project}
-        align="center"
-        over={shown !== null ? <Router.Outlet /> : null}
-        onBack={() => send({ _tag: 'WorktreeClosed' })}
-      >
-        <Page
-          header={
-            <Header>
-              <SidebarButton />
-              <HeaderTitle subtitle="Worktrees">{props.project}</HeaderTitle>
-              {project !== undefined && (
-                <ProjectMenu
-                  name={props.project}
-                  onRemove={() => send({ _tag: 'Removed' })}
+      <Trail align="center">
+        <TrailScreen name={props.project}>
+          <Page
+            header={
+              <Header>
+                <SidebarButton />
+                <HeaderTitle subtitle="Worktrees">{props.project}</HeaderTitle>
+                {project !== undefined && (
+                  <ProjectMenu
+                    name={props.project}
+                    onRemove={() => send({ _tag: 'Removed' })}
+                  />
+                )}
+              </Header>
+            }
+          >
+            {data.projects.value._tag === 'Pending' ? (
+              <Loading />
+            ) : data.projects.value._tag === 'Failure' &&
+              data.projects.value.value === null ? (
+              <p
+                role="alert"
+                className="px-4 py-6 text-control text-muted-foreground"
+              >
+                {data.projects.value.error.message}
+              </p>
+            ) : worktrees === null ? (
+              <p className="px-4 py-6 text-control text-muted-foreground">
+                {props.project} is not on the Workbench. Add it from the
+                sidebar.
+              </p>
+            ) : (
+              <>
+                {project?.problem != null && (
+                  <p
+                    role="alert"
+                    className="px-4 py-6 text-control text-pretty text-muted-foreground"
+                  >
+                    {project.problem} Put its folder back, or remove the
+                    project.
+                  </p>
+                )}
+                <Worktrees
+                  title="Running"
+                  project={props.project}
+                  shown={shown}
+                  worktrees={worktrees.running}
                 />
-              )}
-            </Header>
-          }
-        >
-          {data.projects.value._tag === 'Pending' ? (
-            <Loading />
-          ) : data.projects.value._tag === 'Failure' &&
-            data.projects.value.value === null ? (
-            <p
-              role="alert"
-              className="px-4 py-6 text-control text-muted-foreground"
-            >
-              {data.projects.value.error.message}
-            </p>
-          ) : worktrees === null ? (
-            <p className="px-4 py-6 text-control text-muted-foreground">
-              {props.project} is not on the Workbench. Add it from the sidebar.
-            </p>
-          ) : (
-            <>
-              {project?.problem != null && (
-                <p
-                  role="alert"
-                  className="px-4 py-6 text-control text-pretty text-muted-foreground"
-                >
-                  {project.problem} Put its folder back, or remove the project.
-                </p>
-              )}
-              <Worktrees
-                title="Running"
-                project={props.project}
-                shown={shown}
-                worktrees={worktrees.running}
-              />
-              <Worktrees
-                title="Not running"
-                project={props.project}
-                shown={shown}
-                worktrees={worktrees.notRunning}
-              />
-              <Worktrees
-                title="No workbench.ts"
-                project={props.project}
-                shown={shown}
-                worktrees={worktrees.withoutWorkbench}
-              />
-            </>
-          )}
-        </Page>
+                <Worktrees
+                  title="Not running"
+                  project={props.project}
+                  shown={shown}
+                  worktrees={worktrees.notRunning}
+                />
+                <Worktrees
+                  title="No workbench.ts"
+                  project={props.project}
+                  shown={shown}
+                  worktrees={worktrees.withoutWorkbench}
+                />
+              </>
+            )}
+          </Page>
+        </TrailScreen>
+        <TrailNext onOpenChange={() => send({ _tag: 'WorktreeClosed' })}>
+          {shown !== null && <Router.Outlet />}
+        </TrailNext>
       </Trail>
     </div>
   );
