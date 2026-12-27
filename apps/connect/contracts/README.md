@@ -89,8 +89,8 @@ What the Connect UI may ask the page it opens in, over a MessagePort.
   one of its calls to Cloud, signed by the Cloud UI.
 - `Accounts` streams who is signed in, and `ChangeAccounts` adds, switches or
   signs out.
-- `CheckRelease` has the page read the User's release again. It reloads if
-  Connect changed.
+- `CheckRelease` has the page read the User's release again. If Connect changed,
+  the page downloads the new Connect UI, then reloads, and never answers.
 
 | Export                | What it does                                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |

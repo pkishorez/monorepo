@@ -40,7 +40,8 @@ export const onUpdates = [
     ],
   }),
   scene('Connect is published again, and updates', {
-    about: 'The page reloads at once; her MacBook follows once it has it.',
+    about:
+      'The page reloads once it has the new Connect; her MacBook follows once it has it too.',
     steps: [
       cloud.publishesConnect,
       press('Reload'),
@@ -55,6 +56,33 @@ export const onUpdates = [
         expect: (_, world) =>
           computerIn(world, 'Ada-MacBook').connectStarts === 2,
         see: [text('Waiting to update').absent(), text('Ada-MacBook')],
+      }),
+    ],
+  }),
+  scene('Connect is published again, and updates on a slow network', {
+    about:
+      'The page stays as it is, and says it is updating, until it has the new Connect.',
+    steps: [
+      cloud.publishesConnect,
+      press('Reload'),
+      device.holdsDownloads,
+      press('Update'),
+    ],
+    expect: (_, world) => deviceIn(world).reloads === 0,
+    see: [
+      text('Updating…'),
+      button('Update').absent(),
+      Locator.role('heading', { name: 'Connect' }),
+    ],
+    next: [
+      scene('it arrives, and the page reloads into it', {
+        steps: [device.letsDownloadsGo],
+        expect: (_, world) => deviceIn(world).reloads === 1,
+        see: [
+          text('Updating…').absent(),
+          offered.absent(),
+          text('Ada-MacBook'),
+        ],
       }),
     ],
   }),

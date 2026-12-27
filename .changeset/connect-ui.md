@@ -23,3 +23,5 @@ How Cloud is doing is said in the line under the title. Any other message fades 
 Connect and its Apps open in one step: what this device remembers is simply there, with no loading screens before it. An App’s title shows at once, where it stays. Only a wait past half a second says that something is loading.
 
 Safari no longer flashes white as an App opens in a dark theme, and the App fades in over its title once it has drawn. Connect keeps an open App above the keyboard.
+
+Updating is one step: the card says “Updating…” until it is done, and the page reloads only once it has the new Connect, so it opens at once.

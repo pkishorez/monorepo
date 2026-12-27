@@ -33,17 +33,9 @@ export const reload = (self: SelfOf<typeof ComputersShape>) =>
     const which = { account: props.account.id };
     yield* Effect.all(
       [
-        KnownComputers.effect.refresh(which),
-        KnownApps.effect.refresh(which),
-        KnownNews.effect.refresh(which),
-      ],
-      { discard: true },
-    );
-    yield* Effect.all(
-      [
-        KnownComputers.effect.snapshot(which),
-        KnownApps.effect.snapshot(which),
-        KnownNews.effect.snapshot(which),
+        KnownComputers.effect.latest(which),
+        KnownApps.effect.latest(which),
+        KnownNews.effect.latest(which),
       ],
       { concurrency: 'unbounded', discard: true },
     );
@@ -55,6 +47,8 @@ export const reload = (self: SelfOf<typeof ComputersShape>) =>
 
 export const update = (self: SelfOf<typeof ComputersShape>) =>
   Effect.gen(function* () {
+    const { props } = yield* self.get;
+    const which = { account: props.account.id };
     const { checkWithCloud } = yield* ConnectServer;
     yield* (yield* Cloud).update;
     yield* Effect.forEach(
@@ -62,6 +56,7 @@ export const update = (self: SelfOf<typeof ComputersShape>) =>
       ({ address, key }) => Effect.ignore(checkWithCloud({ address, key })),
       { concurrency: 'unbounded', discard: true },
     );
+    yield* KnownNews.effect.latest(which);
     yield* Effect.ignore((yield* CloudUi).checkRelease, { log: true });
     yield* self.send({ _tag: 'Updated' });
   }).pipe(

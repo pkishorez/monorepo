@@ -46,7 +46,7 @@ describe('Computers', () => {
     const s = start();
     s.send({ _tag: 'ReloadAsked' }).send({ _tag: 'UpdateAsked' });
     s.expectRunning('update');
-    expect(s.state).toEqual({ _tag: 'Updating' });
+    expect(s.state).toEqual({ _tag: 'Updating', update: null });
   });
 
   it('says why it did not update, until it is asked again', () => {

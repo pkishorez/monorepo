@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import type { Release } from '../../../../replica/index.ts';
 import type { ConnectUiShape } from '../shape.ts';
 
 type Seen = Pick<InstanceOf<typeof ConnectUiShape>, 'data' | 'state'>;
@@ -13,10 +14,13 @@ const releaseProblem = ({ data }: Pick<Seen, 'data'>) => {
   return read._tag === 'Failure' ? read.error.message : null;
 };
 
-export const whichConnect = (seen: Pick<Seen, 'data'>) => {
-  const connect = releaseSeen(seen)?.connect ?? null;
+export const whichIn = (release: Release | null) => {
+  const connect = release?.connect ?? null;
   return connect === null ? null : `${connect.ui.sha256} ${connect.server}`;
 };
+
+export const whichConnect = (seen: Pick<Seen, 'data'>) =>
+  whichIn(releaseSeen(seen));
 
 export const hasNoComputer = (seen: Pick<Seen, 'data'>) =>
   releaseSeen(seen)?.connect === null;
