@@ -19,3 +19,5 @@ An App server serves with the key of the first `Setup` it is sent, one per start
 **Breaking:** the fake network's `HoldAnswers` and `LetAnswersGo` take `{ host }`, so one part of a system slows down while the others answer. Give the host that was meant, or run one for each.
 
 `@kestack/rpc-toolkit/mcp`: `mcpRoute` answers MCP tools on an HTTP router to whoever has the key, `askTools` and `askTool` ask such a route, and `offerTools` keeps a server's tools equal to a list that changes, to pass on the tools of others.
+
+The message-port `server` takes `onUnknownCall`, told the name of a call its group does not have: the other end was built with another version of it.

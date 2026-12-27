@@ -6,7 +6,9 @@ import { Cloud } from '../services/cloud/contract/index.ts';
 
 export const AccountGroup = Replica.root().child(DEVICE.group);
 
-export const KnownRelease = Replica.single('release', {
+export const RELEASE = 'release';
+
+export const KnownRelease = Replica.single(RELEASE, {
   group: AccountGroup,
   schema: Release,
   refetchOnFocus: true,

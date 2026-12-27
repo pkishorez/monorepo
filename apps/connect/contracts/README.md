@@ -107,11 +107,11 @@ What the Connect UI may ask the page it opens in, over a MessagePort.
 - `Release.Check` has the page read the User's release again. If Connect changed,
   the page downloads the new Connect UI, then reloads, and never answers.
 
-| Export                | What it does                                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `CloudUiForConnectUi` | The contract above.                                                                                          |
-| `DEVICE`              | Where both UIs keep things on the device: the storage's name, and the folder each account has in it.         |
-| `HANDSHAKE`           | The name the Connect UI's file exports: a function given a place, the port, and whom to tell when it breaks. |
+| Export                | What it does                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudUiForConnectUi` | The contract above.                                                                                                                         |
+| `DEVICE`              | Where both UIs keep things on the device: the storage's name, the folder each account has in it, and the list there of the files Apps keep. |
+| `HANDSHAKE`           | The name the Connect UI's file exports: a function given a place, the port, and whom to tell when it breaks.                                |
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 

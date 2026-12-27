@@ -43,6 +43,7 @@ export const screen = (seen: Seen) => {
   const { state } = seen;
   if (state._tag === 'Updating' || hasMoved(seen))
     return { _tag: 'Updating' } as const;
+  if (state._tag === 'Resetting') return { _tag: 'Resetting' } as const;
   if (hasNoComputer(seen))
     return { _tag: 'FirstComputer', why: releaseProblem(seen) } as const;
   const which = whichConnect(seen);
@@ -54,11 +55,20 @@ export const screen = (seen: Seen) => {
   }
   if (state._tag === 'Opening' || state.which !== which)
     return { _tag: 'Opening' } as const;
-  return state._tag === 'Shown'
-    ? ({ _tag: 'Shown' } as const)
-    : ({
+  switch (state._tag) {
+    case 'Shown':
+      return { _tag: 'Shown' } as const;
+    case 'Broken':
+      return {
+        _tag: 'Broken',
+        why: state.why,
+        notReset: state.notReset,
+      } as const;
+    case 'Failed':
+      return {
         _tag: 'Failed',
         why: state.why,
         hasUpdate: releaseSeen(seen)?.hasUpdate ?? false,
-      } as const);
+      } as const;
+  }
 };

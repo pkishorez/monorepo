@@ -175,3 +175,28 @@ describe('message-port', () => {
     expect(note.id).toBe('a');
   });
 });
+
+it('tells the server of a call its group does not have, and fails it for the caller', async () => {
+  const Newer = Api.add(Rpc.make('Rename'));
+  const unknown: Array<string> = [];
+  const { get, rename } = await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { port1, port2 } = yield* channel;
+        yield* Layer.build(
+          server(Api, port2, {
+            onUnknownCall: (call) => Effect.sync(() => unknown.push(call)),
+          }).pipe(Layer.provide(Handlers)),
+        );
+        const api = yield* RpcClient.make(Newer).pipe(
+          Effect.provideContext(yield* Layer.build(client(Newer, port1))),
+        );
+        const get = yield* Effect.exit(api.Get({ id: 'a' }));
+        return { get, rename: yield* Effect.exit(api.Rename()) };
+      }),
+    ),
+  );
+  expect(get._tag).toBe('Success');
+  expect(rename._tag).toBe('Failure');
+  expect(unknown).toEqual(['Rename']);
+});

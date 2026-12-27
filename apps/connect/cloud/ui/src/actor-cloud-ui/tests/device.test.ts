@@ -7,6 +7,7 @@ import { Downloads } from '@kestack/plugin-downloads';
 import { downloads } from '@kestack/plugin-downloads/fake';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
+import { forgetConnect } from '../children/actor-connect-ui/effects.ts';
 import { keepAccounts } from '../effects.ts';
 
 const deviceStorage = ReplicaIdb.layer({ prefix: DEVICE.storage });
@@ -32,7 +33,7 @@ const databases = Effect.promise(() => indexedDB.databases()).pipe(
   ),
 );
 
-const files = Effect.flatMap(Downloads, ({ list }) =>
+const keptFiles = Effect.flatMap(Downloads, ({ list }) =>
   Effect.map(Stream.runHead(list), (all) =>
     Option.getOrThrow(all).map(({ id }) => id),
   ),
@@ -68,7 +69,7 @@ it('keeps nothing of an account that is not signed in, whoever kept it', () =>
       const left = yield* databases;
       expect(left).toHaveLength(2);
       expect(left.every((name) => name.includes('account/grace/'))).toBe(true);
-      expect(yield* files).toEqual(['account/grace/connect-ui/one']);
+      expect(yield* keptFiles).toEqual(['account/grace/connect-ui/one']);
     }),
   ));
 
@@ -81,5 +82,35 @@ it('still deletes the rows when the files cannot be deleted, and says so', () =>
       yield* world.control('downloads', 'BreakRemoving', {});
       expect(yield* keepAccounts([])).toBe('This device did not delete it');
       expect(yield* databases).toEqual([]);
+    }),
+  ));
+
+it('a reset deletes Connect’s own copies, and nothing of an App or of another account', () =>
+  run(
+    Effect.gen(function* () {
+      const { start } = yield* Downloads;
+      const ofApps = [
+        'account/ada/wanted-files',
+        'account/ada/app/library/positions',
+        'account/ada/app/todos/computerId/macbook/todos',
+      ];
+      const stays = ['account/ada/release', ...ofApps, 'account/eve/computers'];
+      yield* keepAccounts([]);
+      yield* connectUiKeeps([
+        'account/ada/computers',
+        'account/ada/apps',
+        'account/ada/news',
+        ...stays,
+      ]);
+      const files = ['account/ada/file/film', 'account/eve/connect-ui/one'];
+      yield* Effect.forEach(['account/ada/connect-ui/one', ...files], (id) =>
+        start(file(id)),
+      );
+
+      yield* forgetConnect('ada');
+
+      const { list } = yield* ReplicaStorage;
+      expect([...(yield* list('account'))].sort()).toEqual([...stays].sort());
+      expect(yield* keptFiles).toEqual(files);
     }),
   ));

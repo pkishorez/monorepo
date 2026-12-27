@@ -4,7 +4,11 @@ import { AboutCall } from '../../../about/index.ts';
 
 export const HANDSHAKE = 'showConnectUi';
 
-export const DEVICE = { storage: 'connect', group: 'account' } as const;
+export const DEVICE = {
+  storage: 'connect',
+  group: 'account',
+  filesOfApps: 'wanted-files',
+} as const;
 
 export class Refused extends Schema.TaggedError<Refused>()('Refused', {
   why: Schema.String,

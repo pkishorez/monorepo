@@ -62,8 +62,13 @@ interface Now {
   readonly running: ReadonlyArray<{ readonly name: string }>;
 }
 
-const updatesOnlyWhenAsked = ({ state, running }: Now) =>
-  running.some(({ name }) => name === 'update') === (state._tag === 'Updating');
+const isRunning = (now: Now, name: string) =>
+  now.running.some((one) => one.name === name);
+
+const changesOnlyWhenAsked = (now: Now) =>
+  isRunning(now, 'update') === (now.state._tag === 'Updating') &&
+  isRunning(now, 'reset') === (now.state._tag === 'Resetting') &&
+  !(now.state._tag === 'Resetting' && isRunning(now, 'page'));
 
 describe('ConnectUi', () => {
   it('says why it could not open, and tries again when asked', () => {
@@ -135,21 +140,50 @@ describe('ConnectUi', () => {
     s.expectRunning('reloadPage').expectRunning('page', 'ui-1 server-1');
   });
 
-  it('updates only when asked, in random Stories', () =>
+  it('offers Reset only once Connect itself broke', () => {
+    const data = known('ui-1', 'server-1', true);
+    const s = start();
+    s.send({ _tag: 'PageFailed', which: 'ui-1 server-1', why: 'No' });
+    expect(screen({ state: s.state, data })._tag).toBe('Failed');
+    s.send({ _tag: 'ResetAsked' });
+    expect(s.state).toEqual(failed);
+    s.send({ _tag: 'PageBroke', which: 'ui-1 server-1', why: 'No' });
+    expect(screen({ state: s.state, data })).toEqual({
+      _tag: 'Broken',
+      why: 'No',
+      notReset: null,
+    });
+  });
+
+  it('resets, says why when it can’t, and opens again once it did', () => {
+    const s = start();
+    const broken = { which: 'ui-1 server-1', why: 'No' };
+    s.send({ _tag: 'PageBroke', ...broken }).send({ _tag: 'ResetAsked' });
+    s.resolve('reset', { _tag: 'NotReset', why: 'Cloud can’t be reached' });
+    expect(s.state).toEqual({
+      _tag: 'Broken',
+      ...broken,
+      notReset: 'Cloud can’t be reached',
+    });
+    s.send({ _tag: 'ResetAsked' }).resolve('reset', { _tag: 'Reloaded' });
+    expect(s.state).toEqual({ _tag: 'Opening' });
+  });
+
+  it('updates and resets only when asked, in random Stories', () =>
     Effect.runPromise(
       Story.check(
         ConnectUi,
         { props },
-        { invariant: updatesOnlyWhenAsked, runs: 200 },
+        { invariant: changesOnlyWhenAsked, runs: 200 },
       ),
     ));
 
-  it('updates only when asked, in every short Story: each Try again asks Cloud once more, so they never end', () => {
+  it('updates and resets only when asked, in every short Story: each Try again asks Cloud once more, so they never end', () => {
     expect(
       Story.explore(
         ConnectUi,
         { props },
-        { invariant: updatesOnlyWhenAsked, depth: 6 },
+        { invariant: changesOnlyWhenAsked, depth: 6 },
       ).closed,
     ).toBe(false);
   });

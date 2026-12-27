@@ -120,7 +120,7 @@ Each sits as deep as its users allow, as in
 
 - **The Cloud UI knows nothing of what Connect can do.** What it asks
   Cloud is only what release a User is on, and `Update` for when a Connect UI
-  does not open. Until a first Computer signs in there is no release, and it says
+  does not open or broke. Until a first Computer signs in there is no release, and it says
   how to connect one. The Connect UI's calls to Cloud pass through it as
   text, to be signed: the sign-in never leaves the Cloud UI.
 - An App asks only through the Connect SDK, which carries those last two
@@ -342,6 +342,10 @@ account/<id>/
 - **An App that is on no Computer leaves nothing, and neither does a removed
   Computer.** The Connect UI deletes them, only once Cloud, asked anew, says the
   same as the page shows.
+- **Reset Connect never touches what is an App's**: `app/`, `file/` and
+  `wanted-files` stay, as some of it is only here, such as where a video was
+  left. The screen promises it, so anything new an App keeps goes in one of
+  those. All else directly in the account's folder is a copy that is read again.
 - Never keep anything of a User outside this tree: nothing else would delete it.
 
 ## Contracts go one way

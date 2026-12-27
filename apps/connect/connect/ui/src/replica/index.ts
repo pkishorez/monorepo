@@ -62,7 +62,7 @@ export const WantedFile = Schema.Struct({
   forgotten: Schema.optional(Schema.Boolean),
 });
 
-export const WantedFiles = Replica.collection('wanted-files', {
+export const WantedFiles = Replica.collection(DEVICE.filesOfApps, {
   group: AccountGroup,
   schema: WantedFile,
   id: 'id',

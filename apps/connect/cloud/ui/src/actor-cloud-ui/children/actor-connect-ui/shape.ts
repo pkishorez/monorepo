@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 import { Accounts } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
-import { Replica } from '@kestack/replica-toolkit';
+import { Downloads } from '@kestack/plugin-downloads';
+import { Replica, ReplicaStorage } from '@kestack/replica-toolkit';
 import { KnownRelease } from '../../../replica/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { ConnectUiCode } from '../../../services/connect-ui-code/contract/index.ts';
@@ -21,6 +22,8 @@ export const ConnectUiShape = Actor.define('ConnectUi', {
     ConnectUiCode,
     ConnectUiPage,
     Page,
+    Downloads,
+    ReplicaStorage,
     ...Replica.requires(KnownRelease),
   ],
   props: Accounts.fields,
@@ -29,10 +32,14 @@ export const ConnectUiShape = Actor.define('ConnectUi', {
     Shown: { which: Which },
     Failed: { which: Which, why: Why },
     Updating: { which: Which },
+    Broken: { which: Which, why: Why, notReset: Schema.NullOr(Why) },
+    Resetting: { which: Which, why: Why },
   },
   message: {
     PageShown: { which: Which },
     PageFailed: { which: Which, why: Why },
+    PageBroke: { which: Which, why: Why },
+    NotReset: { why: Why },
     Updated: {},
     Reloaded: {},
     TryAsked: Schema.Struct({}).annotate({
@@ -43,6 +50,11 @@ export const ConnectUiShape = Actor.define('ConnectUi', {
       title: 'Update Connect',
       description:
         'Moves the account to the newest Connect after the one it is on could not be opened.',
+    }),
+    ResetAsked: Schema.Struct({}).annotate({
+      title: 'Reset Connect',
+      description:
+        'Moves the account to the newest Connect, deletes what Connect itself keeps on this device, and reloads the page, after the Connect it is on broke. What Apps keep stays.',
     }),
     AccountAsked: Schema.Struct({ ask: AccountAsk }).annotate({
       title: 'Change accounts',
