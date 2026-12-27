@@ -1,4 +1,5 @@
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { News } from '../../../../../../replica/index.ts';
 
 const names = new Intl.ListFormat('en');
@@ -27,8 +28,13 @@ export function UpdateReady({
       className="mt-3 flex flex-col rounded-card bg-muted py-2 pr-2 pl-4"
     >
       <div className="flex min-h-11 items-center gap-3">
-        <p className="flex min-w-0 flex-1 flex-col">
-          <span className="text-label text-pretty">Update available</span>
+        <p
+          role={isUpdating ? 'status' : undefined}
+          className="flex min-w-0 flex-1 flex-col"
+        >
+          <span className="text-label text-pretty">
+            {isUpdating ? 'Updating…' : 'Update available'}
+          </span>
           {problem === null ? (
             <span className="text-caption text-pretty text-muted-foreground">
               {updateLine(update)}
@@ -42,9 +48,13 @@ export function UpdateReady({
             </span>
           )}
         </p>
-        <Button size="sm" disabled={isUpdating} onClick={onUpdate}>
-          {isUpdating ? 'Updating…' : 'Update'}
-        </Button>
+        {isUpdating ? (
+          <Spinner aria-hidden className="mx-3 text-muted-foreground" />
+        ) : (
+          <Button size="sm" onClick={onUpdate}>
+            Update
+          </Button>
+        )}
       </div>
     </section>
   );

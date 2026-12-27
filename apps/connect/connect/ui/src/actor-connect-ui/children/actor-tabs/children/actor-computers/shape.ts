@@ -8,6 +8,7 @@ import {
   KnownComputers,
   KnownApps,
   KnownNews,
+  News,
   RemoveApp,
   SetApp,
 } from '../../../../../replica/index.ts';
@@ -70,7 +71,7 @@ export const ComputersShape = Actor.define('Computers', {
     connections: Connections,
     at: Place,
   },
-  state: { Still: {}, Reloading: {}, Updating: {} },
+  state: { Still: {}, Reloading: {}, Updating: { update: News.fields.update } },
   model: {
     refused: Schema.NullOr(Why),
     notUpdated: Schema.NullOr(Why),

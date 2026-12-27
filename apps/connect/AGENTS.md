@@ -158,7 +158,8 @@ part and a very new one learn who is behind. It is written once, in
 `cloud-ui/for-connect-ui` is what only the page can do: `GetSetup`, which
 Connect server file it goes with; `AskCloud`, which signs a call; `Accounts` and
 `ChangeAccounts`; and `CheckRelease`, asked after an update, on which the page
-reads the User's release again and reloads if it changed. The Connect UI runs in
+reads the User's release again. If it changed, the page downloads the new
+Connect UI, then reloads, and never answers. The Connect UI runs in
 the page itself, so it uses the device directly: downloads, rows, Back and
 haptics are no calls.
 
@@ -297,7 +298,7 @@ Connecting. **Outdated** is a Connect that needs a newer Launcher or Cloud, and
   that the User is on none.
 - **Screens change only on Update too**, as the Connect UI is in the release. The
   page then reloads, on every device of the User's, and only if Connect itself
-  changed. The old screens stay up until it does: taking them down first goes back
+  changed. It downloads the new screens first, so they open at once. The old screens stay up until it does: taking them down first goes back
   in the history, which cancels the reload.
 - **The Connect UI only talks to a Computer on its own release's Connect
   server.** Another one is "Waiting to update". So the two may change how they

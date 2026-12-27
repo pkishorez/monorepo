@@ -5,4 +5,5 @@ export {
   releaseSeen,
   screen,
   whichConnect,
+  whichIn,
 } from './selectors.ts';

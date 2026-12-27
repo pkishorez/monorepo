@@ -31,29 +31,39 @@ export const onComputers = [
       }),
     ],
   }),
-  scene('runs Connect on her Mini too, and Notes on both', {
+  scene('runs Connect on her Mini too', {
     steps: [
       computers.signIn('Ada-Mini'),
       press('Connect another Computer'),
       press('I’ve signed in there'),
-      press('Add an App'),
-      press('Add Notes'),
-      turn('Ada-MacBook'),
-      turn('Ada-Mini'),
-      press('Notes'),
     ],
-    see: [text('Ada-MacBook: here'), text('Ada-Mini: here')],
+    see: [text('2 Computers online'), text('Ada-Mini')],
     next: [
-      scene('Ada-MacBook goes offline, and the other one goes on', {
+      scene('runs Notes on both', {
         steps: [
-          computers.goOffline('Ada-MacBook'),
-          press('Keep the video from Ada-Mini'),
+          press('Add an App'),
+          press('Add Notes'),
+          turn('Ada-MacBook'),
+          turn('Ada-Mini'),
+          press('Notes'),
         ],
-        see: [text('Ada-MacBook: away'), text('First video: On this device')],
+        see: [text('Ada-MacBook: here'), text('Ada-Mini: here')],
         next: [
-          scene('it comes back', {
-            steps: [computers.comeBack('Ada-MacBook')],
-            see: [text('Ada-MacBook: here')],
+          scene('Ada-MacBook goes offline, and the other one goes on', {
+            steps: [
+              computers.goOffline('Ada-MacBook'),
+              press('Keep the video from Ada-Mini'),
+            ],
+            see: [
+              text('Ada-MacBook: away'),
+              text('First video: On this device'),
+            ],
+            next: [
+              scene('it comes back', {
+                steps: [computers.comeBack('Ada-MacBook')],
+                see: [text('Ada-MacBook: here')],
+              }),
+            ],
           }),
         ],
       }),

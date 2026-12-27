@@ -10,7 +10,11 @@ import {
   RemoveApp,
   SetApp,
 } from '../../../../../replica/index.ts';
-import { computersSeen, reachable } from '../../../../shared/index.ts';
+import {
+  computersSeen,
+  reachable,
+  updateSeen,
+} from '../../../../shared/index.ts';
 import { App, AppView } from './children/actor-app/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
 import { changeAccounts, reload, tellToCheck, update } from './effects.ts';
@@ -184,9 +188,9 @@ export const Computers = ComputersShape.build({
           model: UNCHANGED,
           state: { _tag: 'Reloading' },
         }),
-        UpdateAsked: () => ({
+        UpdateAsked: (_, { data }) => ({
           model: UNCHANGED,
-          state: { _tag: 'Updating' },
+          state: { _tag: 'Updating', update: updateSeen({ data }) },
         }),
       },
     },
@@ -194,9 +198,9 @@ export const Computers = ComputersShape.build({
       workers: { reload: { run: reload } },
       on: {
         Reloaded: () => ({ state: { _tag: 'Still' } }),
-        UpdateAsked: () => ({
+        UpdateAsked: (_, { data }) => ({
           model: UNCHANGED,
-          state: { _tag: 'Updating' },
+          state: { _tag: 'Updating', update: updateSeen({ data }) },
         }),
       },
     },
@@ -215,7 +219,6 @@ export const Computers = ComputersShape.build({
           command: [
             KnownComputers.refresh({ account: self.props.account.id }),
             KnownApps.refresh({ account: self.props.account.id }),
-            KnownNews.refresh({ account: self.props.account.id }),
           ],
         }),
         NotUpdated: ({ why }) => ({

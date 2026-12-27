@@ -47,7 +47,7 @@ export function Body(
   const offered = offeredApps(known);
   const coming = comingApps(known);
   const failure = failureMessage(known);
-  const update = updateSeen(known);
+  const update = state._tag === 'Updating' ? state.update : updateSeen(known);
   const isReloading = state._tag === 'Reloading';
   const reload = () => send({ _tag: 'ReloadAsked' });
   const ask = (asked: AccountAsk) => send({ _tag: 'AccountAsked', ask: asked });

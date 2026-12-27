@@ -14,3 +14,5 @@ export const KnownRelease = Replica.single('release', {
 });
 
 export const replicaLayer = KnownRelease.layer;
+
+export type { Release };
