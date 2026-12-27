@@ -1,0 +1,253 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Effect, Layer, Option, Schema } from 'effect';
+import { Runtime } from '@kestack/kabuki';
+import { stepPicturePath } from '../../../http/scenarios/contract/index.js';
+import {
+  InstanceRefused,
+  ScenarioRun,
+} from '../../../rpc/workbench/contract/index.js';
+import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
+import type { Addresses } from '../../addresses/contract/index.js';
+import type { Browsers } from '../../browsers/contract/index.js';
+import { Copies } from '../../copies/contract/index.js';
+import type { Instances } from '../../instances/contract/index.js';
+import { Player } from '../../player/contract/index.js';
+import type { Processes } from '../../processes/contract/index.js';
+import { Projects } from '../../projects/contract/index.js';
+import { Reader } from '../../reader/contract/index.js';
+import { Scenarios } from '../contract/index.js';
+import {
+  runFileIn,
+  Scenarios as ScenariosActor,
+} from './actor-scenarios/index.js';
+import type { Chosen } from './actor-scenarios/index.js';
+
+const PICTURE = /^\d+-\d+\.png$/;
+
+const SCENARIO = /^[\w-]+$/;
+
+interface Place extends WorktreeAt {
+  readonly path: string;
+}
+
+const decodeRun = Schema.decodeUnknownOption(
+  Schema.fromJsonString(ScenarioRun),
+);
+
+const refuse = (message: string) =>
+  Effect.fail(new InstanceRefused({ message }));
+
+const runId = ({ project, worktree }: WorktreeAt, scenario: string) =>
+  `${project}/${worktree}/${scenario}`;
+
+const root = (path: string) => join(path, '.workbench', 'scenarios');
+
+const waitingRun = ({
+  id,
+  project,
+  worktree,
+  scenario,
+  name,
+}: Chosen): ScenarioRun => ({
+  id,
+  project,
+  worktree,
+  scenario,
+  name,
+  status: 'Waiting',
+  problem: null,
+  startedAt: null,
+  endedAt: null,
+  steps: [],
+  copy: null,
+});
+
+const withAddresses = (run: ScenarioRun): ScenarioRun => ({
+  ...run,
+  steps: run.steps.map((step) => ({
+    ...step,
+    pictures: step.pictures.map((file) =>
+      stepPicturePath(run.id, file, run.startedAt ?? 0),
+    ),
+  })),
+});
+
+const make = Effect.gen(function* () {
+  const services = yield* Effect.context<
+    Addresses | Browsers | Copies | Instances | Player | Processes | Projects
+  >();
+  const projects = yield* Projects;
+  const reader = yield* Reader;
+  const player = yield* Player;
+  const copies = yield* Copies;
+  const { root: actor } = yield* Runtime.scoped(ScenariosActor, {
+    layer: Layer.succeedContext(services),
+  });
+
+  const places = Effect.map(projects.list, (listed) =>
+    listed.flatMap(({ id, worktrees }) =>
+      worktrees
+        .filter(({ path }) => !copies.isCopy(path))
+        .map((worktree): Place => ({
+          project: id,
+          worktree: worktree.id,
+          path: worktree.path,
+        })),
+    ),
+  );
+
+  const findPlace = ({ project, worktree }: WorktreeAt) =>
+    Effect.map(places, (all) =>
+      all.find((one) => one.project === project && one.worktree === worktree),
+    );
+
+  const placeAt = ({ project, worktree }: WorktreeAt) =>
+    Effect.flatMap(findPlace({ project, worktree }), (found) =>
+      found === undefined
+        ? refuse(
+            `There is no worktree ${worktree} in ${project} with Scenarios.`,
+          )
+        : Effect.succeed(found),
+    );
+
+  const describedIn = ({ path }: Place) => {
+    const file = join(path, 'workbench.ts');
+    return existsSync(file)
+      ? Effect.map(reader.read(file), ({ scenarios }) => scenarios ?? null)
+      : Effect.succeed(null);
+  };
+
+  const scenariosIn = (place: Place) =>
+    Effect.flatMap(describedIn(place), (described) =>
+      described === null
+        ? Effect.succeed([])
+        : player.list(join(place.path, described.folder)),
+    );
+
+  const keptRun = (place: Place, scenario: string) => {
+    const file = runFileIn(join(root(place.path), scenario));
+    if (!existsSync(file)) return [];
+    const { project, worktree } = place;
+    return Option.toArray(
+      Option.map(decodeRun(readFileSync(file, 'utf8')), (run) => ({
+        ...run,
+        id: runId(place, scenario),
+        project,
+        worktree,
+      })),
+    );
+  };
+
+  const keptRuns = (place: Place) =>
+    !existsSync(root(place.path))
+      ? []
+      : readdirSync(root(place.path)).flatMap((scenario) =>
+          keptRun(place, scenario),
+        );
+
+  const liveRuns = (): ReadonlyArray<ScenarioRun> => {
+    const { model, state } = actor;
+    const current: ReadonlyArray<ScenarioRun> =
+      state._tag === 'Idle'
+        ? []
+        : [
+            {
+              ...waitingRun(state.chosen),
+              status: state._tag,
+              startedAt: state.startedAt,
+              ...(state._tag === 'Playing'
+                ? { steps: state.steps, copy: state.copy }
+                : {}),
+            },
+          ];
+    return [...current, ...model.waiting.map(waitingRun)];
+  };
+
+  const runs = Effect.map(places, (all) => {
+    const live = liveRuns();
+    const recent = actor.model.ended.filter(
+      ({ id }) => !live.some((one) => one.id === id),
+    );
+    const known = new Set([...live, ...recent].map(({ id }) => id));
+    return [
+      ...live,
+      ...recent,
+      ...all.flatMap(keptRuns).filter(({ id }) => !known.has(id)),
+    ].map(withAddresses);
+  });
+
+  const runsWith = (ids: ReadonlyArray<string>) =>
+    Effect.map(runs, (all) => all.filter(({ id }) => ids.includes(id)));
+
+  const folder = (run: string) =>
+    Effect.flatMap(places, (all) => {
+      const scenario = run.split('/').at(-1) ?? '';
+      const place = all.find((one) => runId(one, scenario) === run);
+      return place === undefined || !SCENARIO.test(scenario)
+        ? refuse(`There is no run ${run}.`)
+        : Effect.succeed(join(root(place.path), scenario));
+    });
+
+  return Scenarios.of({
+    list: (at) =>
+      Effect.flatMap(findPlace(at), (place) =>
+        place === undefined ? Effect.succeed([]) : scenariosIn(place),
+      ),
+    runs,
+    play: ({ project, worktree, scenarios: wanted }) =>
+      Effect.gen(function* () {
+        const place = yield* placeAt({ project, worktree });
+        const described = yield* describedIn(place);
+        if (described === null)
+          return yield* refuse(
+            `${worktree}’s workbench.ts names no scenarios.`,
+          );
+        const all = yield* scenariosIn(place);
+        const unknown = wanted.filter(
+          (id) => !all.some((one) => one.id === id),
+        );
+        if (unknown.length > 0)
+          return yield* refuse(
+            `There is no Scenario ${unknown.join(', ')}. There are: ${all.map(({ id }) => id).join(', ')}.`,
+          );
+        const commit = yield* copies.take(place.path);
+        const chosen = all
+          .filter(({ id }) => wanted.includes(id))
+          .map(({ id, name }): Chosen => ({
+            id: runId(place, id),
+            project,
+            worktree,
+            scenario: id,
+            name,
+            path: place.path,
+            file: join(described.folder, `${id}.ts`),
+            prepare: described.prepare ?? null,
+            commit,
+            copy: copies.folderFor({ project, worktree }),
+            folder: join(root(place.path), id),
+          }));
+        yield* Effect.catchTag(
+          actor.operations.play({ chosen }),
+          'Stopped',
+          () => refuse('DevTools is stopping.'),
+        );
+        return yield* runsWith(chosen.map(({ id }) => id));
+      }),
+    stop: Effect.gen(function* () {
+      const ids = liveRuns().map(({ id }) => id);
+      yield* Effect.ignore(actor.operations.stop({}));
+      return yield* runsWith(ids);
+    }),
+    settle: (ids) => Effect.ignore(actor.operations.settle({ runs: ids })),
+    folder,
+    picture: ({ run, file }) =>
+      Effect.flatMap(folder(run), (at) =>
+        PICTURE.test(file) && existsSync(join(at, file))
+          ? Effect.succeed(join(at, file))
+          : refuse(`There is no picture ${file}.`),
+      ),
+  });
+});
+
+export const scenariosLayer = Layer.effect(Scenarios)(make);

@@ -5,6 +5,7 @@ import {
   BrowserAct,
   Instance,
   Project,
+  ScenarioRun,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchRefused, WorkbenchServer } from '../contract/index.js';
 import {
@@ -17,6 +18,13 @@ import {
   logFor,
   PROJECTS,
 } from './ada.js';
+import {
+  SCENARIO_RUNS,
+  SCENARIOS,
+  withAllStopped,
+  withEnded,
+  withPlayed,
+} from './scenarios.js';
 import { withStarted, withStatus, withStopped } from './instances.js';
 
 const State = Schema.Struct({
@@ -29,6 +37,7 @@ const State = Schema.Struct({
   browsers: Schema.Array(Browser),
   acts: Schema.Array(BrowserAct),
   downloading: Schema.Boolean,
+  runs: Schema.Array(ScenarioRun),
 });
 
 type State = typeof State.Type;
@@ -70,6 +79,7 @@ export const workbenchServer = Fake.make({
     browsers: BROWSERS,
     acts: [],
     downloading: false,
+    runs: SCENARIO_RUNS,
   },
   controls: {
     DeleteWorktree: Fake.control(
@@ -182,6 +192,30 @@ export const workbenchServer = Fake.make({
               ? { ...one, status: 'Open' as const }
               : one,
           ),
+        })),
+    ),
+    PassScenario: Fake.control(
+      State,
+      Schema.Struct({}).annotate({
+        description: 'The Scenario that plays passes, and the next one plays',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          runs: withEnded(now.runs, null),
+        })),
+    ),
+    FailScenario: Fake.control(
+      State,
+      Schema.Struct({
+        problem: Schema.String.annotate({
+          examples: ['Nothing on the page is called “Add Todos”.'],
+        }),
+      }).annotate({ description: 'The Scenario that plays fails' }),
+      ({ problem }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          runs: withEnded(now.runs, problem),
         })),
     ),
     HoldAnswers: answers('held', 'Holds back every answer, until let go'),
@@ -342,6 +376,35 @@ export const workbenchServer = Fake.make({
             acts: [...now.acts, ...acts],
           })),
         ),
+      scenarios: ({ project }) =>
+        Effect.map(answered, () => SCENARIOS[project] ?? []),
+      scenarioRuns: Effect.map(answered, ({ runs }) => runs),
+      playScenarios: ({ project, worktree, scenarios }) =>
+        Effect.gen(function* () {
+          const { runs } = yield* answered;
+          const chosen = (SCENARIOS[project] ?? []).filter(({ id }) =>
+            scenarios.includes(id),
+          );
+          if (chosen.length < scenarios.length)
+            return yield* refuse(
+              `There is no Scenario ${scenarios.join(', ')}.`,
+            );
+          const played = withPlayed(runs, { project, worktree }, chosen);
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            runs: played,
+          }));
+          return played.slice(-chosen.length);
+        }),
+      stopScenarios: Effect.gen(function* () {
+        const { runs } = yield* answered;
+        const stopped = withAllStopped(runs);
+        yield* SubscriptionRef.update(state, (now) => ({
+          ...now,
+          runs: stopped,
+        }));
+        return stopped.filter((run, at) => run !== runs[at]);
+      }),
       keepSecrets: ({ values }) =>
         Effect.andThen(
           answered,

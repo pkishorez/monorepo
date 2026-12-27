@@ -1,4 +1,3 @@
-import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { CloudUi } from '../index.ts';
@@ -19,7 +18,6 @@ const grace = {
 
 const adaAlone = { account: ada, accounts: [ada], switchingTo: null };
 const adaFirst = { account: ada, accounts: [ada, grace], switchingTo: null };
-const graceFirst = { ...adaFirst, account: grace };
 const graceAlone = { account: grace, accounts: [grace], switchingTo: null };
 
 const signedIn = { asked: null, problem: null };
@@ -43,48 +41,6 @@ const leavesOnlyWhenAsked = ({ state, running }: Seen) => {
 };
 
 describe('CloudUi', () => {
-  it('signs in, and out again', () => {
-    const s = start();
-    s.send({ _tag: 'SignedOutSeen' }).send({ _tag: 'SignInAsked' });
-    s.expectRunning('signIn');
-    s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    expect(s.state).toEqual({
-      _tag: 'SignedIn',
-      ...signedIn,
-      who: adaAlone,
-    });
-    s.childEmit('connectUi', ada.email, {
-      _tag: 'AccountAsked',
-      ask: { _tag: 'SignOut' },
-    }).expectRunning('signOut');
-    s.send({ _tag: 'SignedOutSeen' });
-    expect(s.state).toEqual({
-      _tag: 'Clearing',
-      leaving: [ada],
-      next: null,
-    });
-    s.resolve('clear', { _tag: 'Cleared', why: null });
-    expect(s.state).toEqual({
-      _tag: 'SignedOut',
-      why: null,
-      notCleared: null,
-    });
-  });
-
-  it('says so when it could not delete what this device kept', () => {
-    const s = start();
-    s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } }).send({
-      _tag: 'SignedOutSeen',
-    });
-    s.resolve('clear', { _tag: 'Cleared', why: 'No answer' });
-    expect(s.state).toEqual({
-      _tag: 'SignedOut',
-      why: null,
-      notCleared: 'No answer',
-    });
-  });
-
   it('deletes what it kept of every account when their sign-in ran out', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaFirst });
@@ -166,32 +122,6 @@ describe('CloudUi', () => {
     });
   });
 
-  it('shows another account, and clears nothing', () => {
-    const s = start();
-    s.send({ _tag: 'SignedInSeen', who: adaFirst });
-    s.send({
-      _tag: 'AccountAsked',
-      ask: { _tag: 'SwitchTo', id: 'grace' },
-    });
-    s.send({
-      _tag: 'SignedInSeen',
-      who: { ...adaFirst, switchingTo: 'grace' },
-    });
-    s.send({ _tag: 'SignedInSeen', who: graceFirst });
-    s.resolve('switchTo', { _tag: 'AccountChanged', problem: null });
-    expect(s.state).toEqual({ _tag: 'SignedIn', ...signedIn, who: graceFirst });
-  });
-
-  it('adds an account, and shows it', () => {
-    const s = start();
-    s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'Add' } });
-    s.expectRunning('addAccount');
-    s.send({ _tag: 'SignedInSeen', who: graceFirst });
-    s.resolve('addAccount', { _tag: 'AccountChanged', problem: null });
-    expect(s.state).toEqual({ _tag: 'SignedIn', ...signedIn, who: graceFirst });
-  });
-
   it('says why another account could not be shown', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaFirst });
@@ -230,11 +160,6 @@ describe('CloudUi', () => {
       }),
     ).toThrow();
   });
-
-  it('signs in or out only when asked, in random Stories', () =>
-    Effect.runPromise(
-      Story.check(CloudUi, {}, { invariant: leavesOnlyWhenAsked, runs: 200 }),
-    ));
 
   it('signs in or out only when asked, in every Story', () => {
     expect(

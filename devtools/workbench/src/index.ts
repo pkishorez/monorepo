@@ -10,4 +10,5 @@ export type {
   StaticSiteInput,
   UrlReference,
   WayInput,
+  WorkbenchOptions,
 } from './dsl.ts';

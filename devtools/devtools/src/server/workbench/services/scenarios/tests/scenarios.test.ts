@@ -1,0 +1,134 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Effect } from 'effect';
+import { expect, it } from 'vitest';
+import { Instances } from '../../instances/contract/index.js';
+import { inShop } from '../../instances/tests/shop.js';
+import { Scenarios } from '../contract/index.js';
+
+const API = import.meta.resolve('@kestack/workbench/scenario');
+
+const MAIN = { project: 'shop', worktree: 'main' };
+
+const written = (main: string, files: Readonly<Record<string, string>>) => {
+  mkdirSync(join(main, 'scenarios'), { recursive: true });
+  for (const [name, body] of Object.entries(files))
+    writeFileSync(
+      join(main, 'scenarios', `${name}.ts`),
+      `import { scenario } from ${JSON.stringify(API)};\nexport default scenario('${name}', async (run) => {\n${body}\n});\n`,
+    );
+};
+
+const FILLS = `
+const api = await run.step('Start the api', () => run.start('shop/api'));
+await run.step('Change the code', () => run.edit('kept.txt', 'one', 'two'));
+const agent = await run.start('shop/agent');
+const { writeFileSync, readdirSync } = await import('node:fs');
+const data = await run.data(agent);
+await run.step('Find nothing from before', async () => {
+  const left = readdirSync(data);
+  if (left.length > 0) throw new Error('left: ' + left.join());
+  writeFileSync(data + '/row', 'one');
+});
+if (!(await api.log()).includes('DEVTOOLS=')) throw new Error('no log');
+`;
+
+const FAILS = `
+await run.start('shop/api');
+await run.step('Look for it', async () => { throw new Error('not there'); });
+`;
+
+const played = (scenarios: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const service = yield* Scenarios;
+    const asked = yield* service.play({ ...MAIN, scenarios });
+    yield* service.settle(asked.map(({ id }) => id));
+    const runs = yield* service.runs;
+    return scenarios.map((id) => runs.find(({ scenario }) => scenario === id));
+  });
+
+const upIn = (worktree: string) =>
+  Effect.gen(function* () {
+    return (yield* (yield* Instances).list)
+      .filter((one) => one.worktree === worktree && one.status === 'Running')
+      .map(({ name }) => name);
+  });
+
+it(
+  'plays the code as it is now on a clean copy, twice, and leaves the worktree alone',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        writeFileSync(join(main, 'kept.txt'), 'one');
+        written(main, { fills: FILLS });
+        expect(yield* (yield* Scenarios).list(MAIN)).toEqual([
+          { id: 'fills', name: 'fills' },
+        ]);
+        for (const _ of [1, 2]) {
+          const [run] = yield* played(['fills']);
+          expect(run).toMatchObject({ status: 'Passed', problem: null });
+          expect(run?.steps.map(({ name, status }) => [name, status])).toEqual([
+            ['Start the api', 'Passed'],
+            ['Change the code', 'Passed'],
+            ['Find nothing from before', 'Passed'],
+          ]);
+          expect(yield* upIn(run?.copy ?? '')).toEqual([]);
+        }
+        expect(readFileSync(join(main, 'kept.txt'), 'utf8')).toBe('one');
+        const kept = join(main, '.workbench/scenarios/fills/run.json');
+        expect(existsSync(kept)).toBe(true);
+      }),
+    ),
+  30_000,
+);
+
+it(
+  'stops at the first that fails, and leaves its apps running',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        written(main, { fails: FAILS, next: '' });
+        const [fails, next] = yield* played(['fails', 'next']);
+        expect(fails).toMatchObject({
+          status: 'Failed',
+          problem: 'not there',
+          steps: [{ name: 'Look for it', status: 'Failed' }],
+        });
+        expect(next).toMatchObject({
+          status: 'Stopped',
+          problem: 'Not played: the one before it did not pass.',
+        });
+        expect(yield* upIn(fails?.copy ?? '')).toEqual(['shop-api']);
+        expect(yield* upIn('main')).toEqual([]);
+      }),
+    ),
+  30_000,
+);
+
+it(
+  'stops one that never ends, and has none in a copy or by another name',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        written(main, { waits: 'await new Promise(() => {});' });
+        const service = yield* Scenarios;
+        yield* service.play({ ...MAIN, scenarios: ['waits'] });
+        const [stopped] = yield* service.stop;
+        expect(stopped).toMatchObject({ scenario: 'waits', status: 'Stopped' });
+        expect(
+          yield* service.list({ project: 'shop', worktree: 'scenarios-main' }),
+        ).toEqual([]);
+        const refused = yield* Effect.flip(
+          service.play({ ...MAIN, scenarios: ['gone'] }),
+        );
+        expect(refused.message).toBe(
+          'There is no Scenario gone. There are: waits.',
+        );
+        const picture = yield* Effect.flip(
+          service.picture({ run: 'shop/main/waits', file: '../../../secret' }),
+        );
+        expect(picture.message).toContain('There is no picture');
+      }),
+    ),
+  30_000,
+);

@@ -346,6 +346,10 @@ _Avoid_: inspector, debugger, panel, stage
 One service pretended in a browser, in plain Effect, as `Fake.make` makes it: its name, its state, the facts it knows, as a Schema, with where it starts, its controls, and its Layer, the service the app uses, built over the state and watching it. Each control is one thing a person or an agent may do to it: the Schema of its payload, and what it does to the state, or the reason, a person can read, why it cannot. A description: it holds no state, and knows no Actor, DevTools or RPC.
 _Avoid_: mock, stub, Actor (a Fake runs none), edge
 
+**FakeGroup**:
+One thing a person would name, made of several Fakes, as `Fake.group` makes it: a computer, out of its folder, its sign-in and its processes. It shows what it reads of their states, and each of its controls runs some of theirs. A FakeWorld given `groups` shows and runs only those; the Fakes behind them stay out of sight. It holds nothing and fakes nothing itself.
+_Avoid_: Machine (a set of Fakes apart, for the programs on it), super-Fake
+
 **FakeWorld**:
 An app's Fakes together, each named once, as `FakeWorld.make` makes them: one Layer of every Fake's service, every Fake as it is now as a Stream, and one way to run a control by its Fake's name and its own, its payload decoded by its Schema, saying `'done'` or why not. It keeps nothing: each build of its Layer starts every Fake from its `initial`, or from where `start` says, in that build's Scope, and the world ends as the Scope closes. Built twice, each build is a world of its own, and what is shown and controlled is the latest one still open. A build made to play a Scene is told so, `Playing`, which each Fake's Layer may read: one that remembers its state across page loads loads none of it then, so the Scene starts where it says. It holds the app's openings: only the file that makes it imports Scenes, so they never reach a production build.
 _Avoid_: fake mode, sandbox, environment, saved world

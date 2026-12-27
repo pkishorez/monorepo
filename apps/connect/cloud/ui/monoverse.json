@@ -23,12 +23,5 @@
       "for": ["src/rpc"],
       "why": "What the Cloud UI says about itself, in every contract it answers."
     }
-  },
-  "exceptions": [
-    {
-      "from": "**/scenes/**",
-      "to": "src/actor-cloud-ui",
-      "why": "A Scene plays the Actor it is kept beside."
-    }
-  ]
+  }
 }

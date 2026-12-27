@@ -10,9 +10,13 @@
   },
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/in-page.ts"
+    }
+  },
   "scripts": {
     "build": "tsx --conditions=@kestack/source scripts/build.ts",
-    "dev:fake": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp dev",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"
@@ -36,14 +40,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@kestack/cli-platform": "workspace:*",
-    "@kestack/connect": "workspace:*",
-    "@kestack/connect-app-todos": "workspace:*",
-    "@kestack/connect-cloud-server": "workspace:*",
-    "@kestack/connect-cloud-ui": "workspace:*",
-    "@kestack/connect-server": "workspace:*",
     "@kestack/monoverse": "workspace:*",
-    "@kestack/std-toolkit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

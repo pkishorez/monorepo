@@ -5,6 +5,10 @@
     ".": {
       "for": ["@kestack/connect", "@kestack/connect-*"],
       "why": "Cloud and Connect's deploy read and publish releases in R2."
+    },
+    "./built": {
+      "for": ["@kestack/connect", "@kestack/connect-*"],
+      "why": "Reads what was built from this disk, so only a program on Node may."
     }
   },
   "folders": {
@@ -15,6 +19,10 @@
     "src/bucket": {
       "for": ["src/publish"],
       "why": "Publishing writes the bucket's files."
+    },
+    "src/publish": {
+      "for": ["src/built"],
+      "why": "What was built is read as what publishing takes."
     }
   }
 }

@@ -15,3 +15,5 @@ Apps in Connect. `@kestack/connect-sdk` is the one package an App uses: `defineA
 The Connect server runs the Apps Cloud wants: it downloads each one, starts its server with a pass and a key made fresh at each start, starts it again when it ends, and forwards an App's UI to it at `/apps/<id>/`. The Connect UI sees every App and the data left behind, asks Connect to check with Cloud, and deletes data left behind. cli-platform's new `Processes` starts a Node program for both the Launcher and the Connect server, and `Downloads.getAt` puts a checked file at a name of the caller's. Folder can make, list and remove folders, and the fake network serves one host on many ports
 
 An App server serves with the key of the first `Setup` it is sent, one per start.
+
+**Breaking:** the fake network's `HoldAnswers` and `LetAnswersGo` take `{ host }`, so one part of a system slows down while the others answer. Give the host that was meant, or run one for each.

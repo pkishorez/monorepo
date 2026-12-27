@@ -24,7 +24,7 @@ src/
 │   ├── computers/            checking in, Apps running or stopped, stop, start, remove
 │   └── releases/             which release you are on, and Update
 ├── db/                       one table with two records: User and Computer
-└── index.ts                  the parts without Cloudflare, for the Cloud UI's fake world
+└── index.ts                  the parts without Cloudflare, for the fake world
 ```
 
 A request goes one way, down: `worker.ts` → `api/` → `services/` → `db/` or the

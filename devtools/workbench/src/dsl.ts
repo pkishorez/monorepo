@@ -136,9 +136,20 @@ const listed = (
         })),
   );
 
-/** Every App of the project, alone or in a group one level deep. */
+export interface WorkbenchOptions {
+  readonly scenarios?: {
+    readonly folder: string;
+    readonly prepare?: string;
+  };
+}
+
+/**
+ * Every App of the project, alone or in a group one level deep, and where its
+ * Scenarios are: `prepare` readies the copy of the code they run on.
+ */
 export const workbench = (
   apps: Readonly<Record<string, AnyApp | Apps>>,
+  { scenarios }: WorkbenchOptions = {},
 ): typeof Definition.Encoded => {
   const all = listed(apps);
   const keys = new Map<object, string>(all.map(({ app, key }) => [app, key]));
@@ -201,5 +212,6 @@ export const workbench = (
         ];
       }),
     ),
+    ...(scenarios === undefined ? {} : { scenarios }),
   };
 };

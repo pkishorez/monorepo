@@ -2,6 +2,8 @@ import { Context, Data } from 'effect';
 import type { Effect, Scope, Stream } from 'effect';
 import type { BrowserAct } from '../../../rpc/workbench/contract/index.js';
 
+export { JOIN_PAGE } from './join.js';
+
 export class ChromiumFailed extends Data.TaggedError('ChromiumFailed')<{
   readonly message: string;
 }> {}
@@ -16,6 +18,11 @@ export interface ChromiumCalls {
   readonly open: (
     asked: OpenAsked,
   ) => Effect.Effect<OpenPage, ChromiumFailed, Scope.Scope>;
+}
+
+export interface PageAt {
+  readonly endpoint: string;
+  readonly target: string;
 }
 
 export interface OpenAsked {
@@ -33,6 +40,7 @@ export interface OpenPage {
     readonly isPhone: boolean;
   }) => Effect.Effect<Uint8Array, ChromiumFailed>;
   readonly run: (code: string) => Effect.Effect<string, ChromiumFailed>;
+  readonly at: Effect.Effect<PageAt, ChromiumFailed>;
   readonly inspector: Effect.Effect<string, ChromiumFailed>;
   readonly ended: Effect.Effect<void>;
 }

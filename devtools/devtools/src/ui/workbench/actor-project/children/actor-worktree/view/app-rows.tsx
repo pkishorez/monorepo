@@ -21,11 +21,13 @@ import {
 } from '../shared/index.js';
 import type { AppCard, Place } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
-import { InstanceMenu } from './shared/index.js';
-import { Row, ROW_TEXT, RowText } from './row.js';
-
-const LINK =
-  'outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring active:bg-foreground/5 pointer-fine:hover:bg-foreground/5';
+import {
+  InstanceMenu,
+  Row,
+  ROW_LINK,
+  ROW_TEXT,
+  RowText,
+} from './shared/index.js';
 
 interface Shared {
   readonly place: Place;
@@ -86,7 +88,7 @@ function BrowserRow({
           })}
           aria-current={isShown ? 'page' : undefined}
           aria-label={`Watch ${title}, ${text}`}
-          className={cn(ROW_TEXT, LINK)}
+          className={cn(ROW_TEXT, ROW_LINK)}
         >
           <RowText tone={tone} title={title} caption={text} />
         </Router.Link>
@@ -138,7 +140,7 @@ function InstanceRow({
             })}
             aria-current={isShown ? 'page' : undefined}
             aria-label={`Open ${title}, ${caption}`}
-            className={cn(ROW_TEXT, LINK)}
+            className={cn(ROW_TEXT, ROW_LINK)}
           >
             <RowText tone={tone} title={title} caption={caption} />
           </Router.Link>

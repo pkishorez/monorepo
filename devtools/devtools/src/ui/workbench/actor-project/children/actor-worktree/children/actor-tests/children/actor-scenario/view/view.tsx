@@ -1,0 +1,162 @@
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router } from '@kestack/kabuki/react/routing';
+import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
+import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { Trail, TrailBack } from '@kestack/web-platform/ui/blocks/trail';
+import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyTitle,
+} from '@kestack/web-platform/ui/components/empty';
+import { routes } from '../../../../../../../../../routes.js';
+import type { WorkbenchScenarioStep } from '../../../../../../../../replica/index.js';
+import { isLive, runTitle, testsIn } from '../../../../../shared/index.js';
+import { leftRunning, STEP_TONE, stepText } from '../shared/index.js';
+import type { ScenarioShape } from '../shape.js';
+
+function Step({
+  number,
+  step: { name, status, problem, pictures, startedAt, endedAt },
+}: {
+  readonly number: number;
+  readonly step: WorkbenchScenarioStep;
+}) {
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="flex min-h-8 items-center gap-3">
+        <StatusDot tone={STEP_TONE[status]} />
+        <h2 className="min-w-0 flex-1 text-control text-pretty">{name}</h2>
+        <span className="text-caption text-muted-foreground tabular-nums">
+          {stepText({ status, startedAt, endedAt })}
+        </span>
+      </div>
+      {problem !== null && (
+        <p
+          role="alert"
+          className="ps-5 text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
+        >
+          {problem}
+        </p>
+      )}
+      {pictures.length > 0 && (
+        <div className="flex flex-wrap gap-3 ps-5">
+          {pictures.map((picture, at) => (
+            <a
+              key={picture + at}
+              href={picture}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Open picture ${at + 1} of step ${number}`}
+              className="min-w-64 flex-1 rounded-surface outline-none focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <img
+                src={picture}
+                alt=""
+                loading="lazy"
+                className="aspect-8/5 w-full rounded-surface bg-muted object-contain ring-(length:--hairline) ring-border"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
+  const { root, props, model, send } = self;
+  const test = testsIn(self).find(({ id }) => id === props.scenario) ?? null;
+  const run = test?.run ?? null;
+  const steps = run?.steps ?? [];
+  const copy = leftRunning(run);
+  const said = steps.some(({ problem }) => problem === run?.problem)
+    ? null
+    : (run?.problem ?? null);
+  return (
+    <div {...root} className="flex min-h-0 flex-1 flex-col">
+      <Trail name={test?.name ?? props.scenario}>
+        <Page
+          header={
+            <Header>
+              <TrailBack label="Back to the tests" />
+              <HeaderTitle
+                subtitle={test === null ? undefined : runTitle(test)}
+              >
+                {test?.name ?? props.scenario}
+              </HeaderTitle>
+            </Header>
+          }
+          dock={
+            test !== null && (
+              <Dock bar>
+                <div className="flex gap-2 *:flex-1 md:*:flex-none">
+                  {isLive(test) ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => send({ _tag: 'Stopped' })}
+                    >
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button onClick={() => send({ _tag: 'Played' })}>
+                      {run === null ? 'Play' : 'Play again'}
+                    </Button>
+                  )}
+                </div>
+              </Dock>
+            )
+          }
+        >
+          <div className="flex flex-col gap-6 px-2 pt-3">
+            {[model.refused, said].map(
+              (problem) =>
+                problem !== null && (
+                  <p
+                    key={problem}
+                    role="alert"
+                    className="text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
+                  >
+                    {problem}
+                  </p>
+                ),
+            )}
+            {copy !== null && (
+              <p className="text-label font-normal text-pretty text-muted-foreground">
+                Its apps and browsers are still open, as it left them.{' '}
+                <Router.Link
+                  to={routes.Workbench.Worktree({
+                    project: props.project,
+                    worktree: copy,
+                  })}
+                  className="rounded-inset text-foreground underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  Look at them
+                </Router.Link>
+              </p>
+            )}
+            {steps.length === 0 ? (
+              <Empty>
+                <EmptyTitle>
+                  {test === null ? 'Not in this worktree' : 'No steps yet'}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {test === null
+                    ? 'Go back to see the tests there are.'
+                    : 'Each step shows here with its picture as it plays.'}
+                </EmptyDescription>
+              </Empty>
+            ) : (
+              <ol className="flex flex-col gap-6">
+                {steps.map((step, at) => (
+                  <Step key={at} number={at + 1} step={step} />
+                ))}
+              </ol>
+            )}
+          </div>
+        </Page>
+      </Trail>
+    </div>
+  );
+}

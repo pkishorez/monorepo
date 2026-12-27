@@ -233,4 +233,40 @@ describe('fake', () => {
         expect(yield* Fiber.join(listing)).toContain('monorepo');
       }),
     ));
+
+  it('plays Scenarios one after another, and stops at the first that fails', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const scenarios = (yield* server.scenarios(MAIN)).map(({ id }) => id);
+        const runs = Effect.map(server.scenarioRuns, (all) =>
+          all
+            .filter(({ worktree }) => worktree === MAIN.worktree)
+            .map(({ status }) => status),
+        );
+        yield* server.playScenarios({ ...MAIN, scenarios });
+        expect(yield* runs).toEqual(['Playing', 'Waiting', 'Waiting']);
+        yield* press('PassScenario');
+        expect(yield* runs).toEqual(['Passed', 'Playing', 'Waiting']);
+        yield* press('FailScenario', { problem: 'Ada was not signed in.' });
+        expect(yield* runs).toEqual(['Passed', 'Failed', 'Stopped']);
+        yield* server.playScenarios({ ...MAIN, scenarios });
+        yield* server.stopScenarios;
+        expect(yield* runs).toEqual(['Stopped', 'Stopped', 'Stopped']);
+        const refused = yield* Effect.flip(
+          server.playScenarios({ ...MAIN, scenarios: ['gone'] }),
+        );
+        expect(refused.message).toContain('There is no Scenario gone.');
+      }),
+    ));
+
+  it('has no Scenarios where a workbench.ts names none', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        expect(
+          yield* server.scenarios({ project: 'notes', worktree: 'main' }),
+        ).toEqual([]);
+      }),
+    ));
 });

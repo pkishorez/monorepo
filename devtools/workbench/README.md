@@ -25,6 +25,8 @@ pnpm add -D @kestack/workbench effect
 ```
 
 - `effect`: `Definition` is an Effect Schema.
+- `playwright` and `playwright-core`, only for a project with Scenarios: a page in
+  one is Playwright's. Take the exact version this package names.
 
 ## Exports
 
@@ -36,6 +38,17 @@ pnpm add -D @kestack/workbench effect
 | `workbench`  | Names the Apps, alone or in a group, and gives back the Workbench's Definition as plain data, each Reference named.                                |
 | `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
 | `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
+
+`workbench` takes a second argument, `{ scenarios: { folder, prepare } }`: where
+the project's Scenarios are, and the command that readies a new copy of the code
+for them, such as an install.
+
+### `@kestack/workbench/scenario`
+
+| Export         | What it does                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `scenario`     | Describes one walkthrough of the real apps, by its name and what it does with the Workbench it is given. |
+| `ScenarioCall` | The Schema of what a Scenario may ask of whoever plays it.                                               |
 
 ## Usage
 
@@ -109,3 +122,40 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 - `cloud.url` becomes `{ _tag: 'Reference', app: 'connect/cloud', of: 'url' }`,
   so the default export is plain JSON.
 - `launcher.url` does not type-check: the launcher has many Instances.
+
+### Write a Scenario
+
+A file in the Scenarios' folder whose default export is one. DevTools plays it in
+a copy of the code, from nothing, and keeps a picture of every browser after each
+step.
+
+```ts
+import { expect } from 'playwright/test';
+import { scenario } from '@kestack/workbench/scenario';
+
+export default scenario('Update the site', async (run) => {
+  const [cloud, ui] = await run.start('connect/cloud', 'connect/ui');
+  const page = await run.browser(ui);
+
+  await run.step('Open it, and write a note', async () => {
+    await page.goto(ui.address ?? '');
+    await page.getByRole('textbox').fill('Water the plants');
+  });
+  await run.step('Publish a new one, and the note is still there', async () => {
+    await run.edit('ui/src/title.ts', "'Notes'", "'My notes'");
+    await run.start(ui);
+    await expect(page.getByText('My notes')).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveValue('Water the plants');
+  });
+  expect(await cloud.log()).not.toContain('Error');
+});
+```
+
+- `run.start` builds and starts apps by their names, in order, and waits until
+  each answers. Given one it started, it builds and starts that one again.
+- `run.stop` stops one and keeps its data; `run.data` is the folder it keeps it in.
+- `run.browser` opens a browser with a sign-in of its own, and gives Playwright's
+  `Page`. Open two to be two people.
+- `run.edit` replaces one text in one file of the copy, never in your worktree.
+- `run.step` names what is done next. A step that throws fails the Scenario.
+- Files directly in the folder are Scenarios; what they share goes in a folder.

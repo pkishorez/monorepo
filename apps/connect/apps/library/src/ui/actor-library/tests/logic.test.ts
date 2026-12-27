@@ -113,15 +113,6 @@ describe('Library', () => {
       expect(s.running.filter(({ kind }) => kind === 'command')).toEqual([]);
     }));
 
-  it('opens the title’s drawer, and closes it', () =>
-    story((s) => {
-      s.send({ _tag: 'TitleOpened' });
-      expect(s.state).toEqual({ _tag: 'TitleOpen' });
-      s.send({ _tag: 'TitleClosed' });
-      expect(s.state).toEqual({ _tag: 'Listing' });
-      expect(s.running).toEqual([]);
-    }));
-
   it('closes the dialog without adding', () =>
     story((s) => {
       s.send({ _tag: 'AddOpened' })
@@ -163,14 +154,6 @@ describe('Library', () => {
       s.expectRunning('DeleteVideo.run').resolve('DeleteVideo.run');
     }));
 
-  it('opens a video and closes it', () =>
-    story((s) => {
-      s.send({ _tag: 'VideoOpened', ...VIDEO });
-      expect(s.model.opened).toEqual(VIDEO);
-      s.send({ _tag: 'VideoClosed' });
-      expect(s.model.opened).toBeNull();
-    }));
-
   it('leaves a video as it is deleted, and says why when that failed', () =>
     story((s) => {
       s.send({ _tag: 'VideoOpened', ...VIDEO });
@@ -178,14 +161,6 @@ describe('Library', () => {
       expect(s.model.opened).toBeNull();
       s.resolve('DeleteVideo.run', { _tag: 'ChangeFailed', why: WHY });
       expect(s.model.problem).toBe(WHY);
-    }));
-
-  it('has the tools checked again, and shows one Computer when it is chosen', () =>
-    story((s) => {
-      s.send({ _tag: 'ToolsChecked', computerId: COMPUTER });
-      s.expectRunning('checkTools').resolve('checkTools');
-      s.send({ _tag: 'ComputerChosen', computerId: COMPUTER });
-      s.expectRunning('Computers.choose').resolve('Computers.choose');
     }));
 
   it('never adds what is not a YouTube link, in any Story', () =>

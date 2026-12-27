@@ -52,7 +52,26 @@ const cloudUi = app({
   },
 });
 
-export default workbench({
-  auth,
-  connect: { 'cloud-server': cloudServer, 'cloud-ui': cloudUi, launcher },
+const world = app({
+  folder: 'apps/connect/world',
+  build: 'pnpm build:fake',
+  staticSite: { files: 'dist' },
 });
+
+export default workbench(
+  {
+    auth,
+    connect: {
+      'cloud-server': cloudServer,
+      'cloud-ui': cloudUi,
+      launcher,
+      world,
+    },
+  },
+  {
+    scenarios: {
+      folder: 'apps/connect/scenarios/src',
+      prepare: 'pnpm install --frozen-lockfile --prefer-offline',
+    },
+  },
+);

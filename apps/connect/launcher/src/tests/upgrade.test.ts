@@ -32,11 +32,8 @@ import {
   ConnectServerForConnectUi,
   PATH as CONNECT_PATH,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import {
-  publicBucket,
-  readBuilt,
-  releaseBuilt,
-} from '@kestack/connect-releases';
+import { publicBucket, releaseBuilt } from '@kestack/connect-releases';
+import { readBuilt } from '@kestack/connect-releases/built';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as overHttp } from '@kestack/rpc-toolkit/rpc/http';
 import { client as overWebSocket } from '@kestack/rpc-toolkit/rpc/websocket';

@@ -81,6 +81,7 @@ describe('Reader', () => {
       'connect/cloud-server',
       'connect/cloud-ui',
       'connect/launcher',
+      'connect/world',
     ]);
   });
 

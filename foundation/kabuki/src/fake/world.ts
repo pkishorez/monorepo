@@ -6,7 +6,7 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
+import type { ErrorOf, Fake, FakeGroup, NeedsOf, OutOf } from './fake.ts';
 import { placed } from './scene.ts';
 import type { Opening } from './scene.ts';
 
@@ -108,6 +108,22 @@ interface Started {
 
 type Build = ReadonlyMap<string, Started>;
 
+const payloadsOf = (controls: {
+  readonly [name: string]: { readonly payload: Codec<any> };
+}): FakeNow['controls'] =>
+  Object.entries(controls).map(([name, { payload }]) => ({ name, payload }));
+
+const decodedFor = (
+  control: string,
+  { payload }: { readonly payload: Codec<any> },
+  given: unknown,
+) =>
+  Schema.decodeUnknownEffect(payload)(given).pipe(
+    Effect.mapError(
+      (error) => `${control} refuses its payload: ${error.message}`,
+    ),
+  );
+
 const nowOf = (
   name: string,
   fake: Fake,
@@ -118,10 +134,7 @@ const nowOf = (
   state: fake.state,
   value,
   initial,
-  controls: Object.entries(fake.controls).map(([name, { payload }]) => ({
-    name,
-    payload,
-  })),
+  controls: payloadsOf(fake.controls),
 });
 
 type NeedsInOrder<
@@ -157,6 +170,7 @@ const make = <
   options: {
     readonly start?: StartOf<Fakes>;
     readonly machines?: Machines;
+    readonly groups?: ReadonlyArray<FakeGroup>;
     readonly scenes?: ReadonlyArray<Opening>;
   } = {},
 ): FakeWorld<
@@ -193,6 +207,15 @@ const make = <
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
+  const groups = options.groups ?? [];
+  const groupNames = new Set<string>();
+  for (const { name } of groups) {
+    if (groupNames.has(name))
+      throw new Error(
+        `[@kestack/kabuki] FakeWorld: two groups are named ${name}`,
+      );
+    groupNames.add(name);
+  }
   const scenes = options.scenes ?? [];
   placed({ scenes });
 
@@ -276,7 +299,24 @@ const make = <
     builds,
   ).pipe(Stream.switchMap((open) => fakesOf(open.at(-1))));
 
-  const control = (fake: string, name: string, payload: unknown) =>
+  const grouped = (fakes: ReadonlyArray<FakeNow>): ReadonlyArray<FakeNow> => {
+    if (groups.length === 0 || fakes.length === 0) return fakes;
+    const values = Object.fromEntries(
+      fakes.map(({ name, value }) => [name, value]),
+    );
+    const initials = Object.fromEntries(
+      fakes.map(({ name, initial }) => [name, initial]),
+    );
+    return groups.map(({ name, state, now, controls }) => ({
+      name,
+      state,
+      value: now(values),
+      initial: now(initials),
+      controls: payloadsOf(controls),
+    }));
+  };
+
+  const controlFake = (fake: string, name: string, payload: unknown) =>
     Effect.gen(function* () {
       const build = (yield* SubscriptionRef.get(builds)).at(-1);
       if (!build)
@@ -288,21 +328,35 @@ const make = <
       const { controls } = started.fake;
       const one = Object.hasOwn(controls, name) ? controls[name] : undefined;
       if (!one) return yield* Effect.fail(`${fake} has no control ${name}`);
-      const decoded = yield* Schema.decodeUnknownEffect(one.payload)(
-        payload,
-      ).pipe(
-        Effect.mapError(
-          (error) => `${fake} ${name} refuses its payload: ${error.message}`,
-        ),
-      );
+      const decoded = yield* decodedFor(`${fake} ${name}`, one, payload);
       yield* one.run(decoded, started.state);
       return 'done' as const;
     });
 
+  const control = (
+    fake: string,
+    name: string,
+    payload: unknown,
+  ): Effect.Effect<'done', string> => {
+    if (groups.length === 0) return controlFake(fake, name, payload);
+    return Effect.gen(function* () {
+      const group = groups.find((one) => one.name === fake);
+      if (!group) return yield* Effect.fail(`No Fake is named ${fake}`);
+      const one = Object.hasOwn(group.controls, name)
+        ? group.controls[name]
+        : undefined;
+      if (!one) return yield* Effect.fail(`${fake} has no control ${name}`);
+      const decoded = yield* decodedFor(`${fake} ${name}`, one, payload);
+      for (const step of one.steps(decoded))
+        yield* controlFake(step.fake, step.control, step.payload);
+      return 'done' as const;
+    });
+  };
+
   return {
     layer: layer as Layer.Layer<any, any, any>,
     machine: machine as FakeWorld<never, any, any, Machines>['machine'],
-    fakes: told,
+    fakes: Stream.map(told, grouped),
     control,
     scenes,
   };

@@ -44,6 +44,7 @@ export const pretendChromium = () => {
               new TextEncoder().encode(isPhone ? 'phone' : 'desktop'),
             ),
           run: (code) => Effect.succeed(`ran ${code}`),
+          at: Effect.succeed({ endpoint: 'http://127.0.0.1:9', target: '1' }),
           inspector: Effect.succeed('http://127.0.0.1:9/inspector'),
           ended: Deferred.await(over),
         };

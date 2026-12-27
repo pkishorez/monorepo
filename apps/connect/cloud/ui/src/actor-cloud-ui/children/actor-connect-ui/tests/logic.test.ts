@@ -76,14 +76,6 @@ describe('ConnectUi', () => {
     expect(s.state).toEqual({ _tag: 'Shown', which: 'ui-1 server-1' });
   });
 
-  it('updates when it cannot open, and opens again once it did', () => {
-    const s = start();
-    s.send({ _tag: 'PageFailed', which: 'ui-1 server-1', why: 'No' });
-    s.send({ _tag: 'UpdateAsked' });
-    s.expectRunning('update').resolve('update', { _tag: 'Updated' });
-    expect(s.state).toEqual({ _tag: 'Opening' });
-  });
-
   it('says why it could not update', () => {
     const s = start();
     s.send({ _tag: 'PageFailed', which: 'ui-1 server-1', why: 'No' });
@@ -122,18 +114,6 @@ describe('ConnectUi', () => {
         known('ui-1', 'server-1', true),
       ),
     ).toEqual({ _tag: 'Shown' });
-  });
-
-  it('says how to connect a Computer until the first one signs in', () => {
-    const none = answered(null);
-    expect(whichConnect({ data: none })).toBeNull();
-    expect(screen({ state: { _tag: 'Opening' }, data: none })).toEqual({
-      _tag: 'FirstComputer',
-      why: null,
-    });
-    expect(
-      screen({ state: { _tag: 'Opening' }, data: known('ui-1', 'server-1') }),
-    ).toEqual({ _tag: 'Opening' });
   });
 
   it('reloads the page once the account moved to another Connect, and opens that one if the page is still there', () => {

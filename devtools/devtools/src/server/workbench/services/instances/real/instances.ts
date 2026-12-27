@@ -25,9 +25,10 @@ import { Projects } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
 import { Secrets } from '../../secrets/contract/index.js';
 import { Instances } from '../contract/index.js';
+import type { InstancesCalls } from '../contract/index.js';
 import { Workbench } from './actor-workbench/index.js';
 import { appsIn, missingSecrets } from './apps.js';
-import { erase, instanceFolder, keep, keptIn, logIn } from './kept.js';
+import { dataIn, erase, instanceFolder, keep, keptIn, logIn } from './kept.js';
 import type { Kept } from './kept.js';
 import { hostFor } from './naming.js';
 import type { Place } from './naming.js';
@@ -267,19 +268,75 @@ const make = ({ devtools, token }: InstancesOptions) =>
           : Effect.succeed({ place, kept });
       });
 
+    const appsAt = (place: Place) =>
+      Effect.gen(function* () {
+        return appsIn(
+          yield* definitionIn(place),
+          place,
+          yield* secrets.read(place.project),
+        );
+      });
+
+    const askedFor: InstancesCalls['asked'] = (where, what, way) =>
+      Effect.gen(function* () {
+        const place = yield* placeAt(where);
+        const apps = yield* appsAt(place);
+        const rows = rowsIn(place);
+        const app = apps.find(({ id }) => id === what);
+        const asked: Asked | null =
+          what === 'all'
+            ? { _tag: 'All' }
+            : app !== undefined
+              ? {
+                  _tag: 'App',
+                  app: app.id,
+                  way:
+                    way ??
+                    currentInstance(rows, app.id)?.way ??
+                    app.ways[0]?.name ??
+                    '',
+                }
+              : apps.some(({ group }) => group === what)
+                ? { _tag: 'Group', group: what }
+                : rows.some(({ name }) => name === what)
+                  ? { _tag: 'Instance', name: what }
+                  : null;
+        if (asked === null)
+          return yield* refuse(
+            `There is no ${what} here. There are: all, ${[
+              ...new Set([
+                ...apps.flatMap(({ group }) => (group === null ? [] : [group])),
+                ...apps.map(({ id }) => id),
+                ...rows.map(({ name }) => name),
+              ]),
+            ].join(', ')}.`,
+          );
+        if (way !== undefined && asked._tag !== 'App')
+          return yield* refuse('Only an app has a way to run it.');
+        return asked;
+      });
+
     return Instances.of({
       apps: (asked) =>
-        Effect.gen(function* () {
-          const place = yield* Effect.mapError(
+        Effect.flatMap(
+          Effect.mapError(
             placeAt(asked),
             ({ message }) =>
               new WorkbenchUnreadable({ file: asked.worktree, message }),
-          );
-          return appsIn(
-            yield* definitionIn(place),
-            place,
-            yield* secrets.read(place.project),
-          );
+          ),
+          appsAt,
+        ),
+      asked: askedFor,
+      named: ({ project, worktree }, what) =>
+        Effect.gen(function* () {
+          const place = yield* placeAt({ project, worktree });
+          const rows = rowsIn(place);
+          const found =
+            rows.find(({ name }) => name === what) ??
+            currentInstance(rows, what);
+          return found === null
+            ? yield* refuse(`${what} was not started here.`)
+            : { project, worktree, name: found.name };
         }),
       list: Effect.map(places, (all) => all.flatMap(rowsIn)),
       start: ({ project, worktree, what, takeOver }: StartAsked) =>
@@ -401,6 +458,19 @@ const make = ({ devtools, token }: InstancesOptions) =>
           Effect.timeout(LONGEST_ANSWER),
           Effect.orElseSucceed(() => false),
         ),
+      data: (asked) =>
+        Effect.gen(function* () {
+          const { place, kept } = yield* at(asked);
+          const definition = yield* definitionIn(place);
+          const way = definition.apps[kept.app]?.ways.find(
+            ({ name }) => name === kept.way,
+          );
+          if (way?.data === undefined)
+            return yield* refuse(`${asked.name} keeps no data.`);
+          return way.data._tag === 'Env'
+            ? dataIn(kept.folder)
+            : join(place.path, way.folder, way.data.folder);
+        }),
       log: (asked) =>
         Effect.map(at(asked), ({ kept }) => {
           const file = logIn(kept.folder);

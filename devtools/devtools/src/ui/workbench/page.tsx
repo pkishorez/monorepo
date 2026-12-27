@@ -1,5 +1,7 @@
 import { ProjectView } from './actor-project/index.js';
 import { WorktreeView } from './actor-project/children/actor-worktree/index.js';
+import { TestsView } from './actor-project/children/actor-worktree/children/actor-tests/index.js';
+import { ScenarioView } from './actor-project/children/actor-worktree/children/actor-tests/children/actor-scenario/index.js';
 import { AppInstanceView } from './actor-project/children/actor-worktree/children/actor-app-instance/index.js';
 import { BrowserInspectorView } from './actor-project/children/actor-worktree/children/actor-app-browser/children/actor-browser-inspector/index.js';
 import { AppBrowserView } from './actor-project/children/actor-worktree/children/actor-app-browser/index.js';
@@ -10,6 +12,10 @@ interface ProjectParams {
 
 interface WorktreeParams extends ProjectParams {
   readonly worktree: string;
+}
+
+interface ScenarioParams extends WorktreeParams {
+  readonly scenario: string;
 }
 
 interface InstanceParams extends WorktreeParams {
@@ -33,6 +39,23 @@ export const workbenchPage = {
         worktree: params.worktree,
       }),
       routes: {
+        Tests: {
+          view: TestsView,
+          props: ({ params }: { readonly params: WorktreeParams }) => ({
+            project: params.project,
+            worktree: params.worktree,
+          }),
+          routes: {
+            Scenario: {
+              view: ScenarioView,
+              props: ({ params }: { readonly params: ScenarioParams }) => ({
+                project: params.project,
+                worktree: params.worktree,
+                scenario: params.scenario,
+              }),
+            },
+          },
+        },
         Instance: {
           view: AppInstanceView,
           props: ({ params }: { readonly params: InstanceParams }) => ({

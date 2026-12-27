@@ -1,0 +1,57 @@
+import { View } from '@kestack/kabuki/react';
+import { Router } from '@kestack/kabuki/routing';
+import { routes } from '../../../../../../routes.js';
+import {
+  PlayScenarios,
+  StopScenarios,
+  WorkbenchScenarioRuns,
+  WorkbenchScenarios,
+} from '../../../../../replica/index.js';
+import { TestsShape } from './shape.js';
+import { Body } from './view/index.js';
+
+const failed = ({ message }: { readonly message: string }) => ({
+  _tag: 'Refused' as const,
+  message,
+});
+
+export const Tests = TestsShape.build({
+  init: () => ({ model: { refused: null } }),
+  on: {
+    Played: ({ scenarios }, { props }) => ({
+      model: { refused: null },
+      command: PlayScenarios.run(
+        { project: props.project, worktree: props.worktree, scenarios },
+        { failed },
+      ),
+    }),
+    Stopped: () => ({
+      model: { refused: null },
+      command: StopScenarios.run({}, { failed }),
+    }),
+    CheckedAgain: (_, { props }) => ({
+      command: WorkbenchScenarios.refresh({
+        project: props.project,
+        worktree: props.worktree,
+      }),
+    }),
+    Returned: (_, { props }) => ({
+      command: Router.replace(
+        routes.Workbench.Worktree.Tests({
+          project: props.project,
+          worktree: props.worktree,
+        }),
+      ),
+    }),
+    Refused: ({ message }) => ({ model: { refused: message } }),
+  },
+  data: {
+    scenarios: WorkbenchScenarios.read(({ props }) => ({
+      project: props.project,
+      worktree: props.worktree,
+    })),
+    runs: WorkbenchScenarioRuns.read(() => ({})),
+  },
+});
+
+export const TestsView = View.make(Tests, (self) => <Body {...self} />);

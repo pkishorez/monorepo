@@ -8,7 +8,7 @@ import {
   writeLatest,
 } from '../../bucket/index.ts';
 import { publish, releaseBuilt } from '../publish.ts';
-import type { Built } from '../built.ts';
+import type { Built } from '../index.ts';
 
 const app = (id: string, server = `${id} server`): Built['apps'][number] => ({
   id,

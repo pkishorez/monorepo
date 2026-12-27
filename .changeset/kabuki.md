@@ -55,3 +55,5 @@ A worker says when its build was built and when its last file was saved: the `ka
 In `vite dev`, Start draws pages in its own server environment, so it works beside a plugin that takes Vite's `ssr` environment, such as Cloudflare's: Auth's pages failed with "ssrLoadModule requires the 'ssr' environment to be a runnable environment". The App Shell it draws in dev now links the app's stylesheets, as a build does, so it no longer flashes unstyled while the page loads.
 
 A FakeWorld holds Machines: sets of Fakes apart, each named `<machine>.<fake>`, whose services `world.machine(name)` gives to the programs that run on that Machine. Connect's fake world runs one Launcher and Connect server for each Computer this way.
+
+`Fake.group` makes one thing a person would name, such as a computer, out of several Fakes: what it shows of their states, and controls of its own, each made with `Fake.steps` of theirs. `FakeWorld.make(fakes, { groups })` shows and runs only those; the Fakes behind them stay out of sight in DevTools and in Scenes.

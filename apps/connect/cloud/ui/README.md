@@ -27,8 +27,7 @@ src/
 │   ├── connect-ui-code/              keeps the Connect UI's file, checked
 │   ├── connect-ui-page/              runs that file over the page
 │   └── page/                         reloads the page, into its newer build when there is one
-├── replica/                          the release each account is on, kept to open offline
-└── world.ts                          the fake world, for `dev:fake` and the Scenes
+└── replica/                          the release each account is on, kept to open offline
 ```
 
 Whoever is signed out leaves nothing on this device, as
@@ -39,18 +38,11 @@ Whoever is signed out leaves nothing on this device, as
 
 ### Run it alone
 
-```sh
-pnpm -F @kestack/connect-cloud-ui dev:fake
-```
+It runs in Connect's [fake world](../../world/README.md), with every other part:
 
-- It runs the real Cloud in the page over a fake network, and shows a stand-in
-  for the Connect UI with a button for each thing it may ask.
-- `elsewhere`'s `ConnectComputer` signs a first Computer in, and its `Update`
-  updates from another device. `published`'s `PublishConnect` offers a newer
-  release, and `page` counts the reloads. `Cut` and `Restore` on `net` take
-  `cloud.test` away and back.
-- To see Computers and Apps, run the
-  [Connect UI](../../connect/ui/README.md#run-it-alone) alone instead.
+```sh
+pnpm -F @kestack/connect-world dev:fake
+```
 
 ### Run all of Connect for real
 
@@ -58,8 +50,7 @@ The repo's [workbench.ts](../../../../workbench.ts) says how: each part, Auth in
 run, and the env it is given. DevTools' Workbench runs it.
 
 - The parts run as they ship: the Launcher from its one file, and this UI as
-  the static files `build` makes. There is no `dev` for this UI, only
-  `dev:fake`.
+  the static files `build` makes. There is no `dev` for this UI.
 - It is a PWA from `@kestack/kabuki/pwa`, so it opens offline. The worker
   answers every page with `_shell.html`, a copy of `index.html`, and never
   keeps anything under `/cloud/`.

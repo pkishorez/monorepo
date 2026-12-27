@@ -1,4 +1,12 @@
-export type { Control, ErrorOf, NeedsOf, OutOf, StateOf } from './fake.ts';
+export type {
+  Control,
+  ErrorOf,
+  FakeGroup,
+  GroupControl,
+  NeedsOf,
+  OutOf,
+  StateOf,
+} from './fake.ts';
 export type { FakeNow, MachinesOf, StartOf } from './world.ts';
 export type { Check, Is, Seen } from './locator.ts';
 export type { Locator } from './locator.ts';

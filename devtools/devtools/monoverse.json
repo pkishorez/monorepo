@@ -47,8 +47,8 @@
       "why": "An Instance's menu, on its row and on its own page."
     },
     "src/server/workbench/rpc/*/contract": {
-      "for": ["src/server/workbench", "src/ui/workbench"],
-      "why": "What the Workbench's server and its screens agree on: the shapes and errors."
+      "for": ["src/server/workbench", "src/ui/workbench", "src/cli"],
+      "why": "What the Workbench's server, its screens and the command agree on: the shapes and errors."
     },
     "src/server/workbench/http/*/contract": {
       "for": ["src/server/workbench"],

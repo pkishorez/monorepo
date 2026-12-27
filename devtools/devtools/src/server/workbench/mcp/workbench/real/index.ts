@@ -4,20 +4,21 @@ import { Effect, Layer } from 'effect';
 import { McpServer } from 'effect/ai';
 import { KabukiSessions } from '@kestack/devtools-kabuki/devtools';
 import {
-  currentInstance,
   InstanceRefused,
   isUp,
 } from '../../../rpc/workbench/contract/index.js';
-import type { Asked, Log } from '../../../rpc/workbench/contract/index.js';
+import type { Log } from '../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../services/browsers/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
+import { Scenarios } from '../../../services/scenarios/contract/index.js';
 import { WorkbenchTools } from '../contract/index.js';
 import {
   printedApps,
   printedBrowser,
   printedInstance,
   printedProject,
+  printedScenario,
 } from './printed.js';
 
 const LINES_SHOWN = 200;
@@ -47,6 +48,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
       const projects = yield* Projects;
       const instances = yield* Instances;
       const browsers = yield* Browsers;
+      const scenarios = yield* Scenarios;
       const kabukiSessions = yield* KabukiSessions;
 
       const placeWith = (folder: string) =>
@@ -83,44 +85,16 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           ),
         );
 
-      const askedFor = (place: Place, what: string, way?: string) =>
+      const printedRuns = (ids: ReadonlyArray<string>) =>
         Effect.gen(function* () {
-          const apps = yield* instances.apps(place);
-          const rows = yield* rowsIn(place);
-          const app = apps.find(({ id }) => id === what);
-          const asked: Asked | null =
-            what === 'all'
-              ? { _tag: 'All' }
-              : app !== undefined
-                ? {
-                    _tag: 'App',
-                    app: app.id,
-                    way:
-                      way ??
-                      currentInstance(rows, app.id)?.way ??
-                      app.ways[0]?.name ??
-                      '',
-                  }
-                : apps.some(({ group }) => group === what)
-                  ? { _tag: 'Group', group: what }
-                  : rows.some(({ name }) => name === what)
-                    ? { _tag: 'Instance', name: what }
-                    : null;
-          if (asked === null)
-            return yield* refuse(
-              `There is no ${what} here. There are: all, ${[
-                ...new Set([
-                  ...apps.flatMap(({ group }) =>
-                    group === null ? [] : [group],
-                  ),
-                  ...apps.map(({ id }) => id),
-                  ...rows.map(({ name }) => name),
-                ]),
-              ].join(', ')}.`,
-            );
-          if (way !== undefined && asked._tag !== 'App')
-            return yield* refuse('Only an app has a way to run it.');
-          return asked;
+          const found = (yield* scenarios.runs).filter(({ id }) =>
+            ids.includes(id),
+          );
+          return yield* Effect.forEach(found, (run) =>
+            Effect.map(scenarios.folder(run.id), (at) =>
+              printedScenario(run, at),
+            ),
+          );
         });
 
       return {
@@ -151,7 +125,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const place = yield* placeWith(folder);
             const started = yield* instances.start({
               ...place,
-              what: yield* askedFor(place, what, way),
+              what: yield* instances.asked(place, what, way),
               takeOver,
             });
             const names = started.map(({ name }) => name);
@@ -189,7 +163,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const place = yield* placeWith(folder);
             const stopped = yield* instances.stop({
               ...place,
-              what: yield* askedFor(place, what),
+              what: yield* instances.asked(place, what),
             });
             return stopped.length === 0
               ? 'nothing was running'
@@ -274,6 +248,42 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             : refuse(
                 'This DevTools Server runs no code in pages (--no-evaluate).',
               ),
+        workbench_scenarios: ({ folder }) =>
+          Effect.gen(function* () {
+            const place = yield* placeWith(folder);
+            const all = yield* scenarios.list(place);
+            const runs = yield* scenarios.runs;
+            const lines = yield* Effect.forEach(all, ({ id, name }) => {
+              const run = runs.find(
+                (one) =>
+                  one.project === place.project &&
+                  one.worktree === place.worktree &&
+                  one.scenario === id,
+              );
+              return run === undefined
+                ? Effect.succeed([`${id}  "${name}"  never played`])
+                : printedRuns([run.id]);
+            });
+            return lines.flat().join('\n\n') || 'its workbench.ts has none';
+          }),
+        workbench_scenario_play: ({ folder, scenarios: wanted }) =>
+          Effect.gen(function* () {
+            const place = yield* placeWith(folder);
+            const ids =
+              wanted ?? (yield* scenarios.list(place)).map(({ id }) => id);
+            const asked = (yield* scenarios.play({
+              ...place,
+              scenarios: ids,
+            })).map(({ id }) => id);
+            yield* scenarios.settle(asked);
+            return (yield* printedRuns(asked)).join('\n\n');
+          }),
+        workbench_scenario_stop: () =>
+          Effect.map(scenarios.stop, (stopped) =>
+            stopped.length === 0
+              ? 'nothing was playing'
+              : `stopped ${stopped.map(({ scenario }) => scenario).join(', ')}`,
+          ),
       };
     }),
   );
@@ -302,5 +312,8 @@ export const workbenchTools = (options: { readonly evaluate: boolean }) =>
       ],
       workbench_browser_log: asText,
       workbench_browser_run: asText,
+      workbench_scenarios: asText,
+      workbench_scenario_play: asText,
+      workbench_scenario_stop: asText,
     },
   }).pipe(Layer.provide(handlers(options)));

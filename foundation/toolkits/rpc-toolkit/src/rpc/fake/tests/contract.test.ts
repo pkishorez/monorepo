@@ -157,12 +157,12 @@ describe('fake', () => {
   it('holds every call back until it lets them go', () =>
     run((url) =>
       Effect.gen(function* () {
-        yield* control('HoldAnswers');
+        yield* control('HoldAnswers', { host: '10.0.0.9' });
         const held = yield* Effect.forkChild(overHttp(url));
         expect(
           yield* Effect.timeoutOption(Fiber.join(held), '50 millis'),
         ).toEqual(Option.none());
-        yield* control('LetAnswersGo');
+        yield* control('LetAnswersGo', { host: '10.0.0.9' });
         expect(yield* Fiber.join(held)).toBe('Hello, Ada');
       }),
     ));

@@ -31,7 +31,8 @@ latest.json              the release offered now
 src/
 ├── release/   what a release says, and what changes and restarts between two
 ├── bucket/    reads and writes the three kinds of file above
-└── publish/   makes a release of what was built, and uploads it
+├── publish/   makes a release of what was built, and uploads it
+└── built/     reads what was built from this disk
 ```
 
 The words are in [CONTEXT.md](../CONTEXT.md).
@@ -46,7 +47,6 @@ Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
 
 | Export                         | What it does                                                                                   |
 | ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `readBuilt`                    | Reads the `dist/` of the Connect server, the Connect UI and every App.                         |
 | `releaseBuilt`                 | Makes the release, its hash and its files from what was built.                                 |
 | `publish`                      | Uploads a release and its files, and answers its hash. It is not offered yet.                  |
 | `writeLatest`, `readLatest`    | Offers a release, and reads which one is offered.                                              |
@@ -58,6 +58,14 @@ Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
 | `fileKey`, `contentType`       | Where a file is kept, and what it is served as.                                                |
 | `isNamedByContent`, `isPublic` | Whether a key names a file that never changes, and whether anyone may read it.                 |
 | `CannotPublish`                | Why nothing was published.                                                                     |
+
+### `@kestack/connect-releases/built`
+
+| Export      | What it does                                                           |
+| ----------- | ---------------------------------------------------------------------- |
+| `readBuilt` | Reads the `dist/` of the Connect server, the Connect UI and every App. |
+
+It reads files, so it needs Node. The rest runs anywhere, a browser included.
 
 ## Usage
 

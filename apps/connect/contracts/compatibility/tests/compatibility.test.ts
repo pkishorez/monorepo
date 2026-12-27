@@ -1,15 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { checkAbout, compatibilityMessage } from '../index.ts';
 
-describe('a caller built with revision 4', () => {
-  it.each([
-    [3, 'Cloud must be updated: it is at revision 3, and Launcher needs 4'],
-    [4, 'Launcher is compatible with Cloud'],
-    [9, 'Launcher is compatible with Cloud'],
-  ])('and Cloud is at %s', (revision, message) => {
-    const about = { name: 'Cloud', description: '', revision, minRevision: 1 };
-    expect(compatibilityMessage('Launcher', checkAbout(4)(about))).toBe(
+const REVISIONS = [1, 2, 3];
+
+const WORKS = 'Launcher is compatible with Cloud';
+
+it.each(
+  REVISIONS.flatMap((caller) =>
+    REVISIONS.map((provider) => ({
+      caller,
+      provider,
+      message:
+        provider >= caller
+          ? WORKS
+          : `Cloud must be updated: it is at revision ${provider}, and Launcher needs ${caller}`,
+    })),
+  ),
+)(
+  'a Launcher built with $caller, and Cloud at $provider: only a Cloud behind it must be updated',
+  ({ caller, provider, message }) => {
+    const about = {
+      name: 'Cloud',
+      description: '',
+      revision: provider,
+      minRevision: 1,
+    };
+    expect(compatibilityMessage('Launcher', checkAbout(caller)(about))).toBe(
       message,
     );
-  });
-});
+  },
+);

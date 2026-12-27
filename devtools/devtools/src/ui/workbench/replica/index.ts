@@ -8,9 +8,13 @@ import {
   Instance,
   InstanceAt,
   Log,
+  PlayAsked,
   Project,
+  Scenario,
+  ScenarioRun,
   StartAsked,
   StopAsked,
+  WorktreeAt,
 } from '../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchServer } from '../services/workbench-server/contract/index.js';
 
@@ -43,6 +47,27 @@ const Browsers = Replica.collection('workbench-browsers', {
       fetch: () => Effect.flatMap(WorkbenchServer, (server) => server.browsers),
       pollEvery: '1 second',
     }),
+});
+
+const ScenarioRuns = Replica.collection('workbench-scenario-runs', {
+  schema: ScenarioRun,
+  id: 'id',
+  sync: () =>
+    Sync.snapshot<ScenarioRun, WorkbenchServer>({
+      fetch: () =>
+        Effect.flatMap(WorkbenchServer, (server) => server.scenarioRuns),
+      pollEvery: '1 second',
+    }),
+});
+
+export const WorkbenchScenarios = Replica.single('workbench-scenarios', {
+  args: WorktreeAt,
+  schema: Schema.Struct({ scenarios: Schema.Array(Scenario) }),
+  refetchOnFocus: true,
+  fetch: (at) =>
+    Effect.flatMap(WorkbenchServer, (server) =>
+      Effect.map(server.scenarios(at), (scenarios) => ({ scenarios })),
+    ),
 });
 
 export const WorkbenchApps = Replica.single('workbench-apps', {
@@ -103,6 +128,38 @@ export const WorkbenchBrowsers = Replica.query('WorkbenchBrowsers', {
       q
         .from({ browser: browsers.at({}) })
         .orderBy(({ browser }) => browser.id, 'asc'),
+});
+
+export const WorkbenchScenarioRuns = Replica.query('WorkbenchScenarioRuns', {
+  requires: { runs: ScenarioRuns },
+  args: Schema.Struct({}),
+  query:
+    (_, { runs }) =>
+    (q) =>
+      q.from({ run: runs.at({}) }).orderBy(({ run }) => run.id, 'asc'),
+});
+
+export const PlayScenarios = Replica.mutation('PlayScenarios', {
+  requires: { runs: ScenarioRuns },
+  args: PlayAsked,
+  optimistic: () => undefined,
+  run: (asked) =>
+    Effect.flatMap(WorkbenchServer, (server) => server.playScenarios(asked)),
+  commit: (waiting, _, { runs }) => {
+    runs.at({}).upsert(waiting);
+    runs.at({}).refresh();
+  },
+});
+
+export const StopScenarios = Replica.mutation('StopScenarios', {
+  requires: { runs: ScenarioRuns },
+  args: Schema.Struct({}),
+  optimistic: () => undefined,
+  run: () => Effect.flatMap(WorkbenchServer, (server) => server.stopScenarios),
+  commit: (stopped, _, { runs }) => {
+    runs.at({}).upsert(stopped);
+    runs.at({}).refresh();
+  },
 });
 
 export const OpenBrowser = Replica.mutation('OpenBrowser', {
@@ -226,6 +283,8 @@ export const workbenchLayer = Layer.mergeAll(
   Projects.layer,
   Instances.layer,
   Browsers.layer,
+  ScenarioRuns.layer,
+  WorkbenchScenarios.layer,
   WorkbenchApps.layer,
   WorkbenchLog.layer,
   Folders.layer,
@@ -244,5 +303,8 @@ export type {
   BrowserAct,
   Instance as WorkbenchInstance,
   Project as WorkbenchProject,
+  Scenario as WorkbenchScenario,
+  ScenarioRun as WorkbenchScenarioRun,
+  ScenarioStep as WorkbenchScenarioStep,
   Worktree as WorkbenchWorktree,
 } from '../../../server/workbench/rpc/workbench/contract/index.js';

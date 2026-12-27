@@ -10,10 +10,14 @@ import { browsersLayer } from '../../browsers/real/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
 import { buildsLayer } from '../../builds/real/index.js';
 import { pretendChromium } from '../../chromium/tests/pretend.js';
+import { copiesLayer } from '../../copies/real/index.js';
+import { playerLayer } from '../../player/real/index.js';
 import { processesLayer } from '../../processes/real/index.js';
 import { Projects } from '../../projects/contract/index.js';
 import { projectsLayer } from '../../projects/real/index.js';
 import { Reader } from '../../reader/contract/index.js';
+import type { Scenarios } from '../../scenarios/contract/index.js';
+import { scenariosLayer } from '../../scenarios/real/index.js';
 import type { Secrets } from '../../secrets/contract/index.js';
 import { secretsLayer } from '../../secrets/real/index.js';
 import { worktreesLayer } from '../../worktrees/real/index.js';
@@ -41,6 +45,7 @@ const WAIT = 'while :; do sleep 0.05; done';
 const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL DEVTOOLS=$KABUKI_DEVTOOLS_URL IN=$KABUKI_DEVTOOLS_INSTANCE TOKEN=$KABUKI_DEVTOOLS_TOKEN."; ${WAIT}`;
 
 const definition = Definition.make({
+  scenarios: { folder: 'scenarios', prepare: 'echo prepared' },
   apps: {
     auth: app('auth', null, [
       program(WAIT, {
@@ -115,7 +120,13 @@ const makeShop = () => {
   };
 };
 
-type Needs = Browsers | Instances | Projects | Secrets | Scope.Scope;
+type Needs =
+  | Browsers
+  | Instances
+  | Projects
+  | Scenarios
+  | Secrets
+  | Scope.Scope;
 
 export const inShop = <A, E>(
   play: (shop: ReturnType<typeof makeShop>) => Effect.Effect<A, E, Needs>,
@@ -130,7 +141,10 @@ export const inShop = <A, E>(
     }).pipe(
       Effect.scoped,
       Effect.provide(
-        instancesLayer({ devtools: 'http://127.0.0.1:1', token }).pipe(
+        scenariosLayer.pipe(
+          Layer.provideMerge(
+            instancesLayer({ devtools: 'http://127.0.0.1:1', token }),
+          ),
           Layer.provideMerge(browsersLayer({ token: null })),
           Layer.provideMerge(
             Layer.mergeAll(
@@ -140,6 +154,8 @@ export const inShop = <A, E>(
                 certificate: Effect.succeed(null),
               }),
               buildsLayer,
+              copiesLayer({ dataFolder }),
+              playerLayer({ conditions: ['@kestack/source'] }),
               chromium.layer,
               processesLayer,
               projectsLayer({ dataFolder }),

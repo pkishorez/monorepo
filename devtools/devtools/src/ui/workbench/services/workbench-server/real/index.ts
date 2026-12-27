@@ -40,6 +40,11 @@ export const workbenchServerLayer = (origin: string) =>
           client.closeBrowser({ id }).pipe(Effect.mapError(refused)),
         actInBrowser: (asked) =>
           client.actInBrowser(asked).pipe(Effect.mapError(refused)),
+        scenarios: (at) => client.scenarios(at).pipe(Effect.mapError(refused)),
+        scenarioRuns: client.scenarioRuns().pipe(Effect.mapError(refused)),
+        playScenarios: (asked) =>
+          client.playScenarios(asked).pipe(Effect.mapError(refused)),
+        stopScenarios: client.stopScenarios().pipe(Effect.mapError(refused)),
         keepSecrets: (asked) =>
           client.keepSecrets(asked).pipe(Effect.mapError(refused)),
       }),

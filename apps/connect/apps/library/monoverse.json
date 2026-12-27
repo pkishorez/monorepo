@@ -14,10 +14,6 @@
       "for": [".."],
       "why": "Actors that several Actors below this one place."
     },
-    "src/server/library-server.ts": {
-      "for": ["src/fake.ts"],
-      "why": "The server as it is, over fakes of what it reaches outside."
-    },
     "src/server/rpc/*/contract": {
       "for": ["src"],
       "why": "What the screens and the server agree on."
@@ -53,11 +49,6 @@
       "from": "**/tests/**",
       "to": "*",
       "why": "A test reaches into what it tests."
-    },
-    {
-      "from": "**/scenes/**",
-      "to": "src/ui/actor-library",
-      "why": "A Scene plays the Actor it is kept beside."
     }
   ]
 }
