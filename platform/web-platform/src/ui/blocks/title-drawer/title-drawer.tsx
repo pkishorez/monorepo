@@ -13,6 +13,8 @@ import {
   TabsPanels,
   TabsTab,
 } from '../../components/tabs/index.ts';
+import { Button } from '../../components/button/index.ts';
+import { Spinner } from '../../components/spinner/index.ts';
 import { ListItem, ListText, ListTitle, rowClass } from '../list/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
@@ -29,6 +31,11 @@ import {
   PANELS_CLASS,
   SECTIONS_CLASS,
   TABS_CLASS,
+  UPDATE_CLASS,
+  UPDATE_LINE_CLASS,
+  UPDATE_PROBLEM_CLASS,
+  UPDATE_SPINNER_CLASS,
+  UPDATE_TEXT_CLASS,
 } from './styles.ts';
 
 /** One tab of the drawer, and what it shows. */
@@ -42,10 +49,12 @@ export type TitleDrawerProps = {
   readonly title: string;
   /** What the dot before the line says. */
   readonly tone: StatusTone;
-  /** One short line under the title, such as "2 Computers online". */
-  readonly line: string;
-  /** The drawer's tabs, the first one shown when it opens. */
+  /** One short line under the title, such as "All Computers", or `null` to say nothing and keep its room. */
+  readonly line: string | null;
+  /** The drawer's tabs, or one section shown with no tab. */
   readonly sections: readonly [TitleDrawerSection, ...TitleDrawerSection[]];
+  /** The name of the tab shown when it opens: the first by default. */
+  readonly opensOn?: string;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 };
@@ -61,6 +70,7 @@ export function TitleDrawer({
   tone,
   line,
   sections,
+  opensOn = sections[0].name,
   open,
   onOpenChange,
 }: TitleDrawerProps) {
@@ -76,32 +86,40 @@ export function TitleDrawer({
           </DrawerTrigger>
         </h1>
         <p role="status" className={LINE_CLASS}>
-          <StatusDot tone={tone} />
-          <span key={line} className={LINE_TEXT_CLASS}>
-            {line}
-          </span>
+          {line !== null && (
+            <>
+              <StatusDot tone={tone} />
+              <span key={line} className={LINE_TEXT_CLASS}>
+                {line}
+              </span>
+            </>
+          )}
         </p>
       </div>
       <DrawerContent>
         <DrawerTitle>{title}</DrawerTitle>
-        <div className={SECTIONS_CLASS}>
-          <Tabs fill defaultValue={sections[0].name} className={TABS_CLASS}>
-            <TabsList className="flex w-full shrink-0">
-              {sections.map(({ name }) => (
-                <TabsTab key={name} value={name} className="flex-1">
-                  {name}
-                </TabsTab>
-              ))}
-            </TabsList>
-            <TabsPanels className={PANELS_CLASS}>
-              {sections.map(({ name, content }) => (
-                <TabsPanel key={name} value={name} className={PANEL_CLASS}>
-                  {content}
-                </TabsPanel>
-              ))}
-            </TabsPanels>
-          </Tabs>
-        </div>
+        {sections.length === 1 ? (
+          sections[0].content
+        ) : (
+          <div className={SECTIONS_CLASS}>
+            <Tabs fill defaultValue={opensOn} className={TABS_CLASS}>
+              <TabsList className="flex w-full shrink-0">
+                {sections.map(({ name }) => (
+                  <TabsTab key={name} value={name} className="flex-1">
+                    {name}
+                  </TabsTab>
+                ))}
+              </TabsList>
+              <TabsPanels className={PANELS_CLASS}>
+                {sections.map(({ name, content }) => (
+                  <TabsPanel key={name} value={name} className={PANEL_CLASS}>
+                    {content}
+                  </TabsPanel>
+                ))}
+              </TabsPanels>
+            </Tabs>
+          </div>
+        )}
       </DrawerContent>
     </Drawer>
   );
@@ -148,5 +166,44 @@ export function TitleDrawerFact({ name, children }: TitleDrawerFactProps) {
         <div className={FACT_VALUE_CLASS}>{children}</div>
       </div>
     </ListItem>
+  );
+}
+
+export type TitleDrawerUpdateProps = {
+  /** What it does, such as "Todos will restart." */
+  readonly line: string;
+  readonly isUpdating: boolean;
+  /** Why the last try failed, said in place of the line. */
+  readonly problem: string | null;
+  readonly onUpdate: () => void;
+};
+
+/** An update that waits for the place, first in a section, with the button that starts it. */
+export function TitleDrawerUpdate({
+  line,
+  isUpdating,
+  problem,
+  onUpdate,
+}: TitleDrawerUpdateProps) {
+  return (
+    <section aria-label="Update" className={UPDATE_CLASS}>
+      <p role={isUpdating ? 'status' : undefined} className={UPDATE_TEXT_CLASS}>
+        <span className="text-label">
+          {isUpdating ? 'Updating…' : 'Update available'}
+        </span>
+        {problem === null ? (
+          <span className={UPDATE_LINE_CLASS}>{line}</span>
+        ) : (
+          <span role="alert" className={UPDATE_PROBLEM_CLASS}>
+            {problem}
+          </span>
+        )}
+      </p>
+      {isUpdating ? (
+        <Spinner aria-hidden className={UPDATE_SPINNER_CLASS} />
+      ) : (
+        <Button onClick={onUpdate}>Update</Button>
+      )}
+    </section>
   );
 }

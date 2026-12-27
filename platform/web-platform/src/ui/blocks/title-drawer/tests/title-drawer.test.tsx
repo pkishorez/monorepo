@@ -1,7 +1,12 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TitleDrawer, TitleDrawerFact, TitleDrawerLoading } from '../index.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  TitleDrawer,
+  TitleDrawerFact,
+  TitleDrawerLoading,
+  TitleDrawerUpdate,
+} from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -74,6 +79,76 @@ describe('TitleDrawer', () => {
       ),
     ).toEqual(['true', 'false']);
     expect(dialog()?.textContent).toContain('Version0.0.1');
+  });
+
+  it('opens on the tab it is told to', () => {
+    act(() =>
+      root.render(
+        <TitleDrawer
+          title="Library"
+          tone="ready"
+          line="Update available"
+          open
+          onOpenChange={() => {}}
+          opensOn="About"
+          sections={[
+            { name: 'Computers', content: null },
+            { name: 'About', content: null },
+          ]}
+        />,
+      ),
+    );
+    expect(
+      [...document.querySelectorAll('[role="tab"]')].map((tab) =>
+        tab.getAttribute('aria-selected'),
+      ),
+    ).toEqual(['false', 'true']);
+  });
+
+  it('shows one section with no tab, and may say nothing under its title', () => {
+    act(() =>
+      root.render(
+        <TitleDrawer
+          title="Connect"
+          tone="idle"
+          line={null}
+          open
+          onOpenChange={() => {}}
+          sections={[{ name: 'About', content: <p>Your Computers</p> }]}
+        />,
+      ),
+    );
+    expect(dialog()?.textContent).toContain('Your Computers');
+    expect(document.querySelector('[role="tab"]')).toBeNull();
+    expect(host.querySelector('[role="status"]')?.childElementCount).toBe(0);
+  });
+
+  it('offers an update, and says while it goes and why it failed', () => {
+    const update = vi.fn();
+    const draw = (isUpdating: boolean, problem: string | null) =>
+      act(() =>
+        root.render(
+          <TitleDrawerUpdate
+            line="Todos will restart."
+            isUpdating={isUpdating}
+            problem={problem}
+            onUpdate={update}
+          />,
+        ),
+      );
+    draw(false, null);
+    expect(host.textContent).toContain('Todos will restart.');
+    act(() => host.querySelector('button')?.click());
+    expect(update).toHaveBeenCalledOnce();
+    draw(true, null);
+    expect(host.querySelector('button')).toBeNull();
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(
+      'Updating…',
+    );
+    draw(false, 'Cloud can’t be reached');
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
+      'Cloud can’t be reached',
+    );
   });
 
   it('has its title at once while its place loads, and says so late', () => {

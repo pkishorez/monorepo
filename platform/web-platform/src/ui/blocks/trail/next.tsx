@@ -9,8 +9,8 @@ export type TrailNextProps = {
   /**
    * Whether the next screen is open: true by default.
    *
-   * False keeps it as it is, out of sight: its scroll and all it holds. On a
-   * phone a swipe left then brings it back.
+   * False keeps it as it is, its scroll and all it holds. On a phone a sliver
+   * of it rests at the right edge, and a swipe left brings it back.
    */
   readonly open?: boolean;
   /**

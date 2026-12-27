@@ -97,7 +97,7 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
 - **Opening one thing is a `Stack`.** The list is its `StackScreen`, and the
   thing its `StackNext`: a `Page` with a `StackBack` first in its header. The
   list stays drawn, and keeps its place, under it. With `open`, a closed
-  screen is kept too, and on a phone a swipe left brings it back. From `md` it is a whole page, or with
+  screen is kept too, its edge rests at the right of a phone, and a swipe left brings it back. From `md` it is a whole page, or with
   `wide="panel"` a column beside the first. One more level is a Stack in
   the opened screen.
 - **Going deeper, level after level, is a `Trail`.** It is a Stack on a
