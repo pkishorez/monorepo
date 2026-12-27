@@ -10,6 +10,10 @@
       "for": "*",
       "why": "Every transport tells how a call ended, and the one way to say it belongs to none of them."
     },
+    "src/same-key": {
+      "for": "*",
+      "why": "Whatever a key guards compares it the one safe way."
+    },
     "src/rpc/transport/websocket/key": {
       "for": "*",
       "why": "The websocket client offers a key and the plain server checks it, and the one way to write it belongs to neither."

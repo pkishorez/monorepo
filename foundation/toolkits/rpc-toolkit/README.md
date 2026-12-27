@@ -85,6 +85,15 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | `netHttpServerLayer` | An `HttpServer` at an IP and a port (80 when not given) on the `net`, so a program serves there as it would on a computer.                                                                                                        |
 | `Net`                | The `net`'s service: `serve` puts an app at a host until its Scope closes.                                                                                                                                                        |
 
+### `@kestack/rpc-toolkit/mcp`
+
+| Export       | What it does                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `mcpRoute`   | Answers the MCP tools of a registration Layer at a path of an `HttpRouter`, for whoever offers the `key` given.        |
+| `askTools`   | Lists the tools an `mcpRoute` has now.                                                                                 |
+| `askTool`    | Calls one of them.                                                                                                     |
+| `offerTools` | Gives an MCP server a first list of tools, then keeps them equal to one that changes, such as those of another server. |
+
 ### `@kestack/rpc-toolkit/snapshot`
 
 | Export             | What it does                                                                                                                 |

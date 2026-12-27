@@ -7,13 +7,7 @@ import {
   type RpcGroup,
 } from 'effect/rpc';
 import { keyOffered } from '../../key/index.ts';
-
-const sameKey = (given: string, key: string) => {
-  let differ = given.length ^ key.length;
-  for (let at = 0; at < key.length; at++)
-    differ |= given.charCodeAt(at) ^ key.charCodeAt(at);
-  return differ === 0;
-};
+import { sameKey } from '../../../../../same-key/index.ts';
 
 /**
  * `group` answered over WebSockets speaking JSON, at `path` of the current
