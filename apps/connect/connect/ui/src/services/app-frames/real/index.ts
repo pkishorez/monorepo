@@ -45,7 +45,7 @@ const sandboxed = (
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.allow = ALLOWED;
     frame.title = name;
-    frame.className = `size-full border-0 transition-opacity duration-200 ease-out ${UNSEEN}`;
+    frame.className = `size-full border-0 scheme-normal transition-opacity duration-200 ease-out ${UNSEEN}`;
     frame.srcdoc = pageLike(document.documentElement, safeArea);
     const arrived = loaded(frame);
     yield* Effect.acquireRelease(

@@ -83,6 +83,17 @@ describe('real', () => {
     expect(seen).toContain('opacity-0');
   });
 
+  it('gives the frame the color scheme of the blank page it starts as, or Safari paints that page white', async () => {
+    const { open } = await shownWhileOpen(
+      sandboxedAppFramesLayer,
+      loadsAndDraws,
+    );
+    const frame = new DOMParser()
+      .parseFromString(open, 'text/html')
+      .querySelector('iframe');
+    expect(frame?.classList).toContain('scheme-normal');
+  });
+
   it('shows the App in a frame that may run scripts and nothing more, and takes it away', async () => {
     const { open, closed } = await shownWhileOpen(
       sandboxedAppFramesLayer,
