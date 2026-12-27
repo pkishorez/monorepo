@@ -118,8 +118,9 @@ const policyOf = (policy: Policy | undefined): ClaudeOptions => {
 
 const optionsOf = (input: RunInput<'claude'>): ClaudeOptions => {
   const native = (input.native ?? {}) as ClaudeOptions;
+  const setup = setupOf(input.setup);
   return {
-    ...setupOf(input.setup),
+    ...setup,
     ...policyOf(input.policy),
     ...(input.model?.id === undefined ? {} : { model: input.model.id }),
     ...(input.model?.effort === undefined
@@ -127,6 +128,12 @@ const optionsOf = (input: RunInput<'claude'>): ClaudeOptions => {
       : { effort: input.model.effort }),
     includePartialMessages: true,
     ...native,
+    ...(setup.mcpServers === undefined || native.mcpServers === undefined
+      ? {}
+      : { mcpServers: { ...setup.mcpServers, ...native.mcpServers } }),
+    ...(setup.plugins === undefined || native.plugins === undefined
+      ? {}
+      : { plugins: [...setup.plugins, ...native.plugins] }),
   } satisfies Partial<Options>;
 };
 
@@ -202,7 +209,10 @@ const translator = () => {
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        return Step.Started({ session: out.session });
+        return Step.Started({
+          session: out.session,
+          ...(out.joined === true ? { joined: true } : {}),
+        });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record': {

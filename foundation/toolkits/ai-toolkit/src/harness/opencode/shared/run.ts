@@ -1,22 +1,27 @@
 import { Deferred, Effect, Exit, PubSub, Stream, type Take } from 'effect';
 import type { OpenCodeError } from '../contract/index.js';
-import type { Prompt, SessionID, Status } from '../contract/index.js';
+import type { Prepare, Prompt, SessionID, Status } from '../contract/index.js';
 import { Out } from './out.js';
 
 export interface Run {
   readonly id: SessionID;
   readonly prompt: Prompt;
+  readonly prepare: Prepare | undefined;
   readonly elements: PubSub.PubSub<Take.Take<Out, OpenCodeError>>;
   readonly done: Deferred.Deferred<void>;
 }
 
-export const make = (id: SessionID, prompt: Prompt) =>
+export const make = (
+  id: SessionID,
+  prompt: Prompt,
+  prepare: Prepare | undefined,
+) =>
   Effect.gen(function* () {
     const elements = yield* PubSub.unbounded<Take.Take<Out, OpenCodeError>>({
       replay: Number.MAX_SAFE_INTEGER,
     });
     const done = yield* Deferred.make<void>();
-    const run: Run = { id, prompt, elements, done };
+    const run: Run = { id, prompt, prepare, elements, done };
     yield* emit(run, Out.Started({ session: id }));
     return run;
   });

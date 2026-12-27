@@ -64,7 +64,7 @@ export type ItemCompleted = Extract<
 >;
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: string };
+  Started: { readonly session: string; readonly joined?: true };
   Queued: { readonly position: number };
   Record: { readonly record: ServerNotification };
   Requested: { readonly request: ServerRequest };

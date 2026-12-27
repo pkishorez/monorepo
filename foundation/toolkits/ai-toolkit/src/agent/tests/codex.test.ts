@@ -1,10 +1,11 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Fiber, Layer, Stream } from 'effect';
+import { Deferred, Effect, Fiber, Layer, Stream } from 'effect';
 import {
   type CodexService,
   type ForkInput,
   type RunInput as CodexRunInput,
   type ServerNotification,
+  type TurnInput,
 } from '../../harness/codex/contract/index.ts';
 import {
   answers as recorded,
@@ -571,6 +572,112 @@ describe('the Agent over the fake Codex', () => {
       expect(status.models.find((model) => model.default)?.id).toBe(
         'gpt-6.1-terra',
       );
+    }).pipe(agent),
+  );
+
+  it.effect('a steer Codex refuses is a Run of its own', () =>
+    Effect.gen(function* () {
+      const codex = yield* makeCodex({ recordings, answers });
+      const refusing: CodexService = {
+        ...codex,
+        send: (given) => codex.send({ ...given, mode: 'queue' }),
+      };
+      const service = yield* makeAgent(refusing);
+      const asked = yield* Deferred.make<string>();
+      const first = yield* collect(
+        service
+          .run(input('approval'))
+          .pipe(
+            Stream.tap((entry) =>
+              entry.event._tag === 'Requested'
+                ? Deferred.succeed(asked, entry.session)
+                : Effect.void,
+            ),
+          ),
+      ).pipe(Effect.forkChild);
+      const session = yield* Deferred.await(asked);
+      const steered = yield* collect(
+        service
+          .send({ ...input('approval'), session, mode: 'steer' })
+          .pipe(
+            Stream.tap((entry) =>
+              entry.event._tag === 'Queued' || entry.event._tag === 'Requested'
+                ? service.cancel(session)
+                : Effect.void,
+            ),
+          ),
+      );
+      expect(tags(yield* Fiber.join(first)).at(-1)).toBe('Ended');
+      expect(tags(steered)).toEqual([
+        'Started',
+        'Prompted',
+        'Queued',
+        'Text',
+        'Requested',
+        'Expired',
+        'Ended',
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a send without plan leaves plan mode, model and effort kept', () =>
+    Effect.gen(function* () {
+      const codex = yield* makeCodex({ recordings, answers });
+      const turns: Array<TurnInput> = [];
+      const start = answers['thread/start'];
+      if (start === undefined) throw new Error('No thread/start answer');
+      const thread = {
+        ...start.thread,
+        model: 'gpt-thread',
+        reasoningEffort: 'high',
+      } as const;
+      const watched: CodexService = {
+        ...codex,
+        read: () => Effect.succeed({ thread, readState: null }),
+        send: (given) => {
+          turns.push(given.turn);
+          return codex.send(given);
+        },
+      };
+      const service = yield* makeAgent(watched);
+      const send = (extra: Partial<RunInput<'codex'>>) =>
+        collect(
+          service.send({
+            ...input('create', extra),
+            session: crypto.randomUUID(),
+          }),
+        );
+      yield* send({ policy: { level: 'edits' } });
+      yield* send({});
+      expect(turns.map((turn) => turn.collaborationMode)).toEqual([
+        {
+          mode: 'default',
+          settings: {
+            model: 'gpt-thread',
+            reasoning_effort: 'high',
+            developer_instructions: null,
+          },
+        },
+        undefined,
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('native config adds to the config of setup', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      yield* collect(
+        service.run(
+          input('create', {
+            setup: { mcp: { fixture: { command: 'node' } } },
+            native: { thread: { config: { 'features.apps': false } } },
+          }),
+        ),
+      );
+      expect(lastRun().thread?.config).toEqual({
+        'mcp_servers.fixture': { command: 'node' },
+        'features.apps': false,
+      });
     }).pipe(agent),
   );
 });

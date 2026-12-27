@@ -24,7 +24,7 @@ export interface Piece {
 }
 
 export type Step = Data.TaggedEnum<{
-  Started: { readonly session: string };
+  Started: { readonly session: string; readonly joined?: true };
   Queued: { readonly position: number };
   Record: {
     readonly record: unknown;

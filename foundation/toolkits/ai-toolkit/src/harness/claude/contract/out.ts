@@ -46,7 +46,7 @@ export type ClaudeAnswer = PermissionResult | ElicitationResult;
 export type Status = 'completed' | 'cancelled' | 'failed';
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: string };
+  Started: { readonly session: string; readonly joined?: true };
   Queued: { readonly position: number };
   Record: { readonly record: SDKMessage };
   Requested: { readonly request: ClaudeRequest };

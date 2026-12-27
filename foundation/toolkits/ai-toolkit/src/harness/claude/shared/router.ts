@@ -19,7 +19,7 @@ import {
 } from '../contract/index.js';
 import { checkedAbout, checkedLimits } from './about.js';
 import { ClaudeDriver, type Control } from './driver.js';
-import { makeInstance, type Instance } from './instance.js';
+import { makeInstance, type Instance, type Start } from './instance.js';
 
 export interface RouterConfig {
   readonly linger?: Duration.Input;
@@ -34,11 +34,6 @@ interface Entry {
   refs: number;
   linger: Fiber.Fiber<void> | undefined;
 }
-
-type Start = Pick<
-  Options,
-  'resume' | 'sessionId' | 'forkSession' | 'resumeSessionAt'
->;
 
 const INIT_TIMEOUT = Duration.seconds(30);
 
@@ -59,17 +54,15 @@ export const makeRouter = (
     const linger = Duration.fromInputUnsafe(config.linger ?? '30 seconds');
     const entries = new Map<string, Entry>();
 
-    const optionsOf = (
+    const settingsOf = (
       cwd: string,
       options: ClaudeOptions | undefined,
-      start: Start,
     ): Options => {
       const executable =
         options?.pathToClaudeCodeExecutable ?? config.executable;
       return {
         ...options,
         cwd,
-        ...start,
         ...(executable === undefined
           ? {}
           : { pathToClaudeCodeExecutable: executable }),
@@ -121,13 +114,13 @@ export const makeRouter = (
         );
       });
 
-    const open = (session: string, options: Options) =>
+    const open = (session: string, settings: Options, start: Start) =>
       Effect.gen(function* () {
         const instanceScope = yield* Scope.fork(scope);
         const instance = yield* makeInstance({
           session,
-          cwd: options.cwd ?? '',
-          options,
+          settings,
+          start,
         }).pipe(
           Scope.provide(instanceScope),
           Effect.provideService(ClaudeDriver, driver),
@@ -147,14 +140,14 @@ export const makeRouter = (
         return entry;
       });
 
-    const hold = (session: string, options: Options) =>
+    const hold = (session: string, settings: Options, start: Start) =>
       Effect.acquireRelease(
         lock.withPermits(1)(
           Effect.suspend(() => {
             const found = entries.get(session);
             return Effect.flatMap(
               found === undefined
-                ? open(session, options)
+                ? open(session, settings, start)
                 : Effect.succeed(found),
               take,
             );
@@ -165,7 +158,8 @@ export const makeRouter = (
 
     const runOn = (
       session: string,
-      options: Options,
+      settings: Options,
+      start: Start,
       prompt: Prompt,
       mode: Mode = 'queue',
     ) =>
@@ -173,11 +167,11 @@ export const makeRouter = (
         Effect.uninterruptible(
           Effect.gen(function* () {
             const holder = yield* Scope.fork(scope);
-            const entry = yield* hold(session, options).pipe(
+            const entry = yield* hold(session, settings, start).pipe(
               Scope.provide(holder),
               Effect.onError(() => Scope.close(holder, Exit.void)),
             );
-            const out = entry.instance.start(prompt, mode);
+            const out = entry.instance.start(prompt, mode, settings);
             const drained = yield* Stream.runDrain(out).pipe(
               Effect.ignore,
               Effect.ensuring(Scope.close(holder, Exit.void)),
@@ -217,7 +211,7 @@ export const makeRouter = (
         Effect.gen(function* () {
           const cwd = input?.cwd ?? (yield* driver.scratch);
           const connection = yield* driver.open(
-            optionsOf(cwd, { persistSession: false, ...input?.options }, {}),
+            settingsOf(cwd, { persistSession: false, ...input?.options }),
           );
           return yield* attempt(what, () => call(connection.control));
         }),
@@ -241,7 +235,8 @@ export const makeRouter = (
         const session = crypto.randomUUID();
         return runOn(
           session,
-          optionsOf(input.cwd, input.options, { sessionId: session }),
+          settingsOf(input.cwd, input.options),
+          { sessionId: session },
           input.prompt,
         );
       },
@@ -249,19 +244,21 @@ export const makeRouter = (
         const session = crypto.randomUUID();
         return runOn(
           session,
-          optionsOf(input.cwd, input.options, {
+          settingsOf(input.cwd, input.options),
+          {
             resume: input.session,
             forkSession: true,
             sessionId: session,
             ...(input.at === undefined ? {} : { resumeSessionAt: input.at }),
-          }),
+          },
           input.prompt,
         );
       },
       send: (input) =>
         runOn(
           input.session,
-          optionsOf(input.cwd, input.options, { resume: input.session }),
+          settingsOf(input.cwd, input.options),
+          { resume: input.session },
           input.prompt,
           input.mode,
         ),

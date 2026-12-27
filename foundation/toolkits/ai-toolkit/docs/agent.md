@@ -35,7 +35,14 @@ const agent = yield * makeAgent(claude); // the common interface over it
   requests, text, `status` and `capabilities`. A shared shape for limits
   would fit no harness, so there is none.
 - `native` on an input is the harness's own options, typed by the harness
-  the agent wraps, applied last.
+  the agent wraps, applied last. It adds to what `setup` and `policy` made
+  (MCP servers, plugins, config, permission rules), and wins where both name
+  the same thing.
+- A `send` or `fork` applies the `setup`, `policy` and `model` it is given.
+  What it leaves out is the harness's to decide: Codex and OpenCode keep the
+  session's, Claude takes its defaults, so an app gives Claude the same input
+  on every `send`.
+- An `ask` that is interrupted, or fails, cancels its Run.
 - The Agent imports each harness's `contract/` and the projection; the
   projection imports only harness contracts. Each harness's projector is the
   one place that knows how to show that harness's requests (`question`) and
@@ -186,8 +193,12 @@ and `capabilities.clean` says so.
 
 ## Known limits
 
-- A steer that reaches a harness just as its Run ends may run as its own
-  Run, which the Agent does not follow.
+- Claude Code restarts to take a new `setup`, `policy` or `model`, so what was
+  allowed "always" in the session is asked again. A session it does not keep
+  (`persistSession: false`) cannot restart.
+- Codex and Antigravity refuse a new `setup` (and Antigravity a move to or from
+  `full`) while a Run is in progress.
+- Antigravity takes `instructions` only on `run`.
 - OpenCode's tool call event has no tool name; its projector guesses the
   kind from the input.
 - On a machine where agy's own hooks deny tool calls, Antigravity asks for

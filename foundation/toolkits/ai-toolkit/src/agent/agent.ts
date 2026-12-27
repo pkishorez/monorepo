@@ -1,5 +1,13 @@
 import type { Scope } from 'effect';
-import { Duration, Effect, Stream } from 'effect';
+import {
+  Deferred,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  Option,
+  Stream,
+} from 'effect';
 import {
   Failed,
   NoRequest,
@@ -20,6 +28,8 @@ import { makeFeed, type Feed } from './feed.ts';
 
 export const BATCHING: Batching = { words: 200, every: Duration.seconds(5) };
 
+const START_WAIT = Duration.seconds(30);
+
 interface Buffer {
   readonly block: string;
   readonly channel: Piece['channel'];
@@ -32,6 +42,8 @@ interface Buffer {
 interface Run {
   readonly input: RunInput;
   readonly feed: Feed<Entry, AgentError>;
+  readonly begun: Deferred.Deferred<Feed<Entry, AgentError>>;
+  readonly host: Run | undefined;
   readonly open: Map<string, Request>;
   readonly answering: Map<string, Reply>;
   readonly texts: Map<string, string>;
@@ -218,9 +230,25 @@ export const makeCore = <H extends Harness>(
       }
     };
 
+    const oldest = (session: string): Run | undefined =>
+      active.get(session)?.[0];
+
+    const begin = (run: Run, feed: Feed<Entry, AgentError>) =>
+      Deferred.doneUnsafe(run.begun, Exit.succeed(feed));
+
     const handle = (run: Run, step: Step) => {
+      if (run.ended) return;
       switch (step._tag) {
         case 'Started': {
+          const host =
+            step.joined === true
+              ? (oldest(step.session) ?? run.host)
+              : undefined;
+          if (host !== undefined) {
+            run.ended = true;
+            begin(run, host.feed);
+            return;
+          }
           run.session = step.session;
           active.set(step.session, [...(active.get(step.session) ?? []), run]);
           publish(run, Event.Started({ session: step.session }));
@@ -232,6 +260,7 @@ export const makeCore = <H extends Harness>(
             }),
           );
           changed(run.session);
+          begin(run, run.feed);
           return;
         }
         case 'Queued':
@@ -265,11 +294,17 @@ export const makeCore = <H extends Harness>(
       }
     };
 
-    const drive = (input: RunInput, steps: Stream.Stream<Step, AgentError>) =>
+    const drive = (
+      input: RunInput,
+      steps: Stream.Stream<Step, AgentError>,
+      host?: Run,
+    ) =>
       Effect.gen(function* () {
         const run: Run = {
           input,
           feed: makeFeed<Entry, AgentError>('all'),
+          begun: yield* Deferred.make<Feed<Entry, AgentError>>(),
+          host,
           open: new Map(),
           answering: new Map(),
           texts: new Map(),
@@ -280,7 +315,7 @@ export const makeCore = <H extends Harness>(
           timer: undefined,
           ended: false,
         };
-        yield* Stream.runForEach(steps, (step) =>
+        const fiber = yield* Stream.runForEach(steps, (step) =>
           Effect.sync(() => handle(run, step)).pipe(
             Effect.andThen(startTimer(run)),
           ),
@@ -311,35 +346,47 @@ export const makeCore = <H extends Harness>(
                   );
               }),
           }),
+          Effect.ensuring(Effect.sync(() => begin(run, run.feed))),
           Effect.forkIn(scope),
         );
-        return run.feed.read;
+        return { run, fiber };
       });
 
-    const oldest = (session: string): Run | undefined =>
-      active.get(session)?.[0];
+    const read = ({ run }: { readonly run: Run }) =>
+      Stream.unwrap(Effect.map(Deferred.await(run.begun), (feed) => feed.read));
+
+    const stop = ({
+      run,
+      fiber,
+    }: {
+      readonly run: Run;
+      readonly fiber: Fiber.Fiber<void>;
+    }) =>
+      Deferred.await(run.begun).pipe(
+        Effect.timeoutOption(START_WAIT),
+        Effect.flatMap((begun) => {
+          if (Option.isNone(begun)) return Fiber.interrupt(fiber);
+          if (run.ended || run.session === undefined) return Effect.void;
+          return Effect.ignore(adapter.cancel(run.session));
+        }),
+      );
 
     const service: AgentService<H> = {
       harness: adapter.harness,
       capabilities: adapter.capabilities,
       status: adapter.status,
-      run: (input) => Stream.unwrap(drive(input, adapter.run(input))),
-      fork: (input) => Stream.unwrap(drive(input, adapter.fork(input))),
+      run: (input) =>
+        Stream.unwrap(Effect.map(drive(input, adapter.run(input)), read)),
+      fork: (input) =>
+        Stream.unwrap(Effect.map(drive(input, adapter.fork(input)), read)),
       send: (input) =>
         Stream.unwrap(
-          Effect.suspend(() => {
-            const joined = oldest(input.session);
-            if (input.mode === 'steer' && joined !== undefined)
-              return adapter
-                .send(input)
-                .pipe(
-                  Stream.runDrain,
-                  Effect.ignore,
-                  Effect.forkIn(scope),
-                  Effect.as(joined.feed.read),
-                );
-            return drive(input, adapter.send(input));
-          }),
+          Effect.suspend(() =>
+            Effect.map(
+              drive(input, adapter.send(input), oldest(input.session)),
+              read,
+            ),
+          ),
         ),
       respond: (session, id, reply) =>
         Effect.suspend(() => {
@@ -384,34 +431,42 @@ export const makeCore = <H extends Harness>(
           }),
         ),
       ask: ({ onRequest, ...input }) =>
-        Effect.gen(function* () {
-          let answer: Answer | undefined;
-          yield* service.run(input).pipe(
-            Stream.runForEach((entry) => {
-              const event = entry.event;
-              if (event._tag === 'Requested')
-                return Effect.flatMap(onRequest(event.request), (reply) =>
-                  service.respond(entry.session, event.request.id, reply),
-                ).pipe(
-                  Effect.catchTags({
-                    NoSession: () => Effect.void,
-                    NoRequest: () => Effect.void,
-                  }),
-                );
-              if (event._tag === 'Ended')
-                answer = {
-                  session: entry.session,
-                  status: event.status,
-                  text: event.text ?? '',
-                  ...(event.error === undefined ? {} : { error: event.error }),
-                };
-              return Effect.void;
+        Effect.acquireUseRelease(
+          drive(input, adapter.run(input)),
+          (driven) =>
+            Effect.gen(function* () {
+              let answer: Answer | undefined;
+              yield* read(driven).pipe(
+                Stream.runForEach((entry) => {
+                  const event = entry.event;
+                  if (event._tag === 'Requested')
+                    return Effect.flatMap(onRequest(event.request), (reply) =>
+                      service.respond(entry.session, event.request.id, reply),
+                    ).pipe(
+                      Effect.catchTags({
+                        NoSession: () => Effect.void,
+                        NoRequest: () => Effect.void,
+                      }),
+                    );
+                  if (event._tag === 'Ended')
+                    answer = {
+                      session: entry.session,
+                      status: event.status,
+                      text: event.text ?? '',
+                      ...(event.error === undefined
+                        ? {}
+                        : { error: event.error }),
+                    };
+                  return Effect.void;
+                }),
+              );
+              if (answer === undefined)
+                return yield* new Failed({ message: 'The Run gave no end' });
+              return answer;
             }),
-          );
-          if (answer === undefined)
-            return yield* new Failed({ message: 'The Run gave no end' });
-          return answer;
-        }),
+          (driven) =>
+            driven.run.ended ? Effect.void : Effect.forkIn(stop(driven), scope),
+        ),
     };
 
     return service;

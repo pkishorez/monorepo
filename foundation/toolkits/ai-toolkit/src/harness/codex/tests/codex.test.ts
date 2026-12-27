@@ -27,6 +27,7 @@ const setup = (
   } = {},
 ) => {
   const methods: Array<string> = [];
+  const asked: Array<unknown> = [];
   const counted = Layer.effect(
     Driver,
     Effect.gen(function* () {
@@ -37,6 +38,7 @@ const setup = (
             ...connection,
             request: (method, params) => {
               methods.push(method);
+              asked.push(params);
               return options.refuseSteer === true && method === 'turn/steer'
                 ? Effect.fail(new CodexError({ message: 'no active turn' }))
                 : connection.request(method, params);
@@ -57,6 +59,7 @@ const setup = (
       Layer.provide(counted),
     ),
     methods,
+    asked,
   };
 };
 
@@ -71,6 +74,9 @@ const ended = (outs: ReadonlyArray<Out>) => {
   if (last?._tag !== 'Ended') throw new Error('No Ended last');
   return last;
 };
+
+const joinedTo = (outs: ReadonlyArray<Out>): ReadonlyArray<Out> =>
+  outs.map((out) => (out._tag === 'Started' ? { ...out, joined: true } : out));
 
 const until = (id: string, check: (live: Live) => boolean) =>
   Effect.gen(function* () {
@@ -226,7 +232,7 @@ describe('Codex on the fake driver', () => {
       yield* codex.respond(id, request.id, accept);
       yield* Fiber.join(first);
       const joined = yield* Fiber.join(steer);
-      expect(joined).toEqual(outs);
+      expect(joined).toEqual(joinedTo(outs));
       expect(joined.some((out) => out._tag === 'Queued')).toBe(false);
       const steered = joined.filter((out) => out._tag === 'Steered');
       expect(steered).toHaveLength(1);
@@ -301,7 +307,7 @@ describe('Codex on the fake driver', () => {
       yield* Fiber.join(first);
       const joined = yield* Fiber.join(steer);
       const later = yield* Fiber.join(queued);
-      expect(joined).toEqual(outs);
+      expect(joined).toEqual(joinedTo(outs));
       expect(later[1]).toEqual({ _tag: 'Queued', position: 1 });
       expect(later.some((out) => out._tag === 'Steered')).toBe(false);
       expect(ended(later).status).toBe('completed');
@@ -519,6 +525,93 @@ describe('Codex on the fake driver', () => {
       );
       expect(ended(outs).status).toBe('completed');
     }),
+  );
+
+  it.effect('a send with another config reopens the thread with it', () => {
+    const { layer, methods, asked } = setup({ linger: '1 minute' });
+    return Effect.gen(function* () {
+      const codex = yield* Codex;
+      const thread = { config: { 'features.apps': false } };
+      const other = { config: { 'features.apps': true } };
+      const id = startedId([
+        ...(yield* Stream.runCollect(
+          codex.run({ thread, turn: turn('create') }),
+        )),
+      ]);
+      const send = (next?: typeof thread) =>
+        Stream.runCollect(
+          codex.send({
+            session: id,
+            turn: turn('create'),
+            ...(next === undefined ? {} : { thread: next }),
+          }),
+        );
+      yield* send();
+      yield* send({ ...thread });
+      expect(methods).not.toContain('thread/resume');
+      expect(ended([...(yield* send(other))]).status).toBe('completed');
+      expect(asked[methods.indexOf('thread/resume')]).toMatchObject(other);
+      expect(yield* codex.live).toHaveLength(1);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect('another config during a Run fails, and a steer still joins', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const { id, first, request } = yield* startBlocked;
+      const thread = { developerInstructions: 'Be brief.' };
+      const error = yield* codex
+        .send({ session: id, thread, turn: turn('create') })
+        .pipe(Stream.runDrain, Effect.flip);
+      expect(error.message).toContain('is running with another config');
+      const head = yield* codex
+        .send({ session: id, thread, turn: turn('create'), mode: 'steer' })
+        .pipe(Stream.runHead);
+      expect(head).toMatchObject({ value: { session: id, joined: true } });
+      yield* codex.respond(id, request.id, accept);
+      yield* Fiber.join(first);
+    }).pipe(Effect.provide(setup().layer)),
+  );
+
+  it.effect('a start that hangs can be interrupted', () =>
+    Effect.gen(function* () {
+      let closed = 0;
+      const hung = routerLayer().pipe(
+        Layer.provide(
+          Layer.succeed(
+            Driver,
+            Driver.of({
+              start: () =>
+                Effect.acquireRelease(Effect.void, () =>
+                  Effect.sync(() => void (closed += 1)),
+                ).pipe(Effect.andThen(Effect.never)),
+            }),
+          ),
+        ),
+      );
+      const fiber = yield* Effect.gen(function* () {
+        const codex = yield* Codex;
+        return yield* codex
+          .run({ turn: turn('create') })
+          .pipe(Stream.runDrain, Effect.timeoutOption('2 seconds'));
+      }).pipe(Effect.provide(hung), Effect.forkChild);
+      yield* TestClock.adjust('2 seconds');
+      expect((yield* Fiber.join(fiber))._tag).toBe('None');
+      expect(closed).toBe(1);
+    }),
+  );
+
+  it.effect('cancel right after Started stops the Run', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const outs = yield* codex.run({ turn: turn('approval') }).pipe(
+        Stream.tap((out) =>
+          out._tag === 'Started' ? codex.cancel(out.session) : Effect.void,
+        ),
+        Stream.runCollect,
+      );
+      expect(ended([...outs]).status).toBe('cancelled');
+    }).pipe(Effect.provide(setup().layer)),
   );
 });
 

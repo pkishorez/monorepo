@@ -17,7 +17,7 @@ Limits set by agy 1.5.17:
 - Permission options are `allow`, `deny` and sometimes `allow_always`; a security warning may sit in an option's `_meta` key `agy.security.warning`. A permission whose tool call id starts with `interaction_` is a choice question.
 - A question is a form with `q1` as a `oneOf` and a free-text `q1_other`. Answer `q1` with the choice's `const` (`"2"`), not its title: a title reads as skipped.
 - A finished background command or timer can wake the agent with no prompt open. Those `session/update`s belong to no Run: they show on `watch(session)` as `Live.update`, the latest one. A short background command was seen to hold its prompt open instead.
-- `flags` (`--add-dir`, `--agent`, `--gemini-dir`, `--app-data-dir`, `--sandbox`...) are per process: a `send` routed to a live session keeps the flags it started with.
+- `flags` (`--add-dir`, `--agent`, `--gemini-dir`, `--app-data-dir`, `--sandbox`...) are per process, as are the folder and MCP servers: a `send` that names other ones restarts agy on the same session, or fails with `AntigravityError` while a Run is in progress. Left out, a live session keeps its own.
 - Each first prompt costs about 15k input tokens of system prompt, cached afterwards.
 - The sign-in is not in a folder: on macOS it is the login keychain item `gemini` / `antigravity`, found through `HOME`. The real `home` option is passed as `--gemini-dir` to every `agy acp` (settings, conversations and app data, which default to `antigravity-cli` inside it), so the sign-in stays shared. `agy --print` has no `--gemini-dir`, so `prompt` ignores `home`.
 

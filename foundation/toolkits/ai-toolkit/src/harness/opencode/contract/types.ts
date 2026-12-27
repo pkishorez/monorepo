@@ -57,6 +57,10 @@ export interface RunInput {
   readonly prompt: Prompt;
 }
 
+export type Prepare = (
+  session: SessionID,
+) => Effect.Effect<void, OpenCodeError>;
+
 export type ForkOptions = Parameters<SessionApi['fork']>[0] & {
   readonly sessionID: SessionID;
 };
@@ -64,6 +68,7 @@ export type ForkOptions = Parameters<SessionApi['fork']>[0] & {
 export type ForkInput = Omit<ForkOptions, 'sessionID'> & {
   readonly session: SessionID;
   readonly prompt: Prompt;
+  readonly prepare?: Prepare;
 };
 
 export type Mode = 'queue' | 'steer';
@@ -72,12 +77,13 @@ export interface SendInput {
   readonly session: SessionID;
   readonly prompt: Prompt;
   readonly mode?: Mode;
+  readonly prepare?: Prepare;
 }
 
 export type Status = 'completed' | 'cancelled' | 'failed';
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: SessionID };
+  Started: { readonly session: SessionID; readonly joined?: true };
   Queued: { readonly position: number };
   Record: { readonly record: Event };
   Requested: { readonly request: Request };

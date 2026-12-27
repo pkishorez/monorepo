@@ -10,8 +10,16 @@ import type {
   SDKResultMessage,
   SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import type { Scope } from 'effect';
-import { Deferred, Duration, Effect, Exit, Stream } from 'effect';
+import {
+  Deferred,
+  Duration,
+  Effect,
+  Equal,
+  Exit,
+  Queue,
+  Scope,
+  Stream,
+} from 'effect';
 import {
   ClaudeError,
   type ClaudeAnswer,
@@ -21,7 +29,7 @@ import {
   type Prompt,
   type Status,
 } from '../contract/index.js';
-import { ClaudeDriver, type Control } from './driver.js';
+import { ClaudeDriver, type Connection, type Control } from './driver.js';
 import { makeFeed, type Feed } from './feed.js';
 import { Out } from './out.js';
 
@@ -32,6 +40,7 @@ type Uuid = ReturnType<typeof crypto.randomUUID>;
 interface Run {
   readonly uuid: Uuid;
   readonly prompt: Prompt;
+  readonly settings: Options;
   readonly log: Feed<Out, ClaudeError>;
   readonly pending: Set<string>;
   readonly steers: Set<string>;
@@ -55,6 +64,7 @@ export interface Instance {
   readonly start: (
     prompt: Prompt,
     mode: Mode,
+    settings: Options,
   ) => Stream.Stream<Out, ClaudeError>;
   readonly respond: (
     requestId: string,
@@ -69,8 +79,18 @@ export interface Instance {
 
 export interface InstanceConfig {
   readonly session: string;
-  readonly cwd: string;
-  readonly options: Options;
+  readonly settings: Options;
+  readonly start: Start;
+}
+
+export type Start = Pick<
+  Options,
+  'resume' | 'sessionId' | 'forkSession' | 'resumeSessionAt'
+>;
+
+interface Link {
+  readonly connection: Connection;
+  readonly scope: Scope.Closeable;
 }
 
 const answeredBy = (
@@ -120,6 +140,9 @@ export const makeInstance = (
     const goneSignal = Deferred.makeUnsafe<void>();
     const requests = new Map<string, Asked>();
     const queue: Array<Run> = [];
+    const reopens = yield* Queue.unbounded<Run>();
+    let settings = config.settings;
+    let reopening = false;
     let current: Run | undefined;
     const stale = new Set<string>();
     let started = false;
@@ -130,7 +153,7 @@ export const makeInstance = (
 
     const live = (): Live => ({
       session: config.session,
-      cwd: config.cwd,
+      cwd: settings.cwd ?? '',
       status: !started
         ? 'starting'
         : current === undefined
@@ -197,12 +220,6 @@ export const makeInstance = (
         (): ElicitationResult => ({ action: 'cancel' }),
       );
 
-    const connection = yield* driver.open({
-      ...config.options,
-      canUseTool,
-      onElicitation,
-    });
-
     const write = (uuid: Uuid, prompt: Prompt, steer: boolean) => {
       const message: SDKUserMessage = {
         type: 'user',
@@ -212,7 +229,7 @@ export const makeInstance = (
         session_id: config.session,
         ...(steer ? { priority: 'next' as const } : {}),
       };
-      connection.write(message);
+      link.connection.write(message);
     };
 
     const finish = (run: Run, ending: Ending) => {
@@ -226,10 +243,20 @@ export const makeInstance = (
       run.log.end();
     };
 
+    const fits = (run: Run) =>
+      Equal.equals(run.settings, settings) &&
+      (run.settings.permissionMode !== 'plan' ||
+        permissionMode === undefined ||
+        permissionMode === 'plan');
+
     const begin = (run: Run) => {
       current = run;
       run.pending.add(run.uuid);
-      write(run.uuid, run.prompt, false);
+      if (fits(run)) write(run.uuid, run.prompt, false);
+      else {
+        reopening = true;
+        Queue.offerUnsafe(reopens, run);
+      }
       changed();
     };
 
@@ -268,7 +295,19 @@ export const makeInstance = (
         model = message.model;
         permissionMode = message.permissionMode;
       }
-      if (!wasStarted || init || message.type === 'rate_limit_event') changed();
+      const switched =
+        message.type === 'system' &&
+        message.subtype === 'status' &&
+        message.permissionMode !== undefined &&
+        message.permissionMode !== permissionMode;
+      if (switched) permissionMode = message.permissionMode;
+      if (
+        !wasStarted ||
+        init ||
+        switched ||
+        message.type === 'rate_limit_event'
+      )
+        changed();
       if (stale.size > 0) {
         if (message.type === 'result') {
           const uuids = answeredBy(message, stale);
@@ -315,44 +354,90 @@ export const makeInstance = (
         gone(new ClaudeError({ message: 'Claude Code stopped' })),
       ),
     );
-    yield* Stream.runForEach(connection.messages, (message) =>
-      Effect.sync(() => onMessage(message)),
-    ).pipe(
-      Effect.as(new ClaudeError({ message: 'Claude Code exited' })),
-      Effect.catch((error) => Effect.succeed(error)),
-      Effect.flatMap((error) => Effect.sync(() => gone(error))),
-      Effect.forkScoped,
-    );
-    yield* Effect.tryPromise({
-      try: () => connection.control.initializationResult(),
-      catch: (cause) =>
-        new ClaudeError({ message: 'Claude Code did not start', cause }),
-    }).pipe(
-      Effect.matchEffect({
-        onSuccess: () =>
-          Effect.sync(() => {
-            started = true;
-            changed();
-          }),
-        onFailure: (error) => Effect.sync(() => gone(error)),
-      }),
+
+    const connect = (start: Start) =>
+      Effect.gen(function* () {
+        const linkScope = yield* Scope.fork(scope);
+        return yield* Effect.gen(function* () {
+          const connection = yield* driver.open({
+            ...settings,
+            ...start,
+            canUseTool,
+            onElicitation,
+          });
+          yield* Stream.runForEach(connection.messages, (message) =>
+            Effect.sync(() => onMessage(message)),
+          ).pipe(
+            Effect.as(new ClaudeError({ message: 'Claude Code exited' })),
+            Effect.catch((error) => Effect.succeed(error)),
+            Effect.flatMap((error) => Effect.sync(() => gone(error))),
+            Effect.forkScoped,
+          );
+          yield* Effect.tryPromise({
+            try: () => connection.control.initializationResult(),
+            catch: (cause) =>
+              new ClaudeError({ message: 'Claude Code did not start', cause }),
+          }).pipe(
+            Effect.matchEffect({
+              onSuccess: () =>
+                Effect.sync(() => {
+                  started = true;
+                  changed();
+                }),
+              onFailure: (error) => Effect.sync(() => gone(error)),
+            }),
+            Effect.forkScoped,
+          );
+          return { connection, scope: linkScope } satisfies Link;
+        }).pipe(
+          Scope.provide(linkScope),
+          Effect.onError(() => Scope.close(linkScope, Exit.void)),
+        );
+      });
+
+    let link: Link = yield* connect(config.start);
+
+    const reopen = (run: Run) =>
+      Effect.gen(function* () {
+        yield* Scope.close(link.scope, Exit.void);
+        if (current !== run) return;
+        stale.clear();
+        settings = run.settings;
+        model = undefined;
+        permissionMode = undefined;
+        link = yield* connect({ resume: config.session });
+        reopening = false;
+        if (current !== run) return;
+        if (run.cancelling) end(run, { status: 'cancelled' });
+        else write(run.uuid, run.prompt, false);
+        changed();
+      }).pipe(Effect.catch((error) => Effect.sync(() => gone(error))));
+
+    yield* Queue.take(reopens).pipe(
+      Effect.flatMap(reopen),
+      Effect.forever,
       Effect.forkScoped,
     );
     changed();
 
     const instance: Instance = {
-      start: (prompt, mode) => {
+      start: (prompt, mode, wanted) => {
         const joined = current;
         if (mode === 'steer' && joined !== undefined && !joined.cancelling) {
           const uuid = crypto.randomUUID();
           joined.pending.add(uuid);
           joined.steers.add(uuid);
           write(uuid, prompt, true);
-          return joined.log.read;
+          return Stream.map(joined.log.read, (out) =>
+            out._tag === 'Started'
+              ? Out.Started({ session: out.session, joined: true })
+              : out,
+          );
         }
         const run: Run = {
           uuid: crypto.randomUUID(),
           prompt,
+          settings: wanted,
           log: makeFeed<Out, ClaudeError>('all'),
           pending: new Set(),
           steers: new Set(),
@@ -394,7 +479,11 @@ export const makeInstance = (
         const run = current;
         if (run === undefined || run.cancelling) return Effect.void;
         run.cancelling = true;
-        return Effect.tryPromise(() => connection.control.interrupt()).pipe(
+        if (reopening) return Effect.void;
+        return Effect.tryPromise(() =>
+          link.connection.control.interrupt(),
+        ).pipe(
+          Effect.timeoutOption(CANCEL_GRACE),
           Effect.ignore,
           Effect.andThen(
             Effect.sleep(CANCEL_GRACE).pipe(
@@ -413,7 +502,9 @@ export const makeInstance = (
       }),
       watch: watchers.read,
       live,
-      control: connection.control,
+      get control() {
+        return link.connection.control;
+      },
       gone: Deferred.await(goneSignal),
     };
     return instance;

@@ -12,6 +12,7 @@ import {
   type Event,
   type Live,
   OpenCodeError,
+  type Prepare,
   type Prompt,
   type Request,
   type SessionID,
@@ -28,12 +29,13 @@ interface State {
   readonly requests: ReadonlyArray<Request>;
   readonly steers: ReadonlyArray<UserMessage>;
   readonly delivered: ReadonlyArray<string>;
-  readonly cancelled: boolean;
+  readonly cancelled: Run | undefined;
+  readonly prompted: boolean;
   readonly gone: boolean;
 }
 
 export interface Instance {
-  readonly submit: (prompt: Prompt) => Effect.Effect<Run>;
+  readonly submit: (prompt: Prompt, prepare?: Prepare) => Effect.Effect<Run>;
   readonly join: (
     message: Prompt,
   ) => Effect.Effect<Option.Option<Run>, OpenCodeError>;
@@ -52,7 +54,8 @@ const initial: State = {
   requests: [],
   steers: [],
   delivered: [],
-  cancelled: false,
+  cancelled: undefined,
+  prompted: false,
   gone: false,
 };
 
@@ -165,7 +168,7 @@ export const make = (
           return yield* lock.withPermits(1)(
             Effect.gen(function* () {
               const { cancelled, steers } = yield* SubscriptionRef.get(state);
-              if (!cancelled && (!delivered.own || steers.length > 0))
+              if (cancelled !== run && (!delivered.own || steers.length > 0))
                 return true;
               yield* end(
                 run,
@@ -207,12 +210,22 @@ export const make = (
             ...s,
             current: run,
             queue: s.queue.filter((queued) => queued !== run),
-            cancelled: false,
+            prompted: false,
             steers: [],
             delivered: [],
           }));
+          if (run.prepare !== undefined) yield* run.prepare(id);
           const events = yield* driver.events(id);
+          if ((yield* SubscriptionRef.get(state)).cancelled === run) {
+            yield* end(run, 'cancelled');
+            return false;
+          }
           const user = yield* driver.prompt(id, run.prompt);
+          const { cancelled } = yield* SubscriptionRef.updateAndGet(
+            state,
+            (s) => ({ ...s, prompted: true }),
+          );
+          if (cancelled === run) yield* driver.interrupt(id);
           return yield* follow(run, user, events);
         }),
       ).pipe(
@@ -221,6 +234,8 @@ export const make = (
           SubscriptionRef.update(state, (s) => ({
             ...s,
             current: undefined,
+            cancelled: s.cancelled === run ? undefined : s.cancelled,
+            prompted: false,
             requests: [],
             steers: [],
             delivered: [],
@@ -237,9 +252,9 @@ export const make = (
     yield* Effect.forkScoped(loop);
 
     const instance: Instance = {
-      submit: (prompt) =>
+      submit: (prompt, prepare) =>
         Effect.gen(function* () {
-          const run = yield* makeRun(id, prompt);
+          const run = yield* makeRun(id, prompt, prepare);
           const before = yield* SubscriptionRef.modify(state, (s) => [
             s,
             s.gone ? s : { ...s, queue: [...s.queue, run] },
@@ -278,10 +293,11 @@ export const make = (
         ),
       respond: (requestId, answer) => driver.reply(id, requestId, answer),
       cancel: Effect.gen(function* () {
-        const { current } = yield* SubscriptionRef.getAndUpdate(state, (s) =>
-          s.current === undefined ? s : { ...s, cancelled: true },
+        const { prompted } = yield* SubscriptionRef.updateAndGet(
+          state,
+          (s) => ({ ...s, cancelled: s.current ?? s.queue[0] }),
         );
-        if (current !== undefined) yield* driver.interrupt(id);
+        if (prompted) yield* driver.interrupt(id);
       }),
       live: SubscriptionRef.get(state).pipe(
         Effect.map((s) => (s.gone ? Option.none() : Option.some(toLive(s)))),

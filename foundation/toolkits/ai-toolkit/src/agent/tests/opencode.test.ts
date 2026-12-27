@@ -4,6 +4,7 @@ import {
   type Answer,
   type OpenCodeService,
   type RunInput as OpenCodeRunInput,
+  type SessionID,
 } from '../../harness/opencode/contract/index.ts';
 import { makeOpenCode } from '../../harness/opencode/fake/index.ts';
 import { agent as projector, type Reply } from '../../projection/index.ts';
@@ -397,5 +398,70 @@ describe('the Agent over the fake OpenCode', () => {
       expect(parts).not.toContain('text');
       expect(parts.at(-1)).toBe('end');
     }).pipe(agent()),
+  );
+
+  it.effect('a send applies policy, plan and model to the session', () =>
+    Effect.gen(function* () {
+      const inner = yield* makeOpenCode();
+      const changes: Array<unknown> = [];
+      const recorded = yield* inner.session({ sessionID: 'any' as SessionID });
+      let now: typeof recorded = recorded;
+      const change = (next: Partial<typeof recorded>) =>
+        Effect.sync(() => {
+          changes.push(next);
+          now = { ...now, ...next };
+        });
+      const service = yield* makeAgent({
+        ...inner,
+        session: () => Effect.sync(() => now),
+        update: ({ permissions = [] }) => change({ permissions }),
+        switchModel: ({ model }) => change({ model }),
+        switchAgent: ({ agent: next }) => change({ agent: next }),
+      });
+      const [first] = yield* collect(service.run(input('create')));
+      const send = (extra: Partial<RunInput<'opencode'>>) =>
+        collect(
+          service.send({
+            ...input('create', extra),
+            session: first?.session ?? '',
+          }),
+        ).pipe(Effect.map(() => changes.splice(0)));
+      const full = [{ action: '*', resource: '*', effect: 'allow' }];
+      expect(
+        yield* send({
+          policy: { level: 'full', plan: true },
+          model: { id: 'openai/gpt' },
+        }),
+      ).toEqual([
+        { permissions: full },
+        { model: { providerID: 'openai', id: 'gpt' } },
+        { agent: 'plan' },
+      ]);
+      expect(yield* send({})).toEqual([]);
+      now = {
+        ...now,
+        permissions: [
+          ...(now.permissions ?? []),
+          { action: 'shell', resource: 'ls', effect: 'allow' },
+        ],
+      };
+      expect(yield* send({ policy: { level: 'full' } })).toEqual([
+        { agent: 'build' },
+      ]);
+      const [ask] = yield* send({
+        policy: { level: 'ask' },
+        native: {
+          permissions: [{ action: 'edit', resource: 'a.ts', effect: 'allow' }],
+        },
+      });
+      expect(ask).toMatchObject({
+        permissions: [
+          { action: 'shell', effect: 'ask' },
+          { action: 'edit', effect: 'ask' },
+          { action: 'external_directory', effect: 'ask' },
+          { action: 'edit', resource: 'a.ts', effect: 'allow' },
+        ],
+      });
+    }).pipe(Effect.scoped),
   );
 });
