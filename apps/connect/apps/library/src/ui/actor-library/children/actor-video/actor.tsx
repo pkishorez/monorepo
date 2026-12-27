@@ -50,6 +50,7 @@ export const Video = VideoShape.build({
     model: {
       problem: null,
       page: null,
+      isPageOpen: false,
       picked: null,
       source: null,
       opening: { count: 0, triesLeft: FIRST_TRIES },
@@ -66,8 +67,11 @@ export const Video = VideoShape.build({
     })),
   },
   workers: {
-    video: { run: showVideo },
-    page: { while: ({ model }) => model.page !== null, run: showPage },
+    video: { while: ({ props }) => props.isOpen, run: showVideo },
+    page: {
+      while: ({ model, props }) => props.isOpen && model.isPageOpen,
+      run: showPage,
+    },
     question: {
       while: ({ state }) => state._tag !== 'Open',
       run: showQuestion,
@@ -77,8 +81,8 @@ export const Video = VideoShape.build({
   },
   on: {
     BackAsked: () => ({ emit: { _tag: 'Closed' } }),
-    PageOpened: ({ page }) => ({ model: { page } }),
-    PageClosed: () => ({ model: { page: null } }),
+    PageOpened: ({ page }) => ({ model: { page, isPageOpen: true } }),
+    PageClosed: () => ({ model: { isPageOpen: false } }),
     VersionPicked: ({ version }) => ({ model: { picked: version } }),
     MomentPicked: ({ time }, self) => ({
       model: {

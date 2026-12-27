@@ -94,13 +94,14 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   foot. `examples/shells` shows the usual ones. A page never says where
   it is drawn, and changes its own layout with `@…/page:` container
   queries, never `md:` or `lg:`.
-- **Opening one thing is a `Stack`.** Its `over` is a `Page` with a
-  `StackBack` first in its header; the list it came from stays drawn, and
-  keeps its place, under it. From `md` it is a whole page, or with
+- **Opening one thing is a `Stack`.** The list is its `StackScreen`, and the
+  thing its `StackNext`: a `Page` with a `StackBack` first in its header. The
+  list stays drawn, and keeps its place, under it. With `open`, a closed
+  screen is kept too, and on a phone a swipe left brings it back. From `md` it is a whole page, or with
   `wide="panel"` a column beside the first. One more level is a Stack in
   the opened screen.
 - **Going deeper, level after level, is a `Trail`.** It is a Stack on a
-  phone; from `md` the newest is the largest, the earlier ones lie smaller
+  phone, with the same parts, `TrailScreen` and `TrailNext`; from `md` the newest is the largest, the earlier ones lie smaller
   behind it, and the cursor on one slides the later ones aside. Lay each
   screen out for 360px, and mark the open row `aria-current="page"`.
 - **A message makes its own room.** What is said above a page's content goes in

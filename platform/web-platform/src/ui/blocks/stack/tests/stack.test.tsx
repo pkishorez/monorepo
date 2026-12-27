@@ -3,7 +3,7 @@ import { MotionGlobalConfig } from 'motion/react';
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Stack, StackBack } from '../index.ts';
+import { Stack, StackBack, StackNext, StackScreen } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -22,22 +22,23 @@ function Screens({ first = false }: { readonly first?: boolean }) {
   };
   return (
     <GestureProvider>
-      <Stack
-        onBack={back('app', () => setOpen(false))}
-        over={
-          open && (
-            <Stack
-              wide="panel"
-              onBack={back('window', () => setDeeper(false))}
-              over={deeper && <StackBack label="Back to the app" />}
-            >
-              <StackBack label="Back to the list" />
-              <button id="deeper" onClick={() => setDeeper(true)} />
+      <Stack>
+        <StackScreen>
+          <button id="open" onClick={() => setOpen(true)} />
+        </StackScreen>
+        <StackNext onOpenChange={back('app', () => setOpen(false))}>
+          {open && (
+            <Stack wide="panel">
+              <StackScreen>
+                <StackBack label="Back to the list" />
+                <button id="deeper" onClick={() => setDeeper(true)} />
+              </StackScreen>
+              <StackNext onOpenChange={back('window', () => setDeeper(false))}>
+                {deeper && <StackBack label="Back to the app" />}
+              </StackNext>
             </Stack>
-          )
-        }
-      >
-        <button id="open" onClick={() => setOpen(true)} />
+          )}
+        </StackNext>
       </Stack>
     </GestureProvider>
   );

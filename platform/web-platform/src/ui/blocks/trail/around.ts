@@ -7,6 +7,7 @@ export interface Surroundings {
   readonly front: number;
   readonly count: number;
   readonly isMeasured: boolean;
+  readonly isEdged: boolean;
   readonly showNewest: () => void;
   readonly leaves: RefObject<Map<number, () => void>>;
   readonly open: (level: number) => () => void;

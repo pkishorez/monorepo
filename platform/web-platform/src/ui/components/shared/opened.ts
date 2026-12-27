@@ -1,10 +1,15 @@
 import { createContext, useEffect, useLayoutEffect, useRef } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 export const Opened = createContext<{
   readonly back: () => void;
   readonly closes: boolean;
 } | null>(null);
+
+export const IsOpen = createContext(true);
+
+export const isFilled = (screen: ReactNode) =>
+  screen !== undefined && screen !== null && screen !== false;
 
 const OVERLAYS =
   '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
@@ -22,7 +27,9 @@ export function useEscape(
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (event.isComposing || document.querySelector(OVERLAYS) !== null)
         return;
-      if (sheet.current?.querySelector('[data-slot=stack-over]')) return;
+      if (sheet.current?.closest('[inert]')) return;
+      if (sheet.current?.querySelector('[data-slot=stack-over]:not([inert])'))
+        return;
       event.preventDefault();
       latest.current();
     };

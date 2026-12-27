@@ -5,7 +5,11 @@ import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { AccountMenu } from '@kestack/web-platform/ui/blocks/account-switcher';
 import { ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { computersSeen, updateSeen } from '../../../../../shared/index.ts';
 import type { AccountAsk } from '../../../../../shared/index.ts';
@@ -73,168 +77,174 @@ export function Body(
       : self.pages;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
-      <Trail
-        name="Computers"
-        align="center"
-        onBack={() => send({ _tag: 'Went', to: { _tag: 'Computers' } })}
-        over={opened && <Trail name={opened.name}>{opened.page}</Trail>}
-      >
-        <Page
-          refresh={{
-            busy: isReloading,
-            failed: failure !== null,
-            words: {
-              busy: 'Checking your Computers',
-              done: 'Checked',
-              failed: 'Couldn’t check',
-            },
-            onRefresh: reload,
-          }}
-          notices={[
-            accountNotice(accountProblem),
-            outcomeNotice(pageOutcome(self)),
-            update && {
-              id: 'update',
-              content: (
-                <UpdateReady
-                  update={update}
-                  isUpdating={state._tag === 'Updating'}
-                  problem={self.model.notUpdated}
-                  onUpdate={() => send({ _tag: 'UpdateAsked' })}
+      <Trail align="center">
+        <TrailScreen name="Computers">
+          <Page
+            refresh={{
+              busy: isReloading,
+              failed: failure !== null,
+              words: {
+                busy: 'Checking your Computers',
+                done: 'Checked',
+                failed: 'Couldn’t check',
+              },
+              onRefresh: reload,
+            }}
+            notices={[
+              accountNotice(accountProblem),
+              outcomeNotice(pageOutcome(self)),
+              update && {
+                id: 'update',
+                content: (
+                  <UpdateReady
+                    update={update}
+                    isUpdating={state._tag === 'Updating'}
+                    problem={self.model.notUpdated}
+                    onUpdate={() => send({ _tag: 'UpdateAsked' })}
+                  />
+                ),
+              },
+            ]}
+            header={
+              <Header>
+                <HomeTitle
+                  known={known}
+                  connections={connections}
+                  hasUpdate={update !== null}
+                  email={account.email}
+                  isReloading={isReloading}
+                  onReload={reload}
+                  onOpen={openComputer}
                 />
-              ),
-            },
-          ]}
-          header={
-            <Header>
-              <HomeTitle
-                known={known}
-                connections={connections}
-                hasUpdate={update !== null}
-                email={account.email}
-                isReloading={isReloading}
-                onReload={reload}
-                onOpen={openComputer}
-              />
-              <HeaderActions className="pr-2">
+                <HeaderActions className="pr-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Reload"
+                    className="pointer-coarse:hidden"
+                    disabled={isReloading}
+                    onClick={reload}
+                  >
+                    <RotateCwIcon aria-hidden />
+                  </Button>
+                  <AccountMenu
+                    active={account}
+                    accounts={accounts}
+                    maxAccounts={MAX_ACCOUNTS}
+                    busy={null}
+                    switching={
+                      switchingTo === null
+                        ? null
+                        : { id: switchingTo, shown: true }
+                    }
+                    failed={null}
+                    onSwitch={(id) => ask({ _tag: 'SwitchTo', id })}
+                    onAdd={() => ask({ _tag: 'Add' })}
+                    onSignOut={() => ask({ _tag: 'SignOut' })}
+                    onSignOutAll={() => ask({ _tag: 'SignOutAll' })}
+                    onSettings={() =>
+                      send({ _tag: 'Went', to: { _tag: 'Settings' } })
+                    }
+                  />
+                </HeaderActions>
+              </Header>
+            }
+          >
+            {isUnknown(known) && (
+              <>
+                <p
+                  role="alert"
+                  className="pt-3 text-label text-pretty text-muted-foreground"
+                >
+                  {failure}.
+                </p>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Reload"
-                  className="pointer-coarse:hidden"
+                  variant="secondary"
+                  className="mt-4"
                   disabled={isReloading}
                   onClick={reload}
                 >
-                  <RotateCwIcon aria-hidden />
+                  Try again
                 </Button>
-                <AccountMenu
-                  active={account}
-                  accounts={accounts}
-                  maxAccounts={MAX_ACCOUNTS}
-                  busy={null}
-                  switching={
-                    switchingTo === null
-                      ? null
-                      : { id: switchingTo, shown: true }
-                  }
-                  failed={null}
-                  onSwitch={(id) => ask({ _tag: 'SwitchTo', id })}
-                  onAdd={() => ask({ _tag: 'Add' })}
-                  onSignOut={() => ask({ _tag: 'SignOut' })}
-                  onSignOutAll={() => ask({ _tag: 'SignOutAll' })}
-                  onSettings={() =>
-                    send({ _tag: 'Went', to: { _tag: 'Settings' } })
-                  }
-                />
-              </HeaderActions>
-            </Header>
-          }
+              </>
+            )}
+            {!isUnknown(known) && (
+              <>
+                <section aria-label="Computers" className="pt-3">
+                  {isLoading(known) ? (
+                    <LoadingCard />
+                  ) : computers.length === 0 ? (
+                    <FirstComputer
+                      email={account.email}
+                      isReading={isReloading}
+                      onReload={reload}
+                    />
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      <ComputerCards
+                        known={known}
+                        connections={connections}
+                        onChange={(computerId, to) =>
+                          send({ _tag: 'ComputerChanged', computerId, to })
+                        }
+                        onOpen={openComputer}
+                        onGo={goTo}
+                      />
+                      <ConnectAnother email={account.email} onReload={reload} />
+                    </div>
+                  )}
+                </section>
+                <ListSection title="Apps">
+                  {isLoading(known) ? (
+                    <LoadingRows />
+                  ) : (
+                    <>
+                      {apps.length === 0 && (
+                        <p className="pb-2 text-body text-pretty text-muted-foreground">
+                          {computers.length === 0
+                            ? 'Connect a Computer first. Then add Apps to it.'
+                            : 'Add one, and it runs on your own Computer.'}
+                        </p>
+                      )}
+                      <AppRows
+                        known={known}
+                        at={at}
+                        end={
+                          computers.length > 0 &&
+                          offered.length + coming.length > 0 && (
+                            <AddApp
+                              line={
+                                computers.length === 1
+                                  ? 'It runs on your Computer, and gets a tab.'
+                                  : 'You choose which Computers run it, and it gets a tab.'
+                              }
+                              apps={offered}
+                              coming={coming}
+                              onAdd={add}
+                            />
+                          )
+                        }
+                        onGo={goTo}
+                        onOpen={(app) =>
+                          send({ _tag: 'Went', to: { _tag: 'App', app } })
+                        }
+                      />
+                    </>
+                  )}
+                </ListSection>
+              </>
+            )}
+          </Page>
+        </TrailScreen>
+        <TrailNext
+          onOpenChange={() => send({ _tag: 'Went', to: { _tag: 'Computers' } })}
         >
-          {isUnknown(known) && (
-            <>
-              <p
-                role="alert"
-                className="pt-3 text-label text-pretty text-muted-foreground"
-              >
-                {failure}.
-              </p>
-              <Button
-                variant="secondary"
-                className="mt-4"
-                disabled={isReloading}
-                onClick={reload}
-              >
-                Try again
-              </Button>
-            </>
+          {opened && (
+            <Trail>
+              <TrailScreen name={opened.name}>{opened.page}</TrailScreen>
+            </Trail>
           )}
-          {!isUnknown(known) && (
-            <>
-              <section aria-label="Computers" className="pt-3">
-                {isLoading(known) ? (
-                  <LoadingCard />
-                ) : computers.length === 0 ? (
-                  <FirstComputer
-                    email={account.email}
-                    isReading={isReloading}
-                    onReload={reload}
-                  />
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    <ComputerCards
-                      known={known}
-                      connections={connections}
-                      onChange={(computerId, to) =>
-                        send({ _tag: 'ComputerChanged', computerId, to })
-                      }
-                      onOpen={openComputer}
-                      onGo={goTo}
-                    />
-                    <ConnectAnother email={account.email} onReload={reload} />
-                  </div>
-                )}
-              </section>
-              <ListSection title="Apps">
-                {isLoading(known) ? (
-                  <LoadingRows />
-                ) : (
-                  <>
-                    {apps.length === 0 && (
-                      <p className="pb-2 text-body text-pretty text-muted-foreground">
-                        {computers.length === 0
-                          ? 'Connect a Computer first. Then add Apps to it.'
-                          : 'Add one, and it runs on your own Computer.'}
-                      </p>
-                    )}
-                    <AppRows
-                      known={known}
-                      at={at}
-                      end={
-                        computers.length > 0 &&
-                        offered.length + coming.length > 0 && (
-                          <AddApp
-                            line={
-                              computers.length === 1
-                                ? 'It runs on your Computer, and gets a tab.'
-                                : 'You choose which Computers run it, and it gets a tab.'
-                            }
-                            apps={offered}
-                            coming={coming}
-                            onAdd={add}
-                          />
-                        )
-                      }
-                      onGo={goTo}
-                      onOpen={(app) =>
-                        send({ _tag: 'Went', to: { _tag: 'App', app } })
-                      }
-                    />
-                  </>
-                )}
-              </ListSection>
-            </>
-          )}
-        </Page>
+        </TrailNext>
       </Trail>
     </div>
   );

@@ -122,7 +122,8 @@ page, or a drawer from the left.
   inside a Dialog or Drawer sets `data-zone-gesture="auto"`, since the
   Dialog turns gestures off for its content.
 - **One meaning each way.** Swipe right is back, or Done on a row. Swipe left
-  is the next tab, or puts a finished row back. Swipe down closes a Drawer.
+  is the next tab, puts a finished row back, or brings back the screen just
+  closed. Swipe down closes a Drawer.
   With a Sidebar, right opens it and left closes it.
 - **Tabs swipe on a phone, and always stay at the top.** Every `Tabs` has
   its panels in `TabsPanels`, and its `TabsList` right inside it, where it

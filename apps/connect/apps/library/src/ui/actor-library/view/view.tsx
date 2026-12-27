@@ -5,7 +5,11 @@ import { AppTitle, reachableComputers } from '@kestack/connect-sdk/ui';
 import { GestureProvider } from '@kestack/use-gesture';
 import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import { Trail } from '@kestack/web-platform/ui/blocks/trail';
+import {
+  Trail,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { toolsWanted, videoTitle, videoToDelete } from '../shared/index.ts';
 import pkg from '../../../../package.json' with { type: 'json' };
@@ -27,72 +31,79 @@ export function Body({
   return (
     <GestureProvider>
       <div {...root} className="flex h-full">
-        <Trail
-          name="Library"
-          align="center"
-          over={video[0]}
-          onBack={() => send({ _tag: 'VideoClosed' })}
-        >
-          <Page
-            notices={[
-              model.problem === null
-                ? null
-                : {
-                    id: 'problem',
-                    content: (
-                      <p
-                        role="alert"
-                        className="pt-3 text-label font-normal text-destructive"
-                      >
-                        That didn’t work: {model.problem}.
-                      </p>
-                    ),
-                  },
-            ]}
-            header={
-              <Header>
-                <AppTitle
-                  about={pkg.connect}
-                  open={state._tag === 'TitleOpen'}
-                  onOpenChange={(open) =>
-                    send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })
-                  }
-                  computers={data.computers.value}
-                  onChoose={(computerId) =>
-                    send({ _tag: 'ComputerChosen', computerId })
-                  }
-                />
-                <HeaderActions className="pr-3">
-                  <Button
-                    disabled={
-                      reachableComputers(data.computers.value).length === 0
+        <Trail align="center">
+          <TrailScreen name="Library">
+            <Page
+              notices={[
+                model.problem === null
+                  ? null
+                  : {
+                      id: 'problem',
+                      content: (
+                        <p
+                          role="alert"
+                          className="pt-3 text-label font-normal text-destructive"
+                        >
+                          That didn’t work: {model.problem}.
+                        </p>
+                      ),
+                    },
+              ]}
+              header={
+                <Header>
+                  <AppTitle
+                    about={pkg.connect}
+                    open={state._tag === 'TitleOpen'}
+                    onOpenChange={(open) =>
+                      send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })
                     }
-                    onClick={() => send({ _tag: 'AddOpened' })}
-                  >
-                    <PlusIcon aria-hidden />
-                    Add
-                  </Button>
-                </HeaderActions>
-              </Header>
-            }
+                    computers={data.computers.value}
+                    onChoose={(computerId) =>
+                      send({ _tag: 'ComputerChosen', computerId })
+                    }
+                  />
+                  <HeaderActions className="pr-3">
+                    <Button
+                      disabled={
+                        reachableComputers(data.computers.value).length === 0
+                      }
+                      onClick={() => send({ _tag: 'AddOpened' })}
+                    >
+                      <PlusIcon aria-hidden />
+                      Add
+                    </Button>
+                  </HeaderActions>
+                </Header>
+              }
+            >
+              <div className="flex flex-col gap-4 pt-2">
+                {toolsWanted(self).map(({ computer, tool }) => (
+                  <ToolNotice
+                    key={`${computer.computerId}/${tool.tool}`}
+                    name={computer.name}
+                    seen={tool}
+                    onCheck={() =>
+                      send({
+                        _tag: 'ToolsChecked',
+                        computerId: computer.computerId,
+                      })
+                    }
+                  />
+                ))}
+                <Videos {...self} pictures={pictures} />
+              </div>
+            </Page>
+          </TrailScreen>
+          <TrailNext
+            open={model.isVideoOpen}
+            onOpenChange={(open) => {
+              if (!open) send({ _tag: 'VideoClosed' });
+              else if (model.opened !== null)
+                send({ _tag: 'VideoOpened', ...model.opened });
+            }}
           >
-            <div className="flex flex-col gap-4 pt-2">
-              {toolsWanted(self).map(({ computer, tool }) => (
-                <ToolNotice
-                  key={`${computer.computerId}/${tool.tool}`}
-                  name={computer.name}
-                  seen={tool}
-                  onCheck={() =>
-                    send({
-                      _tag: 'ToolsChecked',
-                      computerId: computer.computerId,
-                    })
-                  }
-                />
-              ))}
-              <Videos {...self} pictures={pictures} />
-            </div>
-          </Page>
+            {video[0]}
+          </TrailNext>
         </Trail>
         <AddDialog {...self} />
         <DeleteDrawer

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { useTrailOpen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { playerProblem } from '../shared/index.ts';
@@ -22,6 +23,13 @@ export function Player({
   const url = source?.url;
   const [drawn, setDrawn] = useState<string>();
   const problem = playerProblem(self);
+  const isOpen = useTrailOpen();
+  const isOpenNow = useRef(isOpen);
+
+  useEffect(() => {
+    isOpenNow.current = isOpen;
+    if (!isOpen) video.current?.pause();
+  }, [isOpen]);
 
   useEffect(() => {
     if (url === undefined) video.current?.load();
@@ -33,6 +41,8 @@ export function Player({
     const follow = () => {
       if (asked.time !== null) player.currentTime = asked.time;
       if (!asked.play) player.pause();
+      else if (!isOpenNow.current)
+        send({ _tag: 'PlayingChanged', playing: false });
       else
         player
           .play()

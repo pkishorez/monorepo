@@ -173,6 +173,7 @@ export function Videos({
                 type="button"
                 disabled={isDeleting}
                 aria-current={
+                  model.isVideoOpen &&
                   model.opened?.computerId === computerId &&
                   model.opened.videoId === row.videoId
                     ? 'page'

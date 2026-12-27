@@ -6,39 +6,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { animate, motion, useMotionValue } from 'motion/react';
+import { motion } from 'motion/react';
 import { useLarge } from '../../components/shared/index.ts';
 import { cn } from '../../foundations/index.ts';
-import { Stack, StackBack } from '../stack/index.ts';
+import { Stack, StackBack, useStackOpen } from '../stack/index.ts';
 import { Around } from './around.ts';
 import { useCount, useFront } from './front.ts';
-import { Later } from './later.tsx';
 import { layout, type Align } from './layout.ts';
-import { COMES, useDrawn, useSlide } from './slide.ts';
-import {
-  CONTENT_CLASS,
-  FADE_CLASS,
-  OUTERMOST_CLASS,
-  SCREEN_CLASS,
-  SCREENS_CLASS,
-  STRIP_CLASS,
-  STRIP_NAME_CLASS,
-  TRAIL_CLASS,
-} from './styles.ts';
+import { useSlide } from './slide.ts';
+import { OUTERMOST_CLASS, SCREENS_CLASS, TRAIL_CLASS } from './styles.ts';
 
-const NAMED_UNDER = 56;
-const FADES = [0, 0.3, 0.5, 0.65];
-
-const nothing = () => {};
 const never = () => false;
 
 export type TrailProps = {
-  /** What its first screen is called, written along it while it is a narrow strip: `Shelves`. */
-  readonly name: string;
-  /** The screen opened from this one, or nothing: a Trail of its own, with a `TrailBack` in its header. */
-  readonly over?: ReactNode;
-  /** What is in `over` was swiped off, or left with its `TrailBack` or Esc: take it away. */
-  readonly onBack?: () => void;
   /**
    * Where the screens lie while there is room to spare.
    *
@@ -46,7 +26,7 @@ export type TrailProps = {
    * It goes on the outermost Trail, and changes nothing on a phone.
    */
   readonly align?: Align;
-  /** The first screen, which stays drawn. */
+  /** A `TrailScreen`, then a `TrailNext` when more can be opened from it. */
   readonly children: ReactNode;
 };
 
@@ -56,32 +36,39 @@ export type TrailProps = {
  * From `md` the newest is the largest, and each one before it is a step smaller
  * and lies under it. The cursor resting on one slides the later ones aside, and
  * a right-click on one closes them. On a phone it is a `Stack`, where a swipe
- * right is back. Esc goes back at every width. It needs a `GestureProvider`.
+ * right closes the newest, and a swipe left brings back one that was kept. Esc
+ * closes at every width. It needs a `GestureProvider`.
  */
-export function Trail({ align = 'start', ...props }: TrailProps) {
+export function Trail({ align = 'start', children }: TrailProps) {
   const isInside = useContext(Around) !== null;
-  if (!useLarge())
-    return (
-      <Stack over={props.over} onBack={props.onBack ?? nothing}>
-        {props.children}
-      </Stack>
-    );
+  if (!useLarge()) return <Stack>{children}</Stack>;
   return isInside ? (
     <div data-slot="trail" className={TRAIL_CLASS}>
-      <Level {...props} />
+      {children}
     </div>
   ) : (
-    <Outermost {...props} align={align} />
+    <Outermost align={align}>{children}</Outermost>
   );
 }
 
 /** The button at the start of an opened screen's header: back on a phone, a cross from `md`. */
 export const TrailBack = StackBack;
 
+/**
+ * Whether the screen this is in is open.
+ *
+ * It is false once that screen, or one it was opened from, is closed and kept,
+ * so a video in it can pause. A screen that another one covers is still open.
+ */
+export const useTrailOpen = useStackOpen;
+
 function Outermost({
   align,
-  ...props
-}: TrailProps & { readonly align: Align }) {
+  children,
+}: {
+  readonly align: Align;
+  readonly children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   const { count, open } = useCount();
@@ -103,6 +90,7 @@ function Outermost({
       front,
       count,
       isMeasured: room > 0,
+      isEdged: align === 'start' && count === 1,
       showNewest,
       leaves,
       open,
@@ -129,112 +117,8 @@ function Outermost({
         style={{ x: left }}
         className={SCREENS_CLASS}
       >
-        <Around value={inside}>
-          <Level {...props} isEdged={align === 'start' && count === 1} />
-        </Around>
+        <Around value={inside}>{children}</Around>
       </motion.div>
     </div>
-  );
-}
-
-function Level({
-  name,
-  over,
-  onBack,
-  isEdged = false,
-  children,
-}: Omit<TrailProps, 'align'> & { readonly isEdged?: boolean }) {
-  const around = useContext(Around);
-  if (around === null) throw new Error('A level lies in a Trail');
-  const {
-    layout: lies,
-    level,
-    front,
-    count,
-    isMeasured,
-    showNewest,
-    open,
-    isPlaced,
-  } = around;
-  const isOpen = over !== undefined && over !== null && over !== false;
-  const isDrawn = useDrawn();
-  const [isLeaving, setIsLeaving] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!isOpen) setIsLeaving(false);
-    else if (!isLeaving) return open(level + 1);
-  }, [isOpen, isLeaving, open, level]);
-
-  const appears = useMotionValue(1);
-  const isShown = useRef(false);
-  useLayoutEffect(() => {
-    showNewest();
-    const isNew = isShown.current || isPlaced();
-    isShown.current = true;
-    if (!isNew) return;
-    appears.jump(0);
-    const going = animate(appears, 1, COMES);
-    return () => going.stop();
-  }, [name, showNewest, isPlaced, appears]);
-
-  const away = Math.abs(level - front);
-  const scaled = lies.places[level]?.scale;
-  const scale = useSlide(scaled, isMeasured);
-  const fade = useSlide(FADES[Math.min(away, FADES.length - 1)], isMeasured);
-  const seen = lies.places[level]?.seen ?? 0;
-  const isStrip = isMeasured && away > 0 && seen > 0 && seen <= NAMED_UNDER;
-
-  return (
-    <>
-      <motion.div
-        data-slot="trail-screen"
-        data-level={level}
-        data-front={(away === 0 && count > 1) || undefined}
-        data-newest={(level === count - 1 && count > 1) || undefined}
-        data-earlier={level < count - 1 || undefined}
-        data-edged={isEdged || undefined}
-        style={{ width: lies.width, scale }}
-        className={SCREEN_CLASS}
-      >
-        <motion.div
-          data-slot="trail-content"
-          style={{ opacity: appears }}
-          className={CONTENT_CLASS}
-        >
-          {children}
-        </motion.div>
-        <motion.div
-          aria-hidden
-          data-slot="trail-fade"
-          style={{ opacity: fade }}
-          className={FADE_CLASS}
-        />
-        <div
-          aria-hidden
-          data-slot="trail-strip"
-          data-shown={isStrip || undefined}
-          className={STRIP_CLASS}
-        >
-          <span
-            className={STRIP_NAME_CLASS}
-            style={{ width: seen / (scaled ?? 1) }}
-          >
-            <span className="truncate">{name}</span>
-          </span>
-        </div>
-      </motion.div>
-      {isOpen && (
-        <Later
-          around={around}
-          level={level + 1}
-          enters={isDrawn.current}
-          isLeaving={isLeaving}
-          onLeave={() => setIsLeaving(true)}
-          onBack={onBack ?? nothing}
-        >
-          {over}
-        </Later>
-      )}
-    </>
   );
 }

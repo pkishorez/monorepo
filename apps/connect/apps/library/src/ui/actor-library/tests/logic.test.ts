@@ -154,11 +154,22 @@ describe('Library', () => {
       s.expectRunning('DeleteVideo.run').resolve('DeleteVideo.run');
     }));
 
+  it('keeps the video that was closed, until another is opened', () =>
+    story((s) => {
+      s.send({ _tag: 'VideoOpened', ...VIDEO }).send({ _tag: 'VideoClosed' });
+      expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: false });
+      s.send({ _tag: 'VideoOpened', ...VIDEO });
+      expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: true });
+      const other = { ...VIDEO, videoId: 'other' };
+      s.send({ _tag: 'VideoOpened', ...other });
+      expect(s.model).toMatchObject({ opened: other, isVideoOpen: true });
+    }));
+
   it('leaves a video as it is deleted, and says why when that failed', () =>
     story((s) => {
       s.send({ _tag: 'VideoOpened', ...VIDEO });
       s.send({ _tag: 'VideoDeleted', ...VIDEO });
-      expect(s.model.opened).toBeNull();
+      expect(s.model).toMatchObject({ opened: null, isVideoOpen: false });
       s.resolve('DeleteVideo.run', { _tag: 'ChangeFailed', why: WHY });
       expect(s.model.problem).toBe(WHY);
     }));

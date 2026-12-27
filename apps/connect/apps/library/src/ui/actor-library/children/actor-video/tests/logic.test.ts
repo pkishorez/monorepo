@@ -35,6 +35,7 @@ const props = {
   video,
   files: [],
   tools: [],
+  isOpen: true,
 };
 
 const KEPT = {
@@ -243,14 +244,30 @@ describe('Video', () => {
     story((s) => {
       s.send({ _tag: 'PageOpened', page: 'Cuts' });
       expect(s.model.page).toBe('Cuts');
+      expect(s.model.isPageOpen).toBe(true);
       s.send({ _tag: 'PageClosed' });
-      expect(s.model.page).toBeNull();
+      expect(s.model.page).toBe('Cuts');
+      expect(s.model.isPageOpen).toBe(false);
       s.send({ _tag: 'RetryAsked' });
       s.expectRunning('RetryVideo.run').resolve('RetryVideo.run');
       s.send({ _tag: 'CheckAsked' });
       s.emitted({ _tag: 'ToolsChecked', computerId: 'ada-mini' });
       s.send({ _tag: 'BackAsked' });
       s.emitted({ _tag: 'Closed' });
+    }));
+
+  it('leaves Back to the Library while it is closed and kept', () =>
+    story((s) => {
+      const waits = () =>
+        s.running
+          .map(({ name }) => name)
+          .filter((name) => name === 'video' || name === 'page');
+      s.send({ _tag: 'PageOpened', page: 'Transcript' });
+      expect(waits()).toEqual(['video', 'page']);
+      s.props({ ...props, isOpen: false });
+      expect(waits()).toEqual([]);
+      s.props(props);
+      expect(waits()).toEqual(['video', 'page']);
     }));
 
   it('never opens a broken video over and over, in any Story', () =>

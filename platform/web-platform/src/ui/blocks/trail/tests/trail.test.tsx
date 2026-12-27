@@ -3,7 +3,13 @@ import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Trail, TrailBack } from '../index.ts';
+import {
+  Trail,
+  TrailBack,
+  TrailNext,
+  TrailScreen,
+  useTrailOpen,
+} from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -25,32 +31,57 @@ function Screens({
   const [second, setSecond] = useState('Second');
   return (
     <GestureProvider>
-      <Trail
-        name="A screen"
-        align={align}
-        onBack={() => {
-          left();
-          setIsOpen(false);
-        }}
-        over={
-          isOpen && (
-            <Trail name={second}>
-              <div id="second">
-                <TrailBack label="Back to the list" />
-              </div>
+      <Trail align={align}>
+        <TrailScreen name="A screen">
+          <button
+            id="first"
+            aria-current={isOpen ? 'page' : undefined}
+            onClick={() => setIsOpen(true)}
+          />
+          <button id="another" onClick={() => setSecond('Another')} />
+          <p id="text" />
+        </TrailScreen>
+        <TrailNext
+          onOpenChange={() => {
+            left();
+            setIsOpen(false);
+          }}
+        >
+          {isOpen && (
+            <Trail>
+              <TrailScreen name={second}>
+                <div id="second">
+                  <TrailBack label="Back to the list" />
+                </div>
+              </TrailScreen>
             </Trail>
-          )
-        }
-      >
-        <button
-          id="first"
-          aria-current={isOpen ? 'page' : undefined}
-          onClick={() => setIsOpen(true)}
-        />
-        <button id="another" onClick={() => setSecond('Another')} />
-        <p id="text" />
+          )}
+        </TrailNext>
       </Trail>
     </GestureProvider>
+  );
+}
+
+function Field() {
+  return <input id="field" data-open={useTrailOpen()} />;
+}
+
+function Kept() {
+  const [isOpen, setIsOpen] = useState(true);
+  return (
+    <Trail>
+      <TrailScreen name="A screen">
+        <button id="open" onClick={() => setIsOpen(true)} />
+      </TrailScreen>
+      <TrailNext open={isOpen} onOpenChange={setIsOpen}>
+        <Trail>
+          <TrailScreen name="Kept">
+            <TrailBack />
+            <Field />
+          </TrailScreen>
+        </Trail>
+      </TrailNext>
+    </Trail>
   );
 }
 
@@ -125,12 +156,13 @@ const Levels = ({
   readonly from?: number;
   readonly to: number;
 }): ReactNode => (
-  <Trail
-    name={`Level ${from}`}
-    onBack={left}
-    over={from < to && <Levels from={from + 1} to={to} />}
-  >
-    <div id={`level-${from}`} />
+  <Trail>
+    <TrailScreen name={`Level ${from}`}>
+      <div id={`level-${from}`} />
+    </TrailScreen>
+    <TrailNext onOpenChange={left}>
+      {from < to && <Levels from={from + 1} to={to} />}
+    </TrailNext>
   </Trail>
 );
 const showLevels = async (width: number, to: number) => {
@@ -350,5 +382,34 @@ describe('Trail', () => {
     expect(front()).toBe('2');
     expect(strips()).toContain('Level 1');
     expect(strips()).toContain('Level 4');
+  });
+
+  it('keeps a closed screen as it is, and opens the same one again', async () => {
+    await show(1000);
+    act(() =>
+      root.render(
+        <GestureProvider key="kept">
+          <Kept />
+        </GestureProvider>,
+      ),
+    );
+    await wait(SETTLED_MS);
+    const field = get('#field') as HTMLInputElement;
+    field.value = 'written';
+    await click('button[aria-label=Close]');
+    await wait(SETTLED_MS);
+    expect(get('#field')).toBe(field);
+    expect(field.dataset.open).toBe('false');
+    expect(later()!.hasAttribute('inert')).toBe(true);
+    expect(later()!.style.visibility).toBe('hidden');
+    expect(front()).toBeUndefined();
+    await click('#open');
+    await wait(SETTLED_MS);
+    expect(get('#field')).toBe(field);
+    expect(field.value).toBe('written');
+    expect(field.dataset.open).toBe('true');
+    expect(later()!.style.opacity).toBe('1');
+    expect(later()!.style.visibility).toBe('inherit');
+    expect(front()).toBe('1');
   });
 });

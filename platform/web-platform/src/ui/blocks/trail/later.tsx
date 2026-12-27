@@ -1,12 +1,18 @@
 import {
   useCallback,
+  useContext,
   useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
 } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { Opened, still, useEscape } from '../../components/shared/index.ts';
+import {
+  IsOpen,
+  Opened,
+  still,
+  useEscape,
+} from '../../components/shared/index.ts';
 import { SPRING } from '../../foundations/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { COMES, LEAVES, useDrawn } from './slide.ts';
@@ -18,6 +24,7 @@ const LEAVES_TO = 16;
 export function Later({
   around,
   level,
+  isOpen,
   enters,
   isLeaving,
   onLeave,
@@ -26,6 +33,7 @@ export function Later({
 }: {
   readonly around: Surroundings;
   readonly level: number;
+  readonly isOpen: boolean;
   readonly enters: boolean;
   readonly isLeaving: boolean;
   readonly onLeave: () => void;
@@ -33,6 +41,7 @@ export function Later({
   readonly children: ReactNode;
 }) {
   const { layout: lies, leaves, isMeasured, left: before, target } = around;
+  const isAroundOpen = useContext(IsOpen);
   const screen = useRef<HTMLDivElement>(null);
   const isDrawn = useDrawn();
   const hasCome = useRef(false);
@@ -47,7 +56,14 @@ export function Later({
   useEscape(screen, onBack);
 
   useLayoutEffect(() => {
-    if (!isMeasured || place === undefined) return;
+    if (isOpen) return;
+    hasCome.current = false;
+    comesFrom.current = COMES_FROM;
+    opacity.jump(0);
+  }, [isOpen, opacity]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !isMeasured || place === undefined) return;
     if (!isDrawn.current || !hasCome.current) {
       hasCome.current = true;
       animate(opacity, 1, COMES);
@@ -61,10 +77,10 @@ export function Later({
     }
     const going = animate(left, place, SPRING);
     return () => going.stop();
-  }, [left, before, target, opacity, place, isMeasured, isDrawn]);
+  }, [left, before, target, opacity, place, isOpen, isMeasured, isDrawn]);
 
   const leave = () => {
-    if (isLeaving) return;
+    if (isLeaving || !isOpen) return;
     leavingX.jump(x.get());
     onLeave();
     if (!still()) animate(leavingX, x.get() + LEAVES_TO, LEAVES);
@@ -89,11 +105,19 @@ export function Later({
     <motion.div
       ref={screen}
       data-slot="stack-over"
-      style={{ x: isLeaving ? leavingX : x, width: lies.width, opacity }}
+      inert={!isOpen}
+      style={{
+        x: isLeaving ? leavingX : x,
+        width: lies.width,
+        opacity,
+        visibility: isOpen ? 'inherit' : 'hidden',
+      }}
       className={LATER_CLASS}
     >
       <Around value={inside}>
-        <Opened value={{ back: leave, closes: true }}>{children}</Opened>
+        <IsOpen value={isAroundOpen && isOpen}>
+          <Opened value={{ back: leave, closes: true }}>{children}</Opened>
+        </IsOpen>
       </Around>
     </motion.div>
   );
