@@ -17,3 +17,5 @@ An App server serves with the key of the first `Setup` it is sent, one per start
 The Cloud UI's home is one clean list of Computers and one of Apps, each ending in a full row that adds one. Pull it down to reload. Settings, behind the gear, has the theme, which every open App follows at once, the account, and Connect's version. The avatar is web-platform's account switcher: add accounts, switch between them, and sign out of one or of all; signing out deletes what this device kept for the accounts that left, and nothing of the others.
 
 Connect's tabs are a rounded capsule whose pill can be dragged. Settings opens from the account menu. Each Computer is a card with the Apps it runs in a row that scrolls sideways. Connect and every App open the same drawer from their title, with their Computers and an About section.
+
+How Cloud is doing is said in the line under the title. Any other message fades in and the page glides to make room, so nothing jumps.

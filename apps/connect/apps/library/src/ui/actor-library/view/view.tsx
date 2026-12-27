@@ -34,6 +34,21 @@ export function Body({
           onBack={() => send({ _tag: 'VideoClosed' })}
         >
           <Page
+            notices={[
+              model.problem === null
+                ? null
+                : {
+                    id: 'problem',
+                    content: (
+                      <p
+                        role="alert"
+                        className="pt-3 text-label font-normal text-destructive"
+                      >
+                        That didn’t work: {model.problem}.
+                      </p>
+                    ),
+                  },
+            ]}
             header={
               <Header>
                 <AppTitle
@@ -62,14 +77,6 @@ export function Body({
             }
           >
             <div className="flex flex-col gap-4 pt-2">
-              {model.problem !== null && (
-                <p
-                  role="alert"
-                  className="text-label font-normal text-destructive"
-                >
-                  That didn’t work: {model.problem}.
-                </p>
-              )}
               {toolsWanted(self).map(({ computer, tool }) => (
                 <ToolNotice
                   key={`${computer.computerId}/${tool.tool}`}

@@ -111,6 +111,12 @@ The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and ev
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `styles.css` | The one stylesheet an app on the new UI imports: the fonts, Tailwind and its typography plugin, then the foundations. |
 
+### `@kestack/web-platform/ui/shell.css`
+
+| Export      | What it does                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `shell.css` | For an app that is one fixed screen, imported after `styles.css`: the page itself never scrolls, only what is inside it. |
+
 ### `@kestack/web-platform/ui/composition.md`
 
 | Export           | What it does                                                                                       |

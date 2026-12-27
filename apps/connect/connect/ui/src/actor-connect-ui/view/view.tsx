@@ -18,14 +18,6 @@ export function Body({
         {...root}
         className="flex h-full flex-col bg-background text-foreground antialiased"
       >
-        {state._tag === 'Open' && state.who.problem !== null && (
-          <p
-            role="alert"
-            className="shrink-0 px-4 pt-[max(0.75rem,var(--safe-top))] pb-2 text-label text-pretty text-destructive"
-          >
-            {state.who.problem}
-          </p>
-        )}
         {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
         {state._tag === 'Failed' && (
           <main className="m-auto">

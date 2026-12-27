@@ -103,6 +103,9 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   phone; from `md` the newest is the largest, the earlier ones lie smaller
   behind it, and the cursor on one slides the later ones aside. Lay each
   screen out for 360px, and mark the open row `aria-current="page"`.
+- **A message makes its own room.** What is said above a page's content goes in
+  `Page`'s `notices`: it fades in and the content glides down. How a place is
+  doing goes in the line under its title, which has its room already.
 - **A pull refreshes the page, not its header.** Give `Page` a `refresh`,
   with what it says while it asks and how it ended. Only the content moves
   under the finger. A button may start the same `onRefresh`, and the

@@ -22,6 +22,7 @@ import {
   FRAME_CLASS,
   HEADING_CLASS,
   LINE_CLASS,
+  LINE_TEXT_CLASS,
   PANEL_CLASS,
   PANELS_CLASS,
   SECTIONS_CLASS,
@@ -74,7 +75,9 @@ export function TitleDrawer({
         </h1>
         <p role="status" className={LINE_CLASS}>
           <StatusDot tone={tone} />
-          <span className="truncate">{line}</span>
+          <span key={line} className={LINE_TEXT_CLASS}>
+            {line}
+          </span>
         </p>
       </div>
       <DrawerContent>

@@ -59,3 +59,7 @@ A Drawer's dim and blur fade in with it, on its own curve: they were inside an e
 `TitleDrawer` is a place's large title over a line on how it is, and opens a drawer with tabs of more about it.
 
 `AccountMenu` takes `onSettings`, for a last row that opens the app's settings.
+
+`Page` takes `notices`, messages above its content: each fades in and the content glides to make room. A change of a `TitleDrawer`'s line fades too.
+
+`ui/shell.css`, imported after `ui/styles.css`, is for an app that is one fixed screen: the page never scrolls, bounces or shows a scrollbar, only what is inside it does.

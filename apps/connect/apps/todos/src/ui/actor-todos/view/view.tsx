@@ -15,6 +15,21 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
   return (
     <div {...root} className="h-full">
       <Page
+        notices={[
+          model.problem === null
+            ? null
+            : {
+                id: 'problem',
+                content: (
+                  <p
+                    role="alert"
+                    className="pt-3 text-caption text-destructive"
+                  >
+                    That was not saved: {model.problem}.
+                  </p>
+                ),
+              },
+        ]}
         header={
           <Header>
             <AppTitle
@@ -41,11 +56,6 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
         }
       >
         <div className="flex flex-col gap-4 pt-2">
-          {model.problem !== null && (
-            <p role="alert" className="text-caption text-destructive">
-              That was not saved: {model.problem}.
-            </p>
-          )}
           <Todos {...self} />
         </div>
       </Page>

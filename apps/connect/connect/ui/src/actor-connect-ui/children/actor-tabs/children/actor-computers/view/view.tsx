@@ -25,7 +25,7 @@ import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
 import { HomeTitle } from './home-title.tsx';
 import { LoadingCard, LoadingRows } from './loading-rows.tsx';
 import { SettingsPage } from './settings-page.tsx';
-import { AddApp, OutcomeNote } from './shared/index.ts';
+import { accountNotice, AddApp, outcomeNotice } from './shared/index.ts';
 import { UpdateReady } from './update-ready.tsx';
 
 const MAX_ACCOUNTS = 5;
@@ -39,13 +39,15 @@ export function Body(
   },
 ) {
   const { root, state, data, send } = self;
-  const { account, accounts, switchingTo, connections, at } = self.props;
+  const { account, accounts, switchingTo, accountProblem, connections, at } =
+    self.props;
   const known = { data };
   const computers = computersSeen(known);
   const apps = yourApps(known);
   const offered = offeredApps(known);
   const coming = comingApps(known);
   const failure = failureMessage(known);
+  const update = updateSeen(known);
   const isReloading = state._tag === 'Reloading';
   const reload = () => send({ _tag: 'ReloadAsked' });
   const ask = (asked: AccountAsk) => send({ _tag: 'AccountAsked', ask: asked });
@@ -62,6 +64,7 @@ export function Body(
             page: (
               <SettingsPage
                 account={account}
+                problem={accountProblem}
                 onSignOut={() => ask({ _tag: 'SignOut' })}
               />
             ),
@@ -87,12 +90,27 @@ export function Body(
             },
             onRefresh: reload,
           }}
+          notices={[
+            accountNotice(accountProblem),
+            outcomeNotice(pageOutcome(self)),
+            update && {
+              id: 'update',
+              content: (
+                <UpdateReady
+                  update={update}
+                  isUpdating={state._tag === 'Updating'}
+                  problem={self.model.notUpdated}
+                  onUpdate={() => send({ _tag: 'UpdateAsked' })}
+                />
+              ),
+            },
+          ]}
           header={
             <Header>
               <HomeTitle
                 known={known}
                 connections={connections}
-                hasUpdate={updateSeen(known) !== null}
+                hasUpdate={update !== null}
                 email={account.email}
                 isReloading={isReloading}
                 onReload={reload}
@@ -132,31 +150,24 @@ export function Body(
             </Header>
           }
         >
-          <OutcomeNote outcome={pageOutcome(self)} />
-          {failure !== null && (
-            <p
-              role="alert"
-              className="pt-3 text-label text-pretty text-muted-foreground"
-            >
-              {failure}.{!isUnknown(known) && ' This is what it said last.'}
-            </p>
-          )}
           {isUnknown(known) && (
-            <Button
-              variant="secondary"
-              className="mt-4"
-              disabled={isReloading}
-              onClick={reload}
-            >
-              Try again
-            </Button>
+            <>
+              <p
+                role="alert"
+                className="pt-3 text-label text-pretty text-muted-foreground"
+              >
+                {failure}.
+              </p>
+              <Button
+                variant="secondary"
+                className="mt-4"
+                disabled={isReloading}
+                onClick={reload}
+              >
+                Try again
+              </Button>
+            </>
           )}
-          <UpdateReady
-            update={updateSeen(known)}
-            isUpdating={state._tag === 'Updating'}
-            problem={self.model.notUpdated}
-            onUpdate={() => send({ _tag: 'UpdateAsked' })}
-          />
           {!isUnknown(known) && (
             <>
               <section aria-label="Computers" className="pt-3">

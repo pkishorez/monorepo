@@ -12,7 +12,7 @@ import {
   addableApps,
   allApps,
 } from '../../../../../shared/index.ts';
-import { AddApp, OutcomeNote } from '../../../view/shared/index.ts';
+import { AddApp, outcomeNotice } from '../../../view/shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
 import { leftData } from '../shared/index.ts';
 import { LeftData } from './left-data.tsx';
@@ -44,6 +44,27 @@ export function Body({
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Page
+        notices={[
+          outcomeNotice(outcome),
+          news === null
+            ? null
+            : {
+                id: 'news',
+                content: (
+                  <div className="mt-3 flex items-center gap-3 rounded-card bg-muted px-4 py-3 text-label">
+                    <p className="flex-1 text-pretty">{news}</p>
+                    {isStopped && (
+                      <Button
+                        size="sm"
+                        onClick={() => send({ _tag: 'StartAsked' })}
+                      >
+                        Start
+                      </Button>
+                    )}
+                  </div>
+                ),
+              },
+        ]}
         header={
           <Header>
             <TrailBack label="Back to Computers" />
@@ -53,17 +74,6 @@ export function Body({
           </Header>
         }
       >
-        <OutcomeNote outcome={outcome} />
-        {news !== null && (
-          <div className="mt-3 flex items-center gap-3 rounded-card bg-muted px-4 py-3 text-label">
-            <p className="flex-1 text-pretty">{news}</p>
-            {isStopped && (
-              <Button size="sm" onClick={() => send({ _tag: 'StartAsked' })}>
-                Start
-              </Button>
-            )}
-          </div>
-        )}
         <ListSection title="Runs these Apps">
           {apps.length > 0 && (
             <div className="flex flex-col divide-y divide-border">

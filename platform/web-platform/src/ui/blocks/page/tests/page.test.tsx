@@ -48,6 +48,25 @@ const header = (
 );
 
 describe('Page', () => {
+  it('says its notices above its content, and leaves out what is null', () => {
+    const page = (said: boolean) => (
+      <Page
+        notices={[
+          null,
+          said ? { id: 'update', content: <p>Update available</p> } : null,
+        ]}
+      >
+        <p>Hello</p>
+      </Page>
+    );
+    draw(page(false));
+    const hello = host.querySelector('p');
+    expect(host.textContent).toBe('Hello');
+    draw(page(true));
+    expect(host.textContent).toBe('Update availableHello');
+    expect([...host.querySelectorAll('p')].at(-1)).toBe(hello);
+  });
+
   it('draws its header, with one h1, a subtitle and its own buttons', () => {
     draw(
       <Page header={header}>

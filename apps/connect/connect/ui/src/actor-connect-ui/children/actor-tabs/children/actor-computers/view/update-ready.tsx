@@ -16,12 +16,11 @@ export function UpdateReady({
   problem,
   onUpdate,
 }: {
-  readonly update: News['update'];
+  readonly update: NonNullable<News['update']>;
   readonly isUpdating: boolean;
   readonly problem: string | null;
   readonly onUpdate: () => void;
 }) {
-  if (update === null) return null;
   return (
     <section
       aria-label="Updates"
@@ -30,10 +29,11 @@ export function UpdateReady({
       <div className="flex min-h-11 items-center gap-3">
         <p className="flex min-w-0 flex-1 flex-col">
           <span className="text-label text-pretty">Update available</span>
-          <span className="text-caption text-pretty text-muted-foreground">
-            {updateLine(update)}
-          </span>
-          {problem !== null && (
+          {problem === null ? (
+            <span className="text-caption text-pretty text-muted-foreground">
+              {updateLine(update)}
+            </span>
+          ) : (
             <span
               role="alert"
               className="text-caption text-pretty text-destructive"

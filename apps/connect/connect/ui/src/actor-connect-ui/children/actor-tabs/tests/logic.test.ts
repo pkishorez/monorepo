@@ -13,6 +13,7 @@ const props = {
   account: ada,
   accounts: [ada],
   switchingTo: null,
+  accountProblem: null,
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
 };
