@@ -12,6 +12,8 @@ const todos = {
   safeArea: { top: 59, right: 0, bottom: 0, left: 0 },
 };
 
+Element.prototype.getAnimations ??= () => [];
+
 const loadsAndDraws = (into: HTMLElement) => {
   const frame = into.querySelector('iframe');
   frame?.dispatchEvent(new Event('load'));
@@ -65,6 +67,22 @@ describe('real', () => {
     expect(frame?.getAttribute('srcdoc')).toContain('"fallback":"light"');
   });
 
+  it('keeps the frame unseen until the App has drawn', async () => {
+    const into = document.body.appendChild(document.createElement('div'));
+    const seen = await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* Effect.forkScoped(
+          (yield* AppFrames).show(todos, into, new MessageChannel().port2),
+        );
+        yield* aTurn;
+        into.querySelector('iframe')?.dispatchEvent(new Event('load'));
+        yield* aTurn;
+        return into.querySelector('iframe')?.className;
+      }).pipe(Effect.scoped, Effect.provide(sandboxedAppFramesLayer)),
+    );
+    expect(seen).toContain('opacity-0');
+  });
+
   it('shows the App in a frame that may run scripts and nothing more, and takes it away', async () => {
     const { open, closed } = await shownWhileOpen(
       sandboxedAppFramesLayer,
@@ -76,6 +94,7 @@ describe('real', () => {
     expect(frame?.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
     expect(frame?.getAttribute('title')).toBe('Todos');
     expect(frame?.getAttribute('srcdoc')).toContain('--safe-top:59px');
+    expect(frame?.classList).not.toContain('opacity-0');
     expect(closed).toBe('');
   });
 });

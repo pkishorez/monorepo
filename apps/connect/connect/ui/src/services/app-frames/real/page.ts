@@ -3,15 +3,12 @@ import type { SafeArea } from '@kestack/connect-contracts/connect-ui/for-app-ui'
 import { themeScript } from '@kestack/web-platform/theme/script';
 import { THEME_ATTRIBUTE, THEMES } from '@kestack/web-platform/ui/foundations';
 
-const SEE_THROUGH = 'see-through';
-
 export const DRAWN = 'connect/app-drawn';
 
 const START = `
 new MutationObserver((_, watching) => {
   if (document.querySelector('body > div > *') === null) return;
   watching.disconnect();
-  document.getElementById('${SEE_THROUGH}').remove();
   parent.postMessage({ _tag: '${DRAWN}' }, '*');
 }).observe(document.body, { childList: true, subtree: true });
 const start = async ({ data, ports, source }) => {
@@ -35,4 +32,4 @@ const insets = ({ top, right, bottom, left }: SafeArea) =>
     .join('');
 
 export const pageLike = (own: HTMLElement, safeArea: SafeArea) =>
-  `<!doctype html><html style="height:100%${insets(safeArea)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style id="${SEE_THROUGH}">html,body{background:none!important}</style><script>${themeScript({ defaultTheme: themeShown(own) })}</script></head><body style="margin:0;height:100%"><script>${START}</script></body></html>`;
+  `<!doctype html><html style="height:100%${insets(safeArea)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>${themeScript({ defaultTheme: themeShown(own) })}</script></head><body style="margin:0;height:100%"><script>${START}</script></body></html>`;
