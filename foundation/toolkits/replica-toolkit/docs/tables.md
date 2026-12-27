@@ -426,6 +426,11 @@ is returned at once, without a fetch. `prefetch` is `snapshot` with its
 value dropped: when it ends, the value on disk is fresh, or the fetch
 failed.
 
+`Single.effect.refresh(args)` only asks for a fetch, so a `snapshot` right
+after it may still give the old value. `Single.effect.latest(args)` asks, waits
+for that fetch to end, at most 30s, and gives the result: the new value, or a
+`Failure` with the old one kept.
+
 ## Inspect
 
 `inspect.effect.stream` sends a value only when it differs from the last

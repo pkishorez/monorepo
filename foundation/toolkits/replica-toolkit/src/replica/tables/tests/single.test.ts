@@ -289,6 +289,34 @@ describe('several tabs', () => {
       }),
     ));
 
+  it('gives the answer to a new fetch as the latest value, while a reader holds the old one', () =>
+    run(
+      Effect.gen(function* () {
+        let name = 'old';
+        const Name = Replica.single('name', {
+          schema: Schema.Struct({ name: Schema.String }),
+          fetch: () =>
+            Effect.delay(
+              Effect.sync(() => ({ name })),
+              '20 millis',
+            ),
+        });
+        const context = yield* Layer.build(
+          Name.layer.pipe(Layer.provideMerge(ReplicaMemory.layer())),
+        );
+        yield* Effect.gen(function* () {
+          yield* Effect.forkScoped(Stream.runDrain(Name.effect.stream({})));
+          expect(yield* Name.effect.snapshot({})).toMatchObject({
+            value: { name: 'old' },
+          });
+          name = 'new';
+          expect(yield* Name.effect.latest({})).toMatchObject({
+            value: { name: 'new' },
+          });
+        }).pipe(Effect.provideContext(context));
+      }),
+    ));
+
   it('clears a Single kept only in memory in every tab when a group is cleared', () =>
     run(
       Effect.gen(function* () {
