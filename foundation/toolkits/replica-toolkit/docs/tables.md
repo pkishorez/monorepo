@@ -316,7 +316,9 @@ then the phase is `live`, in that order: the rows and `checkedAt` are saved
 before a waiting refresh is completed, and the list itself proves the stream
 works. With a `fetch` too, only a list heard while `live` proves that. A
 stream that ends before its first list fails; one that ends later is opened
-again after `RetryAfter`.
+again after `RetryAfter`. An oldToNew with `subscribe` and no `fetch` runs the
+same way: its first batch is every row after the cursor, and it is opened
+again after the newest row it has seen.
 
 A saved cursor or stretch the Schema cannot decode, such as one a newer app
 saved, is not used: the strategy starts from the beginning.

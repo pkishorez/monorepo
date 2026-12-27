@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { Duration } from 'effect';
 import { waitToRetry } from './retry.js';
 
@@ -90,6 +90,32 @@ export const split = <Row>(rows: RowCodec<Row>, batch: ReadonlyArray<Row>) => ({
   put: batch.filter((row) => !rows.deleted(row)),
   remove: batch.filter((row) => rows.deleted(row)).map((row) => rows.id(row)),
 });
+
+export const keepOpen = <Row, R>(
+  runner: Runner<Row>,
+  subscribe: () => Stream.Stream<ReadonlyArray<Row>, unknown, R>,
+  take: (list: ReadonlyArray<Row>) => Effect.Effect<void, unknown>,
+) =>
+  Effect.forever(
+    Effect.gen(function* () {
+      let caughtUp = false;
+      yield* runner.phase('catching-up');
+      yield* Stream.runForEach(subscribe(), (list) =>
+        Effect.gen(function* () {
+          yield* take(list);
+          if (caughtUp) return;
+          caughtUp = true;
+          yield* runner.recovered;
+          yield* runner.phase('live');
+        }),
+      );
+      if (!caughtUp)
+        return yield* Effect.fail(
+          new Error('the subscription ended before its first list'),
+        );
+      yield* waitToRetry(1);
+    }),
+  );
 
 export const keepFresh = <R>(
   runner: Runner<unknown>,

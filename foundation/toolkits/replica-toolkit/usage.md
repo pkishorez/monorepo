@@ -232,7 +232,11 @@ read is `Pending`, or shows what was saved, `fetching`. A stream that fails,
 or ends before its first list, is a failure and backs off; one that ends
 later is opened again after `RetryAfter`. `refresh` opens it again.
 
-A list says everything its partition holds: a row kept here that is not in
+`Sync.oldToNew` needs no `fetch` either, when the backend's `subscribe`
+begins with every row after `after`, as one batch, empty when there is none:
+that batch is the catch-up.
+
+A list of `Sync.snapshot` says everything its partition holds: a row kept here that is not in
 the next list leaves, also one a mutation's `commit` or `upsert` put there.
 
 With `Sync.newToOld`, an older page of `initialPages` that fails is logged
