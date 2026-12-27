@@ -1,6 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import { changeFailed, Computers } from '@kestack/connect-sdk/ui';
-import { DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
+import { DeleteTodo, TodoList, UpdateTodo } from '../replica/index.ts';
 import {
   add,
   showAddDialog,
@@ -19,7 +19,7 @@ export const Todos = TodosShape.build({
     }),
     DoneChanged: ({ computerId, todoId, done }) => ({
       model: { problem: null },
-      command: SetDone.run(
+      command: UpdateTodo.run(
         { computerId, todoId, done },
         { failed: changeFailed },
       ),

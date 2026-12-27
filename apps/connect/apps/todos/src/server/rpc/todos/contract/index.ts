@@ -1,6 +1,10 @@
-import { Schema } from 'effect';
-import { Rpc } from 'effect/rpc';
-import { defineAppContract, Refused } from '@kestack/connect-sdk/contract';
+import { Effect, Schema } from 'effect';
+import {
+  collection,
+  defineAppContract,
+  mutation,
+  Refused,
+} from '@kestack/connect-sdk/contract';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const Todo = EntityESchema.make('Todo', 'todoId', {
@@ -12,44 +16,47 @@ export const Todo = EntityESchema.make('Todo', 'todoId', {
 
 export const INBOX = 'inbox';
 
-const After = { after: Schema.NullOr(Schema.String) };
-
-export const TodosContract = defineAppContract(
-  Rpc.make('TodosAfter', {
-    payload: After,
-    success: Schema.Array(Todo.entity),
-    error: Refused,
+export const TodosContract = defineAppContract({
+  Todos: collection({
+    entity: Todo,
+    mcp: 'Everything there is to do on this Computer, done or not.',
   }),
-  Rpc.make('Todos', {
-    payload: After,
-    success: Schema.Array(Todo.entity),
-    error: Refused,
-    stream: true,
-  }),
-  Rpc.make('AddTodo', {
-    payload: {
-      todoId: Schema.String,
+  AddTodo: mutation({
+    input: {
+      todoId: Schema.String.pipe(
+        Schema.withDecodingDefaultKey(Effect.sync(() => crypto.randomUUID())),
+      ),
       title: Schema.String,
-      createdAt: Schema.String,
+      createdAt: Schema.String.pipe(
+        Schema.withDecodingDefaultKey(
+          Effect.sync(() => new Date().toISOString()),
+        ),
+      ),
     },
-    success: Todo.entity,
-    error: Refused,
+    changes: Todo,
+    mcp: {
+      does: 'change',
+      description: 'Adds one thing to do. Only its title is needed.',
+    },
   }),
-  Rpc.make('UpdateTodo', {
-    payload: {
+  UpdateTodo: mutation({
+    input: {
       todoId: Schema.String,
       title: Schema.optionalKey(Schema.String),
       done: Schema.optionalKey(Schema.Boolean),
     },
-    success: Todo.entity,
-    error: Refused,
+    changes: Todo,
+    mcp: {
+      does: 'change',
+      description: 'Gives a todo another title, or marks it done or not done.',
+    },
   }),
-  Rpc.make('DeleteTodo', {
-    payload: { todoId: Schema.String },
-    success: Todo.entity,
-    error: Refused,
+  DeleteTodo: mutation({
+    input: { todoId: Schema.String },
+    changes: Todo,
+    mcp: { does: 'delete', description: 'Deletes a todo for good.' },
   }),
-);
+});
 
 export { Refused };
 export type Todo = typeof Todo.Type;

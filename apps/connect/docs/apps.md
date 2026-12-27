@@ -28,8 +28,9 @@ Every App is a private package in `apps/connect/apps/<id>/`, named
 [Todos](../apps/todos/README.md), the smallest one, and
 [Library](../apps/library/README.md), with files and long work.
 
+- **The contract** says everything the App can do, once, for its UI and for an AI.
 - **The App server** is `defineAppServer({ contract, table, handlers, files })`:
-  the App's own RPC contract, one std-toolkit table, the handlers, and which
+  one std-toolkit table, the handlers of the contract, and which
   files in its data folder the App UI may read. Run on Node, it keeps its table
   in SQLite in its data folder. Long work, such as a download, is owned by an
   Actor in the server; plain request and answer needs none.
@@ -44,7 +45,34 @@ production** merges, on its own `0.0.x` version. Its tarball carries the two
 contracts inside it, as `dist/connect/contracts/`, as Connect's contracts
 package is private.
 
-## 3. How an App is released
+## 3. What an App can do
+
+An App's contract is made of three kinds of parts, and nothing else. Files are
+apart from it.
+
+| Kind         | What it is                        | An AI gets, when it is described |
+| ------------ | --------------------------------- | -------------------------------- |
+| `collection` | rows, which the UI always follows | `list_todos`, 50 at a time       |
+| `single`     | one value, asked for or followed  | `read_summary`                   |
+| `mutation`   | something the server does         | `add_todo`                       |
+
+1. **A collection or a single is a noun, a mutation a verb and a noun.** The name
+   is what a person and an AI both read.
+2. **Ask only for what the caller knows.** The server fills in ids and times
+   that are left out. The same id twice never adds two.
+3. **A mutation answers quickly, with the changed row.** Long work goes on in the
+   server and shows in the collection.
+4. **There is one error, `Refused`**, with a sentence that says what to do.
+5. **The server never knows who asks.** What the screen would not let a person do,
+   the server refuses too.
+6. **Private until described.** A part without `mcp` is only for the App's own UI,
+   such as what checks whether yt-dlp is installed.
+7. **What an AI can change, it can look up.** A mutation that takes a `videoId`
+   needs a collection that lists it.
+8. **What is long comes in parts**, such as a transcript, so an AI's answer
+   stays small.
+
+## 4. How an App is released
 
 Every deploy releases Connect and every App together, all built from that
 commit. How the bucket keeps them is in
@@ -60,23 +88,23 @@ commit. How the bucket keeps them is in
 [`alchemy.run.ts`](../alchemy.run.ts) does this on every stage. A preview or
 staging holds only what it built itself, and reads anything else from production.
 
-## 4. How the User chooses
+## 5. How the User chooses
 
 Cloud keeps two things, and every Computer follows them:
 
 - **For the User**: the release they are on. Only **Update** moves it, for
   Connect and every App at once.
-- **For each Computer**: its Apps, each `Running` or `Stopped`. `AddApp`,
-  `SetApp` and `RemoveApp` each change one App on one Computer.
+- **For each Computer**: its Apps, each `Running` or `Stopped`. `Apps.Add`,
+  `Apps.Start`, `Apps.Stop` and `Apps.Remove` each change one App on one Computer.
 
 A change goes to Cloud first. The Computer's Connect server hears it at its next
-check with Cloud, or at once when the Connect UI tells it to `CheckWithCloud`, as
+check with Cloud, or at once when the Connect UI tells it to `Cloud.Check`, as
 it does after each change. It checks in and is answered the whole list. A
 Computer that is offline hears it when it is back.
 
-## 5. How an App runs on a Computer
+## 6. How an App runs on a Computer
 
-The Connect server's `CheckIn` is answered with this Computer's Apps, each with
+The Connect server's `Computer.CheckIn` is answered with this Computer's Apps, each with
 its state and where to download its `server.mjs`, with its sha256. Its Apps Actor
 keeps one App Actor for each that is `Running`. A `Stopped` one has none: its
 files and its data stay as they are.
@@ -96,23 +124,47 @@ files and its data stay as they are.
 - **Start**: the Connect server starts the App server through cli-platform's
   `Processes`, with only `CONNECT_URL` and `APP_PASS`. The pass is for that
   App and that start, never the Computer's key.
-- **Setup**: the App server subscribes to `Setup` on
+- **Setup**: the App server subscribes to `Setup.Watch` on
   `connect-server/for-app-server` and gets `{ port, key, dataFolder }`. The key
   is new at every start, and stays the same until the App stops.
-  A crash is told with `Report({ why })`.
+  A crash is told with `Crash.Report({ why })`.
 - **Forwarding**: `<Computer>/apps/<id>/*` is forwarded to the App's port with
   the prefix taken off, plain HTTP and WebSocket alike. An unknown id is
   answered 404, an App that is down 502.
-- **Status**: the Connect UI subscribes to `Apps` on
+- **Status**: the Connect UI subscribes to `Apps.Watch` on
   `connect-server/for-connect-ui`: each App is `Downloading`, `Starting`,
   `Running` with its key, `Updating` with its key, `Crashed` with why, or
-  `Stopped`. Data left behind is listed beside, and `DeleteData` removes it.
+  `Stopped`. Data left behind is listed beside, and `Apps.DeleteData` removes it.
 - **Update**: only an App whose `server.mjs` has another sha256 restarts. The new
   one downloads while the old one runs, and starts once the old program has
   ended, as both use the same data. The old folder is then deleted; `data/`
   stays.
 
-## 6. How an App is shown
+## 7. How an AI uses an App
+
+```sh
+claude mcp add connect -- npx @kestack/connect mcp
+```
+
+An AI on the Computer, such as Claude Code, gets the tools of every App that runs
+there, each under its App's name: `todos_add_todo`, `library_read_summary`.
+
+```
+Claude Code ── npx @kestack/connect mcp ──▶ Connect server /mcp ──▶ App server /mcp
+```
+
+- **Each App server answers its tools** at `/mcp`, with the key of its `Setup`.
+  Once an App runs, its App Actor reads which it has.
+- **The Connect server has one address for all of them**, `/mcp`, with a key of
+  its own. It passes a call on to its App, so an App's key stays inside Connect.
+- **The address and key are new at each start of Connect.** It gives them to its
+  Launcher with `Tools.Offer`, which keeps them in `tools.json`, readable only by the
+  User. The `mcp` command reads it again every 3 seconds, so an AI that is
+  connected keeps its tools when Connect or an App starts again, and sees an App
+  come or go.
+- **What an AI changes shows at once** on every open screen, as any change does.
+
+## 8. How an App is shown
 
 The Connect UI has a **Computers** tab, with the User's Computers and Apps on one
 page, and a tab for each App that is on a Computer. Its rules are in
@@ -127,10 +179,10 @@ page, and a tab for each App that is on a Computer. Its rules are in
 - **It is only given a Computer that runs the same release of that App**, so its
   UI never meets another build of its server.
 - **The App UI asks the Connect UI** over a `MessageChannel`, by
-  `connect-ui/for-app-ui`: which `Computers` run it, with the address and key of
+  `connect-ui/for-app-ui`: which Computers run it, with the address and key of
   each one that can be reached; its rows, in a store of its own; the files it
-  keeps on the device; the edges of the screen; a haptic; and `FullScreen`,
-  which hides a phone's tabs for as long as it is open, and ends when the
+  keeps on the device; the edges of the screen; a haptic; and
+  `Screen.HoldUntilBack`, which hides a phone's tabs for as long as it is open, and ends when the
   person presses Back or another tab is shown. It then talks to its
   servers directly, at `<address>/apps/<id>/`.
 - **What is kept on the device** is kept by the Connect UI, as a sandboxed
@@ -151,10 +203,10 @@ made on purpose, to come back to.
 ### The Connect SDK and Todos
 
 - **Logging is `Effect.log` to stdout.** Nothing collects an App's log; the
-  Connect server sees only what `Report` sends when the App crashes.
+  Connect server sees only what `Crash.Report` sends when the App crashes.
 - **An App needs a table.** `defineAppServer` takes one std-toolkit table; an
   App with no data still names one.
-- **One key per start.** `Setup` is a subscription, but the App server serves
+- **One key per start.** `Setup.Watch` is a subscription, but the App server serves
   with the first `Setup` it is sent and ignores any later one. Changing a key
   while an App runs means handling a second `Setup` in the SDK; `Setup` stays a
   subscription so that can come without changing the contract.
@@ -181,6 +233,12 @@ made on purpose, to come back to.
   [fake world](../world/README.md); any other App, in Connect.
 - **Library's screens have no test.** Its rules, downloads and transcription do.
 
+- **An AI's tools are one Computer's.** On another Computer, add them there.
+- **Only a collection's newest 50 rows come at once.** An AI asks for more with
+  `skip`; there is no search.
+- **A change made while a Computer is away fails.** Keeping it until the Computer is
+  back comes next.
+
 ### Cloud and releases
 
 - **Publishing runs when a build changes.** It is an Alchemy Action whose input
@@ -194,7 +252,7 @@ made on purpose, to come back to.
 - **Every contract is still at its first revision.** The `connect-prod` Git tag
   does not exist until Connect's first production deploy, so `generate` folds
   the new calls into revision 1.
-- **An App that leaves a release is left out of the answer to `CheckIn`**, so its
+- **An App that leaves a release is left out of the answer to `Computer.CheckIn`**, so its
   Computer stops it and keeps its data.
 
 ### The Connect server
@@ -214,7 +272,7 @@ made on purpose, to come back to.
   made by this run of Connect, for a start now running, is answered.
 - **A free port can be taken before the App listens.** The App then ends, and
   is started again on a new port.
-- **Running means the App server subscribed to `Setup`, not that it
+- **Running means the App server subscribed to `Setup.Watch`, not that it
   listens.** A request in the moment between is answered 502; the App UI
   connects again.
 - **Only HTTP/1.1 is forwarded.** Bytes a client sends after the upgrade

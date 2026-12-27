@@ -66,7 +66,10 @@ export const cloudLayer = (url: string) => {
           patiently,
         ),
       checkIn: (said) =>
-        cloud.CheckIn(said).pipe(Effect.catchTags(refusals), patiently),
+        cloud['Computer.CheckIn'](said).pipe(
+          Effect.catchTags(refusals),
+          patiently,
+        ),
     })),
   ).pipe(
     Layer.provide(client(CloudServerForLauncher, { url: `${url}${PATH}` })),

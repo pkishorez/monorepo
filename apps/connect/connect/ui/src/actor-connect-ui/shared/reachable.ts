@@ -7,8 +7,9 @@ interface KnownHere extends Known {
 }
 
 export const reachable = (seen: KnownHere) =>
-  computersSeen(seen).flatMap(({ computerId, status, connect }) =>
-    status._tag === 'Online' && connect === seen.props.connections.connectServer
+  computersSeen(seen).flatMap(({ computerId, status, serverSha256 }) =>
+    status._tag === 'Online' &&
+    serverSha256 === seen.props.connections.connectServer
       ? [{ computerId, address: status.address, key: status.key }]
       : [],
   );

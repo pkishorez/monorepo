@@ -1,11 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import {
-  AppServers,
-  Computers,
-  Files,
-  FullScreen,
-} from '@kestack/connect-sdk/ui';
+import { AppServers, Computers, Files, Screen } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   AddVideo,
@@ -46,7 +41,7 @@ export const LibraryShape = Actor.define('Library', {
     Computers,
     AppServers,
     Files,
-    FullScreen,
+    Screen,
     ...Replica.requires(
       VideoList,
       ToolsOn,

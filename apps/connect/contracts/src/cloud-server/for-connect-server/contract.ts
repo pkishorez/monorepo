@@ -20,7 +20,7 @@ const Status = Schema.Union([Online, Offline]);
 
 const CheckIn = Schema.Struct({
   computerId: Schema.String,
-  connect: Schema.String,
+  serverSha256: Schema.String,
   status: Status,
 });
 
@@ -44,14 +44,16 @@ const Answer = Schema.Union([Run, Update, Stop]);
 
 export { AppId, WantedApp };
 
-export const CloudServerForConnectServer = RpcGroup.make(
-  AboutCall,
+const Computer = RpcGroup.make(
   Rpc.make('CheckIn', {
     payload: CheckIn,
     success: Answer,
     error: Refused,
   }).pipe(Authz.required),
-);
+).prefix('Computer.');
+
+export const CloudServerForConnectServer =
+  RpcGroup.make(AboutCall).merge(Computer);
 
 export type CheckIn = typeof CheckIn.Type;
 export type CheckInAnswer = typeof Answer.Type;

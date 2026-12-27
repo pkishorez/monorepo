@@ -43,6 +43,21 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 - `effect`: a contract is an Effect RPC group.
 - `@kestack/auth-toolkit` says which calls need a signed-in User.
 
+## How a call is named
+
+Every call but `About` is named `Category.Verb`, and the verb says how it
+answers:
+
+- `Watch` streams what is true now, then again after every change.
+- `Hold…` streams nothing. It lasts while the stream is open, and the part that
+  answers ends it when it is over.
+- `Get` reads what is true now, once.
+- Any other verb does something, and answers once.
+
+An answer that carries something is always an object, so it can gain a field.
+`appId` is always an App's id, and `serverSha256` which `server.mjs` or Connect
+server file something is, by its SHA-256.
+
 ## Exports
 
 Every contract with revisions exports these five beside its own group:
@@ -57,39 +72,39 @@ Every contract with revisions exports these five beside its own group:
 
 ### `@kestack/connect-contracts/cloud-server/for-launcher`
 
-| Export                   | What it does                                                                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudServerForLauncher` | What the Launcher may ask: `CheckIn`, answered `Run` with the Connect server to run and the Launcher it needs, or `Stop`, or `SignOut`. |
+| Export                   | What it does                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForLauncher` | What the Launcher may ask: `Computer.CheckIn`, answered `Run` with the Connect server to run and the Launcher revision it needs, or `Stop`, or `SignOut`. |
 
 ### `@kestack/connect-contracts/cloud-server/for-connect-server`
 
-| Export                        | What it does                                                                                                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudServerForConnectServer` | What the Connect server may ask Cloud: `CheckIn`, with how to reach it, answered `Run` with this Computer's Apps, each `Running` or `Stopped` and its file, or `Update` when another Connect is to run here, or `Stop`. |
-| `AppId`                       | The Schema of an App's id: lowercase letters, digits and dashes.                                                                                                                                                        |
-| `WantedApp`                   | The Schema of one App a Computer should have.                                                                                                                                                                           |
+| Export                        | What it does                                                                                                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForConnectServer` | What the Connect server may ask Cloud: `Computer.CheckIn`, with how to reach it, answered `Run` with this Computer's Apps, each `Running` or `Stopped` and its file, or `Update` when another Connect is to run here, or `Stop`. |
+| `AppId`                       | The Schema of an App's id: lowercase letters, digits and dashes.                                                                                                                                                                 |
+| `WantedApp`                   | The Schema of one App a Computer should have.                                                                                                                                                                                    |
 
 ### `@kestack/connect-contracts/cloud-server/for-cloud-ui`
 
-| Export                  | What it does                                                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `Release`, the Connect this User is on, or none before a first Computer signs in, and whether there is a newer one; and `Update`. |
+| Export                  | What it does                                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `Release.Get`, the Connect this User is on, or none before a first Computer signs in, and whether there is a newer one; and `Release.Update`. |
 
 ### `@kestack/connect-contracts/cloud-server/for-connect-ui`
 
-| Export                    | What it does                                                                                                                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudServerForConnectUi` | What the Connect UI may ask Cloud: `Computers`, `Apps`, `News`, what an update would change and restart, and one call for each button: `Update`, `AddApp`, `SetApp`, `RemoveApp`, `StopComputer`, `StartComputer` and `RemoveComputer`. |
+| Export                    | What it does                                                                                                                                                                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForConnectUi` | What the Connect UI may ask Cloud: `Computers.Get`, `Apps.Get`, `Release.Get`, what an update would change and restart, and one call for each button: `Release.Update`, `Apps.Add`, `Apps.Start`, `Apps.Stop`, `Apps.Remove`, `Computers.Start`, `Computers.Stop` and `Computers.Remove`. |
 
 ### `@kestack/connect-contracts/cloud-ui/for-connect-ui`
 
 What the Connect UI may ask the page it opens in, over a MessagePort.
 
-- `GetSetup` names the Connect server file it goes with, and `AskCloud` sends
-  one of its calls to Cloud, signed by the Cloud UI.
-- `Accounts` streams who is signed in, and `ChangeAccounts` adds, switches or
-  signs out.
-- `CheckRelease` has the page read the User's release again. If Connect changed,
+- `Release.Get` names the Connect server file it goes with, by its SHA-256.
+- `Cloud.Ask` sends one of its calls to Cloud, signed by the Cloud UI.
+- `Accounts.Watch` streams who is signed in. `Accounts.Add`,
+  `Accounts.SwitchTo`, `Accounts.SignOut` and `Accounts.SignOutAll` change it.
+- `Release.Check` has the page read the User's release again. If Connect changed,
   the page downloads the new Connect UI, then reloads, and never answers.
 
 | Export                | What it does                                                                                                 |
@@ -100,38 +115,45 @@ What the Connect UI may ask the page it opens in, over a MessagePort.
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
-| Export                     | What it does                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `LauncherForConnectServer` | What the Connect server may ask: `GetSetup` with the key it was started with, and `CheckWithCloud`. |
+| Export                     | What it does                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LauncherForConnectServer` | What the Connect server may ask: `Setup.Get` with the key it was started with, `Cloud.Check`, and `Tools.Offer`, where an AI finds the Apps' tools. |
+| `ToolsAddress`             | The Schema of that place: its address and key.                                                                                                      |
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
-| Export                      | What it does                                                                                                                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ConnectServerForConnectUi` | What the Connect UI may ask, over a WebSocket opened with the Computer's key: `Apps`, which streams each App with its status and key, `CheckWithCloud`, and `DeleteData`. It has no `About` and no revisions. |
+| Export                      | What it does                                                                                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForConnectUi` | What the Connect UI may ask, over a WebSocket opened with the Computer's key: `Apps.Watch`, which streams each App with its status and key, `Cloud.Check`, and `Apps.DeleteData`. It has no `About` and no revisions. |
 
 ### `@kestack/connect-contracts/connect-server/for-app-server`
 
-| Export                      | What it does                                                                                                                     |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `ConnectServerForAppServer` | What an App's server may ask, with its pass: `Setup`, which streams its port, key and data folder, and `Report`, why it crashed. |
+| Export                      | What it does                                                                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForAppServer` | What an App's server may ask, with its pass: `Setup.Watch`, which streams its port, key and data folder, and `Crash.Report`, why it crashed. |
+| `TOOLS_PATH`                | Where every App server answers its tools, over MCP, with the key of its `Setup`.                                                             |
 
 ### `@kestack/connect-contracts/connect-ui/for-app-ui`
 
 What an App's UI may ask the Connect UI over a MessagePort.
 
-- `Computers`: each of the User's Computers that runs the App, with no `server`
-  while it cannot be reached.
-- `KeptFiles`, `KeepFile`, `ForgetFile`, `OpenKeptFile`: files of the App's
-  server kept on this device. A file is named by its Computer and its path,
-  never by an address, because addresses change.
-- `Replica.*`: the App's own storage on this device, from
-  `@kestack/replica-toolkit/rpc`.
-- `FullScreen`: Connect's tabs hide until this stream is closed, or the App is
-  gone. It ends by itself when the person presses Back.
-- `SafeArea`: how much of each edge of the App's frame the phone covers, in CSS
-  pixels.
-- `PlayHaptic`.
+Any call but `About` may fail with `Refused`, saying why.
+
+| Call                   | What it does                                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Computers.Watch`      | `{ computers }`: each of the User's Computers that runs the App, its `server` `null` while it cannot be reached.                                                                                        |
+| `Screen.Watch`         | `{ safeArea }`: how much of each edge of the App's frame the phone covers, in CSS pixels.                                                                                                               |
+| `Screen.HoldUntilBack` | Held while something is open over the App: a phone's tabs hide. It ends when the person presses Back or leaves the App's tab, and the App closes it to let go sooner. Of several, Back ends the newest. |
+| `Files.Watch`          | `{ files }`: each file kept on this device, or on its way, and how far it is.                                                                                                                           |
+| `Files.Keep`           | Asks for a file to be kept, and answers at once. Connect downloads it, whether or not the App stays open. Asked again, it tries again.                                                                  |
+| `Files.Forget`         | Takes a file off this device.                                                                                                                                                                           |
+| `Files.Open`           | `{ file }`: the bytes of a kept file.                                                                                                                                                                   |
+| `Haptics.Play`         | Plays a haptic.                                                                                                                                                                                         |
+| `Replica.*`            | The App's own storage on this device, from `@kestack/replica-toolkit/rpc`.                                                                                                                              |
+
+A file is named by its Computer and its path, never by an address, because
+addresses change. The App follows Connect's theme with no call: Connect puts
+web-platform's theme script in the frame, which hears it from the page.
 
 | Export              | What it does                                               |
 | ------------------- | ---------------------------------------------------------- |

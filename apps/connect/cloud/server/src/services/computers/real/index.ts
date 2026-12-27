@@ -94,11 +94,11 @@ export const computersLayer = Layer.effect(Computers)(
         return value.state;
       }).pipe(Effect.orDie, Effect.provideContext(table)),
 
-    connectCheckedIn: ({ userId }, { computerId, connect: server, status }) =>
+    connectCheckedIn: ({ userId }, { computerId, serverSha256, status }) =>
       Effect.gen(function* () {
         const lastHeardAt = yield* now;
         const connect = {
-          server: server.slice(0, LONGEST_NAME),
+          server: serverSha256.slice(0, LONGEST_NAME),
           status: clippedStatus(status),
         };
         const { value } = yield* computers.getAndUpdate(

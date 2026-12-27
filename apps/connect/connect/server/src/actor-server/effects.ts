@@ -1,8 +1,10 @@
-import { Duration, Effect } from 'effect';
-import type { SelfOf } from '@kestack/kabuki/types';
+import { Duration, Effect, Queue, Stream } from 'effect';
+import type { LiveInstance, SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
+import type { Server } from './actor.ts';
+import type { AppsSeen } from './children/actor-apps/index.ts';
 import type { Pace, ServerShape } from './shape.ts';
 import {
   checkInWait,
@@ -67,7 +69,7 @@ export const checkIn = (self: Self) =>
     yield* sleep(checkInWait(server));
     const answer = yield* (yield* Cloud).checkIn({
       computerId: server.model.computerId,
-      connect: server.model.sha256,
+      serverSha256: server.model.sha256,
       status: statusReport(server),
     });
     const told = statusSaid(server);
@@ -97,3 +99,26 @@ export const checkWithCloud = (self: Self) =>
     yield* (yield* Launcher).checkWithCloud;
     yield* self.send({ _tag: 'CheckedWithCloud' });
   }).pipe(orElse(self.send({ _tag: 'CheckFailed' })));
+
+type Apps = LiveInstance<typeof Server>['children']['apps'];
+
+const NONE: AppsSeen = { apps: [], leftBehind: [] };
+
+const seenBy = (apps: Apps): Stream.Stream<AppsSeen> =>
+  apps === undefined
+    ? Stream.succeed(NONE)
+    : Stream.unwrap(Effect.map(apps.operations.apps(), Stream.fromQueue)).pipe(
+        Stream.catch(() => Stream.empty),
+      );
+
+export const appsHere = (server: LiveInstance<typeof Server>) =>
+  Stream.callback<Apps>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const offer = () => void Queue.offerUnsafe(queue, server.children.apps);
+        offer();
+        return server.subscribe(offer);
+      }),
+      (leave) => Effect.sync(leave),
+    ),
+  ).pipe(Stream.changes, Stream.switchMap(seenBy));

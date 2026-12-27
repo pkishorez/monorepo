@@ -35,7 +35,7 @@ const ADD_FAILED = {
 const COMMANDS = {
   add: [ADD_FAILED],
   'RetryVideo.run': FAILED,
-  checkTools: FAILED,
+  'CheckTools.run': FAILED,
   'DeleteVideo.run': FAILED,
   'Computers.choose': [],
 };

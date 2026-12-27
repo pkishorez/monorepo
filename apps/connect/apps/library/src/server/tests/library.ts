@@ -1,30 +1,21 @@
 import { cpSync, mkdtempSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { NodeHttpServer, NodeServices } from '@effect/platform-node';
-import { Context, Effect, Layer, Schema, Stream } from 'effect';
+import { NodeHttpPlatform, NodeServices } from '@effect/platform-node';
+import { Effect, Layer, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
-import { HttpRouter, HttpServer } from 'effect/http';
-import { RpcClient } from 'effect/rpc';
-import { APP_PATH } from '@kestack/connect-sdk/contract';
-import { AppData } from '@kestack/connect-sdk/server';
+import { openAppServer } from '@kestack/connect-sdk/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { client, route } from '@kestack/rpc-toolkit/rpc/websocket';
-import { defaultBroadcaster } from '@kestack/std-toolkit/core';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import { libraryTable } from '../db/index.ts';
 import { makeLibraryServer } from '../library-server.ts';
-import { LibraryContract } from '../rpc/library/contract/index.ts';
 import type { Settings, Status, Video } from '../rpc/library/contract/index.ts';
 import { programs } from '../services/programs/fake/index.ts';
 import { editor } from '../services/steps/services/editor/fake/index.ts';
 import { media } from '../services/steps/services/media/fake/index.ts';
 import { speech } from '../services/steps/services/speech/fake/index.ts';
 import { youtube } from '../services/steps/services/youtube/fake/index.ts';
-
-const KEY = 'the-key';
 
 const Asked = Schema.Struct({ asked: Schema.Array(Schema.String) });
 
@@ -77,50 +68,27 @@ export const makeWorld = ({
   };
 };
 
-export const tableIn = (folder: string) =>
-  SQLite.bind(libraryTable, {
+const kept = (folder: string) =>
+  ({
     database: makeNodeSQLite({ path: join(folder, 'app.sqlite') }),
     mode: 'persistent',
-  });
+  }) as const;
 
-export const openLibrary = (
+export const tableIn = (folder: string) =>
+  SQLite.bind(libraryTable, kept(folder));
+
+export const openServer = (
   folder: string,
   outside: Parameters<typeof makeLibraryServer>[0],
 ) =>
-  Effect.gen(function* () {
-    const { handlers } = makeLibraryServer(outside);
-    const table = tableIn(folder);
-    yield* table.setup;
-    const served = yield* Layer.build(
-      HttpRouter.serve(
-        route(LibraryContract, handlers, { path: APP_PATH, key: KEY }),
-        { disableLogger: true, disableListenLog: true },
-      ).pipe(
-        Layer.provide([
-          table.layer,
-          defaultBroadcaster,
-          NodeServices.layer,
-          Layer.succeed(AppData)({ folder }),
-        ]),
-        Layer.provideMerge(
-          NodeHttpServer.layer(createServer, { host: '127.0.0.1', port: 0 }),
-        ),
-      ),
-    );
-    const address = HttpServer.formatAddress(
-      Context.get(served, HttpServer.HttpServer).address,
-    );
-    const context = yield* Layer.build(
-      client(LibraryContract, {
-        url: `${address}${APP_PATH}`,
-        key: KEY,
-        retryTransientErrors: false,
-      }),
-    );
-    return yield* RpcClient.make(LibraryContract).pipe(
-      Effect.provide(Layer.succeedContext(context)),
-    );
+  openAppServer(makeLibraryServer(outside), {
+    dataFolder: folder,
+    disk: Layer.merge(NodeServices.layer, NodeHttpPlatform.layer),
+    bindTable: (table) => SQLite.bind(table, kept(folder)),
   });
+
+export const openLibrary = (...given: Parameters<typeof openServer>) =>
+  Effect.map(openServer(...given), ({ calls }) => calls);
 
 export type Library = Effect.Success<ReturnType<typeof openLibrary>>;
 

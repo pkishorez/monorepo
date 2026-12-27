@@ -14,6 +14,6 @@ export const hapticsLayer = Layer.effect(
   Haptics,
   Effect.map(ConnectUi, (connectUi) => ({
     play: (pattern) =>
-      connectUi.PlayHaptic({ pattern }).pipe(Effect.mapError(refused)),
+      connectUi['Haptics.Play']({ pattern }).pipe(Effect.mapError(refused)),
   })),
 );

@@ -13,7 +13,7 @@ import { about, signedInComputer } from '../shared/index.ts';
 
 const handlers = CloudServerForLauncherAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
-  CheckIn: (said) =>
+  'Computer.CheckIn': (said) =>
     Effect.gen(function* () {
       const by = yield* signedInComputer;
       if (by === null)
@@ -27,7 +27,7 @@ const handlers = CloudServerForLauncherAnswers.toLayer({
           const { connect } = yield* releases.join(by.userId);
           return {
             _tag: 'Run',
-            launcher: connect.launcher,
+            launcherRevision: connect.launcher,
             connect: releases.download(connect.server),
           };
         }

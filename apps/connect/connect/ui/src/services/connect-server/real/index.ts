@@ -71,27 +71,25 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
     return {
       checkWithCloud: (at) =>
         ask(at, TO_CHECK, (server) =>
-          server
-            .CheckWithCloud()
-            .pipe(
-              Effect.catchTag('Refused', ({ why }) =>
-                Effect.fail(unreachable(why)),
-              ),
+          server['Cloud.Check']().pipe(
+            Effect.catchTag('Refused', ({ why }) =>
+              Effect.fail(unreachable(why)),
             ),
+          ),
         ),
       deleteData: (at, id) =>
         ask(at, TO_DELETE, (server) =>
-          server
-            .DeleteData({ id })
-            .pipe(
-              Effect.catchTag('Refused', ({ why }) =>
-                Effect.fail(new DataNotDeleted({ message: why })),
-              ),
+          server['Apps.DeleteData']({ appId: id }).pipe(
+            Effect.catchTag('Refused', ({ why }) =>
+              Effect.fail(new DataNotDeleted({ message: why })),
             ),
+          ),
         ),
       apps: (at) =>
         Stream.unwrap(
-          Effect.map(RcMap.get(connections, at), (server) => server.Apps()),
+          Effect.map(RcMap.get(connections, at), (server) =>
+            server['Apps.Watch'](),
+          ),
         ).pipe(
           Stream.catchTag('RpcClientError', () => Stream.fail(dropped(at))),
           Stream.catchTag('Refused', ({ why }) =>

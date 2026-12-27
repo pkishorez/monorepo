@@ -11,7 +11,7 @@ Each part of Connect remembers the revisions it was built with, asks the parts a
 - Connect makes the computer reachable through a free Cloudflare tunnel, and tells Cloud which one it is, and whether it is Online, with its address and key, or Offline, with why.
 - Cloud keeps one record for each computer, written by the Launcher and by Connect.
 - A User may stop a computer and start it again from Connect. It stays signed in.
-- The Launcher may ask Cloud for `CheckIn`, Connect may ask Cloud for its own `CheckIn`, and Connect may ask the Launcher for `GetSetup` and `CheckWithCloud`.
+- The Launcher may ask Cloud for `Computer.CheckIn`, Connect may ask Cloud for its own `Computer.CheckIn`, and Connect may ask the Launcher for `Setup.Get` and `Cloud.Check`.
 
 Apps in Connect. `@kestack/connect-sdk` is the one package an App uses: `defineAppServer` and `defineAppUi`, the `connect-app build` command that writes `dist/app.json`, `server.mjs` and `ui.mjs`, and helpers for a live list. Connect's contracts gain `connect-server/for-app-server` and `connect-ui/for-app-ui`. Todos is the first App.
 
@@ -22,3 +22,9 @@ An App's id can never name a folder outside it: every part refuses any id but lo
 An App server serves with the key of the first `Setup` it is sent, one per start.
 
 Each contract has a revision, 1, 2, 3, in place of a major and a minor, and a break is refused. An old call moves to `deprecated.ts`, where it answers whoever was built with it for ever. `revisions.json` holds each revision's calls and what changed. Revisions are counted from the `connect-prod` Git tag, which is what production answers.
+
+The Connect server may tell the Launcher where an AI finds the Apps' tools, with `Tools.Offer`.
+
+What an App's UI may ask Connect is grouped by category: `Computers.Watch`, `Screen.Watch`, `Screen.HoldUntilBack`, `Files.Watch`, `Files.Keep`, `Files.Forget`, `Files.Open` and `Haptics.Play`. `Watch` streams what is true now, `Hold…` lasts while it is open, and any other verb answers once, with an object that can gain fields.
+
+**Breaking:** every call between two parts of Connect but `About` is now named `Category.Verb`, so an account on an older Connect cannot open it until its release is updated once with `Release.Update`, and each of its Computers must then run `npx @kestack/connect` again. `Get` reads once, what every call answers is an object, an App's id is always `appId`, and `serverSha256` says which server file something is. `Apps.Start` and `Apps.Stop` replace `SetApp`, and `Accounts.Add`, `Accounts.SwitchTo`, `Accounts.SignOut` and `Accounts.SignOutAll` replace `ChangeAccounts`.

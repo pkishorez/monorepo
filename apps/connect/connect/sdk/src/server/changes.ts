@@ -38,6 +38,7 @@ export const liveChanges = <A, E, R>(
       const heard = yield* Queue.unbounded<Entity<A>>();
       yield* Effect.forkScoped(
         Stream.runForEach(feed.notices, (notice) => Queue.offer(heard, notice)),
+        { startImmediately: true },
       );
       const caughtUp = yield* changesAfter(feed, after);
       return Stream.concat(

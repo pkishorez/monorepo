@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import { changesAfter, liveChanges } from '@kestack/connect-sdk/server';
+import { appHandlersLayer } from '@kestack/connect-sdk/server';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import type { Items } from '../../../actor-items/index.ts';
 import { Programs } from '../../../services/programs/contract/index.ts';
@@ -12,6 +12,7 @@ type Item = NonNullable<ReturnType<LiveInstance<typeof Items>['child']>>;
 
 const ANSWER_WITHIN = '10 seconds';
 const CHECK_WITHIN = '40 seconds';
+const TRANSCRIPT_PART = 200;
 
 const refused = (why: string) => new Refused({ why });
 
@@ -59,8 +60,9 @@ const newRow = ({
   status: { _tag: 'Waiting', step: 'Describe' },
 });
 
-export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
-  LibraryContract.toLayer(
+export const libraryHandlersLayer = (items: LiveInstance<typeof Items>) =>
+  appHandlersLayer(
+    LibraryContract,
     Effect.gen(function* () {
       const programs = yield* Programs;
       const shelf = yield* Shelf;
@@ -86,22 +88,32 @@ export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
           ),
         );
 
+      const notes = (videoId: string) =>
+        answered(
+          Effect.gen(function* () {
+            const { value, meta } = yield* shelf.get(videoId);
+            return meta._d
+              ? yield* refused('This video is not in the Library')
+              : yield* steps.notes(value);
+          }),
+        );
+
       return {
-        VideosAfter: ({ after }) => answered(changesAfter(shelf.feed, after)),
-        Videos: ({ after }) =>
-          Stream.mapError(liveChanges(shelf.feed, after), ({ why }) =>
-            refused(why),
-          ),
+        Videos: {
+          page: (after) =>
+            Effect.mapError(shelf.feed.page(after), ({ why }) => refused(why)),
+          notices: shelf.feed.notices,
+        },
         Tools: () =>
           Stream.unwrap(
             Effect.map(items.operations.tools(), Stream.fromQueue),
           ).pipe(
-            Stream.map((tools) =>
-              tools.map((now) => ({
+            Stream.map((tools) => ({
+              tools: tools.map((now) => ({
                 ...now,
                 fix: programs.fix(now.tool, now.state),
               })),
-            ),
+            })),
             Stream.mapError(() => refused('The Library is stopping')),
           ),
         CheckTools: () => answered(items.operations.checkTools(), CHECK_WITHIN),
@@ -129,14 +141,22 @@ export const handlersForLibraryUi = (items: LiveInstance<typeof Items>) =>
           changed(videoId, (item) => item.operations.retry()),
         DeleteVideo: ({ videoId }) =>
           changed(videoId, (item) => item.operations.remove()),
-        Notes: ({ videoId }) =>
-          answered(
-            Effect.gen(function* () {
-              const { value, meta } = yield* shelf.get(videoId);
-              return meta._d
-                ? yield* refused('This video is not in the Library')
-                : yield* steps.notes(value);
-            }),
+        Notes: ({ videoId }) => notes(videoId),
+        Transcript: ({ videoId, from }) =>
+          Effect.map(notes(videoId), ({ transcript }) => {
+            const next = from + TRANSCRIPT_PART;
+            return {
+              lines: transcript
+                .slice(from, next)
+                .map(({ text, start }) => ({ text, at: start })),
+              next: next < transcript.length ? next : null,
+            };
+          }),
+        Summary: ({ videoId }) =>
+          Effect.flatMap(notes(videoId), ({ summary }) =>
+            summary === null
+              ? refused('This video has not been summed up')
+              : Effect.succeed(summary),
           ),
       };
     }),

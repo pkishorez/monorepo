@@ -3,7 +3,6 @@ import { Deprecated } from './deprecated.ts';
 import revisions from './revisions.json' with { type: 'json' };
 
 export {
-  AccountAsk,
   Accounts,
   CloudUiForConnectUi,
   DEVICE,

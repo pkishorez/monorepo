@@ -2,7 +2,12 @@ import { Schema } from 'effect';
 import { AppId } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../services/app-files/contract/index.ts';
-import { AppDownload, AppStatus, Sha256 } from './children/actor-app/index.ts';
+import {
+  AppDownload,
+  AppStatus,
+  Sha256,
+  Tools,
+} from './children/actor-app/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
@@ -24,15 +29,19 @@ const Input = {
 const Seen = Schema.Union([
   Schema.TaggedStruct('Downloading', {}),
   Schema.TaggedStruct('Starting', {}),
-  Schema.TaggedStruct('Running', { start: Schema.Finite }),
-  Schema.TaggedStruct('Updating', { start: Schema.Finite }),
+  Schema.TaggedStruct('Running', { start: Schema.Finite, tools: Tools }),
+  Schema.TaggedStruct('Updating', { start: Schema.Finite, tools: Tools }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Stopped', {}),
 ]);
 
 const AppsSeen = Schema.Struct({
   apps: Schema.Array(
-    Schema.Struct({ id: Schema.String, server: Schema.String, status: Seen }),
+    Schema.Struct({
+      id: Schema.String,
+      serverSha256: Schema.String,
+      status: Seen,
+    }),
   ),
   leftBehind: Schema.Array(Schema.String),
 });

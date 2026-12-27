@@ -1,20 +1,15 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { changeFailed, Files, FullScreen } from '@kestack/connect-sdk/ui';
-import {
-  AddVideo,
-  libraryServer,
-  rememberChoice,
-  VideoNotes,
-} from '../replica/index.ts';
+import { changeFailed, Files, Screen } from '@kestack/connect-sdk/ui';
+import { AddVideo, rememberChoice, VideoNotes } from '../replica/index.ts';
 import { Settings } from '../../server/rpc/library/contract/index.ts';
 import type { LibraryShape } from './shape.ts';
 import { readFileChore, readNotesWanted } from './shared/index.ts';
 
 type Self = SelfOf<typeof LibraryShape>;
 
-const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
+const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
 
 export const showTitleDrawer = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'TitleClosed' }));
@@ -58,16 +53,6 @@ export const add = Command.make('add', {
           }) as const,
       }),
     ),
-});
-
-export const checkTools = Command.make('checkTools', {
-  args: Schema.Struct({ computerId: Schema.String }),
-  run: ({ computerId }) =>
-    libraryServer
-      .ask(computerId, (server) => server.CheckTools())
-      .pipe(
-        Effect.match({ onSuccess: () => undefined, onFailure: changeFailed }),
-      ),
 });
 
 export const refreshNotes = (_: Self, key: string) =>

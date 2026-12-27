@@ -2,14 +2,14 @@
   {
     "revision": 1,
     "calls": [
-      "Report",
-      "Setup"
+      "Crash.Report",
+      "Setup.Watch"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "Report",
-        "Setup"
+        "Crash.Report",
+        "Setup.Watch"
       ]
     }
   }

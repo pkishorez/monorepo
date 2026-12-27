@@ -6,6 +6,7 @@ import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { ConnectUiCode } from '../../../services/connect-ui-code/contract/index.ts';
 import { ConnectUiPage } from '../../../services/connect-ui-page/contract/index.ts';
 import { Page } from '../../../services/page/contract/index.ts';
+import type { AccountAsk } from '../../shared/index.ts';
 import type { ConnectUiShape } from './shape.ts';
 import { accountsNow, releaseSeen, whichIn } from './shared/index.ts';
 
@@ -53,7 +54,7 @@ const codeOf = (self: Self) =>
     if (connect === null) return null;
     const folder = AccountGroup.path({ account: now.props.account.id });
     const code = yield* (yield* ConnectUiCode).get({ folder, ...connect.ui });
-    return { code, connectServer: connect.server };
+    return { code, serverSha256: connect.serverSha256 };
   });
 
 export const askAgain = (self: Self) =>
@@ -69,13 +70,18 @@ export const showPage = (self: Self, which: string) =>
   Effect.gen(function* () {
     const found = yield* codeOf(self);
     if (found === null) return;
-    const { code, connectServer } = found;
+    const { code, serverSha256 } = found;
+    const ask = (asked: AccountAsk) =>
+      self.send({ _tag: 'AccountAsked', ask: asked });
     const { port1, port2 } = yield* channel;
     yield* serveConnectUi(
       {
-        connectServer,
+        serverSha256,
         accounts: accountsOf(self),
-        changeAccounts: (ask) => self.send({ _tag: 'AccountAsked', ask }),
+        addAccount: ask({ _tag: 'Add' }),
+        switchAccount: (id) => ask({ _tag: 'SwitchTo', id }),
+        signOut: ask({ _tag: 'SignOut' }),
+        signOutAll: ask({ _tag: 'SignOutAll' }),
         checkRelease: checkRelease(self, which),
       },
       port1,

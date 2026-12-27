@@ -4,12 +4,14 @@ import {
   shownComputers,
 } from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { youtubeId } from '../../../server/rpc/library/contract/index.ts';
+import {
+  FIRST_SETTINGS,
+  youtubeId,
+} from '../../../server/rpc/library/contract/index.ts';
 import type { ToolSeen } from '../../../server/rpc/library/contract/index.ts';
 import type { LibraryShape } from '../shape.ts';
 import { toolMissing } from './video.ts';
 import type { Place, VideoRow } from './video.ts';
-import { FIRST_SETTINGS } from './words.ts';
 
 type Seen = Pick<InstanceOf<typeof LibraryShape>, 'data' | 'state'>;
 

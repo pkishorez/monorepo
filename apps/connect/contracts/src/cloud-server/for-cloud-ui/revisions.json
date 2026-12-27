@@ -2,14 +2,14 @@
   {
     "revision": 1,
     "calls": [
-      "Release",
-      "Update"
+      "Release.Get",
+      "Release.Update"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "Release",
-        "Update"
+        "Release.Get",
+        "Release.Update"
       ]
     }
   }

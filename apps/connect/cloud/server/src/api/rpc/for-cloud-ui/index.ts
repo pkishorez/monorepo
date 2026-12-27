@@ -11,7 +11,7 @@ import { about, phoneAppsHandler, userId } from '../shared/index.ts';
 
 const handlers = CloudServerForCloudUiAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
-  Release: () =>
+  'Release.Get': () =>
     Effect.gen(function* () {
       const user = yield* userId;
       const releases = yield* Releases;
@@ -19,13 +19,13 @@ const handlers = CloudServerForCloudUiAnswers.toLayer({
       const newer = yield* releases.newer(user);
       return {
         connect: current && {
-          server: current.connect.server,
+          serverSha256: current.connect.server,
           ui: releases.download(current.connect.ui),
         },
         hasUpdate: newer !== null,
       };
     }),
-  Update: () =>
+  'Release.Update': () =>
     Effect.gen(function* () {
       yield* (yield* Releases).update(yield* userId);
     }),

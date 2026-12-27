@@ -7,6 +7,7 @@ import {
   hasManyComputers,
 } from '@kestack/connect-sdk/ui';
 import {
+  CheckTools,
   DeleteVideo,
   LastChoice,
   RetryVideo,
@@ -17,7 +18,6 @@ import { Video, VideoView } from './children/actor-video/index.ts';
 import { Picture, PictureView } from './children/shared/actor-picture/index.ts';
 import {
   add,
-  checkTools,
   refreshNotes,
   updateFile,
   showAddDialog,
@@ -65,7 +65,7 @@ export const Library = LibraryShape.build({
     }),
     ToolsChecked: ({ computerId }) => ({
       model: { problem: null },
-      command: checkTools({ computerId }),
+      command: CheckTools.run({ computerId }, { failed: changeFailed }),
     }),
     RetryAsked: ({ computerId, videoId }) => ({
       model: { problem: null },

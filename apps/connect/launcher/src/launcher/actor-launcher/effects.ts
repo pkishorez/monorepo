@@ -9,7 +9,7 @@ import {
 import { PROVIDED } from '@kestack/connect-contracts/launcher/for-connect-server';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../../services/cloud/contract/index.ts';
-import { ComputerFile, ConnectFile, StatusFile } from './shape.ts';
+import { ComputerFile, ConnectFile, StatusFile, ToolsFile } from './shape.ts';
 import type { Attempt, LauncherShape, Release, SignIn } from './shape.ts';
 import {
   causeMessage,
@@ -106,6 +106,14 @@ export const save = (self: Self) =>
     yield* (yield* Folder).json(StatusFile.name, StatusFile).set({ connect });
   }).pipe(warnAnd(Effect.void));
 
+export const saveTools = (self: Self) =>
+  Effect.gen(function* () {
+    const { model } = yield* self.get;
+    yield* (yield* Folder)
+      .json(ToolsFile.name, ToolsFile)
+      .set({ connect: model.tools });
+  }).pipe(warnAnd(Effect.void));
+
 export const look = (self: Self) =>
   Effect.gen(function* () {
     const launcher = yield* self.get;
@@ -144,7 +152,7 @@ export const checkIn = (self: Self) =>
       return yield* self.send({ _tag: 'StopAsked', told: problem });
     if (answer._tag === 'SignOut')
       return yield* self.send({ _tag: 'SignOutAsked', why: answer.why });
-    const { launcher: builtWith, connect } = answer;
+    const { launcherRevision: builtWith, connect } = answer;
     const compatibility = checkCompatibility(builtWith, PROVIDED);
     if (compatibility === 'compatible')
       return yield* self.send({

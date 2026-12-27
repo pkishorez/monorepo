@@ -1,6 +1,11 @@
-import { Schema } from 'effect';
-import { Rpc } from 'effect/rpc';
-import { defineAppContract, Refused } from '@kestack/connect-sdk/contract';
+import { Effect, Schema } from 'effect';
+import {
+  collection,
+  defineAppContract,
+  mutation,
+  Refused,
+  single,
+} from '@kestack/connect-sdk/contract';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const Shorten = Schema.Literals([
@@ -136,6 +141,7 @@ export const Summary = Schema.Struct({
 });
 
 export const Notes = Schema.Struct({
+  version: Schema.Finite,
   transcript: Schema.Array(Line),
   cuts: Schema.Array(Cut),
   summary: Schema.NullOr(Summary),
@@ -143,55 +149,91 @@ export const Notes = Schema.Struct({
 
 const VideoId = Schema.String.check(Schema.isUUID());
 
-const After = { after: Schema.NullOr(Schema.String) };
-
 const OneVideo = { videoId: VideoId };
 
-export const LibraryContract = defineAppContract(
-  Rpc.make('VideosAfter', {
-    payload: After,
-    success: Schema.Array(Video.entity),
-    error: Refused,
+export const FIRST_SETTINGS: Settings = { shorten: 'Normal', summary: true };
+
+const SettingsForAi = Settings.annotate({
+  description:
+    'How much of the video is cut out, and whether it is summed up. None keeps it whole, Fillers cuts only pauses and filler words, and Light, Normal and Heavy also cut adverts and talk that says little.',
+});
+
+export const LibraryContract = defineAppContract({
+  Videos: collection({
+    entity: Video,
+    mcp: 'The YouTube videos kept on this Computer, with how far each is and what was made of it.',
   }),
-  Rpc.make('Videos', {
-    payload: After,
-    success: Schema.Array(Video.entity),
-    error: Refused,
-    stream: true,
+  Tools: single({
+    output: Schema.Struct({ tools: Schema.Array(ToolSeen) }),
+    live: true,
   }),
-  Rpc.make('Tools', {
-    success: Schema.Array(ToolSeen),
-    error: Refused,
-    stream: true,
-  }),
-  Rpc.make('CheckTools', { error: Refused }),
-  Rpc.make('AddVideo', {
-    payload: {
-      ...OneVideo,
+  CheckTools: mutation({}),
+  AddVideo: mutation({
+    input: {
+      videoId: VideoId.pipe(
+        Schema.withDecodingDefaultKey(Effect.sync(() => crypto.randomUUID())),
+      ),
       link: Schema.String,
-      addedAt: Schema.String,
-      settings: Settings,
+      addedAt: Schema.String.pipe(
+        Schema.withDecodingDefaultKey(
+          Effect.sync(() => new Date().toISOString()),
+        ),
+      ),
+      settings: SettingsForAi.pipe(
+        Schema.withDecodingDefaultKey(Effect.succeed(FIRST_SETTINGS)),
+      ),
     },
-    success: Video.entity,
-    error: Refused,
+    changes: Video,
+    mcp: {
+      does: 'change',
+      description:
+        'Keeps a YouTube video, from its link: downloads it, writes down what is said, shortens it and sums it up. This takes minutes; the list of videos says how far it is.',
+    },
   }),
-  Rpc.make('ChangeSettings', {
-    payload: { ...OneVideo, settings: Settings },
-    success: Video.entity,
-    error: Refused,
+  ChangeSettings: mutation({
+    input: { ...OneVideo, settings: SettingsForAi },
+    changes: Video,
+    mcp: {
+      does: 'change',
+      description: 'Shortens a video more or less, or sums it up.',
+    },
   }),
-  Rpc.make('RetryVideo', {
-    payload: OneVideo,
-    success: Video.entity,
-    error: Refused,
+  RetryVideo: mutation({
+    input: OneVideo,
+    changes: Video,
+    mcp: {
+      does: 'change',
+      description: 'Does the step of a video that failed once more.',
+    },
   }),
-  Rpc.make('DeleteVideo', {
-    payload: OneVideo,
-    success: Video.entity,
-    error: Refused,
+  DeleteVideo: mutation({
+    input: OneVideo,
+    changes: Video,
+    mcp: {
+      does: 'delete',
+      description: 'Deletes a video and everything made of it, for good.',
+    },
   }),
-  Rpc.make('Notes', { payload: OneVideo, success: Notes, error: Refused }),
-);
+  Notes: single({ input: OneVideo, output: Notes }),
+  Transcript: single({
+    input: {
+      ...OneVideo,
+      from: Schema.Int.pipe(
+        Schema.withDecodingDefaultKey(Effect.succeed(0)),
+      ).annotateKey({ description: 'The line to begin at, 0 for the first' }),
+    },
+    output: Schema.Struct({
+      lines: Schema.Array(Mark),
+      next: Schema.NullOr(Schema.Int),
+    }),
+    mcp: 'What is said in a video, each line with its time in seconds, a part at a time: ask again from `next` until it is null.',
+  }),
+  Summary: single({
+    input: OneVideo,
+    output: Summary,
+    mcp: 'What a video is about: an overview, its main points and its chapters, each with its time in seconds.',
+  }),
+});
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 

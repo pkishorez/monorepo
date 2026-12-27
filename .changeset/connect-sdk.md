@@ -17,3 +17,11 @@ An App server whose `Setup` fails before it gives a port now stops and tells Con
 `AppTitle` says “Connecting…” only once Connect has taken half a second to answer, and an App is clear of the notch from its first draw.
 
 A Dialog in an App uses all the room above the keyboard.
+
+**Breaking:** an App's contract is made of `collection`, `single` and `mutation`, in place of RPC calls. Each is written once and becomes both what the App's UI asks and, when it has an `mcp` description, a tool for an AI. `appHandlersLayer` answers it, and `appReplica` makes it work in the UI: kept on the device, followed as it changes, and changed at once. `appServer` and `liveChanges` are gone.
+
+`openAppServer`, from `@kestack/connect-sdk/fake`, runs one App's real server in a test, to ask it as its UI and as an AI. `onComputer` keeps a replica of your own for each Computer.
+
+A list no longer misses a change saved in the instant an App opens it.
+
+**Breaking:** `FullScreen` is now `Screen`, with the same `untilBack`, and a `KeptFile` no longer has a `title`.

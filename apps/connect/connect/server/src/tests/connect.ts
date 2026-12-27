@@ -40,6 +40,7 @@ import { Server } from '../actor-server/index.ts';
 import { relayForwardingLayer } from '../services/forwarding/fake/index.ts';
 import { routesFor } from '../run-server.ts';
 import { AppFiles } from '../services/app-files/contract/index.ts';
+import { appToolsLayer } from '../services/app-tools/real/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
@@ -48,6 +49,7 @@ import { Tunnel } from '../services/tunnel/contract/index.ts';
 export const COMPUTER = '10.0.0.3';
 export const CONNECT = `http://${COMPUTER}`;
 export const KEY = 'the-connect-ui-key';
+export const TOOLS_KEY = 'the-tools-key';
 
 export const wanted = (
   id: string,
@@ -78,7 +80,12 @@ export const standIns = ({
   readonly files: (app: Pick<WantedApp, 'id' | 'server'>) => string;
   readonly dataFolder: (id: string) => string;
 }) => {
-  const oneAtATime = Semaphore.makeUnsafe(1);
+  const held = new Map<string, Semaphore.Semaphore>();
+  const heldOnce = (id: string) => {
+    const known = held.get(id) ?? Semaphore.makeUnsafe(1);
+    held.set(id, known);
+    return known;
+  };
   return Layer.mergeAll(
     Layer.succeed(Cloud)({
       about: Effect.succeed(about('Cloud')),
@@ -99,7 +106,7 @@ export const standIns = ({
       remembered: Effect.succeed(null),
       remember: () => Effect.void,
       install: (app) => Effect.succeed(files(app)),
-      holdData: () => Effect.asVoid(oneAtATime.takeScoped(1)),
+      holdData: (id) => Effect.asVoid(heldOnce(id).takeScoped(1)),
       dataFolder: (id) => Effect.succeed(dataFolder(id)),
       scan: Effect.succeed({ withData, servers: [] }),
       removeData: () => Effect.void,
@@ -120,7 +127,7 @@ export const followSetup = (connect: string, pass: string) =>
     const rpc = yield* RpcClient.make(ConnectServerForAppServer).pipe(
       Effect.provideContext(protocol),
     );
-    const setups = yield* Stream.toQueue(rpc.Setup({ pass }), {
+    const setups = yield* Stream.toQueue(rpc['Setup.Watch']({ pass }), {
       capacity: 'unbounded',
     });
     return { first: Queue.take(setups), rpc };
@@ -215,15 +222,19 @@ export const connectOnFakeNet = <A, E>(
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
     const services = yield* Layer.build(
-      Layer.mergeAll(
-        standIns({
-          apps: wantedApps,
-          withData: options.withData ?? [],
-          files: ({ id, server }) => `app-${id}-${server.sha256}`,
-          dataFolder: (id) => `/data/${id}`,
-        }),
-        Layer.effect(Processes)(Effect.service(Processes)),
-        relayForwardingLayer,
+      appToolsLayer.pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            standIns({
+              apps: wantedApps,
+              withData: options.withData ?? [],
+              files: ({ id, server }) => `app-${id}-${server.sha256}`,
+              dataFolder: (id) => `/data/${id}`,
+            }),
+            Layer.effect(Processes)(Effect.service(Processes)),
+            relayForwardingLayer,
+          ),
+        ),
       ),
     );
     const runtime = yield* Runtime.scoped(Server, {
@@ -236,9 +247,10 @@ export const connectOnFakeNet = <A, E>(
       },
     });
     yield* Layer.build(
-      HttpRouter.serve(routesFor({ key: KEY, server: runtime.root }), {
-        disableListenLog: true,
-      }).pipe(
+      HttpRouter.serve(
+        routesFor({ key: KEY, toolsKey: TOOLS_KEY, server: runtime.root }),
+        { disableListenLog: true },
+      ).pipe(
         Layer.provide(Layer.succeedContext(services)),
         Layer.provide(netHttpServerLayer(COMPUTER)),
       ),
@@ -255,7 +267,7 @@ export const connectOnFakeNet = <A, E>(
     const appsSeen = (test: (seen: AppsSeen) => boolean) =>
       Effect.gen(function* () {
         const found = yield* Deferred.make<AppsSeen>();
-        yield* ui.Apps().pipe(
+        yield* ui['Apps.Watch']().pipe(
           Stream.runForEach((seen) =>
             test(seen) ? Deferred.succeed(found, seen) : Effect.void,
           ),

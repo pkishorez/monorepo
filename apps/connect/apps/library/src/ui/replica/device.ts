@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
+import { onComputer } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import { Settings } from '../../server/rpc/library/contract/index.ts';
-import { group } from './videos.ts';
 
 export const Positions = Replica.collection('positions', {
-  group,
+  group: onComputer.group,
   schema: Schema.Struct({ videoId: Schema.String, time: Schema.Finite }),
   id: 'videoId',
 });

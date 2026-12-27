@@ -58,11 +58,11 @@ export const Apps = AppsShape.build({
   states: {
     Recovering: {
       on: {
-        Recovered: ({ withData, onDisk, wanted }) =>
+        Recovered: ({ withData, onDisk, wanted }, { model }) =>
           wanted === null
             ? { model: { withData, onDisk }, state: { _tag: 'Waiting' } }
             : {
-                model: { withData, onDisk, wanted },
+                model: { withData, onDisk, ...wantedHeard(wanted, model) },
                 state: { _tag: 'Watching' },
               },
       },

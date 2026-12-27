@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { DeviceSignIn } from '@kestack/auth-toolkit/client/device';
 import { Downloads, Folder } from '@kestack/cli-platform';
+import { ToolsAddress } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../../services/cloud/contract/index.ts';
 import { ConnectProcess } from '../services/connect-process/contract/index.ts';
@@ -48,6 +49,12 @@ export const StatusFile = {
   default: { connect: null },
 };
 
+export const ToolsFile = {
+  name: 'tools.json',
+  schema: Schema.Struct({ connect: Schema.NullOr(ToolsAddress) }),
+  default: { connect: null },
+};
+
 const Downloaded = Schema.Struct({
   ...Release.fields,
   file: Schema.String,
@@ -82,6 +89,7 @@ export const LauncherShape = Actor.define('Launcher', {
     downloadFailed: Schema.NullOr(Schema.String),
     outdated: Schema.NullOr(Schema.String),
     connect: Schema.NullOr(Status),
+    tools: Schema.NullOr(ToolsAddress),
     told: Schema.NullOr(Schema.String),
     look: Attempt,
     checkIn: Attempt,
@@ -114,6 +122,7 @@ export const LauncherShape = Actor.define('Launcher', {
     Downloaded: { downloaded: Downloaded },
     DownloadFailed: { why: Schema.String },
     ConnectChanged: { status: Status },
+    ToolsOffered: { tools: ToolsAddress },
     SignedOutHere: {},
     SignOutFailed: {},
     CheckAsked: Schema.Struct({}).annotate({
@@ -122,7 +131,10 @@ export const LauncherShape = Actor.define('Launcher', {
         'Asks Cloud now which Connect this Computer should run, or whether to stop or sign out.',
     }),
   },
-  operations: { checkWithCloud: { result: Schema.Void } },
+  operations: {
+    checkWithCloud: { result: Schema.Void },
+    offerTools: { args: ToolsAddress.fields, result: Schema.Void },
+  },
 });
 
 export type Attempt = typeof Attempt.Type;

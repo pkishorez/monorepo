@@ -23,7 +23,7 @@ const setup = {
   environment: 'test',
   folder: '/connect',
   userFolder: 'users/ada',
-  connect: 'aaaa',
+  serverSha256: 'aaaa',
 };
 
 const listening = NodeHttpServer.layer(createServer, {
@@ -59,6 +59,7 @@ const signedIn = {
   key: KEY,
   setup: Effect.succeed(setup),
   checkWithCloud: Effect.void,
+  offerTools: () => Effect.void,
 };
 
 it('tells the Connect server about itself', async () => {
@@ -70,11 +71,11 @@ it('tells the Connect server about itself', async () => {
 
 it('gives Connect its setup only with the key it was started with', async () => {
   expect(
-    await asked(signedIn, (launcher) => launcher.GetSetup({ key: KEY })),
+    await asked(signedIn, (launcher) => launcher['Setup.Get']({ key: KEY })),
   ).toEqual(setup);
   expect(
     await asked(signedIn, (launcher) =>
-      Effect.flip(launcher.GetSetup({ key: 'guess' })),
+      Effect.flip(launcher['Setup.Get']({ key: 'guess' })),
     ),
   ).toMatchObject({ _tag: 'Refused' });
 });
@@ -86,7 +87,7 @@ it('refuses the setup, saying why, while the computer is signed out', async () =
   };
   expect(
     await asked(signedOut, (launcher) =>
-      Effect.flip(launcher.GetSetup({ key: KEY })),
+      Effect.flip(launcher['Setup.Get']({ key: KEY })),
     ),
   ).toMatchObject({ _tag: 'Refused', why: 'This computer is signed out' });
 });
@@ -96,7 +97,24 @@ it('checks with Cloud each time Connect asks', async () => {
   await asked(
     { ...signedIn, checkWithCloud: Ref.update(checks, (n) => n + 1) },
     (launcher) =>
-      Effect.andThen(launcher.CheckWithCloud(), launcher.CheckWithCloud()),
+      Effect.andThen(launcher['Cloud.Check'](), launcher['Cloud.Check']()),
   );
   expect(Ref.getUnsafe(checks)).toBe(2);
+});
+
+it('takes the tools only from the Connect it started', async () => {
+  const taken = Ref.makeUnsafe<unknown>(null);
+  const tools = { url: 'http://127.0.0.1:4000/mcp', key: 'tools' };
+  const launcher = {
+    ...signedIn,
+    offerTools: (offered: typeof tools) => Ref.set(taken, offered),
+  };
+  await asked(launcher, ({ 'Tools.Offer': offer }) =>
+    Effect.flip(offer({ key: 'guess', tools })),
+  );
+  expect(Ref.getUnsafe(taken)).toBeNull();
+  await asked(launcher, ({ 'Tools.Offer': offer }) =>
+    offer({ key: KEY, tools }),
+  );
+  expect(Ref.getUnsafe(taken)).toEqual(tools);
 });

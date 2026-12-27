@@ -10,10 +10,12 @@ import {
   news,
 } from '../shared/index.ts';
 
-const online = (server: string): Connection => ({
+const online = (serverSha256: string): Connection => ({
   link: 'Online',
   seen: {
-    apps: [{ id: 'todos', server, status: { _tag: 'Running', key: 'k 1' } }],
+    apps: [
+      { id: 'todos', serverSha256, status: { _tag: 'Running', key: 'k 1' } },
+    ],
     leftBehind: [],
   },
 });
@@ -28,7 +30,7 @@ const computer = (computerId: string) => ({
     address: `https://${computerId}.test`,
     key: 'one',
   },
-  connect: 'connect-1',
+  serverSha256: 'connect-1',
   problem: null,
   lastHeardAt: '2026-01-01T00:00:00.000Z',
   apps: [{ id: 'todos', state: 'Running' as const }],
@@ -62,7 +64,7 @@ const todos = {
   id: 'todos',
   name: 'Todos',
   icon: 'list-checks',
-  server: 'server-1',
+  serverSha256: 'server-1',
   ui: { url: 'https://cloud.test/ui-1', sha256: 'ui-1' },
 };
 

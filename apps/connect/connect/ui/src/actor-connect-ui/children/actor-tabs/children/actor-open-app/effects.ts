@@ -144,7 +144,7 @@ export const showFrame = (self: Self, sha256: string) =>
         storage: (yield* AppStorage).storage(folder),
         computers: following(self, appComputers),
         keptFiles: following(self, filesKept),
-        fullScreen: Stream.unwrap(
+        untilBack: Stream.unwrap(
           Effect.as(
             Effect.acquireRelease(
               SubscriptionRef.update(immersed, (open) => open + 1),

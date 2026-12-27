@@ -36,7 +36,7 @@ const waiting = (
 const running = (s: Steps<typeof Apps>, id: string, sha256: string) =>
   s.childEmit('apps', id, {
     _tag: 'Changed',
-    status: { _tag: 'Running', sha256, start: 1 },
+    status: { _tag: 'Running', sha256, start: 1, tools: [] },
   });
 
 const heard = (s: Steps<typeof Apps>, ...apps: Array<typeof TODOS>) =>
@@ -167,7 +167,7 @@ describe('Watching', () => {
     story((s) => {
       heard(waiting(s), TODOS).childEmit('apps', 'todos', {
         _tag: 'Changed',
-        status: { _tag: 'Running', sha256: 'aaaa', start: 1 },
+        status: { _tag: 'Running', sha256: 'aaaa', start: 1, tools: [] },
       });
       expect(s.model.withData).toEqual(['todos']);
       heard(s);
@@ -212,7 +212,9 @@ describe('Watching', () => {
         withData: ['todos'],
       });
       expect(appsSeen({ model: s.model, state: s.state })).toEqual({
-        apps: [{ id: 'todos', server: 'aaaa', status: { _tag: 'Stopped' } }],
+        apps: [
+          { id: 'todos', serverSha256: 'aaaa', status: { _tag: 'Stopped' } },
+        ],
         leftBehind: [],
       });
       heard(s, TODOS);

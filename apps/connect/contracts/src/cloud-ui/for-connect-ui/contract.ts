@@ -24,27 +24,34 @@ export const Accounts = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
 });
 
-export const AccountAsk = Schema.Union([
-  Schema.TaggedStruct('Add', {}),
-  Schema.TaggedStruct('SwitchTo', { id: Schema.String }),
-  Schema.TaggedStruct('SignOut', {}),
-  Schema.TaggedStruct('SignOutAll', {}),
-]);
+const ReleaseCalls = RpcGroup.make(
+  Rpc.make('Get', {
+    success: Schema.Struct({ serverSha256: Schema.String }),
+    error: Refused,
+  }),
+  Rpc.make('Check', { error: Refused }),
+).prefix('Release.');
 
-export const CloudUiForConnectUi = RpcGroup.make(
-  AboutCall,
-  Rpc.make('GetSetup', {
-    success: Schema.Struct({ connectServer: Schema.String }),
-    error: Refused,
-  }),
-  Rpc.make('AskCloud', {
+const CloudCalls = RpcGroup.make(
+  Rpc.make('Ask', {
     payload: { body: Schema.String },
-    success: Schema.String,
+    success: Schema.Struct({ body: Schema.String }),
     error: Refused,
   }),
-  Rpc.make('Accounts', { success: Accounts, error: Refused, stream: true }),
-  Rpc.make('ChangeAccounts', { payload: { ask: AccountAsk }, error: Refused }),
-  Rpc.make('CheckRelease', { error: Refused }),
+).prefix('Cloud.');
+
+const AccountsCalls = RpcGroup.make(
+  Rpc.make('Watch', { success: Accounts, error: Refused, stream: true }),
+  Rpc.make('Add', { error: Refused }),
+  Rpc.make('SwitchTo', { payload: { id: Schema.String }, error: Refused }),
+  Rpc.make('SignOut', { error: Refused }),
+  Rpc.make('SignOutAll', { error: Refused }),
+).prefix('Accounts.');
+
+export const CloudUiForConnectUi = RpcGroup.make(AboutCall).merge(
+  ReleaseCalls,
+  CloudCalls,
+  AccountsCalls,
 );
 
 export interface ConnectUi {
@@ -56,5 +63,4 @@ export interface ConnectUi {
 }
 
 export type Account = typeof Account.Type;
-export type AccountAsk = typeof AccountAsk.Type;
 export type Accounts = typeof Accounts.Type;

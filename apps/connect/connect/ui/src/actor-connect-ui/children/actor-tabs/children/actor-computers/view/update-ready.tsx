@@ -1,10 +1,10 @@
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import type { News } from '../../../../../../replica/index.ts';
+import type { Release } from '../../../../../../replica/index.ts';
 
 const names = new Intl.ListFormat('en');
 
-const updateLine = ({ changed, restarts }: NonNullable<News['update']>) => {
+const updateLine = ({ changed, restarts }: NonNullable<Release['update']>) => {
   const news = `New: ${names.format(changed)}.`;
   return restarts.length === 0
     ? `${news} Nothing restarts.`
@@ -17,7 +17,7 @@ export function UpdateReady({
   problem,
   onUpdate,
 }: {
-  readonly update: NonNullable<News['update']>;
+  readonly update: NonNullable<Release['update']>;
   readonly isUpdating: boolean;
   readonly problem: string | null;
   readonly onUpdate: () => void;

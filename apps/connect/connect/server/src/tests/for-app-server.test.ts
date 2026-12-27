@@ -16,7 +16,7 @@ const appPass = (program: NodeProgram) => program.env['APP_PASS'] ?? '';
 const askSetup = (pass: string) =>
   Effect.flatMap(followSetup(CONNECT, pass), ({ first }) => first);
 
-describe('Setup', () => {
+describe('Setup.Watch', () => {
   it('gives a started App server its port, key and data folder, and the App runs', () =>
     Effect.runPromise(
       Effect.gen(function* () {
@@ -124,7 +124,7 @@ describe('Setup', () => {
     ));
 });
 
-describe('Report', () => {
+describe('Crash.Report', () => {
   it('says why an App server stopped, in its own words', () =>
     Effect.runPromise(
       connectOnFakeNet(
@@ -138,7 +138,10 @@ describe('Report', () => {
                   appPass(program),
                 );
                 yield* first;
-                yield* rpc.Report({ pass: appPass(program), why: REPORTED });
+                yield* rpc['Crash.Report']({
+                  pass: appPass(program),
+                  why: REPORTED,
+                });
                 return yield* Effect.fail('it gave up');
               }),
           },
@@ -162,7 +165,9 @@ describe('Report', () => {
         Effect.gen(function* () {
           const { rpc } = yield* followSetup(CONNECT, 'echo.1.forged');
           expect(
-            yield* Effect.exit(rpc.Report({ pass: 'echo.1.forged', why: 'x' })),
+            yield* Effect.exit(
+              rpc['Crash.Report']({ pass: 'echo.1.forged', why: 'x' }),
+            ),
           ).toMatchObject(Exit.fail({ _tag: 'Refused' }));
         }),
       ),

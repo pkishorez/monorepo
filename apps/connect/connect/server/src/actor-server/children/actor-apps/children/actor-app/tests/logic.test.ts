@@ -1,4 +1,5 @@
 import { Effect } from 'effect';
+import { McpSchema } from 'effect/ai';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
@@ -44,7 +45,7 @@ const running = (s: Steps<typeof App>, start = 1, sha256 = 'aaaa') =>
     .send({ _tag: 'Subscribed', start })
     .emitted({
       _tag: 'Changed',
-      status: { _tag: 'Running', sha256, start },
+      status: { _tag: 'Running', sha256, start, tools: [] },
     });
 
 const crashed = (s: Steps<typeof App>, why: string, start = 1) =>
@@ -135,6 +136,27 @@ describe('Starting', () => {
     }));
 });
 
+describe('Running', () => {
+  it('says what the App offers an AI once it listed it, for this start only', () =>
+    story((s) => {
+      running(downloaded(s));
+      const tools = [
+        new McpSchema.Tool({
+          name: 'add_todo',
+          inputSchema: { type: 'object' },
+        }),
+      ];
+      s.expectRunning('tools', '1')
+        .send({ _tag: 'ToolsListed', start: 2, tools })
+        .resolve('tools', { _tag: 'ToolsListed', start: 1, tools })
+        .emitted({
+          _tag: 'Changed',
+          status: { _tag: 'Running', sha256: 'aaaa', start: 1, tools },
+        });
+      expect(s.state).toMatchObject({ _tag: 'Running', tools });
+    }));
+});
+
 describe('Crashed', () => {
   it('says what the app server reported, waits, and starts it again', () =>
     story((s) => {
@@ -215,6 +237,9 @@ describe('in any order', () => {
       run: (key?: string) => [
         { _tag: 'Launched', start: startInKey(key), port: 41000 },
         { _tag: 'Ended', start: startInKey(key), why: CRASHED },
+      ],
+      tools: (key = '') => [
+        { _tag: 'ToolsListed', start: Number(key), tools: [] },
       ],
       restart: [{ _tag: 'RestartWaited' }],
     },

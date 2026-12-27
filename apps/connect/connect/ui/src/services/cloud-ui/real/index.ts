@@ -14,14 +14,21 @@ const failed = (error: Refused | RpcClientError.RpcClientError) =>
 export const cloudUiLayer = (port: MessagePort) =>
   Layer.effect(CloudUi)(
     Effect.map(RpcClient.make(CloudUiForConnectUi), (asked) => ({
-      connectServer: asked.GetSetup().pipe(
-        Effect.map(({ connectServer }) => connectServer),
+      connectServer: asked['Release.Get']().pipe(
+        Effect.map(({ serverSha256 }) => serverSha256),
         Effect.mapError(failed),
       ),
-      askCloud: (body) => Effect.mapError(asked.AskCloud({ body }), failed),
-      accounts: Stream.mapError(asked.Accounts(), failed),
-      changeAccounts: (ask) =>
-        Effect.mapError(asked.ChangeAccounts({ ask }), failed),
-      checkRelease: Effect.mapError(asked.CheckRelease(), failed),
+      askCloud: (body) =>
+        asked['Cloud.Ask']({ body }).pipe(
+          Effect.map((answer) => answer.body),
+          Effect.mapError(failed),
+        ),
+      accounts: Stream.mapError(asked['Accounts.Watch'](), failed),
+      addAccount: Effect.mapError(asked['Accounts.Add'](), failed),
+      switchAccount: (id) =>
+        Effect.mapError(asked['Accounts.SwitchTo']({ id }), failed),
+      signOut: Effect.mapError(asked['Accounts.SignOut'](), failed),
+      signOutAll: Effect.mapError(asked['Accounts.SignOutAll'](), failed),
+      checkRelease: Effect.mapError(asked['Release.Check'](), failed),
     })),
   ).pipe(Layer.provide(client(CloudUiForConnectUi, port)));

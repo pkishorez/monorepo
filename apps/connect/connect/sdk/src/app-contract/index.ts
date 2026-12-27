@@ -1,9 +1,13 @@
-import { Schema } from 'effect';
-import { RpcGroup } from 'effect/rpc';
-import type { Rpc } from 'effect/rpc';
 import type { AppServer } from '../connect/index.ts';
 
-export { CONNECT } from '../connect/index.ts';
+export { CONNECT, TOOLS_PATH } from '../connect/index.ts';
+export {
+  collection,
+  defineAppContract,
+  mutation,
+  Refused,
+  single,
+} from './contract.ts';
 
 export const APP_PATH = '/rpc';
 
@@ -19,13 +23,14 @@ export const SERVER_FILE = 'server.mjs';
 
 export const UI_FILE = 'ui.mjs';
 
-export class Refused extends Schema.TaggedError<Refused>()('Refused', {
-  why: Schema.String,
-}) {}
-
-export const defineAppContract = <const Rpcs extends ReadonlyArray<Rpc.Any>>(
-  ...rpcs: Rpcs
-): RpcGroup.RpcGroup<Rpcs[number]> => RpcGroup.make(...rpcs);
-
-export type AppContract<Rpcs extends Rpc.Any = Rpc.Any> =
-  RpcGroup.RpcGroup<Rpcs>;
+export type {
+  AnyAppContract,
+  AppContract,
+  AppParts,
+  Collection,
+  Entity,
+  Input,
+  Mutation,
+  Output,
+  Single,
+} from './contract.ts';

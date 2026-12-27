@@ -40,7 +40,7 @@ const answered = (
           connect === null
             ? null
             : {
-                server: connect.server,
+                serverSha256: connect.server,
                 ui: {
                   url: `https://cloud.test/${connect.ui}.mjs`,
                   sha256: connect.ui,

@@ -8,7 +8,7 @@ Half of Connect; [`connect/ui`](../ui/README.md) is the other, and both are in
 one release. An App for it is built with [`connect/sdk`](../sdk/README.md). It is a Kabuki app with no screen: its root Actor asks Cloud and the
 Launcher, and runs the Apps Cloud wants on this Computer. `src/rpc/` answers
 the Connect UI and each App's server, and `src/http/` forwards an App's UI to
-its server.
+its server and gives an AI the Apps' tools.
 
 ```
 src/
@@ -18,16 +18,18 @@ src/
 │           └── children/
 │               └── actor-app/   one App: Downloading → Starting → Running → Crashed
 ├── rpc/
-│   ├── for-connect-ui/  Apps, CheckWithCloud, DeleteData
-│   └── for-app-server/  Setup and Report, guarded by each App's pass
+│   ├── for-connect-ui/  Apps.Watch, Apps.DeleteData, Cloud.Check
+│   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
+│   ├── for-ai/          /mcp: the tools of every App that runs, each call passed on
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
+│   ├── app-tools/       lists an App's tools, and calls one
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
 │   ├── forwarding/      an App's HTTP and WebSockets: raw bytes on Node, message by message on the fake net
-│   ├── launcher/        gets the setup, and asks the Launcher to check with Cloud
+│   ├── launcher/        gets the setup, says where the tools are, and asks the Launcher to check with Cloud
 │   └── tunnel/          the free Cloudflare tunnel, through cloudflared
 ├── tests/               the server's handlers and one App, end to end
 └── main.ts              gets its setup from the Launcher, then runs the Actor
@@ -41,15 +43,15 @@ each start. cloudflared is downloaded once, pinned to one version by its
 SHA-256; what it and the system do is in [docs/tunnel.md](docs/tunnel.md).
 
 Once Cloud knows the Computer, it asks Cloud which Apps to run: at start,
-every five minutes, and when the Connect UI calls `CheckWithCloud`. Each build of an App
+every five minutes, and when the Connect UI calls `Cloud.Check`. Each build of an App
 is kept in `apps/<id>/<sha256>/`, its `server.mjs` downloaded beside a
 temporary name and renamed only once its SHA-256 is checked. A build no
 longer wanted is deleted at once, an updated App's old one once the new one
-runs; `apps/<id>/data/` stays until `DeleteData`. A stopped App keeps its files
-and has no program. An App's next start, and `DeleteData`, wait until its last
+runs; `apps/<id>/data/` stays until `Apps.DeleteData`. A stopped App keeps its files
+and has no program. An App's next start, and `Apps.DeleteData`, wait until its last
 program has ended, so two never use the same data. Each App is started through
 cli-platform's `Processes` with `node` and only two variables: `CONNECT_URL`, this server's own address, and `APP_PASS`, which
-names that one start. The App's server subscribes to `Setup` with its pass,
+names that one start. The App's server subscribes to `Setup.Watch` with its pass,
 and gets its port, its key and its data folder; the App is Running from then
 on. The Connect key never reaches an App: an App's pass and key are made from
 a secret Connect makes at each start, so no Actor holds either, and an App

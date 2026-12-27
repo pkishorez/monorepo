@@ -17,7 +17,7 @@ const CheckIn = Schema.Struct({
 });
 
 const Run = Schema.TaggedStruct('Run', {
-  launcher: Schema.Finite,
+  launcherRevision: Schema.Finite,
   connect: Schema.Struct({
     url: Schema.String,
     sha256: Schema.String,
@@ -30,14 +30,15 @@ const SignOut = Schema.TaggedStruct('SignOut', { why: Schema.String });
 
 const Answer = Schema.Union([Run, Stop, SignOut]);
 
-export const CloudServerForLauncher = RpcGroup.make(
-  AboutCall,
+const Computer = RpcGroup.make(
   Rpc.make('CheckIn', {
     payload: CheckIn,
     success: Answer,
     error: Refused,
   }).pipe(Authz.required),
-);
+).prefix('Computer.');
+
+export const CloudServerForLauncher = RpcGroup.make(AboutCall).merge(Computer);
 
 export type CheckIn = typeof CheckIn.Type;
 export type CheckInAnswer = typeof Answer.Type;

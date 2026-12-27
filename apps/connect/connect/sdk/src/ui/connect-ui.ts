@@ -53,5 +53,10 @@ export class ToldComputers extends Context.Service<
 
 export const toldComputersLayer = Layer.effect(
   ToldComputers,
-  Effect.flatMap(ConnectUi, (connectUi) => latest(connectUi.Computers(), [])),
+  Effect.flatMap(ConnectUi, (connectUi) =>
+    latest(
+      Stream.map(connectUi['Computers.Watch'](), ({ computers }) => computers),
+      [],
+    ),
+  ),
 );

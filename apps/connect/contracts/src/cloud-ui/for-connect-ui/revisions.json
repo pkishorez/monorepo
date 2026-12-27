@@ -2,20 +2,26 @@
   {
     "revision": 1,
     "calls": [
-      "Accounts",
-      "AskCloud",
-      "ChangeAccounts",
-      "CheckRelease",
-      "GetSetup"
+      "Accounts.Add",
+      "Accounts.SignOut",
+      "Accounts.SignOutAll",
+      "Accounts.SwitchTo",
+      "Accounts.Watch",
+      "Cloud.Ask",
+      "Release.Check",
+      "Release.Get"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "Accounts",
-        "AskCloud",
-        "ChangeAccounts",
-        "CheckRelease",
-        "GetSetup"
+        "Accounts.Add",
+        "Accounts.SignOut",
+        "Accounts.SignOutAll",
+        "Accounts.SwitchTo",
+        "Accounts.Watch",
+        "Cloud.Ask",
+        "Release.Check",
+        "Release.Get"
       ]
     }
   }

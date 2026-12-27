@@ -4,7 +4,7 @@ import { stdRow } from '@kestack/replica-toolkit/std-toolkit';
 import { Refused } from '../../server/rpc/library/contract/index.ts';
 import { Picture, VideoNotes } from './details.ts';
 import { Positions } from './device.ts';
-import { libraryServer, OneVideo, Videos } from './videos.ts';
+import { app, Videos } from './videos.ts';
 
 export const DeleteVideo = Replica.mutation('DeleteVideo', {
   requires: {
@@ -13,7 +13,10 @@ export const DeleteVideo = Replica.mutation('DeleteVideo', {
     pictures: Picture,
     positions: Positions,
   },
-  args: Schema.Struct(OneVideo),
+  args: Schema.Struct({
+    computerId: Schema.String,
+    videoId: Schema.String,
+  }),
   error: Refused,
   optimistic: ({ computerId, videoId }, { videos }) => {
     videos.at({ computerId }).update(videoId, (draft) => {
@@ -21,7 +24,7 @@ export const DeleteVideo = Replica.mutation('DeleteVideo', {
     });
   },
   run: ({ computerId, videoId }) =>
-    libraryServer.ask(computerId, (server) => server.DeleteVideo({ videoId })),
+    app.ask(computerId, (server) => server.DeleteVideo({ videoId })),
   commit: (
     deleted,
     { computerId, videoId },

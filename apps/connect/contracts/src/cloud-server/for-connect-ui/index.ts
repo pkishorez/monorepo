@@ -6,9 +6,9 @@ export {
   Apps,
   CloudServerForConnectUi,
   Computer,
-  News,
   PATH,
   Refused,
+  Release,
 } from './contract.ts';
 export const CloudServerForConnectUiAnswers =
   CloudServerForConnectUi.merge(Deprecated);

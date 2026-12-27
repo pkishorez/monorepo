@@ -10,7 +10,7 @@ export class Refused extends Schema.TaggedError<Refused>()('Refused', {
 }) {}
 
 const Connect = Schema.Struct({
-  server: Schema.String,
+  serverSha256: Schema.String,
   ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
 });
 
@@ -19,12 +19,12 @@ export const Release = Schema.Struct({
   hasUpdate: Schema.Boolean,
 });
 
-export const CloudServerForCloudUi = RpcGroup.make(
-  AboutCall,
-  Rpc.make('Release', { success: Release, error: Refused }).pipe(
-    Authz.required,
-  ),
+const ReleaseCalls = RpcGroup.make(
+  Rpc.make('Get', { success: Release, error: Refused }).pipe(Authz.required),
   Rpc.make('Update', { error: Refused }).pipe(Authz.required),
-);
+).prefix('Release.');
+
+export const CloudServerForCloudUi =
+  RpcGroup.make(AboutCall).merge(ReleaseCalls);
 
 export type Release = typeof Release.Type;

@@ -6,7 +6,10 @@ import {
   PROVIDED,
   Refused,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
-import type { Status } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import type {
+  AppOnComputer,
+  Status,
+} from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { changesBetween } from '@kestack/connect-releases';
 import type { ReleasedApp } from '@kestack/connect-releases';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
@@ -43,22 +46,37 @@ const onRelease = (user: string) =>
     ),
   );
 
+const setApp = (
+  state: AppOnComputer['state'],
+  {
+    computerId,
+    appId,
+  }: { readonly computerId: string; readonly appId: string },
+) =>
+  Effect.gen(function* () {
+    yield* (yield* Computers)
+      .setApp({ userId: yield* userId, computerId, app: appId, state })
+      .pipe(Effect.mapError(refused));
+  });
+
 const handlers = CloudServerForConnectUiAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
-  Computers: () =>
+  'Computers.Get': () =>
     Effect.gen(function* () {
       const computers = yield* (yield* Computers).list(yield* userId);
-      return computers.map((computer) => ({
-        computerId: computer.computerId,
-        name: computer.name,
-        status: computerStatus(computer),
-        connect: computer.connect?.server ?? null,
-        problem: computer.launcher.problem,
-        lastHeardAt: computer.lastHeardAt,
-        apps: computer.apps,
-      }));
+      return {
+        computers: computers.map((computer) => ({
+          computerId: computer.computerId,
+          name: computer.name,
+          status: computerStatus(computer),
+          serverSha256: computer.connect?.server ?? null,
+          problem: computer.launcher.problem,
+          lastHeardAt: computer.lastHeardAt,
+          apps: computer.apps,
+        })),
+      };
     }),
-  Apps: () =>
+  'Apps.Get': () =>
     Effect.gen(function* () {
       const user = yield* userId;
       const releases = yield* Releases;
@@ -67,7 +85,7 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
       return {
         now: apps.map((app) => ({
           ...appInfo(app),
-          server: app.server,
+          serverSha256: app.server,
           ui: releases.download(app.ui),
         })),
         afterUpdate: (newer?.apps ?? [])
@@ -75,7 +93,7 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
           .map(appInfo),
       };
     }),
-  News: () =>
+  'Release.Get': () =>
     Effect.gen(function* () {
       const user = yield* userId;
       const current = yield* onRelease(user);
@@ -93,54 +111,50 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
         ),
       };
     }),
-  Update: () =>
+  'Release.Update': () =>
     Effect.gen(function* () {
       yield* (yield* Releases).update(yield* userId);
     }),
-  AddApp: ({ computerId, app }) =>
+  'Apps.Add': ({ computerId, appId }) =>
     Effect.gen(function* () {
       const user = yield* userId;
       const releases = yield* Releases;
       const isIn = (release: { readonly apps: ReadonlyArray<ReleasedApp> }) =>
-        release.apps.some(({ id }) => id === app);
+        release.apps.some(({ id }) => id === appId);
       if (!isIn(yield* onRelease(user))) {
         const newer = yield* releases.newer(user);
         return yield* new Refused({
           why:
             newer !== null && isIn(newer)
               ? 'Update to add this App.'
-              : `There is no App called ${app}.`,
+              : `There is no App called ${appId}.`,
         });
       }
       yield* (yield* Computers)
-        .addApp({ userId: user, computerId, app })
+        .addApp({ userId: user, computerId, app: appId })
         .pipe(Effect.mapError(refused));
     }),
-  SetApp: ({ computerId, app, state }) =>
+  'Apps.Start': (which) => setApp('Running', which),
+  'Apps.Stop': (which) => setApp('Stopped', which),
+  'Apps.Remove': ({ computerId, appId }) =>
     Effect.gen(function* () {
       yield* (yield* Computers)
-        .setApp({ userId: yield* userId, computerId, app, state })
+        .removeApp({ userId: yield* userId, computerId, app: appId })
         .pipe(Effect.mapError(refused));
     }),
-  RemoveApp: ({ computerId, app }) =>
-    Effect.gen(function* () {
-      yield* (yield* Computers)
-        .removeApp({ userId: yield* userId, computerId, app })
-        .pipe(Effect.mapError(refused));
-    }),
-  StopComputer: ({ computerId }) =>
+  'Computers.Stop': ({ computerId }) =>
     Effect.gen(function* () {
       yield* (yield* Computers)
         .stop({ userId: yield* userId, computerId })
         .pipe(Effect.mapError(refused));
     }),
-  StartComputer: ({ computerId }) =>
+  'Computers.Start': ({ computerId }) =>
     Effect.gen(function* () {
       yield* (yield* Computers)
         .start({ userId: yield* userId, computerId })
         .pipe(Effect.mapError(refused));
     }),
-  RemoveComputer: ({ computerId }) =>
+  'Computers.Remove': ({ computerId }) =>
     Effect.gen(function* () {
       yield* (yield* Computers)
         .remove({ userId: yield* userId, computerId })

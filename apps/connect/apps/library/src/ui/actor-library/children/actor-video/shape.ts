@@ -1,11 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import {
-  AppServers,
-  Files,
-  FullScreen,
-  KeptFile,
-} from '@kestack/connect-sdk/ui';
+import { AppServers, Files, Screen, KeptFile } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   Settings,
@@ -46,7 +41,7 @@ export const VideoShape = Actor.define('Video', {
   requires: [
     AppServers,
     Files,
-    FullScreen,
+    Screen,
     ...Replica.requires(
       VideoNotes,
       Positions,

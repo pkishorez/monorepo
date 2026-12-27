@@ -67,9 +67,10 @@ const TodosAsTheUiSeesThem = RpcGroup.make(
     },
     success: Todo,
   }),
-  Rpc.make('TodosAfter', {
+  Rpc.make('Todos', {
     payload: { after: Schema.NullOr(Schema.String) },
     success: Schema.Array(Todo),
+    stream: true,
   }),
 );
 
@@ -149,8 +150,8 @@ class NotYet extends Schema.TaggedError<NotYet>()('NotYet', {
 const settled = Effect.fn(function* (
   ask: RpcClient.FromGroup<typeof CloudServerForConnectUi, unknown>,
 ) {
-  const [computer] = yield* ask.Computers();
-  const { now } = yield* ask.Apps();
+  const [computer] = (yield* ask['Computers.Get']()).computers;
+  const { now } = yield* ask['Apps.Get']();
   if (computer?.status._tag !== 'Online')
     return yield* new NotYet({ now: computer });
   const { address, key } = computer.status;
@@ -161,15 +162,17 @@ const settled = Effect.fn(function* (
       key,
     }),
   );
-  yield* connect.CheckWithCloud().pipe(Effect.timeout('4 seconds'));
-  const seen = yield* connect.Apps().pipe(
+  yield* connect['Cloud.Check']().pipe(Effect.timeout('4 seconds'));
+  const seen = yield* connect['Apps.Watch']().pipe(
     Stream.filter(
       ({ apps }) =>
         apps.length === computer.apps.length &&
         apps.every(
-          ({ id, server, status }) =>
+          ({ id, serverSha256, status }) =>
             status._tag === 'Running' &&
-            now.some((app) => app.id === id && app.server === server),
+            now.some(
+              (app) => app.id === id && app.serverSha256 === serverSha256,
+            ),
         ),
     ),
     Stream.runHead,
@@ -190,9 +193,9 @@ const settled = Effect.fn(function* (
     }),
   );
   return {
-    connect: computer.connect,
+    serverSha256: computer.serverSha256,
     connectKey: key,
-    checkWithCloud: connect.CheckWithCloud(),
+    checkWithCloud: connect['Cloud.Check'](),
     keys,
     todos,
   };
@@ -233,16 +236,17 @@ it(
           CloudServerForConnectUi,
           overHttp(CloudServerForConnectUi, { url: `${cloud}${CLOUD_PATH}` }),
         );
-        const { computerId } = yield* ask.Computers().pipe(
-          Effect.flatMap(([computer]) =>
+        const { computerId } = yield* ask['Computers.Get']().pipe(
+          Effect.flatMap(({ computers: [computer] }) =>
             computer === undefined
               ? Effect.fail(new NotYet({ now: 'No Computer' }))
               : Effect.succeed(computer),
           ),
           eventually,
         );
-        const { now: apps } = yield* eventually(ask.Apps());
-        for (const { id } of apps) yield* ask.AddApp({ computerId, app: id });
+        const { now: apps } = yield* eventually(ask['Apps.Get']());
+        for (const { id } of apps)
+          yield* ask['Apps.Add']({ computerId, appId: id });
 
         let before = yield* eventually(settled(ask));
         yield* before.todos.AddTodo({
@@ -252,18 +256,20 @@ it(
         });
 
         const update = Effect.gen(function* () {
-          const { update } = yield* ask.News();
-          yield* ask.Update();
+          const { update } = yield* ask['Release.Get']();
+          yield* ask['Release.Update']();
           yield* before.checkWithCloud;
           const { release } = yield* releaseBuilt(latest);
           const after = yield* settled(ask).pipe(
             Effect.filterOrFail(
-              ({ connect }) => connect === release.connect.server,
-              ({ connect }) => new NotYet({ now: connect }),
+              ({ serverSha256 }) => serverSha256 === release.connect.server,
+              ({ serverSha256 }) => new NotYet({ now: serverSha256 }),
             ),
             eventually,
           );
-          const listed = yield* after.todos.TodosAfter({ after: null });
+          const listed = yield* after.todos
+            .Todos({ after: null })
+            .pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
           expect(listed.map(({ value }) => value.title)).toEqual([
             'Water the plants',
           ]);

@@ -16,7 +16,9 @@ const releaseProblem = ({ data }: Pick<Seen, 'data'>) => {
 
 export const whichIn = (release: Release | null) => {
   const connect = release?.connect ?? null;
-  return connect === null ? null : `${connect.ui.sha256} ${connect.server}`;
+  return connect === null
+    ? null
+    : `${connect.ui.sha256} ${connect.serverSha256}`;
 };
 
 export const whichConnect = (seen: Pick<Seen, 'data'>) =>

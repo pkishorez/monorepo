@@ -19,7 +19,7 @@ type Props = Pick<Seen, 'props'>;
 
 export const FIRST_TRIES = 2;
 
-const EMPTY: Notes = { transcript: [], cuts: [], summary: null };
+const EMPTY: Pick<Notes, 'transcript' | 'cuts'> = { transcript: [], cuts: [] };
 
 export const videoNotes = ({ data }: Pick<Seen, 'data'>): Notes | null => {
   const read = data.notes.value;

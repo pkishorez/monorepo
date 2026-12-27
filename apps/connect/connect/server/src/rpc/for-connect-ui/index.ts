@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import {
   ConnectServerForConnectUi,
   PATH,
@@ -10,12 +10,9 @@ import type {
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { appsHere } from '../../actor-server/index.ts';
 import type { AppsSeenHere, Server } from '../../actor-server/index.ts';
 import { AppKeys } from '../../services/app-keys/contract/index.ts';
-
-const NONE = { apps: [], leftBehind: [] } as const;
-
-type AppsHere = LiveInstance<typeof Server>['children']['apps'];
 
 const NOT_READY = 'Connect is stopping';
 
@@ -60,39 +57,17 @@ export const handlersForConnectUi = ({
             ),
             (keyedApps): AppsSeen => ({ apps: keyedApps, leftBehind }),
           );
-        const appsNow = (): AppsHere => server.children.apps;
-        const seenBy = (apps: AppsHere): Stream.Stream<AppsSeenHere> =>
-          apps === undefined
-            ? Stream.succeed(NONE)
-            : Stream.unwrap(
-                Effect.map(apps.operations.apps(), Stream.fromQueue),
-              ).pipe(Stream.catch(() => Stream.empty));
         return {
-          Apps: () =>
-            Stream.callback<AppsHere>((queue) =>
-              Effect.acquireRelease(
-                Effect.sync(() => {
-                  const offer = () => void Queue.offerUnsafe(queue, appsNow());
-                  offer();
-                  return server.subscribe(offer);
-                }),
-                (leave) => Effect.sync(leave),
-              ),
-            ).pipe(
-              Stream.changes,
-              Stream.switchMap((apps) =>
-                seenBy(apps).pipe(Stream.mapEffect(seen)),
-              ),
-            ),
-          CheckWithCloud: () =>
+          'Apps.Watch': () => Stream.mapEffect(appsHere(server), seen),
+          'Cloud.Check': () =>
             server.operations
               .checkWithCloud()
               .pipe(Effect.timeout('10 seconds'), Effect.ignore),
-          DeleteData: ({ id }) => {
-            const apps = appsNow();
+          'Apps.DeleteData': ({ appId }) => {
+            const { apps } = server.children;
             return apps === undefined
               ? Effect.fail(new Refused({ why: NOT_READY }))
-              : apps.operations.deleteData({ id }).pipe(
+              : apps.operations.deleteData({ id: appId }).pipe(
                   Effect.timeout('1 minute'),
                   Effect.mapError(
                     (error) =>

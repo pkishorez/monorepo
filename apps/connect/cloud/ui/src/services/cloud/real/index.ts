@@ -81,7 +81,7 @@ export const cloudLayer = (url: string) =>
         baseUrl: url,
       });
       return {
-        release: Effect.catchTag(cloud.Release(), 'Refused', ({ why }) =>
+        release: Effect.catchTag(cloud['Release.Get'](), 'Refused', ({ why }) =>
           Effect.succeed(new CloudRefused({ message: why })),
         ).pipe(
           asked,
@@ -91,8 +91,10 @@ export const cloudLayer = (url: string) =>
               : Effect.succeed(answer),
           ),
         ),
-        update: Effect.catchTag(cloud.Update(), 'Refused', ({ why }) =>
-          Effect.succeed(new CloudRefused({ message: why })),
+        update: Effect.catchTag(
+          cloud['Release.Update'](),
+          'Refused',
+          ({ why }) => Effect.succeed(new CloudRefused({ message: why })),
         ).pipe(
           asked,
           Effect.flatMap((answer) =>

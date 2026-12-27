@@ -1,8 +1,9 @@
-import { Cause, Duration, Effect, Stream } from 'effect';
+import { Cause, Duration, Effect, Schedule, Stream } from 'effect';
 import { Processes } from '@kestack/cli-platform';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
+import { AppTools } from '../../../../../services/app-tools/contract/index.ts';
 import type { AppShape } from './shape.ts';
 import { listeningPort, currentStart, waitAfter } from './shared/index.ts';
 
@@ -50,6 +51,28 @@ export const run = (self: Self) =>
       return yield* ended;
     }).pipe(Effect.catchCause((cause) => Effect.succeed(Cause.pretty(cause))));
     yield* self.send({ _tag: 'Ended', start, why });
+  });
+
+const UNTIL_IT_LISTENS = Schedule.exponential('50 millis').pipe(
+  Schedule.upTo({ times: 11 }),
+);
+
+export const listTools = (self: SelfOf<typeof AppShape, 'Running'>) =>
+  Effect.gen(function* () {
+    const { model, state } = yield* self.get;
+    const { start, port } = state;
+    const tools = yield* (yield* AppTools)
+      .list({ id: model.id, start, port })
+      .pipe(
+        Effect.retry(UNTIL_IT_LISTENS),
+        Effect.catchCause((cause) =>
+          Effect.as(
+            Effect.logWarning(`${model.id} offers an AI nothing`, cause),
+            [],
+          ),
+        ),
+      );
+    yield* self.send({ _tag: 'ToolsListed', start, tools });
   });
 
 export const restart = (self: SelfOf<typeof AppShape, 'Crashed'>) =>

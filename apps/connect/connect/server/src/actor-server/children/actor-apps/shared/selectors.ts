@@ -33,6 +33,7 @@ const seenStatus = (
       return {
         _tag: status.sha256 === server.sha256 ? 'Running' : 'Updating',
         start: status.start,
+        tools: status.tools,
       };
   }
 };
@@ -41,7 +42,7 @@ const seen = (app: Wanted, { statuses }: Model): Seen => {
   const status = statuses[app.id];
   return {
     id: app.id,
-    server:
+    serverSha256:
       app.state === 'Running' && status !== undefined
         ? status.sha256
         : app.server.sha256,
