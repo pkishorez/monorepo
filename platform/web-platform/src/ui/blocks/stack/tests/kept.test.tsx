@@ -136,21 +136,34 @@ describe('Stack with screens that are kept', () => {
     ]);
   });
 
-  it('draws one in under the finger, and hides it again when let go of early', async () => {
+  it('draws one in from its sliver under the finger, and back to it when let go of early', async () => {
     await escape();
+    await wait(SETTLED_MS);
     const sheet = sheetOf('transcript');
-    expect(sheet.style.visibility).toBe('hidden');
+    const sliver = `translateX(${innerWidth - 6}px)`;
+    expect(sheet.style.transform).toBe(sliver);
+    expect(sheet.style.visibility).toBe('inherit');
     await finger('down', '#video', 700);
     await finger('move', '#video', 660);
     await finger('move', '#video', 600);
-    expect(sheet.style.visibility).toBe('inherit');
-    expect(sheet.style.transform).toBe(`translateX(${innerWidth - 100}px)`);
+    expect(sheet.style.transform).toBe(`translateX(${innerWidth - 106}px)`);
     expect(isOpen('transcript')).toBe(false);
     await finger('move', '#video', 640);
     await finger('up', '#video', 640);
     await wait(SETTLED_MS);
-    expect(sheet.style.visibility).toBe('hidden');
+    expect(sheet.style.transform).toBe(sliver);
     expect(changes.mock.calls).toEqual([[2, false]]);
+  });
+
+  it('leaves no sliver on a wide screen', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    act(() => root.render(<Kept key="wide" />));
+    await escape();
+    expect(sheetOf('transcript').style.visibility).toBe('hidden');
   });
 
   it('leaves Esc to the newest that is open', async () => {

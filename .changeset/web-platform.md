@@ -69,3 +69,7 @@ A `Skeleton` fades in only after half a second, so what loads quickly is simply 
 `watchKeyboard` works in a frame too, by seeing the frame shrink, so a Dialog there uses all the room above the keyboard instead of about half of it.
 
 **Breaking:** A `Stack` has no `over` or `onBack`: the list goes in a `StackScreen`, and what is opened from it in a `StackNext`, whose `onOpenChange` says when it closes. Given `open`, a closed screen is kept with its scroll and all it holds, and on a phone a swipe left draws it back in, under the finger. A `Trail` has the same parts. `useStackOpen` and `useTrailOpen` say whether the screen they are called in is open, so a video can pause once it is closed.
+
+On a phone, a closed screen that is kept shows a thin edge at the right of a `Stack` or a `Trail`: the sign that a swipe left brings it back, and the edge that then follows the finger.
+
+`TitleDrawer` takes `line={null}` for a place with nothing to say, `opensOn` for the tab it opens on, and shows a single section with no tabs. `TitleDrawerUpdate` is an update in it: what is new, and the button that starts it.

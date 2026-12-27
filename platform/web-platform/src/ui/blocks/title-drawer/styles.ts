@@ -25,3 +25,15 @@ export const PANEL_CLASS = 'px-(--surface-gutter) pb-2';
 
 export const FACT_VALUE_CLASS =
   'min-w-0 text-right text-label font-normal text-pretty text-muted-foreground tabular-nums';
+
+export const UPDATE_CLASS =
+  'my-2 flex min-h-15 items-center gap-3 rounded-card bg-foreground/5 py-2 pr-2 pl-4';
+
+export const UPDATE_TEXT_CLASS = 'flex min-w-0 flex-1 flex-col';
+
+export const UPDATE_LINE_CLASS =
+  'text-caption text-pretty text-muted-foreground';
+
+export const UPDATE_PROBLEM_CLASS = 'text-caption text-pretty text-destructive';
+
+export const UPDATE_SPINNER_CLASS = 'mx-3 text-muted-foreground';

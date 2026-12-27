@@ -11,7 +11,14 @@ export const DIM_CLASS =
   'pointer-events-none absolute inset-0 z-sticky bg-black/20 md:hidden';
 
 const SHEET_CLASS =
-  'absolute inset-0 z-sticky flex min-h-0 flex-col bg-background shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.25)] outline-none md:transform-none! md:shadow-none';
+  'absolute inset-0 z-sticky flex min-h-0 flex-col bg-background overflow-clip shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.25)] outline-none md:transform-none! md:rounded-none! md:shadow-none';
+
+export const PEEK = 6;
+
+export const CORNER = 16;
+
+export const EDGE_CLASS =
+  'pointer-events-none absolute inset-0 z-sticky rounded-[inherit] border-l-(length:--hairline) border-foreground/20 bg-foreground/5 md:hidden';
 
 export const SHEET = {
   page: SHEET_CLASS,
