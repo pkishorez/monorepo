@@ -158,6 +158,13 @@ export type SingleDef<Name extends string, A, E, K, Args, R> = Context.Service<
         ReplicaStorageError,
         SingleShape<Name, A, K, Args>
       >;
+      readonly latest: (
+        args: K & Args,
+      ) => Effect.Effect<
+        ReplicaResult<A, E | ReplicaSyncError>,
+        ReplicaStorageError,
+        SingleShape<Name, A, K, Args>
+      >;
       readonly prefetch: (
         args: K & Args,
       ) => Effect.Effect<void, never, SingleShape<Name, A, K, Args>>;
@@ -437,6 +444,11 @@ export const makeSingle =
         Effect.asVoid(refreshOf(sourceInfo(shape.at(given)))),
       );
 
+    const latest = (given: K & Args) =>
+      Effect.flatMap(tag, (shape) =>
+        waited(refreshOf(sourceInfo(shape.at(given)))),
+      ).pipe(Effect.andThen(snapshot(given)));
+
     const prefetch = (given: K & Args) => Effect.asVoid(snapshot(given));
 
     return Object.assign(tag, {
@@ -448,6 +460,6 @@ export const makeSingle =
         needs.follow(argsFn, stream),
       refresh: needs.command(`${name}.refresh`, refresh),
       prefetch: needs.command(`${name}.prefetch`, prefetch),
-      effect: { stream, snapshot, refresh, prefetch },
+      effect: { stream, snapshot, refresh, latest, prefetch },
     }) as unknown as SingleDef<Name, A, E, K, Args, R | Gate>;
   };
