@@ -72,9 +72,9 @@ From 768px. Each rule holds on its own.
 
 It is a Stack: one screen at a time, full size. A tap opens the next, and a
 swipe right from anywhere closes it. If the app keeps it, a swipe left from
-anywhere draws it back in, under the finger. While one is kept, 6px of its edge
-rests at the right of the screen: the only sign of the swipe, and the same edge
-the finger then pulls. On a desktop there is none.
+anywhere draws it back in, under the finger. While one is kept, 12px of its
+edge rests at the right of the screen, from top to bottom, with a small grip:
+the only sign of the swipe, and the same edge the finger then pulls. On a desktop there is none.
 
 Without a cursor on a wide screen, a tap on an earlier screen slides the later
 ones aside, and × closes. The keyboard's focus does what the cursor does.

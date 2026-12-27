@@ -22,7 +22,15 @@ import {
   useEscape,
 } from '../../components/shared/index.ts';
 import { SPRING } from '../../foundations/index.ts';
-import { CORNER, EDGE_CLASS, PEEK, SHEET, ZONE_CLASS } from './styles.ts';
+import {
+  CORNER,
+  EDGE_CLASS,
+  GRIP_CLASS,
+  LAYER_CLASS,
+  PEEK,
+  SHEET,
+  ZONE_CLASS,
+} from './styles.ts';
 import { useWithin } from './within.ts';
 
 const COMES = { ...SPRING, visualDuration: 0.25 };
@@ -117,6 +125,7 @@ function Sheet({
     isWide && gone.get() >= 1 && !isOpen ? 'hidden' : 'inherit',
   );
   const corner = useTransform(gone, [0, 0.05], [0, CORNER]);
+  const edge = useTransform(gone, [0.75, 1], [0, 1]);
 
   useLayoutEffect(() => {
     const follow = (at: number) =>
@@ -206,13 +215,13 @@ function Sheet({
       className={SHEET[isOpen ? wide : 'page']}
     >
       <IsOpen value={isAroundOpen && isOpen}>
-        <Opened value={{ back, closes: isPanel }}>{children}</Opened>
+        <Opened value={{ back, closes: isPanel }}>
+          <div className={LAYER_CLASS}>{children}</div>
+        </Opened>
       </IsOpen>
-      <motion.div
-        aria-hidden
-        style={{ opacity: gone }}
-        className={EDGE_CLASS}
-      />
+      <motion.div aria-hidden style={{ opacity: edge }} className={EDGE_CLASS}>
+        <span className={GRIP_CLASS} />
+      </motion.div>
     </motion.div>
   );
 }
