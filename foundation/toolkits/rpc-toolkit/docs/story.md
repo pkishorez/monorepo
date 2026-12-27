@@ -21,6 +21,8 @@ rpc                  what every call needs: middleware and onExit
     in-process       both sides in one program
     on-exit          tells how a call ended
 http-api             the same rules for plain web addresses, without RPC
+mcp                  offers a server's tools to an AI, and passes on another's
+same-key             compares a key the safe way, for websocket and mcp
 alchemy              puts the websocket server on Cloudflare
 ```
 

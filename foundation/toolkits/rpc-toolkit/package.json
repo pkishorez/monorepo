@@ -59,6 +59,11 @@
       "types": "./dist/rpc/fake/index.d.ts",
       "default": "./dist/rpc/fake/index.js"
     },
+    "./mcp": {
+      "@kestack/source": "./src/mcp/index.ts",
+      "types": "./dist/mcp/index.d.ts",
+      "default": "./dist/mcp/index.js"
+    },
     "./snapshot": {
       "@kestack/source": "./src/snapshot/index.ts",
       "types": "./dist/snapshot/index.d.ts",
