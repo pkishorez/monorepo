@@ -5,6 +5,7 @@ import {
   Computers,
   Files,
   hasManyComputers,
+  Updates,
 } from '@kestack/connect-sdk/ui';
 import {
   CheckTools,
@@ -43,12 +44,14 @@ export const Library = LibraryShape.build({
   }),
   data: {
     computers: Computers.read(),
+    update: Updates.read(),
     videos: Computers.readEach(VideoList),
     tools: Computers.readEach(ToolsOn),
     files: Files.read(),
     last: LastChoice.read(() => ({})),
   },
   on: {
+    UpdateAsked: () => ({ command: Updates.start({}) }),
     ComputerChosen: ({ computerId }) => ({
       command: Computers.choose({ computerId }),
     }),

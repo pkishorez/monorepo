@@ -149,6 +149,8 @@ Any call but `About` may fail with `Refused`, saying why.
 | `Files.Forget`         | Takes a file off this device.                                                                                                                                                                           |
 | `Files.Open`           | `{ file }`: the bytes of a kept file.                                                                                                                                                                   |
 | `Haptics.Play`         | Plays a haptic.                                                                                                                                                                                         |
+| `Release.Watch`        | `{ update }`: `null` unless a new release changes this App; else what restarts, whether it is updating, and why the last try failed.                                                                    |
+| `Release.Update`       | Moves the User to the newest release: Connect and every App, on every Computer.                                                                                                                         |
 | `Replica.*`            | The App's own storage on this device, from `@kestack/replica-toolkit/rpc`.                                                                                                                              |
 
 A file is named by its Computer and its path, never by an address, because

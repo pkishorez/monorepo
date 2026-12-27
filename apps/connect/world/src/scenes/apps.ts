@@ -1,12 +1,14 @@
 import { Locator } from '@kestack/kabuki/fake';
 import {
+  adds,
   button,
+  choose,
   cloud,
   computers,
   device,
   filesIn,
+  opensComputer,
   press,
-  pressText,
   scene,
   text,
 } from './shared.ts';
@@ -29,7 +31,12 @@ const keepingFiles = [
         ],
       }),
       scene('removes Notes, and its video leaves this device', {
-        steps: [press('Notes'), press('Remove Notes…'), press('Remove')],
+        steps: [
+          press('Computers'),
+          opensComputer('Ada-MacBook'),
+          press('Notes on Ada-MacBook'),
+          press('Remove from Ada-MacBook'),
+        ],
         expect: (_, world) => filesIn(world) === 0,
         see: [text('Your Apps go here')],
       }),
@@ -83,30 +90,59 @@ const keepingFiles = [
 
 export const onApps = [
   scene('adds Todos, and opens it', {
-    steps: [press('Add an App'), press('Add Todos'), press('Todos')],
+    steps: [...adds('Todos'), press('Todos')],
     see: [text('Nothing to do')],
     next: [
-      scene('removes it, and deletes the data it left', {
+      scene('it crashes, and its Computer says so', {
         steps: [
-          press('Todos'),
-          press('Remove Todos…'),
-          press('Remove'),
-          pressText('Ada-MacBook'),
-          press('Delete Todos’s data…'),
-          press('Delete'),
+          computers.crash('Ada-MacBook', 'todos'),
+          press('Computers'),
+          opensComputer('Ada-MacBook'),
         ],
-        see: [button('Stop this Computer'), text('Data left here').absent()],
+        see: [text('Crashed')],
+      }),
+      scene('presses its tab again, and stays in it', {
+        steps: [press('Todos')],
+        see: [text('Nothing to do')],
+      }),
+      scene('removes it from Ada-MacBook', {
+        about: 'It goes at once, and what it kept stays.',
+        steps: [
+          press('Computers'),
+          opensComputer('Ada-MacBook'),
+          press('Todos on Ada-MacBook'),
+          press('Remove from Ada-MacBook'),
+        ],
+        see: [text('Todos is removed.'), button('Todos').absent()],
+        next: [
+          scene('puts it back with Undo', {
+            steps: [press('Undo')],
+            see: [button('Todos on Ada-MacBook'), button('Todos')],
+          }),
+          scene('deletes the data it left', {
+            steps: [
+              press('More'),
+              choose('Delete Todos’s data…'),
+              press('Delete'),
+              press('More'),
+            ],
+            see: [
+              text('Stop this Computer'),
+              text('Delete Todos’s data…').absent(),
+            ],
+          }),
+        ],
       }),
     ],
   }),
   scene('adds Notes, and opens it', {
     about: 'Notes tries everything Connect offers an App.',
-    steps: [press('Add an App'), press('Add Notes'), press('Notes')],
+    steps: [...adds('Notes'), press('Notes')],
     see: [text('Ada-MacBook: here')],
     next: keepingFiles,
   }),
   scene('Cloud goes away, and adds Todos', {
-    steps: [cloud.goesAway, press('Add an App'), press('Add Todos')],
+    steps: [cloud.goesAway, ...adds('Todos')],
     see: [text('Your Apps go here')],
   }),
 ];

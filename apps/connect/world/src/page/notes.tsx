@@ -13,6 +13,7 @@ import type { RpcClientError } from 'effect/rpc';
 import { ConnectUiForAppUi } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type {
   AppComputer,
+  AppUpdate,
   FileName,
   KeptFile,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
@@ -57,6 +58,7 @@ export function Notes({
   const [runtime] = useState(() => connect(port, world));
   const [computers, setComputers] = useState<ReadonlyArray<AppComputer>>([]);
   const [files, setFiles] = useState<ReadonlyArray<KeptFile>>([]);
+  const [update, setUpdate] = useState<AppUpdate | null>(null);
   const [covered, setCovered] = useState('');
   const [said, setSaid] = useState('');
   const [leave, setLeave] = useState<(() => void) | null>(null);
@@ -71,6 +73,9 @@ export function Notes({
             ),
             Stream.runForEach(connectUi['Files.Watch'](), (now) =>
               Effect.sync(() => setFiles(now.files)),
+            ),
+            Stream.runForEach(connectUi['Release.Watch'](), (now) =>
+              Effect.sync(() => setUpdate(now.update)),
             ),
             Stream.runForEach(connectUi['Screen.Watch'](), ({ safeArea }) =>
               Effect.sync(() =>
@@ -171,6 +176,13 @@ export function Notes({
           </li>
         ))}
       </ul>
+      {update !== null &&
+        button('Update Notes', () =>
+          ask(
+            (connectUi) => connectUi['Release.Update'](),
+            () => 'Asked to update',
+          ),
+        )}
       <p>Covered: {covered}</p>
       {leave === null
         ? button('Fill the screen', enter)

@@ -5,7 +5,6 @@ import {
   Computer,
   Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
-import type { AppOnComputer } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -96,14 +95,14 @@ export const askedFile = (account: string, file: string) =>
   );
 
 const withApp =
-  (computerId: string, { id, state }: AppOnComputer) =>
+  (computerId: string, id: string) =>
   (computer: Computer): Computer =>
     computer.computerId === computerId
       ? {
           ...computer,
           apps: [
             ...computer.apps.filter((app) => app.id !== id),
-            { id, state },
+            { id, state: 'Running' },
           ],
         }
       : computer;
@@ -114,9 +113,7 @@ export const AddApp = Replica.mutation('AddApp', {
   error: NotDone,
   optimistic: ({ account, computerId, app }, { known }) => {
     known.at({ account }).update((now) => {
-      now.computers = now.computers.map(
-        withApp(computerId, { id: app, state: 'Running' }),
-      );
+      now.computers = now.computers.map(withApp(computerId, app));
     });
   },
   run: ({ computerId, app }) =>
@@ -142,28 +139,6 @@ export const RemoveApp = Replica.mutation('RemoveApp', {
     Effect.flatMap(Cloud, (cloud) =>
       cloud.removeApp({ computerId, appId: app }),
     ).pipe(Effect.mapError(notDone)),
-});
-
-export const SetApp = Replica.mutation('SetApp', {
-  requires: { known: KnownComputers },
-  args: Schema.Struct({
-    ...OneApp,
-    state: Schema.Literals(['Running', 'Stopped']),
-  }),
-  error: NotDone,
-  optimistic: ({ account, computerId, app, state }, { known }) => {
-    known.at({ account }).update((now) => {
-      now.computers = now.computers.map(
-        withApp(computerId, { id: app, state }),
-      );
-    });
-  },
-  run: ({ computerId, app, state }) =>
-    Effect.gen(function* () {
-      const cloud = yield* Cloud;
-      const set = { Running: cloud.startApp, Stopped: cloud.stopApp }[state];
-      yield* set({ computerId, appId: app });
-    }).pipe(Effect.mapError(notDone)),
 });
 
 export const ChangeComputer = Replica.mutation('ChangeComputer', {

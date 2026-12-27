@@ -1,6 +1,12 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { AppServers, Computers, Files, Screen } from '@kestack/connect-sdk/ui';
+import {
+  AppServers,
+  Computers,
+  Files,
+  Screen,
+  Updates,
+} from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   AddVideo,
@@ -39,6 +45,7 @@ export const LibraryShape = Actor.define('Library', {
     'The Library: every video of the Computers shown, a dialog to add one, and the video that is open',
   requires: [
     Computers,
+    Updates,
     AppServers,
     Files,
     Screen,
@@ -60,6 +67,7 @@ export const LibraryShape = Actor.define('Library', {
   },
   data: {
     computers: Computers.data,
+    update: Updates.data,
     videos: Computers.eachData(VideoList),
     tools: Computers.eachData(ToolsOn),
     files: Files.data,
@@ -90,6 +98,11 @@ export const LibraryShape = Actor.define('Library', {
     }).annotate({
       title: 'Choose a Computer',
       description: 'Shows the videos of one Computer, or of all for null',
+    }),
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update',
+      description:
+        'Moves Connect and all its Apps to the newest release, on every Computer',
     }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a video',

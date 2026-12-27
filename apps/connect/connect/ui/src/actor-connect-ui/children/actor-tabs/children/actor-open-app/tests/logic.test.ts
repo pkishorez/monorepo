@@ -4,10 +4,10 @@ import type { Connection } from '../../../../../shared/index.ts';
 import { fullScreenApp, OpenApp } from '../index.ts';
 import {
   appComputers,
+  failure,
   filesKept,
   frameFiles,
   isFrameShown,
-  news,
 } from '../shared/index.ts';
 
 const online = (serverSha256: string): Connection => ({
@@ -68,7 +68,7 @@ const todos = {
   ui: { url: 'https://cloud.test/ui-1', sha256: 'ui-1' },
 };
 
-type Seen = Parameters<typeof news>[0];
+type Seen = Parameters<typeof frameFiles>[0];
 
 const seenWith = (
   computers: { readonly [id: string]: Connection },
@@ -82,6 +82,7 @@ const seenWith = (
     downloads,
     app: todos,
     isShown: true,
+    update: null,
   },
   data: {
     computers: read({
@@ -139,12 +140,23 @@ describe('OpenApp', () => {
       shown('ui-1'),
     );
     expect(frameFiles(seen)).toEqual(['ui-1']);
-    expect(news(seen)).toBeNull();
+    expect(failure(seen)).toBeNull();
   });
 
   it('draws no frame of a file that failed, and tries another one', () => {
     expect(frameFiles(seenWith({}, failedOn('ui-1')))).toEqual([]);
     expect(frameFiles(seenWith({}, failedOn('ui-0')))).toEqual(['ui-1']);
+  });
+
+  it('says why its frame failed, until there is another one', () => {
+    expect(failure(seenWith({}, failedOn('ui-1')))).toBe('No UI');
+    expect(failure(seenWith({}, failedOn('ui-0')))).toBeNull();
+  });
+
+  it('asks for the update its App asked for', () => {
+    const s = start();
+    s.send({ _tag: 'UpdateAsked' });
+    s.emitted({ _tag: 'UpdateAsked' });
   });
 
   it('gives a server only for a Computer that is here and caught up', () => {

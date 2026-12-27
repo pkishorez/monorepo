@@ -22,7 +22,7 @@ export const OpenApp = OpenAppShape.build({
   },
   workers: { frame: { each: frameFiles, run: showFrame } },
   on: {
-    Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
+    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },
     }),

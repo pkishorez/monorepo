@@ -54,8 +54,6 @@ A file in `src/` whose default export is a `scenario`. What it can do is in
   the picture shows.
 - It also checks what the screen cannot show: files on the Computer, what was
   downloaded, how often something started.
-- Match a count with `words`, which is exact: "2 Computers online" is also inside
-  "1 of 2 Computers online".
 - What a page shows may be its own kept copy. To prove something is on the
   Computer, open a second browser, as `seesTodosElsewhere` does.
 - Before it counts, break the code on purpose and see it fail.

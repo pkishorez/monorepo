@@ -14,6 +14,7 @@ import {
   hapticsLayer,
   safeAreaLayer,
   screenLayer,
+  updatesLayer,
 } from '../device/index.ts';
 
 const storageLayer = Layer.unwrap(Effect.map(ConnectUi, ReplicaRpc.layer));
@@ -29,6 +30,7 @@ export const appUiLayer = (
     filesLayer,
     hapticsLayer,
     screenLayer,
+    updatesLayer,
     page === undefined ? Layer.empty : safeAreaLayer(page),
   ).pipe(
     Layer.provideMerge(storageLayer),

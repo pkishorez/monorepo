@@ -153,6 +153,8 @@ export const showFrame = (self: Self, sha256: string) =>
             Stream.fromEffectDrain(Effect.race(pressed, left)),
           ),
         ),
+        update: following(self, ({ props }) => props.update),
+        startUpdate: self.send({ _tag: 'UpdateAsked' }),
         safeArea,
       },
       port1,

@@ -1,6 +1,8 @@
 import { Locator } from '@kestack/kabuki/fake';
 import {
+  adds,
   button,
+  checksForUpdates,
   cloud,
   computerIn,
   computers,
@@ -22,12 +24,7 @@ const offered = text('Update available');
 export const onUpdates = [
   scene('adds Todos, and it is published again', {
     about: 'Nothing changes until Update is pressed.',
-    steps: [
-      press('Add an App'),
-      press('Add Todos'),
-      cloud.publishesTodos,
-      press('Reload'),
-    ],
+    steps: [...adds('Todos'), cloud.publishesTodos, ...checksForUpdates],
     see: [offered, text('New: Todos. Todos will restart.')],
     next: [
       scene('updates, and only Todos restarts', {
@@ -43,12 +40,24 @@ export const onUpdates = [
       }),
     ],
   }),
+  scene('Notes is published again, and updates from inside it', {
+    about: 'Only the App that changed hears of it.',
+    steps: [
+      ...adds('Notes'),
+      cloud.publishesNotes,
+      ...checksForUpdates,
+      press('Close'),
+      press('Notes'),
+      press('Update Notes'),
+    ],
+    see: [text('Asked to update'), button('Update Notes').absent()],
+  }),
   scene('Connect is published again, and updates', {
     about:
       'The page reloads once it has the new Connect; her MacBook follows once it has it too.',
     steps: [
       cloud.publishesConnect,
-      press('Reload'),
+      ...checksForUpdates,
       computers.holdDownloads('Ada-MacBook'),
       press('Update'),
     ],
@@ -68,7 +77,7 @@ export const onUpdates = [
       'The page stays as it is, and says it is updating, until it has the new Connect.',
     steps: [
       cloud.publishesConnect,
-      press('Reload'),
+      ...checksForUpdates,
       device.holdsDownloads,
       press('Update'),
     ],
@@ -91,7 +100,7 @@ export const onUpdates = [
     ],
   }),
   scene('a broken Connect is published, and updates', {
-    steps: [cloud.publishesBrokenConnect, press('Reload'), press('Update')],
+    steps: [cloud.publishesBrokenConnect, ...checksForUpdates, press('Update')],
     see: [
       broken,
       reset,
@@ -119,7 +128,7 @@ export const onUpdates = [
       'Nothing says Connect itself is broken, so there is nothing to reset.',
     steps: [
       cloud.publishesConnect,
-      press('Reload'),
+      ...checksForUpdates,
       device.breaksDownloads,
       press('Update'),
     ],
@@ -127,13 +136,11 @@ export const onUpdates = [
   }),
   scene('Notes is published again, and its screens can’t be downloaded', {
     steps: [
-      press('Add an App'),
-      press('Add Notes'),
+      ...adds('Notes'),
       press('Notes'),
       device.breaksDownloads,
       cloud.publishesNotes,
-      press('Computers'),
-      press('Reload'),
+      ...checksForUpdates,
       press('Update'),
       press('Notes'),
     ],

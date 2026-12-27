@@ -18,8 +18,9 @@ export const Computer = ComputerShape.build({
     deletions: DeleteData.transactions.read(),
   },
   on: {
-    AppTurned: ({ app, on }) => ({ emit: { _tag: 'AppSet', app, on } }),
-    AppAdded: ({ app }) => ({ emit: { _tag: 'AppSet', app, on: true } }),
+    OpenAsked: ({ app }) => ({ emit: { _tag: 'AppOpened', app } }),
+    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
+    AppAdded: ({ app }) => ({ emit: { _tag: 'AppAdded', app } }),
     AppRemoved: ({ app }) => ({ emit: { _tag: 'AppRemoved', app } }),
     DeleteDataAsked: ({ app }) => ({ emit: { _tag: 'DataUnwanted', app } }),
     StopAsked: () => ({ emit: { _tag: 'Changed', to: 'Stopped' } }),

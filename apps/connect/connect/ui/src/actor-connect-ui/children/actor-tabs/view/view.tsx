@@ -9,9 +9,15 @@ import {
   TabBarItem,
 } from '@kestack/web-platform/ui/blocks/tab-bar';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { updateSeen } from '../../../shared/index.ts';
 import type { TabsShape } from '../shape.ts';
-import { isLoading, shownApp, yourApps } from '../shared/index.ts';
+import {
+  appUpdate,
+  isConnectNew,
+  isLoading,
+  shownApp,
+  waitingUpdate,
+  yourApps,
+} from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
 import { AppIcon } from './shared/index.ts';
 import { RailTab, TabRail } from './tab-rail.tsx';
@@ -29,13 +35,10 @@ const AWAY_CLASS =
 const EMPTY_LINE = 'Your Apps go here';
 
 export function Body({
-  root,
-  model,
-  data,
-  send,
   fullScreen,
   computers,
   openApps,
+  ...self
 }: ViewPropsOf<typeof TabsShape> & {
   readonly fullScreen: ReadonlyArray<string | null>;
   readonly computers: ReactNode;
@@ -44,6 +47,7 @@ export function Body({
     readonly page: ReactNode;
   }>;
 }) {
+  const { root, model, data, send } = self;
   const isWide = useWide();
   const apps = yourApps({ data });
   const shown = apps.find(({ id }) => id === shownApp(model));
@@ -52,6 +56,7 @@ export function Body({
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
   const isEmpty = apps.length === 0 && !isLoading({ data });
+  const update = waitingUpdate(self);
   const go = (to: Place) => () => send({ _tag: 'Went', to });
   const tabs = [
     {
@@ -59,16 +64,16 @@ export function Body({
       name: 'Computers',
       icon: <MonitorSmartphoneIcon aria-hidden />,
       isCurrent: shown === undefined,
-      hasNews: updateSeen({ data }) !== null,
+      hasNews: isConnectNew({ data }, update),
       onPress: go({ _tag: 'Computers' }),
     },
-    ...apps.map(({ id, name, icon }) => ({
-      id: `app/${id}`,
-      name,
-      icon: <AppIcon icon={icon} />,
-      isCurrent: id === shown?.id,
-      hasNews: false,
-      onPress: go({ _tag: id === shown?.id ? 'App' : 'OpenApp', app: id }),
+    ...apps.map((app) => ({
+      id: `app/${app.id}`,
+      name: app.name,
+      icon: <AppIcon icon={app.icon} />,
+      isCurrent: app.id === shown?.id,
+      hasNews: appUpdate(update, app) !== null,
+      onPress: go({ _tag: 'OpenApp', app: app.id }),
     })),
   ];
   return (

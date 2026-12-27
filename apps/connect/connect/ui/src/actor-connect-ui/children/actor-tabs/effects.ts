@@ -1,8 +1,12 @@
 import { Effect, Schedule } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { AppGroup } from '../../../replica/index.ts';
+import { AppGroup, KnownNews } from '../../../replica/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
 import { Back } from '../../../services/back/contract/index.ts';
+import { Cloud } from '../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
+import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
+import { reachable } from '../../shared/index.ts';
 import type { TabsShape } from './shape.ts';
 import { appAt } from './shared/index.ts';
 
@@ -31,3 +35,26 @@ export const keepCode = (self: Self, which: string) =>
     const folder = AppGroup.path({ account, app: app.id });
     yield* (yield* AppCode).get({ ...app, folder });
   }).pipe(Effect.retry(TRY_AGAIN), Effect.ignoreCause({ log: true }));
+
+export const update = (self: Self) =>
+  Effect.gen(function* () {
+    const { props } = yield* self.get;
+    const which = { account: props.account.id };
+    const { checkWithCloud } = yield* ConnectServer;
+    yield* (yield* Cloud).update;
+    yield* Effect.forEach(
+      reachable(yield* self.get),
+      ({ address, key }) => Effect.ignore(checkWithCloud({ address, key })),
+      { concurrency: 'unbounded', discard: true },
+    );
+    yield* KnownNews.effect.latest(which);
+    yield* Effect.ignore((yield* CloudUi).checkRelease, { log: true });
+    yield* self.send({ _tag: 'Updated' });
+  }).pipe(
+    Effect.catch(({ message }) =>
+      self.send({ _tag: 'NotUpdated', why: message }),
+    ),
+    Effect.catchDefect((defect) =>
+      self.send({ _tag: 'NotUpdated', why: String(defect) }),
+    ),
+  );

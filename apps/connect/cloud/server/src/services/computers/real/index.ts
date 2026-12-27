@@ -32,7 +32,9 @@ const clippedStatus = (status: Status): Status =>
 
 const withApp = (apps: ReadonlyArray<AppOnComputer>, id: string) =>
   apps.some((app) => app.id === id)
-    ? apps
+    ? apps.map((app) =>
+        app.id === id ? { id, state: 'Running' as const } : app,
+      )
     : [...apps, { id, state: 'Running' as const }];
 
 const change = (

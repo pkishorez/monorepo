@@ -181,7 +181,7 @@ page, and a tab for each App that is on a Computer. Its rules are in
 - **The App UI asks the Connect UI** over a `MessageChannel`, by
   `connect-ui/for-app-ui`: which Computers run it, with the address and key of
   each one that can be reached; its rows, in a store of its own; the files it
-  keeps on the device; the edges of the screen; a haptic; and
+  keeps on the device; the edges of the screen; a haptic; whether an update changes it; and
   `Screen.HoldUntilBack`, which hides a phone's tabs for as long as it is open, and ends when the
   person presses Back or another tab is shown. It then talks to its
   servers directly, at `<address>/apps/<id>/`.
@@ -292,7 +292,7 @@ made on purpose, to come back to.
 
 ### The Connect UI
 
-- **A new Computer, or a renamed one, shows after Reload** when every other
+- **A new Computer, or a renamed one, shows after a check** when every other
   Computer is connected, as nothing then reads Cloud again.
 - **There is no limit on how many Apps stay open.** A phone short of memory may
   need one.

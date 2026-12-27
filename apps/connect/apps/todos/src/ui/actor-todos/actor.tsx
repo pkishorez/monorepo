@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { changeFailed, Computers } from '@kestack/connect-sdk/ui';
+import { changeFailed, Computers, Updates } from '@kestack/connect-sdk/ui';
 import { DeleteTodo, TodoList, UpdateTodo } from '../replica/index.ts';
 import {
   add,
@@ -14,6 +14,7 @@ import { Body } from './view/index.ts';
 export const Todos = TodosShape.build({
   init: () => ({ model: { problem: null }, state: { _tag: 'Listing' } }),
   on: {
+    UpdateAsked: () => ({ command: Updates.start({}) }),
     ComputerChosen: ({ computerId }) => ({
       command: Computers.choose({ computerId }),
     }),
@@ -81,7 +82,11 @@ export const Todos = TodosShape.build({
       workers: { question: { run: showDeleteQuestion } },
     },
   },
-  data: { computers: Computers.read(), todos: Computers.readEach(TodoList) },
+  data: {
+    computers: Computers.read(),
+    update: Updates.read(),
+    todos: Computers.readEach(TodoList),
+  },
 });
 
 export const TodosView = View.make(Todos, (self) => <Body {...self} />);

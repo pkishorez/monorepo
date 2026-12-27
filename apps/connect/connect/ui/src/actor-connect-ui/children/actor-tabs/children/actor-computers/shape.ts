@@ -8,15 +8,14 @@ import {
   KnownComputers,
   KnownApps,
   KnownNews,
-  Release,
   RemoveApp,
-  SetApp,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { AccountAsked, Connections, Who } from '../../../../shared/index.ts';
-import { Place, Went } from '../../shared/index.ts';
+import { Place, WaitingUpdate, Went } from '../../shared/index.ts';
+import { RemovedApp } from './shared/index.ts';
 
 const Why = Schema.String.annotate({
   examples: ['Stop this computer before you remove it.'],
@@ -47,7 +46,7 @@ const Reached = Schema.Array(
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'The one page with the User’s Computers and their Apps, as Cloud last said, and the page opened from it: a Computer, an App or the settings',
+    'The User’s Computers, as Cloud last said, and the page opened from them: a Computer or the settings',
   requires: [
     Cloud,
     ConnectServer,
@@ -58,7 +57,6 @@ export const ComputersShape = Actor.define('Computers', {
       KnownNews,
       AddApp,
       RemoveApp,
-      SetApp,
       ChangeComputer,
       DeleteData,
     ),
@@ -70,15 +68,15 @@ export const ComputersShape = Actor.define('Computers', {
     accountProblem: Who.fields.problem,
     connections: Connections,
     at: Place,
+    update: Schema.NullOr(WaitingUpdate),
   },
   state: {
     Still: {},
     Reloading: {},
-    Updating: { update: Release.fields.update },
   },
   model: {
     refused: Schema.NullOr(Why),
-    notUpdated: Schema.NullOr(Why),
+    removed: Schema.NullOr(RemovedApp),
     changed: Schema.Array(Schema.String),
     saidAt: Place,
   },
@@ -89,31 +87,9 @@ export const ComputersShape = Actor.define('Computers', {
       description: 'Asks Cloud again for the Computers, the Apps and updates.',
     }),
     Reloaded: {},
-    AppAdded: Schema.Struct({
-      app: AppId,
-    }).annotate({
-      title: 'Add an App',
-      description:
-        'Adds an App to the User’s only Computer, or opens the App’s page to choose between more.',
-    }),
-    UpdateAsked: Schema.Struct({}).annotate({
-      title: 'Update',
-      description:
-        'Moves Connect and its Apps to the newest release on every Computer. Only what changed restarts.',
-    }),
-    Updated: {},
-    NotUpdated: { why: Why },
-    AppRemoved: {
-      app: AppId,
-      computerIds: Schema.Array(Schema.String).annotate({
-        examples: [['ada-macbook']],
-      }),
-    },
-    AppSet: {
-      computerId: ComputerId,
-      app: AppId,
-      on: Schema.Boolean,
-    },
+    UpdateAsked: {},
+    AppAdded: { computerId: ComputerId, app: AppId },
+    AppRemoved: { computerId: ComputerId, app: AppId },
     ComputerChanged: Schema.Struct({
       computerId: ComputerId,
       to: Schema.Literals(['Running', 'Stopped', 'Removed']),
@@ -130,7 +106,7 @@ export const ComputersShape = Actor.define('Computers', {
     ChangeRefused: { why: Why },
     AccountAsked,
   },
-  emits: { Went },
+  emits: { Went, UpdateAsked: {} },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,

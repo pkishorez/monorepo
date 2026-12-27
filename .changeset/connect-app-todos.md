@@ -9,3 +9,5 @@ An App's id can never name a folder outside it: every part refuses any id but lo
 Todos asks before it deletes a todo, and a todo that could not be added opens the dialog again with what was written.
 
 An AI can list, add, change and delete todos. A todo without a title is refused.
+
+Todos says under its title when an update changes it, and About has the button that starts it.

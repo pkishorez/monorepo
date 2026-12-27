@@ -11,7 +11,11 @@ export const todos = (page: Page) => page.frameLocator('iframe[title=Todos]');
 
 export const openTab = (page: Page, name: string) => tab(page, name).click();
 
+export const computerRows = (page: Page) =>
+  page.getByRole('list', { name: 'Computers' }).getByRole('button');
+
 export const addTodos = async (page: Page) => {
+  await computerRows(page).first().click();
   await button(page, 'Add an App').click();
   await button(page, 'Add Todos').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

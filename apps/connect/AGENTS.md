@@ -173,7 +173,7 @@ haptics are no calls.
 `connect-ui/for-app-ui` is what the Connect UI does for an App, whose frame can do
 none of it, by category: `Computers.*`, the ones that run it and how to reach
 each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
-`Haptics.*`; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
+`Haptics.*`; `Release.*`, whether an update changes it, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `Cloud.Check`. A Connect
@@ -301,8 +301,8 @@ Connecting. **Outdated** is a Connect that needs a newer Launcher or Cloud, and
   built from one commit. The User is on one, and **Update** moves them to the
   latest, on every Computer. A deploy moves nobody and restarts nothing.
 - **Only what changed restarts.** Each file is named by its SHA-256, so a
-  Computer sees which are the same. The card says what is new and what will
-  restart before the User presses.
+  Computer sees which are the same. The User reads what is new and what will
+  restart before they press **Update**.
 - **The first Computer to sign in gives the User a release**: the latest. Before
   that the User is on none.
 - **Screens change only on Update too**, as the Connect UI is in the release. The
@@ -473,9 +473,9 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
    **Approve**. The log then says `Signed in as agent@kestack.test`, and
    `Connect is Online`.
 4. Go back to the UI's address. A first Computer opens Connect by itself; for
-   another, press **Reload**.
-   Under **Apps**, open Todos and turn on the Computer's switch. The switch says
-   **Running** in about a second, and its tab shows the App.
+   another, press the title **Connect**, then **Check for updates**.
+   Press the Computer, **Add**, then Todos. Its tile is there at once, and its
+   tab shows the App about a second later.
 
 After a change, start again what builds it. Search for where a text comes from
 first: some of what the UI shows is said by the Connect server.
@@ -487,7 +487,8 @@ first: some of what the UI shows is said by the Connect server.
 | the Launcher       | your Launcher, by its name                     |
 | Connect, or an App | `connect/cloud-server`, which offers a release |
 
-After the last one, press **Reload** in the UI, then **Update**.
+After the last one, press the title **Connect** in the UI, **Check for
+updates**, then **Update**.
 
 - Every Computer has this Mac's name, so they look alike. One whose Launcher was
   deleted stays in the list as "Can’t reach it". Both are normal, and so are

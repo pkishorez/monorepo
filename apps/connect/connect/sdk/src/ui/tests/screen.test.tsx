@@ -6,6 +6,7 @@ import { ConnectUi } from '../connect-ui.ts';
 import { AppTitle } from '../computers/index.ts';
 import type { AppComputers } from '../computers/index.ts';
 import { safeAreaLayer } from '../device/index.ts';
+import type { AppUpdate } from '../device/index.ts';
 
 const MACBOOK = {
   computerId: 'ada-macbook',
@@ -34,8 +35,12 @@ const ABOUT = {
   description: 'What to do, kept on your own Computer',
 };
 
-const drawn = async (computers: AppComputers | null) => {
+const drawn = async (
+  computers: AppComputers | null,
+  update: AppUpdate | null = null,
+) => {
   const chosen: Array<string | null> = [];
+  const asked: Array<'update'> = [];
   const Title = () => {
     const [isOpen, setOpen] = useState(false);
     return (
@@ -45,6 +50,8 @@ const drawn = async (computers: AppComputers | null) => {
         open={isOpen}
         onOpenChange={setOpen}
         onChoose={(computerId) => chosen.push(computerId)}
+        update={update}
+        onUpdate={() => asked.push('update')}
       />
     );
   };
@@ -60,7 +67,7 @@ const drawn = async (computers: AppComputers | null) => {
     await act(async () => button.click());
   };
   const line = () => document.querySelector('[role="status"]')?.textContent;
-  return { chosen, click, line };
+  return { asked, chosen, click, line };
 };
 
 describe('AppTitle', () => {
@@ -96,6 +103,29 @@ describe('AppTitle', () => {
   it('names the only Computer', async () => {
     const { line } = await drawn({ all: [MACBOOK], chosen: null });
     expect(line()).toBe('Ada-MacBook');
+  });
+
+  it('says an update waits, and opens on it', async () => {
+    const { asked, click, line } = await drawn(
+      { all: [MACBOOK], chosen: null },
+      { restarts: ['Todos'], isUpdating: false, problem: null },
+    );
+    expect(line()).toBe('Update available');
+    await click('Todos');
+    expect(document.body.textContent).toContain('Todos will restart.');
+    await click('Update');
+    expect(asked).toEqual(['update']);
+  });
+
+  it('says why it did not update', async () => {
+    const { click } = await drawn(
+      { all: [MACBOOK], chosen: null },
+      { restarts: [], isUpdating: false, problem: 'Cloud can’t be reached' },
+    );
+    await click('Todos');
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+      'Cloud can’t be reached',
+    );
   });
 
   it('says where it runs, under About', async () => {

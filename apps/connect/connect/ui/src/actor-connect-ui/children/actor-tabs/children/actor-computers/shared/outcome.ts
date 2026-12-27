@@ -3,9 +3,15 @@ import { computersSeen, linkTo } from '../../../../../shared/index.ts';
 import type { Connections, Known } from '../../../../../shared/index.ts';
 import type { Place } from '../../../shared/index.ts';
 
+export const RemovedApp = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+
 export const Outcome = Schema.Struct({
   refused: Schema.NullOr(Schema.String),
   later: Schema.Array(Schema.String),
+  removed: Schema.NullOr(RemovedApp),
 });
 
 export type Outcome = typeof Outcome.Type;
@@ -13,6 +19,7 @@ export type Outcome = typeof Outcome.Type;
 interface Page extends Known {
   readonly model: {
     readonly refused: string | null;
+    readonly removed: typeof RemovedApp.Type | null;
     readonly changed: ReadonlyArray<string>;
     readonly saidAt: Place;
   };
@@ -36,5 +43,6 @@ export const pageOutcome = (page: Page): Outcome =>
         later: unreachedComputers(page, page.model.changed).map(
           ({ name }) => name,
         ),
+        removed: page.model.removed,
       }
-    : { refused: null, later: [] };
+    : { refused: null, later: [], removed: null };

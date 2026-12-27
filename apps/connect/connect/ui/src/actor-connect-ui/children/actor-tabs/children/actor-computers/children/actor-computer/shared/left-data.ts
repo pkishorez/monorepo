@@ -4,7 +4,7 @@ import type { ComputerShape } from '../shape.ts';
 
 type Instance = InstanceOf<typeof ComputerShape>;
 
-export interface DataLeft {
+interface DataLeft {
   readonly app: string;
   readonly name: string;
   readonly isDeleting: boolean;

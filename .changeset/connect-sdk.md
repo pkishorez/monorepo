@@ -27,3 +27,5 @@ A Dialog in an App uses all the room above the keyboard.
 A list no longer misses a change saved in the instant an App opens it.
 
 **Breaking:** `FullScreen` is now `Screen`, with the same `untilBack`, and a `KeptFile` no longer has a `title`.
+
+**Breaking:** `AppTitle` needs `update` and `onUpdate`: it says “Update available” under the title and offers **Update** in About. The new Service `Updates` gives both.
