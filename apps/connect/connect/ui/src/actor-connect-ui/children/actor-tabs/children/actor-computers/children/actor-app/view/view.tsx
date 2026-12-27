@@ -18,7 +18,7 @@ import {
   computersWith,
   runningOn,
 } from '../../../../../shared/index.ts';
-import { OutcomeNote } from '../../../view/shared/index.ts';
+import { outcomeNotice } from '../../../view/shared/index.ts';
 import type { AppShape } from '../shape.ts';
 import { RemoveApp } from './remove-app.tsx';
 
@@ -50,6 +50,7 @@ export function Body({
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Page
+        notices={[outcomeNotice(outcome)]}
         header={
           <Header>
             <TrailBack label="Back to Computers" />
@@ -67,7 +68,6 @@ export function Body({
           </Header>
         }
       >
-        <OutcomeNote outcome={outcome} />
         <p className="pt-3 text-body text-pretty text-muted-foreground">
           {description}
         </p>

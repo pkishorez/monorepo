@@ -57,11 +57,12 @@ export const Tabs = TabsShape.build({
     computers: Actor.child(Computers, {
       props: ({
         model,
-        props: { account, accounts, switchingTo, connections },
+        props: { account, accounts, switchingTo, accountProblem, connections },
       }) => ({
         account,
         accounts,
         switchingTo,
+        accountProblem,
         connections,
         at: model.at,
       }),

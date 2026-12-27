@@ -15,19 +15,23 @@ import { TrailBack } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { createTheme } from '@kestack/web-platform/theme';
 import type { Account } from '../../../../../shared/index.ts';
+import { accountNotice } from './shared/index.ts';
 
 const { useTheme } = createTheme({ defaultTheme: 'dark' });
 
 export function SettingsPage({
   account: { name, email },
+  problem,
   onSignOut,
 }: {
   readonly account: Account;
+  readonly problem: string | null;
   readonly onSignOut: () => void;
 }) {
   const { theme, setTheme } = useTheme();
   return (
     <Page
+      notices={[accountNotice(problem)]}
       header={
         <Header>
           <TrailBack label="Back to Computers" />

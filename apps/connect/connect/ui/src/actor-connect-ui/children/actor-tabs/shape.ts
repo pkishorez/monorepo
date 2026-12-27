@@ -23,6 +23,7 @@ export const TabsShape = Actor.define('Tabs', {
     account: Who.fields.account,
     accounts: Who.fields.accounts,
     switchingTo: Who.fields.switchingTo,
+    accountProblem: Who.fields.problem,
     connections: Connections,
     downloads: Downloads,
   },

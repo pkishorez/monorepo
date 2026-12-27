@@ -1,0 +1,21 @@
+/*
+ * For an app that is one fixed screen, such as Connect: import it after
+ * `styles.css`. The page itself never scrolls, bounces or shows a scrollbar;
+ * only a `Page`, or another scroller inside it, does.
+ */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}

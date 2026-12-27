@@ -70,8 +70,12 @@ export const computersLine = (
   known: Known,
   connections: Connections,
 ): { readonly tone: StatusTone; readonly line: string } => {
-  if (failureMessage(known) !== null)
-    return { tone: 'idle', line: 'Couldn’t check just now' };
+  const failure = failureMessage(known);
+  if (failure !== null)
+    return {
+      tone: 'idle',
+      line: isUnknown(known) ? 'Couldn’t check just now' : failure,
+    };
   if (isLoading(known)) return { tone: 'busy', line: 'Connecting…' };
   const computers = computersSeen(known);
   if (computers.length === 0) return { tone: 'idle', line: 'No Computer yet' };

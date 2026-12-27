@@ -74,6 +74,7 @@ export const ConnectUi = ConnectUiShape.build({
             account: who.account,
             accounts: who.accounts,
             switchingTo: who.switchingTo,
+            accountProblem: who.problem,
             connections,
             downloads,
           }),

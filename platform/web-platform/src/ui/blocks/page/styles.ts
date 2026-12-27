@@ -13,6 +13,9 @@ export const CONTENT_CLASS =
 
 export const CONTENT_BOTTOM_CLASS = 'pb-[calc(1.5rem+var(--safe-bottom))]';
 
+export const NOTICE_CLASS =
+  'transition-opacity duration-200 ease-out starting:opacity-0';
+
 export const FILL_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 export const DOCK_CLASS =

@@ -1,4 +1,5 @@
 import {
+  cloud,
   computers,
   computerIn,
   press,
@@ -10,6 +11,12 @@ import {
 } from './shared.ts';
 
 export const onComputers = [
+  scene('Cloud goes away, and reloads', {
+    about:
+      'The line under the title says so, and the page keeps what it showed.',
+    steps: [cloud.goesAway, press('Reload')],
+    see: [text('Cloud can’t be reached'), text('Ada-MacBook')],
+  }),
   scene('stops Ada-MacBook', {
     steps: [pressText('Ada-MacBook'), press('Stop this Computer')],
     see: [text('You stopped this Computer. Nothing runs on it.')],

@@ -44,7 +44,10 @@ An app on the new UI imports one stylesheet:
 @import '@kestack/web-platform/ui/styles.css';
 ```
 
-and makes its theme, from web-platform's `theme`, which `document()` puts
+An app that is one fixed screen, such as Connect, imports `ui/shell.css` after
+it: the page itself never scrolls, only a `Page` inside it does.
+
+Every app makes its theme, from web-platform's `theme`, which `document()` puts
 on `<html>` before the first paint and `useTheme` reads and switches:
 
 ```ts

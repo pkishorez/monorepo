@@ -15,6 +15,8 @@ import {
   DockSlotContext,
   UnderContext,
 } from '../../components/shared/index.ts';
+import { Noticed } from './notices.tsx';
+import type { PageNotice } from './notices.tsx';
 import { type PageRefresh, Refreshable } from './refresh.tsx';
 import {
   BAR_ACTION_CLASS,
@@ -41,6 +43,8 @@ export type PageProps = {
   readonly scroll?: boolean;
   /** Pull to refresh: the header stays and the content comes down, for a band that says how it went. */
   readonly refresh?: PageRefresh;
+  /** Messages above its content, `null` for one not said now: each fades in, and the content glides to make room. */
+  readonly notices?: ReadonlyArray<PageNotice | null>;
   /** The scroller, for the app to read or move. */
   readonly scrollRef?: RefObject<HTMLDivElement | null>;
   /** Added to the column the content sits in. */
@@ -54,6 +58,7 @@ export function Page({
   dock,
   scroll = true,
   refresh,
+  notices,
   scrollRef,
   contentClassName,
   children,
@@ -82,7 +87,11 @@ export function Page({
           contentClassName,
         )}
       >
-        {children}
+        {notices === undefined ? (
+          children
+        ) : (
+          <Noticed notices={notices}>{children}</Noticed>
+        )}
       </div>
     </div>
   );
