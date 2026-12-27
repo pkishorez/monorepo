@@ -72,7 +72,7 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | Export     | What it does                                                                                                                                                        |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `client`   | Layer that provides an `RpcClient.Protocol` over a port, each call one message, its values written as JSON writes them.                                             |
-| `server`   | Layer that serves a group's handlers over a port, for the other end's `client`.                                                                                     |
+| `server`   | Layer that serves a group's handlers over a port, for the other end's `client`. `onUnknownCall` hears of a call the group does not have.                            |
 | `relay`    | Passes every call arriving on a port to another `RpcClient.Protocol` that speaks JSON, such as a websocket client's, and every answer back, until its scope closes. |
 | `Port`     | The part of a `MessagePort` the Transport uses, so a browser's, a worker's or Node's fits.                                                                          |
 | `PortFile` | A Schema for a `Blob` or `File` that crosses a port as itself, never as JSON. A `relay` cannot pass one on.                                                         |

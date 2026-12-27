@@ -114,12 +114,17 @@ export const client = <Rpcs extends Rpc.Any>(
     ),
   );
 
-const serverProtocol = (port: Port) =>
+const serverProtocol = (
+  port: Port,
+  before: (request: RpcMessage.FromClientEncoded) => Effect.Effect<void>,
+) =>
   RpcServer.Protocol.make(
     Effect.fnUntraced(function* (writeRequest) {
       const CLIENT = 0;
       const requests = yield* messagesOf(port, isFromClient);
-      yield* consume(requests, (request) => writeRequest(CLIENT, request));
+      yield* consume(requests, (request) =>
+        Effect.andThen(before(request), writeRequest(CLIENT, request)),
+      );
       return {
         disconnects: yield* Queue.unbounded<number>(),
         send: (_clientId, response) => post(port, response),
@@ -139,18 +144,32 @@ const serverProtocol = (port: Port) =>
  * Serves `group` over `port` from its handlers, for as long as the Layer is
  * held.
  *
- * The other end calls it with `client(group, port)`.
+ * The other end calls it with `client(group, port)`. It may have been built with
+ * another version of `group`: a call `group` does not have fails there, and
+ * `onUnknownCall` is told its name here.
  */
 export const server = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
   port: Port,
+  {
+    onUnknownCall = () => Effect.void,
+  }: { readonly onUnknownCall?: (call: string) => Effect.Effect<void> } = {},
 ): Layer.Layer<
   never,
   never,
   Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>
 > =>
   RpcServer.layer(group).pipe(
-    Layer.provide(Layer.effect(RpcServer.Protocol, serverProtocol(port))),
+    Layer.provide(
+      Layer.effect(
+        RpcServer.Protocol,
+        serverProtocol(port, (request) =>
+          request._tag === 'Request' && !group.requests.has(request.tag)
+            ? onUnknownCall(request.tag)
+            : Effect.void,
+        ),
+      ),
+    ),
   );
 
 /**

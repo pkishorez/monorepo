@@ -1,6 +1,9 @@
-import { Cause, Effect, Equal, Schedule, Stream } from 'effect';
+import { Cause, Effect, Equal, Option, Schedule, Stream } from 'effect';
+import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { AccountGroup, KnownRelease } from '../../../replica/index.ts';
+import { Downloads } from '@kestack/plugin-downloads';
+import { ReplicaStorage } from '@kestack/replica-toolkit';
+import { AccountGroup, KnownRelease, RELEASE } from '../../../replica/index.ts';
 import { serveConnectUi } from '../../../rpc/for-connect-ui/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { ConnectUiCode } from '../../../services/connect-ui-code/contract/index.ts';
@@ -74,7 +77,7 @@ export const showPage = (self: Self, which: string) =>
     const ask = (asked: AccountAsk) =>
       self.send({ _tag: 'AccountAsked', ask: asked });
     const { port1, port2 } = yield* channel;
-    yield* serveConnectUi(
+    const served = yield* serveConnectUi(
       {
         serverSha256,
         accounts: accountsOf(self),
@@ -88,8 +91,11 @@ export const showPage = (self: Self, which: string) =>
     );
     const { broken } = yield* (yield* ConnectUiPage).show(code, port2);
     yield* self.send({ _tag: 'PageShown', which });
-    return yield* broken;
+    return yield* Effect.raceFirst(broken, served.broken);
   }).pipe(
+    Effect.catchTag('ConnectUiBroken', ({ message }) =>
+      self.send({ _tag: 'PageBroke', which, why: message }),
+    ),
     Effect.catchCause((cause) =>
       self.send({ _tag: 'PageFailed', which, why: reason(cause) }),
     ),
@@ -101,5 +107,56 @@ export const update = (self: Self, which: string) =>
     Effect.andThen(self.send({ _tag: 'Updated' })),
     Effect.catchCause((cause) =>
       self.send({ _tag: 'PageFailed', which, why: reason(cause) }),
+    ),
+  );
+
+const PATIENCE = '10 seconds';
+
+export const forgetConnect = (account: string) =>
+  Effect.gen(function* () {
+    const folder = AccountGroup.path({ account });
+    const stays = [RELEASE, DEVICE.filesOfApps].map(
+      (name) => `${folder}/${name}`,
+    );
+    const storage = yield* ReplicaStorage;
+    const kept = yield* storage.list(folder);
+    yield* Effect.forEach(
+      kept.filter(
+        (path) =>
+          !path.slice(folder.length + 1).includes('/') && !stays.includes(path),
+      ),
+      storage.remove,
+      { discard: true },
+    );
+    const downloads = yield* Downloads;
+    const files = yield* Stream.runHead(downloads.list);
+    yield* Effect.forEach(
+      Option.getOrElse(files, () => []).filter(({ id }) =>
+        id.startsWith(`${folder}/connect-ui/`),
+      ),
+      ({ id }) => downloads.remove(id),
+      { discard: true },
+    );
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: PATIENCE,
+      orElse: () =>
+        Effect.fail({
+          message: 'Another tab still uses it. Close Connect’s other tabs',
+        }),
+    }),
+  );
+
+export const reset = (self: Self) =>
+  Effect.gen(function* () {
+    const { props } = yield* self.get;
+    yield* Effect.flatMap(Cloud, (cloud) => cloud.update);
+    yield* readAgain(self);
+    yield* forgetConnect(props.account.id);
+    yield* Effect.flatMap(Page, ({ reload }) => reload);
+    yield* self.send({ _tag: 'Reloaded' });
+  }).pipe(
+    Effect.catchCause((cause) =>
+      self.send({ _tag: 'NotReset', why: reason(cause) }),
     ),
   );

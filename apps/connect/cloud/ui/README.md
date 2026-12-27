@@ -14,8 +14,14 @@ there is no release, and it says how to connect one.
 So this package stays small and knows nothing of Apps. The Connect UI asks it,
 over a MessagePort, for the three things only the page can do: sign a call to
 Cloud, change accounts, and check whether the release changed, which reloads the
-page. When a Connect UI does not open, this page offers **Update Connect**, so
-nobody is stuck on a broken one.
+page. When a Connect UI does not open, this page offers **Update Connect**.
+When Connect itself is broken it offers **Reset Connect**, so nobody is stuck.
+
+Reset is offered only when nothing else explains it: the Connect UI crashed, or
+it asked this page what the page doesn't know before it could open. A network,
+a download or a Cloud that fails is never enough. It moves the User to the
+newest release, then deletes what Connect keeps on this device, then reloads the
+page. If Cloud can't be reached, nothing is deleted.
 
 ```
 src/

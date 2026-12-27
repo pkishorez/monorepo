@@ -19,6 +19,10 @@
       "for": ["src/actor-cloud-ui"],
       "why": "The Connect UI's Actor answers the Connect UI it shows."
     },
+    "src/actor-cloud-ui/children/actor-connect-ui/effects.ts": {
+      "for": ["src/actor-cloud-ui/tests"],
+      "why": "One test holds every way this device's data is deleted."
+    },
     "src/about.ts": {
       "for": ["src/rpc"],
       "why": "What the Cloud UI says about itself, in every contract it answers."

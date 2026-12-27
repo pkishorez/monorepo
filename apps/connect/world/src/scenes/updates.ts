@@ -11,7 +11,11 @@ import {
   text,
 } from './shared.ts';
 
-const broken = text('Connect couldn’t open');
+const couldNotOpen = text('Connect couldn’t open');
+
+const broken = text('Connect stopped working');
+
+const reset = button('Reset Connect');
 
 const offered = text('Update available');
 
@@ -88,18 +92,38 @@ export const onUpdates = [
   }),
   scene('a broken Connect is published, and updates', {
     steps: [cloud.publishesBrokenConnect, press('Reload'), press('Update')],
-    see: [broken, button('Try again')],
+    see: [
+      broken,
+      reset,
+      text('Reset only clears Connect’s own copies on this device.'),
+    ],
     next: [
-      scene('one that works is published, and updates out of it', {
-        about: 'Nobody is stuck on a Connect that cannot open.',
-        steps: [
-          cloud.publishesConnect,
-          press('Try again'),
-          press('Update Connect'),
-        ],
+      scene('one that works is published, and resets into it', {
+        about: 'Nobody is stuck on a Connect that broke.',
+        steps: [cloud.publishesConnect, press('Reset Connect')],
         see: [text('Ada-MacBook'), broken.absent()],
       }),
+      scene('Cloud goes away, and resets', {
+        about: 'Nothing is deleted before the newest Connect is known.',
+        steps: [cloud.goesAway, press('Reset Connect')],
+        see: [broken, text('Couldn’t reset: Cloud can’t be reached'), reset],
+      }),
+      scene('Cloud slows down, and resets', {
+        steps: [cloud.slowsDown, press('Reset Connect')],
+        see: [text('Resetting Connect…')],
+      }),
     ],
+  }),
+  scene('Connect is published again, and its screens can’t be downloaded', {
+    about:
+      'Nothing says Connect itself is broken, so there is nothing to reset.',
+    steps: [
+      cloud.publishesConnect,
+      press('Reload'),
+      device.breaksDownloads,
+      press('Update'),
+    ],
+    see: [couldNotOpen, button('Try again'), reset.absent()],
   }),
   scene('Notes is published again, and its screens can’t be downloaded', {
     steps: [

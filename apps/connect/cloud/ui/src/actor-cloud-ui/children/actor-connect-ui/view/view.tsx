@@ -4,6 +4,7 @@ import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { ConnectUiShape } from '../shape.ts';
 import { screen } from '../shared/index.ts';
+import { Broken } from './broken.tsx';
 import { FirstComputer } from './first-computer.tsx';
 
 export function Body({
@@ -34,6 +35,16 @@ export function Body({
           {...props}
           why={now.why}
           onAsk={(ask) => send({ _tag: 'AccountAsked', ask })}
+        />
+      )}
+      {(now._tag === 'Broken' || now._tag === 'Resetting') && (
+        <Broken
+          problem={now._tag === 'Broken' ? now : null}
+          onReset={() => send({ _tag: 'ResetAsked' })}
+          onTry={() => send({ _tag: 'TryAsked' })}
+          onSignOut={() =>
+            send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } })
+          }
         />
       )}
       {now._tag === 'Failed' && (

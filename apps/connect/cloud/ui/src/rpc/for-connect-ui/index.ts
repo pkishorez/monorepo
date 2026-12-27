@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Deferred, Effect, Layer } from 'effect';
 import type { Stream } from 'effect';
 import {
   CloudUiForConnectUiAnswers,
@@ -9,15 +9,21 @@ import type { Accounts } from '@kestack/connect-contracts/cloud-ui/for-connect-u
 import { server } from '@kestack/rpc-toolkit/rpc/message-port';
 import { about } from '../../about.ts';
 import { Cloud } from '../../services/cloud/contract/index.ts';
+import { ConnectUiBroken } from '../../services/connect-ui-page/contract/index.ts';
 
-const handlersForConnectUi = <R>(host: ConnectUiHost<R>) => {
+const handlersForConnectUi = <R>(
+  host: ConnectUiHost<R>,
+  opened: Deferred.Deferred<void>,
+) => {
   const answers = CloudUiForConnectUiAnswers;
   return Layer.mergeAll(
     answers.toLayerHandler('About', () =>
       Effect.succeed({ ...about, ...PROVIDED }),
     ),
     answers.toLayerHandler('Release.Get', () =>
-      Effect.succeed({ serverSha256: host.serverSha256 }),
+      Effect.as(Deferred.succeed(opened, undefined), {
+        serverSha256: host.serverSha256,
+      }),
     ),
     answers.toLayerHandler('Cloud.Ask', ({ body }) =>
       Effect.flatMap(Cloud, (cloud) => cloud.askForConnectUi(body)).pipe(
@@ -37,11 +43,25 @@ const handlersForConnectUi = <R>(host: ConnectUiHost<R>) => {
 };
 
 export const serveConnectUi = <R>(host: ConnectUiHost<R>, port: MessagePort) =>
-  Layer.build(
-    server(CloudUiForConnectUiAnswers, port).pipe(
-      Layer.provide(handlersForConnectUi(host)),
-    ),
-  );
+  Effect.gen(function* () {
+    const opened = yield* Deferred.make<void>();
+    const unknown = yield* Deferred.make<never, ConnectUiBroken>();
+    yield* Layer.build(
+      server(CloudUiForConnectUiAnswers, port, {
+        onUnknownCall: (call) =>
+          Effect.gen(function* () {
+            if (yield* Deferred.isDone(opened)) return;
+            yield* Deferred.fail(
+              unknown,
+              new ConnectUiBroken({
+                message: `This page doesn’t know what Connect asked it: ${call}`,
+              }),
+            );
+          }),
+      }).pipe(Layer.provide(handlersForConnectUi(host, opened))),
+    );
+    return { broken: Deferred.await(unknown) };
+  });
 
 export interface ConnectUiHost<R> {
   readonly serverSha256: string;
