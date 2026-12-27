@@ -6,7 +6,7 @@ import {
   deleteData,
   operations,
   recover,
-  removeVersion,
+  removeServer,
 } from './effects.ts';
 import { AppsShape } from './shape.ts';
 import type { Wanted } from './shape.ts';
@@ -91,10 +91,10 @@ export const Apps = AppsShape.build({
                       ? model.starts
                       : { ...model.starts, [id]: status.start },
                   onDisk: model.onDisk.some(
-                    (one) => one.id === id && one.version === status.version,
+                    (one) => one.id === id && one.sha256 === status.sha256,
                   )
                     ? model.onDisk
-                    : [...model.onDisk, { id, version: status.version }],
+                    : [...model.onDisk, { id, sha256: status.sha256 }],
                   withData:
                     status._tag === 'Running' && !model.withData.includes(id)
                       ? [...model.withData, id]
@@ -115,19 +115,19 @@ export const Apps = AppsShape.build({
         DeleteFailed: ({ id }, { model }) => ({
           model: { deleting: model.deleting.filter((one) => one !== id) },
         }),
-        VersionRemoved: ({ id, version }, { model }) => ({
+        ServerRemoved: ({ id, sha256 }, { model }) => ({
           model: {
             onDisk: model.onDisk.filter(
-              (one) => one.id !== id || one.version !== version,
+              (one) => one.id !== id || one.sha256 !== sha256,
             ),
           },
         }),
       },
       workers: {
         deleteData: { each: ({ model }) => model.deleting, run: deleteData },
-        removeVersion: {
+        removeServer: {
           each: ({ model }) => unkept(model).map(installedKey),
-          run: removeVersion,
+          run: removeServer,
         },
       },
       children: {
@@ -140,11 +140,7 @@ export const Apps = AppsShape.build({
             pace: model.pace,
             startsBefore: model.starts[row.id] ?? 0,
           }),
-          props: ({ row }) => ({
-            version: row.version,
-            manifest: row.manifest,
-            server: row.server,
-          }),
+          props: ({ row }) => ({ server: row.server }),
           emits: {
             Changed: ({ status }, id) => ({ _tag: 'AppChanged', id, status }),
           },

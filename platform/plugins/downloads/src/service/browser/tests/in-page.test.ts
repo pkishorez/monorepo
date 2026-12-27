@@ -227,16 +227,38 @@ describe('downloads in a page', () => {
     expect(await all.saved()).toEqual(all.server.served.bytes);
   });
 
+  it('a page that is closed stops, and one still open carries on', async () => {
+    const all = setUp();
+    const other = all.browser.openPage();
+    all.server.served.holdAt = 2000;
+    await all.plugin.start(film);
+    await all.until('film', (one) => (one?.total ?? 0) > 0);
+    all.plugin.close();
+    all.server.served.holdAt = null;
+    await other.until('film', isDone);
+    expect(await all.saved()).toEqual(all.server.served.bytes);
+  });
+
   it('a pause in one tab stops the download in another', async () => {
     const all = setUp();
     all.server.served.holdAt = 1000;
     await all.plugin.start(film);
     const other = all.browser.openPage();
     await other.plugin.pause(film);
-    all.heardOtherTab();
     all.server.served.holdAt = null;
     await other.plugin.resume(film);
     await other.until('film', isDone);
     expect(await all.saved()).toEqual(all.server.served.bytes);
+  });
+
+  it('a removal by one part of a page ends the download of another at once', async () => {
+    const all = setUp();
+    all.server.served.holdAt = 1000;
+    await all.plugin.start(film);
+    await all.until('film', (one) => (one?.total ?? 0) > 0);
+    const other = all.browser.openPage();
+    await other.plugin.remove(film);
+    expect(await all.plugin.list()).toEqual({ downloads: [] });
+    expect(await all.saved()).toBeNull();
   });
 });

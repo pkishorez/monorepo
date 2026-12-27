@@ -17,9 +17,8 @@ const CheckIn = Schema.Struct({
 });
 
 const Run = Schema.TaggedStruct('Run', {
-  launcher: Schema.String,
+  launcher: Schema.Finite,
   connect: Schema.Struct({
-    version: Schema.String,
     url: Schema.String,
     sha256: Schema.String,
   }),

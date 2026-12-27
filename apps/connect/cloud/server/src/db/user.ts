@@ -8,4 +8,10 @@ const Versions = Schema.Struct({
 
 export const UserRecord = EntityESchema.make('User', 'userId', {
   versions: Versions,
-}).build();
+})
+  .evolve(
+    'v2',
+    { versions: null, release: Schema.NullOr(Schema.String) },
+    ({ userId }) => ({ userId, release: null }),
+  )
+  .build();

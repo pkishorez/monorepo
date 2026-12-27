@@ -1,0 +1,61 @@
+import type { ReplicaResult } from '@kestack/replica-toolkit';
+import type { Apps, Computer, News, WantedFile } from '../../replica/index.ts';
+
+type Read<A> = ReplicaResult<A, { readonly message: string }>;
+
+type Computers = Read<{ readonly computers: ReadonlyArray<Computer> }>;
+
+export interface Known {
+  readonly data?: {
+    readonly computers?: { readonly value: Computers };
+    readonly apps?: { readonly value: Read<Apps> };
+    readonly news?: { readonly value: Read<News> };
+    readonly files?: { readonly value: Read<ReadonlyArray<WantedFile>> };
+  };
+}
+
+const PENDING = { _tag: 'Pending' } as const;
+
+const computersRead = ({ data }: Known) => data?.computers?.value ?? PENDING;
+
+const appsRead = ({ data }: Known) => data?.apps?.value ?? PENDING;
+
+const filesAsked = ({ data }: Known): ReadonlyArray<WantedFile> => {
+  const read = data?.files?.value ?? PENDING;
+  return read._tag === 'Pending' ? [] : (read.value ?? []);
+};
+
+export const filesWanted = (known: Known) =>
+  filesAsked(known).filter(({ forgotten }) => forgotten !== true);
+
+export const filesForgotten = (known: Known) =>
+  filesAsked(known).filter(({ forgotten }) => forgotten === true);
+
+export const cloudReads = (known: Known) => [
+  computersRead(known),
+  appsRead(known),
+];
+
+export const appsSeen = (known: Known) => {
+  const read = appsRead(known);
+  return read._tag === 'Pending' ? null : read.value;
+};
+
+export const updateSeen = ({ data }: Known) => {
+  const read = data?.news?.value ?? PENDING;
+  return read._tag === 'Pending' ? null : (read.value?.update ?? null);
+};
+
+export const hasComputers = (known: Known) => {
+  const read = computersRead(known);
+  return read._tag !== 'Pending' && read.value !== null;
+};
+
+export const computersSeen = (known: Known): ReadonlyArray<Computer> => {
+  const read = computersRead(known);
+  return read._tag === 'Pending'
+    ? []
+    : [...(read.value?.computers ?? [])].sort((one, other) =>
+        one.name.localeCompare(other.name),
+      );
+};

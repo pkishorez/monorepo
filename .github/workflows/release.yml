@@ -179,8 +179,38 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @kestack/connect-contracts...
 
-      - name: Check the versions against the connect-prod tag
+      - name: Check the revisions against the connect-prod tag
         run: pnpm --filter @kestack/connect-contracts run generate:check
+
+  # Takes the Connect that production offers now, updates it to this build, and
+  # checks that its Apps run and keep their data. Without a release there, or
+  # while it cannot be reached, it starts from this build, which updates nothing.
+  # So it also updates this build to itself built again, which always does.
+  upgrade:
+    name: Upgrade
+    needs: scope
+    if: needs.scope.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter @kestack/connect... --filter @kestack/connect-cloud...
+
+      - name: Build workspace dependencies
+        run: pnpm --filter "@kestack/connect^..." --filter "@kestack/connect-cloud^..." run build
+
+      - name: Update Connect from production's release to this one
+        env:
+          UPGRADE_FROM: https://connect.kishore.app
+        run: pnpm --filter @kestack/connect exec vitest run src/tests/upgrade.test.ts
+
+      - name: Update Connect from this build to the next
+        run: pnpm --filter @kestack/connect exec vitest run src/tests/upgrade.test.ts
 
   lint:
     name: Lint
@@ -282,6 +312,7 @@ jobs:
       - lint
       - test
       - contracts
+      - upgrade
       - preview
     if: always()
     runs-on: ubuntu-latest
@@ -300,14 +331,24 @@ jobs:
             *) echo "::error::Lint or a test shard did not pass." >&2; exit 1 ;;
           esac
 
-      - name: Connect's contracts have the right versions
+      - name: Connect's contracts keep their promises
         env:
           CONTRACTS: ${{ needs.contracts.result }}
         run: |
           echo "connect contracts: $CONTRACTS"
           case "$CONTRACTS" in
             success|skipped) ;;
-            *) echo "::error::A contract's versions.json is not right." >&2; exit 1 ;;
+            *) echo "::error::A contract breaks a rule, or its generated files are out of date." >&2; exit 1 ;;
+          esac
+
+      - name: Connect updates from what production runs
+        env:
+          UPGRADE: ${{ needs.upgrade.result }}
+        run: |
+          echo "connect upgrade: $UPGRADE"
+          case "$UPGRADE" in
+            success|skipped) ;;
+            *) echo "::error::Connect did not update from production's release to this one." >&2; exit 1 ;;
           esac
 
       # A deploy is skipped when its app is not affected, and on a fork.
@@ -435,13 +476,26 @@ jobs:
   tag-connect-prod:
     name: Tag connect-prod
     needs: [scope, production]
-    if: ${{ !cancelled() && needs.production.result == 'success' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
+    if: ${{ !cancelled() && needs.production.result != 'skipped' && contains(fromJSON(needs.scope.outputs.ship), 'connect') }}
     permissions:
+      actions: read
       contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # Another app that failed must not keep Connect's tag back.
+      - name: Check that Connect shipped
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shipped=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | endswith("connect to prod")) | .conclusion')
+          if [ "$shipped" != success ]; then
+            echo "::error::Connect did not ship to production: ${shipped:-it never ran}"
+            exit 1
+          fi
 
       - name: Move connect-prod tag to shipped commit
         run: |

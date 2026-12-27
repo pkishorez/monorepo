@@ -45,10 +45,12 @@ const hexOf = (bytes: ArrayBuffer) =>
 
 export interface DownloadsInPage extends DownloadsPlugin {
   readonly file: (named: Named) => Promise<File>;
+  readonly close: () => void;
 }
 
 export const downloadsInPage = (page: Page): DownloadsInPage => {
   const { records } = page;
+  let isClosed = false;
   const listeners = new Set<(list: NativeList) => void>();
   const running = new Map<string, AbortController>();
   const addresses = new Map<string, string>();
@@ -84,7 +86,8 @@ export const downloadsInPage = (page: Page): DownloadsInPage => {
     records.put({ ...kept, ...changed });
     tell();
   };
-  const isWanted = (id: string) => records.get(id)?.state === 'Downloading';
+  const isWanted = (id: string) =>
+    !isClosed && records.get(id)?.state === 'Downloading';
   const whileWanted = (id: string, changed: Partial<Kept>) => {
     if (isWanted(id)) change(id, changed);
   };
@@ -179,7 +182,7 @@ export const downloadsInPage = (page: Page): DownloadsInPage => {
     for (const id of running.keys()) if (!isWanted(id)) stop(id);
   };
 
-  records.onOtherTab(() => {
+  records.onOtherPage(() => {
     settle();
     tell();
   });
@@ -247,6 +250,12 @@ export const downloadsInPage = (page: Page): DownloadsInPage => {
     },
     list: async () => listNow(),
     file,
+    close: () => {
+      isClosed = true;
+      for (const id of running.keys()) stop(id);
+      for (const id of addresses.keys()) forgetAddress(id);
+      records.close();
+    },
     url: async ({ id }) => {
       const found = await file({ id });
       const known = addresses.get(id);

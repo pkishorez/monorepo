@@ -1,0 +1,22 @@
+[
+  {
+    "revision": 1,
+    "calls": [
+      "Accounts",
+      "AskCloud",
+      "ChangeAccounts",
+      "CheckRelease",
+      "GetSetup"
+    ],
+    "deprecated": [],
+    "changes": {
+      "added": [
+        "Accounts",
+        "AskCloud",
+        "ChangeAccounts",
+        "CheckRelease",
+        "GetSetup"
+      ]
+    }
+  }
+]

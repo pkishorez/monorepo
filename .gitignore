@@ -5,6 +5,7 @@
 node_modules
 .turbo
 dist
+.vitest
 .coordination.*
 .wrangler
 .shots

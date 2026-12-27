@@ -42,6 +42,11 @@
       "@kestack/source": "./src/service/index.ts",
       "types": "./dist/service/index.d.ts",
       "default": "./dist/service/index.js"
+    },
+    "./fake": {
+      "@kestack/source": "./src/service/fake.ts",
+      "types": "./dist/service/fake.d.ts",
+      "default": "./dist/service/fake.js"
     }
   },
   "scripts": {
@@ -55,11 +60,18 @@
   },
   "peerDependencies": {
     "@capacitor/core": "^9.1.0",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "^4.1.5"
   },
+  "peerDependenciesMeta": {
+    "@kestack/kabuki": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "@types/node": "catalog:",

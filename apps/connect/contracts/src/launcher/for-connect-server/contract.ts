@@ -16,6 +16,7 @@ const Setup = Schema.Struct({
   environment: Schema.String,
   folder: Schema.String,
   userFolder: Schema.String,
+  connect: Schema.String,
 });
 
 export const LauncherForConnectServer = RpcGroup.make(
@@ -25,7 +26,7 @@ export const LauncherForConnectServer = RpcGroup.make(
     success: Setup,
     error: Refused,
   }),
-  Rpc.make('CheckWithCloud'),
+  Rpc.make('CheckWithCloud', { error: Refused }),
 );
 
 export type Setup = typeof Setup.Type;

@@ -27,7 +27,7 @@ src/
 │   ├── rpc/for-connect-server/       answers the Connect it started
 │   └── services/connect-process/     starts Connect
 ├── services/cloud/           asks Cloud, for the commands and the Launcher
-└── index.ts                  the Launcher without Node, for the Cloud UI's fake world
+└── index.ts                  the Launcher without Node, for the Connect UI's fake world
 ```
 
 What it keeps on a Computer, a folder for each User who signed in:
@@ -41,7 +41,7 @@ What it keeps on a Computer, a folder for each User who signed in:
     ├── computer.json         this Computer's ID, for this User
     ├── connect.json          whether to run or stop, and which Connect
     ├── apps.json             which Apps, written by the Connect server
-    └── apps/<app>/           each version, and its data
+    └── apps/<app>/           its server, and its data
 ```
 
 It is a Kabuki app with no screen, on
@@ -67,7 +67,7 @@ npx @kestack/connect stop
 
 - The first signs you in and keeps Connect running in the background, from now
   on and each time you log in. Run it again to update the Launcher.
-- Just after you remove a Computer in the Cloud UI, its Launcher may not have
+- Just after you remove a Computer in Connect, its Launcher may not have
   heard yet. If it signs out after you ran the first, run it again.
 - `status` says how Connect is doing, and `stop` turns it off.
 - `--foreground` keeps it in this window instead, until Ctrl+C.
@@ -78,13 +78,13 @@ npx @kestack/connect stop
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-cloud-ui dev:fake
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
-- The Cloud UI's fake runs this Launcher in the page, with Cloud and the
+- The Connect UI's fake runs this Launcher in the page, with Cloud and the
   Connect server, over a fake network. The sign-in, the computer's folder and
   downloads, and starting Connect are fakes.
-- The Cloud UI's Scenes, in DevTools, play what can go wrong.
+- The Connect UI's Scenes, in DevTools, play what can go wrong.
 
 ### Run it for real
 
@@ -95,3 +95,16 @@ in DevTools' Workbench, as [Try it](../AGENTS.md#try-it) says.
   stay in this window and take `CLOUD_URL` and `AUTH_URL`, with no default.
 - Each `connect/launcher` in the Workbench is one more Computer, with files of
   its own in the folder `KESTACK_HOME` names.
+
+### Try an update
+
+```sh
+pnpm -F "@kestack/connect^..." -F "@kestack/connect-cloud^..." build
+UPGRADE_FROM=https://connect.kishore.app \
+  pnpm -F @kestack/connect exec vitest run src/tests/upgrade.test.ts
+```
+
+- It runs this Launcher with what was built, updates it, and fails if a todo is
+  lost or something restarts that did not change.
+- `UPGRADE_FROM` starts it on what that address offers now, if it answers. Without
+  it, the test only updates between builds made from this one.

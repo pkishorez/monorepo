@@ -1,27 +1,38 @@
 # @kestack/connect-cloud-ui
 
-Shows your Computers and your Apps, and which Computer runs which
+The page Connect opens in: signs you in, and shows the Connect your account is on
 
 ## Big picture
 
 Half of Cloud; [`cloud/server`](../server/README.md) is the other, and both go
-live together, always the newest. It signs in with the browser's account, asks
-Cloud what should run, and keeps a connection open to every Computer that is
-online, to hear what does.
+live together, always the newest. It signs in and out, keeps the accounts on this
+device, and asks Cloud which release each is on. Then it downloads that
+release's [Connect UI](../../connect/ui/README.md), checks its SHA-256, keeps it
+to open offline, and gives it the whole page. Until a first Computer signs in
+there is no release, and it says how to connect one.
 
-The Computers tab is one page: the User's Computers, their Apps, and adding and
-updating both. Each App on the list also has its own tab. How it is designed is
-in [DESIGN.md](DESIGN.md).
+So this package stays small and knows nothing of Apps. The Connect UI asks it,
+over a MessagePort, for the three things only the page can do: sign a call to
+Cloud, change accounts, and check whether the release changed, which reloads the
+page. When a Connect UI does not open, this page offers **Update Connect**, so
+nobody is stuck on a broken one.
 
 ```
-src/actor-cloud-ui/            signs in and out
-└── children/
-    ├── actor-connections/     a connection to each online Computer; reads Cloud again while one is missing
-    ├── actor-files/           the only part that fetches and removes the files Apps keep on this device, with the App closed too; an App only says which to keep or forget
-    └── actor-tabs/            the screens: Computers, and each open App
+src/
+├── actor-cloud-ui/                   signs in and out, and changes accounts
+│   └── children/actor-connect-ui/    one account's Connect: the first Computer, then its UI, and a way out when that breaks
+├── rpc/for-connect-ui/               answers what the Connect UI asks
+├── services/
+│   ├── cloud/                        asks Cloud, and signs what the Connect UI asks it
+│   ├── connect-ui-code/              keeps the Connect UI's file, checked
+│   ├── connect-ui-page/              runs that file over the page
+│   └── page/                         reloads the page, into its newer build when there is one
+├── replica/                          the release each account is on, kept to open offline
+└── world.ts                          the fake world, for `dev:fake` and the Scenes
 ```
 
-The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
+Whoever is signed out leaves nothing on this device, as
+[AGENTS.md](../../AGENTS.md#what-the-device-keeps) says. The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 [AGENTS.md](../../AGENTS.md).
 
 ## Usage
@@ -32,27 +43,14 @@ The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 pnpm -F @kestack/connect-cloud-ui dev:fake
 ```
 
-- It needs nothing running: the real Cloud, and a real Launcher and Connect
-  server on each Computer, run in the page over a fake network. Only the
-  computers around them are fake: each one's sign-in, folder and downloads,
-  and starting Connect.
-- There are two Computers, each a Machine of the fake world: `ada-macbook`
-  (Launcher `10.0.0.2`, Connect `10.0.0.3`) and `ada-mini` (`10.0.0.4`,
-  `10.0.0.5`). Each Computer's Fakes are named for it, such as
-  `ada-mini.signIn`, whose `SignInElsewhere` signs Ada in on that Computer.
-- Its Scenes, in DevTools, play signing in and out, with no Computer, one or
-  two, adding, updating and removing Apps, stopping, starting and removing a
-  Computer, opening an App, keeping a file from it, a Computer or Cloud going
-  away, a full device and a slow network. The controls `Cut`,
-  `Restore`, `HoldAnswers` and `LetAnswersGo` on `net` take `cloud.test` or
-  an address above; `Crash` and `BreakEveryStart` are on each Computer's
-  `connectProcess`.
-- Cloud offers two Apps: Todos, and Notes, which has a button for everything
-  Connect offers an App. `published`'s `PublishTodos`, `PublishNotes` and
-  `PublishConnect` add a newer version, shown on **Reload** or when the page is
-  looked at again; `newBuild`'s `PublishPage` adds a newer build of the page.
-- It has no Service Worker, so it does not open offline. Cut `cloud.test` and
-  the Computers to see Connect without a network.
+- It runs the real Cloud in the page over a fake network, and shows a stand-in
+  for the Connect UI with a button for each thing it may ask.
+- `elsewhere`'s `ConnectComputer` signs a first Computer in, and its `Update`
+  updates from another device. `published`'s `PublishConnect` offers a newer
+  release, and `page` counts the reloads. `Cut` and `Restore` on `net` take
+  `cloud.test` away and back.
+- To see Computers and Apps, run the
+  [Connect UI](../../connect/ui/README.md#run-it-alone) alone instead.
 
 ### Run all of Connect for real
 

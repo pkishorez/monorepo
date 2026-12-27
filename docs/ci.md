@@ -20,7 +20,8 @@ Three workflows do everything:
 Plan ─┬─ Lint ──────────┐
       ├─ Test ──────────┤
       ├─ Contracts ─────┼─ Checks ─── Staging ─── Release ─── Production
-      ├─ Preview ───────┘             (on main)   (on main)   (on a release)
+      ├─ Upgrade ───────┤             (on main)   (on main)   (on a release)
+      ├─ Preview ───────┘
       ├─ Test packages
       └─ Release summary (on a pull request)
 ```
@@ -33,8 +34,13 @@ check has passed. Auth has no previews: a pull request only plans its production
 packages** and **Release summary**.
 
 **Contracts** compares Connect's contracts against the `connect-prod` Git tag
-(moved after Connect ships to production). What it checks is in
+(moved after Connect ships to production), and refuses a break. What it checks is in
 [their README](../apps/connect/contracts/README.md).
+
+**Upgrade** starts the Connect that production offers now, on a stand-in
+Computer, updates it to the new build, and checks that its Apps run and keep
+their data. While production has no release, or cannot be reached, it starts
+from the new build instead, so it never holds back a fix.
 
 ## Staging and production
 
@@ -53,8 +59,8 @@ That merge is the only button and the only approval. Changesets keeps the PR
 open. On every push to `main`,
 [`release-summary.mjs`](../.github/scripts/release-summary.mjs) writes in it what
 goes out: first what breaks, then the websites, then the packages. A break is a line
-that starts with `**Breaking:**` in a changeset, a new major of a package past
-`0.x`, or a contract of Connect with `breaks` in its `versions.json`.
+that starts with `**Breaking:**` in a changeset, or a new major of a package past
+`0.x`. A contract of Connect never breaks: **Contracts** refuses it.
 
 A run on main ships when it finds
 changesets removed since the last run that passed, and none left. If a deploy

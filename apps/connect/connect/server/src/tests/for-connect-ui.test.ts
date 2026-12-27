@@ -1,13 +1,6 @@
 import { Effect, Exit, Ref } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { connectOnFakeNet, echoApp, NEEDS, wanted } from './connect.ts';
-
-const NOTES = wanted('notes', '2.0.0');
-
-const TOO_NEW = {
-  ...NOTES,
-  needs: { ...NEEDS, 'connect-server/for-app-server': '9.0' },
-};
+import { connectOnFakeNet, echoApp, wanted } from './connect.ts';
 
 describe('Apps', () => {
   it('shows each wanted App as it starts, and the data left behind', () =>
@@ -20,25 +13,10 @@ describe('Apps', () => {
               ({ apps }) => apps[0]?.status._tag === 'Running',
             );
             expect(seen).toMatchObject({
-              apps: [{ id: 'echo', version: '1.0.0' }],
+              apps: [{ id: 'echo', server: 'aaaa' }],
               leftBehind: ['old'],
             });
           }),
-      ),
-    ));
-
-  it('says an App needs a newer Connect, and never starts it', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [TOO_NEW] }, ({ appsSeen }) =>
-        Effect.gen(function* () {
-          const seen = yield* appsSeen(
-            ({ apps }) => apps[0]?.status._tag === 'Outdated',
-          );
-          expect(seen.apps[0]?.status).toMatchObject({
-            _tag: 'Outdated',
-            why: expect.stringContaining('connect-server/for-app-server'),
-          });
-        }),
       ),
     ));
 
@@ -83,7 +61,7 @@ describe('CheckWithCloud', () => {
             const becomes = (status: string) =>
               appsSeen(({ apps }) => apps[0]?.status._tag === status);
             yield* becomes('Running');
-            yield* say([wanted('echo', '1.0.0', 'Stopped')]);
+            yield* say([wanted('echo', 'aaaa', 'Stopped')]);
             yield* becomes('Stopped');
             yield* say([wanted('echo')]);
             yield* becomes('Running');
@@ -123,19 +101,19 @@ describe('an App slow to end', () => {
           Effect.gen(function* () {
             const say = (app: ReturnType<typeof wanted>) =>
               Effect.andThen(Ref.set(wantedNow, [app]), ui.CheckWithCloud());
-            const runs = (version: string) =>
+            const runs = (server: string) =>
               appsSeen(
                 ({ apps }) =>
-                  apps[0]?.version === version &&
+                  apps[0]?.server === server &&
                   apps[0].status._tag === 'Running',
               );
-            yield* runs('1.0.0');
-            yield* say(wanted('echo', '2.0.0'));
-            yield* runs('2.0.0');
-            yield* say(wanted('echo', '2.0.0', 'Stopped'));
+            yield* runs('aaaa');
+            yield* say(wanted('echo', 'bbbb'));
+            yield* runs('bbbb');
+            yield* say(wanted('echo', 'bbbb', 'Stopped'));
             yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Stopped');
-            yield* say(wanted('echo', '2.0.0'));
-            yield* runs('2.0.0');
+            yield* say(wanted('echo', 'bbbb'));
+            yield* runs('bbbb');
           }),
       ),
     );

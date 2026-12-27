@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import {
   CloudServerForLauncher,
   PATH,
-  VERSION,
+  REVISION,
 } from '@kestack/connect-contracts/cloud-server/for-launcher';
 import {
   checkAbout,
@@ -15,7 +15,6 @@ import {
   Cloud,
   CloudRefused,
   CloudUnreachable,
-  LauncherTooOld,
   SignInRefused,
 } from '../contract/index.ts';
 
@@ -49,11 +48,10 @@ export const cloudLayer = (url: string) => {
 
   const fits = (
     about: CheckedAbout,
-  ): Effect.Effect<string, CloudUnreachable | LauncherTooOld> => {
+  ): Effect.Effect<string, CloudUnreachable> => {
     const told = compatibilityMessage('Launcher', about);
-    if (about.compatibility === 'compatible') return Effect.succeed(told);
-    return about.compatibility === 'caller-too-old'
-      ? Effect.fail(new LauncherTooOld({ message: told }))
+    return about.compatibility === 'compatible'
+      ? Effect.succeed(told)
       : unreachable(told);
   };
 
@@ -63,7 +61,7 @@ export const cloudLayer = (url: string) => {
         .About()
         .pipe(
           Effect.catchTag('RpcClientError', refusals.RpcClientError),
-          Effect.map(checkAbout(VERSION)),
+          Effect.map(checkAbout(REVISION)),
           Effect.flatMap(fits),
           patiently,
         ),

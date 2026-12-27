@@ -13,7 +13,6 @@ export const run = (self: SelfOf<typeof ConnectShape>) =>
       env: {
         LAUNCHER_URL: model.launcher,
         LAUNCHER_KEY: model.key,
-        CONNECT_VERSION: model.version,
       },
     });
     yield* self.send({ _tag: 'Started' });

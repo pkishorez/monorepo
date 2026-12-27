@@ -4,7 +4,8 @@ import { Rpc } from 'effect/rpc';
 export const About = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
-  version: Schema.String,
+  revision: Schema.Finite,
+  minRevision: Schema.Finite,
 });
 
 export const AboutCall = Rpc.make('About', { success: About });

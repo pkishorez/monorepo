@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import {
   LauncherForConnectServer,
   PATH,
-  VERSION,
+  PROVIDED,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { about } from '../about.ts';
@@ -23,6 +23,7 @@ const setup = {
   environment: 'test',
   folder: '/connect',
   userFolder: 'users/ada',
+  connect: 'aaaa',
 };
 
 const listening = NodeHttpServer.layer(createServer, {
@@ -63,7 +64,7 @@ const signedIn = {
 it('tells the Connect server about itself', async () => {
   expect(await asked(signedIn, (launcher) => launcher.About())).toEqual({
     ...about,
-    version: VERSION,
+    ...PROVIDED,
   });
 });
 

@@ -1,54 +1,59 @@
-import { Effect, Layer, Semaphore } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
+import { FetchHttpClient, HttpClient } from 'effect/http';
+import {
+  HttpApi,
+  HttpApiClient,
+  HttpApiEndpoint,
+  HttpApiGroup,
+  HttpApiSchema,
+} from 'effect/http-api';
 import { RpcClient } from 'effect/rpc';
-import type { RpcClientError } from 'effect/rpc';
+import { Authz } from '@kestack/auth-toolkit';
 import {
   CloudServerForCloudUi,
   PATH,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
-import type { Refused } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
+import { PATH as PATH_FOR_CONNECT_UI } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Cloud, CloudRefused, CloudUnreachable } from '../contract/index.ts';
 
 const PATIENCE = '15 seconds';
 
-type Unreached =
-  | { readonly _tag: 'Unauthenticated' }
-  | { readonly _tag: 'AccountChanged' }
-  | { readonly _tag: 'Forbidden'; readonly reason: string }
-  | { readonly _tag: 'Unavailable' }
-  | RpcClientError.RpcClientError;
+const Calls = Schema.String.pipe(
+  HttpApiSchema.asText({ contentType: 'application/ndjson' }),
+);
 
-const whyUnreached = (error: Unreached) => {
+const CallsForConnectUi = HttpApi.make('CallsForConnectUi').add(
+  HttpApiGroup.make('cloud').add(
+    HttpApiEndpoint.post('ask', PATH_FOR_CONNECT_UI, {
+      payload: Calls,
+      success: Calls,
+    }).pipe(Authz.required),
+  ),
+);
+
+const UNREACHED = 'Cloud can’t be reached';
+
+const whyUnreached = (error: object) => {
+  if (!('_tag' in error)) return UNREACHED;
   switch (error._tag) {
     case 'Unauthenticated':
       return 'You are signed out';
     case 'AccountChanged':
       return 'You signed in as someone else';
     case 'Forbidden':
-      return error.reason;
+      return 'reason' in error ? String(error.reason) : UNREACHED;
     case 'Unavailable':
       return 'Cloud could not check the sign-in';
-    case 'RpcClientError':
-      return 'Cloud can’t be reached';
+    default:
+      return UNREACHED;
   }
 };
 
-const asked = <A, E>(call: Effect.Effect<A, E | Unreached>) =>
+const asked = <A, E extends object>(call: Effect.Effect<A, E>) =>
   call.pipe(
-    Effect.catchIf(
-      (error): error is Unreached =>
-        typeof error === 'object' &&
-        error !== null &&
-        '_tag' in error &&
-        [
-          'Unauthenticated',
-          'AccountChanged',
-          'Forbidden',
-          'Unavailable',
-          'RpcClientError',
-        ].includes(String(error._tag)),
-      (error) =>
-        Effect.fail(new CloudUnreachable({ message: whyUnreached(error) })),
+    Effect.mapError(
+      (error) => new CloudUnreachable({ message: whyUnreached(error) }),
     ),
     Effect.catchDefect(() =>
       Effect.fail(
@@ -68,49 +73,40 @@ const asked = <A, E>(call: Effect.Effect<A, E | Unreached>) =>
     }),
   );
 
-const changed = (call: Effect.Effect<void, Refused | Unreached>) =>
-  asked(
-    call.pipe(
-      Effect.catchTag('Refused', ({ why }) =>
-        Effect.fail(new CloudRefused({ message: why })),
-      ),
-    ),
-  );
-
 export const cloudLayer = (url: string) =>
   Layer.effect(Cloud)(
     Effect.gen(function* () {
       const cloud = yield* RpcClient.make(CloudServerForCloudUi);
-      const inOrder = Semaphore.withPermits(yield* Semaphore.make(1), 1);
+      const forConnectUi = yield* HttpApiClient.make(CallsForConnectUi, {
+        baseUrl: url,
+      });
       return {
-        computers: asked(cloud.Computers()),
-        releases: asked(cloud.Releases()),
-        update: inOrder(asked(cloud.Update())),
-        updateApp: (app) => inOrder(changed(cloud.UpdateApp({ app }))),
-        addApp: ({ app, runOn }) =>
-          inOrder(
-            changed(
-              Effect.gen(function* () {
-                yield* cloud.AddApp({ app });
-                if (runOn !== null)
-                  yield* cloud.SetApp({
-                    computerId: runOn,
-                    app,
-                    state: 'Running',
-                  });
-              }),
-            ),
+        release: Effect.catchTag(cloud.Release(), 'Refused', ({ why }) =>
+          Effect.succeed(new CloudRefused({ message: why })),
+        ).pipe(
+          asked,
+          Effect.flatMap((answer) =>
+            answer instanceof CloudRefused
+              ? Effect.fail(answer)
+              : Effect.succeed(answer),
           ),
-        removeApp: (app) => inOrder(asked(cloud.RemoveApp({ app }))),
-        setApp: (which) => inOrder(changed(cloud.SetApp(which))),
-        stopComputer: (computerId) =>
-          inOrder(changed(cloud.StopComputer({ computerId }))),
-        startComputer: (computerId) =>
-          inOrder(changed(cloud.StartComputer({ computerId }))),
-        removeComputer: (computerId) =>
-          inOrder(changed(cloud.RemoveComputer({ computerId }))),
+        ),
+        update: Effect.catchTag(cloud.Update(), 'Refused', ({ why }) =>
+          Effect.succeed(new CloudRefused({ message: why })),
+        ).pipe(
+          asked,
+          Effect.flatMap((answer) =>
+            answer instanceof CloudRefused ? Effect.fail(answer) : Effect.void,
+          ),
+        ),
+        askForConnectUi: (body) =>
+          asked(forConnectUi.cloud.ask({ payload: body })),
       };
     }),
   ).pipe(
-    Layer.provide(client(CloudServerForCloudUi, { url: `${url}${PATH}` })),
+    Layer.provide([
+      client(CloudServerForCloudUi, { url: `${url}${PATH}` }),
+      FetchHttpClient.layer,
+      Layer.succeed(HttpClient.TracerPropagationEnabled)(false),
+    ]),
   );

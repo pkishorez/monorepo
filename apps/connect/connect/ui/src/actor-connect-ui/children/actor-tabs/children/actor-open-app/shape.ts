@@ -1,0 +1,75 @@
+import { Schema } from 'effect';
+import { Actor } from '@kestack/kabuki';
+import { Replica } from '@kestack/replica-toolkit';
+import {
+  FilesWanted,
+  KnownComputers,
+  KnownApps,
+  WantedFiles,
+} from '../../../../../replica/index.ts';
+import { Downloads as DeviceDownloads } from '@kestack/plugin-downloads';
+import { AppCode } from '../../../../../services/app-code/contract/index.ts';
+import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
+import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
+import { Back } from '../../../../../services/back/contract/index.ts';
+import { Haptics } from '../../../../../services/haptics/contract/index.ts';
+import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
+import { Account, Connections, Downloads } from '../../../../shared/index.ts';
+import { Went } from '../../shared/index.ts';
+
+const Sha256 = Schema.String.annotate({
+  examples: ['todos-ui-1', 'todos-ui-2'],
+});
+
+const Why = Schema.String.annotate({
+  examples: ['No UI for todos in this page'],
+});
+
+export const OpenAppShape = Actor.define('OpenApp', {
+  description:
+    'The tab of one App: its own UI in a frame, told about every Computer the App runs on',
+  requires: [
+    AppCode,
+    AppFrames,
+    AppStorage,
+    Back,
+    DeviceDownloads,
+    Haptics,
+    ScreenEdges,
+    ...Replica.requires(KnownComputers, KnownApps, FilesWanted, WantedFiles),
+  ],
+  props: {
+    account: Account,
+    connections: Connections,
+    downloads: Downloads,
+    app: Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      icon: Schema.String,
+      server: Schema.String,
+      ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
+    }),
+    isShown: Schema.Boolean,
+  },
+  state: {
+    Opening: {},
+    Shown: { sha256: Sha256, isFullScreen: Schema.Boolean },
+    Failed: { sha256: Sha256, why: Why },
+  },
+  message: {
+    Went,
+    FrameShown: { sha256: Sha256 },
+    FrameFailed: { sha256: Sha256, why: Why },
+    FullScreenSaid: { isOn: Schema.Boolean },
+    TryAsked: Schema.Struct({}).annotate({
+      title: 'Try again',
+      description: 'Opens the App again after its screens could not be shown.',
+    }),
+  },
+  emits: { Went },
+  data: {
+    computers: KnownComputers.data,
+    apps: KnownApps.data,
+    files: FilesWanted.data,
+  },
+});

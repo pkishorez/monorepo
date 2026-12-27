@@ -30,15 +30,10 @@ const clippedStatus = (status: Status): Status =>
       }
     : { _tag: 'Offline', why: status.why.slice(0, LONGEST_WHY) };
 
-const withApp = (
-  apps: ReadonlyArray<AppOnComputer>,
-  id: string,
-  state: AppOnComputer['state'],
-) => {
-  const isHere = apps.some((app) => app.id === id);
-  if (!isHere) return state === 'Running' ? [...apps, { id, state }] : apps;
-  return apps.map((app) => (app.id === id ? { id, state } : app));
-};
+const withApp = (apps: ReadonlyArray<AppOnComputer>, id: string) =>
+  apps.some((app) => app.id === id)
+    ? apps
+    : [...apps, { id, state: 'Running' as const }];
 
 const change = (
   { userId, computerId }: WhichComputer,
@@ -99,11 +94,11 @@ export const computersLayer = Layer.effect(Computers)(
         return value.state;
       }).pipe(Effect.orDie, Effect.provideContext(table)),
 
-    connectCheckedIn: ({ userId }, { computerId, connectVersion, status }) =>
+    connectCheckedIn: ({ userId }, { computerId, connect: server, status }) =>
       Effect.gen(function* () {
         const lastHeardAt = yield* now;
         const connect = {
-          version: connectVersion.slice(0, LONGEST_NAME),
+          server: server.slice(0, LONGEST_NAME),
           status: clippedStatus(status),
         };
         const { value } = yield* computers.getAndUpdate(
@@ -134,27 +129,27 @@ export const computersLayer = Layer.effect(Computers)(
         Effect.provideContext(table),
       ),
 
-    setApp: ({ app, state, ...which }) =>
+    addApp: ({ app, ...which }) =>
       Effect.provideContext(
-        change(which, ({ apps }) => ({ apps: withApp(apps, app, state) })),
+        change(which, ({ apps }) => ({ apps: withApp(apps, app) })),
         table,
       ),
 
-    removeApp: (userId, app) =>
-      Effect.gen(function* () {
-        const { items } = yield* computers.query('primary', {
-          pk: { userId },
-          '>=': null,
-        });
-        yield* Effect.forEach(
-          items.filter(({ value }) => value.apps.some(({ id }) => id === app)),
-          ({ value: { computerId } }) =>
-            change({ userId, computerId }, ({ apps }) => ({
-              apps: apps.filter(({ id }) => id !== app),
-            })).pipe(Effect.catchTag('ComputerUnknown', () => Effect.void)),
-          { concurrency: 'unbounded', discard: true },
-        );
-      }).pipe(Effect.orDie, Effect.provideContext(table)),
+    setApp: ({ app: id, state, ...which }) =>
+      Effect.provideContext(
+        change(which, ({ apps }) => ({
+          apps: apps.map((app) => (app.id === id ? { id, state } : app)),
+        })),
+        table,
+      ),
+
+    removeApp: ({ app, ...which }) =>
+      Effect.provideContext(
+        change(which, ({ apps }) => ({
+          apps: apps.filter(({ id }) => id !== app),
+        })),
+        table,
+      ),
 
     stop: (which) =>
       Effect.provideContext(

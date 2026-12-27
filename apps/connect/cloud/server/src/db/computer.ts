@@ -22,6 +22,11 @@ const Connect = Schema.Struct({
   status: Schema.Union([Online, Offline]),
 });
 
+const RunningConnect = Schema.Struct({
+  server: Schema.String,
+  status: Schema.Union([Online, Offline]),
+});
+
 const AppOnComputer = Schema.Struct({
   id: Schema.String,
   state: Schema.Literals(['Running', 'Stopped']),
@@ -40,6 +45,10 @@ export const ComputerRecord = EntityESchema.make('Computer', 'computerId', {
   .evolve('v2', { apps: Schema.Array(AppOnComputer) }, (before) => ({
     ...before,
     apps: before.apps.map((id) => ({ id, state: 'Running' as const })),
+  }))
+  .evolve('v3', { connect: Schema.NullOr(RunningConnect) }, (before) => ({
+    ...before,
+    connect: null,
   }))
   .build();
 

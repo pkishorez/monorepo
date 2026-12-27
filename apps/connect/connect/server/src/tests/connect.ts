@@ -21,10 +21,10 @@ import {
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 import type { Setup } from '@kestack/connect-contracts/connect-server/for-app-server';
 import {
-  ConnectServerForCloudUi,
-  PATH as CLOUD_UI_PATH,
-} from '@kestack/connect-contracts/connect-server/for-cloud-ui';
-import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-cloud-ui';
+  ConnectServerForConnectUi,
+  PATH as CONNECT_UI_PATH,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Processes } from '@kestack/cli-platform';
 import type { NodeProgram } from '@kestack/cli-platform';
 import { processes } from '@kestack/cli-platform/fake';
@@ -47,34 +47,25 @@ import { Tunnel } from '../services/tunnel/contract/index.ts';
 
 export const COMPUTER = '10.0.0.3';
 export const CONNECT = `http://${COMPUTER}`;
-export const KEY = 'the-cloud-ui-key';
-
-export const NEEDS: Readonly<Record<string, string>> = {
-  'connect-server/for-app-server': '1.0',
-  'cloud-ui/for-app-ui': '1.0',
-};
+export const KEY = 'the-connect-ui-key';
 
 export const wanted = (
   id: string,
-  version = '1.0.0',
+  sha256 = 'aaaa',
   state: WantedApp['state'] = 'Running',
 ): WantedApp => ({
   id,
   state,
-  version,
-  needs: NEEDS,
-  manifest: {
-    url: `https://apps.kestack.dev/${id}/${version}/app.json`,
-    sha256: 'b'.repeat(64),
-  },
-  server: {
-    url: `https://apps.kestack.dev/${id}/${version}/server.mjs`,
-    sha256: 'a'.repeat(64),
-  },
+  server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
 });
 
 const about = (name: string) =>
-  checkAbout('1.0')({ name, version: '1.0', description: 'Standing in' });
+  checkAbout(1)({
+    name,
+    description: 'Standing in',
+    revision: 1,
+    minRevision: 1,
+  });
 
 export const standIns = ({
   apps,
@@ -84,10 +75,7 @@ export const standIns = ({
 }: {
   readonly apps: Ref.Ref<ReadonlyArray<WantedApp>>;
   readonly withData: ReadonlyArray<string>;
-  readonly files: (release: {
-    readonly id: string;
-    readonly version: string;
-  }) => string;
+  readonly files: (app: Pick<WantedApp, 'id' | 'server'>) => string;
   readonly dataFolder: (id: string) => string;
 }) => {
   const oneAtATime = Semaphore.makeUnsafe(1);
@@ -110,12 +98,12 @@ export const standIns = ({
     Layer.succeed(AppFiles)({
       remembered: Effect.succeed(null),
       remember: () => Effect.void,
-      install: (release) => Effect.succeed(files(release)),
+      install: (app) => Effect.succeed(files(app)),
       holdData: () => Effect.asVoid(oneAtATime.takeScoped(1)),
       dataFolder: (id) => Effect.succeed(dataFolder(id)),
-      scan: Effect.succeed({ withData, versions: [] }),
+      scan: Effect.succeed({ withData, servers: [] }),
       removeData: () => Effect.void,
-      removeVersion: () => Effect.void,
+      removeServer: () => Effect.void,
     }),
     secretAppKeysLayer(Redacted.make('the-app-secret')),
   );
@@ -190,7 +178,7 @@ export const echoApp = (program: NodeProgram) =>
 export interface Started {
   readonly wanted: Ref.Ref<ReadonlyArray<WantedApp>>;
   readonly ui: RpcClient.FromGroup<
-    typeof ConnectServerForCloudUi,
+    typeof ConnectServerForConnectUi,
     RpcClientError.RpcClientError
   >;
   readonly appsSeen: (
@@ -231,7 +219,7 @@ export const connectOnFakeNet = <A, E>(
         standIns({
           apps: wantedApps,
           withData: options.withData ?? [],
-          files: ({ id, version }) => `app-${id}-${version}`,
+          files: ({ id, server }) => `app-${id}-${server.sha256}`,
           dataFolder: (id) => `/data/${id}`,
         }),
         Layer.effect(Processes)(Effect.service(Processes)),
@@ -242,7 +230,7 @@ export const connectOnFakeNet = <A, E>(
       layer: Layer.succeedContext(services),
       input: {
         computerId: 'ada-macbook',
-        version: '1.0.0',
+        sha256: 'connect',
         connect: CONNECT,
         pace: { again: 20, longest: 200 },
       },
@@ -256,12 +244,12 @@ export const connectOnFakeNet = <A, E>(
       ),
     );
     const protocol = yield* Layer.build(
-      client(ConnectServerForCloudUi, {
-        url: `ws://${COMPUTER}${CLOUD_UI_PATH}`,
+      client(ConnectServerForConnectUi, {
+        url: `ws://${COMPUTER}${CONNECT_UI_PATH}`,
         key: KEY,
       }),
     );
-    const ui = yield* RpcClient.make(ConnectServerForCloudUi).pipe(
+    const ui = yield* RpcClient.make(ConnectServerForConnectUi).pipe(
       Effect.provideContext(protocol),
     );
     const appsSeen = (test: (seen: AppsSeen) => boolean) =>

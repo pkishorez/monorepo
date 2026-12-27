@@ -1,9 +1,7 @@
-import { createHash } from 'node:crypto';
 import { Schema } from 'effect';
-import { NEEDS, SERVER_FILE, UI_FILE } from '../app-contract/index.ts';
+import { CONNECT } from '../app-contract/index.ts';
 
 export const AppPackage = Schema.Struct({
-  version: Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/)),
   connect: Schema.Struct({
     id: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/)),
     name: Schema.String,
@@ -12,17 +10,9 @@ export const AppPackage = Schema.Struct({
   }),
 });
 
-const sha256 = (bytes: Uint8Array) =>
-  createHash('sha256').update(bytes).digest('hex');
-
-export const appManifest = (
-  { version, connect }: AppPackage,
-  built: { readonly server: Uint8Array; readonly ui: Uint8Array },
-) => ({
+export const appManifest = ({ connect }: AppPackage) => ({
   ...connect,
-  version,
-  needs: NEEDS,
-  sha256: { [SERVER_FILE]: sha256(built.server), [UI_FILE]: sha256(built.ui) },
+  connect: CONNECT,
 });
 
 export type AppPackage = typeof AppPackage.Type;

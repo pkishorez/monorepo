@@ -1,10 +1,10 @@
 import { Effect, Layer } from 'effect';
 import { RpcSerialization, RpcServer } from 'effect/rpc';
 import {
-  LauncherForConnectServer,
+  LauncherForConnectServerAnswers,
   PATH,
   Refused,
-  VERSION,
+  PROVIDED,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { about } from './about.ts';
@@ -15,13 +15,13 @@ export const handlersForConnectServer = (launcher: {
   readonly checkWithCloud: Effect.Effect<void>;
 }) =>
   RpcServer.layerHttp({
-    group: LauncherForConnectServer,
+    group: LauncherForConnectServerAnswers,
     path: PATH,
     protocol: 'http',
   }).pipe(
     Layer.provide(
-      LauncherForConnectServer.toLayer({
-        About: () => Effect.succeed({ ...about, version: VERSION }),
+      LauncherForConnectServerAnswers.toLayer({
+        About: () => Effect.succeed({ ...about, ...PROVIDED }),
         GetSetup: ({ key }) =>
           key === launcher.key
             ? Effect.mapError(launcher.setup, (why) => new Refused({ why }))

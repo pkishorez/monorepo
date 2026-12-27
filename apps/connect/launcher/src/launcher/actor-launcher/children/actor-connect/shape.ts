@@ -4,7 +4,6 @@ import { ConnectProcess } from '../../../services/connect-process/contract/index
 import { Status } from '../../shape.ts';
 
 const Input = {
-  version: Schema.String,
   file: Schema.String,
   launcher: Schema.String,
   key: Schema.String,
@@ -12,7 +11,7 @@ const Input = {
 };
 
 export const ConnectShape = Actor.define('Connect', {
-  description: 'One version of Connect, started and kept running',
+  description: 'One Connect server file, started and kept running',
   requires: [ConnectProcess],
   input: Input,
   model: Input,

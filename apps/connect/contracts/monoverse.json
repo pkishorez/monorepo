@@ -1,38 +1,55 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src", "about", "compatibility", "generate"],
+  "covers": ["src", "about", "connect", "compatibility", "generate"],
   "exports": {
     "./cloud-server/for-launcher": {
       "for": ["@kestack/connect-cloud-server", "@kestack/connect"],
       "why": "Cloud answers it and the Launcher asks."
     },
     "./cloud-server/for-connect-server": {
-      "for": [
-        "@kestack/connect-cloud-server",
-        "@kestack/connect-server",
-        "@kestack/connect-releases"
-      ],
-      "why": "Cloud answers it, the Connect server asks, and Releases reads the App manifest shape."
+      "for": ["@kestack/connect-cloud-server", "@kestack/connect-server"],
+      "why": "Cloud answers it and the Connect server asks."
     },
     "./cloud-server/for-cloud-ui": {
       "for": ["@kestack/connect-cloud-server", "@kestack/connect-cloud-ui"],
       "why": "Cloud answers it and the Cloud UI asks."
     },
+    "./cloud-server/for-connect-ui": {
+      "for": [
+        "@kestack/connect-cloud-server",
+        "@kestack/connect-ui",
+        "@kestack/connect-cloud-ui",
+        "@kestack/connect"
+      ],
+      "why": "Cloud answers it and the Connect UI asks. The Cloud UI signs what it asks, and sends it there. The Launcher's upgrade test asks as they do."
+    },
+    "./cloud-ui/for-connect-ui": {
+      "for": ["@kestack/connect-cloud-ui", "@kestack/connect-ui"],
+      "why": "The Cloud UI answers it and the Connect UI asks."
+    },
     "./launcher/for-connect-server": {
       "for": ["@kestack/connect", "@kestack/connect-server"],
       "why": "The Launcher answers it and the Connect server asks."
     },
-    "./connect-server/for-cloud-ui": {
-      "for": ["@kestack/connect-server", "@kestack/connect-cloud-ui"],
-      "why": "The Connect server answers it and the Cloud UI asks."
+    "./connect-server/for-connect-ui": {
+      "for": [
+        "@kestack/connect-server",
+        "@kestack/connect-ui",
+        "@kestack/connect"
+      ],
+      "why": "The Connect server answers it and the Connect UI asks. Both are in one release, so it has no revisions. The Launcher's upgrade test asks as they do."
     },
     "./connect-server/for-app-server": {
       "for": ["@kestack/connect-server", "@kestack/connect-sdk"],
-      "why": "The Connect server answers it, and every app server asks through the SDK."
+      "why": "The Connect server answers it, and every App server asks through the SDK."
     },
-    "./cloud-ui/for-app-ui": {
-      "for": ["@kestack/connect-cloud-ui", "@kestack/connect-sdk"],
-      "why": "The Cloud UI answers it, and every app UI asks through the SDK."
+    "./connect-ui/for-app-ui": {
+      "for": ["@kestack/connect-ui", "@kestack/connect-sdk"],
+      "why": "The Connect UI answers it, and every App UI asks through the SDK."
+    },
+    "./connect": {
+      "for": ["@kestack/connect-sdk", "@kestack/connect-releases"],
+      "why": "The SDK writes the Connect number into each App, and a release says its own."
     },
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],
@@ -40,14 +57,6 @@
     }
   },
   "folders": {
-    "src/connect-server/for-app-server": {
-      "for": ["compatibility"],
-      "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
-    },
-    "src/cloud-ui/for-app-ui": {
-      "for": ["compatibility"],
-      "why": "Compatibility says which versions of the two contracts for Apps this Connect provides."
-    },
     "about": {
       "for": ["src", "compatibility", "generate"],
       "why": "The one call every contract shares, and that never changes."

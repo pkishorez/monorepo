@@ -22,7 +22,7 @@ const adaFirst = { account: ada, accounts: [ada, grace], switchingTo: null };
 const graceFirst = { ...adaFirst, account: grace };
 const graceAlone = { account: grace, accounts: [grace], switchingTo: null };
 
-const signedIn = { connections: {}, downloads: [], asked: null, problem: null };
+const signedIn = { asked: null, problem: null };
 
 const start = () => Story.start(CloudUi, {});
 
@@ -53,16 +53,14 @@ describe('CloudUi', () => {
       ...signedIn,
       who: adaAlone,
     });
-    s.childEmit('tabs', ada.email, {
+    s.childEmit('connectUi', ada.email, {
       _tag: 'AccountAsked',
       ask: { _tag: 'SignOut' },
-      apps: ['todos'],
     }).expectRunning('signOut');
     s.send({ _tag: 'SignedOutSeen' });
     expect(s.state).toEqual({
       _tag: 'Clearing',
       leaving: [ada],
-      apps: ['todos'],
       next: null,
     });
     s.resolve('clear', { _tag: 'Cleared', why: null });
@@ -76,7 +74,7 @@ describe('CloudUi', () => {
   it('says so when it could not delete what this device kept', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' }, apps: [] }).send({
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } }).send({
       _tag: 'SignedOutSeen',
     });
     s.resolve('clear', { _tag: 'Cleared', why: 'No answer' });
@@ -87,15 +85,27 @@ describe('CloudUi', () => {
     });
   });
 
-  it('deletes nothing when a sign-in only ran out', () => {
+  it('deletes what it kept of every account when their sign-in ran out', () => {
     const s = start();
-    s.send({ _tag: 'SignedInSeen', who: adaAlone });
+    s.send({ _tag: 'SignedInSeen', who: adaFirst });
+    s.send({ _tag: 'AccountsSeen', ids: [] });
     s.send({ _tag: 'SignedOutSeen' });
     expect(s.state).toEqual({
-      _tag: 'SignedOut',
-      why: null,
-      notCleared: null,
+      _tag: 'Clearing',
+      leaving: [ada, grace],
+      next: null,
     });
+    s.expectRunning('clear');
+  });
+
+  it('tidies the device once it is sure who is signed in, and again at each change', () => {
+    const s = start();
+    s.send({ _tag: 'SignedInSeen', who: adaAlone });
+    expect(s.running.map(({ name }) => name)).not.toContain('tidy');
+    s.send({ _tag: 'AccountsSeen', ids: ['ada'] });
+    s.expectRunning('tidy', 'ada');
+    s.send({ _tag: 'AccountsSeen', ids: ['ada', 'grace'] });
+    s.expectRunning('tidy', 'ada grace');
   });
 
   it('says why a sign-in failed', () => {
@@ -112,7 +122,7 @@ describe('CloudUi', () => {
   it('stays signed in when signing out failed', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' }, apps: ['todos'] });
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } });
     s.resolve('signOut', { _tag: 'SignOutFailed', why: 'No answer' });
     expect(s.state).toEqual({
       _tag: 'SignedIn',
@@ -125,14 +135,13 @@ describe('CloudUi', () => {
   it('signs out of one account, clears it, and only then shows the next', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaFirst });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' }, apps: ['todos'] });
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } });
     s.send({ _tag: 'SignedInSeen', who: adaFirst });
     expect(s.state._tag).toBe('SigningOut');
     s.send({ _tag: 'SignedInSeen', who: graceAlone });
     expect(s.state).toEqual({
       _tag: 'Clearing',
       leaving: [ada],
-      apps: ['todos'],
       next: graceAlone,
     });
     s.resolve('clear', { _tag: 'Cleared', why: 'No answer' });
@@ -148,12 +157,11 @@ describe('CloudUi', () => {
   it('signs out of all accounts, and clears them all', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaFirst });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOutAll' }, apps: [] });
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'SignOutAll' } });
     s.send({ _tag: 'SignedOutSeen' });
     expect(s.state).toEqual({
       _tag: 'Clearing',
       leaving: [ada, grace],
-      apps: [],
       next: null,
     });
   });
@@ -164,7 +172,6 @@ describe('CloudUi', () => {
     s.send({
       _tag: 'AccountAsked',
       ask: { _tag: 'SwitchTo', id: 'grace' },
-      apps: [],
     });
     s.send({
       _tag: 'SignedInSeen',
@@ -178,7 +185,7 @@ describe('CloudUi', () => {
   it('adds an account, and shows it', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.send({ _tag: 'AccountAsked', ask: { _tag: 'Add' }, apps: [] });
+    s.send({ _tag: 'AccountAsked', ask: { _tag: 'Add' } });
     s.expectRunning('addAccount');
     s.send({ _tag: 'SignedInSeen', who: graceFirst });
     s.resolve('addAccount', { _tag: 'AccountChanged', problem: null });
@@ -191,7 +198,6 @@ describe('CloudUi', () => {
     s.send({
       _tag: 'AccountAsked',
       ask: { _tag: 'SwitchTo', id: 'grace' },
-      apps: [],
     });
     s.resolve('switchTo', {
       _tag: 'AccountChanged',
@@ -208,35 +214,9 @@ describe('CloudUi', () => {
     s.send({ _tag: 'CheckAsked' }).expectRunning('check');
   });
 
-  it('keeps what a Computer said last while its connection is broken', () => {
-    const seen = { apps: [], leftBehind: ['todos'] };
-    const s = start();
-    s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.childEmit('connections', ada.email, {
-      _tag: 'Said',
-      computerId: 'ada-macbook',
-      connection: { link: 'Online', seen },
-    }).childEmit('connections', ada.email, {
-      _tag: 'Said',
-      computerId: 'ada-macbook',
-      connection: { link: 'Unreached', seen: null },
-    });
-    expect(s.state).toEqual({
-      _tag: 'SignedIn',
-      ...signedIn,
-      who: adaAlone,
-      connections: { 'ada-macbook': { link: 'Unreached', seen } },
-    });
-  });
-
   it('starts afresh when another account signs in', () => {
     const s = start();
     s.send({ _tag: 'SignedInSeen', who: adaAlone });
-    s.childEmit('connections', ada.email, {
-      _tag: 'Said',
-      computerId: 'ada-macbook',
-      connection: { link: 'Unreached', seen: null },
-    });
     s.send({ _tag: 'SignedInSeen', who: graceAlone });
     expect(s.state).toEqual({
       _tag: 'SignedIn',
@@ -244,10 +224,9 @@ describe('CloudUi', () => {
       who: graceAlone,
     });
     expect(() =>
-      s.childEmit('tabs', ada.email, {
+      s.childEmit('connectUi', ada.email, {
         _tag: 'AccountAsked',
         ask: { _tag: 'SignOut' },
-        apps: ['todos'],
       }),
     ).toThrow();
   });

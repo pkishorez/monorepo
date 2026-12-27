@@ -7,13 +7,12 @@ type Connect = Pick<InstanceOf<typeof ConnectShape>, 'model' | 'state'>;
 
 const STEADY_AFTER = 10 * 60 * 1000;
 
-const became = (version: string, state: Connect['state']) =>
+const became = (state: Connect['state']) =>
   ({
     state,
     emit: {
       _tag: 'Changed',
       status: {
-        version,
         status: state._tag,
         why: state._tag === 'Failed' ? state.why : null,
       },
@@ -36,14 +35,14 @@ export const Connect = ConnectShape.build({
   states: {
     Starting: {
       on: {
-        Started: (_, { model, state, at }) =>
-          became(model.version, {
+        Started: (_, { state, at }) =>
+          became({
             _tag: 'Running',
             tries: state.tries,
             since: at,
           }),
         Ended: ({ why }, { model, state }) =>
-          became(model.version, {
+          became({
             _tag: 'Failed',
             tries: triesAfterFailing({ model, state }),
             why,
@@ -53,7 +52,7 @@ export const Connect = ConnectShape.build({
     Running: {
       on: {
         Ended: ({ why }, { model, state, at }) =>
-          became(model.version, {
+          became({
             _tag: 'Failed',
             tries:
               at - state.since > STEADY_AFTER
@@ -65,8 +64,8 @@ export const Connect = ConnectShape.build({
     },
     Failed: {
       on: {
-        RestartDue: (_, { model, state }) =>
-          became(model.version, { _tag: 'Starting', tries: state.tries }),
+        RestartDue: (_, { state }) =>
+          became({ _tag: 'Starting', tries: state.tries }),
       },
       workers: { restart: { run: restart } },
     },

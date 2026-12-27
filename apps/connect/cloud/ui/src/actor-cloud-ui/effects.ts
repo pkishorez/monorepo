@@ -1,11 +1,9 @@
 import { Effect, Option, Stream } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { Downloads } from '@kestack/plugin-downloads';
 import { AccountGroup } from '../replica/index.ts';
-import { AppStorage } from '../services/app-storage/contract/index.ts';
-import { Downloads } from '../services/downloads/contract/index.ts';
 import type { CloudUiShape } from './shape.ts';
-import { downloadPrefix } from './shared/index.ts';
 import type { Account } from './shared/index.ts';
 
 type Self = SelfOf<typeof CloudUiShape>;
@@ -19,24 +17,34 @@ const plain = ({ id, email, name, image }: Account): Account => ({
 
 export const watchAccounts = (self: Self) =>
   Effect.flatMap(Accounts, ({ state }) =>
-    Stream.runForEach(state, (now) => {
-      if (now._tag === 'SignedOut') return self.send({ _tag: 'SignedOutSeen' });
-      if (now._tag === 'SignedIn')
-        return self.send({
-          _tag: 'SignedInSeen',
-          who: {
-            account: plain(now.active),
-            accounts: now.accounts.map(plain),
-            switchingTo: now.switchingTo?.id ?? null,
-          },
+    Stream.runForEach(state, (now) =>
+      Effect.gen(function* () {
+        if (now._tag === 'Checking') {
+          if (now.last === undefined) return;
+          const last = plain(now.last);
+          return yield* self.send({
+            _tag: 'SignedInSeen',
+            who: { account: last, accounts: [last], switchingTo: null },
+          });
+        }
+        yield* self.send({
+          _tag: 'AccountsSeen',
+          ids: now.accounts.map(({ id }) => id),
         });
-      if (now.last === undefined) return Effect.void;
-      const last = plain(now.last);
-      return self.send({
-        _tag: 'SignedInSeen',
-        who: { account: last, accounts: [last], switchingTo: null },
-      });
-    }),
+        yield* self.send(
+          now._tag === 'SignedOut'
+            ? { _tag: 'SignedOutSeen' }
+            : {
+                _tag: 'SignedInSeen',
+                who: {
+                  account: plain(now.active),
+                  accounts: now.accounts.map(plain),
+                  switchingTo: now.switchingTo?.id ?? null,
+                },
+              },
+        );
+      }),
+    ),
   );
 
 export const check = (self: Self) =>
@@ -100,39 +108,61 @@ export const signOut = (self: SelfOf<typeof CloudUiShape, 'SigningOut'>) =>
     ),
   );
 
-const TO_CLEAR = '10 seconds';
+const PATIENCE = '10 seconds';
 
-const removeFiles = (account: string) =>
+const keepFiles = (accounts: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const downloads = yield* Downloads;
+    const folders = accounts.map(
+      (account) => `${AccountGroup.path({ account })}/`,
+    );
     const list = yield* Stream.runHead(downloads.list);
     yield* Effect.forEach(
-      Option.getOrElse(list, () => []).filter(({ id }) =>
-        id.startsWith(downloadPrefix(account)),
+      Option.getOrElse(list, () => []).filter(
+        ({ id }) => !folders.some((folder) => id.startsWith(folder)),
       ),
       ({ id }) => downloads.remove(id),
-      { discard: true },
-    );
-  });
-
-export const clearDevice = (self: SelfOf<typeof CloudUiShape, 'Clearing'>) =>
-  Effect.gen(function* () {
-    const { state } = yield* self.get;
-    const { clear } = yield* AppStorage;
-    yield* Effect.all(
-      state.leaving.flatMap(({ id: account }) => [
-        AccountGroup.effect.clear({ account }),
-        removeFiles(account),
-        ...state.apps.map((app) => clear({ account, app })),
-      ]),
       { concurrency: 'unbounded', discard: true },
     );
-  }).pipe(
-    Effect.timeout(TO_CLEAR),
+  }).pipe(Effect.mapError(({ why }) => ({ message: why })));
+
+const whyNot = <E extends { readonly message: string }, R>(
+  clearing: Effect.Effect<void, E, R>,
+) =>
+  clearing.pipe(
+    Effect.timeout(PATIENCE),
     Effect.match({
       onSuccess: () => null,
       onFailure: ({ message }) => message,
     }),
     Effect.catchDefect((defect) => Effect.succeed(String(defect))),
-    Effect.flatMap((why) => self.send({ _tag: 'Cleared', why })),
   );
+
+export const keepAccounts = (accounts: ReadonlyArray<string>) =>
+  Effect.map(
+    Effect.all(
+      [whyNot(AccountGroup.effect.keep(accounts)), whyNot(keepFiles(accounts))],
+      { concurrency: 'unbounded' },
+    ),
+    (whys) => whys.find((why) => why !== null) ?? null,
+  );
+
+export const tidy = (self: Self) =>
+  Effect.gen(function* () {
+    const { signedIn } = (yield* self.get).model;
+    if (signedIn === null) return;
+    const why = yield* keepAccounts(signedIn);
+    if (why !== null)
+      yield* Effect.logWarning(
+        `Data of an account that left is still on this device: ${why}`,
+      );
+  });
+
+export const clear = (self: SelfOf<typeof CloudUiShape, 'Clearing'>) =>
+  Effect.gen(function* () {
+    const { signedIn } = (yield* self.get).model;
+    yield* self.send({
+      _tag: 'Cleared',
+      why: signedIn === null ? null : yield* keepAccounts(signedIn),
+    });
+  });

@@ -6,7 +6,7 @@ import {
   checkCompatibility,
   compatibilityMessage,
 } from '@kestack/connect-contracts/compatibility';
-import { VERSION } from '@kestack/connect-contracts/launcher/for-connect-server';
+import { PROVIDED } from '@kestack/connect-contracts/launcher/for-connect-server';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../../services/cloud/contract/index.ts';
 import { ComputerFile, ConnectFile, StatusFile } from './shape.ts';
@@ -29,9 +29,9 @@ const warnAnd = <B, R2>(instead: Effect.Effect<B, never, R2>) =>
     Effect.andThen(Effect.logWarning(causeMessage(cause)), instead),
   );
 
-const fileOf = ({ version, url, sha256 }: Release) =>
+const fileOf = ({ url, sha256 }: Release) =>
   Effect.flatMap(Downloads, (downloads) =>
-    downloads.get({ name: `connect-server-${version}`, url, sha256 }),
+    downloads.get({ name: `connect-server-${sha256}`, url, sha256 }),
   );
 
 const signInHere = Effect.flatMap(DeviceSignIn, ({ current }) => current).pipe(
@@ -93,7 +93,6 @@ export const keep = (self: SelfOf<typeof LauncherShape, 'SignedIn'>) =>
         asked,
         ...(downloaded && {
           release: {
-            version: downloaded.version,
             url: downloaded.url,
             sha256: downloaded.sha256,
           },
@@ -146,41 +145,26 @@ export const checkIn = (self: Self) =>
     if (answer._tag === 'SignOut')
       return yield* self.send({ _tag: 'SignOutAsked', why: answer.why });
     const { launcher: builtWith, connect } = answer;
-    const compatibility = checkCompatibility({ builtWith, provider: VERSION });
+    const compatibility = checkCompatibility(builtWith, PROVIDED);
     if (compatibility === 'compatible')
       return yield* self.send({
         _tag: 'RunAsked',
         release: connect,
         told: problem,
       });
-    const said = compatibilityMessage(`Connect ${connect.version}`, {
+    const said = compatibilityMessage('Connect', {
       name: 'Launcher',
       description: '',
-      version: VERSION,
+      ...PROVIDED,
       builtWith,
       compatibility,
     });
     yield* self.send({
       _tag: 'LauncherOutdated',
-      outdated: {
-        version: connect.version,
-        why: compatibility === 'provider-too-old' ? `${said}. ${UPDATE}` : said,
-      },
+      why: `${said}. ${UPDATE}`,
       told: problem,
     });
-  }).pipe(
-    Effect.catchTag('LauncherTooOld', ({ message }) =>
-      Effect.flatMap(self.get, ({ model, state }) => {
-        const outdated = { version: null, why: `${message}. ${UPDATE}` };
-        return self.send({
-          _tag: 'LauncherOutdated',
-          outdated,
-          told: launcherProblem({ model: { ...model, outdated }, state }),
-        });
-      }),
-    ),
-    warnAnd(self.send({ _tag: 'CloudNotReached' })),
-  );
+  }).pipe(warnAnd(self.send({ _tag: 'CloudNotReached' })));
 
 export const download = (self: Self) =>
   Effect.gen(function* () {

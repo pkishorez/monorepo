@@ -20,7 +20,7 @@ const waitToRetry = (tries: number, signal: AbortSignal) =>
 
 export const thisPage = (): Page => ({
   files: OpfsFiles.available() ? OpfsFiles.open(['kestack-downloads']) : null,
-  records: recordsIn(localStorage, window),
+  records: recordsIn(localStorage, new BroadcastChannel('kestack.downloads')),
   get: (...asked) => fetch(...asked),
   lock: holdLock,
   waitToRetry,

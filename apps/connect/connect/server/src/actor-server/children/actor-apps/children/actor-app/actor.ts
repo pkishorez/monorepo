@@ -13,8 +13,8 @@ const became = (state: Shown) => ({
     _tag: 'Changed' as const,
     status:
       state._tag === 'Crashed'
-        ? { _tag: state._tag, version: state.version, why: state.why }
-        : { _tag: state._tag, version: state.version, start: state.start },
+        ? { _tag: state._tag, sha256: state.sha256, why: state.why }
+        : { _tag: state._tag, sha256: state.sha256, start: state.start },
   },
 });
 
@@ -34,13 +34,13 @@ export const App = AppShape.build({
   }),
   operations,
   on: {
-    Downloaded: ({ version, file }, { model, props }) =>
-      version === props.version
+    Downloaded: ({ sha256, file }, { model, props }) =>
+      sha256 === props.server.sha256
         ? {
             model: { starts: model.starts + 1, downloads: 0, reported: null },
             ...became({
               _tag: 'Starting',
-              version,
+              sha256,
               file,
               start: model.starts + 1,
               port: null,
@@ -55,14 +55,14 @@ export const App = AppShape.build({
     download: {
       each: (app) =>
         isDownloadWanted(app)
-          ? [`${app.props.version}#${app.model.downloads}`]
+          ? [`${app.props.server.sha256}#${app.model.downloads}`]
           : [],
       run: download,
     },
     run: {
       each: ({ state }) =>
         state._tag === 'Starting' || state._tag === 'Running'
-          ? [`${state.version}#${state.start}`]
+          ? [`${state.sha256}#${state.start}`]
           : [],
       run,
     },
@@ -87,7 +87,7 @@ export const App = AppShape.build({
                 model: { crashes: triedAgain(model.pace, model.crashes) },
                 ...became({
                   _tag: 'Crashed',
-                  version: state.version,
+                  sha256: state.sha256,
                   file: state.file,
                   why: model.reported ?? why,
                 }),
@@ -110,7 +110,7 @@ export const App = AppShape.build({
                 },
                 ...became({
                   _tag: 'Crashed',
-                  version: state.version,
+                  sha256: state.sha256,
                   file: state.file,
                   why: model.reported ?? why,
                 }),
@@ -124,7 +124,7 @@ export const App = AppShape.build({
           model: { starts: model.starts + 1, reported: null },
           ...became({
             _tag: 'Starting',
-            version: state.version,
+            sha256: state.sha256,
             file: state.file,
             start: model.starts + 1,
             port: null,

@@ -1,0 +1,3 @@
+@source './**/*.tsx';
+
+@import '@kestack/web-platform/ui/styles.css';

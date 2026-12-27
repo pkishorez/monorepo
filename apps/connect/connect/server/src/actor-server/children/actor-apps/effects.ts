@@ -14,10 +14,10 @@ const orWarn = <A>(doing: string, instead: A) =>
 export const recover = (self: Self) =>
   Effect.gen(function* () {
     const files = yield* AppFiles;
-    const { withData, versions } = yield* files.scan.pipe(
+    const { withData, servers } = yield* files.scan.pipe(
       orWarn('The Apps folder could not be read', {
         withData: [],
-        versions: [],
+        servers: [],
       }),
     );
     const wanted = yield* files.remembered.pipe(
@@ -26,7 +26,7 @@ export const recover = (self: Self) =>
     yield* self.send({
       _tag: 'Recovered',
       withData,
-      onDisk: versions,
+      onDisk: servers,
       wanted,
     });
   });
@@ -50,22 +50,22 @@ export const deleteData = (self: Self, id: string) =>
     ),
   );
 
-export const removeVersion = (self: Self, key: string) =>
+export const removeServer = (self: Self, key: string) =>
   Effect.gen(function* () {
     const { model } = yield* self.get;
     const installed = model.onDisk.find((one) => installedKey(one) === key);
     if (installed === undefined) return;
     yield* (yield* AppFiles)
-      .removeVersion(installed)
+      .removeServer(installed)
       .pipe(
         Effect.catchCause((cause) =>
           Effect.logWarning(
-            `${installed.id} ${installed.version} could not be deleted`,
+            `${installedKey(installed)} could not be deleted`,
             cause,
           ),
         ),
       );
-    yield* self.send({ _tag: 'VersionRemoved', ...installed });
+    yield* self.send({ _tag: 'ServerRemoved', ...installed });
   });
 
 export const operations = {

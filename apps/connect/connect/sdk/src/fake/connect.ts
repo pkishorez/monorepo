@@ -19,7 +19,12 @@ import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import { Memory } from '@kestack/std-toolkit/db/memory';
-import { CloudUiForAppUi, ConnectRefused, KeptFile } from '../connect/index.ts';
+import {
+  APP_UI_REVISION,
+  ConnectUiForAppUi,
+  ConnectRefused,
+  KeptFile,
+} from '../connect/index.ts';
 import type { AppServer, FileName } from '../connect/index.ts';
 import { fileUrl } from '../app-contract/index.ts';
 import { serveApp } from '../server/run.ts';
@@ -51,10 +56,10 @@ const OneComputer = Schema.Struct({
   computerId: Schema.Literals(['ada-macbook', 'ada-mini']),
 });
 
-class FakeCloudUi extends Context.Service<
-  FakeCloudUi,
+class FakeConnectUi extends Context.Service<
+  FakeConnectUi,
   { readonly open: Effect.Effect<Port, never, Scope.Scope> }
->()('ConnectSdk/fake/CloudUi') {}
+>()('ConnectSdk/fake/ConnectUi') {}
 
 const isFile = (file: FileName) => (kept: FileName) =>
   kept.computerId === file.computerId && kept.path === file.path;
@@ -137,7 +142,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
     },
     layer: (state) =>
       Layer.effect(
-        FakeCloudUi,
+        FakeConnectUi,
         Effect.gen(function* () {
           const network = yield* Effect.context<
             Net | Context.Service.Identifier<typeof FetchHttpClient.Fetch>
@@ -264,14 +269,15 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
           );
 
           const handlers = Layer.mergeAll(
-            CloudUiForAppUi.toLayerHandler('About', () =>
+            ConnectUiForAppUi.toLayerHandler('About', () =>
               Effect.succeed({
-                name: 'Cloud UI',
-                description: 'A fake Cloud UI in the page',
-                version: '0.0.0',
+                name: 'Connect UI',
+                description: 'A fake Connect UI in the page',
+                revision: APP_UI_REVISION,
+                minRevision: 1,
               }),
             ),
-            CloudUiForAppUi.toLayerHandler('Computers', () =>
+            ConnectUiForAppUi.toLayerHandler('Computers', () =>
               Stream.map(SubscriptionRef.changes(servers), (now) =>
                 COMPUTERS.map(({ computerId, name }) => ({
                   computerId,
@@ -280,13 +286,13 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                 })),
               ),
             ),
-            CloudUiForAppUi.toLayerHandler('KeptFiles', () =>
+            ConnectUiForAppUi.toLayerHandler('KeptFiles', () =>
               Stream.map(
                 SubscriptionRef.changes(state),
                 ({ keptFiles }) => keptFiles,
               ).pipe(Stream.changes),
             ),
-            CloudUiForAppUi.toLayerHandler(
+            ConnectUiForAppUi.toLayerHandler(
               'KeepFile',
               ({ computerId, path, title }) =>
                 Effect.gen(function* () {
@@ -302,8 +308,8 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                   yield* Effect.forkIn(download(file), scope);
                 }),
             ),
-            CloudUiForAppUi.toLayerHandler('ForgetFile', forget),
-            CloudUiForAppUi.toLayerHandler('OpenKeptFile', (file) => {
+            ConnectUiForAppUi.toLayerHandler('ForgetFile', forget),
+            ConnectUiForAppUi.toLayerHandler('OpenKeptFile', (file) => {
               const blob = blobs.get(keyOf(file));
               return blob === undefined
                 ? Effect.fail(
@@ -313,16 +319,16 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                   )
                 : Effect.succeed(blob);
             }),
-            CloudUiForAppUi.toLayerHandler('FullScreen', () =>
+            ConnectUiForAppUi.toLayerHandler('FullScreen', () =>
               Stream.fromEffectDrain(untilBack),
             ),
-            CloudUiForAppUi.toLayerHandler('SafeArea', () =>
+            ConnectUiForAppUi.toLayerHandler('SafeArea', () =>
               Stream.concat(
                 Stream.succeed({ top: 0, right: 0, bottom: 0, left: 0 }),
                 Stream.never,
               ),
             ),
-            CloudUiForAppUi.toLayerHandler('PlayHaptic', ({ pattern }) =>
+            ConnectUiForAppUi.toLayerHandler('PlayHaptic', ({ pattern }) =>
               SubscriptionRef.update(state, (now) => ({
                 ...now,
                 haptics: [...now.haptics, pattern],
@@ -335,7 +341,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
             open: Effect.gen(function* () {
               const [mine, theirs] = portPair();
               yield* Layer.build(
-                portServer(CloudUiForAppUi, mine).pipe(
+                portServer(ConnectUiForAppUi, mine).pipe(
                   Layer.provide([
                     handlers,
                     ReplicaRpc.handlers(device.layer()),
@@ -354,7 +360,7 @@ type DiskOf = (
 ) => Layer.Layer<FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform>;
 
 /**
- * Connect in the page, for an App's Scenes and tests: a Cloud UI and two
+ * Connect in the page, for an App's Scenes and tests: a Connect UI and two
  * Computers, `ada-macbook` and `ada-mini`, each running the App's own server
  * with data of its own.
  *
@@ -373,7 +379,7 @@ export const fakeConnect = <Rpcs extends Rpc.Any, Name extends string>({
   fakes: [net, connectFake(server, disk)] as const,
   layer: Layer.unwrap(
     Effect.gen(function* () {
-      const { open } = yield* FakeCloudUi;
+      const { open } = yield* FakeConnectUi;
       const webSocket = yield* Socket.WebSocketConstructor;
       return appUiLayer(server.contract, yield* open).pipe(
         Layer.provide(Layer.succeed(Socket.WebSocketConstructor)(webSocket)),

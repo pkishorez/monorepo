@@ -36,10 +36,12 @@ const connectCheckIn = (computerId = 'macbook') =>
   asked(({ connectCheckedIn }) =>
     connectCheckedIn(ADA, {
       computerId,
-      connectVersion: '2.0.0',
+      connect: 'its-file',
       status: ONLINE,
     }),
   );
+
+const add = (app: string) => asked(({ addApp }) => addApp({ ...MACBOOK, app }));
 
 const listed = () => asked(({ list }) => list('ada'));
 
@@ -72,7 +74,7 @@ describe('a computer', () => {
     expect(await listed()).toMatchObject([
       {
         launcher: { problem: 'The disk is full' },
-        connect: { version: '2.0.0', status: ONLINE },
+        connect: { server: 'its-file', status: ONLINE },
       },
     ]);
   });
@@ -83,28 +85,27 @@ describe('a computer', () => {
 
   it('keeps each App as running or stopped', async () => {
     await launcherCheckIn();
-    const set = (app: string, state: 'Running' | 'Stopped') =>
-      asked(({ setApp }) => setApp({ ...MACBOOK, app, state }));
-    await set('todos', 'Running');
-    await set('todos', 'Running');
-    await set('notes', 'Running');
+    await add('todos');
+    await add('notes');
     expect((await connectCheckIn()).apps).toEqual([TODOS, NOTES]);
-    await set('todos', 'Stopped');
+    await asked(({ setApp }) =>
+      setApp({ ...MACBOOK, app: 'todos', state: 'Stopped' }),
+    );
+    await add('todos');
     expect((await connectCheckIn()).apps).toEqual([
       { id: 'todos', state: 'Stopped' },
       NOTES,
     ]);
   });
 
-  it('stopping an App already removed elsewhere does not bring it back', async () => {
+  it('starting or stopping an App already removed elsewhere does not bring it back', async () => {
     await launcherCheckIn();
-    await asked(({ setApp }) =>
-      setApp({ ...MACBOOK, app: 'todos', state: 'Stopped' }),
-    );
+    for (const state of ['Running', 'Stopped'] as const)
+      await asked(({ setApp }) => setApp({ ...MACBOOK, app: 'todos', state }));
     expect((await connectCheckIn()).apps).toEqual([]);
   });
 
-  it('an App removed is gone from every computer, and the others stay', async () => {
+  it('an App is removed from one computer, and stays on the others', async () => {
     await launcherCheckIn();
     await asked(({ launcherCheckedIn }) =>
       launcherCheckedIn(ADA, {
@@ -119,24 +120,18 @@ describe('a computer', () => {
       ['macbook', 'notes'],
       ['mini', 'todos'],
     ] as const)
-      await asked(({ setApp }) =>
-        setApp({ userId: 'ada', computerId, app, state: 'Running' }),
-      );
-    await asked(({ removeApp }) => removeApp('ada', 'todos'));
+      await asked(({ addApp }) => addApp({ userId: 'ada', computerId, app }));
+    await asked(({ removeApp }) => removeApp({ ...MACBOOK, app: 'todos' }));
     expect(
       Object.fromEntries(
         (await listed()).map(({ computerId, apps }) => [computerId, apps]),
       ),
-    ).toEqual({ macbook: [NOTES], mini: [] });
+    ).toEqual({ macbook: [NOTES], mini: [TODOS] });
   });
 
-  it('two Apps turned on at once are both kept', async () => {
+  it('two Apps added at once are both kept', async () => {
     await launcherCheckIn();
-    await Promise.all(
-      ['todos', 'notes'].map((app) =>
-        asked(({ setApp }) => setApp({ ...MACBOOK, app, state: 'Running' })),
-      ),
-    );
+    await Promise.all(['todos', 'notes'].map(add));
     const { apps } = await connectCheckIn();
     expect(apps.map(({ id }) => id).sort()).toEqual(['notes', 'todos']);
   });
@@ -145,9 +140,7 @@ describe('a computer', () => {
 describe('stop, start and remove', () => {
   beforeEach(async () => {
     await launcherCheckIn();
-    await asked(({ setApp }) =>
-      setApp({ ...MACBOOK, app: 'todos', state: 'Running' }),
-    );
+    await add('todos');
     await connectCheckIn();
   });
 

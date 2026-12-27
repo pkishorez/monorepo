@@ -1,22 +1,57 @@
 import { Schema } from 'effect';
 import { ContractSnapshot } from '@kestack/rpc-toolkit/snapshot';
 
-export const Version = Schema.Struct({
-  version: Schema.String.check(Schema.isPattern(/^\d+\.\d+$/)),
-  changes: Schema.Array(Schema.String),
-  breaks: Schema.Array(Schema.String),
+const Names = Schema.Array(Schema.String);
+
+const Revision = Schema.Struct({
+  revision: Schema.Int,
+  calls: Names,
+  deprecated: Names,
+  changes: Schema.Struct({
+    added: Schema.optionalKey(Names),
+    changed: Schema.optionalKey(Names),
+    deprecated: Schema.optionalKey(Names),
+  }),
 });
-export type Version = typeof Version.Type;
+export type Revision = typeof Revision.Type;
 
-export const Versions = Schema.Array(Version);
-export type Versions = typeof Versions.Type;
+export const Revisions = Schema.Array(Revision);
+export type Revisions = typeof Revisions.Type;
 
-export const Contract = Schema.Struct({
+const Snapshot = Schema.Struct({
   address: Schema.String,
-  versions: Versions,
   calls: ContractSnapshot,
+  deprecated: ContractSnapshot,
 });
-export type Contract = typeof Contract.Type;
+export type Snapshot = typeof Snapshot.Type;
 
-export const Contracts = Schema.Record(Schema.String, Contract);
-export type Contracts = typeof Contracts.Type;
+export const Snapshots = Schema.Record(Schema.String, Snapshot);
+export type Snapshots = typeof Snapshots.Type;
+
+export const FOR_APPS = [
+  'connect-server/for-app-server',
+  'connect-ui/for-app-ui',
+] as const;
+
+const ConnectNumber = Schema.Struct({
+  connect: Schema.Int,
+  [FOR_APPS[0]]: Schema.Int,
+  [FOR_APPS[1]]: Schema.Int,
+});
+export type ConnectNumber = typeof ConnectNumber.Type;
+
+export const ConnectNumbers = Schema.Array(ConnectNumber);
+export type ConnectNumbers = typeof ConnectNumbers.Type;
+
+export interface Contract extends Snapshot {
+  readonly revisions: Revisions;
+}
+
+export interface Contracts {
+  readonly [name: string]: Contract;
+}
+
+export interface Shipped {
+  readonly contracts: Contracts;
+  readonly numbers: ConnectNumbers;
+}

@@ -27,13 +27,13 @@ const afterMeeting = (model: InstanceOf<typeof ServerShape>['model']) => {
         ? ({ _tag: 'Connecting', tries: 0, why: null } as const)
         : ({
             _tag: 'Outdated',
-            why: compatibilityMessage(`Connect ${model.version}`, tooOld),
+            why: compatibilityMessage('Connect', tooOld),
           } as const),
   };
 };
 
-const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
+const SOMETIMES = 5 * MINUTE;
 
 const nextCheckIn = ({ number }: CheckIn, after: number): CheckIn => ({
   number: number + 1,
@@ -143,7 +143,18 @@ export const Server = ServerShape.build({
     Outdated: {
       on: {
         CheckedIn: ({ told, wanted }, { model }) => ({
-          model: { told, wanted, checkIn: nextCheckIn(model.checkIn, HOUR) },
+          model: {
+            told,
+            wanted,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+          },
+        }),
+        UpdateAsked: ({ told }, { model }) => ({
+          model: {
+            told,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+            asked: model.asked + 1,
+          },
         }),
         StopAsked: ({ why }, { model }) => ({
           model: { checkIn: nextCheckIn(model.checkIn, MINUTE) },
@@ -154,7 +165,18 @@ export const Server = ServerShape.build({
     Connecting: {
       on: {
         CheckedIn: ({ told, wanted }, { model }) => ({
-          model: { told, wanted, checkIn: nextCheckIn(model.checkIn, HOUR) },
+          model: {
+            told,
+            wanted,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+          },
+        }),
+        UpdateAsked: ({ told }, { model }) => ({
+          model: {
+            told,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+            asked: model.asked + 1,
+          },
         }),
         StopAsked: ({ why }, { model }) => ({
           model: { checkIn: nextCheckIn(model.checkIn, MINUTE) },
@@ -170,7 +192,18 @@ export const Server = ServerShape.build({
     Online: {
       on: {
         CheckedIn: ({ told, wanted }, { model }) => ({
-          model: { told, wanted, checkIn: nextCheckIn(model.checkIn, HOUR) },
+          model: {
+            told,
+            wanted,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+          },
+        }),
+        UpdateAsked: ({ told }, { model }) => ({
+          model: {
+            told,
+            checkIn: nextCheckIn(model.checkIn, SOMETIMES),
+            asked: model.asked + 1,
+          },
         }),
         StopAsked: ({ why }, { model }) => ({
           model: { checkIn: nextCheckIn(model.checkIn, MINUTE) },
@@ -188,6 +221,12 @@ export const Server = ServerShape.build({
           afterMeeting({
             ...model,
             wanted,
+            told: null,
+            checkIn: nextCheckIn(model.checkIn, 0),
+          }),
+        UpdateAsked: (_, { model }) =>
+          afterMeeting({
+            ...model,
             told: null,
             checkIn: nextCheckIn(model.checkIn, 0),
           }),

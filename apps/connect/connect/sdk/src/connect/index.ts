@@ -1,15 +1,16 @@
+export { CONNECT } from '@kestack/connect-contracts/connect';
 export {
   ConnectServerForAppServer,
   PATH as SETUP_PATH,
-  VERSION as APP_SERVER_VERSION,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 export {
-  CloudUiForAppUi,
+  COMPUTER_GROUP,
+  ConnectUiForAppUi,
   HANDSHAKE,
   KeptFile,
   Refused as ConnectRefused,
-  VERSION as APP_UI_VERSION,
-} from '@kestack/connect-contracts/cloud-ui/for-app-ui';
+  REVISION as APP_UI_REVISION,
+} from '@kestack/connect-contracts/connect-ui/for-app-ui';
 export type { Setup } from '@kestack/connect-contracts/connect-server/for-app-server';
 export type {
   AppComputer,
@@ -17,4 +18,4 @@ export type {
   FileName,
   Pattern,
   SafeArea,
-} from '@kestack/connect-contracts/cloud-ui/for-app-ui';
+} from '@kestack/connect-contracts/connect-ui/for-app-ui';

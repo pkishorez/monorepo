@@ -10,7 +10,7 @@ const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
 const Input = {
   computerId: Schema.String,
-  version: Schema.String,
+  sha256: Schema.String,
   connect: Schema.String,
   pace: Pace,
 };
@@ -59,6 +59,7 @@ export const ServerShape = Actor.define('Server', {
     TunnelFailed: { why: Schema.String },
     TunnelClosed: { why: Schema.String },
     CheckedIn: { told: Schema.String, wanted: Schema.Array(WantedApp) },
+    UpdateAsked: { told: Schema.String },
     NotCheckedIn: {},
     StopAsked: { why: Schema.String },
     CheckedWithCloud: {},

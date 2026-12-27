@@ -1,19 +1,74 @@
 # @kestack/connect-releases
 
-Reads built Connect and App releases, checks contract compatibility, and publishes them to Cloudflare R2
+What a Connect release is, the bucket that keeps every one, and publishing what was built
 
 ## Big picture
 
-Every stage (`local`, `pr<N>`, `staging`, `prod`) has its own R2 bucket holding
-`releases.json` (the catalog index for that bucket), `connect/<version>/<sha256>/connect-server.mjs`,
-and `apps/<id>/<version>/{app.json,server.mjs,ui.mjs}`.
+A release is one Connect, its server and its UI, and every official App, all
+built from one commit. It has no version: it is named by the SHA-256 of what it
+says, and so is each file in it. Cloud keeps one release for each User, and
+**Update** moves them to the latest.
 
-```text
-src/
-├── bucket/      R2 key layout, ReleaseList schema, readReleases, publishFiles, memoryBucket
-└── publish/     reads built dist/, checks compatibility, numbers preview builds, publishes
+Each stage has a bucket of its own, always laid out like this:
+
+```
+files/<sha256>.mjs       one built file
+releases/<sha256>.json   which files make one release
+latest.json              the release offered now
 ```
 
-- **Production (`stage === 'prod'`)** uses the exact `package.json` version bumped by Changesets. Existing versions are never overwritten: an identical build is skipped, a version whose bytes changed is skipped with a warning, and a lower version or incompatible `needs` is refused.
-- **Preview stages (`local`, `pr<N>`, `staging`)** auto-append `.1`, `.2`, … in memory whenever the built files change, so no version is ever overwritten in any bucket and Git is never touched.
-- Files are uploaded before `releases.json` is written, so a partial upload is never visible.
+- **Nothing but `latest.json` is ever written twice or deleted**, so whoever is
+  on an old release keeps it. A file two releases share is kept once.
+- **`latest.json` is written last**, once Cloud itself is live, so a release half
+  uploaded is never offered.
+- **Previews and staging hold only what they built.** Any other file or release
+  is read from production's public address. That is how a preview can start a
+  new account on what production runs, and offer its own build as an update.
+- **Publishing refuses** an App built for another Connect number, a bad id, or
+  one id twice. Then nothing is published.
+
+```
+src/
+├── release/   what a release says, and what changes and restarts between two
+├── bucket/    reads and writes the three kinds of file above
+└── publish/   makes a release of what was built, and uploads it
+```
+
+The words are in [CONTEXT.md](../CONTEXT.md).
+
+## Install
+
+Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
+
+## Exports
+
+### `@kestack/connect-releases`
+
+| Export                         | What it does                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `readBuilt`                    | Reads the `dist/` of the Connect server, the Connect UI and every App.                         |
+| `releaseBuilt`                 | Makes the release, its hash and its files from what was built.                                 |
+| `publish`                      | Uploads a release and its files, and answers its hash. It is not offered yet.                  |
+| `writeLatest`, `readLatest`    | Offers a release, and reads which one is offered.                                              |
+| `readRelease`                  | Reads one release by its hash.                                                                 |
+| `changesBetween`               | Says what is new for a User between two releases and what will restart, or `null` for nothing. |
+| `publicBucket`                 | Reads another stage's bucket through its public address.                                       |
+| `withFilesFrom`                | A bucket that reads what it lacks from another one, but never that one's `latest.json`.        |
+| `memoryBucket`                 | A bucket in memory, for tests and the fake world.                                              |
+| `fileKey`, `contentType`       | Where a file is kept, and what it is served as.                                                |
+| `isNamedByContent`, `isPublic` | Whether a key names a file that never changes, and whether anyone may read it.                 |
+| `CannotPublish`                | Why nothing was published.                                                                     |
+
+## Usage
+
+### Publish what was built
+
+```ts
+const hash = yield * publish(bucket, yield * readBuilt);
+yield * writeLatest(bucket, hash);
+```
+
+- [`alchemy.run.ts`](../alchemy.run.ts) does the first line before it deploys
+  Cloud, and the second after.
+- What was already uploaded is left as it is, so publishing the same build again
+  changes nothing.

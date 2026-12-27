@@ -1,9 +1,9 @@
 import { Effect, Stream } from 'effect';
 import {
-  ConnectServerForAppServer,
+  ConnectServerForAppServerAnswers,
   PATH,
   Refused,
-  VERSION,
+  PROVIDED,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { route } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -22,8 +22,8 @@ const refused = (error: { readonly _tag: string; readonly why?: string }) =>
 
 export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
   route(
-    ConnectServerForAppServer,
-    ConnectServerForAppServer.toLayer(
+    ConnectServerForAppServerAnswers,
+    ConnectServerForAppServerAnswers.toLayer(
       Effect.gen(function* () {
         const keys = yield* AppKeys;
         const findApp = (pass: string) => {
@@ -37,7 +37,7 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
             : Effect.succeed(app);
         };
         return {
-          About: () => Effect.succeed({ ...about, version: VERSION }),
+          About: () => Effect.succeed({ ...about, ...PROVIDED }),
           Setup: ({ pass }) =>
             Stream.unwrap(
               Effect.gen(function* () {

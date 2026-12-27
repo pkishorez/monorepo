@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect';
 import type { Refused } from '../../app-contract/index.ts';
 import type { Pattern } from '../../connect/index.ts';
-import { CloudUi, refused } from '../cloud-ui.ts';
+import { ConnectUi, refused } from '../connect-ui.ts';
 
 export type { Pattern };
 
@@ -12,8 +12,8 @@ export class Haptics extends Context.Service<
 
 export const hapticsLayer = Layer.effect(
   Haptics,
-  Effect.map(CloudUi, (cloudUi) => ({
+  Effect.map(ConnectUi, (connectUi) => ({
     play: (pattern) =>
-      cloudUi.PlayHaptic({ pattern }).pipe(Effect.mapError(refused)),
+      connectUi.PlayHaptic({ pattern }).pipe(Effect.mapError(refused)),
   })),
 );

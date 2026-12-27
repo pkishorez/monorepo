@@ -2,7 +2,7 @@ import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CloudUi } from '../cloud-ui.ts';
+import { ConnectUi } from '../connect-ui.ts';
 import { AppTitle } from '../computers/index.ts';
 import type { AppComputers } from '../computers/index.ts';
 import { safeAreaLayer } from '../device/index.ts';
@@ -32,7 +32,6 @@ afterEach(() => {
 const ABOUT = {
   name: 'Todos',
   description: 'What to do, kept on your own Computer',
-  version: '0.0.1',
 };
 
 const drawn = async (computers: AppComputers | null) => {
@@ -98,11 +97,10 @@ describe('AppTitle', () => {
     expect(line()).toBe('Ada-MacBook');
   });
 
-  it('says which version it is and where it runs, under About', async () => {
+  it('says where it runs, under About', async () => {
     const { click } = await drawn({ all: [MACBOOK, MINI], chosen: null });
     await click('Todos');
     await click('About');
-    expect(document.body.textContent).toContain('Version0.0.1');
     expect(document.body.textContent).toContain(
       'Runs onAda-MacBook and Ada-Mini',
     );
@@ -112,19 +110,19 @@ describe('AppTitle', () => {
 describe('the App’s page', () => {
   it('has the safe areas Connect tells', async () => {
     const page = document.createElement('div');
-    const cloudUi = {
+    const connectUi = {
       SafeArea: () =>
         Stream.make(
           { top: 59, right: 0, bottom: 34, left: 0 },
           { top: 59, right: 0, bottom: 0, left: 0 },
         ),
-    } as unknown as CloudUi['Service'];
+    } as unknown as ConnectUi['Service'];
     await Effect.runPromise(
       Effect.scoped(
         Effect.andThen(
           Layer.build(
             safeAreaLayer(page).pipe(
-              Layer.provide(Layer.succeed(CloudUi)(cloudUi)),
+              Layer.provide(Layer.succeed(ConnectUi)(connectUi)),
             ),
           ),
           Effect.sleep('10 millis'),

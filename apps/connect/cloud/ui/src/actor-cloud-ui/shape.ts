@@ -1,17 +1,9 @@
 import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Actor } from '@kestack/kabuki';
+import { Downloads } from '@kestack/plugin-downloads';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
-import { AppStorage } from '../services/app-storage/contract/index.ts';
-import { Downloads as DownloadsService } from '../services/downloads/contract/index.ts';
-import {
-  Account,
-  AccountAsk,
-  Connection,
-  Connections,
-  Downloads,
-  Who,
-} from './shared/index.ts';
+import { Account, AccountAsk, Who } from './shared/index.ts';
 
 const ada = {
   id: 'ada',
@@ -37,12 +29,11 @@ const Why = Schema.String.annotate({
   examples: ['The sign-in page could not be reached'],
 });
 
-const Apps = Schema.Array(Schema.String).annotate({ examples: [['todos']] });
-
 export const CloudUiShape = Actor.define('CloudUi', {
   description:
-    'Connect as the User sees it: signs them in and out, and while they are signed in keeps their Computers connected and shows their tabs',
-  requires: [Accounts, AppStorage, DownloadsService, ReplicaStorage],
+    'The page Connect opens in: signs the User in and out, shows the Connect their account is on, and keeps nothing on this device of an account that is not signed in',
+  requires: [Accounts, Downloads, ReplicaStorage],
+  model: { signedIn: Schema.NullOr(Schema.Array(Schema.String)) },
   state: {
     Checking: {},
     Unchecked: { why: Why },
@@ -50,19 +41,21 @@ export const CloudUiShape = Actor.define('CloudUi', {
     SigningIn: {},
     SignedIn: {
       who: SomeWho,
-      connections: Connections,
-      downloads: Downloads,
       asked: Schema.NullOr(AccountAsk),
       problem: Schema.NullOr(Why),
     },
-    SigningOut: { who: SomeWho, isAll: Schema.Boolean, apps: Apps },
+    SigningOut: { who: SomeWho, isAll: Schema.Boolean },
     Clearing: {
       leaving: Schema.Array(Account),
-      apps: Apps,
       next: Schema.NullOr(SomeWho),
     },
   },
   message: {
+    AccountsSeen: {
+      ids: Schema.Array(Schema.String).annotate({
+        examples: [['ada', 'grace'], ['grace'], []],
+      }),
+    },
     SignedInSeen: { who: SomeWho },
     SignedOutSeen: {},
     CheckFailed: { why: Why },
@@ -75,12 +68,7 @@ export const CloudUiShape = Actor.define('CloudUi', {
       description: 'Leaves for the sign-in page, and comes back signed in.',
     }),
     SignInEnded: { why: Schema.NullOr(Why) },
-    ConnectionSaid: {
-      computerId: Schema.String.annotate({ examples: ['ada-macbook'] }),
-      connection: Connection,
-    },
-    DownloadsTold: { downloads: Downloads },
-    AccountAsked: { ask: AccountAsk, apps: Apps },
+    AccountAsked: { ask: AccountAsk },
     AccountChanged: { problem: Schema.NullOr(Why) },
     SignOutFailed: { why: Why },
     Cleared: { why: Schema.NullOr(Why) },

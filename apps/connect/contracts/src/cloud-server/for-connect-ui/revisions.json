@@ -1,0 +1,32 @@
+[
+  {
+    "revision": 1,
+    "calls": [
+      "AddApp",
+      "Apps",
+      "Computers",
+      "News",
+      "RemoveApp",
+      "RemoveComputer",
+      "SetApp",
+      "StartComputer",
+      "StopComputer",
+      "Update"
+    ],
+    "deprecated": [],
+    "changes": {
+      "added": [
+        "AddApp",
+        "Apps",
+        "Computers",
+        "News",
+        "RemoveApp",
+        "RemoveComputer",
+        "SetApp",
+        "StartComputer",
+        "StopComputer",
+        "Update"
+      ]
+    }
+  }
+]

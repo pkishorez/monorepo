@@ -86,3 +86,9 @@ export const signing = ({
       );
     }),
   );
+
+/** The client half for a program whose guarded calls another one signs and sends: each leaves as it is. */
+export const signedElsewhere: Layer.Layer<Signing> = Layer.mergeAll(
+  rpcMiddleware.client(({ request, next }) => next(request)),
+  httpMiddleware.client(({ request, next }) => next(request)),
+);

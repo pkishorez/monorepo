@@ -1,8 +1,3 @@
-import {
-  checkNeeds,
-  needsMessage,
-  PROVIDED_TO_APPS,
-} from '@kestack/connect-contracts/compatibility';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { AppsSeen, AppsShape, Installed, Wanted } from '../shape.ts';
 
@@ -10,23 +5,11 @@ type Instance = InstanceOf<typeof AppsShape>;
 type Model = Instance['model'];
 type Seen = AppsSeen['apps'][number];
 
-export const misfit = ({ id, needs }: Wanted) => {
-  const misfit = checkNeeds(needs, PROVIDED_TO_APPS).find(
-    ({ compatibility }) => compatibility !== 'compatible',
-  );
-  return misfit === undefined ? null : needsMessage(id, 'This Connect', misfit);
-};
-
 export const isToRun = (wanted: ReadonlyArray<Wanted>, id: string) =>
   wanted.some((app) => app.id === id && app.state === 'Running');
 
 export const runnable = ({ wanted, deleting }: Model) =>
-  wanted.filter(
-    (app) =>
-      app.state === 'Running' &&
-      misfit(app) === null &&
-      !deleting.includes(app.id),
-  );
+  wanted.filter((app) => app.state === 'Running' && !deleting.includes(app.id));
 
 export const leftBehind = ({
   wanted,
@@ -34,46 +17,36 @@ export const leftBehind = ({
 }: Pick<Model, 'wanted' | 'withData'>) =>
   withData.filter((id) => !wanted.some((app) => app.id === id));
 
-const seen = (app: Wanted, { statuses }: Model): Seen => {
-  if (app.state === 'Stopped')
-    return { id: app.id, version: app.version, status: { _tag: 'Stopped' } };
-  const why = misfit(app);
-  if (why !== null)
-    return {
-      id: app.id,
-      version: app.version,
-      status: { _tag: 'Outdated', why },
-    };
-  const status = statuses[app.id];
-  if (status === undefined)
-    return {
-      id: app.id,
-      version: app.version,
-      status: { _tag: 'Downloading' },
-    };
-  switch (status._tag) {
+const seenStatus = (
+  { state, server }: Wanted,
+  status: Model['statuses'][string] | undefined,
+): Seen['status'] => {
+  if (state === 'Stopped') return { _tag: 'Stopped' };
+  switch (status?._tag) {
+    case undefined:
+      return { _tag: 'Downloading' };
     case 'Crashed':
-      return {
-        id: app.id,
-        version: status.version,
-        status: { _tag: 'Crashed', why: status.why },
-      };
+      return { _tag: 'Crashed', why: status.why };
     case 'Starting':
-      return {
-        id: app.id,
-        version: status.version,
-        status: { _tag: 'Starting' },
-      };
+      return { _tag: 'Starting' };
     case 'Running':
       return {
-        id: app.id,
-        version: status.version,
-        status:
-          status.version === app.version
-            ? { _tag: 'Running', start: status.start }
-            : { _tag: 'Updating', to: app.version, start: status.start },
+        _tag: status.sha256 === server.sha256 ? 'Running' : 'Updating',
+        start: status.start,
       };
   }
+};
+
+const seen = (app: Wanted, { statuses }: Model): Seen => {
+  const status = statuses[app.id];
+  return {
+    id: app.id,
+    server:
+      app.state === 'Running' && status !== undefined
+        ? status.sha256
+        : app.server.sha256,
+    status: seenStatus(app, status),
+  };
 };
 
 export const appsSeen = ({
@@ -84,20 +57,20 @@ export const appsSeen = ({
   leftBehind: state._tag === 'Watching' ? leftBehind(model) : [],
 });
 
-export const installedKey = ({ id, version }: Installed) => `${id}/${version}`;
+export const installedKey = ({ id, sha256 }: Installed) => `${id}/${sha256}`;
 
 export const unkept = ({
   wanted,
   statuses,
   onDisk,
 }: Pick<Model, 'wanted' | 'statuses' | 'onDisk'>) =>
-  onDisk.filter(({ id, version }) => {
+  onDisk.filter(({ id, sha256 }) => {
     const app = wanted.find((one) => one.id === id);
     if (app === undefined) return true;
     const status = statuses[id];
     return (
-      version !== app.version &&
+      sha256 !== app.server.sha256 &&
       status?._tag === 'Running' &&
-      status.version === app.version
+      status.sha256 === app.server.sha256
     );
   });

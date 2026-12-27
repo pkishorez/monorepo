@@ -20,44 +20,29 @@ const Status = Schema.Union([Online, Offline]);
 
 const CheckIn = Schema.Struct({
   computerId: Schema.String,
-  connectVersion: Schema.String,
+  connect: Schema.String,
   status: Status,
 });
 
 const AppId = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/));
 
-const AppVersion = Schema.String.check(Schema.isPattern(/^\d+(\.\d+)*$/));
-
-const Versions = Schema.Record(Schema.String, Schema.String);
-
-const AppManifest = Schema.Struct({
-  id: AppId,
-  name: Schema.String,
-  icon: Schema.String,
-  description: Schema.String,
-  version: AppVersion,
-  needs: Versions,
-  sha256: Versions,
-});
-
-const AppFile = Schema.Struct({ url: Schema.String, sha256: Schema.String });
+const File = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 
 const WantedApp = Schema.Struct({
   id: AppId,
   state: Schema.Literals(['Running', 'Stopped']),
-  version: AppVersion,
-  needs: Versions,
-  manifest: AppFile,
-  server: AppFile,
+  server: File,
 });
 
 const Run = Schema.TaggedStruct('Run', { apps: Schema.Array(WantedApp) });
 
+const Update = Schema.TaggedStruct('Update', {});
+
 const Stop = Schema.TaggedStruct('Stop', {});
 
-const Answer = Schema.Union([Run, Stop]);
+const Answer = Schema.Union([Run, Update, Stop]);
 
-export { AppId, AppManifest, AppVersion, WantedApp };
+export { AppId, WantedApp };
 
 export const CloudServerForConnectServer = RpcGroup.make(
   AboutCall,
@@ -68,9 +53,8 @@ export const CloudServerForConnectServer = RpcGroup.make(
   }).pipe(Authz.required),
 );
 
-export type AppFile = typeof AppFile.Type;
-export type AppManifest = typeof AppManifest.Type;
 export type CheckIn = typeof CheckIn.Type;
 export type CheckInAnswer = typeof Answer.Type;
+export type File = typeof File.Type;
 export type Status = typeof Status.Type;
 export type WantedApp = typeof WantedApp.Type;

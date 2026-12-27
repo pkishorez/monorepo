@@ -28,6 +28,7 @@ export const group = RpcGroup.make(
     success: Schema.Struct({
       engine: Schema.Literals(['memory', 'idb', 'opfs']),
     }),
+    error,
   }),
   Rpc.make('Open', {
     payload: {
@@ -61,12 +62,14 @@ export const group = RpcGroup.make(
     payload: { name: Schema.String },
     stream: true,
     success: Schema.Literals(['Waiting', 'Held']),
+    error,
   }),
-  Rpc.make('Send', { payload: { topic, message: Schema.Unknown } }),
+  Rpc.make('Send', { payload: { topic, message: Schema.Unknown }, error }),
   Rpc.make('Listen', {
     payload: { topic },
     stream: true,
     success: Schema.Unknown,
+    error,
   }),
 ).prefix('Replica.');
 

@@ -7,12 +7,14 @@ import { releasesLayer } from './releases/real/index.ts';
 export const servicesLayer = ({
   table,
   bucket,
+  production,
   site,
 }: {
   readonly table: Layer.Layer<ConnectTable>;
   readonly bucket: Bucket;
+  readonly production: Bucket | null;
   readonly site: string;
 }) =>
-  Layer.merge(computersLayer, releasesLayer(bucket, site)).pipe(
+  Layer.merge(computersLayer, releasesLayer({ bucket, production, site })).pipe(
     Layer.provide(table),
   );

@@ -14,7 +14,7 @@ replica-toolkit Collection of their own, fed by that Computer's subscription
 and kept on the device, so the list opens with no Computer reachable. A row
 whose Computer is away says so and cannot change.
 
-`src/index.ts` is the door the Cloud UI's fake world imports: `server` and
+`src/index.ts` is the door the Connect UI's fake world imports: `server` and
 `ui`, the two definitions, and `manifest`, what `app.json` says of it. What is
 not done yet is in [docs/apps.md](../../docs/apps.md#the-connect-sdk-and-todos).
 
@@ -28,17 +28,6 @@ pnpm -F @kestack/connect-app-todos build
 
 Writes `dist/app.json`, `dist/server.mjs` and `dist/ui.mjs`, the files Connect
 installs on a Computer.
-
-### Publish a new version
-
-```sh
-pnpm changeset
-```
-
-Name `@kestack/connect-app-todos` with a patch. Cloud's deploy then publishes
-the new version to R2, unless it is not higher than the latest there or the
-latest Connect does not fit its `needs`, as in
-[docs/apps.md](../../docs/apps.md#3-how-an-app-is-published).
 
 ### Test it
 

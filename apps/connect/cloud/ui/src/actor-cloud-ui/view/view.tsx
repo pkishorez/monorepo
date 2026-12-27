@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { MonitorSmartphoneIcon } from 'lucide-react';
 import { GoogleButton } from '@kestack/auth-toolkit/google-button';
-import { GestureProvider } from '@kestack/use-gesture';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -12,57 +11,47 @@ export function Body({
   root,
   state,
   send,
-  tabs,
-}: ViewPropsOf<typeof CloudUiShape> & { readonly tabs: ReactNode }) {
+  connectUi,
+}: ViewPropsOf<typeof CloudUiShape> & { readonly connectUi: ReactNode }) {
   return (
-    <GestureProvider>
-      <div
-        {...root}
-        className="flex h-full flex-col bg-background text-foreground"
-      >
-        {state._tag === 'SignedIn' && state.problem !== null && (
-          <p
-            role="alert"
-            className="shrink-0 px-4 pt-[max(0.75rem,var(--safe-top))] pb-2 text-label text-pretty text-destructive"
+    <div
+      {...root}
+      className="flex h-full flex-col bg-background text-foreground"
+    >
+      {connectUi}
+      {state._tag === 'SigningOut' && (
+        <p role="status" className="m-auto text-label text-muted-foreground">
+          Signing out…
+        </p>
+      )}
+      {state._tag === 'Clearing' && (
+        <p role="status" className="m-auto text-label text-muted-foreground">
+          Deleting your data from this device…
+        </p>
+      )}
+      {state._tag === 'Unchecked' && (
+        <main className="m-auto">
+          <PageMessage
+            icon={<MonitorSmartphoneIcon aria-hidden />}
+            title="Couldn’t check your sign-in"
+            action={
+              <Button onClick={() => send({ _tag: 'CheckAsked' })}>
+                Try again
+              </Button>
+            }
           >
-            {state.problem}
-          </p>
-        )}
-        {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
-        {state._tag === 'SigningOut' && (
-          <p role="status" className="m-auto text-label text-muted-foreground">
-            Signing out…
-          </p>
-        )}
-        {state._tag === 'Clearing' && (
-          <p role="status" className="m-auto text-label text-muted-foreground">
-            Deleting your data from this device…
-          </p>
-        )}
-        {state._tag === 'Unchecked' && (
-          <main className="m-auto">
-            <PageMessage
-              icon={<MonitorSmartphoneIcon aria-hidden />}
-              title="Couldn’t check your sign-in"
-              action={
-                <Button onClick={() => send({ _tag: 'CheckAsked' })}>
-                  Try again
-                </Button>
-              }
-            >
-              {state.why}
-            </PageMessage>
-          </main>
-        )}
-        {(state._tag === 'SignedOut' || state._tag === 'SigningIn') && (
-          <SignIn
-            problem={state._tag === 'SignedOut' ? problem(state) : null}
-            isLeaving={state._tag === 'SigningIn'}
-            onSignIn={() => send({ _tag: 'SignInAsked' })}
-          />
-        )}
-      </div>
-    </GestureProvider>
+            {state.why}
+          </PageMessage>
+        </main>
+      )}
+      {(state._tag === 'SignedOut' || state._tag === 'SigningIn') && (
+        <SignIn
+          problem={state._tag === 'SignedOut' ? problem(state) : null}
+          isLeaving={state._tag === 'SigningIn'}
+          onSignIn={() => send({ _tag: 'SignInAsked' })}
+        />
+      )}
+    </div>
   );
 }
 

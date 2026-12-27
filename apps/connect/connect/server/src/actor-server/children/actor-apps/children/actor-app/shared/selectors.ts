@@ -17,7 +17,7 @@ export const isDownloadWanted = ({
   state,
   props,
 }: Pick<App, 'state' | 'props'>) =>
-  state._tag === 'Downloading' || state.version !== props.version;
+  state._tag === 'Downloading' || state.sha256 !== props.server.sha256;
 
 export const waitAfter = (
   { again, longest }: App['model']['pace'],

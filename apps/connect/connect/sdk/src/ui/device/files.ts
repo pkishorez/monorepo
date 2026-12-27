@@ -3,7 +3,7 @@ import type { Scope } from 'effect';
 import { KeptFile } from '../../connect/index.ts';
 import type { FileName } from '../../connect/index.ts';
 import { fileUrl, Refused } from '../../app-contract/index.ts';
-import { CloudUi, latest, refused, ToldComputers } from '../cloud-ui.ts';
+import { ConnectUi, latest, refused, ToldComputers } from '../connect-ui.ts';
 
 const isFile =
   ({ computerId, path }: FileName) =>
@@ -54,12 +54,12 @@ export class Files extends Context.Service<
 export const filesLayer = Layer.effect(
   Files,
   Effect.gen(function* () {
-    const cloudUi = yield* CloudUi;
+    const connectUi = yield* ConnectUi;
     const told = yield* ToldComputers;
-    const kept = yield* latest(cloudUi.KeptFiles(), []);
+    const kept = yield* latest(connectUi.KeptFiles(), []);
     const openKept = ({ computerId, path }: FileName) =>
       Effect.acquireRelease(
-        cloudUi.OpenKeptFile({ computerId, path }).pipe(
+        connectUi.OpenKeptFile({ computerId, path }).pipe(
           Effect.mapError(refused),
           Effect.map((file) => URL.createObjectURL(file)),
         ),
@@ -68,11 +68,13 @@ export const filesLayer = Layer.effect(
     return {
       kept,
       keep: ({ computerId, path, title }) =>
-        cloudUi
+        connectUi
           .KeepFile({ computerId, path, title })
           .pipe(Effect.mapError(refused)),
       forget: ({ computerId, path }) =>
-        cloudUi.ForgetFile({ computerId, path }).pipe(Effect.mapError(refused)),
+        connectUi
+          .ForgetFile({ computerId, path })
+          .pipe(Effect.mapError(refused)),
       open: (file) =>
         Effect.gen(function* () {
           const files = yield* now(kept);

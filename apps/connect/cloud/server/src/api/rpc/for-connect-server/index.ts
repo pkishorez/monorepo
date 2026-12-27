@@ -1,18 +1,18 @@
 import { Effect, Layer } from 'effect';
 import type { RpcGuard } from '@kestack/auth-toolkit/server';
 import {
-  CloudServerForConnectServer,
+  CloudServerForConnectServerAnswers,
   PATH,
   Refused,
-  VERSION,
+  PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Computers } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, signedInComputer } from '../shared/index.ts';
 
-const handlers = CloudServerForConnectServer.toLayer({
-  About: () => Effect.succeed({ ...about, version: VERSION }),
+const handlers = CloudServerForConnectServerAnswers.toLayer({
+  About: () => Effect.succeed({ ...about, ...PROVIDED }),
   CheckIn: (said) =>
     Effect.gen(function* () {
       const by = yield* signedInComputer;
@@ -25,9 +25,21 @@ const handlers = CloudServerForConnectServer.toLayer({
         said,
       );
       if (state !== 'Running') return { _tag: 'Stop' } as const;
+      const releases = yield* Releases;
+      const release = yield* releases.join(by.userId);
+      if (said.connect !== release.connect.server)
+        return { _tag: 'Update' } as const;
       return {
         _tag: 'Run',
-        apps: yield* (yield* Releases).appsFor(by.userId, apps),
+        apps: apps.flatMap(({ id, state }) =>
+          release.apps
+            .filter((app) => app.id === id)
+            .map(({ server }) => ({
+              id,
+              state,
+              server: releases.download(server),
+            })),
+        ),
       } as const;
     }).pipe(
       Effect.catchTag('ComputerUnknown', ({ message }) =>
@@ -42,7 +54,7 @@ export const handlersForConnectServer = (
 ) => ({
   path: PATH,
   answer: server(
-    CloudServerForConnectServer,
+    CloudServerForConnectServerAnswers,
     Layer.merge(Layer.provide(handlers, services), guard),
   ),
 });

@@ -7,8 +7,7 @@ import { restartWait } from '../shared/index.ts';
 
 const mounted = {
   input: {
-    version: '1.4.0',
-    file: 'connect-server-1.4.0',
+    file: 'connect-server-aaaa',
     launcher: 'http://127.0.0.1:1',
     key: 'the-key',
     restartAfter: 200,
@@ -26,7 +25,7 @@ const story = (play: (s: Steps<typeof Connect>) => void) =>
 const changed = (status: string, why: string | null = null) =>
   ({
     _tag: 'Changed',
-    status: { version: '1.4.0', status, why },
+    status: { status, why },
   }) as const;
 
 const fails = (s: Steps<typeof Connect>) =>

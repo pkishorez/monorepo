@@ -2,7 +2,7 @@
   "name": "@kestack/connect-contracts",
   "version": "0.0.1",
   "private": true,
-  "description": "Every contract between the parts of Connect, and the versions of each",
+  "description": "Every contract between the parts of Connect, and the revisions of each",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -26,25 +26,40 @@
       "types": "./dist/src/cloud-server/for-cloud-ui/index.d.ts",
       "default": "./dist/src/cloud-server/for-cloud-ui/index.js"
     },
+    "./cloud-server/for-connect-ui": {
+      "@kestack/source": "./src/cloud-server/for-connect-ui/index.ts",
+      "types": "./dist/src/cloud-server/for-connect-ui/index.d.ts",
+      "default": "./dist/src/cloud-server/for-connect-ui/index.js"
+    },
+    "./cloud-ui/for-connect-ui": {
+      "@kestack/source": "./src/cloud-ui/for-connect-ui/index.ts",
+      "types": "./dist/src/cloud-ui/for-connect-ui/index.d.ts",
+      "default": "./dist/src/cloud-ui/for-connect-ui/index.js"
+    },
     "./launcher/for-connect-server": {
       "@kestack/source": "./src/launcher/for-connect-server/index.ts",
       "types": "./dist/src/launcher/for-connect-server/index.d.ts",
       "default": "./dist/src/launcher/for-connect-server/index.js"
     },
-    "./connect-server/for-cloud-ui": {
-      "@kestack/source": "./src/connect-server/for-cloud-ui/index.ts",
-      "types": "./dist/src/connect-server/for-cloud-ui/index.d.ts",
-      "default": "./dist/src/connect-server/for-cloud-ui/index.js"
+    "./connect-server/for-connect-ui": {
+      "@kestack/source": "./src/connect-server/for-connect-ui/index.ts",
+      "types": "./dist/src/connect-server/for-connect-ui/index.d.ts",
+      "default": "./dist/src/connect-server/for-connect-ui/index.js"
     },
     "./connect-server/for-app-server": {
       "@kestack/source": "./src/connect-server/for-app-server/index.ts",
       "types": "./dist/src/connect-server/for-app-server/index.d.ts",
       "default": "./dist/src/connect-server/for-app-server/index.js"
     },
-    "./cloud-ui/for-app-ui": {
-      "@kestack/source": "./src/cloud-ui/for-app-ui/index.ts",
-      "types": "./dist/src/cloud-ui/for-app-ui/index.d.ts",
-      "default": "./dist/src/cloud-ui/for-app-ui/index.js"
+    "./connect-ui/for-app-ui": {
+      "@kestack/source": "./src/connect-ui/for-app-ui/index.ts",
+      "types": "./dist/src/connect-ui/for-app-ui/index.d.ts",
+      "default": "./dist/src/connect-ui/for-app-ui/index.js"
+    },
+    "./connect": {
+      "@kestack/source": "./connect/index.ts",
+      "types": "./dist/connect/index.d.ts",
+      "default": "./dist/connect/index.js"
     },
     "./compatibility": {
       "@kestack/source": "./compatibility/index.ts",

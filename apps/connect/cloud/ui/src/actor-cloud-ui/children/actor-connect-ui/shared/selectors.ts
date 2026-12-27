@@ -1,0 +1,58 @@
+import type { InstanceOf } from '@kestack/kabuki/types';
+import type { ConnectUiShape } from '../shape.ts';
+
+type Seen = Pick<InstanceOf<typeof ConnectUiShape>, 'data' | 'state'>;
+
+export const releaseSeen = ({ data }: Pick<Seen, 'data'>) => {
+  const read = data.release.value;
+  return read._tag === 'Pending' ? null : read.value;
+};
+
+const releaseProblem = ({ data }: Pick<Seen, 'data'>) => {
+  const read = data.release.value;
+  return read._tag === 'Failure' ? read.error.message : null;
+};
+
+export const whichConnect = (seen: Pick<Seen, 'data'>) => {
+  const connect = releaseSeen(seen)?.connect ?? null;
+  return connect === null ? null : `${connect.ui.sha256} ${connect.server}`;
+};
+
+export const hasNoComputer = (seen: Pick<Seen, 'data'>) =>
+  releaseSeen(seen)?.connect === null;
+
+export const hasMoved = (seen: Seen) =>
+  seen.state._tag === 'Shown' && whichConnect(seen) !== seen.state.which;
+
+export const accountsNow = ({
+  props: { account, accounts, switchingTo, problem },
+}: Pick<InstanceOf<typeof ConnectUiShape>, 'props'>) => ({
+  account,
+  accounts,
+  switchingTo,
+  problem,
+});
+
+export const screen = (seen: Seen) => {
+  const { state } = seen;
+  if (state._tag === 'Updating' || hasMoved(seen))
+    return { _tag: 'Updating' } as const;
+  if (hasNoComputer(seen))
+    return { _tag: 'FirstComputer', why: releaseProblem(seen) } as const;
+  const which = whichConnect(seen);
+  if (which === null) {
+    const why = releaseProblem(seen);
+    return why === null
+      ? ({ _tag: 'Opening' } as const)
+      : ({ _tag: 'Failed', why, hasUpdate: false } as const);
+  }
+  if (state._tag === 'Opening' || state.which !== which)
+    return { _tag: 'Opening' } as const;
+  return state._tag === 'Shown'
+    ? ({ _tag: 'Shown' } as const)
+    : ({
+        _tag: 'Failed',
+        why: state.why,
+        hasUpdate: releaseSeen(seen)?.hasUpdate ?? false,
+      } as const);
+};

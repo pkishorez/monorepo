@@ -68,6 +68,7 @@ export const runLauncher = ({
       const signIn = yield* Effect.orElseSucceed(signIns.current, () => null);
       if (
         model.computerId === null ||
+        model.downloaded === null ||
         state._tag !== 'SignedIn' ||
         signIn?.id !== state.signIn.id
       )
@@ -83,6 +84,7 @@ export const runLauncher = ({
           ({ message }) => message,
         ),
         userFolder: userFolder(state.signIn),
+        connect: model.downloaded.sha256,
       };
     });
 
