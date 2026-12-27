@@ -28,6 +28,20 @@ const download = (
       : Effect.fail(failed(url, `(${response.status})`)),
   );
 
+const isPageInstead = (response: Response, entry: PrecacheEntry): boolean =>
+  !entry.url.endsWith('.html') &&
+  (response.headers.get('content-type') ?? '').startsWith('text/html');
+
+const downloadFile = (
+  url: string,
+  entry: PrecacheEntry,
+): Effect.Effect<Response, Error, GlobalScope> =>
+  Effect.flatMap(download(url, { cache: 'reload' }), (response) =>
+    isPageInstead(response, entry)
+      ? Effect.fail(failed(url, 'answered with a page'))
+      : Effect.succeed(response),
+  );
+
 const REVISION_HEADER = 'x-kabuki-revision';
 
 const withRevision = (response: Response, entry: PrecacheEntry): Response => {
@@ -104,11 +118,15 @@ const downloadEntry = (
 ): Effect.Effect<void, Error, GlobalScope> =>
   Effect.gen(function* () {
     const held = yield* attempt(() => cache.match(url));
-    if (held?.headers.get(REVISION_HEADER) === entry.revision) return;
+    if (
+      held?.headers.get(REVISION_HEADER) === entry.revision &&
+      !isPageInstead(held, entry)
+    )
+      return;
     const response =
       entry.url === shellOf(info)
         ? yield* downloadShell(url, entry, info.buildId)
-        : yield* download(url, { cache: 'reload' });
+        : yield* downloadFile(url, entry);
     yield* attempt(() => cache.put(url, withRevision(response, entry)));
   });
 

@@ -130,6 +130,13 @@ never changed or removed, and a new `type` is added instead.
 
 ## Versions
 
+- A site in the middle of a deploy may answer a file it does not have yet with
+  its own page, and a `200`. A script saved that way leaves the app blank at
+  every open. So install fails when a file that is not `.html` comes as
+  `text/html`, and the version before stays until the next check. One an older
+  worker saved is downloaded again.
+- An entry's revision can't be checked against its bytes: Vite writes a script's
+  list of preloads after the revision is taken.
 - The first install skips waiting, so the first visit is controlled at
   once. A later version waits for the update command.
 - While a newer build is downloading or waiting, the active worker keeps
