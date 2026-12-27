@@ -222,8 +222,8 @@ made on purpose, to come back to.
 - **`ui.mjs` carries its styles in the script.** The CSS goes into a
   `<style>` the script adds, and every font is inlined, so `ui.mjs` is about
   1.8 MB.
-- **The build is checked by building the Apps.** The SDK's tests check the
-  manifest, not `buildApp` itself.
+- **The build is checked from outside.** The SDK's tests pack it as npm gets
+  it, install it in a folder outside the monorepo, and build an App there.
 - **The rows of a Computer that no longer runs an App stay on the device** while
   the User has both. They are not shown, and go when the App is on no Computer or
   the Computer is removed.

@@ -39,11 +39,11 @@ How an App is published is in [docs/apps.md](../../docs/apps.md).
 ### Build it
 
 ```sh
-pnpm -F @kestack/connect-app-library build
+pnpm -F "@kestack/connect-app-library..." build
 ```
 
-Writes `dist/app.json`, `dist/server.mjs` and `dist/ui.mjs`, the files Connect
-installs on a Computer.
+Builds the SDK and what else it uses, then writes `dist/app.json`,
+`dist/server.mjs` and `dist/ui.mjs`, the files Connect installs on a Computer.
 
 ### Test it
 

@@ -23,11 +23,11 @@ not done yet is in [docs/apps.md](../../docs/apps.md#the-connect-sdk-and-todos).
 ### Build it
 
 ```sh
-pnpm -F @kestack/connect-app-todos build
+pnpm -F "@kestack/connect-app-todos..." build
 ```
 
-Writes `dist/app.json`, `dist/server.mjs` and `dist/ui.mjs`, the files Connect
-installs on a Computer.
+Builds the SDK and what else it uses, then writes `dist/app.json`,
+`dist/server.mjs` and `dist/ui.mjs`, the files Connect installs on a Computer.
 
 ### Test it
 
