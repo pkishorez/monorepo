@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../shared/index.ts';
 import { fullScreenApp, OpenApp } from '../index.ts';
-import { appComputers, filesKept, frameFiles, news } from '../shared/index.ts';
+import {
+  appComputers,
+  filesKept,
+  frameFiles,
+  isFrameShown,
+  news,
+} from '../shared/index.ts';
 
 const online = (server: string): Connection => ({
   link: 'Online',
@@ -189,6 +195,12 @@ describe('OpenApp', () => {
     expect(fullScreenApp(seenWith({}, shown('ui-1', true)))).toBe('todos');
     expect(fullScreenApp(seenWith({}, shown('ui-0', true)))).toBeNull();
     expect(fullScreenApp(seenWith({}, shown('ui-1')))).toBeNull();
+  });
+
+  it('says it is opening until the frame it is on is shown', () => {
+    expect(isFrameShown(seenWith({}))).toBe(false);
+    expect(isFrameShown(seenWith({}, shown('ui-0')))).toBe(false);
+    expect(isFrameShown(seenWith({}, shown('ui-1')))).toBe(true);
   });
 
   const hasNoFrameYet = ({

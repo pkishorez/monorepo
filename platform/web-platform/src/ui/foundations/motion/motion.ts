@@ -68,6 +68,8 @@ export const DURATIONS = [
   },
 ] as const satisfies ReadonlyArray<Duration>;
 
+export const LOADING_AFTER = 500;
+
 /**
  * The spring for anything that follows a finger, for Motion's
  * `transition`: unlike a curve, it carries on from the speed a drag let

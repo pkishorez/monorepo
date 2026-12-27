@@ -13,3 +13,5 @@ Ships its `src/` too, so every export it names is in the package.
 An App server whose `Setup` fails before it gives a port now stops and tells Connect why, instead of waiting for ever.
 
 `AppTitle` takes the place of `ComputersButton`: the App's large title over the Computers it shows, opening a drawer to pick one and to read about the App.
+
+`AppTitle` says “Connecting…” only once Connect has taken half a second to answer, and an App is clear of the notch from its first draw.

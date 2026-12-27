@@ -16,8 +16,7 @@ type Seen = Pick<Instance, 'state' | 'props'> & {
 interface News {
   readonly title: string;
   readonly line: string;
-  readonly isBusy: boolean;
-  readonly next: 'choose where' | 'try again' | null;
+  readonly next: 'choose where' | 'try again';
 }
 
 const choices = (seen: Seen) => runningOn(seen, seen.props.app.id);
@@ -50,26 +49,28 @@ export const frameElement = (id: string) => `connect-app-${id}`;
 export const news = (seen: Seen): News | null => {
   const { state, props } = seen;
   const { name, ui } = props.app;
-  const { sha256 } = ui;
   if (choices(seen).length === 0)
     return {
       title: `${name} isn’t running anywhere`,
       line: 'It’s one of your Apps, but no Computer runs it.',
-      isBusy: false,
       next: 'choose where',
     };
-  if (state._tag === 'Shown' && state.sha256 === sha256) return null;
-  if (state._tag === 'Failed' && state.sha256 === sha256)
+  if (state._tag === 'Failed' && state.sha256 === ui.sha256)
     return {
       title: `Couldn’t show ${name}`,
       line: state.why,
-      isBusy: false,
       next: 'try again',
     };
-  return { title: `Opening ${name}…`, line: '', isBusy: true, next: null };
+  return null;
 };
 
+export const isFrameShown = ({ state, props }: Seen) =>
+  state._tag === 'Shown' && state.sha256 === props.app.ui.sha256;
+
 export const fullScreenApp = (seen: Seen) =>
-  seen.state._tag === 'Shown' && seen.state.isFullScreen && news(seen) === null
+  seen.state._tag === 'Shown' &&
+  seen.state.isFullScreen &&
+  isFrameShown(seen) &&
+  news(seen) === null
     ? seen.props.app.id
     : null;

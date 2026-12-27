@@ -13,6 +13,7 @@ import {
 import {
   TitleDrawer,
   TitleDrawerFact,
+  TitleDrawerLoading,
 } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { shownComputers } from './computers.ts';
 import type { AppComputers, Computer } from './computers.ts';
@@ -25,8 +26,7 @@ export interface AboutApp {
 
 const isHere = ({ reachable }: Computer) => reachable;
 
-const status = (computers: AppComputers | null) => {
-  if (computers === null) return { tone: 'busy', line: 'Connecting…' } as const;
+const status = (computers: AppComputers) => {
   const { all, chosen } = computers;
   if (all.length === 0)
     return { tone: 'idle', line: 'On no Computer yet' } as const;
@@ -67,8 +67,9 @@ export function AppTitle({
   /** The Computer picked, or `null` for all. */
   readonly onChoose: (computerId: string | null) => void;
 }) {
-  const all = computers?.all ?? [];
-  const chosen = computers?.chosen ?? null;
+  if (computers === null)
+    return <TitleDrawerLoading title={about.name} line="Connecting…" />;
+  const { all, chosen } = computers;
   const pick = (computerId: string | null) => {
     onOpenChange(false);
     if (computerId !== chosen) onChoose(computerId);
@@ -85,9 +86,7 @@ export function AppTitle({
           content:
             all.length === 0 ? (
               <p className="py-3 text-body text-pretty text-muted-foreground">
-                {computers === null
-                  ? 'Connecting…'
-                  : `Turn ${about.name} on for a Computer in the Computers tab.`}
+                Turn {about.name} on for a Computer in the Computers tab.
               </p>
             ) : (
               <List aria-label="Computers" navigable>

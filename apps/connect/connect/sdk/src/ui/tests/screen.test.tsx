@@ -68,6 +68,7 @@ describe('AppTitle', () => {
     const { line } = await drawn(null);
     expect(document.querySelector('h1')?.textContent).toBe('Todos');
     expect(line()).toBe('Connecting…');
+    expect(document.querySelector('button')).toBeNull();
   });
 
   it('opens the list, says who is away, and picks one', async () => {

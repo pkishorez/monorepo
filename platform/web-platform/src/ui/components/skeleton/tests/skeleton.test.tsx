@@ -28,11 +28,14 @@ const draw = (props: SkeletonProps = {}) => {
 const classes = (element: Element) => element.className.split(' ');
 
 describe('Skeleton', () => {
-  it('is a muted block that pulses only where motion is welcome', () => {
+  it('is a muted block that shows late, and pulses only where motion is welcome', () => {
     const drawn = classes(draw());
     expect(drawn).toContain('bg-muted');
     expect(drawn).toContain('rounded-inset');
-    expect(drawn).toContain('motion-safe:animate-pulse');
+    expect(drawn).toContain('animate-shown-late');
+    expect(drawn).toContain(
+      'motion-safe:[animation:var(--animate-pulse),var(--animate-shown-late)]',
+    );
   });
 
   it('takes its size from the app, whose class wins', () => {

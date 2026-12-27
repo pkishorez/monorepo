@@ -12,6 +12,8 @@ export const LINE_CLASS =
 export const LINE_TEXT_CLASS =
   'truncate transition-opacity duration-200 ease-out starting:opacity-0';
 
+export const LINE_LATE_CLASS = 'animate-shown-late';
+
 export const SECTIONS_CLASS =
   'flex h-[min(26rem,65dvh)] min-h-0 shrink-0 flex-col';
 

@@ -14,6 +14,7 @@ import {
   TabsTab,
 } from '../../components/tabs/index.ts';
 import { ListItem, ListText, ListTitle, rowClass } from '../list/index.ts';
+import { cn } from '../../foundations/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
 import type { StatusTone } from '../status-dot/index.ts';
 import {
@@ -22,6 +23,7 @@ import {
   FRAME_CLASS,
   HEADING_CLASS,
   LINE_CLASS,
+  LINE_LATE_CLASS,
   LINE_TEXT_CLASS,
   PANEL_CLASS,
   PANELS_CLASS,
@@ -102,6 +104,30 @@ export function TitleDrawer({
         </div>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+export type TitleDrawerLoadingProps = {
+  readonly title: string;
+  /** What it waits for, such as "Connecting…", said only once the wait is long. */
+  readonly line: string;
+};
+
+/** A `TitleDrawer` whose place is still loading: the title is there at once, where it stays. */
+export function TitleDrawerLoading({ title, line }: TitleDrawerLoadingProps) {
+  return (
+    <div className={FRAME_CLASS}>
+      <h1 className={HEADING_CLASS}>
+        <span className={BUTTON_CLASS}>
+          <span className="truncate">{title}</span>
+          <ChevronDownIcon aria-hidden strokeWidth={2.25} />
+        </span>
+      </h1>
+      <p role="status" className={cn(LINE_CLASS, LINE_LATE_CLASS)}>
+        <StatusDot tone="busy" />
+        <span className="truncate">{line}</span>
+      </p>
+    </div>
   );
 }
 

@@ -132,6 +132,7 @@ export const showFrame = (self: Self, sha256: string) =>
     const into = yield* elementNamed(frameElement(id));
     const { port1, port2 } = yield* channel;
     const { pressed } = yield* Back;
+    const safeArea = (yield* ScreenEdges).covering(into);
     const immersed = yield* SubscriptionRef.make(0);
     const left = following(self, ({ props }) => props.isShown).pipe(
       Stream.filter((isShown) => !isShown),
@@ -152,11 +153,18 @@ export const showFrame = (self: Self, sha256: string) =>
             Stream.fromEffectDrain(Effect.race(pressed, left)),
           ),
         ),
-        safeArea: (yield* ScreenEdges).covering(into),
+        safeArea,
       },
       port1,
     );
-    yield* (yield* AppFrames).show({ id, name, code }, into, port2);
+    const covered = yield* Stream.runHead(safeArea).pipe(
+      Effect.flatMap(Effect.fromOption),
+    );
+    yield* (yield* AppFrames).show(
+      { id, name, code, safeArea: covered },
+      into,
+      port2,
+    );
     yield* self.send({ _tag: 'FrameShown', sha256 });
     return yield* SubscriptionRef.changes(immersed).pipe(
       Stream.map((open) => open > 0),
