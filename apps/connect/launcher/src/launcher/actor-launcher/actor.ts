@@ -8,6 +8,7 @@ import {
   look,
   recover,
   save,
+  saveTools,
   signOut,
   tellProblem,
 } from './effects.ts';
@@ -29,6 +30,7 @@ const nothingKnown = {
   downloadFailed: null,
   outdated: null,
   connect: null,
+  tools: null,
   told: null,
   look: first,
   checkIn: first,
@@ -41,10 +43,17 @@ export const Launcher = LauncherShape.build({
     model: { ...input, computerId: null, ...nothingKnown },
     state: { _tag: 'Recovering', why: null },
   }),
+  on: {
+    ToolsOffered: ({ tools }) => ({ model: { tools } }),
+  },
   workers: {
     save: {
       each: (launcher) => [JSON.stringify(launcherStatus(launcher))],
       run: save,
+    },
+    saveTools: {
+      each: ({ model }) => [JSON.stringify(model.tools)],
+      run: saveTools,
     },
     look: {
       each: ({ model, state }) =>
@@ -56,6 +65,8 @@ export const Launcher = LauncherShape.build({
   },
   operations: {
     checkWithCloud: (self) => Effect.asVoid(self.send({ _tag: 'CheckAsked' })),
+    offerTools: (self, tools) =>
+      Effect.asVoid(self.send({ _tag: 'ToolsOffered', tools })),
   },
   states: {
     Recovering: {

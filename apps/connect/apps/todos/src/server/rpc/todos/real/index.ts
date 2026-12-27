@@ -1,9 +1,7 @@
-import { Effect, Stream } from 'effect';
-import { changesAfter, liveChanges } from '@kestack/connect-sdk/server';
-import type { ChangeFeed } from '@kestack/connect-sdk/server';
+import { Effect } from 'effect';
+import { appHandlersLayer } from '@kestack/connect-sdk/server';
 import { todosTable } from '../../../db/index.ts';
 import { INBOX, Refused, TodosContract } from '../contract/index.ts';
-import type { Todo } from '../contract/index.ts';
 
 const { todos } = todosTable.entities;
 
@@ -15,28 +13,39 @@ const refused = (error: { readonly message?: string; readonly _tag: string }) =>
         : `${error._tag}: ${error.message}`,
   });
 
-const inbox = {
-  page: (after: string | null) =>
-    todos.query('byUpdate', {
-      pk: { list: INBOX },
-      '>': after === null ? null : { _u: after },
-    }),
-  notices: todos.subscribe({ list: INBOX }),
-} satisfies ChangeFeed<Todo, unknown, unknown>;
+const titled = <A, E, R>(
+  title: string | undefined,
+  work: Effect.Effect<A, E, R>,
+) =>
+  title?.trim() === ''
+    ? Effect.fail(new Refused({ why: 'A todo needs a title' }))
+    : work;
 
-export const handlersForTodosUi = TodosContract.toLayer({
-  TodosAfter: ({ after }) =>
-    changesAfter(inbox, after).pipe(Effect.mapError(refused)),
-  Todos: ({ after }) =>
-    liveChanges(inbox, after).pipe(Stream.mapError(refused)),
+export const todosHandlersLayer = appHandlersLayer(TodosContract, {
+  Todos: {
+    page: (after) =>
+      todos
+        .query('byUpdate', {
+          pk: { list: INBOX },
+          '>': after === null ? null : { _u: after },
+        })
+        .pipe(Effect.mapError(refused)),
+    notices: todos.subscribe({ list: INBOX }),
+  },
   AddTodo: ({ todoId, title, createdAt }) =>
-    todos
-      .insert({ todoId, list: INBOX, title, done: false, createdAt })
-      .pipe(Effect.mapError(refused)),
+    titled(
+      title,
+      todos
+        .insert({ todoId, list: INBOX, title, done: false, createdAt })
+        .pipe(Effect.mapError(refused)),
+    ),
   UpdateTodo: ({ todoId, ...changes }) =>
-    todos
-      .getAndUpdate({ list: INBOX, todoId }, changes)
-      .pipe(Effect.mapError(refused)),
+    titled(
+      changes.title,
+      todos
+        .getAndUpdate({ list: INBOX, todoId }, changes)
+        .pipe(Effect.mapError(refused)),
+    ),
   DeleteTodo: ({ todoId }) =>
     todos.delete({ list: INBOX, todoId }).pipe(Effect.mapError(refused)),
 });

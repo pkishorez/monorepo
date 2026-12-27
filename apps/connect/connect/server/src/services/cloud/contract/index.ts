@@ -30,7 +30,7 @@ export type StatusSaid =
 
 export interface ComputerSaid {
   readonly computerId: string;
-  readonly connect: string;
+  readonly serverSha256: string;
   readonly status: StatusSaid;
 }
 

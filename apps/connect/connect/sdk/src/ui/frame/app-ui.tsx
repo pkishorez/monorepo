@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { Layer } from 'effect';
-import type { Rpc } from 'effect/rpc';
 import type { Socket } from 'effect/socket';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import type { AppUiDefinition } from '../define.ts';
 import { appUiLayer } from './layer.ts';
 
 /** Draws an App's UI, given its port to Connect. */
-export function AppUi<Rpcs extends Rpc.Any>({
+export function AppUi({
   definition,
   port,
   page,
   sockets,
 }: {
-  readonly definition: AppUiDefinition<Rpcs>;
+  readonly definition: AppUiDefinition;
   readonly port: Port;
   /** The element the App fills, which is given its safe areas: `<html>` in a frame. */
   readonly page: HTMLElement;

@@ -7,9 +7,9 @@ import {
   NodeServices,
 } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
-import type { Rpc } from 'effect/rpc';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import type { AppParts } from '../app-contract/index.ts';
 import type { AppServerDefinition } from './define.ts';
 import { runAppServer } from './run.ts';
 
@@ -22,8 +22,8 @@ const given = (name: string) => {
   return value;
 };
 
-export const runAppServerOnNode = <Rpcs extends Rpc.Any, Name extends string>(
-  definition: AppServerDefinition<Rpcs, Name>,
+export const runAppServerOnNode = <Parts extends AppParts, Name extends string>(
+  definition: AppServerDefinition<Parts, Name>,
 ): void =>
   NodeRuntime.runMain(
     Effect.scoped(

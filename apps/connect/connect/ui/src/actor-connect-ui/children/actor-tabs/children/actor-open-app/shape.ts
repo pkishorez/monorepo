@@ -46,7 +46,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       id: Schema.String,
       name: Schema.String,
       icon: Schema.String,
-      server: Schema.String,
+      serverSha256: Schema.String,
       ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
     }),
     isShown: Schema.Boolean,

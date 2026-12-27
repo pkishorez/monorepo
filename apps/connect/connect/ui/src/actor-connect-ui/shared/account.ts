@@ -1,8 +1,5 @@
 import { Schema } from 'effect';
-import {
-  AccountAsk as Ask,
-  Accounts,
-} from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
+import { Accounts } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 
 const ADA = {
   id: 'ada',
@@ -23,7 +20,12 @@ export const Account = Who.fields.account;
 
 export type Account = typeof Account.Type;
 
-const AccountAsk = Ask.annotate({
+const AccountAsk = Schema.Union([
+  Schema.TaggedStruct('Add', {}),
+  Schema.TaggedStruct('SwitchTo', { id: Schema.String }),
+  Schema.TaggedStruct('SignOut', {}),
+  Schema.TaggedStruct('SignOutAll', {}),
+]).annotate({
   examples: [
     { _tag: 'Add' },
     { _tag: 'SwitchTo', id: 'grace' },

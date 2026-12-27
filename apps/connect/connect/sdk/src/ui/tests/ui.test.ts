@@ -2,18 +2,16 @@ import { Effect, Fiber, Layer, Option, Queue, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  NoteList,
-  NoteRows,
+  AddNote,
+  Count,
+  DeleteNote,
+  Longest,
+  Notes,
   notesApp,
-  notesServer,
+  replicaLayer,
+  WaitForEver,
 } from '../../tests/notes.ts';
-import {
-  Computers,
-  Files,
-  FullScreen,
-  Haptics,
-  rowsTogether,
-} from '../index.ts';
+import { Computers, Files, Haptics, rowsTogether, Screen } from '../index.ts';
 
 const run = <A, E>(test: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(test).pipe(Effect.timeout('8 seconds')));
@@ -21,13 +19,16 @@ const run = <A, E>(test: Effect.Effect<A, E, Scope.Scope>) =>
 const device = Effect.gen(function* () {
   const { world, sdk } = notesApp();
   const built = yield* Layer.build(world.layer);
-  const open = Layer.build(NoteRows.layer.pipe(Layer.provideMerge(sdk))).pipe(
+  const open = Layer.build(replicaLayer.pipe(Layer.provideMerge(sdk))).pipe(
     Effect.provideContext(built),
   );
   return { world, open };
 });
 
-const seen = <A>(changes: Stream.Stream<A>, holds: (now: A) => boolean) =>
+const seen = <A, R>(
+  changes: Stream.Stream<A, never, R>,
+  holds: (now: A) => boolean,
+) =>
   changes.pipe(
     Stream.filter(holds),
     Stream.runHead,
@@ -48,7 +49,7 @@ const computersUntil = (away: ReadonlyArray<string>) =>
   );
 
 const readNotes = Effect.gen(function* () {
-  const entry = Computers.readEach(NoteList);
+  const entry = Computers.readEach(Notes.all);
   type Held = Parameters<Parameters<typeof entry.read>[0]['set']>[0];
   const sets = yield* Queue.unbounded<Held>();
   yield* Effect.forkScoped(
@@ -73,9 +74,7 @@ const readNotes = Effect.gen(function* () {
 });
 
 const add = (computerId: string, text: string) =>
-  notesServer.ask(computerId, (server) =>
-    server.AddNote({ noteId: `${computerId}-${text}`, text }),
-  );
+  AddNote.effect.run({ computerId, noteId: `${computerId}-${text}`, text });
 
 describe('Computers', () => {
   it('says who is there, and when one goes away', () =>
@@ -118,7 +117,7 @@ describe('Computers', () => {
     ));
 });
 
-describe('appServer', () => {
+describe('a mutation', () => {
   it('refuses at once for a Computer that is away, by its name', () =>
     run(
       Effect.gen(function* () {
@@ -144,9 +143,7 @@ describe('appServer', () => {
           yield* computersUntil([]);
           yield* add('ada-mini', 'connected');
           const asked = yield* Effect.forkScoped(
-            Effect.flip(
-              notesServer.ask('ada-mini', (server) => server.WaitForEver()),
-            ),
+            Effect.flip(WaitForEver.effect.run({ computerId: 'ada-mini' })),
           );
           yield* Effect.sleep('50 millis');
           yield* world.control('connect', 'GoAway', { computerId: 'ada-mini' });
@@ -175,7 +172,7 @@ describe('appServer', () => {
     ));
 });
 
-describe('rows', () => {
+describe('a collection', () => {
   it('shows every Computer’s rows, each with its Computer, and each change as it comes', () =>
     run(
       Effect.gen(function* () {
@@ -266,6 +263,75 @@ describe('rows', () => {
     ));
 });
 
+describe('a mutation', () => {
+  it('changes the rows at once, and takes the change back when it is refused', () =>
+    run(
+      Effect.gen(function* () {
+        const { open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          const notes = yield* readNotes;
+          yield* computersUntil([]);
+          yield* add('ada-mini', 'a');
+          yield* notes(['a']);
+          expect(yield* Effect.flip(add('ada-mini', ''))).toMatchObject({
+            _tag: 'Refused',
+            why: 'A note says something',
+          });
+          yield* notes(['a']);
+          yield* DeleteNote.effect.run({
+            computerId: 'ada-mini',
+            noteId: 'ada-mini-a',
+          });
+          yield* notes([]);
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+});
+
+describe('a single', () => {
+  it('is asked for with its input, and says why it has no answer', () =>
+    run(
+      Effect.gen(function* () {
+        const { open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          yield* computersUntil([]);
+          yield* add('ada-mini', 'a long one');
+          const at = (atLeast: number) =>
+            Longest.effect.snapshot({ computerId: 'ada-mini', atLeast });
+          expect(yield* at(4)).toMatchObject({ value: { text: 'a long one' } });
+          expect(yield* at(40)).toMatchObject({
+            _tag: 'Failure',
+            error: { why: 'No note is that long' },
+          });
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+
+  it('is followed as it changes when it is live', () =>
+    run(
+      Effect.gen(function* () {
+        const { open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          yield* computersUntil([]);
+          const counts = Count.effect.stream({ computerId: 'ada-mini' });
+          const until = (notes: number) =>
+            seen(
+              counts,
+              (read) => read._tag === 'Success' && read.value.notes === notes,
+            );
+          yield* until(0);
+          const second = yield* Effect.forkScoped(until(2));
+          yield* add('ada-mini', 'a');
+          yield* add('ada-mini', 'b');
+          yield* Fiber.join(second);
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+});
+
 const FILM = { computerId: 'ada-mini', path: 'films/one.mp4' };
 
 const status = (tag: string) =>
@@ -291,7 +357,7 @@ describe('Files', () => {
           yield* status('Downloading');
           yield* world.control('connect', 'LetFilesGo', {});
           expect(yield* status('Kept')).toEqual([
-            { ...FILM, title: 'One', status: { _tag: 'Kept', size: 20 } },
+            { ...FILM, status: { _tag: 'Kept', size: 20 } },
           ]);
           yield* world.control('connect', 'GoAway', { computerId: 'ada-mini' });
           yield* computersUntil(['ada-mini']);
@@ -348,29 +414,26 @@ const connectState = (
   );
 
 describe('the device', () => {
-  it('fills the screen until it is closed, or Back is pressed', () =>
+  it('holds the screen until the App lets go, or Back is pressed', () =>
     run(
       Effect.gen(function* () {
         const { world, open } = yield* device;
         const app = yield* open;
-        const { untilBack } = yield* FullScreen.pipe(
-          Effect.provideContext(app),
-        );
-        const filling = (screens: number) =>
+        const { untilBack } = yield* Screen.pipe(Effect.provideContext(app));
+        const holding = (count: number) =>
           connectState(
             world,
-            ({ fullScreens }) =>
-              Array.isArray(fullScreens) && fullScreens.length === screens,
+            ({ holds }) => Array.isArray(holds) && holds.length === count,
           );
         const list = yield* Effect.forkScoped(untilBack);
-        yield* filling(1);
+        yield* holding(1);
         const page = yield* Effect.forkScoped(untilBack);
-        yield* filling(2);
+        yield* holding(2);
         yield* world.control('connect', 'PressBack', {});
         yield* Fiber.join(page);
-        yield* filling(1);
+        yield* holding(1);
         yield* Fiber.interrupt(list);
-        yield* filling(0);
+        yield* holding(0);
       }),
     ));
 

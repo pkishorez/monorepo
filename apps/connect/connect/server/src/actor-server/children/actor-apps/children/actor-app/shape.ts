@@ -1,8 +1,10 @@
 import { Schema } from 'effect';
+import { McpSchema } from 'effect/ai';
 import { Processes } from '@kestack/cli-platform';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
+import { AppTools } from '../../../../../services/app-tools/contract/index.ts';
 
 const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
@@ -17,6 +19,8 @@ const Start = Schema.Finite.annotate({ examples: [1, 2] });
 const Why = Schema.String.annotate({
   examples: ['todos stopped by itself (1)'],
 });
+
+export const Tools = Schema.Array(McpSchema.Tool);
 
 const Input = {
   id: Schema.String,
@@ -33,6 +37,7 @@ export const AppStatus = Schema.Union([
   Schema.TaggedStruct('Running', {
     sha256: Sha256,
     start: Schema.Finite,
+    tools: Tools,
   }),
   Schema.TaggedStruct('Crashed', {
     sha256: Sha256,
@@ -53,7 +58,7 @@ export const Refused = Schema.TaggedStruct('Refused', {
 export const AppShape = Actor.define('App', {
   description:
     "One App's server on this Computer: downloaded, started, and started again when it ends",
-  requires: [AppFiles, AppKeys, Processes],
+  requires: [AppFiles, AppKeys, AppTools, Processes],
   input: Input,
   props: {
     server: AppDownload,
@@ -79,6 +84,7 @@ export const AppShape = Actor.define('App', {
       start: Schema.Finite,
       port: Schema.Finite,
       since: Schema.Finite,
+      tools: Tools,
     },
     Crashed: {
       sha256: Sha256,
@@ -91,6 +97,7 @@ export const AppShape = Actor.define('App', {
     DownloadFailed: { why: Why },
     Launched: { start: Start, port: Schema.Finite },
     Subscribed: { start: Start },
+    ToolsListed: { start: Start, tools: Tools },
     Reported: { start: Start, why: Why },
     Ended: { start: Start, why: Why },
     RestartWaited: {},

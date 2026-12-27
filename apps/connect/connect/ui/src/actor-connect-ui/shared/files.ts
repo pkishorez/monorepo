@@ -86,7 +86,6 @@ export const keptFiles = (
     .map((file) => ({
       computerId: file.computerId,
       path: file.path,
-      title: file.title,
       status: fileStatus(
         downloads.find(
           ({ id }) => id === downloadName(seen.props.account.id, file.id),

@@ -66,16 +66,21 @@ export function Notes({
       Effect.flatMap(ConnectUi, (connectUi) =>
         Effect.all(
           [
-            Stream.runForEach(connectUi.Computers(), (now) =>
-              Effect.sync(() => setComputers(now)),
+            Stream.runForEach(connectUi['Computers.Watch'](), (now) =>
+              Effect.sync(() => setComputers(now.computers)),
             ),
-            Stream.runForEach(connectUi.KeptFiles(), (now) =>
-              Effect.sync(() => setFiles(now)),
+            Stream.runForEach(connectUi['Files.Watch'](), (now) =>
+              Effect.sync(() => setFiles(now.files)),
             ),
-            Stream.runForEach(connectUi.SafeArea(), (now) =>
+            Stream.runForEach(connectUi['Screen.Watch'](), ({ safeArea }) =>
               Effect.sync(() =>
                 setCovered(
-                  [now.top, now.right, now.bottom, now.left].join(' '),
+                  [
+                    safeArea.top,
+                    safeArea.right,
+                    safeArea.bottom,
+                    safeArea.left,
+                  ].join(' '),
                 ),
               ),
             ),
@@ -106,7 +111,7 @@ export function Notes({
   const enter = () => {
     const open = runtime.runFork(
       Effect.flatMap(ConnectUi, (connectUi) =>
-        Stream.runDrain(connectUi.FullScreen()),
+        Stream.runDrain(connectUi['Screen.HoldUntilBack']()),
       ).pipe(Effect.andThen(Effect.sync(() => setLeave(null)))),
     );
     setLeave(() => () => {
@@ -134,7 +139,8 @@ export function Notes({
             </span>
             {button(`Keep the video from ${name}`, () =>
               ask(
-                (connectUi) => connectUi.KeepFile({ computerId, ...VIDEO }),
+                (connectUi) =>
+                  connectUi['Files.Keep']({ computerId, ...VIDEO }),
                 () => 'Asked to keep it',
               ),
             )}
@@ -148,17 +154,17 @@ export function Notes({
             className="flex items-center gap-3"
           >
             <span className="flex-1">
-              {file.title}: {statusLine(file)}
+              {VIDEO.title}: {statusLine(file)}
             </span>
             {button('Open the video', () =>
               ask(
-                (connectUi) => connectUi.OpenKeptFile(fileName(file)),
-                (blob) => blob.text(),
+                (connectUi) => connectUi['Files.Open'](fileName(file)),
+                ({ file }) => file.text(),
               ),
             )}
             {button('Forget the video', () =>
               ask(
-                (connectUi) => connectUi.ForgetFile(fileName(file)),
+                (connectUi) => connectUi['Files.Forget'](fileName(file)),
                 () => 'Forgot it',
               ),
             )}

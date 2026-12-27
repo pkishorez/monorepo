@@ -112,10 +112,10 @@ describe('the App’s page', () => {
   it('has the safe areas Connect tells', async () => {
     const page = document.createElement('div');
     const connectUi = {
-      SafeArea: () =>
+      'Screen.Watch': () =>
         Stream.make(
-          { top: 59, right: 0, bottom: 34, left: 0 },
-          { top: 59, right: 0, bottom: 0, left: 0 },
+          { safeArea: { top: 59, right: 0, bottom: 34, left: 0 } },
+          { safeArea: { top: 59, right: 0, bottom: 0, left: 0 } },
         ),
     } as unknown as ConnectUi['Service'];
     await Effect.runPromise(

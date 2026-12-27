@@ -71,7 +71,17 @@ export const update = (self: SelfOf<typeof ComputersShape>) =>
 export const changeAccounts = Command.make('changeAccounts', {
   args: AccountAsked,
   run: ({ ask }) =>
-    Effect.flatMap(CloudUi, (cloudUi) => cloudUi.changeAccounts(ask)).pipe(
-      Effect.ignore({ log: true }),
-    ),
+    Effect.gen(function* () {
+      const cloudUi = yield* CloudUi;
+      switch (ask._tag) {
+        case 'Add':
+          return yield* cloudUi.addAccount;
+        case 'SwitchTo':
+          return yield* cloudUi.switchAccount(ask.id);
+        case 'SignOut':
+          return yield* cloudUi.signOut;
+        case 'SignOutAll':
+          return yield* cloudUi.signOutAll;
+      }
+    }).pipe(Effect.ignore({ log: true })),
 });

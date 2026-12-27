@@ -9,7 +9,7 @@ import {
   makeWorld,
   newFolder,
   ONE,
-  openLibrary,
+  openServer,
   OTHER_LINK,
   run,
   TWO,
@@ -21,8 +21,8 @@ const opened = (options?: Parameters<typeof makeWorld>[0]) =>
   Effect.gen(function* () {
     const folder = newFolder();
     const world = makeWorld(options);
-    const library = yield* openLibrary(folder, world.layer);
-    return { folder, world, library };
+    const { calls, askTool } = yield* openServer(folder, world.layer);
+    return { folder, world, library: calls, askTool };
   });
 
 const whyRefused = <E extends { readonly _tag: string }>(
@@ -271,10 +271,10 @@ describe('Tools', () => {
           tool: 'Claude Code',
           now: 'SignedOut',
         });
-        yield* library.CheckTools();
+        yield* library.CheckTools({});
         const seen = yield* Effect.forkScoped(
-          library.Tools().pipe(
-            Stream.filter((tools) =>
+          library.Tools({}).pipe(
+            Stream.filter(({ tools }) =>
               tools.every(({ state }) => state === 'Ready'),
             ),
             Stream.runHead,
@@ -302,7 +302,7 @@ describe('Tools', () => {
           now: 'Ready',
         });
         yield* world.press('editor', 'Mend', {});
-        yield* library.CheckTools();
+        yield* library.CheckTools({});
         expect((yield* Fiber.join(seen))._tag).toBe('Some');
         yield* until(library, 'Ready');
       }),
@@ -336,6 +336,56 @@ describe('two videos', () => {
         yield* world.press('speech', 'LetGo', {});
         yield* until(library, 'Ready');
         yield* until(library, 'Ready', TWO);
+      }),
+    ));
+});
+
+describe('an AI', () => {
+  it('keeps a video from its link alone, and reads what was made of it', () =>
+    run(
+      Effect.gen(function* () {
+        const { library, askTool } = yield* opened();
+        const added = yield* askTool('add_video', { link: LINK });
+        expect(added.structuredContent).toMatchObject({
+          youtubeId: 'jNQXAC9IVRw',
+          settings: { shorten: 'Normal', summary: true },
+        });
+        const { videoId } = added.structuredContent as { videoId: string };
+        yield* until(library, 'Ready', videoId);
+        expect((yield* askTool('list_videos')).structuredContent).toMatchObject(
+          { total: 1, rows: [{ videoId, title: 'Keeping bees' }] },
+        );
+        const said = yield* askTool('read_transcript', { videoId, from: 1 });
+        expect(said.structuredContent).toMatchObject({
+          lines: [{}, {}, {}],
+          next: null,
+        });
+        expect(
+          (yield* askTool('read_summary', { videoId })).structuredContent,
+        ).toMatchObject({ overview: 'What you need to keep bees.' });
+      }),
+    ));
+
+  it('sees only what is meant for it, and is told why it is refused', () =>
+    run(
+      Effect.gen(function* () {
+        const { tools, askTool } = yield* openServer(
+          newFolder(),
+          makeWorld().layer,
+        );
+        expect(tools.map(({ name }) => name).sort()).toEqual([
+          'add_video',
+          'change_settings',
+          'delete_video',
+          'list_videos',
+          'read_summary',
+          'read_transcript',
+          'retry_video',
+        ]);
+        expect(yield* askTool('read_summary', { videoId: ONE })).toMatchObject({
+          isError: true,
+          content: [{ text: 'This video is not in the Library' }],
+        });
       }),
     ));
 });

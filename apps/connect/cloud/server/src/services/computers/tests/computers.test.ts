@@ -36,7 +36,7 @@ const connectCheckIn = (computerId = 'macbook') =>
   asked(({ connectCheckedIn }) =>
     connectCheckedIn(ADA, {
       computerId,
-      connect: 'its-file',
+      serverSha256: 'its-file',
       status: ONLINE,
     }),
   );

@@ -100,19 +100,23 @@ export const cloudLayer = Layer.effect(Cloud)(
       answered(Effect.provideService(call, FetchHttpClient.Fetch, send));
     const inOrder = Semaphore.withPermits(yield* Semaphore.make(1), 1);
     return {
-      computers: ask(cloud.Computers()),
-      apps: ask(cloud.Apps()),
-      news: ask(cloud.News()),
-      update: inOrder(ask(cloud.Update())),
-      addApp: (which) => inOrder(ask(cloud.AddApp(which))),
-      removeApp: (which) => inOrder(ask(cloud.RemoveApp(which))),
-      setApp: (which) => inOrder(ask(cloud.SetApp(which))),
+      computers: Effect.map(
+        ask(cloud['Computers.Get']()),
+        ({ computers }) => computers,
+      ),
+      apps: ask(cloud['Apps.Get']()),
+      release: ask(cloud['Release.Get']()),
+      update: inOrder(ask(cloud['Release.Update']())),
+      addApp: (which) => inOrder(ask(cloud['Apps.Add'](which))),
+      removeApp: (which) => inOrder(ask(cloud['Apps.Remove'](which))),
+      startApp: (which) => inOrder(ask(cloud['Apps.Start'](which))),
+      stopApp: (which) => inOrder(ask(cloud['Apps.Stop'](which))),
       stopComputer: (computerId) =>
-        inOrder(ask(cloud.StopComputer({ computerId }))),
+        inOrder(ask(cloud['Computers.Stop']({ computerId }))),
       startComputer: (computerId) =>
-        inOrder(ask(cloud.StartComputer({ computerId }))),
+        inOrder(ask(cloud['Computers.Start']({ computerId }))),
       removeComputer: (computerId) =>
-        inOrder(ask(cloud.RemoveComputer({ computerId }))),
+        inOrder(ask(cloud['Computers.Remove']({ computerId }))),
     };
   }),
 ).pipe(

@@ -1,38 +1,18 @@
-import { Effect, Schema, Stream } from 'effect';
+import { Effect, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
-import { Files } from '@kestack/connect-sdk/ui';
-import { Replica, Sync } from '@kestack/replica-toolkit';
-import {
-  Notes,
-  Refused,
-  ToolSeen,
-} from '../../server/rpc/library/contract/index.ts';
-import { gate, group, libraryServer, VideoList } from './videos.ts';
+import { Files, onComputer } from '@kestack/connect-sdk/ui';
+import { Replica } from '@kestack/replica-toolkit';
+import { Refused } from '../../server/rpc/library/contract/index.ts';
+import { app } from './videos.ts';
 
 const encodeBase64 = Schema.encodeSync(Schema.Uint8ArrayFromBase64);
 
-export const VideoNotes = Replica.single('notes', {
-  group,
-  gate,
-  args: Schema.Struct({ videoId: Schema.String }),
-  schema: Schema.Struct({ ...Notes.fields, version: Schema.Finite }),
-  error: Refused,
-  staleTime: 'Infinity',
-  fetch: ({ computerId, videoId }) =>
-    Effect.gen(function* () {
-      const read = yield* VideoList.effect.snapshot({ computerId });
-      const rows = read._tag === 'Pending' ? [] : (read.value ?? []);
-      const version = rows.find((row) => row.videoId === videoId)?.notes ?? 0;
-      const notes = yield* libraryServer.ask(computerId, (server) =>
-        server.Notes({ videoId }),
-      );
-      return { ...notes, version };
-    }),
-});
+export const VideoNotes = app.single('Notes', { staleTime: 'Infinity' });
+
+export const ToolsOn = app.single('Tools', { persist: false });
 
 export const Picture = Replica.single('pictures', {
-  group,
-  gate,
+  ...onComputer,
   args: Schema.Struct({ path: Schema.String }),
   schema: Schema.Struct({ src: Schema.String }),
   error: Refused,
@@ -54,18 +34,4 @@ export const Picture = Replica.single('pictures', {
         return { src: `data:image/jpeg;base64,${encodeBase64(bytes)}` };
       }),
     ),
-});
-
-export const ToolsOn = Replica.single('tools', {
-  group,
-  schema: Schema.Struct({ tools: Schema.Array(ToolSeen) }),
-  persist: false,
-  sync: ({ computerId }) =>
-    Sync.snapshot({
-      subscribe: () =>
-        Stream.map(
-          libraryServer.follow(computerId, (server) => server.Tools()),
-          (tools) => [{ tools }],
-        ),
-    }),
 });

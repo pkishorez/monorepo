@@ -1,5 +1,4 @@
 import { Effect, Layer, Scheduler } from 'effect';
-import type { Rpc } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -15,7 +14,7 @@ type Drawn = (
 ) => ReactNode;
 
 export const drawnInPage =
-  <Rpcs extends Rpc.Any>(definition: AppUiDefinition<Rpcs>): Drawn =>
+  (definition: AppUiDefinition): Drawn =>
   (port, world, page) => (
     <AppUi definition={definition} port={port} sockets={world} page={page} />
   );

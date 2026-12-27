@@ -7,20 +7,20 @@ import {
 } from '@effect/platform-node';
 import { Context, Effect, Layer, Schedule, Schema } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
-import { Rpc, RpcClient } from 'effect/rpc';
-import type { RpcGroup } from 'effect/rpc';
+import { RpcClient } from 'effect/rpc';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
-import { APP_PATH, defineAppContract } from '../app-contract/index.ts';
-import { AppData } from '../server/index.ts';
+import { APP_PATH, defineAppContract, single } from '../app-contract/index.ts';
+import { AppData, appHandlersLayer } from '../server/index.ts';
 
-export const Greetings = defineAppContract(
-  Rpc.make('Greet', { success: Schema.String }),
-);
+export const Greetings = defineAppContract({
+  Greeting: single({ output: Schema.Struct({ said: Schema.String }) }),
+});
 
-export const greetHandlers = Greetings.toLayer({
-  Greet: () => Effect.map(AppData, ({ folder }) => `Hello from ${folder}`),
+export const greetHandlers = appHandlersLayer(Greetings, {
+  Greeting: () =>
+    Effect.map(AppData, ({ folder }) => ({ said: `Hello from ${folder}` })),
 });
 
 export const Note = EntityESchema.make('Note', 'noteId', {
@@ -74,11 +74,12 @@ export const serving = <E>(
   );
 
 export const greet = (url: string, key: string) =>
-  Effect.flatMap(RpcClient.make(Greetings), (greetings) =>
-    greetings.Greet(),
+  Effect.flatMap(RpcClient.make(Greetings.calls), (greetings) =>
+    greetings.Greeting({}),
   ).pipe(
+    Effect.map(({ said }) => said),
     Effect.provide(
-      client(Greetings, {
+      client(Greetings.calls, {
         url: `${url}${APP_PATH}`,
         key,
         retryTransientErrors: false,
@@ -91,5 +92,3 @@ export const greetOnceUp = (url: string, key: string) =>
   greet(url, key).pipe(
     Effect.retry({ schedule: Schedule.spaced('20 millis'), times: 100 }),
   );
-
-export type GreetingsGroup = RpcGroup.Rpcs<typeof Greetings>;

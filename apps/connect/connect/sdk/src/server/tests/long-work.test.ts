@@ -1,18 +1,24 @@
 import { Effect, Schema } from 'effect';
-import { Rpc, RpcClient } from 'effect/rpc';
+import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { disk, freePort, listenOn, notesTable } from '../../tests/fixture.ts';
-import { APP_PATH, defineAppContract } from '../../app-contract/index.ts';
-import { defineAppServer } from '../index.ts';
+import {
+  APP_PATH,
+  defineAppContract,
+  single,
+} from '../../app-contract/index.ts';
+import { appHandlersLayer, defineAppServer } from '../index.ts';
 import { serveApp } from '../run.ts';
 
-const Downloads = defineAppContract(
-  Rpc.make('Start', { success: Schema.String }),
-  Rpc.make('Status', { success: Schema.String }),
-);
+const Now = Schema.Struct({ state: Schema.String });
+
+const Downloads = defineAppContract({
+  Start: single({ output: Now }),
+  Status: single({ output: Now }),
+});
 
 const Download = Actor.define('Download', {
   description: 'One download, which takes longer than the call that begins it',
@@ -42,7 +48,8 @@ const app = (stopped: () => void) =>
   defineAppServer({
     contract: Downloads,
     table: notesTable,
-    handlers: Downloads.toLayer(
+    handlers: appHandlersLayer(
+      Downloads,
       Effect.gen(function* () {
         const { root } = yield* Runtime.scoped(Download);
         yield* Effect.addFinalizer(() => Effect.sync(stopped));
@@ -50,20 +57,21 @@ const app = (stopped: () => void) =>
           Start: () =>
             Effect.sync(() => {
               root.send({ _tag: 'Started' });
-              return root.state._tag;
+              return { state: root.state._tag };
             }),
-          Status: () => Effect.sync(() => root.state._tag),
+          Status: () => Effect.sync(() => ({ state: root.state._tag })),
         };
       }),
     ),
   });
 
 const ask = (port: number, call: 'Start' | 'Status') =>
-  Effect.flatMap(RpcClient.make(Downloads), (downloads) =>
-    downloads[call](),
+  Effect.flatMap(RpcClient.make(Downloads.calls), (downloads) =>
+    downloads[call]({}),
   ).pipe(
+    Effect.map(({ state }) => state),
     Effect.provide(
-      client(Downloads, {
+      client(Downloads.calls, {
         url: `http://127.0.0.1:${port}${APP_PATH}`,
         key: 'the-key',
       }),

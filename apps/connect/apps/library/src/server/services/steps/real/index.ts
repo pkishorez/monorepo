@@ -284,6 +284,7 @@ export const stepsLayer = Layer.effect(Steps)(
                   Cuts,
                 );
           return {
+            version: video.notes,
             transcript: sentences(words?.words ?? []).map(
               ({ start, end, text }) => ({ start, end, text }),
             ),

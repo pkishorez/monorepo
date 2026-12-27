@@ -1,5 +1,4 @@
 import { Effect, Layer } from 'effect';
-import type { Rpc, RpcGroup } from 'effect/rpc';
 import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
 import {
@@ -8,18 +7,19 @@ import {
   toldComputersLayer,
 } from '../connect-ui.ts';
 import { appServersLayer, computersLayer } from '../computers/index.ts';
+import type { AnyAppContract } from '../../app-contract/index.ts';
 import type { AppUiServices } from '../define.ts';
 import {
   filesLayer,
-  fullScreenLayer,
   hapticsLayer,
   safeAreaLayer,
+  screenLayer,
 } from '../device/index.ts';
 
 const storageLayer = Layer.unwrap(Effect.map(ConnectUi, ReplicaRpc.layer));
 
-export const appUiLayer = <Rpcs extends Rpc.Any>(
-  contract: RpcGroup.RpcGroup<Rpcs>,
+export const appUiLayer = (
+  contract: AnyAppContract,
   port: Port,
   page?: HTMLElement,
 ): Layer.Layer<AppUiServices> =>
@@ -27,8 +27,8 @@ export const appUiLayer = <Rpcs extends Rpc.Any>(
     appServersLayer(contract),
     computersLayer,
     filesLayer,
-    fullScreenLayer,
     hapticsLayer,
+    screenLayer,
     page === undefined ? Layer.empty : safeAreaLayer(page),
   ).pipe(
     Layer.provideMerge(storageLayer),

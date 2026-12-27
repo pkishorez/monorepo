@@ -56,25 +56,28 @@ export const filesLayer = Layer.effect(
   Effect.gen(function* () {
     const connectUi = yield* ConnectUi;
     const told = yield* ToldComputers;
-    const kept = yield* latest(connectUi.KeptFiles(), []);
+    const kept = yield* latest(
+      Stream.map(connectUi['Files.Watch'](), ({ files }) => files),
+      [],
+    );
     const openKept = ({ computerId, path }: FileName) =>
       Effect.acquireRelease(
-        connectUi.OpenKeptFile({ computerId, path }).pipe(
+        connectUi['Files.Open']({ computerId, path }).pipe(
           Effect.mapError(refused),
-          Effect.map((file) => URL.createObjectURL(file)),
+          Effect.map(({ file }) => URL.createObjectURL(file)),
         ),
         (url) => Effect.sync(() => URL.revokeObjectURL(url)),
       );
     return {
       kept,
       keep: ({ computerId, path, title }) =>
-        connectUi
-          .KeepFile({ computerId, path, title })
-          .pipe(Effect.mapError(refused)),
+        connectUi['Files.Keep']({ computerId, path, title }).pipe(
+          Effect.mapError(refused),
+        ),
       forget: ({ computerId, path }) =>
-        connectUi
-          .ForgetFile({ computerId, path })
-          .pipe(Effect.mapError(refused)),
+        connectUi['Files.Forget']({ computerId, path }).pipe(
+          Effect.mapError(refused),
+        ),
       open: (file) =>
         Effect.gen(function* () {
           const files = yield* now(kept);

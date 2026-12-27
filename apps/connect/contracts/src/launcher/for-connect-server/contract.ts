@@ -16,17 +16,38 @@ const Setup = Schema.Struct({
   environment: Schema.String,
   folder: Schema.String,
   userFolder: Schema.String,
-  connect: Schema.String,
+  serverSha256: Schema.String,
 });
 
-export const LauncherForConnectServer = RpcGroup.make(
-  AboutCall,
-  Rpc.make('GetSetup', {
+export const ToolsAddress = Schema.Struct({
+  url: Schema.String,
+  key: Schema.String,
+});
+
+const SetupCalls = RpcGroup.make(
+  Rpc.make('Get', {
     payload: { key: Schema.String },
     success: Setup,
     error: Refused,
   }),
-  Rpc.make('CheckWithCloud', { error: Refused }),
+).prefix('Setup.');
+
+const CloudCalls = RpcGroup.make(Rpc.make('Check', { error: Refused })).prefix(
+  'Cloud.',
+);
+
+const ToolsCalls = RpcGroup.make(
+  Rpc.make('Offer', {
+    payload: { key: Schema.String, tools: ToolsAddress },
+    error: Refused,
+  }),
+).prefix('Tools.');
+
+export const LauncherForConnectServer = RpcGroup.make(AboutCall).merge(
+  SetupCalls,
+  CloudCalls,
+  ToolsCalls,
 );
 
 export type Setup = typeof Setup.Type;
+export type ToolsAddress = typeof ToolsAddress.Type;

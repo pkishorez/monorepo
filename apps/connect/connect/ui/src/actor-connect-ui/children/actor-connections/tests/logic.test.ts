@@ -36,7 +36,7 @@ const seenWith = (
     | { readonly _tag: 'Stopped' }
     | { readonly _tag: 'Offline'; readonly why: string },
   computers: Connections['computers'],
-  connect = 'connect-1',
+  serverSha256 = 'connect-1',
 ) => ({
   props: { account, connections: { connectServer: 'connect-1', computers } },
   data: {
@@ -46,7 +46,7 @@ const seenWith = (
           computerId: 'ada-mini',
           name: 'Ada-Mini',
           status,
-          connect,
+          serverSha256,
           problem: null,
           lastHeardAt: '2026-01-01T00:00:00.000Z',
           apps: [{ id: 'todos', state: 'Running' as const }],
@@ -60,7 +60,7 @@ const seenWith = (
           name: 'Todos',
           icon: 'list-checks',
           description: 'A list',
-          server: 'todos-1',
+          serverSha256: 'todos-1',
           ui: { url: 'https://cloud.test/todos-ui-1', sha256: 'todos-ui-1' },
         },
       ],
@@ -69,9 +69,9 @@ const seenWith = (
   },
 });
 
-const running = (id: string, server = 'todos-1') => ({
+const running = (id: string, serverSha256 = 'todos-1') => ({
   id,
-  server,
+  serverSha256,
   status: { _tag: 'Running' as const, key: 'one' },
 });
 

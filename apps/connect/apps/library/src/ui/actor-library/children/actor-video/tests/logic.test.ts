@@ -40,7 +40,6 @@ const props = {
 const KEPT = {
   computerId: 'ada-mini',
   path: `${FOLDER}/original.mp4`,
-  title: 'Keeping bees',
   status: { _tag: 'Kept', size: 9_000_000 },
 } as const;
 

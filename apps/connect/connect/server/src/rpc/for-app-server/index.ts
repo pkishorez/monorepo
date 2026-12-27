@@ -38,7 +38,7 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
         };
         return {
           About: () => Effect.succeed({ ...about, ...PROVIDED }),
-          Setup: ({ pass }) =>
+          'Setup.Watch': ({ pass }) =>
             Stream.unwrap(
               Effect.gen(function* () {
                 const app = yield* findApp(pass);
@@ -48,7 +48,7 @@ export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
                 return Stream.fromQueue(setups).pipe(Stream.mapError(refused));
               }),
             ),
-          Report: ({ pass, why }) =>
+          'Crash.Report': ({ pass, why }) =>
             Effect.flatMap(findApp(pass), (app) =>
               app.operations
                 .report({ pass, why })

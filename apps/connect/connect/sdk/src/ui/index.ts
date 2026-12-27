@@ -3,26 +3,26 @@ export { AppUi } from './frame/index.ts';
 export {
   AppServers,
   AppTitle,
-  appServer,
+  appReplica,
   awayLine,
   changeFailed,
   computerForNew,
   Computers,
   hasManyComputers,
+  onComputer,
   reachableComputers,
   rowsTogether,
   shownComputers,
 } from './computers/index.ts';
-export { Files, FullScreen, Haptics } from './device/index.ts';
+export { Files, Haptics, Screen } from './device/index.ts';
 export { KeptFile } from '../connect/index.ts';
 export type { FileName } from '../connect/index.ts';
 export type { AppUiDefinition, AppUiServices } from './define.ts';
 export type {
   AboutApp,
   AppComputers,
-  AppServerOnComputers,
-  AppServerRows,
   Computer,
+  OptimisticRows,
   ReadOnComputer,
   RowOnComputer,
 } from './computers/index.ts';

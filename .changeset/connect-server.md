@@ -11,7 +11,7 @@ Each part of Connect remembers the versions it was built with, asks the parts ab
 - Connect makes the computer reachable through a free Cloudflare tunnel, and tells Cloud which one it is, and whether it is Online, with its address and key, or Offline, with why.
 - Cloud keeps one record for each computer, written by the Launcher and by Connect.
 - A User may stop a computer and start it again from Connect. It stays signed in.
-- The Launcher may ask Cloud for `CheckIn`, Connect may ask Cloud for its own `CheckIn`, and Connect may ask the Launcher for `GetSetup` and `CheckWithCloud`.
+- The Launcher may ask Cloud for `Computer.CheckIn`, Connect may ask Cloud for its own `Computer.CheckIn`, and Connect may ask the Launcher for `Setup.Get` and `Cloud.Check`.
 
 The Connect UI's fake runs the real Cloud, Launcher and Connect server in the page, over a fake network, and its Scenes play the whole of Connect: signing in on the Computer and in the UI, Connect crashing and starting again, the Computer or Cloud going away, a slow network, and every start breaking. The Launcher's and the Connect server's own fakes and Scenes are gone; each program runs without Node.
 
@@ -24,3 +24,7 @@ An App server serves with the key of the first `Setup` it is sent, one per start
 An App download that keeps failing keeps trying at the longest wait, instead of stopping once the wait stops growing. An App stopped and run again while the Connect server runs numbers its starts on from the last one, so a pass is never given twice.
 
 The Connect server shows its Kabuki tree in DevTools when DevTools' Workbench started its Launcher, and does nothing otherwise.
+
+One address, `/mcp`, gives an AI the tools of every App that runs on the Computer, and passes each call on to its App.
+
+Apps remembered twice no longer stop Connect from starting.

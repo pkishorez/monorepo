@@ -28,7 +28,6 @@ const FileName = Schema.Struct({
 
 const KeptFile = Schema.Struct({
   ...FileName.fields,
-  title: Schema.String,
   status: Schema.TaggedUnion({
     Waiting: {},
     Downloading: { done: Schema.Finite, total: Schema.NullOr(Schema.Finite) },
@@ -53,32 +52,52 @@ const Pattern = Schema.Literals([
 
 export { KeptFile };
 
-export const ConnectUiForAppUi = RpcGroup.make(
-  AboutCall,
-  Rpc.make('Computers', {
-    success: Schema.Array(AppComputer),
+const Computers = RpcGroup.make(
+  Rpc.make('Watch', {
+    success: Schema.Struct({ computers: Schema.Array(AppComputer) }),
     error: Refused,
     stream: true,
   }),
-  Rpc.make('KeptFiles', {
-    success: Schema.Array(KeptFile),
+).prefix('Computers.');
+
+const Screen = RpcGroup.make(
+  Rpc.make('Watch', {
+    success: Schema.Struct({ safeArea: SafeArea }),
     error: Refused,
     stream: true,
   }),
-  Rpc.make('KeepFile', {
+  Rpc.make('HoldUntilBack', { error: Refused, stream: true }),
+).prefix('Screen.');
+
+const Files = RpcGroup.make(
+  Rpc.make('Watch', {
+    success: Schema.Struct({ files: Schema.Array(KeptFile) }),
+    error: Refused,
+    stream: true,
+  }),
+  Rpc.make('Keep', {
     payload: { ...FileName.fields, title: Schema.String },
     error: Refused,
   }),
-  Rpc.make('ForgetFile', { payload: FileName, error: Refused }),
-  Rpc.make('OpenKeptFile', {
+  Rpc.make('Forget', { payload: FileName, error: Refused }),
+  Rpc.make('Open', {
     payload: FileName,
-    success: PortFile,
+    success: Schema.Struct({ file: PortFile }),
     error: Refused,
   }),
-  Rpc.make('FullScreen', { error: Refused, stream: true }),
-  Rpc.make('SafeArea', { success: SafeArea, error: Refused, stream: true }),
-  Rpc.make('PlayHaptic', { payload: { pattern: Pattern }, error: Refused }),
-).merge(ReplicaRpc.group);
+).prefix('Files.');
+
+const Haptics = RpcGroup.make(
+  Rpc.make('Play', { payload: { pattern: Pattern }, error: Refused }),
+).prefix('Haptics.');
+
+export const ConnectUiForAppUi = RpcGroup.make(AboutCall).merge(
+  Computers,
+  Screen,
+  Files,
+  Haptics,
+  ReplicaRpc.group,
+);
 
 export type AppComputer = typeof AppComputer.Type;
 export type AppServer = typeof AppServer.Type;

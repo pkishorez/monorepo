@@ -1,5 +1,4 @@
-import { Effect, Layer } from 'effect';
-import type { Stream } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import {
   ConnectUiForAppUiAnswers,
   Refused,
@@ -22,23 +21,29 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
     ConnectUiForAppUiAnswers.toLayerHandler('About', () =>
       Effect.succeed({ ...about, ...PROVIDED }),
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler('Computers', () => host.computers),
-    ConnectUiForAppUiAnswers.toLayerHandler('KeptFiles', () => host.keptFiles),
-    ConnectUiForAppUiAnswers.toLayerHandler('KeepFile', (file) =>
-      host.keepFile(file),
+    ConnectUiForAppUiAnswers.toLayerHandler('Computers.Watch', () =>
+      Stream.map(host.computers, (computers) => ({ computers })),
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler('ForgetFile', (file) =>
-      host.forgetFile(file),
-    ),
-    ConnectUiForAppUiAnswers.toLayerHandler('OpenKeptFile', (file) =>
-      host.openKeptFile(file),
+    ConnectUiForAppUiAnswers.toLayerHandler('Screen.Watch', () =>
+      Stream.map(host.safeArea, (safeArea) => ({ safeArea })),
     ),
     ConnectUiForAppUiAnswers.toLayerHandler(
-      'FullScreen',
-      () => host.fullScreen,
+      'Screen.HoldUntilBack',
+      () => host.untilBack,
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler('SafeArea', () => host.safeArea),
-    ConnectUiForAppUiAnswers.toLayerHandler('PlayHaptic', ({ pattern }) =>
+    ConnectUiForAppUiAnswers.toLayerHandler('Files.Watch', () =>
+      Stream.map(host.keptFiles, (files) => ({ files })),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Files.Keep', (file) =>
+      host.keepFile(file),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Files.Forget', (file) =>
+      host.forgetFile(file),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Files.Open', (file) =>
+      Effect.map(host.openKeptFile(file), (file) => ({ file })),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Haptics.Play', ({ pattern }) =>
       Effect.flatMap(Haptics, ({ play }) => play(pattern)).pipe(
         Effect.mapError(({ message }) => new Refused({ why: message })),
       ),
@@ -62,6 +67,6 @@ export interface AppHost<R> {
   ) => Effect.Effect<void, Refused, R>;
   readonly forgetFile: (file: FileName) => Effect.Effect<void, Refused, R>;
   readonly openKeptFile: (file: FileName) => Effect.Effect<Blob, Refused, R>;
-  readonly fullScreen: Stream.Stream<void>;
+  readonly untilBack: Stream.Stream<void>;
   readonly safeArea: Stream.Stream<SafeArea>;
 }

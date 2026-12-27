@@ -21,13 +21,13 @@ export const missing = (seen: Seen) => {
 const lines = (
   apps: ReadonlyArray<{
     readonly id: string;
-    readonly server: string | undefined;
+    readonly serverSha256: string | undefined;
     readonly isStopped: boolean;
   }>,
 ) =>
   apps
-    .map(({ id, server, isStopped }) =>
-      [id, server, ...(isStopped ? ['stopped'] : [])].join(' '),
+    .map(({ id, serverSha256, isStopped }) =>
+      [id, serverSha256, ...(isStopped ? ['stopped'] : [])].join(' '),
     )
     .sort()
     .join(', ');
@@ -41,14 +41,14 @@ export const differences = (seen: Seen) =>
     const inCloud = lines(
       computer.apps.map(({ id, state }) => ({
         id,
-        server: now.find((app) => app.id === id)?.server,
+        serverSha256: now.find((app) => app.id === id)?.serverSha256,
         isStopped: state === 'Stopped',
       })),
     );
     const onComputer = lines(
-      there.apps.map(({ id, server, status }) => ({
+      there.apps.map(({ id, serverSha256, status }) => ({
         id,
-        server,
+        serverSha256,
         isStopped: status._tag === 'Stopped',
       })),
     );

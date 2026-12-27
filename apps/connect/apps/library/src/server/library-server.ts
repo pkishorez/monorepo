@@ -5,7 +5,7 @@ import { Runtime } from '@kestack/kabuki';
 import { Items } from './actor-items/index.ts';
 import { libraryTable } from './db/index.ts';
 import { LibraryContract } from './rpc/library/contract/index.ts';
-import { handlersForLibraryUi } from './rpc/library/real/index.ts';
+import { libraryHandlersLayer } from './rpc/library/real/index.ts';
 import { Files } from './services/files/contract/index.ts';
 import { filesLayer } from './services/files/real/index.ts';
 import type { Programs } from './services/programs/contract/index.ts';
@@ -35,7 +35,7 @@ export const makeLibraryServer = (
         const { root } = yield* Runtime.scoped(Items, {
           layer: Layer.succeedContext(services),
         });
-        return handlersForLibraryUi(root);
+        return libraryHandlersLayer(root);
       }),
     ).pipe(
       Layer.provide(stepsLayer),

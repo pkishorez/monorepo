@@ -61,8 +61,12 @@ What the Connect server gives an App server when it starts it, in `APP_PASS`, to
 _Avoid_: token, secret
 
 **Key** of an App:
-What the App server asks of every caller, made fresh at each start and sent in `Setup`. The App UI gets it through `Computers`. It stays the same until the App stops.
+What the App server asks of every caller, made fresh at each start and sent in `Setup`. The App UI gets it through `Computers.Watch`. It stays the same until the App stops.
 _Avoid_: password, token
+
+**Tool**:
+Something an App lets an AI do or read, from a part of its contract with a description. An AI sees it under its App's name, such as `todos_add_todo`.
+_Avoid_: action, command, function
 
 **Left behind**:
 An App's data folder on a Computer the App was removed from. A stopped App's data is not left behind. It is kept until the User chooses "Delete data".

@@ -29,6 +29,9 @@ with no tools, no settings and no session kept, as a transcript is text by a
 stranger. A transcript of more than 1,500 sentences is asked about in parts
 that overlap.
 
+An AI can add a video, look at the list, read a transcript or a summary, and
+change, retry or delete a video. `Tools` is only for the App's own screen.
+
 How an App is published is in [docs/apps.md](../../docs/apps.md).
 
 ## Usage

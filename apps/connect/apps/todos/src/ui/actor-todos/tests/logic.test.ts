@@ -25,7 +25,7 @@ const ADD_FAILED = {
 
 const COMMANDS = {
   add: [ADD_FAILED],
-  'SetDone.run': FAILED,
+  'UpdateTodo.run': FAILED,
   'DeleteTodo.run': FAILED,
   'Computers.choose': [],
 };
@@ -127,14 +127,14 @@ describe('Todos', () => {
         done: true,
       } as const;
       s.send(change);
-      s.resolve('SetDone.run', {
+      s.resolve('UpdateTodo.run', {
         _tag: 'ChangeFailed',
         why: WHY,
       });
       expect(s.model.problem).toBe(WHY);
       s.send(change);
       expect(s.model.problem).toBeNull();
-      s.resolve('SetDone.run');
+      s.resolve('UpdateTodo.run');
     }));
 
   it('never adds a blank or untrimmed title, in any Story', () =>

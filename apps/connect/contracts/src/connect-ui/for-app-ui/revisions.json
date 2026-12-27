@@ -2,13 +2,12 @@
   {
     "revision": 1,
     "calls": [
-      "Computers",
-      "ForgetFile",
-      "FullScreen",
-      "KeepFile",
-      "KeptFiles",
-      "OpenKeptFile",
-      "PlayHaptic",
+      "Computers.Watch",
+      "Files.Forget",
+      "Files.Keep",
+      "Files.Open",
+      "Files.Watch",
+      "Haptics.Play",
       "Replica.Get",
       "Replica.Info",
       "Replica.List",
@@ -20,18 +19,18 @@
       "Replica.Remove",
       "Replica.Send",
       "Replica.Write",
-      "SafeArea"
+      "Screen.HoldUntilBack",
+      "Screen.Watch"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "Computers",
-        "ForgetFile",
-        "FullScreen",
-        "KeepFile",
-        "KeptFiles",
-        "OpenKeptFile",
-        "PlayHaptic",
+        "Computers.Watch",
+        "Files.Forget",
+        "Files.Keep",
+        "Files.Open",
+        "Files.Watch",
+        "Haptics.Play",
         "Replica.Get",
         "Replica.Info",
         "Replica.List",
@@ -43,7 +42,8 @@
         "Replica.Remove",
         "Replica.Send",
         "Replica.Write",
-        "SafeArea"
+        "Screen.HoldUntilBack",
+        "Screen.Watch"
       ]
     }
   }

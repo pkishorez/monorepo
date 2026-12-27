@@ -40,11 +40,12 @@ const connect = Effect.gen(function* () {
             revision: 1,
             minRevision: 1,
           }),
-        Setup: ({ pass }) =>
+        'Setup.Watch': ({ pass }) =>
           pass === PASS
             ? Stream.fromQueue(setups)
             : Stream.die('a pass that is not the apps'),
-        Report: ({ why }) => Ref.update(reports, (all) => [...all, why]),
+        'Crash.Report': ({ why }) =>
+          Ref.update(reports, (all) => [...all, why]),
       }),
       { path: SETUP_PATH },
     ),

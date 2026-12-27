@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { AppServers, Computers, FullScreen } from '@kestack/connect-sdk/ui';
+import { AppServers, Computers, Screen } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
-import { AddTodo, DeleteTodo, SetDone, TodoList } from '../replica/index.ts';
+import { AddTodo, DeleteTodo, UpdateTodo, TodoList } from '../replica/index.ts';
 
 const TODO_ID = Schema.String.annotate({
   examples: ['0b6c7d1e-2f4a-4c1b-9d3e-5a6b7c8d9e0f'],
@@ -22,8 +22,8 @@ export const TodosShape = Actor.define('Todos', {
   requires: [
     Computers,
     AppServers,
-    FullScreen,
-    ...Replica.requires(TodoList, AddTodo, SetDone, DeleteTodo),
+    Screen,
+    ...Replica.requires(TodoList, AddTodo, UpdateTodo, DeleteTodo),
   ],
   model: { problem: Schema.NullOr(Schema.String) },
   data: { computers: Computers.data, todos: Computers.eachData(TodoList) },

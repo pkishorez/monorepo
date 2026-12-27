@@ -1,5 +1,4 @@
 import { StrictMode } from 'react';
-import type { Rpc } from 'effect/rpc';
 import { createRoot } from 'react-dom/client';
 import {
   DEVICE_SCRIPT,
@@ -22,9 +21,7 @@ const markDevice = () => {
   document.head.append(script);
 };
 
-export const mountAppUi = <Rpcs extends Rpc.Any>(
-  definition: AppUiDefinition<Rpcs>,
-): void => {
+export const mountAppUi = (definition: AppUiDefinition): void => {
   markDevice();
   watchKeyboard();
   const root = document.createElement('div');

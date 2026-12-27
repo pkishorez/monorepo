@@ -1,9 +1,5 @@
-export {
-  AppServers,
-  appServer,
-  appServersLayer,
-  changeFailed,
-} from './app-servers.ts';
+export { AppServers, appServersLayer, changeFailed } from './app-servers.ts';
+export { appReplica, onComputer } from './app-replica.ts';
 export { AppTitle } from './app-title.tsx';
 export {
   Computers,
@@ -18,7 +14,7 @@ export {
   reachableComputers,
 } from './shown.ts';
 export type { AboutApp } from './app-title.tsx';
-export type { AppServerOnComputers, AppServerRows } from './app-servers.ts';
+export type { OptimisticRows } from './app-replica.ts';
 export type {
   AppComputers,
   Computer,

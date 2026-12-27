@@ -8,7 +8,7 @@ const APPS_SEEN: typeof AppsSeen.Type = {
   apps: [
     {
       id: 'todos',
-      server: 'todos-server-1',
+      serverSha256: 'todos-server-1',
       status: { _tag: 'Running', key: 'todos-key' },
     },
   ],
@@ -53,7 +53,7 @@ export const withConnection = (
 
 export const linkTo = (
   connections: Connections,
-  { computerId, status, connect }: Computer,
+  { computerId, status, serverSha256 }: Computer,
 ): Connection['link'] | 'Stopped' | 'Waiting' => {
   switch (status._tag) {
     case 'Stopped':
@@ -61,7 +61,7 @@ export const linkTo = (
     case 'Offline':
       return 'Unreached';
     case 'Online':
-      return connect === connections.connectServer
+      return serverSha256 === connections.connectServer
         ? (connections.computers[computerId]?.link ?? 'Connecting')
         : 'Waiting';
   }
@@ -70,7 +70,7 @@ export const linkTo = (
 export const appServer = (
   connections: Connections,
   computer: Computer,
-  { id, server }: { readonly id: string; readonly server: string },
+  { id, serverSha256 }: { readonly id: string; readonly serverSha256: string },
 ) => {
   const { computerId, status } = computer;
   if (status._tag !== 'Online' || linkTo(connections, computer) !== 'Online')
@@ -78,7 +78,7 @@ export const appServer = (
   const app = connections.computers[computerId]?.seen?.apps.find(
     (one) => one.id === id,
   );
-  if (app === undefined || app.server !== server) return null;
+  if (app === undefined || app.serverSha256 !== serverSha256) return null;
   return app.status._tag === 'Running' || app.status._tag === 'Updating'
     ? { url: `${status.address}/apps/${id}`, key: app.status.key }
     : null;

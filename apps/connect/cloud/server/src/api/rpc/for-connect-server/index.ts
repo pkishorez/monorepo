@@ -13,7 +13,7 @@ import { about, signedInComputer } from '../shared/index.ts';
 
 const handlers = CloudServerForConnectServerAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
-  CheckIn: (said) =>
+  'Computer.CheckIn': (said) =>
     Effect.gen(function* () {
       const by = yield* signedInComputer;
       if (by === null)
@@ -27,7 +27,7 @@ const handlers = CloudServerForConnectServerAnswers.toLayer({
       if (state !== 'Running') return { _tag: 'Stop' } as const;
       const releases = yield* Releases;
       const release = yield* releases.join(by.userId);
-      if (said.connect !== release.connect.server)
+      if (said.serverSha256 !== release.connect.server)
         return { _tag: 'Update' } as const;
       return {
         _tag: 'Run',

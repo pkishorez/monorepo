@@ -13,4 +13,4 @@ An App on a Computer can be stopped and keeps its files and data, or removed. An
 
 Connect checks its own public address every minute, and opens a new tunnel when the old one died.
 
-The Launcher and the Connect server each make one call to Cloud, `CheckIn`, and are told to run or stop. A Computer can be stopped, started again, and removed once stopped. One Update moves everything to the latest version. The Launcher keeps each User's files apart, and `--folder` runs one more, wholly separate Launcher.
+The Launcher and the Connect server each make one call to Cloud, `Computer.CheckIn`, and are told to run or stop. A Computer can be stopped, started again, and removed once stopped. One Update moves everything to the latest version. The Launcher keeps each User's files apart, and `--folder` runs one more, wholly separate Launcher.

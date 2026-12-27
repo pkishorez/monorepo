@@ -3,7 +3,7 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   Apps,
   Computer,
-  News,
+  Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { AppOnComputer } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
@@ -47,9 +47,9 @@ export const KnownApps = Replica.single('apps', {
 
 export const KnownNews = Replica.single('news', {
   group: AccountGroup,
-  schema: News,
+  schema: Release,
   refetchOnFocus: true,
-  fetch: () => Effect.flatMap(Cloud, ({ news }) => news),
+  fetch: () => Effect.flatMap(Cloud, ({ release }) => release),
 });
 
 export const WantedFile = Schema.Struct({
@@ -120,9 +120,9 @@ export const AddApp = Replica.mutation('AddApp', {
     });
   },
   run: ({ computerId, app }) =>
-    Effect.flatMap(Cloud, (cloud) => cloud.addApp({ computerId, app })).pipe(
-      Effect.mapError(notDone),
-    ),
+    Effect.flatMap(Cloud, (cloud) =>
+      cloud.addApp({ computerId, appId: app }),
+    ).pipe(Effect.mapError(notDone)),
 });
 
 export const RemoveApp = Replica.mutation('RemoveApp', {
@@ -139,9 +139,9 @@ export const RemoveApp = Replica.mutation('RemoveApp', {
     });
   },
   run: ({ computerId, app }) =>
-    Effect.flatMap(Cloud, (cloud) => cloud.removeApp({ computerId, app })).pipe(
-      Effect.mapError(notDone),
-    ),
+    Effect.flatMap(Cloud, (cloud) =>
+      cloud.removeApp({ computerId, appId: app }),
+    ).pipe(Effect.mapError(notDone)),
 });
 
 export const SetApp = Replica.mutation('SetApp', {
@@ -159,9 +159,11 @@ export const SetApp = Replica.mutation('SetApp', {
     });
   },
   run: ({ computerId, app, state }) =>
-    Effect.flatMap(Cloud, (cloud) =>
-      cloud.setApp({ computerId, app, state }),
-    ).pipe(Effect.mapError(notDone)),
+    Effect.gen(function* () {
+      const cloud = yield* Cloud;
+      const set = { Running: cloud.startApp, Stopped: cloud.stopApp }[state];
+      yield* set({ computerId, appId: app });
+    }).pipe(Effect.mapError(notDone)),
 });
 
 export const ChangeComputer = Replica.mutation('ChangeComputer', {
@@ -230,6 +232,6 @@ export const replicaLayer = Layer.mergeAll(
   WantedFiles.layer,
 );
 
-export { Apps, Computer, News };
+export { Apps, Computer, Release };
 
 export type WantedFile = typeof WantedFile.Type;

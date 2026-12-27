@@ -1,5 +1,4 @@
 import type {
-  Settings,
   Shorten,
   Status,
   Step,
@@ -36,8 +35,6 @@ export const SHORTENS: ReadonlyArray<{
     what: 'Keeps only what matters most.',
   },
 ];
-
-export const FIRST_SETTINGS: Settings = { shorten: 'Normal', summary: true };
 
 export const clock = (seconds: number) => {
   const whole = Math.max(0, Math.floor(seconds));

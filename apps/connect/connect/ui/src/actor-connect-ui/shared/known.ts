@@ -1,5 +1,10 @@
 import type { ReplicaResult } from '@kestack/replica-toolkit';
-import type { Apps, Computer, News, WantedFile } from '../../replica/index.ts';
+import type {
+  Apps,
+  Computer,
+  Release,
+  WantedFile,
+} from '../../replica/index.ts';
 
 type Read<A> = ReplicaResult<A, { readonly message: string }>;
 
@@ -9,7 +14,7 @@ export interface Known {
   readonly data?: {
     readonly computers?: { readonly value: Computers };
     readonly apps?: { readonly value: Read<Apps> };
-    readonly news?: { readonly value: Read<News> };
+    readonly news?: { readonly value: Read<Release> };
     readonly files?: { readonly value: Read<ReadonlyArray<WantedFile>> };
   };
 }

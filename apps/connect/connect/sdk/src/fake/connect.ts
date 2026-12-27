@@ -9,7 +9,6 @@ import {
 import type { FileSystem, Path, Scope } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import type { HttpPlatform } from 'effect/http';
-import type { Rpc } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import { Fake } from '@kestack/kabuki/fake';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
@@ -27,6 +26,7 @@ import {
 } from '../connect/index.ts';
 import type { AppServer, FileName } from '../connect/index.ts';
 import { fileUrl } from '../app-contract/index.ts';
+import type { AppParts } from '../app-contract/index.ts';
 import { serveApp } from '../server/run.ts';
 import type { AppServerDefinition } from '../server/define.ts';
 import { appUiLayer } from '../ui/frame/index.ts';
@@ -46,7 +46,7 @@ const State = Schema.Struct({
   away: Schema.Array(Schema.String),
   isHoldingFiles: Schema.Boolean,
   keptFiles: Schema.Array(KeptFile),
-  fullScreens: Schema.Array(Schema.Int),
+  holds: Schema.Array(Schema.Int),
   haptics: Schema.Array(Schema.String),
 });
 
@@ -66,8 +66,8 @@ const isFile = (file: FileName) => (kept: FileName) =>
 
 const keyOf = ({ computerId, path }: FileName) => `${computerId}/${path}`;
 
-const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
-  definition: AppServerDefinition<Rpcs, Name>,
+const connectFake = <Parts extends AppParts, Name extends string>(
+  definition: AppServerDefinition<Parts, Name>,
   disk: DiskOf,
 ) =>
   Fake.make({
@@ -77,7 +77,7 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
       away: [],
       isHoldingFiles: false,
       keptFiles: [],
-      fullScreens: [],
+      holds: [],
       haptics: [],
     },
     controls: {
@@ -131,12 +131,12 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
         State,
         Schema.Struct({}).annotate({
           description:
-            'Presses the Back button of the phone or the browser: the full screen opened last hears it.',
+            'Presses the Back button of the phone or the browser: what is open on top hears it.',
         }),
         (_, state) =>
           SubscriptionRef.update(state, (now) => ({
             ...now,
-            fullScreens: now.fullScreens.slice(0, -1),
+            holds: now.holds.slice(0, -1),
           })),
       ),
     },
@@ -251,20 +251,16 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
               return Effect.as(
                 SubscriptionRef.update(state, (now) => ({
                   ...now,
-                  fullScreens: [...now.fullScreens, mine],
+                  holds: [...now.holds, mine],
                 })),
                 mine,
               );
             }),
-            (mine) =>
-              Fake.until(
-                state,
-                ({ fullScreens }) => !fullScreens.includes(mine),
-              ),
+            (mine) => Fake.until(state, ({ holds }) => !holds.includes(mine)),
             (mine) =>
               SubscriptionRef.update(state, (now) => ({
                 ...now,
-                fullScreens: now.fullScreens.filter((one) => one !== mine),
+                holds: now.holds.filter((one) => one !== mine),
               })),
           );
 
@@ -277,24 +273,27 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                 minRevision: 1,
               }),
             ),
-            ConnectUiForAppUi.toLayerHandler('Computers', () =>
-              Stream.map(SubscriptionRef.changes(servers), (now) =>
-                COMPUTERS.map(({ computerId, name }) => ({
+            ConnectUiForAppUi.toLayerHandler('Computers.Watch', () =>
+              Stream.map(SubscriptionRef.changes(servers), (now) => ({
+                computers: COMPUTERS.map(({ computerId, name }) => ({
                   computerId,
                   name,
                   server: now[computerId] ?? null,
                 })),
-              ),
+              })),
             ),
-            ConnectUiForAppUi.toLayerHandler('KeptFiles', () =>
+            ConnectUiForAppUi.toLayerHandler('Files.Watch', () =>
               Stream.map(
                 SubscriptionRef.changes(state),
                 ({ keptFiles }) => keptFiles,
-              ).pipe(Stream.changes),
+              ).pipe(
+                Stream.changes,
+                Stream.map((files) => ({ files })),
+              ),
             ),
             ConnectUiForAppUi.toLayerHandler(
-              'KeepFile',
-              ({ computerId, path, title }) =>
+              'Files.Keep',
+              ({ computerId, path }) =>
                 Effect.gen(function* () {
                   const file = { computerId, path };
                   yield* forget(file);
@@ -302,14 +301,14 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                     ...now,
                     keptFiles: [
                       ...now.keptFiles,
-                      { ...file, title, status: { _tag: 'Waiting' as const } },
+                      { ...file, status: { _tag: 'Waiting' as const } },
                     ],
                   }));
                   yield* Effect.forkIn(download(file), scope);
                 }),
             ),
-            ConnectUiForAppUi.toLayerHandler('ForgetFile', forget),
-            ConnectUiForAppUi.toLayerHandler('OpenKeptFile', (file) => {
+            ConnectUiForAppUi.toLayerHandler('Files.Forget', forget),
+            ConnectUiForAppUi.toLayerHandler('Files.Open', (file) => {
               const blob = blobs.get(keyOf(file));
               return blob === undefined
                 ? Effect.fail(
@@ -317,18 +316,20 @@ const connectFake = <Rpcs extends Rpc.Any, Name extends string>(
                       why: 'This file is not kept on this device',
                     }),
                   )
-                : Effect.succeed(blob);
+                : Effect.succeed({ file: blob });
             }),
-            ConnectUiForAppUi.toLayerHandler('FullScreen', () =>
+            ConnectUiForAppUi.toLayerHandler('Screen.HoldUntilBack', () =>
               Stream.fromEffectDrain(untilBack),
             ),
-            ConnectUiForAppUi.toLayerHandler('SafeArea', () =>
+            ConnectUiForAppUi.toLayerHandler('Screen.Watch', () =>
               Stream.concat(
-                Stream.succeed({ top: 0, right: 0, bottom: 0, left: 0 }),
+                Stream.succeed({
+                  safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+                }),
                 Stream.never,
               ),
             ),
-            ConnectUiForAppUi.toLayerHandler('PlayHaptic', ({ pattern }) =>
+            ConnectUiForAppUi.toLayerHandler('Haptics.Play', ({ pattern }) =>
               SubscriptionRef.update(state, (now) => ({
                 ...now,
                 haptics: [...now.haptics, pattern],
@@ -368,11 +369,11 @@ type DiskOf = (
  * `defineAppUi` is given, over that world. Each build of `layer` is the App
  * opened once more on the same device.
  */
-export const fakeConnect = <Rpcs extends Rpc.Any, Name extends string>({
+export const fakeConnect = <Parts extends AppParts, Name extends string>({
   server,
   disk = () => fakeDisk(),
 }: {
-  readonly server: AppServerDefinition<Rpcs, Name>;
+  readonly server: AppServerDefinition<Parts, Name>;
   /** What each Computer's disk holds, the App's data folder being `/data`. */
   readonly disk?: DiskOf;
 }) => ({

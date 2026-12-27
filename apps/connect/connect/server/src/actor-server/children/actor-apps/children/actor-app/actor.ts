@@ -1,20 +1,35 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { download, operations, restart, run } from './effects.ts';
+import { download, listTools, operations, restart, run } from './effects.ts';
 import { AppShape, STEADY_AFTER } from './shape.ts';
+import type { AppStatus } from './shape.ts';
 import { isDownloadWanted, waitAfter } from './shared/index.ts';
 
 type App = InstanceOf<typeof AppShape>;
 
 type Shown = Exclude<App['state'], { readonly _tag: 'Downloading' }>;
 
+const statusSeen = (state: Shown): AppStatus => {
+  const { sha256 } = state;
+  switch (state._tag) {
+    case 'Starting':
+      return { _tag: 'Starting', sha256, start: state.start };
+    case 'Running':
+      return {
+        _tag: 'Running',
+        sha256,
+        start: state.start,
+        tools: state.tools,
+      };
+    case 'Crashed':
+      return { _tag: 'Crashed', sha256, why: state.why };
+  }
+};
+
 const became = (state: Shown) => ({
   state,
   emit: {
     _tag: 'Changed' as const,
-    status:
-      state._tag === 'Crashed'
-        ? { _tag: state._tag, sha256: state.sha256, why: state.why }
-        : { _tag: state._tag, sha256: state.sha256, start: state.start },
+    status: statusSeen(state),
   },
 });
 
@@ -77,7 +92,13 @@ export const App = AppShape.build({
             : {},
         Subscribed: ({ start }, { state, at }) =>
           start === state.start && state.port !== null
-            ? became({ ...state, _tag: 'Running', port: state.port, since: at })
+            ? became({
+                ...state,
+                _tag: 'Running',
+                port: state.port,
+                since: at,
+                tools: [],
+              })
             : {},
         Reported: ({ start, why }, { state }) =>
           start === state.start ? { model: { reported: why } } : {},
@@ -97,6 +118,8 @@ export const App = AppShape.build({
     },
     Running: {
       on: {
+        ToolsListed: ({ start, tools }, { state }) =>
+          start === state.start ? became({ ...state, tools }) : {},
         Reported: ({ start, why }, { state }) =>
           start === state.start ? { model: { reported: why } } : {},
         Ended: ({ start, why }, { model, state, at }) =>
@@ -116,6 +139,9 @@ export const App = AppShape.build({
                 }),
               }
             : {},
+      },
+      workers: {
+        tools: { each: ({ state }) => [`${state.start}`], run: listTools },
       },
     },
     Crashed: {

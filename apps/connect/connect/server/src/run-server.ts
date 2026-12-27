@@ -9,13 +9,19 @@ import type { LiveInstance } from '@kestack/kabuki/types';
 import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
 import { about } from './about.ts';
 import { metParts, Server } from './actor-server/index.ts';
+import { PATH as TOOLS_PATH, toolsForAi } from './http/for-ai/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
 import { handlersForAppServer } from './rpc/for-app-server/index.ts';
 import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
 import { appFilesLayer } from './services/app-files/real/index.ts';
 import { secretAppKeysLayer } from './services/app-keys/real/index.ts';
+import { appToolsLayer } from './services/app-tools/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
-import { askSetup, launcherLayer } from './services/launcher/real/index.ts';
+import {
+  askSetup,
+  launcherLayer,
+  offerTools,
+} from './services/launcher/real/index.ts';
 import type { Forwarding } from './services/forwarding/contract/index.ts';
 import type { Tunnel } from './services/tunnel/contract/index.ts';
 
@@ -34,21 +40,25 @@ export interface Given {
 
 export const routesFor = ({
   key,
+  toolsKey,
   server,
 }: {
   readonly key: string;
+  readonly toolsKey: string;
   readonly server: LiveInstance<typeof Server>;
 }) =>
   Layer.mergeAll(
     handlersForConnectUi({ key, server }),
     handlersForAppServer(server),
     forwardingForAppUi(server),
+    toolsForAi({ key: toolsKey, server }),
   );
 
 export const runServer = ({ launcher, tunnel, computer }: Given) =>
   Effect.gen(function* () {
     const setup = yield* askSetup(launcher);
     const key = yield* makeKey;
+    const toolsKey = yield* makeKey;
     const appSecret = yield* makeKey;
     const server = yield* HttpServer.HttpServer;
     const local = HttpServer.formatAddress(server.address);
@@ -61,25 +71,32 @@ export const runServer = ({ launcher, tunnel, computer }: Given) =>
         }),
         launcherLayer(launcher.url),
         tunnel(local, setup),
-        secretAppKeysLayer(Redacted.make(appSecret)),
-        Layer.provideMerge(appFilesLayer(setup.userFolder), computer(setup)),
+        appToolsLayer.pipe(
+          Layer.provideMerge(appFilesLayer(setup.userFolder)),
+          Layer.provideMerge(secretAppKeysLayer(Redacted.make(appSecret))),
+          Layer.provideMerge(computer(setup)),
+        ),
       ),
     );
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
         computerId: setup.computerId,
-        sha256: setup.connect,
+        sha256: setup.serverSha256,
         connect: local,
         pace,
       },
     });
     yield* connectRuntime(runtime, { name: 'connect-server' });
     yield* Layer.build(
-      HttpRouter.serve(routesFor({ key, server: runtime.root })).pipe(
+      HttpRouter.serve(routesFor({ key, toolsKey, server: runtime.root })).pipe(
         Layer.provide(Layer.succeedContext(services)),
       ),
     );
+    yield* offerTools(launcher, {
+      url: `${local}${TOOLS_PATH}`,
+      key: toolsKey,
+    }).pipe(Effect.catch(({ message }) => Effect.logWarning(message)));
     const queue = yield* runtime.changes;
     const told = new Set<string>();
     let was = '';

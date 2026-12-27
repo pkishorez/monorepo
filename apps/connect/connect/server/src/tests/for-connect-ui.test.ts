@@ -2,7 +2,7 @@ import { Effect, Exit, Ref } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { connectOnFakeNet, echoApp, wanted } from './connect.ts';
 
-describe('Apps', () => {
+describe('Apps.Watch', () => {
   it('shows each wanted App as it starts, and the data left behind', () =>
     Effect.runPromise(
       connectOnFakeNet(
@@ -13,7 +13,7 @@ describe('Apps', () => {
               ({ apps }) => apps[0]?.status._tag === 'Running',
             );
             expect(seen).toMatchObject({
-              apps: [{ id: 'echo', server: 'aaaa' }],
+              apps: [{ id: 'echo', serverSha256: 'aaaa' }],
               leftBehind: ['old'],
             });
           }),
@@ -37,14 +37,14 @@ describe('Apps', () => {
     ));
 });
 
-describe('CheckWithCloud', () => {
+describe('Cloud.Check', () => {
   it('runs an App Cloud wants now, at once', () =>
     Effect.runPromise(
       connectOnFakeNet({ apps: [] }, ({ ui, wanted: wantedNow, appsSeen }) =>
         Effect.gen(function* () {
           yield* appsSeen(() => true);
           yield* Ref.set(wantedNow, [wanted('echo')]);
-          yield* ui.CheckWithCloud();
+          yield* ui['Cloud.Check']();
           yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
         }),
       ),
@@ -57,7 +57,7 @@ describe('CheckWithCloud', () => {
         ({ ui, wanted: wantedNow, appsSeen }) =>
           Effect.gen(function* () {
             const say = (apps: ReadonlyArray<ReturnType<typeof wanted>>) =>
-              Effect.andThen(Ref.set(wantedNow, apps), ui.CheckWithCloud());
+              Effect.andThen(Ref.set(wantedNow, apps), ui['Cloud.Check']());
             const becomes = (status: string) =>
               appsSeen(({ apps }) => apps[0]?.status._tag === status);
             yield* becomes('Running');
@@ -100,11 +100,11 @@ describe('an App slow to end', () => {
         ({ ui, wanted: wantedNow, appsSeen }) =>
           Effect.gen(function* () {
             const say = (app: ReturnType<typeof wanted>) =>
-              Effect.andThen(Ref.set(wantedNow, [app]), ui.CheckWithCloud());
+              Effect.andThen(Ref.set(wantedNow, [app]), ui['Cloud.Check']());
             const runs = (server: string) =>
               appsSeen(
                 ({ apps }) =>
-                  apps[0]?.server === server &&
+                  apps[0]?.serverSha256 === server &&
                   apps[0].status._tag === 'Running',
               );
             yield* runs('aaaa');
@@ -127,13 +127,13 @@ describe('an App slow to end', () => {
   });
 });
 
-describe('DeleteData', () => {
+describe('Apps.DeleteData', () => {
   it('deletes data left behind', () =>
     Effect.runPromise(
       connectOnFakeNet({ apps: [], withData: ['old'] }, ({ ui, appsSeen }) =>
         Effect.gen(function* () {
           yield* appsSeen(({ leftBehind }) => leftBehind.includes('old'));
-          yield* ui.DeleteData({ id: 'old' });
+          yield* ui['Apps.DeleteData']({ appId: 'old' });
           yield* appsSeen(({ leftBehind }) => leftBehind.length === 0);
         }),
       ),
@@ -147,7 +147,7 @@ describe('DeleteData', () => {
           Effect.gen(function* () {
             yield* appsSeen(({ apps }) => apps.length === 1);
             expect(
-              yield* Effect.exit(ui.DeleteData({ id: 'echo' })),
+              yield* Effect.exit(ui['Apps.DeleteData']({ appId: 'echo' })),
             ).toMatchObject(Exit.fail({ _tag: 'Refused' }));
           }),
       ),

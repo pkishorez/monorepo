@@ -1,36 +1,47 @@
-import { Effect, Schema, Stream } from 'effect';
-import { Rpc } from 'effect/rpc';
+import { Effect, Layer, Schema, Stream } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { Replica } from '@kestack/replica-toolkit';
-import { stdEntity } from '@kestack/replica-toolkit/std-toolkit';
-import { defineAppContract, Refused } from '../app-contract/index.ts';
+import {
+  collection,
+  defineAppContract,
+  mutation,
+  Refused,
+  single,
+} from '../app-contract/index.ts';
 import { fakeConnect, fakeDisk } from '../fake/index.ts';
-import { changesAfter, defineAppServer, liveChanges } from '../server/index.ts';
+import {
+  appHandlersLayer,
+  changesAfter,
+  defineAppServer,
+} from '../server/index.ts';
 import type { ChangeFeed } from '../server/index.ts';
-import { appServer } from '../ui/index.ts';
+import { appReplica } from '../ui/index.ts';
 import { Note, notesTable } from './fixture.ts';
 
-const After = { after: Schema.NullOr(Schema.String) };
-
-const Notes = defineAppContract(
-  Rpc.make('NotesAfter', {
-    payload: After,
-    success: Schema.Array(Note.entity),
-    error: Refused,
+export const NotesContract = defineAppContract({
+  Notes: collection({ entity: Note, mcp: 'The notes in the book.' }),
+  Longest: single({
+    input: { atLeast: Schema.Int },
+    output: Schema.Struct({ text: Schema.String }),
+    mcp: 'The longest note, of those with this many letters.',
   }),
-  Rpc.make('LiveNotes', {
-    payload: After,
-    success: Schema.Array(Note.entity),
-    error: Refused,
-    stream: true,
+  Count: single({ output: Schema.Struct({ notes: Schema.Int }), live: true }),
+  AddNote: mutation({
+    input: {
+      noteId: Schema.String.pipe(
+        Schema.withDecodingDefaultKey(Effect.sync(() => crypto.randomUUID())),
+      ),
+      text: Schema.String,
+    },
+    changes: Note,
+    mcp: { does: 'change', description: 'Writes a note in the book.' },
   }),
-  Rpc.make('AddNote', {
-    payload: { noteId: Schema.String, text: Schema.String },
-    success: Note.entity,
-    error: Refused,
+  DeleteNote: mutation({
+    input: { noteId: Schema.String },
+    changes: Note,
+    mcp: { does: 'delete', description: 'Tears a note out.' },
   }),
-  Rpc.make('WaitForEver', { error: Refused }),
-);
+  WaitForEver: mutation({}),
+});
 
 const { notes } = notesTable.entities;
 
@@ -47,16 +58,43 @@ const book = {
 
 const refused = (error: unknown) => new Refused({ why: String(error) });
 
-const server = defineAppServer({
-  contract: Notes,
+const written = changesAfter(book, null).pipe(
+  Effect.map((all) =>
+    all.filter(({ meta }) => !meta._d).map(({ value }) => value.text),
+  ),
+  Effect.mapError(refused),
+);
+
+export const notesServer = defineAppServer({
+  contract: NotesContract,
   table: notesTable,
-  handlers: Notes.toLayer({
-    NotesAfter: ({ after }) =>
-      changesAfter(book, after).pipe(Effect.mapError(refused)),
-    LiveNotes: ({ after }) =>
-      liveChanges(book, after).pipe(Stream.mapError(refused)),
+  handlers: appHandlersLayer(NotesContract, {
+    Notes: {
+      page: (after) => Effect.mapError(book.page(after), refused),
+      notices: book.notices,
+    },
+    Longest: ({ atLeast }) =>
+      Effect.flatMap(written, (texts) => {
+        const [text] = texts
+          .filter(({ length }) => length >= atLeast)
+          .sort((a, b) => b.length - a.length);
+        return text === undefined
+          ? Effect.fail(new Refused({ why: 'No note is that long' }))
+          : Effect.succeed({ text });
+      }),
+    Count: () =>
+      Stream.concat(Stream.succeed(undefined), book.notices).pipe(
+        Stream.mapEffect(() => written),
+        Stream.map(({ length }) => ({ notes: length })),
+      ),
     AddNote: ({ noteId, text }) =>
-      notes.insert({ noteId, text, book: BOOK }).pipe(Effect.mapError(refused)),
+      text === ''
+        ? Effect.fail(new Refused({ why: 'A note says something' }))
+        : notes
+            .insert({ noteId, text, book: BOOK })
+            .pipe(Effect.mapError(refused)),
+    DeleteNote: ({ noteId }) =>
+      notes.delete({ book: BOOK, noteId }).pipe(Effect.mapError(refused)),
     WaitForEver: () => Effect.never,
   }),
   files: (path) => Effect.succeed(path),
@@ -64,28 +102,36 @@ const server = defineAppServer({
 
 export const notesApp = () => {
   const connect = fakeConnect({
-    server,
+    server: notesServer,
     disk: (computerId) =>
       fakeDisk({ '/data/films/one.mp4': `The film on ${computerId}` }),
   });
   return { world: FakeWorld.make(connect.fakes), sdk: connect.layer };
 };
 
-export const notesServer = appServer(Notes);
+const app = appReplica(NotesContract);
 
-export const NoteRows = Replica.collection('notes', {
-  ...stdEntity(Note),
-  ...notesServer.rows({
-    after: (from, after) => from.NotesAfter({ after }),
-    live: (from, after) => from.LiveNotes({ after }),
-  }),
+export const Notes = app.collection('Notes');
+
+export const Longest = app.single('Longest');
+
+export const Count = app.single('Count', { persist: false });
+
+export const AddNote = app.mutation('AddNote', {
+  changes: Notes,
+  optimistic: ({ noteId, text }, rows) =>
+    rows.insert({ noteId, text, book: BOOK }),
 });
 
-export const NoteList = Replica.query('NoteList', {
-  requires: { notes: NoteRows },
-  args: Schema.Struct({ computerId: Schema.String }),
-  query:
-    ({ computerId }, { notes: rows }) =>
-    (q) =>
-      q.from({ note: rows.at({ computerId }) }),
+export const DeleteNote = app.mutation('DeleteNote', {
+  changes: Notes,
+  optimistic: ({ noteId }, rows) => rows.delete(noteId),
 });
+
+export const WaitForEver = app.mutation('WaitForEver');
+
+export const replicaLayer = Layer.mergeAll(
+  Notes.layer,
+  Longest.layer,
+  Count.layer,
+);

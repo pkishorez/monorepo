@@ -15,7 +15,7 @@ export {
 export {
   AddVideo,
   ChangeSettings,
-  libraryServer,
+  CheckTools,
   RetryVideo,
   VideoList,
   Videos,

@@ -53,7 +53,7 @@ const ada = (...apps: ReadonlyArray<string>): Computer => ({
     address: 'https://ada-macbook.test',
     key: 'connect',
   },
-  connect: 'connect-1',
+  serverSha256: 'connect-1',
   problem: null,
   lastHeardAt: '2026-01-01T00:00:00.000Z',
   apps: apps.map((id) => ({ id, state: 'Running' })),
@@ -77,7 +77,7 @@ const seenWith = ({
             apps: [
               {
                 id: 'todos',
-                server: 'todos-1',
+                serverSha256: 'todos-1',
                 status: { _tag: 'Running', key },
               },
             ],
@@ -98,7 +98,7 @@ const seenWith = ({
           name: 'Todos',
           icon: 'list-checks',
           description: 'A list',
-          server: 'todos-1',
+          serverSha256: 'todos-1',
           ui: { url: 'https://cloud.test/todos-ui-1', sha256: 'todos-ui-1' },
         },
       ],

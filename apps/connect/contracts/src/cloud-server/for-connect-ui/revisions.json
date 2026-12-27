@@ -2,30 +2,32 @@
   {
     "revision": 1,
     "calls": [
-      "AddApp",
-      "Apps",
-      "Computers",
-      "News",
-      "RemoveApp",
-      "RemoveComputer",
-      "SetApp",
-      "StartComputer",
-      "StopComputer",
-      "Update"
+      "Apps.Add",
+      "Apps.Get",
+      "Apps.Remove",
+      "Apps.Start",
+      "Apps.Stop",
+      "Computers.Get",
+      "Computers.Remove",
+      "Computers.Start",
+      "Computers.Stop",
+      "Release.Get",
+      "Release.Update"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "AddApp",
-        "Apps",
-        "Computers",
-        "News",
-        "RemoveApp",
-        "RemoveComputer",
-        "SetApp",
-        "StartComputer",
-        "StopComputer",
-        "Update"
+        "Apps.Add",
+        "Apps.Get",
+        "Apps.Remove",
+        "Apps.Start",
+        "Apps.Stop",
+        "Computers.Get",
+        "Computers.Remove",
+        "Computers.Start",
+        "Computers.Stop",
+        "Release.Get",
+        "Release.Update"
       ]
     }
   }

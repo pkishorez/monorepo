@@ -18,7 +18,7 @@ const AppStatus = Schema.Union([
 
 const AppSeen = Schema.Struct({
   id: Schema.String,
-  server: Schema.String,
+  serverSha256: Schema.String,
   status: AppStatus,
 });
 
@@ -27,11 +27,19 @@ export const AppsSeen = Schema.Struct({
   leftBehind: Schema.Array(Schema.String),
 });
 
-export const ConnectServerForConnectUi = RpcGroup.make(
-  Rpc.make('Apps', { success: AppsSeen, error: Refused, stream: true }),
-  Rpc.make('CheckWithCloud', { error: Refused }),
-  Rpc.make('DeleteData', { payload: { id: Schema.String }, error: Refused }),
+const AppsCalls = RpcGroup.make(
+  Rpc.make('Watch', { success: AppsSeen, error: Refused, stream: true }),
+  Rpc.make('DeleteData', {
+    payload: { appId: Schema.String },
+    error: Refused,
+  }),
+).prefix('Apps.');
+
+const CloudCalls = RpcGroup.make(Rpc.make('Check', { error: Refused })).prefix(
+  'Cloud.',
 );
+
+export const ConnectServerForConnectUi = AppsCalls.merge(CloudCalls);
 
 export type AppStatus = typeof AppStatus.Type;
 export type AppSeen = typeof AppSeen.Type;

@@ -2,12 +2,12 @@
   {
     "revision": 1,
     "calls": [
-      "CheckIn"
+      "Computer.CheckIn"
     ],
     "deprecated": [],
     "changes": {
       "added": [
-        "CheckIn"
+        "Computer.CheckIn"
       ]
     }
   }

@@ -1,13 +1,13 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { changeFailed, FullScreen } from '@kestack/connect-sdk/ui';
+import { changeFailed, Screen } from '@kestack/connect-sdk/ui';
 import { AddTodo } from '../replica/index.ts';
 import type { TodosShape } from './shape.ts';
 
 type Self = SelfOf<typeof TodosShape>;
 
-const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
+const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
 
 export const showTitleDrawer = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'TitleClosed' }));

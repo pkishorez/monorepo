@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { changeFailed, Files, FullScreen } from '@kestack/connect-sdk/ui';
+import { changeFailed, Files, Screen } from '@kestack/connect-sdk/ui';
 import { Positions, PositionsOn } from '../../../replica/index.ts';
 import type { VideoShape } from './shape.ts';
 import { readSource } from './shared/index.ts';
@@ -13,7 +13,7 @@ const FileNamed = Schema.Struct({
   path: Schema.String,
 });
 
-const untilBack = Effect.flatMap(FullScreen, (screen) => screen.untilBack);
+const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
 
 export const showVideo = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'BackAsked' }));

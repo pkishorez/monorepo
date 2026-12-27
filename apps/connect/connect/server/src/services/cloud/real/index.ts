@@ -55,15 +55,13 @@ export const cloudLayer = ({
         patiently,
       ),
       checkIn: ({ status, ...said }) =>
-        cloud
-          .CheckIn({
-            ...said,
-            status:
-              status._tag === 'Online'
-                ? { ...status, key: Redacted.value(key) }
-                : status,
-          })
-          .pipe(Effect.catchTags(answered), patiently),
+        cloud['Computer.CheckIn']({
+          ...said,
+          status:
+            status._tag === 'Online'
+              ? { ...status, key: Redacted.value(key) }
+              : status,
+        }).pipe(Effect.catchTags(answered), patiently),
     })),
   ).pipe(
     Layer.provide(

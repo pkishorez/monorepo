@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { notesTable } from '../../tests/fixture.ts';
-import { changesAfter, liveChanges } from '../index.ts';
-import type { ChangeFeed } from '../index.ts';
+import { changesAfter, liveChanges } from '../changes.ts';
+import type { ChangeFeed } from '../changes.ts';
 
 const { notes } = notesTable.entities;
 
@@ -57,6 +57,25 @@ describe('liveChanges', () => {
         yield* Effect.yieldNow;
         yield* write('b');
         const batches = yield* Fiber.join(heard);
+        expect(batches.map(texts)).toEqual([['a'], ['b']]);
+      }).pipe(
+        Effect.provide(Memory.bind(notesTable).layer),
+        Effect.provide(defaultBroadcaster),
+      ),
+    ));
+
+  it('sends a change saved right after it read what was there', () =>
+    run(
+      Effect.gen(function* () {
+        yield* write('a');
+        const written = {
+          ...feed,
+          page: (after: string | null) =>
+            Effect.tap(feed.page(after), () => write('b')),
+        };
+        const batches = yield* Stream.runCollect(
+          Stream.take(liveChanges(written, null), 2),
+        );
         expect(batches.map(texts)).toEqual([['a'], ['b']]);
       }).pipe(
         Effect.provide(Memory.bind(notesTable).layer),

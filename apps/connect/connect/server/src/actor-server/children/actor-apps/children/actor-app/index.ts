@@ -1,2 +1,2 @@
 export { App } from './actor.ts';
-export { AppDownload, AppStatus, Sha256 } from './shape.ts';
+export { AppDownload, AppStatus, Sha256, Tools } from './shape.ts';

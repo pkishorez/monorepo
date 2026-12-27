@@ -1,9 +1,10 @@
 import { Context } from 'effect';
 import type { Effect, FileSystem, Layer, Path } from 'effect';
 import type { HttpPlatform, HttpServer } from 'effect/http';
-import type { Rpc, RpcGroup } from 'effect/rpc';
 import type { Broadcaster } from '@kestack/std-toolkit/core';
 import type { StdTableHandle, StdTableService } from '@kestack/std-toolkit/db';
+import type { AppContract, AppParts } from '../app-contract/index.ts';
+import type { AppHandlers } from './handlers.ts';
 
 export class AppData extends Context.Service<
   AppData,
@@ -19,13 +20,14 @@ export type AppServerServices<Name extends string = string> =
   | Path.Path;
 
 export interface AppServerDefinition<
-  Rpcs extends Rpc.Any = Rpc.Any,
+  Parts extends AppParts = AppParts,
   Name extends string = string,
 > {
-  readonly contract: RpcGroup.RpcGroup<Rpcs>;
+  readonly contract: AppContract<Parts>;
   readonly table: StdTableHandle<Name>;
+  /** What `appHandlersLayer` makes of the contract. */
   readonly handlers: Layer.Layer<
-    Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>,
+    AppHandlers<Parts>,
     never,
     AppServerServices<Name>
   >;
@@ -40,9 +42,9 @@ export interface AppServerDefinition<
   ) => Effect.Effect<string | null, never, AppServerServices<Name>>;
 }
 
-export const defineAppServer = <Rpcs extends Rpc.Any, Name extends string>(
-  definition: AppServerDefinition<Rpcs, Name>,
-): AppServerDefinition<Rpcs, Name> => definition;
+export const defineAppServer = <Parts extends AppParts, Name extends string>(
+  definition: AppServerDefinition<Parts, Name>,
+): AppServerDefinition<Parts, Name> => definition;
 
 export interface AppTableBinding<Name extends string> {
   readonly layer: Layer.Layer<StdTableService<Name>>;

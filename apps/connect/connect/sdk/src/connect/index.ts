@@ -2,6 +2,7 @@ export { CONNECT } from '@kestack/connect-contracts/connect';
 export {
   ConnectServerForAppServer,
   PATH as SETUP_PATH,
+  TOOLS_PATH,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 export {
   COMPUTER_GROUP,

@@ -7,8 +7,8 @@ What to do, kept on your own Computer: the first app for Connect
 Todos is the first App in Connect, built only on
 [@kestack/connect-sdk](../../connect/sdk/README.md). Its server keeps the todos in a
 std-toolkit table in SQLite, in the data folder Connect gives it, and answers
-a live `Todos` subscription, `AddTodo`, `UpdateTodo` and `DeleteTodo`, plain
-RPC with no Kabuki. Its UI is a Kabuki app on web-platform that shows the todos
+the `Todos` collection, `AddTodo`, `UpdateTodo` and `DeleteTodo`, for its UI and
+for an AI, with no Kabuki. Its UI is a Kabuki app on web-platform that shows the todos
 of every Computer the User chose in one list. Each Computer's rows are a
 replica-toolkit Collection of their own, fed by that Computer's subscription
 and kept on the device, so the list opens with no Computer reachable. A row

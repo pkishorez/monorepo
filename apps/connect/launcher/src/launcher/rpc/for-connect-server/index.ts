@@ -6,13 +6,21 @@ import {
   Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
-import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
+import type {
+  Setup,
+  ToolsAddressSeen,
+} from '@kestack/connect-contracts/launcher/for-connect-server';
 import { about } from './about.ts';
+
+const wrongKey = Effect.fail(
+  new Refused({ why: 'This is not a key the Launcher gave' }),
+);
 
 export const handlersForConnectServer = (launcher: {
   readonly key: string;
   readonly setup: Effect.Effect<Setup, string>;
   readonly checkWithCloud: Effect.Effect<void>;
+  readonly offerTools: (tools: ToolsAddressSeen) => Effect.Effect<void>;
 }) =>
   RpcServer.layerHttp({
     group: LauncherForConnectServerAnswers,
@@ -22,13 +30,13 @@ export const handlersForConnectServer = (launcher: {
     Layer.provide(
       LauncherForConnectServerAnswers.toLayer({
         About: () => Effect.succeed({ ...about, ...PROVIDED }),
-        GetSetup: ({ key }) =>
+        'Setup.Get': ({ key }) =>
           key === launcher.key
             ? Effect.mapError(launcher.setup, (why) => new Refused({ why }))
-            : Effect.fail(
-                new Refused({ why: 'This is not a key the Launcher gave' }),
-              ),
-        CheckWithCloud: () => launcher.checkWithCloud,
+            : wrongKey,
+        'Cloud.Check': () => launcher.checkWithCloud,
+        'Tools.Offer': ({ key, tools }) =>
+          key === launcher.key ? launcher.offerTools(tools) : wrongKey,
       }),
     ),
     Layer.provide(RpcSerialization.layerNdjson),
