@@ -966,6 +966,9 @@ importers:
       '@kestack/cli-platform':
         specifier: workspace:*
         version: link:../../../platform/cli-platform
+      '@kestack/connect-cloud':
+        specifier: workspace:*
+        version: link:..
       '@kestack/connect-cloud-server':
         specifier: workspace:*
         version: link:../cloud/server
