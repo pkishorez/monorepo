@@ -1,6 +1,11 @@
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Fiber, Layer, Stream } from 'effect';
+import { Deferred, Effect, Fiber, Layer, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
+import type {
+  ClaudeOptions,
+  ClaudeService,
+} from '../../harness/claude/contract/index.js';
 import {
   makeClaude,
   recordings as claudeRecordings,
@@ -421,6 +426,91 @@ describe('the Agent over the fake Claude', () => {
         onRequest: () => Effect.succeed({}),
       });
       expect(answer).toMatchObject({ status: 'completed', text: 'apple' });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('an interrupted ask stops the agent', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeClaude({ recordings });
+      const service = yield* makeAgent(claude);
+      const asked = yield* Deferred.make<void>();
+      const asking = yield* service
+        .ask({
+          ...input('permission'),
+          onRequest: () =>
+            Deferred.succeed(asked, undefined).pipe(
+              Effect.andThen(Effect.never),
+            ),
+        })
+        .pipe(Effect.forkChild);
+      yield* Deferred.await(asked);
+      yield* Fiber.interrupt(asking);
+      while ((yield* claude.live)[0]?.status !== 'ready')
+        yield* Effect.yieldNow;
+      expect((yield* claude.live)[0]?.requests).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('an ask interrupted at its start leaves nothing running', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeClaude({ recordings });
+      const starting = yield* Deferred.make<void>();
+      const slow: ClaudeService = {
+        ...claude,
+        run: (given) =>
+          Stream.unwrap(
+            Deferred.succeed(starting, undefined).pipe(
+              Effect.andThen(Effect.sleep('1 second')),
+              Effect.as(claude.run(given)),
+            ),
+          ),
+      };
+      const service = yield* makeAgent(slow);
+      const asking = yield* service
+        .ask({ ...input('permission'), onRequest: () => Effect.never })
+        .pipe(Effect.forkChild);
+      yield* Deferred.await(starting);
+      yield* Fiber.interrupt(asking);
+      yield* TestClock.adjust('1 second');
+      while ((yield* claude.live)[0]?.status !== 'ready')
+        yield* TestClock.adjust('10 seconds');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('native adds to setup, and wins by name', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeClaude({ recordings });
+      const options: Array<ClaudeOptions | undefined> = [];
+      const watched: ClaudeService = {
+        ...claude,
+        run: (given) => {
+          options.push(given.options);
+          return claude.run(given);
+        },
+      };
+      const service = yield* makeAgent(watched);
+      yield* collect(
+        service.run(
+          input('create', {
+            setup: {
+              skills: ['/skills/root'],
+              mcp: { kept: { command: 'kept' }, both: { command: 'setup' } },
+            },
+            native: {
+              plugins: [{ type: 'local', path: '/native' }],
+              mcpServers: { both: { command: 'native' } },
+            },
+          }),
+        ),
+      );
+      expect(options[0]?.plugins?.map((plugin) => plugin.path)).toEqual([
+        '/skills/root',
+        '/native',
+      ]);
+      expect(options[0]?.mcpServers).toEqual({
+        kept: { type: 'stdio', command: 'kept' },
+        both: { command: 'native' },
+      });
     }).pipe(Effect.scoped),
   );
 });

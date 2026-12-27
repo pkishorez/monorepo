@@ -71,7 +71,7 @@ export type Request =
 export type Answer = RequestPermissionResponse | CreateElicitationResponse;
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: string };
+  Started: { readonly session: string; readonly joined?: true };
   Queued: { readonly position: number };
   Record: { readonly record: SessionNotification };
   Requested: { readonly request: Request };

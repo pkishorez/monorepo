@@ -219,6 +219,25 @@ describe('Acp fake', () => {
     }).pipe(Effect.provide(layer(Agent))),
   );
 
+  it.effect('cancel right after Started stops the Run', () =>
+    Effect.gen(function* () {
+      const service = yield* Agent;
+      const outs = yield* service
+        .run({
+          session: { cwd, mcpServers: [] },
+          prompt: text('permission'),
+        })
+        .pipe(
+          Stream.tap((out) =>
+            out._tag === 'Started' ? service.cancel(out.session) : Effect.void,
+          ),
+          Stream.runCollect,
+        );
+      expect(last([...outs]).status).toBe('cancelled');
+      expect(outs.some((out) => out._tag === 'Requested')).toBe(false);
+    }).pipe(Effect.provide(layer(Agent))),
+  );
+
   it.effect('an elicitation is Requested, and respond accepts it', () =>
     Effect.gen(function* () {
       const service = yield* Agent;

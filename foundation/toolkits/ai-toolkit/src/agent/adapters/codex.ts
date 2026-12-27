@@ -164,27 +164,40 @@ const configOf = (service: CodexService, input: RunInput<'codex'>) =>
     } satisfies Config;
   });
 
-const modelOf = (service: CodexService, input: RunInput<'codex'>) =>
-  input.model?.id === undefined
-    ? Effect.map(
-        service.config({ cwd: input.cwd }),
-        (read) => read.config.model ?? '',
-      )
-    : Effect.succeed(input.model.id);
+const defaultModel = (service: CodexService, cwd: string) =>
+  Effect.map(service.config({ cwd }), (read) => read.config.model ?? '');
 
-const planOf = (service: CodexService, input: RunInput<'codex'>) =>
-  input.policy?.plan === true
-    ? Effect.map(modelOf(service, input), (model) => ({
-        collaborationMode: {
-          mode: 'plan' as const,
-          settings: {
-            model,
-            reasoning_effort: input.model?.effort ?? null,
-            developer_instructions: null,
-          },
+const threadModel = (service: CodexService, threadId: string) =>
+  service.request(threadId, 'thread/read', { threadId }).pipe(
+    Effect.catchTag('NotLive', () => service.read({ threadId })),
+    Effect.map(({ thread }) => thread),
+  );
+
+const modeOf = (
+  service: CodexService,
+  input: RunInput<'codex'>,
+  session: string | undefined,
+) =>
+  Effect.gen(function* () {
+    if (input.policy === undefined) return {};
+    const plan = input.policy.plan === true;
+    if (!plan && session === undefined) return {};
+    const { id, effort } = input.model ?? {};
+    const now =
+      session === undefined || id !== undefined
+        ? undefined
+        : yield* threadModel(service, session);
+    return {
+      collaborationMode: {
+        mode: plan ? ('plan' as const) : ('default' as const),
+        settings: {
+          model: id ?? now?.model ?? (yield* defaultModel(service, input.cwd)),
+          reasoning_effort: effort ?? now?.reasoningEffort ?? null,
+          developer_instructions: null,
         },
-      }))
-    : Effect.succeed({});
+      },
+    };
+  });
 
 const inputOf = (input: RunInput<'codex'>): Array<UserInput> => [
   { type: 'text', text: input.prompt, text_elements: [] },
@@ -197,16 +210,22 @@ const inputOf = (input: RunInput<'codex'>): Array<UserInput> => [
 const rulesOf = (input: RunInput<'codex'>) =>
   input.policy === undefined ? undefined : RULES[input.policy.level];
 
-const prepare = (service: CodexService, input: RunInput<'codex'>) =>
+const prepare = (
+  service: CodexService,
+  input: RunInput<'codex'>,
+  session: string | undefined,
+) =>
   Effect.gen(function* () {
     const native = (input.native ?? {}) as Native;
-    const config = yield* configOf(service, input);
-    const plan = yield* planOf(service, input);
+    const config = {
+      ...(yield* configOf(service, input)),
+      ...native.thread?.config,
+    };
+    const mode = yield* modeOf(service, input, session);
     const rules = rulesOf(input);
     const roots = input.setup?.skills ?? [];
     const thread: Shared = {
       cwd: input.cwd,
-      ...(Object.keys(config).length === 0 ? {} : { config }),
       ...(rules === undefined
         ? {}
         : {
@@ -219,6 +238,7 @@ const prepare = (service: CodexService, input: RunInput<'codex'>) =>
         ? {}
         : { developerInstructions: input.setup.instructions }),
       ...native.thread,
+      ...(Object.keys(config).length === 0 ? {} : { config }),
     };
     const turn: TurnInput = {
       input: inputOf(input),
@@ -234,7 +254,7 @@ const prepare = (service: CodexService, input: RunInput<'codex'>) =>
       ...(input.model?.effort === undefined
         ? {}
         : { effort: input.model.effort }),
-      ...plan,
+      ...mode,
       ...native.turn,
     };
     return {
@@ -367,7 +387,10 @@ const translator = () => {
     switch (out._tag) {
       case 'Started':
         session = out.session;
-        return Step.Started({ session: out.session });
+        return Step.Started({
+          session: out.session,
+          ...(out.joined === true ? { joined: true } : {}),
+        });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record':
@@ -398,9 +421,12 @@ const prepared = (
   service: CodexService,
   input: RunInput<'codex'>,
   start: (ready: Prepared) => Stream.Stream<Out, CodexError>,
+  session?: string,
 ) =>
   Stream.unwrap(
-    Effect.map(prepare(service, input), (ready) => steps(start(ready))),
+    Effect.map(prepare(service, input, session), (ready) =>
+      steps(start(ready)),
+    ),
   );
 
 const notLive =
@@ -452,24 +478,32 @@ export const codexAdapter = (service: CodexService): Adapter<'codex'> => ({
       service.run({ thread: { ...thread, ...roots }, turn }),
     ),
   send: (input) =>
-    prepared(service, input, ({ thread, turn }) =>
-      service.send({
-        session: input.session,
-        thread,
-        turn,
-        ...(input.mode === undefined ? {} : { mode: input.mode }),
-      }),
+    prepared(
+      service,
+      input,
+      ({ thread, turn }) =>
+        service.send({
+          session: input.session,
+          thread,
+          turn,
+          ...(input.mode === undefined ? {} : { mode: input.mode }),
+        }),
+      input.session,
     ),
   fork: (input) =>
-    prepared(service, input, ({ thread, turn }) =>
-      service.fork({
-        session: input.session,
-        thread: {
-          ...thread,
-          ...(input.at === undefined ? {} : { lastTurnId: input.at }),
-        },
-        turn,
-      }),
+    prepared(
+      service,
+      input,
+      ({ thread, turn }) =>
+        service.fork({
+          session: input.session,
+          thread: {
+            ...thread,
+            ...(input.at === undefined ? {} : { lastTurnId: input.at }),
+          },
+          turn,
+        }),
+      input.session,
     ),
   respond: (session, request, reply) =>
     Effect.suspend(() => {

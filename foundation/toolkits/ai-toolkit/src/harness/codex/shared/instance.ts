@@ -12,12 +12,12 @@ import {
   type Answer,
   type Live,
   type Method,
-  type Mode,
   type Params,
   type RequestId,
   type Result,
   type ServerNotification,
   type ServerRequest,
+  type ThreadStartParams,
   type TurnInput,
   type TurnStatus,
 } from '../contract/index.ts';
@@ -28,17 +28,29 @@ export interface Opened {
   readonly id: string;
   readonly cwd: string;
   readonly model: string;
+  readonly settings: Settings;
 }
+
+export type Settings = Pick<
+  ThreadStartParams,
+  'config' | 'baseInstructions' | 'developerInstructions'
+>;
 
 export interface Instance {
   readonly id: string;
+  readonly settings: Settings;
+  readonly busy: Effect.Effect<boolean>;
+  readonly close: Effect.Effect<void>;
   readonly state: SubscriptionRef.SubscriptionRef<Live>;
   readonly gone: Deferred.Deferred<void>;
-  readonly submit: (
+  readonly queue: (
     turn: TurnInput,
     release: Effect.Effect<void>,
-    mode?: Mode,
   ) => Effect.Effect<Stream.Stream<Out>>;
+  readonly join: (
+    turn: TurnInput,
+    release: Effect.Effect<void>,
+  ) => Effect.Effect<Stream.Stream<Out> | undefined>;
   readonly respond: (
     requestId: RequestId,
     answer: Answer,
@@ -217,6 +229,8 @@ export const make = (
     const execute = (run: Run) =>
       Effect.gen(function* () {
         if (run.finished) return;
+        if (run.cancelled)
+          return yield* finish(run, Out.Ended({ status: 'cancelled' }));
         current = run;
         yield* show;
         const answer = yield* connection
@@ -327,20 +341,11 @@ export const make = (
           Effect.andThen(release),
           Effect.forkDetach,
         );
-        return streamOf(run);
-      });
-
-    const submit = (
-      turn: TurnInput,
-      release: Effect.Effect<void>,
-      mode: Mode = 'queue',
-    ) =>
-      Effect.gen(function* () {
-        if (mode === 'steer') {
-          const joined = yield* join(turn, release);
-          if (joined !== undefined) return joined;
-        }
-        return yield* queue(turn, release);
+        return Stream.map(streamOf(run), (out) =>
+          out._tag === 'Started'
+            ? Out.Started({ session: out.session, joined: true })
+            : out,
+        );
       });
 
     const respond = (requestId: RequestId, answer: Answer) =>
@@ -355,7 +360,7 @@ export const make = (
       });
 
     const cancel = Effect.gen(function* () {
-      const run = current;
+      const run = current ?? [...pending][0];
       if (run === undefined) return;
       run.cancelled = true;
       if (run.turnId !== undefined) yield* interrupt(run, run.turnId);
@@ -365,7 +370,13 @@ export const make = (
       id,
       state,
       gone,
-      submit,
+      settings: opened.settings,
+      busy: Effect.sync(() => [...pending].some((run) => !run.finished)),
+      close: die(
+        new CodexError({ message: 'Codex reopens with other settings' }),
+      ),
+      queue,
+      join,
       respond,
       cancel,
       request: connection.request,

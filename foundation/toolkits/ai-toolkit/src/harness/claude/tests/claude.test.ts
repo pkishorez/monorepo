@@ -1,7 +1,14 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Claude, ClaudeError, NotLive, type Live } from '../contract/index.js';
+import {
+  Claude,
+  ClaudeError,
+  type ClaudeOptions,
+  NotLive,
+  type Live,
+} from '../contract/index.js';
+import { fakeDriver } from '../fake/driver.js';
 import {
   answers,
   makeClaude,
@@ -11,7 +18,12 @@ import {
   recordings,
 } from '../fake/index.js';
 import { makeClaude as makeReal } from '../real/index.js';
-import { Out } from '../shared/index.js';
+import {
+  ClaudeDriver,
+  type Connection,
+  makeRouter,
+  Out,
+} from '../shared/index.js';
 
 const cwd = '/tmp/claude-fake';
 
@@ -76,6 +88,28 @@ const allow = (id: string) =>
       updatedInput:
         request !== undefined && 'input' in request ? request.input : {},
     });
+  });
+
+const joinedTo = (outs: ReadonlyArray<Out>): ReadonlyArray<Out> =>
+  outs.map((out) => (out._tag === 'Started' ? { ...out, joined: true } : out));
+
+const spied = (
+  change: (connection: Connection) => Connection = (same) => same,
+  more: ReadonlyArray<Recording> = [],
+) =>
+  Effect.gen(function* () {
+    const opened: Array<ClaudeOptions & { readonly resume?: string }> = [];
+    const driver = fakeDriver([...recordings, ...more], answers);
+    const claude = yield* makeRouter({ env: {}, executable: undefined }).pipe(
+      Effect.provideService(ClaudeDriver, {
+        ...driver,
+        open: (options) => {
+          opened.push(options);
+          return Effect.map(driver.open(options), change);
+        },
+      }),
+    );
+    return { claude, opened };
   });
 
 const fake = (options?: Options) => Effect.provide(layer(options));
@@ -200,7 +234,7 @@ describe('Claude on the fake driver', () => {
       expect(steered?._tag === 'Steered' && steered.message.isReplay).toBe(
         true,
       );
-      expect(steer.outs).toEqual(run.outs);
+      expect(steer.outs).toEqual(joinedTo(run.outs));
       expect(ended(run.outs).result?.user_message_uuids).toHaveLength(2);
       expect(ended(run.outs).status).toBe('completed');
     }).pipe(fake()),
@@ -257,7 +291,7 @@ describe('Claude on the fake driver', () => {
         'Steered',
         'Ended',
       ]);
-      expect(steer.outs).toEqual(run.outs);
+      expect(steer.outs).toEqual(joinedTo(run.outs));
       expect(tags(later)).toEqual(['Started', 'Queued', 'Ended']);
     }).pipe(fake()),
   );
@@ -573,5 +607,110 @@ describe('Claude on the fake driver', () => {
         },
       }),
     ),
+  );
+
+  it.effect('a send with other options reopens the process with them', () =>
+    Effect.gen(function* () {
+      const { claude, opened } = yield* spied();
+      const free = {
+        permissionMode: 'bypassPermissions',
+        model: 'haiku',
+      } as const;
+      const asking = { permissionMode: 'default', model: 'opus' } as const;
+      const id = idOf(
+        yield* collect(claude.run({ cwd, prompt: 'create', options: free })),
+      );
+      const send = (options: ClaudeOptions) =>
+        collect(claude.send({ session: id, cwd, prompt: 'send', options }));
+      yield* send({ ...free });
+      expect(opened).toHaveLength(1);
+      expect(ended(yield* send(asking)).status).toBe('completed');
+      expect(opened).toHaveLength(2);
+      expect(opened[1]).toMatchObject({ ...asking, resume: id });
+      yield* send({ ...asking });
+      expect(opened).toHaveLength(2);
+      expect(yield* claude.live).toHaveLength(1);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a queued send takes its options when its Run starts', () =>
+    Effect.gen(function* () {
+      const { claude, opened } = yield* spied();
+      const first = yield* startedId(claude.run({ cwd, prompt: 'permission' }));
+      while ((yield* claude.live)[0]?.requests.length !== 1)
+        yield* Effect.yieldNow;
+      const next = yield* startedId(
+        claude.send({
+          session: first.id,
+          cwd,
+          prompt: 'send',
+          options: { permissionMode: 'plan' },
+        }),
+      );
+      expect(opened).toHaveLength(1);
+      yield* claude.cancel(first.id);
+      yield* Fiber.join(first.fiber);
+      yield* Fiber.join(next.fiber);
+      expect(opened.map((one) => one.permissionMode)).toEqual([
+        undefined,
+        'plan',
+      ]);
+      expect(tags(next.outs)).toEqual(['Started', 'Queued', 'Ended']);
+      expect(ended(next.outs).status).toBe('completed');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('plan is applied again after the session left it', () =>
+    Effect.gen(function* () {
+      const base = recording('create');
+      const leaves: Recording = {
+        name: 'leaves',
+        entries: base.entries.flatMap((entry) =>
+          'message' in entry && entry.message.type === 'result'
+            ? [
+                {
+                  message: {
+                    type: 'system' as const,
+                    subtype: 'status' as const,
+                    status: null,
+                    permissionMode: 'acceptEdits' as const,
+                    uuid: crypto.randomUUID(),
+                    session_id: 'recorded',
+                  },
+                },
+                entry,
+              ]
+            : [entry],
+        ),
+      };
+      const { claude, opened } = yield* spied(undefined, [leaves]);
+      const options = { permissionMode: 'plan' } as const;
+      const id = idOf(
+        yield* collect(claude.run({ cwd, prompt: 'leaves', options })),
+      );
+      yield* collect(
+        claude.send({ session: id, cwd, prompt: 'send', options }),
+      );
+      expect(opened).toHaveLength(2);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('cancel ends the Run even when Claude Code does not answer', () =>
+    Effect.gen(function* () {
+      const { claude } = yield* spied((connection) => ({
+        ...connection,
+        control: {
+          ...connection.control,
+          interrupt: () => new Promise(() => {}),
+        },
+      }));
+      const run = yield* startedId(claude.run({ cwd, prompt: 'permission' }));
+      const cancelling = yield* claude.cancel(run.id).pipe(Effect.forkChild);
+      yield* TestClock.adjust('10 seconds');
+      yield* Fiber.join(cancelling);
+      yield* TestClock.adjust('10 seconds');
+      yield* Fiber.join(run.fiber);
+      expect(ended(run.outs).status).toBe('cancelled');
+    }).pipe(Effect.scoped),
   );
 });

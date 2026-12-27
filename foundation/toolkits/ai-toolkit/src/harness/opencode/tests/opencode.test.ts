@@ -65,6 +65,9 @@ const tags = (outs: ReadonlyArray<Out>) => outs.map((out) => out._tag);
 
 const last = (outs: ReadonlyArray<Out>) => outs.at(-1);
 
+const joinedTo = (outs: ReadonlyArray<Out>): ReadonlyArray<Out> =>
+  outs.map((out) => (out._tag === 'Started' ? { ...out, joined: true } : out));
+
 const permission = { text: 'permission' };
 
 describe('OpenCode on the fake', () => {
@@ -213,7 +216,7 @@ describe('OpenCode on the fake', () => {
           message: { payload: { text: 'also this' } },
         });
         expect(last(outs)).toMatchObject({ status: 'completed' });
-        expect(yield* Fiber.join(steer)).toEqual(outs);
+        expect(yield* Fiber.join(steer)).toEqual(joinedTo(outs));
       }),
     ),
   );
@@ -281,7 +284,7 @@ describe('OpenCode on the fake', () => {
         const outs = yield* Fiber.join(first.fiber);
         const steered = yield* Fiber.join(steer);
         const after = yield* Fiber.join(queued.fiber);
-        expect(steered).toEqual(outs);
+        expect(steered).toEqual(joinedTo(outs));
         expect(tags(steered)).toContain('Steered');
         expect(tags(steered)).not.toContain('Queued');
         expect(after[1]).toMatchObject({ _tag: 'Queued', position: 1 });
@@ -467,6 +470,55 @@ describe('OpenCode on the fake', () => {
         expect(error._tag).toBe('OpenCodeError');
       }),
       { methods: { providers: { data: [] }, models: { data: [] } } },
+    ),
+  );
+
+  it.effect('prepare runs as its own Run starts, not when it is queued', () =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        const prepared: Array<SessionID> = [];
+        const first = yield* start(opencode.run({ prompt: permission }));
+        yield* asked(first.id);
+        const next = yield* start(
+          opencode.send({
+            session: first.id,
+            prompt: { text: 'create' },
+            prepare: (id) => Effect.sync(() => void prepared.push(id)),
+          }),
+        );
+        yield* until(first.id, (live) => live.queue === 1);
+        expect(prepared).toEqual([]);
+        yield* opencode.cancel(first.id);
+        yield* Fiber.join(first.fiber);
+        expect(last(yield* Fiber.join(next.fiber))).toMatchObject({
+          status: 'completed',
+        });
+        expect(prepared).toEqual([first.id]);
+      }),
+    ),
+  );
+
+  it.effect('cancel right after Started stops the Run', () =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        const outs = yield* opencode.run({ prompt: permission }).pipe(
+          Stream.tap((out) =>
+            out._tag === 'Started' ? opencode.cancel(out.session) : Effect.void,
+          ),
+          Stream.runCollect,
+        );
+        expect(last(outs)).toMatchObject({ status: 'cancelled' });
+        const next = yield* Stream.runCollect(
+          opencode.send({
+            session:
+              outs[0]?._tag === 'Started' ? outs[0].session : ('' as SessionID),
+            prompt: { text: 'create' },
+          }),
+        );
+        expect(last(next)).toMatchObject({ status: 'completed' });
+      }),
     ),
   );
 });

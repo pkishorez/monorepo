@@ -4,6 +4,7 @@ import {
   type ContentBlock,
   type CreateElicitationResponse,
   type JsonRpcId,
+  type McpServer,
   methods,
   type PromptResponse,
   type RequestPermissionResponse,
@@ -40,6 +41,7 @@ export interface Run {
   readonly prompts: Array<Array<ContentBlock>>;
   readonly end: Deferred.Deferred<Out>;
   closed: boolean;
+  cancelled: boolean;
 }
 
 export const read = (run: Run): Stream.Stream<Out> =>
@@ -60,6 +62,8 @@ export interface Opened {
 export interface Instance {
   readonly session: string;
   readonly agent: ClientContext;
+  readonly settings: Settings;
+  readonly busy: Effect.Effect<boolean>;
   readonly live: SubscriptionRef.SubscriptionRef<Live>;
   readonly gone: Deferred.Deferred<void>;
   readonly hold: Effect.Effect<void, never, Scope.Scope>;
@@ -78,9 +82,14 @@ export interface Instance {
   readonly stop: Effect.Effect<void>;
 }
 
-export interface Options {
+export interface Settings {
   readonly cwd: string;
-  readonly flags: Flags | undefined;
+  readonly flags: Flags;
+  readonly mcpServers: ReadonlyArray<McpServer>;
+}
+
+export interface Options {
+  readonly settings: Settings;
   readonly linger: Duration.Input;
   readonly parent: Scope.Scope;
   readonly open: (
@@ -219,8 +228,8 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     );
 
   const { connection, initialize } = yield* connect(
-    options.cwd,
-    options.flags,
+    options.settings.cwd,
+    options.settings.flags,
     app,
   ).pipe(
     Scope.provide(scope),
@@ -232,7 +241,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     status: 'starting',
     queue: 0,
     requests: [],
-    cwd: options.cwd,
+    cwd: options.settings.cwd,
     initialize,
     commands: [],
   });
@@ -295,16 +304,21 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     });
 
   const prompt = (run: Run, index: number) =>
-    call(() =>
-      agent.request(methods.agent.session.prompt, {
-        sessionId: session,
-        prompt: run.prompts[index] ?? [],
-      }),
+    Effect.suspend(() =>
+      run.cancelled && index === 0
+        ? Effect.succeed(Out.Ended({ status: 'cancelled' }))
+        : call(() =>
+            agent.request(methods.agent.session.prompt, {
+              sessionId: session,
+              prompt: run.prompts[index] ?? [],
+            }),
+          ).pipe(
+            Effect.match({
+              onSuccess: ended,
+              onFailure: (error) => Out.Ended({ status: 'failed', error }),
+            }),
+          ),
     ).pipe(
-      Effect.match({
-        onSuccess: ended,
-        onFailure: (error) => Out.Ended({ status: 'failed', error }),
-      }),
       Effect.flatMap((out) => settle(run, index, out)),
       Effect.forkIn(scope),
     );
@@ -336,12 +350,14 @@ export const make = Effect.fn('Antigravity.instance')(function* (
         prompts: [input.prompt],
         end: yield* Deferred.make<Out>(),
         closed: false,
+        cancelled: false,
       };
       const previous = state.tail;
       const mine = yield* Deferred.make<void>();
       state.tail = mine;
       const ahead = state.active;
       state.active += 1;
+      if (ahead === 0) state.current = run;
       yield* retain;
       if (ahead > 0) {
         yield* push(run, Out.Queued({ position: ahead }));
@@ -411,6 +427,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     });
 
   const cancel = Effect.gen(function* () {
+    if (state.current) state.current.cancelled = true;
     yield* Effect.promise(() =>
       agent
         .notify(methods.agent.session.cancel, { sessionId: session })
@@ -433,6 +450,8 @@ export const make = Effect.fn('Antigravity.instance')(function* (
   const self: Instance = {
     session,
     agent,
+    settings: options.settings,
+    busy: Effect.sync(() => state.active > 0),
     live,
     gone,
     hold: Effect.acquireRelease(retain, () => release),

@@ -18,6 +18,7 @@ export type {
   Out,
   PermissionAnswer,
   PermissionAsked,
+  Prepare,
   Prompt,
   Request,
   RunInput,

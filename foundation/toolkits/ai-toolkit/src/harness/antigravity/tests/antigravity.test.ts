@@ -4,12 +4,23 @@ import type {
 } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
-import { Antigravity, type Live, type Out } from '../contract/index.ts';
 import {
+  Antigravity,
+  type Flags,
+  type Live,
+  type Out,
+} from '../contract/index.ts';
+import { layer as driverLayer } from '../fake/driver.ts';
+import {
+  agent,
   layer as antigravityFakeLayer,
   makeAntigravity,
   recordings,
 } from '../fake/index.ts';
+import { Driver, make as makeRouter } from '../shared/index.ts';
+
+const fakeDriver = driverLayer({ agent, recordings, pace: '5 millis' });
+
 const base = recordings['create'] ?? {
   steps: [],
   response: { stopReason: 'end_turn' },
@@ -494,5 +505,68 @@ describe('Antigravity on the fake agy', () => {
       const error = yield* Effect.flip(service.usage);
       expect(error.message).toContain('sign in');
     }).pipe(Effect.scoped),
+  );
+
+  it.live('a send with other flags restarts agy with them', () =>
+    Effect.gen(function* () {
+      const flags: Array<Flags | undefined> = [];
+      const inner = yield* Driver;
+      const service = yield* makeRouter({ linger: '1 second' }).pipe(
+        Effect.provideService(Driver, {
+          ...inner,
+          connect: (app, cwd, given) => {
+            flags.push(given);
+            return inner.connect(app, cwd, given);
+          },
+        }),
+      );
+      const free = { dangerouslySkipPermissions: true };
+      const id = idOf(
+        yield* collect(
+          service.run({
+            session: { cwd, mcpServers: [] },
+            prompt: text('create'),
+            flags: free,
+          }),
+        ),
+      );
+      const send = (prompt: string, next?: Flags) =>
+        service.send({
+          session: { sessionId: id, cwd },
+          prompt: text(prompt),
+          ...(next === undefined ? {} : { flags: next }),
+        });
+      yield* collect(send('create'));
+      expect(flags).toEqual([free]);
+      expect(ended(yield* collect(send('create', {})))?.status).toBe(
+        'completed',
+      );
+      expect(flags).toEqual([free, {}]);
+      const running = yield* collect(send('permission')).pipe(Effect.forkChild);
+      yield* service.watch(id).pipe(
+        Stream.filter((live) => live.requests.length > 0),
+        Stream.runHead,
+      );
+      const error = yield* Effect.flip(collect(send('create', free)));
+      expect(String(error)).toContain('other flags');
+      yield* service.cancel(id);
+      yield* Fiber.join(running);
+    }).pipe(Effect.scoped, Effect.provide(fakeDriver)),
+  );
+
+  it.live('cancel right after Started stops the Run', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      const outs = yield* collect(
+        service.run({
+          session: { cwd, mcpServers: [] },
+          prompt: text('permission'),
+        }),
+        (out) =>
+          out._tag === 'Started' ? service.cancel(out.session) : Effect.void,
+      );
+      expect(ended(outs)?.status).toBe('cancelled');
+      expect(tags(outs)).not.toContain('Requested');
+    }).pipe(Effect.provide(layer)),
   );
 });

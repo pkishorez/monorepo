@@ -116,7 +116,8 @@ const configOf = (input: RunInput<'antigravity'>): Array<ConfigValue> => {
 const flagsOf = (input: RunInput<'antigravity'>): Flags | undefined => {
   const native = (input.native ?? {}) as AntigravityNative;
   const full = input.policy?.level === 'full' && input.policy.plan !== true;
-  if (!full && native.flags === undefined) return undefined;
+  if (input.policy === undefined && native.flags === undefined)
+    return undefined;
   return {
     ...(full ? { dangerouslySkipPermissions: true } : {}),
     ...native.flags,
@@ -176,7 +177,10 @@ const translator = (run: number) => {
     switch (out._tag) {
       case 'Started':
         session = out.session;
-        return Step.Started({ session: out.session });
+        return Step.Started({
+          session: out.session,
+          ...(out.joined === true ? { joined: true } : {}),
+        });
       case 'Queued':
         return Step.Queued({ position: out.position });
       case 'Record': {
@@ -297,7 +301,9 @@ export const antigravityAdapter = (
           session: {
             sessionId: input.session,
             cwd: input.cwd,
-            mcpServers: mcpServersOf(input),
+            ...(input.setup?.mcp === undefined
+              ? {}
+              : { mcpServers: mcpServersOf(input) }),
           },
           ...(input.mode === undefined ? {} : { mode: input.mode }),
         }),

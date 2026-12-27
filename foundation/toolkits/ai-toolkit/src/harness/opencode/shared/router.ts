@@ -11,11 +11,13 @@ import {
 import {
   NotLive,
   type OpenCodeService,
+  type Prepare,
   type Prompt,
   type SessionID,
 } from '../contract/index.js';
 import { Driver } from './driver.js';
 import { type Instance, make } from './instance.js';
+import { Out } from './out.js';
 import { type Run, stream } from './run.js';
 
 export interface RouterOptions {
@@ -44,13 +46,13 @@ export const makeRouter = (options: RouterOptions = {}) =>
       idleTimeToLive: options.linger ?? Duration.seconds(30),
     });
 
-    const submit = (id: SessionID, prompt: Prompt) =>
+    const submit = (id: SessionID, prompt: Prompt, prepare?: Prepare) =>
       Effect.gen(function* () {
         const hold = yield* Scope.fork(scope);
         const instance = yield* RcMap.get(instances, id).pipe(
           Scope.provide(hold),
         );
-        const run = yield* instance.submit(prompt);
+        const run = yield* instance.submit(prompt, prepare);
         yield* Deferred.await(run.done).pipe(
           Effect.ensuring(Scope.close(hold, Exit.void)),
           Effect.forkIn(scope),
@@ -58,7 +60,7 @@ export const makeRouter = (options: RouterOptions = {}) =>
         return stream(run);
       });
 
-    const steer = (id: SessionID, prompt: Prompt) =>
+    const steer = (id: SessionID, prompt: Prompt, prepare?: Prepare) =>
       Effect.gen(function* () {
         const joined = yield* RcMap.getOption(instances, id).pipe(
           Effect.flatMap(
@@ -70,8 +72,14 @@ export const makeRouter = (options: RouterOptions = {}) =>
           Effect.scoped,
         );
         return Option.isSome(joined)
-          ? stream(joined.value)
-          : yield* submit(id, prompt);
+          ? stream(joined.value).pipe(
+              Stream.map((out) =>
+                out._tag === 'Started'
+                  ? Out.Started({ session: out.session, joined: true })
+                  : out,
+              ),
+            )
+          : yield* submit(id, prompt, prepare);
       });
 
     const existing = (id: SessionID) =>
@@ -99,15 +107,17 @@ export const makeRouter = (options: RouterOptions = {}) =>
             .create(session ?? {})
             .pipe(Effect.flatMap((info) => submit(info.id, prompt))),
         ),
-      fork: ({ session, prompt, ...fork }) =>
+      fork: ({ session, prompt, prepare, ...fork }) =>
         Stream.unwrap(
           driver
             .fork({ ...fork, sessionID: session })
-            .pipe(Effect.flatMap((info) => submit(info.id, prompt))),
+            .pipe(Effect.flatMap((info) => submit(info.id, prompt, prepare))),
         ),
-      send: ({ session, prompt, mode }) =>
+      send: ({ session, prompt, mode, prepare }) =>
         Stream.unwrap(
-          mode === 'steer' ? steer(session, prompt) : submit(session, prompt),
+          mode === 'steer'
+            ? steer(session, prompt, prepare)
+            : submit(session, prompt, prepare),
         ),
       respond: (session, requestId, answer) =>
         withLive(session, (i) => i.respond(requestId, answer)),

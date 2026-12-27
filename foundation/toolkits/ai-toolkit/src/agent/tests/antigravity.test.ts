@@ -378,7 +378,7 @@ describe('the Agent over the fake Antigravity', () => {
         service.run(input('create', { policy: { level: 'full', plan: true } })),
       );
       expect(created[0]?.config).toEqual([{ configId: 'mode', value: 'plan' }]);
-      expect(created[0]?.flags).toBeUndefined();
+      expect(created[0]?.flags).toEqual({});
     }).pipe(Effect.scoped),
   );
 

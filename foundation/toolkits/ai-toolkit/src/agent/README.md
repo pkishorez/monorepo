@@ -67,10 +67,11 @@ const program = Effect.gen(function* () {
 }).pipe(Effect.scoped);
 ```
 
-- `ask` drains a Run and sends every `Requested` through `onRequest`; there is no default answer.
+- `ask` drains a Run and sends every `Requested` through `onRequest`; there is no default answer. Interrupting it, as a timeout does, cancels the Run.
 - A skill root is a folder holding `skills/<name>/SKILL.md`.
 - `answer.text` is the main agent's last text block, the same text its batches add up to.
-- `native` takes the harness's own options, typed for the harness the agent drives, and is applied last.
+- `native` takes the harness's own options, typed for the harness the agent drives, and is applied last: it adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, and wins by name.
+- `send` and `fork` apply the `setup`, `policy` and `model` they are given, live or not. Left out, Codex and OpenCode keep the session's and Claude takes its defaults.
 
 ### Check the machine before asking
 

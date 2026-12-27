@@ -2,7 +2,9 @@ import {
   Deferred,
   Duration,
   Effect,
+  Equal,
   Exit,
+  identity,
   Layer,
   Option,
   RcMap,
@@ -20,13 +22,28 @@ import {
   type TurnInput,
 } from '../contract/index.ts';
 import { Driver, type Connection } from './driver.ts';
-import { type Instance, make as makeInstance } from './instance.ts';
+import {
+  type Instance,
+  make as makeInstance,
+  type Settings,
+} from './instance.ts';
 
 export interface Options {
   readonly linger?: Duration.Input;
 }
 
 type Open = Effect.Effect<Instance, CodexError, Scope.Scope>;
+
+type Restore = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+) => Effect.Effect<A, E, R>;
+
+interface Opening {
+  readonly id: string;
+  readonly open: Open;
+  readonly settings: Settings;
+  readonly mode?: Mode | undefined;
+}
 
 interface Held {
   readonly instance: Instance;
@@ -37,7 +54,27 @@ const opened = (
   connection: Connection,
   id: string,
   answer: { readonly cwd: string; readonly model: string },
-) => makeInstance(connection, { id, cwd: answer.cwd, model: answer.model });
+  settings: Settings,
+) =>
+  makeInstance(connection, {
+    id,
+    cwd: answer.cwd,
+    model: answer.model,
+    settings,
+  });
+
+const settingsOf = (thread: Settings | undefined): Settings => ({
+  ...(thread?.config === undefined ? {} : { config: thread.config }),
+  ...(thread?.baseInstructions === undefined
+    ? {}
+    : { baseInstructions: thread.baseInstructions }),
+  ...(thread?.developerInstructions === undefined
+    ? {}
+    : { developerInstructions: thread.developerInstructions }),
+});
+
+const suits = (now: Settings, wanted: Settings): boolean =>
+  Equal.equals({ ...now, ...wanted }, now);
 
 export const make = (options: Options = {}) =>
   Effect.gen(function* () {
@@ -69,72 +106,90 @@ export const make = (options: Options = {}) =>
     });
 
     const hold = (
-      id: string,
-      open: Open,
+      send: Opening,
+      restore: Restore,
       retried = false,
     ): Effect.Effect<Held, CodexError> =>
       Effect.gen(function* () {
+        const { id, open, settings, mode } = send;
         const scope = yield* Scope.make();
+        const release = Scope.close(scope, Exit.void);
         openers.set(id, open);
-        const instance = yield* RcMap.get(map, id).pipe(
-          Scope.provide(scope),
-          Effect.onError(() => Scope.close(scope, Exit.void)),
+        const instance = yield* restore(
+          RcMap.get(map, id).pipe(Scope.provide(scope)),
+        ).pipe(
+          Effect.onError(() => release),
           Effect.ensuring(
             Effect.sync(() => {
               if (openers.get(id) === open) openers.delete(id);
             }),
           ),
         );
-        if (!Deferred.isDoneUnsafe(instance.gone))
-          return { instance, release: Scope.close(scope, Exit.void) };
+        if (!Deferred.isDoneUnsafe(instance.gone)) {
+          if (suits(instance.settings, settings)) return { instance, release };
+          if (yield* instance.busy) {
+            if (mode === 'steer') return { instance, release };
+            yield* release;
+            return yield* new CodexError({
+              message: `Codex thread ${id} is running with another config or other instructions: send these once its Run has ended`,
+            });
+          }
+          yield* instance.close;
+        }
         yield* RcMap.invalidate(map, id);
-        yield* Scope.close(scope, Exit.void);
+        yield* release;
         if (retried)
           return yield* new CodexError({
             message: `Codex thread ${id} stopped as soon as it started`,
           });
-        return yield* hold(id, open, true);
+        return yield* hold(send, restore, true);
       });
 
     const run = (
-      open: Effect.Effect<
-        { readonly id: string; readonly open: Open },
-        CodexError
-      >,
+      start: (restore: Restore) => Effect.Effect<Held, CodexError>,
       turn: TurnInput,
       mode?: Mode,
     ) =>
       Stream.unwrap(
-        Effect.uninterruptible(
+        Effect.uninterruptibleMask((restore) =>
           Effect.gen(function* () {
-            const target = yield* open;
-            const { instance, release } = yield* hold(target.id, target.open);
-            return yield* instance.submit(turn, release, mode);
+            const { instance, release } = yield* start(restore);
+            if (mode === 'steer') {
+              const joined = yield* restore(instance.join(turn, release)).pipe(
+                Effect.onError(() => release),
+              );
+              if (joined !== undefined) return joined;
+            }
+            return yield* instance.queue(turn, release);
           }),
         ),
       );
 
-    const fresh = (
-      start: (
-        connection: Connection,
-      ) => Effect.Effect<Instance, CodexError, Scope.Scope>,
-      cwd: string | undefined,
-    ) =>
-      Effect.gen(function* () {
-        const scope = yield* Scope.make();
-        const instance = yield* driver.start(cwd).pipe(
-          Effect.flatMap(start),
-          Scope.provide(scope),
-          Effect.onError(() => Scope.close(scope, Exit.void)),
-        );
-        return {
-          id: instance.id,
-          open: Effect.as(
-            Effect.addFinalizer(() => Scope.close(scope, Exit.void)),
-            instance,
-          ),
-        };
-      });
+    const fresh =
+      (
+        start: (
+          connection: Connection,
+        ) => Effect.Effect<Instance, CodexError, Scope.Scope>,
+        cwd: string | undefined,
+      ) =>
+      (restore: Restore) =>
+        Effect.gen(function* () {
+          const scope = yield* Scope.make();
+          const instance = yield* restore(
+            driver.start(cwd).pipe(Effect.flatMap(start), Scope.provide(scope)),
+          ).pipe(Effect.onError(() => Scope.close(scope, Exit.void)));
+          return yield* hold(
+            {
+              id: instance.id,
+              open: Effect.as(
+                Effect.addFinalizer(() => Scope.close(scope, Exit.void)),
+                instance,
+              ),
+              settings: instance.settings,
+            },
+            identity,
+          );
+        });
 
     const found = (id: string) =>
       Effect.suspend(() => {
@@ -165,7 +220,12 @@ export const make = (options: Options = {}) =>
                 .request('thread/start', input.thread ?? {})
                 .pipe(
                   Effect.flatMap((answer) =>
-                    opened(connection, answer.thread.id, answer),
+                    opened(
+                      connection,
+                      answer.thread.id,
+                      answer,
+                      settingsOf(input.thread),
+                    ),
                   ),
                 ),
             input.thread?.cwd ?? undefined,
@@ -183,7 +243,12 @@ export const make = (options: Options = {}) =>
                 })
                 .pipe(
                   Effect.flatMap((answer) =>
-                    opened(connection, answer.thread.id, answer),
+                    opened(
+                      connection,
+                      answer.thread.id,
+                      answer,
+                      settingsOf(input.thread),
+                    ),
                   ),
                 ),
             input.thread?.cwd ?? undefined,
@@ -192,24 +257,35 @@ export const make = (options: Options = {}) =>
         ),
       send: (input) =>
         run(
-          Effect.succeed({
-            id: input.session,
-            open: driver.start(input.thread?.cwd ?? undefined).pipe(
-              Effect.flatMap((connection) =>
-                connection
-                  .request('thread/resume', {
-                    ...input.thread,
-                    threadId: input.session,
-                    excludeTurns: true,
-                  })
-                  .pipe(
-                    Effect.flatMap((answer) =>
-                      opened(connection, input.session, answer),
-                    ),
+          (restore) =>
+            hold(
+              {
+                id: input.session,
+                settings: settingsOf(input.thread),
+                mode: input.mode,
+                open: driver.start(input.thread?.cwd ?? undefined).pipe(
+                  Effect.flatMap((connection) =>
+                    connection
+                      .request('thread/resume', {
+                        ...input.thread,
+                        threadId: input.session,
+                        excludeTurns: true,
+                      })
+                      .pipe(
+                        Effect.flatMap((answer) =>
+                          opened(
+                            connection,
+                            input.session,
+                            answer,
+                            settingsOf(input.thread),
+                          ),
+                        ),
+                      ),
                   ),
-              ),
+                ),
+              },
+              restore,
             ),
-          }),
           input.turn,
           input.mode,
         ),

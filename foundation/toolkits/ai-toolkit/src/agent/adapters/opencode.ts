@@ -1,21 +1,22 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { Effect, Stream } from 'effect';
+import { Effect, Equal, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
-import type {
-  Answer,
-  Event as OpenCodeEvent,
-  ForkOptions,
-  McpInput,
-  NotLive as OpenCodeNotLive,
+import {
   OpenCodeError,
-  OpenCodeService,
-  Out,
-  PermissionAsked,
-  Prompt,
-  Request as OpenCodeRequest,
-  SessionID,
-  SessionOptions,
+  type Answer,
+  type Event as OpenCodeEvent,
+  type ForkOptions,
+  type McpInput,
+  type NotLive as OpenCodeNotLive,
+  type OpenCodeService,
+  type Out,
+  type PermissionAsked,
+  type Prepare,
+  type Prompt,
+  type Request as OpenCodeRequest,
+  type SessionID,
+  type SessionOptions,
 } from '../../harness/opencode/contract/index.ts';
 import { opencode } from '../../projection/index.ts';
 import {
@@ -45,6 +46,8 @@ interface Prepared {
 const GLOBAL = 'global';
 
 const INSTRUCTIONS = 'kestack.instructions';
+
+const BUILD = 'build' as NonNullable<SessionOptions['agent']>;
 
 const LOADING = 20;
 
@@ -238,13 +241,14 @@ const prepare = (
         : []),
     ];
     const native = (input.native ?? {}) as SessionOptions;
+    const permissions = [...rules, ...(native.permissions ?? [])];
     return {
       session: {
         location,
-        ...(rules.length === 0 ? {} : { permissions: rules }),
         ...(input.policy?.plan === true ? { agent: 'plan' } : {}),
         ...(yield* modelOf(input)),
         ...native,
+        ...(permissions.length === 0 ? {} : { permissions }),
       } as SessionOptions,
       instructions: setup.instructions,
     };
@@ -303,7 +307,10 @@ const wholeOf = (record: OpenCodeEvent): ReadonlyArray<Piece> => {
 const stepOf = (out: Out): Step => {
   switch (out._tag) {
     case 'Started':
-      return Step.Started({ session: out.session });
+      return Step.Started({
+        session: out.session,
+        ...(out.joined === true ? { joined: true } : {}),
+      });
     case 'Queued':
       return Step.Queued({ position: out.position });
     case 'Record': {
@@ -348,7 +355,7 @@ const withInstructions = (
   service: OpenCodeService,
   session: SessionID,
   instructions: string | undefined,
-): Effect.Effect<void, Failed> =>
+): Effect.Effect<void, OpenCodeError> =>
   instructions === undefined
     ? Effect.void
     : service.client.pipe(
@@ -360,9 +367,9 @@ const withInstructions = (
           }),
         ),
         Effect.mapError((cause) =>
-          cause instanceof Failed
+          cause instanceof OpenCodeError
             ? cause
-            : new Failed({
+            : new OpenCodeError({
                 message: `OpenCode did not take the instructions: ${String(cause)}`,
                 cause,
               }),
@@ -392,6 +399,49 @@ const created = (
     }),
   );
 };
+
+const startsWith = (
+  rules: ReadonlyArray<Rule>,
+  first: ReadonlyArray<Rule>,
+): boolean => Equal.equals(rules.slice(0, first.length), first);
+
+const applied =
+  (
+    service: OpenCodeService,
+    input: RunInput<'opencode'>,
+    { session: wanted, instructions }: Prepared,
+  ): Prepare =>
+  (sessionID) =>
+    Effect.gen(function* () {
+      const now = yield* service.session({ sessionID });
+      const { permissions, model } = wanted;
+      if (
+        permissions !== undefined &&
+        !startsWith(now.permissions ?? [], permissions)
+      )
+        yield* service.update({ sessionID, permissions });
+      if (model !== undefined && !Equal.equals(now.model, model))
+        yield* service.switchModel({ sessionID, model });
+      const leavesPlan = input.policy !== undefined && now.agent === 'plan';
+      const agent = wanted.agent ?? (leavesPlan ? BUILD : undefined);
+      if (agent !== undefined && agent !== now.agent)
+        yield* service.switchAgent({ sessionID, agent });
+      yield* withInstructions(service, sessionID, instructions);
+    });
+
+const prepareOf = (
+  service: OpenCodeService,
+  clean: boolean,
+  input: RunInput<'opencode'>,
+): Effect.Effect<{ readonly prepare?: Prepare }, Failed> =>
+  input.setup === undefined &&
+  input.policy === undefined &&
+  input.model === undefined &&
+  input.native === undefined
+    ? Effect.succeed({})
+    : Effect.map(prepare(service, clean, input), (prepared) => ({
+        prepare: applied(service, input, prepared),
+      }));
 
 const rulesFor = (asked: PermissionAsked['data']): ReadonlyArray<Rule> => {
   const save = asked.save ?? [];
@@ -505,12 +555,17 @@ export const opencodeAdapter = (
         ),
       ),
     send: (input) => {
-      const sent = steps(
-        service.send({
-          session: input.session as SessionID,
-          prompt: promptOf(input),
-          ...(input.mode === undefined ? {} : { mode: input.mode }),
-        }),
+      const sent = Stream.unwrap(
+        Effect.map(prepareOf(service, clean, input), (prepared) =>
+          steps(
+            service.send({
+              session: input.session as SessionID,
+              prompt: promptOf(input),
+              ...prepared,
+              ...(input.mode === undefined ? {} : { mode: input.mode }),
+            }),
+          ),
+        ),
       );
       return input.mode === 'steer'
         ? sent
@@ -521,14 +576,19 @@ export const opencodeAdapter = (
         service,
         input,
         folderOf(service, input.session),
-        steps(
-          service.fork({
-            session: input.session as SessionID,
-            ...(input.at === undefined
-              ? {}
-              : { before: input.at as NonNullable<ForkOptions['before']> }),
-            prompt: promptOf(input),
-          }),
+        Stream.unwrap(
+          Effect.map(prepareOf(service, clean, input), (prepared) =>
+            steps(
+              service.fork({
+                session: input.session as SessionID,
+                ...(input.at === undefined
+                  ? {}
+                  : { before: input.at as NonNullable<ForkOptions['before']> }),
+                prompt: promptOf(input),
+                ...prepared,
+              }),
+            ),
+          ),
         ),
       ),
     respond: (session, request, reply) =>

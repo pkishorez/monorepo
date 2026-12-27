@@ -56,6 +56,16 @@ Run in progress. `steer` joins it, ahead of anything queued, and streams the
 Run it joined, from its start, with `Steered` where the agent took it. With
 no Run in progress, live or not, `steer` is `queue`. Joining uses only the
 message; the input's other options apply only when it becomes its own Run.
+A steer that joined marks its `Started` with `joined: true`; without it, the
+steer is a Run of its own.
+
+A `send` that names settings gets them, live or not. Each harness does it its
+own way: per turn where it can (Codex's model, policy and folder), before the
+Run starts (OpenCode's `prepare`), or by restarting its process on the same
+session (Claude's `options`, Codex's `config` and instructions, Antigravity's
+`flags` and MCP servers). Claude restarts when that Run's turn comes. Codex
+and Antigravity restart only between Runs: sent during one, such a `send`
+fails rather than run with the old settings.
 
 Then **harness-specific methods**: everything else the harness can answer,
 investigated per harness and added when real: context usage, rate limits or
@@ -76,7 +86,7 @@ Schema does not accept fails with `<Name>Error`.
 
 A tagged union per harness, always in this order for one Run:
 
-- `Started { session }`: the native id. First on `run` and `fork`; on `send`
+- `Started { session, joined? }`: the native id. First on `run` and `fork`; on `send`
   too, for symmetry. Sent as soon as the harness says it.
 - `Queued { position }`: only when `send` arrived while a Run was in
   progress; the stream waits until its Run starts.
@@ -112,7 +122,7 @@ live.
    Effect's `RcMap` if it fits, else a small map in a `SynchronizedRef`.
 3. **`send` during a Run queues** (`Queued`), in order, unless it steers.
 4. **A Run belongs to its instance, not its reader.** A reader that stops
-   reading does not cancel the Run; only `cancel` does. Each reader gets
+   reading does not cancel the Run; only `cancel` does, from `Started` on. Each reader gets
    every element of its Run from the start, however late it subscribes.
 5. **`Ended` is always last.** A harness failure is `Ended { failed }`. The
    stream fails with `<Name>Error` only when the process cannot start or the

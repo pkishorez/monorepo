@@ -8,6 +8,7 @@ import {
 import {
   Deferred,
   Effect,
+  Equal,
   Stream,
   SubscriptionRef,
   SynchronizedRef,
@@ -29,7 +30,9 @@ import {
   make as makeInstance,
   type Options as InstanceOptions,
   read,
+  type Settings,
 } from './instance.ts';
+import { Out as Outs } from './out.ts';
 
 export interface Options {
   readonly linger?: Duration.Input;
@@ -45,6 +48,18 @@ const withSystemPrompt = (input: RunInput): NewSessionRequest =>
           antigravity: { systemPrompt: { append: input.systemPrompt } },
         },
       };
+
+const settingsOf = (input: RunInput | SendInput): Settings => ({
+  cwd: input.session.cwd,
+  flags: input.flags ?? {},
+  mcpServers: input.session.mcpServers ?? [],
+});
+
+const suits = (now: Settings, input: SendInput): boolean =>
+  now.cwd === input.session.cwd &&
+  (input.flags === undefined || Equal.equals(now.flags, input.flags)) &&
+  (input.session.mcpServers === undefined ||
+    Equal.equals(now.mcpServers, input.session.mcpServers));
 
 const signedOut = (error: AntigravityError) =>
   error.cause instanceof RequestError && error.cause.code === -32000;
@@ -66,12 +81,8 @@ export const make = (
         return next;
       });
 
-    const start = (
-      cwd: string,
-      flags: Flags | undefined,
-      open: InstanceOptions['open'],
-    ) =>
-      makeInstance({ cwd, flags, linger, parent, open, onGone: forget }).pipe(
+    const start = (settings: Settings, open: InstanceOptions['open']) =>
+      makeInstance({ settings, linger, parent, open, onGone: forget }).pipe(
         Effect.provideService(Driver, driver),
       );
 
@@ -93,7 +104,7 @@ export const make = (
       SynchronizedRef.modifyEffect(instances, (map) => {
         const live = map.get(input.session.sessionId);
         if (live) return Effect.succeed([live, map] as const);
-        return start(input.session.cwd, input.flags, (agent) =>
+        return start(settingsOf(input), (agent) =>
           call(() =>
             agent.request(methods.agent.session.resume, input.session),
           ).pipe(
@@ -115,10 +126,22 @@ export const make = (
       retried = false,
     ): Effect.Effect<Stream.Stream<Out>, AntigravityError> =>
       Effect.gen(function* () {
+        const live = yield* find(input.session.sessionId);
         if (input.mode === 'steer') {
-          const live = yield* find(input.session.sessionId);
           const joined = live ? yield* live.join(input.prompt) : undefined;
-          if (joined) return read(joined);
+          if (joined)
+            return Stream.map(read(joined), (out) =>
+              out._tag === 'Started'
+                ? Outs.Started({ session: out.session, joined: true })
+                : out,
+            );
+        }
+        if (live && !suits(live.settings, input)) {
+          if (yield* live.busy)
+            return yield* new AntigravityError({
+              message: `agy session ${input.session.sessionId} is running with another folder, other flags or other MCP servers: send these once its Run has ended`,
+            });
+          yield* live.stop;
         }
         const instance = yield* resume(input);
         const run = yield* instance.submit(input);
@@ -173,16 +196,13 @@ export const make = (
       run: (input) =>
         Stream.unwrap(
           Effect.gen(function* () {
-            const instance = yield* start(
-              input.session.cwd,
-              input.flags,
-              (agent) =>
-                call(() =>
-                  agent.request(
-                    methods.agent.session.new,
-                    withSystemPrompt(input),
-                  ),
+            const instance = yield* start(settingsOf(input), (agent) =>
+              call(() =>
+                agent.request(
+                  methods.agent.session.new,
+                  withSystemPrompt(input),
                 ),
+              ),
             );
             yield* SynchronizedRef.update(instances, (map) =>
               new Map(map).set(instance.session, instance),
