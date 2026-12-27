@@ -44,7 +44,11 @@ export const inPageAppFramesLayer = (uis: { readonly [id: string]: Drawn }) =>
             yield* Effect.acquireRelease(
               Effect.sync(() => {
                 const root = createRoot(into, { identifierPrefix: `${id}-` });
-                root.render(drawn(port, world, into));
+                root.render(
+                  <div className="h-full bg-background">
+                    {drawn(port, world, into)}
+                  </div>,
+                );
                 return root;
               }),
               (root) => Effect.sync(() => root.unmount()),

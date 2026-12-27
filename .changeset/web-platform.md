@@ -63,3 +63,5 @@ A Drawer's dim and blur fade in with it, on its own curve: they were inside an e
 `Page` takes `notices`, messages above its content: each fades in and the content glides to make room. A change of a `TitleDrawer`'s line fades too.
 
 `ui/shell.css`, imported after `ui/styles.css`, is for an app that is one fixed screen: the page never scrolls, bounces or shows a scrollbar, only what is inside it does.
+
+A `Skeleton` fades in only after half a second, so what loads quickly is simply there. `animate-shown-late` does the same for anything else that says something is loading. `TitleDrawerLoading` is a `TitleDrawer` whose place is still loading: its title is there at once, and what it waits for is said late.

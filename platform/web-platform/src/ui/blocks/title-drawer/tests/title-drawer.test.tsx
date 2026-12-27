@@ -1,7 +1,7 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TitleDrawer, TitleDrawerFact } from '../index.ts';
+import { TitleDrawer, TitleDrawerFact, TitleDrawerLoading } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -74,5 +74,16 @@ describe('TitleDrawer', () => {
       ),
     ).toEqual(['true', 'false']);
     expect(dialog()?.textContent).toContain('Version0.0.1');
+  });
+
+  it('has its title at once while its place loads, and says so late', () => {
+    act(() =>
+      root.render(<TitleDrawerLoading title="Library" line="Connecting…" />),
+    );
+    expect(document.querySelector('h1')?.textContent).toBe('Library');
+    expect(document.querySelector('button')).toBeNull();
+    const line = document.querySelector('[role="status"]');
+    expect(line?.textContent).toBe('Connecting…');
+    expect(line?.className).toContain('animate-shown-late');
   });
 });

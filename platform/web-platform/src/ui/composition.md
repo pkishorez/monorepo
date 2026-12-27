@@ -436,6 +436,9 @@ Apps compose web-platform's components; they never restyle them.
 
 - **Skeleton when the shape is known, Spinner when it isn't,** or when
   an action is running. A pending Button already shows its own spinner.
+- **Loading shows late.** A Skeleton fades in only after half a second,
+  so what is quick to load is simply there. Give anything else that says
+  something is loading `animate-shown-late`, which does the same.
 - **Progress when how much work is known,** such as a count of files,
   with the count in words beside it. It keeps its room before and after
   the work, so nothing moves when it starts.

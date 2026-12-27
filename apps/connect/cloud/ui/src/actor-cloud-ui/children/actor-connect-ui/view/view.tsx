@@ -16,9 +16,17 @@ export function Body({
   const now = screen({ data, state });
   return (
     <div {...root} className="contents">
-      {(now._tag === 'Opening' || now._tag === 'Updating') && (
+      {now._tag === 'Opening' && (
+        <p
+          role="status"
+          className="m-auto animate-shown-late text-label text-muted-foreground"
+        >
+          Opening Connect…
+        </p>
+      )}
+      {now._tag === 'Updating' && (
         <p role="status" className="m-auto text-label text-muted-foreground">
-          {now._tag === 'Opening' ? 'Opening Connect…' : 'Updating Connect…'}
+          Updating Connect…
         </p>
       )}
       {now._tag === 'FirstComputer' && (

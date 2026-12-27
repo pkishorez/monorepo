@@ -19,3 +19,5 @@ The Cloud UI's home is one clean list of Computers and one of Apps, each ending 
 Connect's tabs are a rounded capsule whose pill can be dragged. Settings opens from the account menu. Each Computer is a card with the Apps it runs in a row that scrolls sideways. Connect and every App open the same drawer from their title, with their Computers and an About section.
 
 How Cloud is doing is said in the line under the title. Any other message fades in and the page glides to make room, so nothing jumps.
+
+Connect and its Apps open in one step: what this device remembers is simply there, with no loading screens before it. An App’s title shows at once, where it stays. Only a wait past half a second says that something is loading.

@@ -13,6 +13,7 @@ export type SkeletonProps = Omit<
 /**
  * A muted block in the shape of content still loading, so nothing jumps when it lands.
  *
+ * It fades in only after half a second, so a quick load shows no loading at all.
  * Screen readers skip it: whatever holds it says it is loading.
  */
 export function Skeleton({ className, ...props }: SkeletonProps) {
