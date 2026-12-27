@@ -57,3 +57,5 @@ In `vite dev`, Start draws pages in its own server environment, so it works besi
 A FakeWorld holds Machines: sets of Fakes apart, each named `<machine>.<fake>`, whose services `world.machine(name)` gives to the programs that run on that Machine. Connect's fake world runs one Launcher and Connect server for each Computer this way.
 
 `Fake.group` makes one thing a person would name, such as a computer, out of several Fakes: what it shows of their states, and controls of its own, each made with `Fake.steps` of theirs. `FakeWorld.make(fakes, { groups })` shows and runs only those; the Fakes behind them stay out of sight in DevTools and in Scenes.
+
+An app no longer opens blank after an update that came in the middle of a deploy: the service worker refuses a page the site answers in place of a script, and keeps the version before. One already saved that way is downloaded again.

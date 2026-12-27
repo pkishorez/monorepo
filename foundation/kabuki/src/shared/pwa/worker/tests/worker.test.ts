@@ -52,6 +52,11 @@ const withPrecache = (fake: ReturnType<typeof makeFakeGlobal>) =>
 
 const SHELL = `<meta name="web-platform:build-id" content="${BUILD}">`;
 
+const aPage = (headers: Record<string, string> = {}) =>
+  new Response('<!doctype html>', {
+    headers: { 'content-type': 'text/html; charset=utf-8', ...headers },
+  });
+
 const startNetwork = (request: Request) =>
   new URL(request.url).pathname === '/_shell.html'
     ? new Response(SHELL)
@@ -285,6 +290,30 @@ describe('install', () => {
     );
     await settle(fake.dispatch('install'));
     expect(fake.caches.urls(PRECACHE)).toContain('/_shell.html');
+  });
+
+  it('fails install when a site mid-deploy answers a file it lacks with its page', async () => {
+    const fake = start(build(), { active: true });
+    fake.setNetwork((request) =>
+      request.url.endsWith('/assets/app.js') ? aPage() : startNetwork(request),
+    );
+    const event = fake.dispatch('install');
+    await expect(Promise.all(event.lifetimes)).rejects.toThrow(
+      '/assets/app.js',
+    );
+    expect(fake.caches.urls(PRECACHE)).not.toContain('/assets/app.js');
+  });
+
+  it('downloads a file again when an older worker saved a page in its place', async () => {
+    const fake = start();
+    fake.caches.seed(PRECACHE, {
+      '/assets/app.js': aPage({ 'x-kabuki-revision': 'a1' }),
+    });
+    fake.setNetwork(startNetwork);
+    await settle(fake.dispatch('install'));
+    expect(await text(fake.fetchEvent('/assets/app.js'))).toBe(
+      'body:/assets/app.js',
+    );
   });
 
   it('fails install when an asset or the App Shell fails to download', async () => {
