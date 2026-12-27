@@ -1,0 +1,30 @@
+import { onApps } from './apps.ts';
+import { onComputers } from './computers.ts';
+import { ada, computers, scene, signIn, text } from './shared.ts';
+import { accounts, signedOut } from './signing-in.ts';
+import { onUpdates } from './updates.ts';
+
+const opensAsAda = {
+  steps: [signIn.already(ada), computers.signIn('Ada-MacBook')],
+  see: [text('Ada-MacBook'), text('Your Apps go here')],
+};
+
+export const scenes = [
+  signedOut,
+  scene.opens('Opens Connect to use its Apps', {
+    ...opensAsAda,
+    next: onApps,
+  }),
+  scene.opens('Opens Connect to look after its Computers', {
+    ...opensAsAda,
+    next: onComputers,
+  }),
+  scene.opens('Opens Connect when something is new', {
+    ...opensAsAda,
+    next: onUpdates,
+  }),
+  scene.opens('Opens Connect to change accounts', {
+    ...opensAsAda,
+    next: accounts,
+  }),
+];

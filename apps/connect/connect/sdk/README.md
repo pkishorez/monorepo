@@ -114,10 +114,10 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/fake`
 
-| Export        | What it does                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fakeConnect` | A Connect UI and two Computers in the page, each running the App's real server: the Fakes for a FakeWorld and the SDK's Layer, for an App's Scenes and tests. |
-| `fakeDisk`    | A Computer's files in memory, read and written, for an App server run in the page.                                                                            |
+| Export        | What it does                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeConnect` | A Connect UI and two Computers in the page, each running the App's real server: the Fakes for a FakeWorld and the SDK's Layer, for an App's tests. |
+| `fakeDisk`    | A Computer's files in memory, read and written, for an App server run in the page.                                                                 |
 
 ### `@kestack/connect-sdk/build`
 
@@ -244,13 +244,13 @@ const connect = fakeConnect({
   server: todosServer,
   disk: (computerId) => fakeDisk({ '/data/videos/one.mp4': film }),
 });
-export const world = FakeWorld.make(connect.fakes, { scenes });
+export const world = FakeWorld.make(connect.fakes);
 export const layer = replicaLayer.pipe(
   Layer.provideMerge(connect.layer),
   Layer.provideMerge(world.layer),
 );
 
-Scene.control('connect', 'GoAway', { computerId: 'ada-mini' });
+world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 ```
 
 - Two Computers, `ada-macbook` and `ada-mini`, each run the real server with

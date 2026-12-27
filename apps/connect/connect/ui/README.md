@@ -34,8 +34,7 @@ src/
 │   ├── app-frames/                draws an App in its sandboxed frame
 │   ├── app-storage/               each App's rows, apart from every other's
 │   └── …                          Back, haptics, and what of the screen the phone covers
-├── replica/                   the Computers, the Apps and every change to them
-└── world.ts                   the fake world, for `dev:fake` and the Scenes
+└── replica/                   the Computers, the Apps and every change to them
 ```
 
 The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
@@ -45,23 +44,11 @@ The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 
 ### Run it alone
 
-```sh
-pnpm -F @kestack/connect-ui dev:fake
-```
+It runs in Connect's [fake world](../../world/README.md), with every other part:
 
-- It needs nothing running: the real Cloud, a real Launcher and Connect server
-  on each Computer, and the Cloud UI's own side of the page, all run in the
-  page over a fake network. Only the computers around them are fake.
-- Ada is signed in, and so is her MacBook. There are two Computers, each a Machine of the fake world:
-  `ada-macbook` (Launcher `10.0.0.2`, Connect `10.0.0.3`) and `ada-mini`
-  (`10.0.0.4`, `10.0.0.5`). Each one's Fakes are named for it, such as
-  `ada-mini.signIn`, whose `SignInElsewhere` signs Ada in on that Computer.
-- Cloud offers two Apps: Todos, and Notes, which has a button for everything
-  Connect offers an App. `published`'s `PublishConnect`, `PublishTodos` and
-  `PublishNotes` each offer a newer release, shown on **Reload**.
-- `Cut`, `Restore`, `HoldAnswers` and `LetAnswersGo` on `net` take `cloud.test`
-  or an address above; `Crash` and `BreakEveryStart` are on each Computer's
-  `connectProcess`.
+```sh
+pnpm -F @kestack/connect-world dev:fake
+```
 
 ### Run it for real
 

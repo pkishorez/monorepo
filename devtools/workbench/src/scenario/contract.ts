@@ -1,0 +1,39 @@
+import { Schema } from 'effect';
+
+const Program = Schema.Struct({
+  name: Schema.String,
+  address: Schema.NullOr(Schema.String),
+});
+
+const Joined = Schema.Struct({
+  name: Schema.String,
+  endpoint: Schema.String,
+  target: Schema.String,
+});
+
+export const ScenarioCall = Schema.Union([
+  Schema.TaggedStruct('Start', { what: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct('Stop', { what: Schema.String }),
+  Schema.TaggedStruct('OpenBrowser', { on: Schema.String }),
+  Schema.TaggedStruct('ReadLog', { name: Schema.String }),
+  Schema.TaggedStruct('FindData', { name: Schema.String }),
+  Schema.TaggedStruct('BeginStep', { name: Schema.String }),
+  Schema.TaggedStruct('EndStep', {
+    problem: Schema.NullOr(Schema.String),
+    pictures: Schema.Array(Schema.String),
+  }),
+]);
+
+export interface ScenarioAnswers {
+  readonly Start: ReadonlyArray<typeof Program.Type>;
+  readonly Stop: null;
+  readonly OpenBrowser: typeof Joined.Type;
+  readonly ReadLog: string;
+  readonly FindData: string;
+  readonly BeginStep: null;
+  readonly EndStep: null;
+}
+
+export type ScenarioCall = typeof ScenarioCall.Type;
+export type Program = typeof Program.Type;
+export type Joined = typeof Joined.Type;

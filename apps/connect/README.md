@@ -16,6 +16,8 @@ Connect is a family of packages, not one. Its words are in
 | [`apps/todos/`](apps/todos/README.md)         | `@kestack/connect-app-todos`    | The first App                                                       |
 | [`contracts/`](contracts/README.md)           | `@kestack/connect-contracts`    | Everything one part may ask another, with versions                  |
 | [`releases/`](releases/README.md)             | `@kestack/connect-releases`     | Checks built Connect and App releases and publishes them to R2      |
+| [`world/`](world/README.md)                   | `@kestack/connect-world`        | All of Connect in one page, to test what goes wrong                 |
+| [`scenarios/`](scenarios/README.md)           | `@kestack/connect-scenarios`    | Walkthroughs of the real Connect, played by the Workbench           |
 
 How an App is made, published, chosen, run and shown is told in
 [docs/apps.md](docs/apps.md).
@@ -23,9 +25,9 @@ How an App is made, published, chosen, run and shown is told in
 ## Try it
 
 ```sh
-pnpm -F @kestack/connect-cloud-ui dev:fake
+pnpm -F @kestack/connect-world dev:fake
 ```
 
-Opens the Cloud UI on a fake world: two Computers of Ada's, each with its
-own Launcher and Connect server, all running in the page. DevTools has the
-Scenes and the Controls.
+Opens Connect on a [fake world](world/README.md): two Computers of Ada's, each
+with its own Launcher and Connect server, all running in the page. DevTools has
+the Scenes and the Fakes.

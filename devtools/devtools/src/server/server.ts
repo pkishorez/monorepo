@@ -44,6 +44,8 @@ const endpoints: Readonly<Record<string, string>> = {
     'The page in a browser the Workbench opened, as a live picture (MJPEG).',
   '/browsers/:id/inspector':
     'The same page in Chrome’s own remote view, to use and inspect in a tab.',
+  '/scenarios/:run/:file':
+    'The picture a Scenario took of a browser after one of its steps.',
   [MCP_PATH]: 'MCP over Streamable HTTP: tools for AI agents.',
 };
 

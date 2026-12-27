@@ -10,7 +10,7 @@ import {
 } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Fake, FakeWorld } from '../index.ts';
+import { Fake, FakeWorld, Scene } from '../index.ts';
 import type { FakeNow } from '../types.ts';
 import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
 
@@ -247,6 +247,51 @@ describe('FakeWorld', () => {
         ).toBe('done');
         expect(yield* Context.get(ada, Counted).count).toBe(2);
         expect(yield* Context.get(grace, Counted).count).toBe(1);
+      }),
+    ));
+
+  it('shows and runs only its groups, when it is given some', () =>
+    run(
+      Effect.gen(function* () {
+        const office = Fake.group({
+          name: 'office',
+          state: Schema.Struct({ desks: Schema.Unknown }),
+          now: (fakes) => ({ desks: fakes['ada.computers'] }),
+          controls: {
+            Hire: Fake.steps(
+              Schema.Struct({ names: Schema.Array(Schema.String) }),
+              ({ names }) =>
+                names.map((name) =>
+                  Scene.control('ada.computers', 'SignIn', { name }),
+                ),
+            ),
+            Fire: Fake.steps(Schema.Struct({}), () => [
+              Scene.control('ada.computers', 'SignOut', { name: 'nobody' }),
+            ]),
+          },
+        });
+        const world = FakeWorld.make([newBuild], {
+          machines: { ada: [computers] },
+          groups: [office],
+        });
+        yield* Layer.build(world.layer);
+        yield* world.control('office', 'Hire', { names: ['pc', 'mini'] });
+        const [shown, ...others] = Option.getOrThrow(
+          yield* Stream.runHead(world.fakes),
+        );
+        expect(others).toEqual([]);
+        expect(shown).toMatchObject({
+          name: 'office',
+          value: { desks: { names: ['mac', 'pc', 'mini'] } },
+          initial: { desks: { names: ['mac'] } },
+          controls: [{ name: 'Hire' }, { name: 'Fire' }],
+        });
+        expect(yield* Effect.flip(world.control('office', 'Fire', {}))).toBe(
+          'no computer named nobody',
+        );
+        expect(
+          yield* Effect.flip(world.control('newBuild', 'PutOutNewerBuild', {})),
+        ).toBe('No Fake is named newBuild');
       }),
     ));
 

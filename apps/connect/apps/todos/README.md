@@ -14,8 +14,8 @@ replica-toolkit Collection of their own, fed by that Computer's subscription
 and kept on the device, so the list opens with no Computer reachable. A row
 whose Computer is away says so and cannot change.
 
-`src/index.ts` is the door the Connect UI's fake world imports: `server` and
-`ui`, the two definitions, and `manifest`, what `app.json` says of it. What is
+`src/index.ts` is the door [Connect's fake world](../../world/README.md)
+imports: `server` and `ui`, the two definitions, and `manifest`, what `app.json` says of it. What is
 not done yet is in [docs/apps.md](../../docs/apps.md#the-connect-sdk-and-todos).
 
 ## Usage
@@ -35,7 +35,5 @@ installs on a Computer.
 pnpm -F @kestack/connect-app-todos test
 ```
 
-Runs the handlers on a real client and server, the App's Stories, and its
-Scenes on `src/fake.ts`: two Computers from
-[`@kestack/connect-sdk/fake`](../../connect/sdk/README.md#test-an-app-without-connect),
-each running the real Todos server.
+Runs the handlers on a real client and server, and the App's Stories. Using it
+in Connect is played by [Connect's Scenarios](../../scenarios/README.md).

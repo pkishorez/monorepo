@@ -19,14 +19,6 @@ const theme: Plugin = {
   ],
 };
 
-const fakeEntry: Plugin = {
-  name: 'connect-fake-entry',
-  transformIndexHtml: {
-    order: 'pre',
-    handler: (html) => html.replace('/src/start.tsx', '/src/fake.tsx'),
-  },
-};
-
 const NAME = 'Connect';
 
 const shell: Plugin = {
@@ -63,7 +55,7 @@ const offline = [
   ),
 ];
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   resolve: {
     dedupe: ['effect', 'react', 'react-dom'],
     conditions: ['@kestack/source', ...defaultClientConditions],
@@ -79,6 +71,6 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     viteReact(),
     devtools('http://127.0.0.1:14400'),
-    mode === 'fake' ? fakeEntry : offline,
+    offline,
   ],
-}));
+});

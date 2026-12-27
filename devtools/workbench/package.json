@@ -20,6 +20,11 @@
       "@kestack/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./scenario": {
+      "@kestack/source": "./src/scenario/index.ts",
+      "types": "./dist/scenario/index.d.ts",
+      "default": "./dist/scenario/index.js"
     }
   },
   "files": [
@@ -36,7 +41,13 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "effect": "^4.1.5"
+    "effect": "^4.1.5",
+    "playwright-core": "1.64.1"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
@@ -44,6 +55,7 @@
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "effect": "catalog:",
+    "playwright-core": "catalog:",
     "typescript": "catalog:typescript6",
     "vite": "catalog:",
     "vitest": "catalog:"

@@ -149,4 +149,31 @@ export const WorkbenchTools = Toolkit.make(
     success: Text,
     failure: InstanceRefused,
   }),
+  Tool.make('workbench_scenarios', {
+    description:
+      'The Scenarios of one worktree, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
+    parameters: Schema.Struct({ folder }),
+    success: Text,
+    failure,
+  }).annotate(Tool.Readonly, true),
+  Tool.make('workbench_scenario_play', {
+    description:
+      'Plays Scenarios, one at a time, and answers how each went, which takes minutes. Each starts from nothing in a copy of this worktree with addresses and data of its own, uncommitted changes included, so nothing that runs here is touched. The first that fails ends it, and leaves its apps and browsers running in the copy to look at.',
+    parameters: Schema.Struct({
+      folder,
+      scenarios: Schema.optionalKey(
+        Schema.Array(Schema.String).annotate({
+          description:
+            'Which, as workbench_scenarios names them, such as add-an-app. All of them, unless given.',
+        }),
+      ),
+    }),
+    success: Text,
+    failure,
+  }),
+  Tool.make('workbench_scenario_stop', {
+    description:
+      'Stops the Scenario that plays, and forgets those waiting. What it started goes on running in the copy.',
+    success: Text,
+  }),
 );

@@ -2,12 +2,12 @@ import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { Effect } from 'effect';
 import { ChromiumFailed } from '../contract/index.js';
+import type { PageAt } from '../contract/index.js';
 import { RUNNER } from './runner.js';
 
 export interface RunAsked {
   readonly playwright: string;
-  readonly address: string;
-  readonly target: string;
+  readonly at: PageAt;
   readonly code: string;
 }
 

@@ -14,6 +14,7 @@ import {
 import type { WorktreeShape } from '../shape.js';
 import { AppRows } from './app-rows.js';
 import { GroupButton, GroupHeader, GroupMenu } from './group-actions.js';
+import { TestsRow } from './tests-row.js';
 import { NoApps, Unreadable } from './no-apps.js';
 
 export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
@@ -91,7 +92,7 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                         <AppRows
                           place={place}
                           card={card}
-                          shown={shown}
+                          shown={shown?._tag === 'Tests' ? null : shown}
                           send={send}
                         />
                       </li>
@@ -99,6 +100,7 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                   </ul>
                 </section>
               ))}
+              <TestsRow {...self} isShown={shown?._tag === 'Tests'} />
               <p className="px-2 text-caption text-pretty text-muted-foreground">
                 To add an app, describe it in this worktree’s workbench.ts.
               </p>

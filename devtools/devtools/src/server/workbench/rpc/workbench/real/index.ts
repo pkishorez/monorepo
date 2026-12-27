@@ -4,6 +4,7 @@ import { Browsers } from '../../../services/browsers/contract/index.js';
 import { Folders } from '../../../services/folders/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
+import { Scenarios } from '../../../services/scenarios/contract/index.js';
 import { Secrets } from '../../../services/secrets/contract/index.js';
 import { WORKBENCH_RPC_PATH, WorkbenchRpcs } from '../contract/index.js';
 
@@ -14,6 +15,7 @@ const handlers = WorkbenchRpcs.toLayer(
     const instances = yield* Instances;
     const secrets = yield* Secrets;
     const browsers = yield* Browsers;
+    const scenarios = yield* Scenarios;
     return {
       projects: () => projects.list,
       addProject: ({ folder }) => projects.add(folder),
@@ -50,6 +52,10 @@ const handlers = WorkbenchRpcs.toLayer(
         Effect.ignore(
           Effect.flatMap(browsers.page(id), ({ act }) => act(acts)),
         ),
+      scenarios: scenarios.list,
+      scenarioRuns: () => scenarios.runs,
+      playScenarios: scenarios.play,
+      stopScenarios: () => scenarios.stop,
       keepSecrets: ({ project, values }) =>
         secrets.keep(project, Record.map(values, Redacted.value)),
     };

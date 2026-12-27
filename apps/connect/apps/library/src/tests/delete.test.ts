@@ -1,6 +1,6 @@
 import { Effect, Schedule } from 'effect';
 import { expect, it } from 'vitest';
-import { layer, world } from '../fake.ts';
+import { layer, world } from './in-page.ts';
 import {
   AddVideo,
   DeleteVideo,

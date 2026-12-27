@@ -159,6 +159,25 @@ browsers are listed under it: click one to watch it beside the apps.
   page. An app run by a command must pass `/__devtools` on to DevTools for
   that.
 
+### Play a project's Scenarios
+
+A [Scenario](../workbench/README.md#write-a-scenario) walks through the real
+apps as a person would. A worktree whose `workbench.ts` names a folder of them
+has **Tests** in its list: play one or all, and see each step with its time and
+a picture.
+
+```sh
+devtools scenarios               # all of this worktree's, in a terminal
+devtools scenarios update-an-app # some, by the names of their files
+```
+
+- They play in a copy of the worktree, with addresses and data of its own and
+  what you have not committed included. What you are running is never touched.
+- One plays at a time, each from nothing. The first that fails ends the run, and
+  leaves its apps and browsers open in the copy: **Look at them**.
+- The command needs DevTools running, and ends with 1 when one failed.
+- Pictures and logs are in `.workbench/scenarios/<name>/`, for the latest run.
+
 ### Run a project's apps from an agent
 
 ```text
@@ -176,6 +195,9 @@ workbench_browser_run   Playwright code run on a browser's page
 workbench_browser_screenshot  what a browser shows now, or at a phone's size
 workbench_browser_log   what its pages printed, and what failed
 workbench_browser_close a browser closed, its sign-in kept
+workbench_scenarios     the Scenarios of a worktree, and how each last went
+workbench_scenario_play some or all of them played, and how each went
+workbench_scenario_stop the one that plays, stopped
 ```
 
 - `folder` is any folder in the worktree, such as the one the agent works in.

@@ -54,7 +54,6 @@ It needs Node 24, and `tar` to unpack an archive.
 | `cliPlatform` | Every Fake, in the order a FakeWorld needs: `network`, `folder`, `downloads`, `database`, `background` and `singleInstance`, before the app's own.              |
 | `Network`     | The internet of a FakeWorld: an app's own Fake asks its `online`, so one control takes it from all of them.                                                     |
 | `processes`   | A Fake of `Processes` that runs an Effect for each program name it is given. `Crash`, `BreakEveryStart` and `HoldAnswers` reach what is hard to reach for real. |
-| `processes`   | A Fake of `Processes` that runs an Effect for each program name it is given. `Crash`, `BreakEveryStart` and `HoldAnswers` reach what is hard to reach for real. |
 
 ## Usage
 

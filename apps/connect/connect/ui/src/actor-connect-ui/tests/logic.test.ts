@@ -1,4 +1,3 @@
-import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { ConnectUi } from '../index.ts';
@@ -82,11 +81,6 @@ describe('ConnectUi', () => {
       },
     });
   });
-
-  it('listens to the page it opened in only once open, in random Stories', () =>
-    Effect.runPromise(
-      Story.check(ConnectUi, {}, { invariant: listensOnceOpen, runs: 100 }),
-    ));
 
   it('listens to the page it opened in only once open, in every Story', () => {
     expect(

@@ -151,6 +151,55 @@ export const FolderList = Schema.Struct({
   folders: Schema.Array(Folder),
 });
 
+export const Scenario = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+
+export const ScenarioStep = Schema.Struct({
+  name: Schema.String,
+  status: Schema.Literals(['Playing', 'Passed', 'Failed', 'Stopped']),
+  problem: Schema.NullOr(Schema.String),
+  startedAt: Schema.Number,
+  endedAt: Schema.NullOr(Schema.Number),
+  pictures: Schema.Array(Schema.String),
+});
+
+export const ScenarioRun = Schema.Struct({
+  id: Schema.String,
+  project: Schema.String,
+  worktree: Schema.String,
+  scenario: Schema.String,
+  name: Schema.String,
+  status: Schema.Literals([
+    'Waiting',
+    'Preparing',
+    'Playing',
+    'Passed',
+    'Failed',
+    'Stopped',
+  ]),
+  problem: Schema.NullOr(Schema.String),
+  startedAt: Schema.NullOr(Schema.Number),
+  endedAt: Schema.NullOr(Schema.Number),
+  steps: Schema.Array(ScenarioStep),
+  copy: Schema.NullOr(
+    Schema.String.annotate({
+      description: 'The worktree it runs in, a copy of this one',
+    }),
+  ),
+});
+
+export const WorktreeAt = Schema.Struct({
+  project: Schema.String,
+  worktree: Schema.String,
+});
+
+export const PlayAsked = Schema.Struct({
+  ...WorktreeAt.fields,
+  scenarios: Schema.Array(Schema.String),
+});
+
 export class NotAProject extends Schema.TaggedError<NotAProject>()(
   'NotAProject',
   { path: Schema.String, message: Schema.String },
@@ -227,6 +276,18 @@ export const WorkbenchRpcs = RpcGroup.make(
   Rpc.make('actInBrowser', {
     payload: { id: Schema.String, acts: Schema.Array(BrowserAct) },
   }),
+  Rpc.make('scenarios', {
+    payload: WorktreeAt,
+    success: Schema.Array(Scenario),
+    error: InstanceProblem,
+  }),
+  Rpc.make('scenarioRuns', { success: Schema.Array(ScenarioRun) }),
+  Rpc.make('playScenarios', {
+    payload: PlayAsked,
+    success: Schema.Array(ScenarioRun),
+    error: InstanceProblem,
+  }),
+  Rpc.make('stopScenarios', { success: Schema.Array(ScenarioRun) }),
   Rpc.make('keepSecrets', {
     payload: {
       project: Schema.String,
@@ -251,5 +312,10 @@ export type StartAsked = typeof StartAsked.Type;
 export type StopAsked = typeof StopAsked.Type;
 export type Log = typeof Log.Type;
 export type InstanceAt = typeof InstanceAt.Type;
+export type Scenario = typeof Scenario.Type;
+export type ScenarioStep = typeof ScenarioStep.Type;
+export type ScenarioRun = typeof ScenarioRun.Type;
+export type WorktreeAt = typeof WorktreeAt.Type;
+export type PlayAsked = typeof PlayAsked.Type;
 export type Folder = typeof Folder.Type;
 export type FolderList = typeof FolderList.Type;

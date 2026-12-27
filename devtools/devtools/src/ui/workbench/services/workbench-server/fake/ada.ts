@@ -237,7 +237,7 @@ export const INSTANCES: ReadonlyArray<Instance> = [
   instance('notes main', 'notes', 'Running'),
 ];
 
-const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+export const PICTURE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="system-ui"><rect width="1280" height="800" fill="#fff"/><rect width="280" height="800" fill="#f4f4f5"/><g fill="#d4d4d8"><rect x="32" y="40" width="120" height="16" rx="8"/><rect x="32" y="96" width="200" height="12" rx="6"/><rect x="32" y="128" width="168" height="12" rx="6"/><rect x="32" y="160" width="184" height="12" rx="6"/></g><text x="780" y="380" text-anchor="middle" font-size="32" font-weight="600" fill="#18181b">Good morning, Ada</text><rect x="680" y="420" width="200" height="48" rx="24" fill="#18181b"/><text x="780" y="451" text-anchor="middle" font-size="18" fill="#fff">New chat</text></svg>`,
 )}`;
 

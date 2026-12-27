@@ -139,7 +139,7 @@ page, and a tab for each App that is on a Computer. Its rules are in
   So Connect opens, and its Apps show what they know, with nothing reachable.
   Nothing can be changed on a Computer that is away.
 
-In the Connect UI's fake world, each Computer is a Kabuki Machine running its
+In the [fake world](../world/README.md), each Computer is a Kabuki Machine running its
 own Launcher and Connect server, and each App server runs in the page on the
 fake net.
 
@@ -177,8 +177,9 @@ made on purpose, to come back to.
   the Computer is removed.
 - **A Collection's `.group(…)` does not open a Computer never read before**,
   though replica-toolkit's docs say so. `Computers.readEach` reads each one.
-- **An App has no `dev:fake` of its own.** Its Scenes run in its tests; to look
-  at it, open it in the Connect UI's fake world or in Connect.
+- **An App has no `dev:fake` of its own.** To look at Todos, open it in the
+  [fake world](../world/README.md); any other App, in Connect.
+- **Library's screens have no test.** Its rules, downloads and transcription do.
 
 ### Cloud and releases
 
@@ -224,8 +225,8 @@ made on purpose, to come back to.
   headers only the subprotocols cross. The real and the fake pass one
   contract test.
 - **The Launcher keeps a Fake of its own for Connect.** Both start programs
-  through cli-platform's `Processes`, but the Connect UI's Scenes press the
-  Launcher's `connect-process` controls.
+  through cli-platform's `Processes`, but the fake world breaks and crashes
+  Connect itself through the Launcher's `connect-process`.
 - **The Apps subscription sends the whole list on every change.** Only a
   list equal to the last one is held back.
 - **The handlers' tests are in `src/tests/`, not beside each group.** They
@@ -247,15 +248,13 @@ made on purpose, to come back to.
 - **The Connect UI's file is run by the page that downloads it**, so the page
   runs a script it did not ship. It runs only what Cloud named, once its sha256
   is checked.
-- **The Scenes test stubs `matchMedia`, `getAnimations` and `scrollIntoView`**,
-  which jsdom lacks. jsdom never loads a `srcdoc` frame, so the AppFrames
-  contract test sends its `load` itself.
+- **jsdom never loads a `srcdoc` frame**, so the AppFrames contract test sends its
+  `load` itself.
 
 ### The fake world
 
-- **What is released is a Fake in `world.ts`.** `published` packs Connect, Todos,
-  and Notes, the same App under another name, with placeholder files; it cannot
-  fail or hold an answer.
+- **What is released is a Fake.** `published` packs Connect, Todos and Notes with
+  placeholder files; it cannot fail or hold an answer.
 - **An App's data lasts one start.** Each start of Todos binds a new `Memory`
   table.
 - **Every Computer of the world exists from the start**, as a Machine made

@@ -2,7 +2,6 @@ import { Effect, Schema } from 'effect';
 import { writeFiles, writeRelease } from '../bucket/index.ts';
 import type { WritableBucket } from '../bucket/index.ts';
 import { Release } from '../release/index.ts';
-import type { Built } from './built.ts';
 import { CannotPublish } from './errors.ts';
 
 const APP_ID = /^[a-z][a-z0-9-]*$/;
@@ -77,3 +76,24 @@ export const publish = (bucket: WritableBucket, built: Built) =>
     yield* writeRelease(bucket, written);
     return written.hash;
   });
+
+interface Files {
+  readonly server: string;
+  readonly ui: string;
+}
+
+export interface Built {
+  readonly connect: Files & {
+    readonly number: number;
+    readonly launcher: number;
+  };
+  readonly apps: ReadonlyArray<
+    Files & {
+      readonly id: string;
+      readonly name: string;
+      readonly icon: string;
+      readonly description: string;
+      readonly connect: number;
+    }
+  >;
+}

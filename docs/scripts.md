@@ -12,6 +12,7 @@ and the Workbench all run any package the same way.
 | `start:fake` | The same, with a fake in place of an outside service it cannot do without: the Auth Worker's Google |
 | `dev`        | Runs it for real while you write it. It never reaches production                                    |
 | `dev:fake`   | Runs it in fake mode: no network, no sign-in, nothing else to start                                 |
+| `build:fake` | Makes the fake mode a static site, for a test or the Workbench to open                              |
 | `generate`   | Writes files that are kept in Git                                                                   |
 
 - **`dev` is always real.** An app that has only a fake mode to develop in has

@@ -60,6 +60,19 @@ says.
 8. **Say what you did and saw**, with the screenshot's path. If you could not
    check something, say that.
 
+## Scenarios
+
+A Scenario walks through the real apps by itself, from nothing, in a copy of the
+code. `workbench_scenarios` lists them and how each last went, with its pictures;
+`workbench_scenario_play` plays them, which takes minutes.
+
+- Play the ones your change touches before you say it works, and all of them
+  before a push.
+- One that fails leaves its apps and browsers open in the copy. Look there first,
+  with the same tools, giving the copy's folder.
+- Never change a Scenario to make it pass, unless what a person should see has
+  changed.
+
 ## On the page
 
 - `return await page.locator("body").ariaSnapshot()` is the quickest look: every

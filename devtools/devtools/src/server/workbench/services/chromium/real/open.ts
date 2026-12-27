@@ -177,7 +177,11 @@ export const openPage = (asked: OpenAsked) =>
     yield* attempt(() => page.goto(asked.url, { waitUntil: 'commit' }));
     const current = pageIn(context);
     const target = Effect.flatMap(current, targetOf);
-    const at = `${LOOPBACK}:${port}`;
+    const host = `${LOOPBACK}:${port}`;
+    const at = Effect.map(target, (id) => ({
+      endpoint: `http://${host}`,
+      target: id,
+    }));
     return {
       ended,
       lines,
@@ -193,12 +197,12 @@ export const openPage = (asked: OpenAsked) =>
         Effect.flatMap(current, (now) =>
           attempt(() => (isPhone ? photographAsPhone : photograph)(now)),
         ),
+      at,
       run: (code) =>
-        Effect.flatMap(target, (id) =>
+        Effect.flatMap(at, (page) =>
           runApart({
             playwright: import.meta.resolve('playwright-core'),
-            address: `http://${at}`,
-            target: id,
+            at: page,
             code,
           }),
         ).pipe(
@@ -211,7 +215,7 @@ export const openPage = (asked: OpenAsked) =>
       inspector: Effect.map(
         target,
         (id) =>
-          `http://${at}/devtools/inspector.html?ws=${at}/devtools/page/${id}`,
+          `http://${host}/devtools/inspector.html?ws=${host}/devtools/page/${id}`,
       ),
     } satisfies OpenPage;
   });

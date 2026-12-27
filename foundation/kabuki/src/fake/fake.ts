@@ -1,5 +1,6 @@
 import { Effect, Stream, SubscriptionRef } from 'effect';
 import type { Layer, Schema } from 'effect';
+import type { ControlStep, World } from './scene.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -78,6 +79,36 @@ const control = <S, P>(
   ) => Effect.Effect<void, string>,
 ): Control<S, P> => ({ payload, run });
 
+/** One thing a person or an agent may do to a FakeGroup, as `Fake.steps` makes it. */
+export interface GroupControl<P = any> {
+  /** What it is given, decoded from what DevTools sends. */
+  readonly payload: Codec<P>;
+  /** The controls of the Fakes behind it that it runs, in order. */
+  readonly steps: (payload: P) => ReadonlyArray<ControlStep>;
+}
+
+/** One thing a person would name, made of several Fakes, as `Fake.group` makes it. */
+export interface FakeGroup<S = any> {
+  /** Who it is in its FakeWorld: unique there. */
+  readonly name: string;
+  readonly state: Codec<S>;
+  /** What to show of the Fakes behind it, by their names. */
+  readonly now: (fakes: World) => S;
+  readonly controls: { readonly [name: string]: GroupControl };
+}
+
+const group = <S>(made: {
+  readonly name: string;
+  readonly state: Codec<S>;
+  readonly now: (fakes: World) => NoInfer<S>;
+  readonly controls: { readonly [name: string]: GroupControl };
+}): FakeGroup<S> => made;
+
+const steps = <P>(
+  payload: Codec<P>,
+  steps: (payload: P) => ReadonlyArray<ControlStep>,
+): GroupControl<P> => ({ payload, steps });
+
 const until = <S>(
   state: SubscriptionRef.SubscriptionRef<S>,
   holds: (now: S) => boolean,
@@ -92,10 +123,9 @@ const until = <S>(
 /**
  * A Fake.
  *
- * `make` takes its name, the Schema of its state and where it starts, its
- * controls and its Layer; `control` makes one control from the Schema of the
- * state it changes, which types it, the Schema of its payload and what it does;
- * `until` waits, in a Layer, for the state to hold, and gives it: a reply held
- * back until a control lets it go, or a tunnel open until one drops it.
+ * `make` takes its name, state, controls and Layer; `control` makes one control;
+ * `until` waits, in a Layer, for the state to hold, and gives it. `group` makes
+ * one thing a person would name out of several Fakes: what it shows of their
+ * states, and its controls, each made with `steps` of theirs.
  */
-export const Fake = { make, control, until };
+export const Fake = { make, control, until, group, steps };

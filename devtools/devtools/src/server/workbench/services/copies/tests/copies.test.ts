@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Effect } from 'effect';
+import { expect, it } from 'vitest';
+import { Copies } from '../contract/index.js';
+import { copiesLayer } from '../real/index.js';
+
+const git = (folder: string, ...args: ReadonlyArray<string>) =>
+  execFileSync(
+    'git',
+    [
+      '-C',
+      folder,
+      '-c',
+      'user.name=a',
+      '-c',
+      'user.email=a@example.com',
+      ...args,
+    ],
+    { encoding: 'utf8' },
+  );
+
+const makeShop = () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'copies-')));
+  const shop = join(root, 'shop');
+  mkdirSync(shop);
+  git(shop, 'init', '-q', '-b', 'main');
+  writeFileSync(join(shop, '.gitignore'), 'dist\n');
+  writeFileSync(join(shop, 'kept.ts'), 'one');
+  writeFileSync(join(shop, 'gone.ts'), 'one');
+  git(shop, 'add', '.');
+  git(shop, 'commit', '-qm', 'one');
+  return { shop, dataFolder: join(root, 'data') };
+};
+
+it('brings what is not committed, puts back what a Scenario changed, and leaves the worktree as it was', async () => {
+  const { shop, dataFolder } = makeShop();
+  writeFileSync(join(shop, 'kept.ts'), 'two');
+  writeFileSync(join(shop, 'new.ts'), 'new');
+  rmSync(join(shop, 'gone.ts'));
+  const before = git(shop, 'status', '--porcelain');
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const copies = yield* Copies;
+      const folder = copies.folderFor({ project: 'shop', worktree: 'main' });
+      const commit = yield* copies.take(shop);
+      const bring = copies.bring({ worktree: shop, commit, folder });
+      yield* bring;
+      const has = () => ({
+        kept: readFileSync(join(folder, 'kept.ts'), 'utf8'),
+        added: existsSync(join(folder, 'new.ts')),
+        gone: existsSync(join(folder, 'gone.ts')),
+      });
+      expect(has()).toEqual({ kept: 'two', added: true, gone: false });
+      mkdirSync(join(folder, 'dist'));
+      writeFileSync(join(folder, 'kept.ts'), 'edited');
+      writeFileSync(join(folder, 'left.ts'), 'left');
+      yield* bring;
+      expect(has()).toEqual({ kept: 'two', added: true, gone: false });
+      expect(existsSync(join(folder, 'left.ts'))).toBe(false);
+      expect(existsSync(join(folder, 'dist'))).toBe(true);
+      expect(copies.isCopy(folder)).toBe(true);
+      expect(copies.isCopy(shop)).toBe(false);
+    }).pipe(Effect.provide(copiesLayer({ dataFolder }))),
+  );
+  expect(git(shop, 'status', '--porcelain')).toBe(before);
+});

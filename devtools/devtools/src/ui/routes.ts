@@ -8,6 +8,9 @@ export const routes = Router.define(
       children: {
         Worktree: Route.at('/:worktree', {
           children: {
+            Tests: Route.at('/tests', {
+              children: { Scenario: Route.at('/:scenario') },
+            }),
             Instance: Route.at('/:instance'),
             Browser: Route.at('/:instance/browsers/:browser', {
               children: { Kabuki: Route.at('/kabuki') },

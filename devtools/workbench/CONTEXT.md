@@ -70,3 +70,13 @@ _Avoid_: link, dependency.
 **Definition**:
 A Workbench as plain data: what `workbench()` gives back and DevTools reads.
 _Avoid_: config, manifest.
+
+**Scenario**:
+One walkthrough of the real Apps, written as code: what a person does, step by
+step, and what must then be true. It is played from nothing, in a copy of the
+code.
+_Avoid_: end-to-end test, script, Scene (that plays one app on its Fakes).
+
+**Step**:
+One named part of a Scenario, with a picture of every Browser after it.
+_Avoid_: stage, test case.

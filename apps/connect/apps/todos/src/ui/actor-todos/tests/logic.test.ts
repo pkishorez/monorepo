@@ -52,27 +52,6 @@ const addsOnlyWritten = ({ running }: Seen) =>
   );
 
 describe('Todos', () => {
-  it('lists, then opens the dialog and adds what was written, trimmed', () =>
-    story((s) => {
-      expect(s.state).toEqual({ _tag: 'Listing' });
-      s.send({ _tag: 'AddOpened' });
-      expect(s.state).toEqual({
-        _tag: 'Adding',
-        title: '',
-        computerId: null,
-        problem: null,
-      });
-      s.send({ _tag: 'TitleChanged', title: '  Buy milk ' });
-      s.send({ _tag: 'AddConfirmed', computerId: COMPUTER });
-      expect(s.state).toEqual({ _tag: 'Listing' });
-      expect(s.running).toContainEqual({
-        kind: 'command',
-        name: 'add',
-        args: { computerId: COMPUTER, title: 'Buy milk' },
-      });
-      s.expectRunning('add').resolve('add');
-    }));
-
   it('adds nothing for a blank title, and keeps the dialog open', () =>
     story((s) => {
       s.send({ _tag: 'AddOpened' })
@@ -87,15 +66,6 @@ describe('Todos', () => {
       expect(s.running.some(({ name }) => name === 'add')).toBe(false);
     }));
 
-  it('opens the title’s drawer, and closes it', () =>
-    story((s) => {
-      s.send({ _tag: 'TitleOpened' });
-      expect(s.state).toEqual({ _tag: 'TitleOpen' });
-      s.send({ _tag: 'TitleClosed' });
-      expect(s.state).toEqual({ _tag: 'Listing' });
-      expect(s.running).toEqual([]);
-    }));
-
   it('closes the dialog without adding', () =>
     story((s) => {
       s.send({ _tag: 'AddOpened' })
@@ -103,19 +73,6 @@ describe('Todos', () => {
         .send({ _tag: 'AddClosed' });
       expect(s.state).toEqual({ _tag: 'Listing' });
       expect(s.running).toEqual([]);
-    }));
-
-  it('ticks a todo in any State', () =>
-    story((s) => {
-      s.send({ _tag: 'AddOpened' });
-      s.send({
-        _tag: 'DoneChanged',
-        computerId: COMPUTER,
-        todoId: TODO,
-        done: true,
-      });
-      expect(s.state).toMatchObject({ _tag: 'Adding' });
-      s.expectRunning('SetDone.run').resolve('SetDone.run');
     }));
 
   it('asks before it deletes a todo', () =>
@@ -131,19 +88,6 @@ describe('Todos', () => {
       s.send(asked).send({ _tag: 'DeleteConfirmed' });
       expect(s.state).toEqual({ _tag: 'Listing' });
       s.expectRunning('DeleteTodo.run').resolve('DeleteTodo.run');
-    }));
-
-  it('remembers where a new todo goes while its title changes', () =>
-    story((s) => {
-      s.send({ _tag: 'AddOpened' })
-        .send({ _tag: 'PlacePicked', computerId: COMPUTER })
-        .send({ _tag: 'TitleChanged', title: 'Buy milk' });
-      expect(s.state).toEqual({
-        _tag: 'Adding',
-        title: 'Buy milk',
-        computerId: COMPUTER,
-        problem: null,
-      });
     }));
 
   it('opens the dialog again as it was when the todo was not saved', () =>
@@ -191,12 +135,6 @@ describe('Todos', () => {
       s.send(change);
       expect(s.model.problem).toBeNull();
       s.resolve('SetDone.run');
-    }));
-
-  it('shows one Computer when it is chosen', () =>
-    story((s) => {
-      s.send({ _tag: 'ComputerChosen', computerId: COMPUTER });
-      s.expectRunning('Computers.choose').resolve('Computers.choose');
     }));
 
   it('never adds a blank or untrimmed title, in any Story', () =>

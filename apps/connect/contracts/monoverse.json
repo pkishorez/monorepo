@@ -44,8 +44,12 @@
       "why": "The Connect server answers it, and every App server asks through the SDK."
     },
     "./connect-ui/for-app-ui": {
-      "for": ["@kestack/connect-ui", "@kestack/connect-sdk"],
-      "why": "The Connect UI answers it, and every App UI asks through the SDK."
+      "for": [
+        "@kestack/connect-ui",
+        "@kestack/connect-sdk",
+        "@kestack/connect-world"
+      ],
+      "why": "The Connect UI answers it, and every App UI asks through the SDK. The fake world's Notes is an App without one, to try each call."
     },
     "./connect": {
       "for": ["@kestack/connect-sdk", "@kestack/connect-releases"],

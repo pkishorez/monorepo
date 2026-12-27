@@ -78,13 +78,13 @@ npx @kestack/connect stop
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-ui dev:fake
+pnpm -F @kestack/connect-world dev:fake
 ```
 
-- The Connect UI's fake runs this Launcher in the page, with Cloud and the
-  Connect server, over a fake network. The sign-in, the computer's folder and
+- Connect's [fake world](../world/README.md) runs this Launcher in the page, with
+  Cloud and the Connect server, over a fake network. The sign-in, the computer's folder and
   downloads, and starting Connect are fakes.
-- The Connect UI's Scenes, in DevTools, play what can go wrong.
+- Its Scenes, in DevTools, play what can go wrong.
 
 ### Run it for real
 

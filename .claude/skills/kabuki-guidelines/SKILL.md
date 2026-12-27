@@ -505,7 +505,10 @@ The review checks, one per rule:
 
 ## Tests
 
-Every test fits one slot, by the kind of code it tests. How each is
+Every test fits one slot, by the kind of code it tests. An app made of several
+packages, such as [Connect](../../../apps/connect/AGENTS.md#tests), may keep its
+Scenes in one package that runs them all; then no Actor has a `scenes/` of its
+own, and a Story tests only what no Scene shows. How each is
 written is in
 [testing.md](../../../foundation/kabuki/docs/testing.md). Review checks
 every rule here.
@@ -516,7 +519,7 @@ every rule here.
 | What a person sees      | app and isolated Scenes  | `scenes/index.ts`, played by `src/tests/scenes.test.ts` |
 | A Service's Fake        | a contract test          | `services/<name>/tests/contract.test.ts`                |
 | A server's RPC handlers | a real client and server | `rpc/<group>/tests/`, beside the group                  |
-| The whole real program  | a few end-to-end tests   |                                                         |
+| The whole real program  | Scenarios                | the `scenarios` folder `workbench.ts` names             |
 
 An RPC group's tests live beside it, in `rpc/<group>/tests/`: under
 `server/` in a feature with a server half, and at `src/rpc/` in a server

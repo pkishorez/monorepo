@@ -1,6 +1,7 @@
 import { Locator, Scene } from '@kestack/kabuki/fake';
 import { browserScenes } from '../children/actor-app-browser/scenes/index.js';
 import { instanceScenes } from '../children/actor-app-instance/scenes/index.js';
+import { testsScenes } from '../children/actor-tests/scenes/index.js';
 import { Worktree } from '../index.js';
 
 const scene = Scene.for(Worktree);
@@ -104,6 +105,13 @@ export const worktreeScenes = [
         see: [link('Inspect connect-server, program, reconnecting')],
       }),
     ],
+  }),
+  scene('opens its tests', {
+    steps: [
+      scene.click(link('Open the tests, 1 failed, 1 passed, 1 not played')),
+    ],
+    see: [button('Play all')],
+    next: [scene.route('Tests', testsScenes)],
   }),
   scene('opens auth', {
     steps: [scene.click(link('Open auth, Running · fake'))],

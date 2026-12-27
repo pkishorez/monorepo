@@ -5,12 +5,8 @@ import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Config, Effect, Layer, Schedule } from 'effect';
 import { connectTable } from '@kestack/connect-cloud-server';
-import {
-  publish,
-  readBuilt,
-  releaseBuilt,
-  writeLatest,
-} from '@kestack/connect-releases';
+import { publish, releaseBuilt, writeLatest } from '@kestack/connect-releases';
+import { readBuilt } from '@kestack/connect-releases/built';
 import type { WritableBucket } from '@kestack/connect-releases';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { State, backend, where } from '@kestack/web-platform/app/alchemy';

@@ -1,4 +1,3 @@
-import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../shared/index.ts';
@@ -126,14 +125,6 @@ describe('OpenApp', () => {
     expect(s.state).toEqual(shown('ui-2'));
   });
 
-  it('says why its frame failed, and tries again when asked', () => {
-    const s = start();
-    s.send({ _tag: 'FrameFailed', sha256: 'ui-1', why: 'No UI' });
-    expect(s.state).toEqual(failedOn('ui-1'));
-    s.send({ _tag: 'TryAsked' });
-    expect(s.state).toEqual({ _tag: 'Opening' });
-  });
-
   it('keeps one frame while every Computer is away', () => {
     const seen = seenWith(
       { 'ada-macbook': away, 'ada-mini': away },
@@ -183,12 +174,6 @@ describe('OpenApp', () => {
     expect(filesKept({ ...seen, data: { ...seen.data, files } })).toEqual([]);
   });
 
-  it('keeps a file playable while its Computer is away', () => {
-    expect(statusWith(away, downloaded({ _tag: 'Done', size: 3 }, ''))).toEqual(
-      { _tag: 'Kept', size: 3 },
-    );
-  });
-
   it('says a file failed only when the address of now refused it', () => {
     const refused = { _tag: 'Failed', why: 'HTTP 401' } as const;
     expect(statusWith(online('server-1'), downloaded(refused, 'old'))).toEqual({
@@ -211,11 +196,6 @@ describe('OpenApp', () => {
   }: {
     readonly running: ReadonlyArray<{ readonly name: string }>;
   }) => running.every(({ name }) => name !== 'frame');
-
-  it('opens no frame before it knows a Computer, in random Stories', () =>
-    Effect.runPromise(
-      Story.check(OpenApp, { props }, { invariant: hasNoFrameYet, runs: 200 }),
-    ));
 
   it('opens no frame before it knows a Computer, in every Story', () => {
     expect(

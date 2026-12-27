@@ -8,9 +8,13 @@ import type {
   Instance,
   InstanceAt,
   Log,
+  PlayAsked,
   Project,
+  Scenario,
+  ScenarioRun,
   StartAsked,
   StopAsked,
+  WorktreeAt,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 
 export class WorkbenchRefused extends Data.TaggedError('WorkbenchRefused')<{
@@ -45,6 +49,12 @@ export interface WorkbenchServerCalls {
     readonly id: string;
     readonly acts: ReadonlyArray<BrowserAct>;
   }) => Answer<void>;
+  readonly scenarios: (at: WorktreeAt) => Answer<ReadonlyArray<Scenario>>;
+  readonly scenarioRuns: Answer<ReadonlyArray<ScenarioRun>>;
+  readonly playScenarios: (
+    asked: PlayAsked,
+  ) => Answer<ReadonlyArray<ScenarioRun>>;
+  readonly stopScenarios: Answer<ReadonlyArray<ScenarioRun>>;
   readonly keepSecrets: (asked: {
     readonly project: string;
     readonly values: Readonly<Record<string, Redacted.Redacted>>;

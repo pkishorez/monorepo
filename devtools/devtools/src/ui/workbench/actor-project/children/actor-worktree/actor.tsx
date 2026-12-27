@@ -11,6 +11,8 @@ import {
   WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchProjects,
+  WorkbenchScenarioRuns,
+  WorkbenchScenarios,
 } from '../../../replica/index.js';
 import { WorktreeShape } from './shape.js';
 import { placeIn, startAsked, stopAsked } from './shared/index.js';
@@ -82,6 +84,11 @@ export const Worktree = WorktreeShape.build({
     })),
     instances: WorkbenchInstances.read(() => ({})),
     browsers: WorkbenchBrowsers.read(() => ({})),
+    scenarios: WorkbenchScenarios.read(({ props }) => ({
+      project: props.project,
+      worktree: props.worktree,
+    })),
+    runs: WorkbenchScenarioRuns.read(() => ({})),
   },
 });
 

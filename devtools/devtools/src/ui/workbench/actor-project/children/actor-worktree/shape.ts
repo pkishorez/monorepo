@@ -12,6 +12,8 @@ import {
   WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchProjects,
+  WorkbenchScenarioRuns,
+  WorkbenchScenarios,
 } from '../../../replica/index.js';
 import { Asked } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { WorkbenchServer } from '../../../services/workbench-server/contract/index.js';
@@ -27,6 +29,8 @@ export const WorktreeShape = Actor.define('Worktree', {
       WorkbenchApps,
       WorkbenchInstances,
       WorkbenchBrowsers,
+      WorkbenchScenarios,
+      WorkbenchScenarioRuns,
       StartInstances,
       StopInstances,
       DeleteInstance,
@@ -40,6 +44,8 @@ export const WorktreeShape = Actor.define('Worktree', {
     apps: WorkbenchApps.data,
     instances: WorkbenchInstances.data,
     browsers: WorkbenchBrowsers.data,
+    scenarios: WorkbenchScenarios.data,
+    runs: WorkbenchScenarioRuns.data,
   },
   model: { refused: Schema.NullOr(Schema.String) },
   message: {
@@ -85,8 +91,7 @@ export const WorktreeShape = Actor.define('Worktree', {
     }),
     Returned: Schema.Struct({}).annotate({
       title: 'Go back to the apps',
-      description:
-        'Closes the view of an Instance or a browser, which goes on running',
+      description: 'Closes what is open over the apps, which goes on running',
     }),
   },
 });

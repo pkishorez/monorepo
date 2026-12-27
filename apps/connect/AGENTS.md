@@ -92,20 +92,14 @@ Each sits as deep as its users allow, as in
   A second implementation that also runs in a page sits beside them, as the
   Connect server's `tunnel/local/`.
   Only `real/`, `rpc/` and a service's `contract/` import a contract.
-- **Two fake worlds, and both run the other parts for real**, over
-  rpc-toolkit's fake `net`, so those need no `fake/`. The Cloud UI's
-  `src/world.ts` runs the real Cloud, and shows a stand-in for the Connect UI;
-  its `elsewhere` Fake is the User's first Computer and other devices.
-  The Connect UI's runs the real Cloud, the Launcher and the Connect server of
-  two Computers, and the Cloud UI's own side of the page. What is faked is only
-  what a computer or a browser gives: the sign-in, folders, downloads and
-  processes, the network, and the Launcher's `connect-process`, which starts the
-  Connect server in the page. Each Computer is a Kabuki Machine, and runs each
-  App's server in the page.
-
+- **One fake world, [`world/`](world/README.md), runs every part for real**, over
+  rpc-toolkit's fake `net`, so those need no `fake/`. What is faked is only what a
+  computer or a browser gives: the sign-in, folders, downloads and processes, and
+  the network. Each Computer is a Kabuki Machine, and runs each App's server in
+  the page. No part holds a world or Scenes of its own.
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
   take what Node gives from `main.ts`, and each package's `src/index.ts`
-  is the door those worlds import.
+  is the door the world imports.
 - Cloud is not Kabuki. An App's server that runs long work, such as a download,
   a transcription or an agent's session, runs it on Kabuki, as Library does.
   One that only answers calls, such as Todos, does not need it.
@@ -413,23 +407,36 @@ How they are kept is in [releases/README.md](releases/README.md).
 
 ## Tests
 
-Connect is tested with Kabuki's tools. The Connect UI drives everything: its
-Scenes play the whole of Connect, every part real but the computer around it.
-The Cloud UI's own Scenes play signing in, accounts and opening Connect.
+Three kinds, and each question is answered by one of them:
 
-- **An Actor's logic**: `tests/logic.test.ts` beside it, with `Story`. A few
-  Stories for the paths that matter, `check` for what always holds, and
-  `explore` for the order of events.
-- **What a person sees, end to end**: the Scene trees of the two UIs, which each
-  one's `src/tests/scenes.test.tsx` plays. The Launcher and the Connect server have
-  no Scenes of their own.
+| Kind                                | Answers                                           | Where                          |
+| ----------------------------------- | ------------------------------------------------- | ------------------------------ |
+| **[Scenario](scenarios/README.md)** | Do the things people do work, for real?           | `scenarios/`, by the Workbench |
+| **[Scene](world/README.md)**        | What happens when something goes wrong?           | `world/src/scenes/`, in Chrome |
+| **Spec**                            | Does a rule hold, in every combination and order? | `tests/`, beside what it tests |
+
+Before you write one, take the first that fits:
+
+1. It is already proven: write nothing.
+2. It needs real files, downloads, storage, processes or versions: a Scenario.
+3. It is a failure, or a moment that is hard to cause: a Scene.
+4. It has too many combinations or orders to walk through: a Spec.
+
+- **A new test counts once you broke the code on purpose and saw it fail.**
+- **Play the Scenarios before each push** that changes Connect. CI does not play
+  them yet; it runs the Specs and the Scenes.
+- **An App has no Scenes and no fake world.** Its rules have Specs.
+- **What old and new parts may ask each other** is one table of Specs in
+  `contracts/`. What an update does to a real Computer is a Scenario.
+- **An Actor's logic** is a Spec only for what no Scene shows: `Story.explore`
+  for every order of events, and the States a person never sees.
 - **A Service with a `fake/`**: `tests/contract.test.ts`, the same checks run
   on the real Service and on the Fake. A Fake that disagrees with its real
   Service is fixed, with the check that shows it.
 - **An answer that guards something**, such as `GetSetup`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
-- **An update** is played on this machine by the Launcher's
-  `src/tests/upgrade.test.ts`, with a real Launcher and the built files.
+- **An update** is played by two Scenarios, and in CI by the Launcher's
+  `src/tests/upgrade.test.ts`, which goes when CI plays the Scenarios.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
   ship; its services have plain tests beside them.
 

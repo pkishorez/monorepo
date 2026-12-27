@@ -66,6 +66,11 @@ export const newBuild = Fake.make({
 - A reply that must wait for a control, held back until `LetAnswersGo`, waits with
   `Fake.until(state, ({ held }) => !held)`: it gives the state once it holds.
 
+- A world whose Fakes are many and small shows a person a few instead:
+  `Fake.group` makes "Computers" out of a folder, a sign-in and processes, and
+  `FakeWorld.make(fakes, { groups })` shows only those. Connect's
+  [world](../apps/connect/world/README.md) is made this way.
+
 ## Where the Fakes live
 
 | Fake       | Export                           | Edges                                 |
@@ -74,7 +79,8 @@ export const newBuild = Fake.make({
 | New build  | `@kestack/web-platform/pwa/fake` | `OnOutdated`                          |
 | Microphone | Code's `voice/recorder/fake/`    | `Recorder`                            |
 
-An app's own wiring is one file, Code's `src/fake.ts`.
+An app's own wiring is one file, Code's `src/fake.ts`. An app made of several
+packages has it in a package of its own, as Connect does.
 
 ## The FakeWorld keeps nothing
 

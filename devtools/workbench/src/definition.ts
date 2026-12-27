@@ -159,8 +159,14 @@ const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
     issue === null ? [] : [{ path: ['apps', key, ...path], issue }],
   );
 
+const Scenarios = Schema.Struct({
+  folder: Schema.String,
+  prepare: Schema.optionalKey(Schema.String),
+});
+
 export const Definition = Schema.Struct({
   apps: Schema.Record(Schema.String, App),
+  scenarios: Schema.optionalKey(Scenarios),
 }).check(
   Schema.makeFilter(({ apps }) =>
     Object.entries(apps).flatMap(([key, app]) => problemsInApp(apps, key, app)),

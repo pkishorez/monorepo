@@ -1,0 +1,28 @@
+{
+  "name": "@kestack/connect-scenarios",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Walkthroughs of the real Connect, each played by DevTools' Workbench from nothing",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/scenarios"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "play": "TSX_TSCONFIG_PATH=../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node ../../../devtools/devtools/src/cli/main.ts scenarios"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/workbench": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "playwright": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -17,7 +17,11 @@ const playwright = `data:text/javascript,${encodeURIComponent(`
 `)}`;
 
 const run = (code: string, target = 'one') =>
-  runApart({ playwright, address: 'http://127.0.0.1:1', target, code });
+  runApart({
+    playwright,
+    at: { endpoint: 'http://127.0.0.1:1', target },
+    code,
+  });
 
 const answer = (code: string) => Effect.runPromise(run(code));
 

@@ -2,13 +2,14 @@
 import { exec } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { Config, Effect, Option, References } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Argument, Command, Flag } from 'effect/cli';
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import {
   devtoolsUrl,
   makeDevtoolsServer,
   startRefusal,
 } from '../server/index.js';
+import { playScenarios } from './scenarios.js';
 
 const { version: VERSION } = createRequire(import.meta.url)(
   '../../package.json',
@@ -138,7 +139,25 @@ const command = Command.make(
   ),
 );
 
+const scenarios = Command.make(
+  'scenarios',
+  { port, names: Argument.String('scenario').pipe(Argument.atLeast(0)) },
+  Effect.fn(function* ({ port, names }) {
+    const passed = yield* playScenarios({
+      devtools: devtoolsUrl(port),
+      folder: process.cwd(),
+      names,
+    });
+    if (!passed) process.exitCode = 1;
+  }),
+).pipe(
+  Command.withDescription(
+    'Play the Scenarios of this worktree in the DevTools that runs: all of them, or those named',
+  ),
+);
+
 command.pipe(
+  Command.withSubcommands([scenarios]),
   Command.run({ version: VERSION }),
   Effect.provide(NodeServices.layer),
   Effect.provideService(References.MinimumLogLevel, 'None'),

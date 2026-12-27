@@ -79,11 +79,11 @@ Each door exports plain names, so an app imports only what it uses and two doors
 
 ### `@kestack/rpc-toolkit/rpc/fake`
 
-| Export               | What it does                                                                                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `net`                | A Fake network, for a FakeWorld: every `fetch` and WebSocket an http or websocket `client` opens reaches what is served on it, in the same page. `Cut`, `Restore`, `HoldAnswers` and `LetAnswersGo` change it. |
-| `netHttpServerLayer` | An `HttpServer` at an IP and a port (80 when not given) on the `net`, so a program serves there as it would on a computer.                                                                                     |
-| `Net`                | The `net`'s service: `serve` puts an app at a host until its Scope closes.                                                                                                                                     |
+| Export               | What it does                                                                                                                                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `net`                | A Fake network, for a FakeWorld: every `fetch` and WebSocket an http or websocket `client` opens reaches what is served on it, in the same page. `Cut`, `Restore`, `HoldAnswers` and `LetAnswersGo` change it, each for one host. |
+| `netHttpServerLayer` | An `HttpServer` at an IP and a port (80 when not given) on the `net`, so a program serves there as it would on a computer.                                                                                                        |
+| `Net`                | The `net`'s service: `serve` puts an app at a host until its Scope closes.                                                                                                                                                        |
 
 ### `@kestack/rpc-toolkit/snapshot`
 

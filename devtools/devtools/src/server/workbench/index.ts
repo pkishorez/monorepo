@@ -1,16 +1,20 @@
 import { Layer } from 'effect';
 import { browserRoutes } from './http/browsers/real/index.js';
+import { scenarioRoutes } from './http/scenarios/real/index.js';
 import { workbenchTools } from './mcp/workbench/real/index.js';
 import { workbenchRpcs } from './rpc/workbench/real/index.js';
 import { addressesLayer } from './services/addresses/real/index.js';
 import { browsersLayer } from './services/browsers/real/index.js';
 import { buildsLayer } from './services/builds/real/index.js';
 import { chromiumLayer } from './services/chromium/real/index.js';
+import { copiesLayer } from './services/copies/real/index.js';
 import { foldersLayer } from './services/folders/real/index.js';
 import { instancesLayer } from './services/instances/real/index.js';
+import { playerLayer } from './services/player/real/index.js';
 import { processesLayer } from './services/processes/real/index.js';
 import { projectsLayer } from './services/projects/real/index.js';
 import { readerLayer } from './services/reader/real/index.js';
+import { scenariosLayer } from './services/scenarios/real/index.js';
 import { secretsLayer } from './services/secrets/real/index.js';
 import { worktreesLayer } from './services/worktrees/real/index.js';
 
@@ -25,7 +29,9 @@ export const workbenchRoutes = ({
     workbenchTools({ evaluate }),
     workbenchRpcs,
     browserRoutes,
+    scenarioRoutes,
   ).pipe(
+    Layer.provide(scenariosLayer),
     Layer.provide(instancesLayer({ devtools, token })),
     Layer.provide(browsersLayer({ token })),
     Layer.provide(
@@ -33,7 +39,9 @@ export const workbenchRoutes = ({
         addressesLayer,
         buildsLayer,
         chromiumLayer,
+        copiesLayer({ dataFolder }),
         foldersLayer,
+        playerLayer({ conditions }),
         processesLayer,
         projectsLayer({ dataFolder }),
         readerLayer({ conditions }),

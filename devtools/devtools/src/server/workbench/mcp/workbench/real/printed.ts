@@ -1,3 +1,4 @@
+import { basename, join } from 'node:path';
 import { SESSION_KINDS, isWithin } from '@kestack/devtools-kabuki/devtools';
 import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
@@ -10,6 +11,7 @@ import type {
   Browser,
   Instance,
   Project,
+  ScenarioRun,
 } from '../../../rpc/workbench/contract/index.js';
 
 export const printedProject = ({ id, path, worktrees, problem }: Project) =>
@@ -105,3 +107,30 @@ export const printedApps = (
       ].join('\n');
     })
     .join('\n');
+
+const seconds = (from: number | null, to: number | null) =>
+  from === null || to === null ? '' : `  ${Math.round((to - from) / 1000)} s`;
+
+const indented = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => `      ${line}`)
+    .join('\n');
+
+export const printedScenario = (run: ScenarioRun, folder: string) =>
+  [
+    `${run.scenario}  "${run.name}"  ${run.status}${seconds(run.startedAt, run.endedAt)}${run.copy === null ? '' : `  [in the worktree ${run.copy}]`}`,
+    ...run.steps.flatMap((step) => [
+      `  ${step.status}  ${step.name}${seconds(step.startedAt, step.endedAt)}`,
+      ...step.pictures.map(
+        (picture) =>
+          `      ${join(folder, basename(new URL(picture, 'http://devtools').pathname))}`,
+      ),
+      ...(step.problem === null ? [] : [indented(step.problem)]),
+    ]),
+    ...(run.problem === null ||
+    run.steps.some(({ problem }) => problem === run.problem)
+      ? []
+      : [indented(run.problem)]),
+    ...(run.status === 'Failed' ? [`  its log: ${join(folder, 'log')}`] : []),
+  ].join('\n');

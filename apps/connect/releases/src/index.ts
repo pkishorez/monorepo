@@ -10,12 +10,7 @@ export {
   withFilesFrom,
   writeLatest,
 } from './bucket/index.ts';
-export {
-  CannotPublish,
-  publish,
-  readBuilt,
-  releaseBuilt,
-} from './publish/index.ts';
+export { CannotPublish, publish, releaseBuilt } from './publish/index.ts';
 export { changesBetween } from './release/index.ts';
 
 export type { Bucket, WritableBucket } from './bucket/index.ts';

@@ -34,27 +34,11 @@ const doesOneThing = ({ state, running }: Seen) => {
 };
 
 describe('Computers', () => {
-  it('is reloading from the ask until Cloud has answered', () => {
-    const s = start();
-    s.send({ _tag: 'ReloadAsked' }).expectRunning('reload');
-    expect(s.state).toEqual({ _tag: 'Reloading' });
-    s.resolve('reload', { _tag: 'Reloaded' });
-    expect(s.state).toEqual({ _tag: 'Still' });
-  });
-
   it('forgets what it said of the last change when it reloads', () => {
     const s = start();
     s.send({ _tag: 'ChangeRefused', why: 'No answer' });
     s.send({ _tag: 'ReloadAsked' });
     expect(s.model.refused).toBeNull();
-  });
-
-  it('is updating from the ask until Cloud has moved to the new release', () => {
-    const s = start();
-    s.send({ _tag: 'UpdateAsked' }).expectRunning('update');
-    s.resolve('update', { _tag: 'Updated' });
-    expect(s.state).toEqual({ _tag: 'Still' });
-    expect(s.model.notUpdated).toBeNull();
   });
 
   it('updates when asked while it is reloading', () => {
@@ -72,12 +56,6 @@ describe('Computers', () => {
     expect(s.model.notUpdated).toBe('No answer');
     s.send({ _tag: 'UpdateAsked' });
     expect(s.model.notUpdated).toBeNull();
-  });
-
-  it('asks the page it opened in to change the accounts', () => {
-    start()
-      .send({ _tag: 'AccountAsked', ask: { _tag: 'SignOut' } })
-      .expectRunning('changeAccounts');
   });
 
   it('reloads or updates only when asked, in random Stories', () =>

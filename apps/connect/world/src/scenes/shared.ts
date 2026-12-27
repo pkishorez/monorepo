@@ -1,0 +1,100 @@
+import { Schema } from 'effect';
+import { CloudUi } from '@kestack/connect-cloud-ui';
+import { Locator, Scene } from '@kestack/kabuki/fake';
+import type { Computer } from '../fakes/index.ts';
+
+export const scene = Scene.for(CloudUi);
+
+export const { text } = Locator;
+
+export const button = (name: string) => Locator.role('button', { name });
+
+export const press = (name: string) => scene.click(button(name));
+
+export const pressText = (words: string) => scene.click(text(words));
+
+export const turn = (name: string) =>
+  scene.click(Locator.role('switch', { name }));
+
+export const choose = (name: string) =>
+  scene.click(Locator.role('menuitem', { name }));
+
+export const ada = { email: 'ada@kestack.test', name: 'Ada' };
+
+export const grace = { email: 'grace@kestack.test', name: 'Grace' };
+
+export const signIn = {
+  answer: (who: typeof ada) => Scene.control('Sign-in', 'Answer', who),
+  cancel: Scene.control('Sign-in', 'Cancel', {}),
+  already: (who: typeof ada) =>
+    Scene.control('Sign-in', 'AlreadySignedIn', who),
+};
+
+const inCloud = (control: string) => Scene.control('Cloud', control, {});
+
+export const cloud = {
+  goesAway: inCloud('GoAway'),
+  comesBack: inCloud('ComeBack'),
+  slowsDown: inCloud('SlowDown'),
+  speedsUp: inCloud('SpeedUp'),
+  publishesTodos: inCloud('PublishTodos'),
+  publishesNotes: inCloud('PublishNotes'),
+  publishesConnect: inCloud('PublishConnect'),
+  publishesBrokenConnect: inCloud('PublishBrokenConnect'),
+};
+
+const onComputer = (control: string) => (computer: Computer) =>
+  Scene.control('Computers', control, { computer });
+
+export const computers = {
+  signIn: (computer: Computer) =>
+    Scene.control('Computers', 'SignIn', { computer, email: ada.email }),
+  goOffline: onComputer('GoOffline'),
+  comeBack: onComputer('ComeBack'),
+  holdDownloads: onComputer('HoldDownloads'),
+  damageDownloads: onComputer('DamageDownloads'),
+  letDownloadsArrive: onComputer('LetDownloadsArrive'),
+  crash: (computer: Computer, app: 'todos' | 'notes') =>
+    Scene.control('Computers', 'CrashApp', { computer, app }),
+};
+
+const here = (control: string) => Scene.control('This device', control, {});
+
+export const device = {
+  goesOffline: here('GoOffline'),
+  holdsDownloads: here('HoldDownloads'),
+  letsDownloadsGo: here('LetDownloadsGo'),
+  breaksDownloads: here('BreakDownloads'),
+  mendsDownloads: here('MendDownloads'),
+  fillsUp: here('FillUp'),
+  makesRoom: here('MakeRoom'),
+  refusesToDelete: here('RefuseToDelete'),
+  pressesBack: here('PressBack'),
+};
+
+type World = { readonly [fake: string]: unknown };
+
+const Device = Schema.Struct({
+  keeps: Schema.Array(Schema.String),
+  reloads: Schema.Int,
+});
+
+const Computers = Schema.Record(
+  Schema.String,
+  Schema.Struct({
+    connectStarts: Schema.Finite,
+    runs: Schema.Array(Schema.String),
+  }),
+);
+
+export const deviceIn = (world: World) =>
+  Schema.decodeUnknownSync(Device)(world['This device']);
+
+export const filesIn = (world: World) =>
+  deviceIn(world).keeps.filter((id) => id.includes('/file/')).length;
+
+export const computerIn = (world: World, name: Computer) => {
+  const found = Schema.decodeUnknownSync(Computers)(world['Computers'])[name];
+  if (found === undefined) throw new Error(`No Computer is named ${name}`);
+  return found;
+};

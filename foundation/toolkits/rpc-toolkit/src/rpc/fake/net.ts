@@ -39,7 +39,7 @@ export class Net extends Context.Service<
 const State = Schema.Struct({
   serving: Schema.Array(Schema.String),
   cut: Schema.Array(Schema.String),
-  held: Schema.Boolean,
+  held: Schema.Array(Schema.String),
 });
 
 type State = typeof State.Type;
@@ -157,7 +157,7 @@ interface Served {
 export const net = Fake.make({
   name: 'net',
   state: State,
-  initial: { serving: [], cut: [], held: false },
+  initial: { serving: [], cut: [], held: [] },
   controls: {
     Cut: Fake.control(
       State,
@@ -182,21 +182,27 @@ export const net = Fake.make({
     ),
     HoldAnswers: Fake.control(
       State,
-      Schema.Struct({}).annotate({
+      Host.annotate({
         description:
-          'Keeps every request and socket waiting, until it lets them go.',
+          'Keeps every request and socket to host waiting, as a slow network does, until it lets them go.',
       }),
-      (_, state) =>
-        SubscriptionRef.update(state, (now) => ({ ...now, held: true })),
+      ({ host }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          held: [...without(now.held, host), host],
+        })),
     ),
     LetAnswersGo: Fake.control(
       State,
-      Schema.Struct({}).annotate({
+      Host.annotate({
         description:
-          'Lets the requests and sockets held go on, and answers at once again.',
+          'Lets the requests and sockets to host go on, and answers at once again.',
       }),
-      (_, state) =>
-        SubscriptionRef.update(state, (now) => ({ ...now, held: false })),
+      ({ host }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          held: without(now.held, host),
+        })),
     ),
   },
   layer: (state) =>
@@ -211,8 +217,10 @@ export const net = Fake.make({
 
         const reached = ({ host, hostname }: URL) =>
           Effect.gen(function* () {
-            yield* Fake.until(state, ({ held }) => !held);
-            const { cut } = yield* SubscriptionRef.get(state);
+            const { cut } = yield* Fake.until(
+              state,
+              ({ held }) => !held.includes(hostname) && !held.includes(host),
+            );
             return cut.includes(hostname) || cut.includes(host)
               ? undefined
               : served.get(host);
