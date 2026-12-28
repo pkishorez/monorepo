@@ -22,6 +22,8 @@ export const dark: ThemeDefinition<'dark'> = {
     accent: 'oklch(0.269 0 0)',
     'accent-foreground': 'oklch(0.985 0 0)',
     destructive: 'oklch(0.704 0.191 22.216)',
+    success: 'oklch(0.7 0.14 152)',
+    warning: 'oklch(0.76 0.125 78)',
     border: 'oklch(1 0 0 / 10%)',
     input: 'oklch(1 0 0 / 15%)',
     ring: 'oklch(0.556 0 0)',

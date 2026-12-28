@@ -26,8 +26,10 @@ export const PANEL_CLASS = 'px-(--surface-gutter) pb-2';
 export const FACT_VALUE_CLASS =
   'min-w-0 text-right text-label font-normal text-pretty text-muted-foreground tabular-nums';
 
+export const UPDATE_TITLE_CLASS = 'flex items-center gap-2';
+
 export const UPDATE_LINE_CLASS =
-  'flex flex-col text-caption text-pretty text-muted-foreground';
+  'text-caption text-pretty text-muted-foreground';
 
 export const UPDATE_PROBLEM_CLASS = 'text-caption text-pretty text-destructive';
 

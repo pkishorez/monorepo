@@ -236,6 +236,11 @@ the calls to make every time, with Connect's Settings as the example.
 - One list or form alone is a column of about 55% of the room, up to 760px;
   text to read, up to 65 characters a line; a table or an output, all of it.
   Never a phone's 360px alone in a wide window.
+- **Every page an app opens on is a `Trail align="center"`** with one
+  `TrailScreen` in it, even when nothing opens from it yet. It gives the
+  column, and keeps the title, its button and the rows on the same two
+  edges. Never a `Page` alone, which spreads its header across the window,
+  and never a `max-w-*` of your own. Connect, Todos and Library all do this.
 - One thing alone lies in the centre. Two or more stay around the
   centre as one group. Never leave the left empty while the right is full.
 - Room above is one number, the `Header`'s, on every page and in every layout,
@@ -257,6 +262,20 @@ let the rest recede, never everything louder.
   what belongs under a row is quieter still: `text-label` at normal
   weight, muted when off.
 - Color, not weight, shows a state. Nothing bolds on hover or press.
+
+**Color only where it is needed.** A screen is neutral; color is a small
+mark on it, always a token and never a value of your own.
+
+- `success` is green: it runs, or it worked. `warning` is amber: it waits
+  for a person, such as an update or a sign-in. `destructive` is red: it
+  failed, or can't be undone. On its way, stopped and unknown are neutral.
+- Draw it as a `StatusDot`, an icon or a few words, never as a filled card,
+  a border or a tinted button, and once for each thing.
+- What is well needs no words: "Online" beside a name is a green dot alone,
+  with the word for a screen reader. A title's line has no dot when all is
+  well. Everything else says its word beside the dot.
+- An update is one amber dot on its tab, two short lines and one small
+  `secondary` button. It never outranks "Open", the thing a person came for.
 
 **Group and nest so ownership reads at a glance.** What belongs to a thing
 sits inside its surface and starts under its name.

@@ -88,6 +88,26 @@ const GROUPS = [
     ],
   },
   {
+    title: 'Status',
+    kind: 'fill',
+    about:
+      'How something is, in a dot, an icon or a few words. Destructive is the third one: it failed.',
+    swatches: [
+      {
+        title: 'Success',
+        token: 'success',
+        what: 'It runs, or it worked. Small, and never a surface.',
+        uses: ['Online dot', 'Saved check mark'],
+      },
+      {
+        title: 'Warning',
+        token: 'warning',
+        what: 'It waits for a person to do something. Small, and never a surface.',
+        uses: ['Update available', 'Needs a sign-in'],
+      },
+    ],
+  },
+  {
     title: 'Highlights',
     kind: 'fill',
     about: 'What steps back, and what is under the pointer.',

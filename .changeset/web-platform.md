@@ -75,3 +75,11 @@ A `Skeleton` fades in only after half a second, so what loads quickly is simply 
 A `Gallery` item with more than its picture on the page, such as a line under it, opens fitted to the screen. It opened zoomed in, and off to one side.
 
 A `TrailNext`, or a `StackNext`, may be anywhere inside its screen, not only beside it, so a part deep in a page can open the next screen.
+
+The themes have two more colors, `success` and `warning`, in every theme and readable as text. A `ThemeDefinition` of your own needs both.
+
+`StatusDot` draws `ready` in green and has a new tone `waiting`, in amber, for what waits for a person. It is 6px, and 8px when `large`. An app's own `--status-ready` still wins, and `--status-waiting` is new.
+
+`TitleDrawer` has no dot before its line when all is well. `TitleDrawerUpdate` is quieter: two short lines and one small button, with an amber dot while an update waits.
+
+A `Trail` in the centre stays there. Closing a dialog could scroll its screen to the left edge.

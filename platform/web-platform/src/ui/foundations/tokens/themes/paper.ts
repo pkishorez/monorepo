@@ -22,6 +22,8 @@ export const paper: ThemeDefinition<'paper'> = {
     accent: 'oklch(0.92 0.03 75)',
     'accent-foreground': 'oklch(0.3 0.025 55)',
     destructive: 'oklch(0.55 0.19 30)',
+    success: 'oklch(0.51 0.105 150)',
+    warning: 'oklch(0.53 0.11 65)',
     border: 'oklch(0.88 0.02 75)',
     input: 'oklch(0.85 0.025 75)',
     ring: 'oklch(0.6 0.08 60)',

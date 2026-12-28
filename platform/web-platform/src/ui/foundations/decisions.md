@@ -38,6 +38,16 @@ replaced it and why.
 - **Primary is neutral.** The main action is near black in light themes
   and near white in dark ones, at most tinted toward the theme's own hue;
   color is kept for meaning.
+- **Color says how something is, and only when it matters.** `success` is
+  green: it runs, or it worked. `warning` is amber: it waits for a person.
+  `destructive` is red: it failed, or can't be undone. Each is drawn in a
+  dot, an icon or a few words, never as a surface or a border, and never
+  with a dot and a colored line for the same thing. What is only on its way,
+  stopped or unknown stays neutral. What is well and expected says nothing.
+- **Status colors can be read as text.** Each has 4.5:1 or more on
+  `background` and on `muted` in every theme, and stays inside sRGB. Green
+  and amber keep one hue family across the themes; only lightness and chroma
+  are picked for each. A chart never uses them.
 - **The sidebar has its own color.** `sidebar-primary` is the one place
   a theme shows a hue: blue in light and dark, terracotta in paper, cyan
   in midnight, lime in forest.
@@ -476,10 +486,6 @@ Each waits until components show what they share:
 - **Spacing** beyond Tailwind's 4px steps.
 - **Input:** gestures, keys, device and sound move in from `ui/input`
   when the first component needs them.
-- **Status colors,** such as positive, running and warning. The deprecated
-  UI had `positive` and `running`; nothing here shows a status yet, so
-  there is nothing to lift. An app that needs one sets it in its own
-  stylesheet, for every theme it shows, until a component here needs it.
 - **Following the system's light or dark.** A theme is one of the five,
   picked or the app's `defaultTheme`; the runtime keeps no "system" pick.
   It joins when an app here asks for it: a kept `system` pick that the head
