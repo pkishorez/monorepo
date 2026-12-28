@@ -12,7 +12,7 @@ import { Driver, type Connection, type Message } from '../shared/index.ts';
 export interface Options {
   readonly command?: string;
   readonly args?: ReadonlyArray<string>;
-  readonly env?: Readonly<Record<string, string>>;
+  readonly env?: Readonly<Record<string, string | undefined>>;
   readonly home?: string;
 }
 

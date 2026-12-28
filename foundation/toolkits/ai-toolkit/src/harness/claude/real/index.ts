@@ -7,8 +7,8 @@ import { Claude, type ClaudeService } from '../contract/index.js';
 import { makeRouter } from '../shared/index.js';
 import { layer as driverLayer } from './driver.js';
 
-const installed = (): string | undefined =>
-  (process.env['PATH'] ?? '')
+const installed = (path = ''): string | undefined =>
+  path
     .split(delimiter)
     .filter((dir) => dir !== '')
     .map((dir) =>
@@ -23,11 +23,12 @@ export const makeClaude = (
     const driver = yield* Layer.build(
       driverLayer(options.home).pipe(Layer.provide(NodeServices.layer)),
     );
+    const env = { ...process.env, ...options.env };
     return yield* makeRouter({
       ...(options.linger === undefined ? {} : { linger: options.linger }),
       ...(options.home === undefined ? {} : { home: options.home }),
-      env: process.env,
-      executable: options.executable ?? installed(),
+      env,
+      executable: options.executable ?? installed(env['PATH']),
     }).pipe(Effect.provide(driver));
   });
 
@@ -38,4 +39,5 @@ export interface Options {
   readonly linger?: Duration.Input;
   readonly executable?: string;
   readonly home?: string;
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
