@@ -10,6 +10,9 @@ export const Chosen = Schema.Struct({
   number: Schema.Number,
   url: Schema.String,
   port: Schema.Number,
+  isNew: Schema.Boolean.annotate({
+    description: 'Forgets what the last browser of this number stored',
+  }),
   profile: Schema.String,
   log: Schema.String,
 });

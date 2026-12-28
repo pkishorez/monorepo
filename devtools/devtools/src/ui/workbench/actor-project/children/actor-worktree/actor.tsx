@@ -5,8 +5,10 @@ import {
   CloseBrowser,
   DeleteInstance,
   OpenBrowser,
+  PlayScenarios,
   StartInstances,
   StopInstances,
+  StopScenarios,
   WorkbenchApps,
   WorkbenchBrowsers,
   WorkbenchInstances,
@@ -26,16 +28,39 @@ const failed = ({ message }: { readonly message: string }) => ({
 export const Worktree = WorktreeShape.build({
   init: () => ({ model: { refused: null } }),
   on: {
-    CheckedAgain: (_, { props }) => ({
-      command: WorkbenchApps.refresh({
-        project: props.project,
-        worktree: props.worktree,
-      }),
+    CheckedAgain: (_, { props: { project, worktree } }) => ({
+      command: [
+        WorkbenchApps.refresh({ project, worktree }),
+        WorkbenchScenarios.refresh({ project, worktree }),
+      ],
     }),
     Refused: ({ message }) => ({ model: { refused: message } }),
     Started: ({ what }, self) => ({
       model: { refused: null },
       command: StartInstances.run(startAsked(placeIn(self), what), { failed }),
+    }),
+    Rebuilt: ({ what }, self) => ({
+      model: { refused: null },
+      command: StartInstances.run(
+        startAsked(placeIn(self), what, { rebuild: true }),
+        { failed },
+      ),
+    }),
+    TestsPlayed: ({ group }, { props }) => ({
+      model: { refused: null },
+      command: PlayScenarios.run(
+        {
+          project: props.project,
+          worktree: props.worktree,
+          scenarios: [group],
+          rebuild: false,
+        },
+        { failed },
+      ),
+    }),
+    TestsStopped: () => ({
+      model: { refused: null },
+      command: StopScenarios.run({}, { failed }),
     }),
     Stopped: ({ what }, self) => ({
       model: { refused: null },

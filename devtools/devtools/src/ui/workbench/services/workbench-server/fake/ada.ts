@@ -17,6 +17,7 @@ const way = (id: string, name = 'default', missing: Array<string> = []) => ({
   name,
   address: `https://${id.split('/').toReversed().join('.')}.main.monorepo.kishore.computer`,
   isWebApp: WEB_APPS.includes(id),
+  hasBuild: true,
   missingSecrets: missing,
 });
 
@@ -53,6 +54,7 @@ export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
           name: 'google',
           address: GOOGLE,
           isWebApp: false,
+          hasBuild: false,
           missingSecrets: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
         },
       ],
@@ -65,6 +67,7 @@ export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
           name: 'default',
           address: null,
           isWebApp: false,
+          hasBuild: false,
           missingSecrets: [],
         },
       ],

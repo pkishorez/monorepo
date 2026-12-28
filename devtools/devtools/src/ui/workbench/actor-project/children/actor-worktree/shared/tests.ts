@@ -24,12 +24,16 @@ interface Seen {
 export interface Test {
   readonly id: string;
   readonly name: string;
+  readonly group: string;
   readonly run: WorkbenchScenarioRun | null;
 }
 
 type Status = Pick<Summary, 'tone' | 'text'>;
 
-export const testsIn = ({ props, data }: Seen): ReadonlyArray<Test> => {
+export const testsIn = (
+  { props, data }: Seen,
+  group: string | null,
+): ReadonlyArray<Test> => {
   const { value } = data.scenarios;
   const runs = rowsIn(data.runs.value).filter(
     ({ project, worktree }) =>
@@ -37,11 +41,12 @@ export const testsIn = ({ props, data }: Seen): ReadonlyArray<Test> => {
   );
   return value._tag === 'Pending'
     ? []
-    : (value.value?.scenarios ?? []).map(({ id, name }) => ({
-        id,
-        name,
-        run: runs.find(({ scenario }) => scenario === id) ?? null,
-      }));
+    : (value.value?.scenarios ?? [])
+        .filter((one) => one.group === group)
+        .map((one) => ({
+          ...one,
+          run: runs.find(({ scenario }) => scenario === one.id) ?? null,
+        }));
 };
 
 export const testsUnreadable = ({ data }: Seen) =>
@@ -69,7 +74,7 @@ export const runStatus = ({ run }: Test): Status => {
   if (run === null) return { tone: 'idle', text: 'Never played' };
   if (run.status === 'Waiting') return { tone: 'busy', text: 'Waiting…' };
   if (run.status === 'Preparing')
-    return { tone: 'busy', text: 'Getting its own copy ready…' };
+    return { tone: 'busy', text: 'Getting its apps ready…' };
   const last = run.steps.at(-1);
   if (run.status === 'Playing')
     return { tone: 'busy', text: `${last?.name ?? 'Starting'}…` };
@@ -91,11 +96,17 @@ export const runTitle = (test: Test) =>
 export const testsSummary = (tests: ReadonlyArray<Test>): Status => {
   const count = (status: WorkbenchScenarioRun['status']) =>
     tests.filter(({ run }) => run?.status === status).length;
-  const live = tests.find(
+  const [live, ...more] = tests.filter(
     (test) => isLive(test) && test.run?.status !== 'Waiting',
   );
   if (live !== undefined)
-    return { tone: 'busy', text: `Playing ${live.name}…` };
+    return {
+      tone: 'busy',
+      text:
+        more.length === 0
+          ? `Playing ${live.name}…`
+          : `Playing ${more.length + 1} together…`,
+    };
   if (tests.some(isLive)) return { tone: 'busy', text: 'Waiting…' };
   const [failed, passed] = [count('Failed'), count('Passed')];
   const rest = tests.length - failed - passed;

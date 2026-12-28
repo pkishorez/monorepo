@@ -141,18 +141,28 @@ const command = Command.make(
 
 const scenarios = Command.make(
   'scenarios',
-  { port, names: Argument.String('scenario').pipe(Argument.atLeast(0)) },
-  Effect.fn(function* ({ port, names }) {
+  {
+    port,
+    rebuild: Flag.Boolean('rebuild').pipe(
+      Flag.withDescription(
+        'Build and start every app from nothing, even when no code changed',
+      ),
+      Flag.withDefault(false),
+    ),
+    names: Argument.String('scenario').pipe(Argument.atLeast(0)),
+  },
+  Effect.fn(function* ({ port, rebuild, names }) {
     const passed = yield* playScenarios({
       devtools: devtoolsUrl(port),
       folder: process.cwd(),
       names,
+      rebuild,
     });
     if (!passed) process.exitCode = 1;
   }),
 ).pipe(
   Command.withDescription(
-    'Play the Scenarios of this worktree in the DevTools that runs: all of them, or those named',
+    'Play the Scenarios of this worktree in the DevTools that runs: all of them, or the groups and Scenarios named',
   ),
 );
 

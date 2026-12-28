@@ -59,7 +59,12 @@ export const AppInstanceShape = Actor.define('AppInstance', {
   message: {
     Started: Schema.Struct({}).annotate({
       title: 'Start or restart it',
-      description: 'Builds and starts this Instance, again when it runs',
+      description:
+        'Starts this Instance, again when it runs, built first when code changed',
+    }),
+    Rebuilt: Schema.Struct({}).annotate({
+      title: 'Build and start it',
+      description: 'Starts it the same, built even when no code changed',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop it',

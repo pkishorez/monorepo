@@ -11,6 +11,7 @@ import {
 import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
+import type { Builds } from '../../builds/contract/index.js';
 import { Copies } from '../../copies/contract/index.js';
 import type { Instances } from '../../instances/contract/index.js';
 import { Player } from '../../player/contract/index.js';
@@ -22,7 +23,7 @@ import {
   runFileIn,
   Scenarios as ScenariosActor,
 } from './actor-scenarios/index.js';
-import type { Chosen } from './actor-scenarios/index.js';
+import type { Batch, Chosen } from './actor-scenarios/index.js';
 
 const PICTURE = /^\d+-\d+\.png$/;
 
@@ -76,7 +77,14 @@ const withAddresses = (run: ScenarioRun): ScenarioRun => ({
 
 const make = Effect.gen(function* () {
   const services = yield* Effect.context<
-    Addresses | Browsers | Copies | Instances | Player | Processes | Projects
+    | Addresses
+    | Browsers
+    | Builds
+    | Copies
+    | Instances
+    | Player
+    | Processes
+    | Projects
   >();
   const projects = yield* Projects;
   const reader = yield* Reader;
@@ -122,10 +130,13 @@ const make = Effect.gen(function* () {
   const scenariosIn = (place: Place) =>
     Effect.gen(function* () {
       const described = yield* describedIn(place);
-      const all = yield* Effect.forEach(described?.folders ?? [], (folder) =>
-        Effect.map(player.list(join(place.path, folder)), (listed) =>
-          listed.map((one) => ({ ...one, folder })),
-        ),
+      const all = yield* Effect.forEach(
+        Object.entries(described?.groups ?? {}),
+        ([group, { folder, together = false }]) =>
+          Effect.map(player.list(join(place.path, folder)), (listed) =>
+            listed.map((one) => ({ ...one, group, folder, together })),
+          ),
+        { concurrency: 'unbounded' },
       );
       const byId = new Map<string, string>();
       for (const { id, folder } of all.flat()) {
@@ -163,20 +174,17 @@ const make = Effect.gen(function* () {
 
   const liveRuns = (): ReadonlyArray<ScenarioRun> => {
     const { model, state } = actor;
-    const current: ReadonlyArray<ScenarioRun> =
-      state._tag === 'Idle'
-        ? []
-        : [
-            {
-              ...waitingRun(state.chosen),
-              status: state._tag,
-              startedAt: state.startedAt,
-              ...(state._tag === 'Playing'
-                ? { steps: state.steps, copy: state.copy }
-                : {}),
-            },
-          ];
-    return [...current, ...model.waiting.map(waitingRun)];
+    const waiting = model.waiting
+      .flatMap(({ chosen }) => chosen)
+      .map(waitingRun);
+    if (state._tag === 'Idle') return waiting;
+    if (state._tag === 'Playing') return [...state.runs, ...waiting];
+    const preparing = state.batch.chosen.map((one): ScenarioRun => ({
+      ...waitingRun(one),
+      status: 'Preparing',
+      startedAt: state.startedAt,
+    }));
+    return [...preparing, ...waiting];
   };
 
   const runs = Effect.map(places, (all) => {
@@ -210,11 +218,11 @@ const make = Effect.gen(function* () {
         place === undefined
           ? Effect.succeed([])
           : Effect.map(scenariosIn(place), (all) =>
-              all.map(({ id, name }) => ({ id, name })),
+              all.map(({ id, name, group }) => ({ id, name, group })),
             ),
       ),
     runs,
-    play: ({ project, worktree, scenarios: wanted }) =>
+    play: ({ project, worktree, scenarios: wanted, rebuild }) =>
       Effect.gen(function* () {
         const place = yield* placeAt({ project, worktree });
         const described = yield* describedIn(place);
@@ -224,16 +232,18 @@ const make = Effect.gen(function* () {
           );
         const all = yield* scenariosIn(place);
         const unknown = wanted.filter(
-          (id) => !all.some((one) => one.id === id),
+          (what) => !all.some(({ id, group }) => id === what || group === what),
         );
         if (unknown.length > 0)
           return yield* refuse(
-            `There is no Scenario ${unknown.join(', ')}. There are: ${all.map(({ id }) => id).join(', ')}.`,
+            `There is no Scenario ${unknown.join(', ')}. There are: ${[...new Set(all.map(({ group }) => group)), ...all.map(({ id }) => id)].join(', ')}.`,
           );
         const commit = yield* copies.take(place.path);
-        const chosen = all
-          .filter(({ id }) => wanted.includes(id))
-          .map(({ id, name, folder }): Chosen => ({
+        const asked = all.filter(
+          ({ id, group }) => wanted.includes(id) || wanted.includes(group),
+        );
+        const chosenFor = ({ id, name, folder }: (typeof asked)[number]) =>
+          ({
             id: runId(place, id),
             project,
             worktree,
@@ -245,16 +255,33 @@ const make = Effect.gen(function* () {
             commit,
             copy: copies.folderFor({ project, worktree }),
             folder: join(root(place.path), id),
-          }));
+          }) satisfies Chosen;
+        const batches = Object.entries(described.groups).flatMap(
+          ([name, { together = false }]): ReadonlyArray<Batch> => {
+            const [first, ...rest] = asked
+              .filter(({ group }) => group === name)
+              .map(chosenFor);
+            if (first === undefined) return [];
+            return together
+              ? [{ together, rebuild, chosen: [first, ...rest] }]
+              : [first, ...rest].map((one) => ({
+                  together,
+                  rebuild,
+                  chosen: [one],
+                }));
+          },
+        );
         yield* Effect.catchTag(
-          actor.operations.play({ chosen }),
+          actor.operations.play({ batches }),
           'Stopped',
           () => refuse('DevTools is stopping.'),
         );
-        return yield* runsWith(chosen.map(({ id }) => id));
+        return yield* runsWith(asked.map(({ id }) => runId(place, id)));
       }),
     stop: Effect.gen(function* () {
-      const ids = liveRuns().map(({ id }) => id);
+      const ids = liveRuns()
+        .filter(({ endedAt }) => endedAt === null)
+        .map(({ id }) => id);
       yield* Effect.ignore(actor.operations.stop({}));
       return yield* runsWith(ids);
     }),

@@ -32,18 +32,22 @@ const failed = ({ message }: { readonly message: string }) => ({
   message,
 });
 
-const start = (self: Self, way: string, takeOver: boolean) => ({
+const start = (
+  self: Self,
+  way: string,
+  how: { readonly takeOver?: boolean; readonly rebuild?: boolean } = {},
+) => ({
   model: { refused: null },
   state: { _tag: 'Idle' as const },
   command: startThenShow({
-    ...startAsked(placeIn(self), startedAs(self, way), takeOver),
+    ...startAsked(placeIn(self), startedAs(self, way), how),
     shown: self.props.instance,
   }),
 });
 
 const startUnlessHeld = (self: Self, way: string) =>
   holderOfAddress(self, way) === null
-    ? start(self, way, false)
+    ? start(self, way)
     : { state: { _tag: 'AskingTakeOver' as const, way } };
 
 export const AppInstance = AppInstanceShape.build({
@@ -55,6 +59,7 @@ export const AppInstance = AppInstanceShape.build({
         ? { state: { _tag: 'AskingSecrets', way } }
         : startUnlessHeld(self, way);
     },
+    Rebuilt: (_, self) => start(self, shownWay(self), { rebuild: true }),
     WaySwitched: ({ way }, self) =>
       missingSecrets(self, way).length > 0
         ? { state: { _tag: 'AskingSecrets', way } }
@@ -120,7 +125,8 @@ export const AppInstance = AppInstanceShape.build({
     },
     AskingTakeOver: {
       on: {
-        TakeOverConfirmed: (_, self) => start(self, self.state.way, true),
+        TakeOverConfirmed: (_, self) =>
+          start(self, self.state.way, { takeOver: true }),
         Dismissed: () => ({ state: { _tag: 'Idle' } }),
       },
     },

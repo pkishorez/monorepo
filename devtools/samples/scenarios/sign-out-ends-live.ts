@@ -6,12 +6,14 @@ import {
   gone,
   pickInAccounts,
   see,
+  newPerson,
   signIn,
   todos,
   until,
 } from './shared/index.ts';
 
 export default scenario('Signing out ends the live connection', async (run) => {
+  const ada = newPerson('ada');
   const [auth, , website] = await run.start(
     'samples/auth',
     'samples/todos',
@@ -25,7 +27,7 @@ export default scenario('Signing out ends the live connection', async (run) => {
   });
 
   await run.step('Sign in, and see a new todo in two tabs', async () => {
-    await signIn(page, auth, { as: 'ada', to: website });
+    await signIn(page, auth, { as: ada.as, to: website });
     await see(page.getByText('Nothing to do'));
     await other.goto(addressOf(website));
     await see(other.getByText('Nothing to do'));
@@ -34,12 +36,12 @@ export default scenario('Signing out ends the live connection', async (run) => {
   });
   const [adas] = sockets;
   await run.step('Sign out in one, and the other follows', async () => {
-    await pickInAccounts(page, 'Sign out of ada@kestack.test');
+    await pickInAccounts(page, `Sign out of ${ada.email}`);
     await see(other.getByText('Sign in to see your todos'));
     await gone(other.getByText('Water the plants'));
   });
   await run.step('Ben signs in, on a connection of his own', async () => {
-    await signIn(page, auth, { as: 'ben', to: website });
+    await signIn(page, auth, { as: newPerson('ben').as, to: website });
     await see(other.getByText('Nothing to do'));
     await until(() => adas?.isClosed()).toBe(true);
     await addTodo(page, 'Call the bank');

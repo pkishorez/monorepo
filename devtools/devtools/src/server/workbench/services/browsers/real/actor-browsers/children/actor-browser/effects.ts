@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Cause, Effect, Option, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
@@ -13,7 +13,7 @@ const LONGEST_WAIT = '30 seconds';
 const openAndFollow = (self: Self) =>
   Effect.gen(function* () {
     const { chosen } = (yield* self.get).model;
-    const { url, port, profile, log } = chosen;
+    const { url, port, profile, isNew, log } = chosen;
     const chromium = yield* Chromium;
     const addresses = yield* Addresses;
     const isNeeded = !(yield* chromium.isDownloaded);
@@ -25,6 +25,10 @@ const openAndFollow = (self: Self) =>
       LONGEST_WAIT,
     );
     if (Option.isNone(answered)) return `${url} doesn’t answer.`;
+    if (isNew)
+      yield* Effect.sync(() =>
+        rmSync(profile, { recursive: true, force: true }),
+      );
     const page = yield* chromium.open({ program, profile, url });
     yield* Effect.sync(() => {
       mkdirSync(dirname(log), { recursive: true });

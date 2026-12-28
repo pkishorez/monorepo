@@ -34,6 +34,7 @@ export interface BrowserAsked {
   readonly name: string;
   readonly address: string;
   readonly port: number;
+  readonly isNew: boolean;
 }
 
 export interface HeldBrowser extends Omit<

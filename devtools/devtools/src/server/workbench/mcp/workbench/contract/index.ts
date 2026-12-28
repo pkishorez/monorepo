@@ -24,6 +24,13 @@ const what = Schema.String.annotate({
     'What: all, a group such as connect, an app such as connect/cloud, or one Instance by its name, such as connect-launcher-1.',
 });
 
+const rebuild = Schema.optionalKey(
+  Schema.Boolean.annotate({
+    description:
+      'Builds even when no code changed. Only when what was built looks wrong, such as after a build by hand.',
+  }),
+);
+
 const instance = Schema.String.annotate({
   description: 'An Instance by its name, such as connect-cloud.',
 });
@@ -55,7 +62,7 @@ export const WorkbenchTools = Toolkit.make(
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_start', {
     description:
-      'Builds and starts apps, each always built first; one that runs is stopped, built and started again, so this is how a change to its code takes effect. Starts only what is asked, never what it needs: workbench_apps says what that is. An app with many Instances gets one more, and all or a group starts only what is not running. Open browsers on it are reloaded, so they show the new build. Answers once each failed or answers at its address, which can take minutes.',
+      'Starts apps, each built first unless no code of the worktree changed since its last build; one that runs is stopped and started again, so this is how a change to its code takes effect. Starts only what is asked, never what it needs: workbench_apps says what that is. An app with many Instances gets one more, and all or a group starts only what is not running. Open browsers on it are reloaded, so they show the new build. Answers once each failed or answers at its address, which can take minutes.',
     parameters: Schema.Struct({
       folder,
       what,
@@ -71,6 +78,7 @@ export const WorkbenchTools = Toolkit.make(
             'Stops the Instance of another worktree that holds the same fixed address. Only when the user agrees.',
         }),
       ),
+      rebuild,
     }),
     success: Text,
     failure,
@@ -151,29 +159,30 @@ export const WorkbenchTools = Toolkit.make(
   }),
   Tool.make('workbench_scenarios', {
     description:
-      'The Scenarios of one worktree, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
+      'The Scenarios of one worktree by their group of apps, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
     parameters: Schema.Struct({ folder }),
     success: Text,
     failure,
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_scenario_play', {
     description:
-      'Plays Scenarios, one at a time, and answers how each went, which takes minutes. Each starts from nothing in a copy of this worktree with addresses and data of its own, uncommitted changes included, so nothing that runs here is touched. The first that fails ends it, and leaves its apps and browsers running in the copy to look at.',
+      'Plays Scenarios in a copy of this worktree with addresses and data of its own, uncommitted changes included, so nothing that runs here is touched; answers how each went. Those of a group that plays together share its apps, which stay up, and take seconds when no code changed; the others start from nothing one by one, which takes minutes. Nothing more plays once one fails, and its apps and browsers go on running in the copy to look at.',
     parameters: Schema.Struct({
       folder,
       scenarios: Schema.optionalKey(
         Schema.Array(Schema.String).annotate({
           description:
-            'Which, as workbench_scenarios names them, such as add-an-app. All of them, unless given.',
+            'Which, as workbench_scenarios names them, such as add-an-app, or a group for all of its. All of them, unless given.',
         }),
       ),
+      rebuild,
     }),
     success: Text,
     failure,
   }),
   Tool.make('workbench_scenario_stop', {
     description:
-      'Stops the Scenario that plays, and forgets those waiting. What it started goes on running in the copy.',
+      'Stops the Scenarios that play, and forgets those waiting. What it started goes on running in the copy.',
     success: Text,
   }),
 );

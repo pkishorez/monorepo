@@ -119,7 +119,8 @@ function InstanceRow({
   const { tone, text } = instanceStatus(place, instance);
   const title = instanceTitle(app, instance);
   const isShown = shown?._tag === 'Instance' && shown.params.instance === name;
-  const isWebApp = app.ways.some((one) => one.name === way && one.isWebApp);
+  const { isWebApp = false, hasBuild = false } =
+    app.ways.find((one) => one.name === way) ?? {};
   const browsers = browsersIn(place, instance);
   const caption = [text, app.ways.length > 1 ? way : null, needed]
     .filter((part) => part !== null)
@@ -173,6 +174,9 @@ function InstanceRow({
               data={app.data}
               isUp={isUp(instance)}
               onStart={start}
+              onRebuild={
+                hasBuild ? () => send({ _tag: 'Rebuilt', what }) : null
+              }
               onStop={stop}
               onDelete={() => send({ _tag: 'Deleted', instance: name })}
             />

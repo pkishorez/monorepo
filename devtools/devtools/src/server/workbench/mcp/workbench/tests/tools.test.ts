@@ -77,6 +77,8 @@ it('starts, reads and stops the apps of the worktree a folder is in', () =>
           '  never started',
           'shop/broken',
           '  never started',
+          'tools/log',
+          '  never started',
           'shop/agent  [many Instances]',
           '  never started',
         ].join('\n'),
@@ -152,7 +154,7 @@ it('says what there is when asked for what is not', () =>
       const { message } = yield* Effect.flip(
         call('workbench_start', { folder: main, what: 'admin' }),
       );
-      expect(message).toContain('There are: all, shop, auth, shop/api');
+      expect(message).toContain('There are: all, shop, tools, auth, shop/api');
     }),
   ));
 

@@ -101,6 +101,7 @@ describe('fake', () => {
           ...MAIN,
           what: { _tag: 'Group', group: 'connect' },
           takeOver: false,
+          rebuild: false,
         });
         expect(started.map(({ name, status }) => [name, status])).toEqual([
           ['connect-cloud', 'Starting'],
@@ -130,6 +131,7 @@ describe('fake', () => {
           worktree: 'feat-workbench',
           what: { _tag: 'App', app: 'connect/launcher', way: 'default' },
           takeOver: false,
+          rebuild: false,
         });
         expect(added?.name).toBe('connect-launcher-3');
       }),
@@ -244,17 +246,21 @@ describe('fake', () => {
             .filter(({ worktree }) => worktree === MAIN.worktree)
             .map(({ status }) => status),
         );
-        yield* server.playScenarios({ ...MAIN, scenarios });
+        yield* server.playScenarios({ ...MAIN, scenarios, rebuild: false });
         expect(yield* runs).toEqual(['Playing', 'Waiting', 'Waiting']);
         yield* press('PassScenario');
         expect(yield* runs).toEqual(['Passed', 'Playing', 'Waiting']);
         yield* press('FailScenario', { problem: 'Ada was not signed in.' });
         expect(yield* runs).toEqual(['Passed', 'Failed', 'Stopped']);
-        yield* server.playScenarios({ ...MAIN, scenarios });
+        yield* server.playScenarios({ ...MAIN, scenarios, rebuild: false });
         yield* server.stopScenarios;
         expect(yield* runs).toEqual(['Stopped', 'Stopped', 'Stopped']);
         const refused = yield* Effect.flip(
-          server.playScenarios({ ...MAIN, scenarios: ['gone'] }),
+          server.playScenarios({
+            ...MAIN,
+            scenarios: ['gone'],
+            rebuild: false,
+          }),
         );
         expect(refused.message).toContain('There is no Scenario gone.');
       }),

@@ -10,10 +10,12 @@ const Strings = Schema.Record(Schema.String, Schema.String);
 
 export const Plan = Schema.Struct({
   project: Schema.String,
+  app: Schema.String,
   worktree: Schema.String,
   folder: Schema.String,
   log: Schema.String,
   build: Schema.NullOr(Schema.String),
+  rebuild: Schema.Boolean,
   run: Schema.Union([
     Schema.TaggedStruct('Command', {
       command: Schema.String,

@@ -102,6 +102,7 @@ catalog:
   '@lezer/highlight': 1.2.5
   '@electron/packager': 20.3.1
   '@effect/vitest': 4.2.2
+  '@effect/platform-bun': 4.2.2
   '@effect/platform-node': 4.2.2
   '@effect/platform-node-shared': 4.2.2
   '@agentclientprotocol/sdk': 2.16.1

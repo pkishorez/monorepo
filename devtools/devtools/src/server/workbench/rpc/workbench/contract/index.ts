@@ -21,6 +21,7 @@ export const Way = Schema.Struct({
   name: Schema.String,
   address: Schema.NullOr(Schema.String),
   isWebApp: Schema.Boolean,
+  hasBuild: Schema.Boolean,
   missingSecrets: Schema.Array(Schema.String),
 });
 
@@ -117,6 +118,9 @@ export const StartAsked = Schema.Struct({
   worktree: Schema.String,
   what: Asked,
   takeOver: Schema.Boolean,
+  rebuild: Schema.Boolean.annotate({
+    description: 'Builds even when no code changed since the last build',
+  }),
 });
 
 export const StopAsked = Schema.Struct({
@@ -154,6 +158,7 @@ export const FolderList = Schema.Struct({
 export const Scenario = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
+  group: Schema.String,
 });
 
 export const ScenarioStep = Schema.Struct({
@@ -197,7 +202,13 @@ export const WorktreeAt = Schema.Struct({
 
 export const PlayAsked = Schema.Struct({
   ...WorktreeAt.fields,
-  scenarios: Schema.Array(Schema.String),
+  scenarios: Schema.Array(Schema.String).annotate({
+    description: 'By their ids, or a group’s name for all of its',
+  }),
+  rebuild: Schema.Boolean.annotate({
+    description:
+      'Builds and starts every app from nothing, even when no code changed',
+  }),
 });
 
 export class NotAProject extends Schema.TaggedError<NotAProject>()(

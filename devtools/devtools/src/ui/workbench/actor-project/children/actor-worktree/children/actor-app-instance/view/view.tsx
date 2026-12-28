@@ -183,7 +183,7 @@ export function Body(self: Self) {
       </div>
     );
 
-  const { title, worktree, app, instance } = shown;
+  const { title, worktree, app, instance, hasBuild } = shown;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail>
@@ -198,6 +198,7 @@ export function Body(self: Self) {
                   data={app.data}
                   isUp={isUp(instance)}
                   onStart={() => send({ _tag: 'Started' })}
+                  onRebuild={hasBuild ? () => send({ _tag: 'Rebuilt' }) : null}
                   onStop={() => send({ _tag: 'Stopped' })}
                   onDelete={() => send({ _tag: 'Deleted' })}
                 />

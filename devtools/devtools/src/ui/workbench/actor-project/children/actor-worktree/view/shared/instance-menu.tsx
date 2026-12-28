@@ -22,6 +22,7 @@ export function InstanceMenu({
   data,
   isUp,
   onStart,
+  onRebuild,
   onStop,
   onDelete,
 }: {
@@ -29,6 +30,7 @@ export function InstanceMenu({
   readonly data: string | null;
   readonly isUp: boolean;
   readonly onStart: () => void;
+  readonly onRebuild: (() => void) | null;
   readonly onStop: () => void;
   readonly onDelete: () => void;
 }) {
@@ -38,6 +40,7 @@ export function InstanceMenu({
       <Menu
         onAction={(action: string) => {
           if (action === 'start') onStart();
+          if (action === 'rebuild') onRebuild?.();
           if (action === 'stop') onStop();
           if (action === 'delete') setIsAsking(true);
         }}
@@ -56,6 +59,11 @@ export function InstanceMenu({
         </MenuTrigger>
         <MenuContent>
           <MenuItem value="start">{isUp ? 'Restart' : 'Start'}</MenuItem>
+          {onRebuild !== null && (
+            <MenuItem value="rebuild">
+              {isUp ? 'Build and restart' : 'Build and start'}
+            </MenuItem>
+          )}
           {isUp && <MenuItem value="stop">Stop</MenuItem>}
           <MenuSeparator />
           <MenuItem value="delete" destructive>

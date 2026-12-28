@@ -14,7 +14,11 @@ interface WorktreeParams extends ProjectParams {
   readonly worktree: string;
 }
 
-interface ScenarioParams extends WorktreeParams {
+interface TestsParams extends WorktreeParams {
+  readonly group: string;
+}
+
+interface ScenarioParams extends TestsParams {
   readonly scenario: string;
 }
 
@@ -41,9 +45,10 @@ export const workbenchPage = {
       routes: {
         Tests: {
           view: TestsView,
-          props: ({ params }: { readonly params: WorktreeParams }) => ({
+          props: ({ params }: { readonly params: TestsParams }) => ({
             project: params.project,
             worktree: params.worktree,
+            group: params.group,
           }),
           routes: {
             Scenario: {
@@ -51,6 +56,7 @@ export const workbenchPage = {
               props: ({ params }: { readonly params: ScenarioParams }) => ({
                 project: params.project,
                 worktree: params.worktree,
+                group: params.group,
                 scenario: params.scenario,
               }),
             },

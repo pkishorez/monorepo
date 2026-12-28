@@ -2,12 +2,18 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Cause, Clock, Effect } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { InstanceRefused } from '../../../../../rpc/workbench/contract/index.js';
+import {
+  InstanceRefused,
+  isUp,
+} from '../../../../../rpc/workbench/contract/index.js';
+import type { WorktreeAt } from '../../../../../rpc/workbench/contract/index.js';
+import { Browsers } from '../../../../browsers/contract/index.js';
+import { Builds } from '../../../../builds/contract/index.js';
 import { Copies } from '../../../../copies/contract/index.js';
 import { Instances } from '../../../../instances/contract/index.js';
 import { Processes } from '../../../../processes/contract/index.js';
 import { Projects } from '../../../../projects/contract/index.js';
-import type { Chosen, ScenariosShape } from '../shape.js';
+import type { Batch, Chosen, ScenariosShape } from '../shape.js';
 
 type Self = SelfOf<typeof ScenariosShape>;
 
@@ -32,6 +38,24 @@ const deleteEverythingIn = (project: string, worktree: string) =>
     );
   });
 
+const clearedIn = (project: string, worktree: string) =>
+  Effect.gen(function* () {
+    const instances = yield* Instances;
+    const { close } = yield* Browsers;
+    const isHere = (one: WorktreeAt) =>
+      one.project === project && one.worktree === worktree;
+    yield* Effect.forEach(
+      (yield* instances.browsers).filter(isHere),
+      ({ id }) => close(id),
+      { concurrency: 'unbounded', discard: true },
+    );
+    yield* Effect.forEach(
+      (yield* instances.list).filter((one) => isHere(one) && !isUp(one)),
+      ({ name }) => instances.remove({ project, worktree, name }),
+      { concurrency: 'unbounded', discard: true },
+    );
+  });
+
 const emptied = (folder: string, log: string) =>
   Effect.sync(() => {
     rmSync(folder, { recursive: true, force: true });
@@ -40,14 +64,33 @@ const emptied = (folder: string, log: string) =>
     writeFileSync(log, '');
   });
 
-const madeReady = (chosen: Chosen) =>
+const madeReady = ({ together, rebuild, chosen: all }: Batch) =>
   Effect.gen(function* () {
+    const [chosen] = all;
     const { project, path, commit, copy, folder, prepare: command } = chosen;
     const log = join(folder, 'log');
-    yield* emptied(folder, log);
+    yield* Effect.forEach(all, (one) =>
+      emptied(one.folder, join(one.folder, 'log')),
+    );
+    const copies = yield* Copies;
     const before = yield* copyListed(chosen);
-    if (before !== undefined) yield* deleteEverythingIn(project, before);
-    yield* (yield* Copies).bring({ worktree: path, commit, folder: copy });
+    const isKept =
+      together &&
+      !rebuild &&
+      before !== undefined &&
+      (yield* copies.isSame({ worktree: path, commit, folder: copy }));
+    const instances = yield* Instances;
+    if (isKept) yield* clearedIn(project, before);
+    else {
+      if (before !== undefined)
+        yield* instances.stop({
+          project,
+          worktree: before,
+          what: { _tag: 'All' },
+        });
+      yield* copies.bring({ worktree: path, commit, folder: copy });
+    }
+    if (rebuild) yield* (yield* Builds).forget(copy);
     if (command !== null) {
       const code = yield* (yield* Processes).command({
         command,
@@ -61,22 +104,23 @@ const madeReady = (chosen: Chosen) =>
         });
     }
     const worktree = yield* copyListed(chosen);
-    return worktree === undefined
-      ? yield* new InstanceRefused({ message: `${copy} is no worktree.` })
-      : worktree;
+    if (worktree === undefined)
+      return yield* new InstanceRefused({ message: `${copy} is no worktree.` });
+    if (!isKept) yield* deleteEverythingIn(project, worktree);
+    return worktree;
   });
 
 export const prepare = (self: Self) =>
   Effect.gen(function* () {
     const { state } = yield* self.get;
     if (state._tag !== 'Preparing') return;
-    yield* madeReady(state.chosen).pipe(
+    yield* madeReady(state.batch).pipe(
       Effect.flatMap((copy) => self.send({ _tag: 'Prepared', copy })),
       Effect.catchCause((cause) =>
         Effect.gen(function* () {
           const error = Cause.squash(cause);
           yield* self.send({
-            _tag: 'Ended',
+            _tag: 'NotPrepared',
             problem:
               error instanceof Error ? error.message : Cause.pretty(cause),
             now: yield* Clock.currentTimeMillis,

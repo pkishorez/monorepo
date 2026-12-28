@@ -382,10 +382,11 @@ export const workbenchServer = Fake.make({
       playScenarios: ({ project, worktree, scenarios }) =>
         Effect.gen(function* () {
           const { runs } = yield* answered;
-          const chosen = (SCENARIOS[project] ?? []).filter(({ id }) =>
-            scenarios.includes(id),
+          const chosen = (SCENARIOS[project] ?? []).filter(
+            ({ id, group }) =>
+              scenarios.includes(id) || scenarios.includes(group),
           );
-          if (chosen.length < scenarios.length)
+          if (chosen.length === 0)
             return yield* refuse(
               `There is no Scenario ${scenarios.join(', ')}.`,
             );

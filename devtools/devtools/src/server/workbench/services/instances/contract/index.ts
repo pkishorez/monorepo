@@ -31,12 +31,14 @@ export interface InstancesCalls {
     way?: string,
   ) => Changed<Asked>;
   readonly named: (at: WorktreeAt, what: string) => Changed<InstanceAt>;
-  readonly start: (asked: StartAsked) => Changed<ReadonlyArray<Instance>>;
+  readonly start: (
+    asked: StartAsked & { readonly leaveRunning?: boolean },
+  ) => Changed<ReadonlyArray<Instance>>;
   readonly stop: (asked: StopAsked) => Changed<ReadonlyArray<Instance>>;
   readonly remove: (asked: InstanceAt) => Changed<ReadonlyArray<string>>;
   readonly browsers: Effect.Effect<ReadonlyArray<Browser>>;
   readonly openBrowser: (
-    asked: InstanceAt,
+    asked: InstanceAt & { readonly isNew?: boolean },
   ) => Effect.Effect<Browser, InstanceRefused>;
   readonly settle: (asked: InstanceAt) => Effect.Effect<void>;
   readonly answers: (asked: InstanceAt) => Effect.Effect<boolean>;

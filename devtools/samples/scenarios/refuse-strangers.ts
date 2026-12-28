@@ -9,11 +9,13 @@ import {
   gone,
   partOf,
   see,
+  newPerson,
   signIn,
   todos,
 } from './shared/index.ts';
 
 export default scenario('Refuse who is not listed', async (run) => {
+  const ada = newPerson('ada');
   const [auth, server, , website, partner] = await run.start(
     'samples/auth',
     'samples/todos',
@@ -42,7 +44,7 @@ export default scenario('Refuse who is not listed', async (run) => {
   await run.step(
     'A page that is not our website can’t add a todo',
     async () => {
-      await signIn(page, auth, { as: 'ada', to: website });
+      await signIn(page, auth, { as: ada.as, to: website });
       await addTodo(page, 'Water the plants');
       expect(await addFrom()).toBe('answered 200');
       await see(todos(page).getByText('From website.'));

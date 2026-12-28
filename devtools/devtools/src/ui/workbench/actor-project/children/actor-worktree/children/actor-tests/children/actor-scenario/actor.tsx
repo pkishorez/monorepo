@@ -16,13 +16,14 @@ const failed = ({ message }: { readonly message: string }) => ({
 export const Scenario = ScenarioShape.build({
   init: () => ({ model: { refused: null } }),
   on: {
-    Played: (_, { props }) => ({
+    Played: ({ rebuild }, { props }) => ({
       model: { refused: null },
       command: PlayScenarios.run(
         {
           project: props.project,
           worktree: props.worktree,
           scenarios: [props.scenario],
+          rebuild,
         },
         { failed },
       ),

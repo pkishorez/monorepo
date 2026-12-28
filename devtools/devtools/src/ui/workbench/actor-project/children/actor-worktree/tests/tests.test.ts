@@ -24,6 +24,7 @@ const test = (
 ): Test => ({
   id: name,
   name,
+  group: 'shop',
   run:
     given === null
       ? null
@@ -72,6 +73,11 @@ it.each([
     [test('four', {}), test('five', { status: 'Preparing' }), FAILED],
     'busy',
     'Playing five…',
+  ],
+  [
+    [test('four', { status: 'Playing' }), test('five', { status: 'Playing' })],
+    'busy',
+    'Playing 2 together…',
   ],
 ] as const)('sums up all of them %#', (tests, tone, text) => {
   expect(testsSummary(tests)).toEqual({ tone, text });

@@ -11,6 +11,9 @@ in the [README](README.md).
 - `partner/` never imports anything of this repo: it stands for an app whose
   maker knows only our addresses.
 - An address comes from `sample(name)` or the env `workbench.ts` gives, never typed in.
+- The Scenarios play together, on the same apps. Each signs in as a `newPerson`,
+  counts only what it made, and never edits code or stops an app.
+- The apps run on Bun. `website/` is built with Vite on Node.js, as every website.
 - A new way to sign in, or a new rule about who may call what, gets a sample
   that shows it and a Scenario that fails without it.
 

@@ -1,15 +1,18 @@
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addWithPartner,
+  addressOf,
   button,
   connectPartner,
   partOf,
   removeOnHomePage,
   see,
+  newPerson,
   signIn,
 } from './shared/index.ts';
 
 export default scenario('Connect an MCP client', async (run) => {
+  const ada = newPerson('ada');
   const [auth, , , partner] = await run.start(
     'samples/auth',
     'samples/todos',
@@ -22,8 +25,8 @@ export default scenario('Connect an MCP client', async (run) => {
   await run.step(
     'Allow reading only, and no writing tool is there',
     async () => {
-      await signIn(page, auth, { as: 'ada', to: auth });
-      await page.goto(partner.address ?? '');
+      await signIn(page, auth, { as: ada.as, to: auth });
+      await page.goto(addressOf(partner));
       await connectPartner(page, 'Notes', ['Write new notes']);
       await see(notes.getByText('Tools: read_notes', { exact: true }));
       await addWithPartner(page, 'Notes', 'Not allowed');

@@ -160,7 +160,13 @@ const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
   );
 
 const Scenarios = Schema.Struct({
-  folders: Schema.Array(Schema.String),
+  groups: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      folder: Schema.String,
+      together: Schema.optionalKey(Schema.Boolean),
+    }),
+  ),
   prepare: Schema.optionalKey(Schema.String),
 });
 
@@ -168,9 +174,19 @@ export const Definition = Schema.Struct({
   apps: Schema.Record(Schema.String, App),
   scenarios: Schema.optionalKey(Scenarios),
 }).check(
-  Schema.makeFilter(({ apps }) =>
-    Object.entries(apps).flatMap(([key, app]) => problemsInApp(apps, key, app)),
-  ),
+  Schema.makeFilter(({ apps, scenarios }) => [
+    ...Object.entries(apps).flatMap(([key, app]) =>
+      problemsInApp(apps, key, app),
+    ),
+    ...Object.keys(scenarios?.groups ?? {})
+      .filter(
+        (name) => !Object.values(apps).some(({ group }) => group === name),
+      )
+      .map((name) => ({
+        path: ['scenarios', 'groups', name],
+        issue: `"${name}" is not a group of this workbench: its Scenarios show beside its apps`,
+      })),
+  ]),
 );
 
 export type Definition = typeof Definition.Type;

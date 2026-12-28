@@ -6,11 +6,13 @@ import { Instance } from '../index.js';
 import type { Plan } from '../index.js';
 
 const plan = (command: string): Plan => ({
+  app: 'shop/api',
   project: 'shop',
   worktree: '/shop',
   folder: '/shop/api',
   log: '/shop/.workbench/api/log',
   build: 'pnpm build',
+  rebuild: false,
   run: { _tag: 'Command', command, env: {} },
   env: {},
   secrets: {},

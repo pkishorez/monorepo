@@ -7,22 +7,38 @@ import {
   stop,
 } from './effects/index.js';
 import { ScenariosShape } from './shape.js';
-import type { Chosen, Run, Step } from './shape.js';
+import type { Batch, Chosen, Run } from './shape.js';
 
-const isAt = (startedAt: number, { id }: Chosen) => `${id}@${startedAt}`;
-
-const ended = (
-  chosen: Chosen,
-  startedAt: number,
-  how: Pick<Run, 'status' | 'problem' | 'endedAt' | 'steps' | 'copy'>,
+const runOf = (
+  { id, project, worktree, scenario, name }: Chosen,
+  how: Pick<Run, 'status' | 'startedAt'> &
+    Partial<Pick<Run, 'problem' | 'endedAt' | 'copy'>>,
 ): Run => ({
-  id: chosen.id,
-  project: chosen.project,
-  worktree: chosen.worktree,
-  scenario: chosen.scenario,
-  name: chosen.name,
-  startedAt,
+  id,
+  project,
+  worktree,
+  scenario,
+  name,
+  problem: null,
+  endedAt: null,
+  steps: [],
+  copy: null,
   ...how,
+});
+
+const endedAt = (
+  run: Run,
+  status: 'Passed' | 'Failed' | 'Stopped',
+  problem: string | null,
+  now: number,
+): Run => ({
+  ...run,
+  status,
+  problem,
+  endedAt: now,
+  steps: run.steps.map((step) =>
+    step.status === 'Playing' ? { ...step, status, endedAt: now } : step,
+  ),
 });
 
 const withRuns = (all: ReadonlyArray<Run>, more: ReadonlyArray<Run>) => [
@@ -30,25 +46,24 @@ const withRuns = (all: ReadonlyArray<Run>, more: ReadonlyArray<Run>) => [
   ...more,
 ];
 
-const notPlayed = (waiting: ReadonlyArray<Chosen>, now: number) =>
-  waiting.map((chosen) =>
-    ended(chosen, now, {
-      status: 'Stopped',
-      problem: 'Not played: the one before it did not pass.',
-      endedAt: now,
-      steps: [],
-      copy: null,
-    }),
-  );
+const notPlayed = (waiting: ReadonlyArray<Batch>, now: number) =>
+  waiting
+    .flatMap(({ chosen }) => chosen)
+    .map((one) =>
+      runOf(one, {
+        status: 'Stopped',
+        problem: 'Not played: the one before it did not pass.',
+        startedAt: now,
+        endedAt: now,
+      }),
+    );
 
-const cutOff = (
-  steps: ReadonlyArray<Step>,
-  status: 'Failed' | 'Stopped',
-  endedAt: number,
-) =>
-  steps.map((step) =>
-    step.status === 'Playing' ? { ...step, status, endedAt } : step,
-  );
+const keepIn = ({ chosen }: Batch, runs: ReadonlyArray<Run>) =>
+  keep({
+    kept: chosen.flatMap(({ id, folder }) =>
+      runs.filter((run) => run.id === id).map((run) => ({ folder, run })),
+    ),
+  });
 
 export const Scenarios = ScenariosShape.build({
   init: () => ({
@@ -59,162 +74,191 @@ export const Scenarios = ScenariosShape.build({
   states: {
     Idle: {
       on: {
-        Chose: ({ chosen, now }) => {
-          const [first, ...waiting] = chosen;
-          return first === undefined
+        Chose: ({ batches, now }) => {
+          const [batch, ...waiting] = batches;
+          return batch === undefined
             ? {}
             : {
                 model: { waiting },
-                state: { _tag: 'Preparing', chosen: first, startedAt: now },
+                state: { _tag: 'Preparing', batch, startedAt: now },
               };
         },
       },
     },
     Preparing: {
       on: {
-        Chose: ({ chosen }, { model }) => ({
-          model: { waiting: [...model.waiting, ...chosen] },
+        Chose: ({ batches }, { model }) => ({
+          model: { waiting: [...model.waiting, ...batches] },
         }),
-        Prepared: ({ copy }, { state }) => ({
+        Prepared: ({ copy }, { state: { batch, startedAt } }) => ({
           state: {
             _tag: 'Playing',
-            chosen: state.chosen,
-            startedAt: state.startedAt,
-            steps: [],
-            copy,
+            batch,
+            startedAt,
+            runs: batch.chosen.map((one) =>
+              runOf(one, { status: 'Playing', startedAt, copy }),
+            ),
           },
         }),
-        Ended: ({ problem, now }, { model, state }) => {
-          const run = ended(state.chosen, state.startedAt, {
-            status: 'Failed',
-            problem,
-            endedAt: now,
-            steps: [],
-            copy: null,
-          });
+        NotPrepared: (
+          { problem, now },
+          { model, state: { batch, startedAt } },
+        ) => {
+          const runs = batch.chosen.map((one) =>
+            runOf(one, {
+              status: 'Failed',
+              problem,
+              startedAt,
+              endedAt: now,
+            }),
+          );
           return {
             model: {
               waiting: [],
               ended: withRuns(model.ended, [
-                run,
+                ...runs,
                 ...notPlayed(model.waiting, now),
               ]),
             },
             state: { _tag: 'Idle' },
-            command: keep({ folder: state.chosen.folder, run }),
+            command: keepIn(batch, runs),
           };
         },
-        StopAsked: ({ now }, { model, state }) => {
-          const run = ended(state.chosen, state.startedAt, {
-            status: 'Stopped',
-            problem: null,
-            endedAt: now,
-            steps: [],
-            copy: null,
-          });
+        StopAsked: ({ now }, { model, state: { batch, startedAt } }) => {
+          const runs = batch.chosen.map((one) =>
+            runOf(one, { status: 'Stopped', startedAt, endedAt: now }),
+          );
           return {
             model: {
               waiting: [],
               ended: withRuns(model.ended, [
-                run,
+                ...runs,
                 ...notPlayed(model.waiting, now),
               ]),
             },
             state: { _tag: 'Idle' },
-            command: keep({ folder: state.chosen.folder, run }),
+            command: keepIn(batch, runs),
           };
         },
       },
       workers: {
         prepare: {
-          each: ({ state }) => [isAt(state.startedAt, state.chosen)],
+          each: ({ state }) => [
+            `${state.batch.chosen[0].id}@${state.startedAt}`,
+          ],
           run: prepare,
         },
       },
     },
     Playing: {
       on: {
-        Chose: ({ chosen }, { model }) => ({
-          model: { waiting: [...model.waiting, ...chosen] },
+        Chose: ({ batches }, { model }) => ({
+          model: { waiting: [...model.waiting, ...batches] },
         }),
-        StepBegan: ({ name, now }, { state }) => ({
+        StepBegan: ({ id, name, now }, { state }) => ({
           state: {
             ...state,
-            steps: [
-              ...state.steps,
-              {
-                name,
-                status: 'Playing',
-                problem: null,
-                startedAt: now,
-                endedAt: null,
-                pictures: [],
-              },
-            ],
-          },
-        }),
-        StepEnded: ({ problem, pictures, now }, { state }) => ({
-          state: {
-            ...state,
-            steps: state.steps.map((step) =>
-              step.status === 'Playing'
+            runs: state.runs.map((run) =>
+              run.id === id
                 ? {
-                    ...step,
-                    status: problem === null ? 'Passed' : 'Failed',
-                    problem,
-                    endedAt: now,
-                    pictures,
+                    ...run,
+                    steps: [
+                      ...run.steps,
+                      {
+                        name,
+                        status: 'Playing',
+                        problem: null,
+                        startedAt: now,
+                        endedAt: null,
+                        pictures: [],
+                      },
+                    ],
                   }
-                : step,
+                : run,
             ),
           },
         }),
-        Ended: ({ problem, now }, { model, state }) => {
-          const run = ended(state.chosen, state.startedAt, {
-            status: problem === null ? 'Passed' : 'Failed',
-            problem,
-            endedAt: now,
-            steps: cutOff(state.steps, 'Failed', now),
-            copy: state.copy,
-          });
-          const [next, ...waiting] = problem === null ? model.waiting : [];
-          const dropped = problem === null ? [] : model.waiting;
+        StepEnded: ({ id, problem, pictures, now }, { state }) => ({
+          state: {
+            ...state,
+            runs: state.runs.map((run) =>
+              run.id === id
+                ? {
+                    ...run,
+                    steps: run.steps.map((step) =>
+                      step.status === 'Playing'
+                        ? {
+                            ...step,
+                            status: problem === null ? 'Passed' : 'Failed',
+                            problem,
+                            endedAt: now,
+                            pictures,
+                          }
+                        : step,
+                    ),
+                  }
+                : run,
+            ),
+          },
+        }),
+        Ended: ({ id, problem, now }, { model, state }) => {
+          const runs = state.runs.map((run) =>
+            run.id === id && run.status === 'Playing'
+              ? endedAt(
+                  run,
+                  problem === null ? 'Passed' : 'Failed',
+                  problem,
+                  now,
+                )
+              : run,
+          );
+          const command = keepIn(
+            state.batch,
+            runs.filter((run) => run.id === id),
+          );
+          if (runs.some(({ status }) => status === 'Playing'))
+            return { state: { ...state, runs }, command };
+          const isPassed = runs.every(({ status }) => status === 'Passed');
+          const [next, ...waiting] = isPassed ? model.waiting : [];
+          const dropped = isPassed ? [] : model.waiting;
           return {
             model: {
               waiting,
-              ended: withRuns(model.ended, [run, ...notPlayed(dropped, now)]),
+              ended: withRuns(model.ended, [
+                ...runs,
+                ...notPlayed(dropped, now),
+              ]),
             },
             state:
               next === undefined
                 ? { _tag: 'Idle' }
-                : { _tag: 'Preparing', chosen: next, startedAt: now },
-            command: keep({ folder: state.chosen.folder, run }),
+                : { _tag: 'Preparing', batch: next, startedAt: now },
+            command,
           };
         },
         StopAsked: ({ now }, { model, state }) => {
-          const run = ended(state.chosen, state.startedAt, {
-            status: 'Stopped',
-            problem: null,
-            endedAt: now,
-            steps: cutOff(state.steps, 'Stopped', now),
-            copy: state.copy,
-          });
+          const runs = state.runs.map((run) =>
+            run.status === 'Playing' ? endedAt(run, 'Stopped', null, now) : run,
+          );
           return {
             model: {
               waiting: [],
               ended: withRuns(model.ended, [
-                run,
+                ...runs,
                 ...notPlayed(model.waiting, now),
               ]),
             },
             state: { _tag: 'Idle' },
-            command: keep({ folder: state.chosen.folder, run }),
+            command: keepIn(state.batch, runs),
           };
         },
       },
       workers: {
         play: {
-          each: ({ state }) => [isAt(state.startedAt, state.chosen)],
+          each: ({ state }) =>
+            state.runs
+              .filter(({ status }) => status === 'Playing')
+              .map(({ id }) => id),
           run: play,
         },
       },

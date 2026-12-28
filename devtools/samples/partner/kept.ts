@@ -3,10 +3,9 @@ import { join } from 'node:path';
 
 const folder = process.env['PARTNER_HOME'] ?? '';
 
-mkdirSync(folder, { recursive: true });
-
-export const kept = <A extends object>(name: string) => {
-  const file = join(folder, `${name}.json`);
+export const kept = <A extends object>(visitor: string, name: string) => {
+  const own = join(folder, visitor);
+  const file = join(own, `${name}.json`);
   const read = (): Partial<A> => {
     try {
       return JSON.parse(readFileSync(file, 'utf8')) as Partial<A>;
@@ -16,9 +15,11 @@ export const kept = <A extends object>(name: string) => {
   };
   return {
     read,
-    save: (changes: Partial<A>) =>
+    save: (changes: Partial<A>) => {
+      mkdirSync(own, { recursive: true });
       writeFileSync(file, JSON.stringify({ ...read(), ...changes }), {
         mode: 0o600,
-      }),
+      });
+    },
   };
 };

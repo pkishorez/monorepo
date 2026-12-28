@@ -45,6 +45,18 @@ describe('AppInstance', () => {
       s.expectRunning('startThenShow');
     }));
 
+  it('builds it again when asked to', () =>
+    story((s) => {
+      s.send({ _tag: 'Rebuilt' });
+      expect(s.running).toContainEqual(
+        expect.objectContaining({
+          name: 'startThenShow',
+          args: expect.objectContaining({ rebuild: true, takeOver: false }),
+        }),
+      );
+      s.expectRunning('startThenShow');
+    }));
+
   it('says why a start was refused, until the next start', () =>
     story((s) => {
       s.send({ _tag: 'Started' }).resolve('startThenShow', DOWN);

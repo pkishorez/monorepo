@@ -37,8 +37,8 @@ interface Kept {
   readonly discovery: OAuthDiscoveryState;
 }
 
-export const connection = (api: Api) => {
-  const { read, save } = kept<Kept>(api);
+export const connection = (visitor: string, api: Api) => {
+  const { read, save } = kept<Kept>(visitor, api);
   const serverUrl = APIS[api];
   let leaveFor: string | null = null;
 

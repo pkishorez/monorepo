@@ -37,6 +37,7 @@ export const appsIn = (
           name: way.name,
           address: host === null ? null : urlFor(host),
           isWebApp: isWebApp(way),
+          hasBuild: way.build !== undefined,
           missingSecrets: missingSecrets(way, secrets),
         };
       }),

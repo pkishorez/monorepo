@@ -18,10 +18,15 @@ const failed = ({ message }: { readonly message: string }) => ({
 export const Tests = TestsShape.build({
   init: () => ({ model: { refused: null } }),
   on: {
-    Played: ({ scenarios }, { props }) => ({
+    Played: ({ scenarios, rebuild }, { props }) => ({
       model: { refused: null },
       command: PlayScenarios.run(
-        { project: props.project, worktree: props.worktree, scenarios },
+        {
+          project: props.project,
+          worktree: props.worktree,
+          scenarios,
+          rebuild,
+        },
         { failed },
       ),
     }),
@@ -40,6 +45,7 @@ export const Tests = TestsShape.build({
         routes.Workbench.Worktree.Tests({
           project: props.project,
           worktree: props.worktree,
+          group: props.group,
         }),
       ),
     }),

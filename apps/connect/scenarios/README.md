@@ -31,10 +31,11 @@ outside, or the real bucket: a Scenario runs on one Mac, with the fake Google.
 
 ### Play them
 
-In DevTools: **Workbench**, this worktree, **Tests**. Or, with DevTools running:
+In DevTools: **Workbench**, this worktree, **Tests** under `connect`. Or, with
+DevTools running:
 
 ```sh
-pnpm -F @kestack/connect-scenarios play                 # every one
+pnpm -F @kestack/connect-scenarios play connect         # every one
 pnpm -F @kestack/connect-scenarios play update-an-app   # by the names of the files
 ```
 

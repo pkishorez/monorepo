@@ -47,11 +47,11 @@ const follow = (
               `${id}/${at}`,
               `  ${MARK[step.status]} ${step.name}  ${seconds(step.startedAt, step.endedAt)}`,
             );
-        if (isOver(run))
-          yield* sayOnce(
-            `${id}/over`,
-            `  ${status} in ${seconds(startedAt, endedAt)}${problem === null ? '' : `\n${problem}`}`,
-          );
+        if (!isOver(run)) break;
+        yield* sayOnce(
+          `${id}/over`,
+          `  ${status} in ${seconds(startedAt, endedAt)}${problem === null ? '' : `\n${problem}`}`,
+        );
       }
       if (all.every(isOver))
         return all.every(({ status }) => status === 'Passed');
@@ -63,10 +63,12 @@ export const playScenarios = ({
   devtools,
   folder,
   names,
+  rebuild,
 }: {
   readonly devtools: string;
   readonly folder: string;
   readonly names: ReadonlyArray<string>;
+  readonly rebuild: boolean;
 }) =>
   Effect.gen(function* () {
     const client = yield* RpcClient.make(WorkbenchRpcs);
@@ -82,7 +84,7 @@ export const playScenarios = ({
       names.length > 0
         ? names
         : (yield* client.scenarios(at)).map(({ id }) => id);
-    const asked = yield* client.playScenarios({ ...at, scenarios });
+    const asked = yield* client.playScenarios({ ...at, scenarios, rebuild });
     return yield* follow(
       client.scenarioRuns(),
       asked.map(({ id }) => id),

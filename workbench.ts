@@ -60,7 +60,7 @@ const world = app({
 
 const samplesAuth = app({
   folder: 'devtools/samples',
-  build: 'pnpm -F "@kestack/samples^..." build',
+  build: 'pnpm -F "@kestack/auth-toolkit..." build',
   command: 'pnpm start:auth',
   serves: true,
   data: { folder: 'auth/.alchemy' },
@@ -126,7 +126,10 @@ export default workbench(
   },
   {
     scenarios: {
-      folders: ['apps/connect/scenarios/src', 'devtools/samples/scenarios'],
+      groups: {
+        connect: { folder: 'apps/connect/scenarios/src' },
+        samples: { folder: 'devtools/samples/scenarios', together: true },
+      },
       prepare: 'pnpm install --frozen-lockfile --prefer-offline',
     },
   },

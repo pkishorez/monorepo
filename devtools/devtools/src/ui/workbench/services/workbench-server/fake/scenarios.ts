@@ -8,9 +8,9 @@ import { PICTURE } from './ada.js';
 
 export const SCENARIOS: Readonly<Record<string, ReadonlyArray<Scenario>>> = {
   monorepo: [
-    { id: 'add-an-app', name: 'Add an App' },
-    { id: 'first-time', name: 'First time' },
-    { id: 'sign-out', name: 'Sign out' },
+    { id: 'add-an-app', name: 'Add an App', group: 'connect' },
+    { id: 'first-time', name: 'First time', group: 'connect' },
+    { id: 'sign-out', name: 'Sign out', group: 'connect' },
   ],
 };
 
@@ -32,7 +32,7 @@ const step = (
 
 const runIn = (
   { project, worktree }: WorktreeAt,
-  { id, name }: Scenario,
+  { id, name }: Pick<Scenario, 'id' | 'name'>,
   given: Partial<ScenarioRun> = {},
 ): ScenarioRun => ({
   id: `${project}/${worktree}/${id}`,
