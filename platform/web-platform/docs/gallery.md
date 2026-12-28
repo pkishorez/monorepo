@@ -32,6 +32,10 @@ wraps and reads exactly as it does there. From then on only a transform
 moves it: a scale, a turn and an offset from the area's centre. Every
 gesture, button and flight changes those four numbers.
 
+What an item is may be known only after it opened: its `view` is drawn a
+moment later, and a picture says its size once it loads. Its base size then
+changes under it, so it keeps the size it is seen at and goes on to fitted.
+
 - A picture cropped on the page flies as itself: its crop opens out as it
   grows and closes again as it returns.
 - What flies is the item's one child when it has exactly one, so the
