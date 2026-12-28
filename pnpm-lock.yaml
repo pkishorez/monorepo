@@ -132,9 +132,6 @@ catalogs:
     '@tanstack/db':
       specifier: 1.0.0-rc.1.10
       version: 1.0.0-rc.1.10
-    '@tanstack/react-query':
-      specifier: 5.108.10
-      version: 5.108.10
     '@tsconfig/node22':
       specifier: 22.0.8
       version: 22.0.8
@@ -2092,9 +2089,6 @@ importers:
 
   foundation/web/use-effect-ts:
     dependencies:
-      '@tanstack/react-query':
-        specifier: 'catalog:'
-        version: 5.108.10(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -6207,18 +6201,6 @@ packages:
   '@tanstack/pacer-lite@0.3.0':
     resolution: {integrity: sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw==}
     engines: {node: '>=20'}
-
-  '@tanstack/query-core@5.108.10':
-    resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
-
-  '@tanstack/react-query@5.108.10':
-    resolution: {integrity: sha512-HkZpBMJxoi8ueAC2Zyz3QjcOIB6I0S6F2fkF07tH4M0SigD84rr+5VrIcavhfXgP9ihm67RE8WOiP53EpgzM6w==}
-    peerDependencies:
-      '@types/react': ^18 || ^19
-      react: ^18 || ^19
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
 
   '@tanstack/react-router@1.170.32':
     resolution: {integrity: sha512-SIpxvaTKco100a5ZR3ePmArbhtm3XOx+w1dpGYY9gxHDta4iXSKDdQuhLonwJbIMkVJsU1rwXf0UDHMrF/1snw==}
@@ -15123,15 +15105,6 @@ snapshots:
     optional: true
 
   '@tanstack/pacer-lite@0.3.0': {}
-
-  '@tanstack/query-core@5.108.10': {}
-
-  '@tanstack/react-query@5.108.10(@types/react@19.3.4)(react@19.3.1)':
-    dependencies:
-      '@tanstack/query-core': 5.108.10
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.4
 
   '@tanstack/react-router@1.170.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
