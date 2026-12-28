@@ -1,6 +1,6 @@
 export const TRAIL_CLASS = 'relative isolate flex min-h-0 min-w-0 flex-1';
 
-export const OUTERMOST_CLASS = 'overflow-hidden';
+export const OUTERMOST_CLASS = 'overflow-clip';
 
 export const SCREENS_CLASS =
   'pointer-events-none relative flex min-h-0 min-w-0 flex-1';

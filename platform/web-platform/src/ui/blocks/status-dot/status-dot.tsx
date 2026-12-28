@@ -13,7 +13,7 @@ export type StatusDotProps = {
   readonly tone: StatusTone;
   /** The last known state, while the current one can't be known: faded, and still. */
   readonly stale?: boolean;
-  /** `large` for a status card or a bar: 10px rather than 8px. */
+  /** `large` for a status card or a bar: 8px rather than 6px. */
   readonly size?: keyof typeof DOT_SIZE;
   readonly className?: string;
 };

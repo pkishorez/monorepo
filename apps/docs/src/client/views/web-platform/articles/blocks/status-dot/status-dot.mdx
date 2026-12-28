@@ -2,7 +2,7 @@ import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Sizes, Stale, Tones } from './components/examples.tsx';
 
 A status dot shows a live state as a small dot: ready, getting there,
-failed, or stopped. It always sits beside words that say the same thing,
+waiting for you, failed, or stopped. It always sits beside words that say the same thing,
 because it is hidden from screen readers and color alone never carries
 the meaning.
 
@@ -29,36 +29,30 @@ is added last, so it wins over the dot's own classes.
 
 ## Tones
 
-Ready, busy and failed are filled dots. Idle is a hollow ring, for
-stopped, offline or unknown. A busy dot breathes, fading down and back
+Ready is green, waiting is amber and failed is red. Busy is a muted dot,
+as something on its way needs nobody. Idle is a hollow ring, for stopped,
+offline or unknown. A busy dot breathes, fading down and back
 every 1.6 seconds. That is its only animation.
 
-`STATUS_TONES` lists the four in order, for a legend or a picker.
+`STATUS_TONES` lists the five in order, for a legend or a picker.
 
-## The app's colors
+## Its colors
 
-A dot draws in the app's colors, not its own. Each tone reads a CSS
-variable, and falls back to a neutral when the app sets none:
+Each tone is a token of the theme, so a dot is right in all five. An app
+with colors of its own sets a variable, and that wins:
 
-| Tone     | Variable          | Without it                      |
-| -------- | ----------------- | ------------------------------- |
-| `ready`  | `--status-ready`  | `--foreground`                  |
-| `busy`   | `--status-busy`   | `--muted-foreground`            |
-| `failed` | `--status-failed` | `--destructive`                 |
-| `idle`   | `--status-idle`   | `--muted-foreground`, as a ring |
+| Tone      | Variable           | The theme's own                 |
+| --------- | ------------------ | ------------------------------- |
+| `ready`   | `--status-ready`   | `--success`                     |
+| `busy`    | `--status-busy`    | `--muted-foreground`            |
+| `waiting` | `--status-waiting` | `--warning`                     |
+| `failed`  | `--status-failed`  | `--destructive`                 |
+| `idle`    | `--status-idle`    | `--muted-foreground`, as a ring |
 
-```css
-:root {
-  --status-ready: oklch(0.6 0.15 150);
-  --status-busy: oklch(0.65 0.13 70);
-  @variant dark {
-    --status-ready: oklch(0.74 0.15 150);
-    --status-busy: oklch(0.8 0.13 75);
-  }
-}
-```
+## When to use one
 
-The colored examples on this page use Connect's colors.
+Show a dot where it tells two things apart, or where something waits for
+you. When everything is well, say nothing: a page of green dots is noise.
 
 ## Sizes
 

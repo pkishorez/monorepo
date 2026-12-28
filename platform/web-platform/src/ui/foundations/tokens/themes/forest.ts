@@ -22,6 +22,8 @@ export const forest: ThemeDefinition<'forest'> = {
     accent: 'oklch(0.33 0.04 160)',
     'accent-foreground': 'oklch(0.94 0.02 130)',
     destructive: 'oklch(0.68 0.17 30)',
+    success: 'oklch(0.74 0.15 145)',
+    warning: 'oklch(0.78 0.12 82)',
     border: 'oklch(0.34 0.035 160)',
     input: 'oklch(0.38 0.04 160)',
     ring: 'oklch(0.75 0.12 130)',

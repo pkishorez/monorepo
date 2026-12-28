@@ -71,6 +71,26 @@ describe('TitleDrawer', () => {
     expect(dialog()).toBeNull();
   });
 
+  it('marks its line with a dot only when something is not well', () => {
+    const tone = () =>
+      host.querySelector<HTMLElement>('[role="status"] [data-tone]')?.dataset
+        .tone;
+    expect(tone()).toBeUndefined();
+    act(() =>
+      root.render(
+        <TitleDrawer
+          title="Library"
+          tone="waiting"
+          line="Update available"
+          open={false}
+          onOpenChange={() => {}}
+          sections={[{ name: 'About', content: null }]}
+        />,
+      ),
+    );
+    expect(tone()).toBe('waiting');
+  });
+
   it('opens on its first tab, with the others beside it', () => {
     act(() => host.querySelector('button')?.click());
     expect(dialog()?.textContent).toContain('Ada-Mini');
@@ -186,7 +206,11 @@ describe('TitleDrawer', () => {
       const pressed = draw(waits, NOTHING, new Date().toISOString());
       expect(title()).toBe('Update available');
       expect(host.textContent).toContain(
-        'Released just nowTodos will restart.',
+        'Released just now. Todos will restart.',
+      );
+      expect(host.querySelector('[data-tone]')).toHaveProperty(
+        'dataset.tone',
+        'waiting',
       );
       act(() => button()?.click());
       expect(pressed).toEqual(['update']);

@@ -22,6 +22,8 @@ export const midnight: ThemeDefinition<'midnight'> = {
     accent: 'oklch(0.31 0.05 265)',
     'accent-foreground': 'oklch(0.95 0.01 250)',
     destructive: 'oklch(0.68 0.19 20)',
+    success: 'oklch(0.72 0.125 158)',
+    warning: 'oklch(0.77 0.115 80)',
     border: 'oklch(0.32 0.04 265)',
     input: 'oklch(0.36 0.045 265)',
     ring: 'oklch(0.7 0.12 230)',

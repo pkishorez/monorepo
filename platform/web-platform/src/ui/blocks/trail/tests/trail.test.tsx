@@ -381,6 +381,14 @@ describe('Trail', () => {
     expect(left).toHaveBeenCalledTimes(1);
   });
 
+  it('clips what lies past its edge, so focus can never scroll it aside', async () => {
+    await act(async () =>
+      root.render(<Screens first={false} align="center" />),
+    );
+    const trail = host.querySelector('[data-slot="trail"]');
+    expect(trail?.classList.contains('overflow-clip')).toBe(true);
+  });
+
   it('is a Stack on a phone', async () => {
     await show(390, { isWide: false });
     expect(get('[data-slot=trail]')).toBeNull();

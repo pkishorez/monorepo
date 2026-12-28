@@ -35,6 +35,7 @@ import {
   UPDATE_LINE_CLASS,
   UPDATE_PROBLEM_CLASS,
   UPDATE_SPINNER_CLASS,
+  UPDATE_TITLE_CLASS,
 } from './styles.ts';
 
 /** One tab of the drawer, and what it shows. */
@@ -46,7 +47,11 @@ export type TitleDrawerSection = {
 export type TitleDrawerProps = {
   /** The name of the place: the screen's `h1`, and the drawer's title. */
   readonly title: string;
-  /** What the dot before the line says. */
+  /**
+   * What the dot before the line says.
+   *
+   * `ready` draws none: what is well needs no mark.
+   */
   readonly tone: StatusTone;
   /** One short line under the title, such as "All Computers", or `null` to say nothing and keep its room. */
   readonly line: string | null;
@@ -87,7 +92,7 @@ export function TitleDrawer({
         <p role="status" className={LINE_CLASS}>
           {line !== null && (
             <>
-              <StatusDot tone={tone} />
+              {tone !== 'ready' && <StatusDot tone={tone} />}
               <span key={line} className={LINE_TEXT_CLASS}>
                 {line}
               </span>
@@ -221,13 +226,19 @@ export function TitleDrawerUpdate({
       <div className={rowClass({ lines: 2, press: false })}>
         <ListText>
           <ListTitle>
-            <span role="status">{updateTitle({ update, check })}</span>
+            <span className={UPDATE_TITLE_CLASS}>
+              <span role="status">{updateTitle({ update, check })}</span>
+              {update !== null && !update.isUpdating && (
+                <StatusDot tone="waiting" />
+              )}
+            </span>
           </ListTitle>
           {problem === null ? (
             <span className={UPDATE_LINE_CLASS}>
               {releasedAt !== undefined && (
                 <span>Released {freshness(Date.parse(releasedAt))}</span>
               )}
+              {releasedAt !== undefined && update !== null && '. '}
               {update !== null && <span>{update.line}</span>}
             </span>
           ) : (
@@ -238,7 +249,8 @@ export function TitleDrawerUpdate({
         </ListText>
         {update === null ? (
           <Button
-            variant="secondary"
+            variant="quiet"
+            flush="end"
             size="sm"
             disabled={check.isChecking}
             onClick={onCheck}
@@ -248,7 +260,7 @@ export function TitleDrawerUpdate({
         ) : update.isUpdating ? (
           <Spinner aria-hidden className={UPDATE_SPINNER_CLASS} />
         ) : (
-          <Button size="sm" onClick={onUpdate}>
+          <Button variant="secondary" size="sm" onClick={onUpdate}>
             Update
           </Button>
         )}

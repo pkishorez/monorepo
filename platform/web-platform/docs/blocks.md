@@ -44,7 +44,7 @@ own: [chat.md](./chat.md), [code.md](./code.md),
 ## Title Drawer
 
 - The large title of a place, with a chevron, over one line on how it is: a
-  `StatusDot` and a few words. It goes first in a `Header`, in place of a
+  few words, with a `StatusDot` before them only when all is not well. It goes first in a `Header`, in place of a
   `HeaderTitle`, on the page an app opens on.
 - The whole of it is one target. Only the title is the button's name, and the
   line is a status, so a screen reader says when it changes.
@@ -52,6 +52,8 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   height, 26rem or 65% of a low screen, so a short list never makes a small
   sheet and changing tabs never moves its edge; a long list scrolls inside.
 - It opens and closes as told. The app closes it once something is picked.
+- `TitleDrawerUpdate` stays quiet: two short lines and one small button. An
+  update that waits adds an amber dot, and nothing else gets louder.
 
 ## Theme Picker
 
@@ -109,15 +111,18 @@ own: [chat.md](./chat.md), [code.md](./code.md),
 
 ## Status Dot
 
-- A live state as a dot: filled for ready, busy and failed, a hollow ring for
-  stopped or unknown.
+- A live state as a dot: green when it is ready, muted while it is busy, amber
+  when it waits for a person, red when it failed, and a hollow ring when it
+  is stopped or unknown.
 - A busy dot breathes, the only loop it has, and holds still under reduced
   motion or when stale.
 - It is hidden from screen readers: the words beside it carry the meaning,
   never the color alone.
-- Each tone reads a variable the app sets, `--status-ready`, `--status-busy`,
-  `--status-failed` and `--status-idle`, and falls back to a neutral, so a dot
-  is never a color the app didn't choose.
+- It is 6px, 8px in a status card. A list of things that are all well needs no
+  dots: show one where it tells two apart.
+- Each tone is a token of the theme. An app may set its own with
+  `--status-ready`, `--status-busy`, `--status-waiting`, `--status-failed` and
+  `--status-idle`.
 
 ## List
 
