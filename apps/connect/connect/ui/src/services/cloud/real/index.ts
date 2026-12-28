@@ -83,11 +83,11 @@ const answered = <A>(call: Effect.Effect<A, Refused | Unreached>) =>
 const SENT_BY_THE_CLOUD_UI = 'https://cloud.invalid';
 
 const sendThroughCloudUi = Effect.gen(function* () {
-  const { askCloud } = yield* CloudUi;
+  const { cloud } = yield* CloudUi;
   const run = Effect.runPromiseWith(yield* Effect.context<never>());
   const send: typeof globalThis.fetch = async (_, init) => {
     const body = await new Response(init?.body ?? null).text();
-    return new Response(await run(askCloud(body)));
+    return new Response(await run(cloud.ask(body)));
   };
   return send;
 });
@@ -100,22 +100,28 @@ export const cloudLayer = Layer.effect(Cloud)(
       answered(Effect.provideService(call, FetchHttpClient.Fetch, send));
     const inOrder = Semaphore.withPermits(yield* Semaphore.make(1), 1);
     return {
-      computers: Effect.map(
-        ask(cloud['Computers.Get']()),
-        ({ computers }) => computers,
-      ),
-      apps: ask(cloud['Apps.Get']()),
-      release: ask(cloud['Release.Get']()),
-      updateConnect: inOrder(ask(cloud['Release.Update']())),
-      updateApp: (appId) => inOrder(ask(cloud['Apps.Update']({ appId }))),
-      addApp: (which) => inOrder(ask(cloud['Apps.Add'](which))),
-      removeApp: (which) => inOrder(ask(cloud['Apps.Remove'](which))),
-      stopComputer: (computerId) =>
-        inOrder(ask(cloud['Computers.Stop']({ computerId }))),
-      startComputer: (computerId) =>
-        inOrder(ask(cloud['Computers.Start']({ computerId }))),
-      removeComputer: (computerId) =>
-        inOrder(ask(cloud['Computers.Remove']({ computerId }))),
+      computers: {
+        get: Effect.map(
+          ask(cloud['Computers.Get']()),
+          ({ computers }) => computers,
+        ),
+        start: (computerId) =>
+          inOrder(ask(cloud['Computers.Start']({ computerId }))),
+        stop: (computerId) =>
+          inOrder(ask(cloud['Computers.Stop']({ computerId }))),
+        remove: (computerId) =>
+          inOrder(ask(cloud['Computers.Remove']({ computerId }))),
+      },
+      apps: {
+        get: ask(cloud['Apps.Get']()),
+        add: (which) => inOrder(ask(cloud['Apps.Add'](which))),
+        update: (appId) => inOrder(ask(cloud['Apps.Update']({ appId }))),
+        remove: (which) => inOrder(ask(cloud['Apps.Remove'](which))),
+      },
+      release: {
+        get: ask(cloud['Release.Get']()),
+        update: inOrder(ask(cloud['Release.Update']())),
+      },
     };
   }),
 ).pipe(

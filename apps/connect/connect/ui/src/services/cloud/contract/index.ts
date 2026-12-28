@@ -24,15 +24,21 @@ interface OneApp {
 export class Cloud extends Context.Service<
   Cloud,
   {
-    readonly computers: Answer<ReadonlyArray<Computer>>;
-    readonly apps: Answer<Apps>;
-    readonly release: Answer<Release>;
-    readonly updateConnect: Answer<void>;
-    readonly updateApp: (appId: string) => Answer<void>;
-    readonly addApp: (which: OneApp) => Answer<void>;
-    readonly removeApp: (which: OneApp) => Answer<void>;
-    readonly stopComputer: (computerId: string) => Answer<void>;
-    readonly startComputer: (computerId: string) => Answer<void>;
-    readonly removeComputer: (computerId: string) => Answer<void>;
+    readonly computers: {
+      readonly get: Answer<ReadonlyArray<Computer>>;
+      readonly start: (computerId: string) => Answer<void>;
+      readonly stop: (computerId: string) => Answer<void>;
+      readonly remove: (computerId: string) => Answer<void>;
+    };
+    readonly apps: {
+      readonly get: Answer<Apps>;
+      readonly add: (which: OneApp) => Answer<void>;
+      readonly update: (appId: string) => Answer<void>;
+      readonly remove: (which: OneApp) => Answer<void>;
+    };
+    readonly release: {
+      readonly get: Answer<Release>;
+      readonly update: Answer<void>;
+    };
   }
 >()('ConnectUi/service/Cloud') {}

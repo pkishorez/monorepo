@@ -69,34 +69,42 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         }),
       );
     return {
-      checkWithCloud: (at) =>
-        ask(at, TO_CHECK, (server) =>
-          server['Cloud.Check']().pipe(
-            Effect.catchTag('Refused', ({ why }) =>
-              Effect.fail(unreachable(why)),
+      apps: {
+        watch: (at) =>
+          Stream.unwrap(
+            Effect.map(RcMap.get(connections, at), (server) =>
+              server['Apps.Watch'](),
+            ),
+          ).pipe(
+            Stream.catchTag('RpcClientError', () => Stream.fail(dropped(at))),
+            Stream.catchTag('Refused', ({ why }) =>
+              Stream.fail(unreachable(why)),
+            ),
+            Stream.catchDefect((defect) =>
+              Stream.fail(unreachable(`${defect}`)),
             ),
           ),
-        ),
-      deleteData: (at, id) =>
-        ask(at, TO_DELETE, (server) =>
-          server['Apps.DeleteData']({ appId: id }).pipe(
-            Effect.catchTag('Refused', ({ why }) =>
-              Effect.fail(new DataNotDeleted({ message: why })),
+      },
+      appData: {
+        delete: (at, appId) =>
+          ask(at, TO_DELETE, (server) =>
+            server['AppData.Delete']({ appId }).pipe(
+              Effect.catchTag('Refused', ({ why }) =>
+                Effect.fail(new DataNotDeleted({ message: why })),
+              ),
             ),
           ),
-        ),
-      apps: (at) =>
-        Stream.unwrap(
-          Effect.map(RcMap.get(connections, at), (server) =>
-            server['Apps.Watch'](),
+      },
+      cloud: {
+        check: (at) =>
+          ask(at, TO_CHECK, (server) =>
+            server['Cloud.Check']().pipe(
+              Effect.catchTag('Refused', ({ why }) =>
+                Effect.fail(unreachable(why)),
+              ),
+            ),
           ),
-        ).pipe(
-          Stream.catchTag('RpcClientError', () => Stream.fail(dropped(at))),
-          Stream.catchTag('Refused', ({ why }) =>
-            Stream.fail(unreachable(why)),
-          ),
-          Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
-        ),
+      },
     };
   }),
 );

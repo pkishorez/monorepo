@@ -14,21 +14,24 @@ const failed = (error: Refused | RpcClientError.RpcClientError) =>
 export const cloudUiLayer = (port: MessagePort) =>
   Layer.effect(CloudUi)(
     Effect.map(RpcClient.make(CloudUiForConnectUi), (asked) => ({
-      connectServer: asked['Release.Get']().pipe(
-        Effect.map(({ serverSha256 }) => serverSha256),
-        Effect.mapError(failed),
-      ),
-      askCloud: (body) =>
-        asked['Cloud.Ask']({ body }).pipe(
-          Effect.map((answer) => answer.body),
-          Effect.mapError(failed),
-        ),
-      accounts: Stream.mapError(asked['Accounts.Watch'](), failed),
-      addAccount: Effect.mapError(asked['Accounts.Add'](), failed),
-      switchAccount: (id) =>
-        Effect.mapError(asked['Accounts.SwitchTo']({ id }), failed),
-      signOut: Effect.mapError(asked['Accounts.SignOut'](), failed),
-      signOutAll: Effect.mapError(asked['Accounts.SignOutAll'](), failed),
-      checkRelease: Effect.mapError(asked['Release.Check'](), failed),
+      release: {
+        get: Effect.mapError(asked['Release.Get'](), failed),
+        check: Effect.mapError(asked['Release.Check'](), failed),
+      },
+      cloud: {
+        ask: (body) =>
+          asked['Cloud.Ask']({ body }).pipe(
+            Effect.map((answer) => answer.body),
+            Effect.mapError(failed),
+          ),
+      },
+      accounts: {
+        watch: Stream.mapError(asked['Accounts.Watch'](), failed),
+        add: Effect.mapError(asked['Accounts.Add'](), failed),
+        switchTo: (id) =>
+          Effect.mapError(asked['Accounts.SwitchTo']({ id }), failed),
+        signOut: Effect.mapError(asked['Accounts.SignOut'](), failed),
+        signOutAll: Effect.mapError(asked['Accounts.SignOutAll'](), failed),
+      },
     })),
   ).pipe(Layer.provide(client(CloudUiForConnectUi, port)));

@@ -127,13 +127,13 @@ describe('an App slow to end', () => {
   });
 });
 
-describe('Apps.DeleteData', () => {
+describe('AppData.Delete', () => {
   it('deletes data left behind', () =>
     Effect.runPromise(
       connectOnFakeNet({ apps: [], withData: ['old'] }, ({ ui, appsSeen }) =>
         Effect.gen(function* () {
           yield* appsSeen(({ leftBehind }) => leftBehind.includes('old'));
-          yield* ui['Apps.DeleteData']({ appId: 'old' });
+          yield* ui['AppData.Delete']({ appId: 'old' });
           yield* appsSeen(({ leftBehind }) => leftBehind.length === 0);
         }),
       ),
@@ -147,7 +147,7 @@ describe('Apps.DeleteData', () => {
           Effect.gen(function* () {
             yield* appsSeen(({ apps }) => apps.length === 1);
             expect(
-              yield* Effect.exit(ui['Apps.DeleteData']({ appId: 'echo' })),
+              yield* Effect.exit(ui['AppData.Delete']({ appId: 'echo' })),
             ).toMatchObject(Exit.fail({ _tag: 'Refused' }));
           }),
       ),

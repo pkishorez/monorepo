@@ -18,7 +18,7 @@ src/
 │           └── children/
 │               └── actor-app/   one App: Downloading → Starting → Running → Crashed
 ├── rpc/
-│   ├── for-connect-ui/  Apps.Watch, Apps.DeleteData, Cloud.Check
+│   ├── for-connect-ui/  Apps.Watch, AppData.Delete, Cloud.Check
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
 │   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
@@ -47,8 +47,8 @@ every five minutes, and when the Connect UI calls `Cloud.Check`. Each build of a
 is kept in `apps/<id>/<sha256>/`, its `server.mjs` downloaded beside a
 temporary name and renamed only once its SHA-256 is checked. A build no
 longer wanted is deleted at once, an updated App's old one once the new one
-runs; `apps/<id>/data/` stays until `Apps.DeleteData`. A stopped App keeps its files
-and has no program. An App's next start, and `Apps.DeleteData`, wait until its last
+runs; `apps/<id>/data/` stays until `AppData.Delete`. A stopped App keeps its files
+and has no program. An App's next start, and `AppData.Delete`, wait until its last
 program has ended, so two never use the same data. Each App is started through
 cli-platform's `Processes` with `node` and only two variables: `CONNECT_URL`, this server's own address, and `APP_PASS`, which
 names that one start. The App's server subscribes to `Setup.Watch` with its pass,

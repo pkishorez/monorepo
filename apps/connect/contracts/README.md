@@ -46,14 +46,19 @@ Private to this monorepo: add `"@kestack/connect-contracts": "workspace:*"`.
 
 ## How a call is named
 
-Every call but `About` is named `Category.Verb`, and the verb says how it
-answers:
+Every call but `About` is named `Thing.Verb`, never deeper, and the verb says how
+it answers:
 
 - `Watch` streams what is true now, then again after every change.
 - `Hold…` streams nothing. It lasts while the stream is open, and the part that
   answers ends it when it is over.
 - `Get` reads what is true now, once.
 - Any other verb does something, and answers once.
+
+The code that asks reads the same: `Apps.Get` is `cloud.apps.get`, and
+`Apps.Watch` is `connectServer.apps.watch`. A contract with three Things or more
+has one file for each, such as `apps.ts`, and the handlers that answer it have one
+file of the same name.
 
 An answer that carries something is always an object, so it can gain a field.
 `appId` is always an App's id, and `serverSha256` which `server.mjs` or Connect
@@ -122,9 +127,9 @@ What the Connect UI may ask the page it opens in, over a MessagePort.
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
-| Export                      | What it does                                                                                                                                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ConnectServerForConnectUi` | What the Connect UI may ask, over a WebSocket opened with the Computer's key: `Apps.Watch`, which streams each App with its status and key, `Cloud.Check`, and `Apps.DeleteData`. It has no `About` and no revisions. |
+| Export                      | What it does                                                                                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectServerForConnectUi` | What the Connect UI may ask, over a WebSocket opened with the Computer's key: `Apps.Watch`, which streams each App with its status and key, `Cloud.Check`, and `AppData.Delete`. It has no `About` and no revisions. |
 
 ### `@kestack/connect-contracts/connect-server/for-app-server`
 

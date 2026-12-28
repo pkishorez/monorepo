@@ -9,12 +9,12 @@ const BEFORE_ANOTHER_TRY = '5 seconds';
 
 export const open = (self: Self) =>
   Effect.gen(function* () {
-    const { accounts, connectServer } = yield* CloudUi;
-    const server = yield* connectServer;
-    const who = yield* Stream.runHead(accounts).pipe(
+    const { accounts, release } = yield* CloudUi;
+    const { serverSha256 } = yield* release.get;
+    const who = yield* Stream.runHead(accounts.watch).pipe(
       Effect.flatMap(Effect.fromOption),
     );
-    yield* self.send({ _tag: 'Opened', who, connectServer: server });
+    yield* self.send({ _tag: 'Opened', who, connectServer: serverSha256 });
   }).pipe(
     Effect.catch(({ message }) =>
       self.send({ _tag: 'OpenFailed', why: message }),
@@ -26,7 +26,7 @@ export const open = (self: Self) =>
 
 export const watchAccounts = (self: Self) =>
   Effect.flatMap(CloudUi, ({ accounts }) =>
-    Stream.runForEach(accounts, (who) =>
+    Stream.runForEach(accounts.watch, (who) =>
       self.send({ _tag: 'AccountsTold', who }),
     ),
   ).pipe(
