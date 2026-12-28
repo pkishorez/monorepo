@@ -34,15 +34,15 @@ describe('each panel’s own place', () => {
     scroller.scrollTop = 600;
     keep.leave(0);
     expect(scroller.scrollTop).toBe(17);
-    expect(one.style.translate).toBe('0 -583px');
+    expect(one.style.translate).toBe('0px -583px');
     expect(two.style.translate).toBe('');
     keep.land(1);
     expect(scroller.scrollTop).toBe(17);
     expect(one.style.translate).toBe('');
     scroller.scrollTop = 117;
     keep.leave(1);
-    expect(two.style.translate).toBe('0 -100px');
-    expect(one.style.translate).toBe('0 -583px');
+    expect(two.style.translate).toBe('0px -100px');
+    expect(one.style.translate).toBe('0px -583px');
     keep.land(0);
     expect(scroller.scrollTop).toBe(600);
   });

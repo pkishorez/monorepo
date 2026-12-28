@@ -16,10 +16,21 @@ let driver: ReturnType<typeof makeD1SQLite>;
 
 beforeAll(async () => {
   miniflare = new Miniflare({
-    modules: true,
-    script: 'export default { fetch() { return new Response("D1 tests"); } }',
-    compatibilityDate: '2026-07-30',
-    d1Databases: ['DB'],
+    workers: [
+      {
+        config: {
+          name: 'd1-tests',
+          compatibilityDate: '2026-07-30',
+          manifest: {
+            mainModule: 'index.mjs',
+            modules: {
+              'index.mjs': { type: 'esm', contents: 'export default {}' },
+            },
+          },
+          env: { DB: { type: 'd1', id: 'DB' } },
+        },
+      },
+    ],
   });
   binding = await miniflare.getD1Database('DB');
   driver = makeD1SQLite({ database: binding });

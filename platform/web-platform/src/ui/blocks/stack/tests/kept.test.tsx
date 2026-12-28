@@ -126,7 +126,9 @@ describe('Stack with screens that are kept', () => {
     expect(isOpen('transcript')).toBe(false);
     await swipe('#video', LEFT);
     expect(isOpen('transcript')).toBe(true);
-    expect(sheetOf('transcript').style.transform).toBe('none');
+    await vi.waitFor(() =>
+      expect(sheetOf('transcript').style.transform).toBe('none'),
+    );
     expect(get('#video')).toBe(video);
     expect(changes.mock.calls).toEqual([
       [2, false],
