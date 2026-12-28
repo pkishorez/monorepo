@@ -19,8 +19,16 @@ import type { InstanceSession } from '../shared/index.js';
 
 export function Sessions({
   sessions,
+  instance,
+  shown,
 }: {
   readonly sessions: ReadonlyArray<InstanceSession>;
+  readonly instance: {
+    readonly project: string;
+    readonly worktree: string;
+    readonly instance: string;
+  };
+  readonly shown: string | null;
 }) {
   if (sessions.length === 0) return null;
   return (
@@ -30,7 +38,11 @@ export function Sessions({
           <ListItem key={name} divider="dot">
             <Router.Link
               {...ROW_DATA}
-              to={routes.KabukiApp({ name })}
+              to={routes.Workbench.Worktree.Instance.Kabuki({
+                ...instance,
+                session: name,
+              })}
+              aria-current={name === shown ? 'page' : undefined}
               aria-label={label}
               className={rowClass({ lines: 2 })}
             >

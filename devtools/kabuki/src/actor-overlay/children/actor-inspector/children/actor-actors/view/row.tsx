@@ -154,7 +154,7 @@ export function Row({
           ? { 'aria-expanded': open ?? false }
           : {
               'aria-label': `Open ${detail === null ? name : `${name} ${detail}`}`,
-              'aria-current': entry.chosen || undefined,
+              'aria-current': entry.chosen ? ('page' as const) : undefined,
             })}
         onClick={onOpen ?? onTurn}
         className={cn(

@@ -104,6 +104,15 @@ export const worktreeScenes = [
         ],
         see: [link('Inspect connect-server, program, reconnecting')],
       }),
+      scene('inspects its server beside it', {
+        steps: [
+          scene.click(link('Inspect connect-server, program, connected')),
+        ],
+        see: [
+          Locator.role('heading', { name: 'connect-server' }),
+          Locator.role('tab', { name: 'Console' }),
+        ],
+      }),
     ],
   }),
   scene('plays the tests of connect', {

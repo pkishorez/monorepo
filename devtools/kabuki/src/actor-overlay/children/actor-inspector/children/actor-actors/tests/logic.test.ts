@@ -61,7 +61,10 @@ describe('Browsing', () => {
   it('opens one Actor in full, and closes it', () =>
     story((s) => {
       heard(s).send({ _tag: 'Opened', address: 'Notes/note' });
-      expect(s.children.instance?.props).toEqual({ address: 'Notes/note' });
+      expect(s.children.instance?.props).toEqual({
+        address: 'Notes/note',
+        wide: 'page',
+      });
       s.send({ _tag: 'Closed' });
       expect(s.children.instance).toBeUndefined();
     }));

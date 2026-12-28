@@ -9,3 +9,5 @@ A Session whose line drops, or that misses two pings 5 seconds apart, is Reconne
 `evaluate({ code })` runs code in the page as the body of an async function and answers its value made JSON-safe, or what it threw. The MCP tools gain `js_eval` and `kabuki_instance`, and `kabuki_sessions` says which are Reconnecting.
 
 The Sessions are one Actor, `Sessions`, with a `Session` Child per name; the old registry is gone.
+
+**Breaking:** the Inspector's `wide` is `page` or `trail`; `panel`, which split its box in two, is gone. With `trail` an Actor opens as the next screen of the `Trail` the Inspector is placed in.

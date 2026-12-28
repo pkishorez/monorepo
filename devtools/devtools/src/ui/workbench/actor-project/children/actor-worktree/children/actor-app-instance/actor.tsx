@@ -1,5 +1,7 @@
 import { View } from '@kestack/kabuki/react';
+import { Router } from '@kestack/kabuki/routing';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { routes } from '../../../../../../routes.js';
 import { KabukiSessions } from '../../../../../../replica/index.js';
 import {
   StopInstances,
@@ -89,6 +91,9 @@ export const AppInstance = AppInstanceShape.build({
         worktree: props.worktree,
         name: props.instance,
       }),
+    }),
+    Returned: (_, { props }) => ({
+      command: Router.replace(routes.Workbench.Worktree.Instance(props)),
     }),
     Refused: ({ message }) => ({ model: { refused: message } }),
   },

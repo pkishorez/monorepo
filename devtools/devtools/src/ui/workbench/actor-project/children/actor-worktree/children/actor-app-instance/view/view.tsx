@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Router } from '@kestack/kabuki/react/routing';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
   TrailBack,
+  TrailNext,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -19,6 +21,7 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import type { routes } from '../../../../../../../routes.js';
 import { isUp } from '../../../../../../replica/index.js';
 import { InstanceMenu } from '../../../view/shared/index.js';
 import { sessionsWithin, shownInstance } from '../shared/index.js';
@@ -155,8 +158,38 @@ function Actions({
   );
 }
 
+function Inspecting({
+  title,
+  app,
+}: {
+  readonly title: string;
+  readonly app: string;
+}) {
+  return (
+    <Trail>
+      <TrailScreen name={title}>
+        <Page
+          scroll={false}
+          header={
+            <Header>
+              <TrailBack label={`Back to ${app}`} />
+              <HeaderTitle subtitle="Kabuki Session">{title}</HeaderTitle>
+            </Header>
+          }
+        >
+          <Router.Outlet />
+        </Page>
+      </TrailScreen>
+    </Trail>
+  );
+}
+
 export function Body(self: Self) {
   const { root, props, model, data, send } = self;
+  const { route } = Router.useRouter<typeof routes>();
+  const opened = route?._tag === 'Workbench' ? route.child?.child : null;
+  const inspected =
+    opened?._tag === 'Instance' ? (opened.child?.params.session ?? null) : null;
   const shown = shownInstance(self);
   if (shown === null)
     return (
@@ -184,6 +217,7 @@ export function Body(self: Self) {
     );
 
   const { title, worktree, app, instance, hasBuild } = shown;
+  const sessions = sessionsWithin(self, instance);
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail>
@@ -213,7 +247,11 @@ export function Body(self: Self) {
                   {model.refused}
                 </p>
               )}
-              <Sessions sessions={sessionsWithin(self, instance)} />
+              <Sessions
+                sessions={sessions}
+                instance={props}
+                shown={inspected}
+              />
               <Log
                 key={instance.name}
                 text={
@@ -225,6 +263,17 @@ export function Body(self: Self) {
             </div>
           </Page>
         </TrailScreen>
+        <TrailNext onOpenChange={() => send({ _tag: 'Returned' })}>
+          {inspected !== null && (
+            <Inspecting
+              title={
+                sessions.find(({ name }) => name === inspected)?.title ??
+                inspected
+              }
+              app={title}
+            />
+          )}
+        </TrailNext>
       </Trail>
       <SecretsDialog {...self} />
       <TakeOverDrawer {...self} />

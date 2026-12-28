@@ -62,7 +62,8 @@ line.
   failed. It flashes when the State changes.
 - **The chevron** opens or closes what is under a row.
 - **Tap a row** to open that Actor in full: on a phone as a page over the
-  tree, swiped right or **Back** to return; on a wide screen beside it.
+  tree, swiped right or **Back** to return; in DevTools as the next screen
+  beside it.
 - **The target** draws a box around the Actor on the page, with its name.
   Tapping it again takes the box away. An Actor that draws nothing has no
   target.

@@ -7,7 +7,11 @@ import {
   type ReactNode,
 } from 'react';
 import { motion } from 'motion/react';
-import { useLarge } from '../../components/shared/index.ts';
+import {
+  Besides,
+  useBesides,
+  useLarge,
+} from '../../components/shared/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { Stack, StackBack, useStackOpen } from '../stack/index.ts';
 import { Around } from './around.ts';
@@ -41,10 +45,11 @@ export type TrailProps = {
  */
 export function Trail({ align = 'start', children }: TrailProps) {
   const isInside = useContext(Around) !== null;
+  const { element, ref } = useBesides();
   if (!useLarge()) return <Stack>{children}</Stack>;
   return isInside ? (
-    <div data-slot="trail" className={TRAIL_CLASS}>
-      {children}
+    <div ref={ref} data-slot="trail" className={TRAIL_CLASS}>
+      <Besides element={element}>{children}</Besides>
     </div>
   ) : (
     <Outermost align={align}>{children}</Outermost>
@@ -70,6 +75,7 @@ function Outermost({
   readonly children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const { element, ref } = useBesides();
   const [room, setRoom] = useState(0);
   const { count, open } = useCount();
   const { front, cursor, showNewest, leaves, reached } = useFront(count);
@@ -113,11 +119,14 @@ function Outermost({
       {...reached}
     >
       <motion.div
+        ref={ref}
         data-slot="trail-screens"
         style={{ x: left }}
         className={SCREENS_CLASS}
       >
-        <Around value={inside}>{children}</Around>
+        <Around value={inside}>
+          <Besides element={element}>{children}</Besides>
+        </Around>
       </motion.div>
     </div>
   );

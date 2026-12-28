@@ -3,7 +3,13 @@ import { useContext, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useMotionValue } from 'motion/react';
 import { Button } from '../../components/button/index.ts';
-import { IsOpen, Opened, useLarge } from '../../components/shared/index.ts';
+import {
+  Besides,
+  IsOpen,
+  Opened,
+  useBesides,
+  useLarge,
+} from '../../components/shared/index.ts';
 import { STACK_CLASS } from './styles.ts';
 import type { StackWide } from './styles.ts';
 import { Within, type Next, type Sheet } from './within.ts';
@@ -25,6 +31,7 @@ export type StackProps = {
  */
 export function Stack({ wide = 'page', children }: StackProps) {
   const isWide = useLarge();
+  const { element, ref } = useBesides();
   const gone = useMotionValue(1);
   const [next, setNext] = useState<Next>('none');
   const sheet = useRef<Sheet>(null);
@@ -34,8 +41,10 @@ export function Stack({ wide = 'page', children }: StackProps) {
     [isWide, wide, gone, next],
   );
   return (
-    <div data-slot="stack" className={STACK_CLASS}>
-      <Within value={within}>{children}</Within>
+    <div ref={ref} data-slot="stack" className={STACK_CLASS}>
+      <Within value={within}>
+        <Besides element={element}>{children}</Besides>
+      </Within>
     </div>
   );
 }

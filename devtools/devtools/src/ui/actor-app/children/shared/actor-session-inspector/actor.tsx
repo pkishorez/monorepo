@@ -30,7 +30,7 @@ export const SessionInspector = SessionInspectorShape.build({
       while: ({ data }) => InspectorTabKept.loaded(data.preferences.value),
       input: ({ data }) => ({
         tab: InspectorTabKept.chosen(data.preferences.value),
-        wide: 'panel',
+        wide: 'trail',
       }),
       emits: {
         Switched: ({ tab }) => ({ _tag: 'TabSwitched', tab }),

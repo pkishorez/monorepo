@@ -85,6 +85,32 @@ function Kept() {
   );
 }
 
+function Deep() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <GestureProvider>
+      <Trail>
+        <TrailScreen name="A screen">
+          <section id="part">
+            <button id="open" onClick={() => setIsOpen(true)} />
+            <TrailNext onOpenChange={setIsOpen}>
+              {isOpen && (
+                <Trail>
+                  <TrailScreen name="Opened">
+                    <div id="opened">
+                      <TrailBack label="Back to the screen" />
+                    </div>
+                  </TrailScreen>
+                </Trail>
+              )}
+            </TrailNext>
+          </section>
+        </TrailScreen>
+      </Trail>
+    </GestureProvider>
+  );
+}
+
 const get = (selector: string) => host.querySelector<HTMLElement>(selector);
 const later = () => get('[data-slot=stack-over]');
 const shift = () => later()!.style.transform;
@@ -361,6 +387,26 @@ describe('Trail', () => {
     expect(get('#first')!.closest('[inert]')).not.toBeNull();
     expect(get('button[aria-label="Back to the list"]')).not.toBeNull();
   });
+
+  it.each([
+    { width: 1200, isWide: true },
+    { width: 390, isWide: false },
+  ])(
+    'opens the next beside the screen from deep inside it, at $width',
+    async ({ width, isWide }) => {
+      await show(width, { isWide });
+      act(() => root.render(<Deep key="deep" />));
+      await click('#open');
+      await wait(SETTLED_MS);
+      expect(get('#opened')).not.toBeNull();
+      expect(get('#part')!.contains(get('#opened'))).toBe(false);
+      expect(get('#opened')!.closest('[inert]')).toBeNull();
+      await click('#opened button');
+      await wait(SETTLED_MS);
+      expect(get('#opened')).toBeNull();
+      expect(get('#open')!.closest('[inert]')).toBeNull();
+    },
+  );
 
   it('moves the first a little left for the second, and back once alone', async () => {
     await show(1600, { first: false, align: 'center' });

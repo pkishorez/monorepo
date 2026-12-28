@@ -73,3 +73,5 @@ A `Skeleton` fades in only after half a second, so what loads quickly is simply 
 `TitleDrawer` takes `line={null}` for a place with nothing to say, `opensOn` for the tab it opens on, and shows a single section with no tabs. `TitleDrawerUpdate` is a row of its `List` that says whether the place is up to date and when it was released, with the button to check for an update or to start the one that waits.
 
 A `Gallery` item with more than its picture on the page, such as a line under it, opens fitted to the screen. It opened zoomed in, and off to one side.
+
+A `TrailNext`, or a `StackNext`, may be anywhere inside its screen, not only beside it, so a part deep in a page can open the next screen.

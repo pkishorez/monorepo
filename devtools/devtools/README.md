@@ -98,8 +98,8 @@ dial again. One that never comes back leaves the list. A folded app stays
 folded on this device. The arrow keys move through the tree, and left and
 right fold and unfold an app. Tap one for its page,
 `/kabuki-apps/<name>`, with the Inspector: its Actors, and for an app in fake
-mode its Scenes and its fake world, and a console that runs code in its page,
-with the tree and the Instance side by side. The tab you choose is kept on
+mode its Scenes and its fake world, and a console that runs code in its page.
+An Actor opens as the next screen, beside the tree. The tab you choose is kept on
 this device.
 
 - An icon tells a web page from a program, such as a server or a CLI, which
@@ -136,7 +136,8 @@ How it works:
 - A command is given `KABUKI_DEVTOOLS_URL`, `KABUKI_DEVTOOLS_INSTANCE` and, when
   DevTools has a token, `KABUKI_DEVTOOLS_TOKEN`, so a
   Kabuki program in it, or one it starts with its env, connects to DevTools.
-  An app's page lists every Kabuki Session in it; click one to inspect it.
+  An app's page lists every Kabuki Session in it; click one to inspect it
+  beside the app.
 - A `secret()` is typed once for a project, and kept in a file only this user
   can read. DevTools never shows it or gives it to an agent.
 

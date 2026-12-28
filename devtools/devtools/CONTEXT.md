@@ -94,6 +94,6 @@ _Avoid_: Instance, task.
 **Inspector**:
 The Kabuki Inspector of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md),
 placed for one Kabuki Session by its name, on a Kabuki app page or in any
-other Tool, its tree and Instance side by side. The tab last chosen is kept
+other Tool, an Actor opened in it as the next screen. The tab last chosen is kept
 on this device.
 _Avoid_: panel, drawer.

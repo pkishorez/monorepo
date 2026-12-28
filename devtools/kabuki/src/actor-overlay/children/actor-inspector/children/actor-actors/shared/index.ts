@@ -3,6 +3,7 @@ export {
   canPick,
   isPicking,
   markedOf,
+  openedName,
   placeOf,
   rowsOf,
 } from './selectors.ts';

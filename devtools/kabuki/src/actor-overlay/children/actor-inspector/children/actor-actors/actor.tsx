@@ -44,7 +44,10 @@ export const Actors = ActorsShape.build({
   children: {
     instance: Actor.child(Instance, {
       while: ({ model }) => model.at !== null,
-      props: ({ model }) => ({ address: model.at ?? '' }),
+      props: ({ model, props }) => ({
+        address: model.at ?? '',
+        wide: props.wide,
+      }),
     }),
   },
   states: {

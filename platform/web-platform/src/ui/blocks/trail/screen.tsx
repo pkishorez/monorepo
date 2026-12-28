@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
+import { WithinScreen } from '../../components/shared/index.ts';
 import { StackScreen } from '../stack/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { COMES, useSlide } from './slide.ts';
@@ -82,7 +83,7 @@ function Lying({
         style={{ opacity: appears }}
         className={CONTENT_CLASS}
       >
-        {children}
+        <WithinScreen>{children}</WithinScreen>
       </motion.div>
       <motion.div
         aria-hidden

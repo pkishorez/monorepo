@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { GestureZone, useForwardSwipe } from '@kestack/use-gesture';
 import { motion, useTransform } from 'motion/react';
-import { SELECTABLE } from '../../components/shared/index.ts';
+import { SELECTABLE, WithinScreen } from '../../components/shared/index.ts';
 import { BASE_CLASS, DIM_CLASS, SCREEN_ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
@@ -38,7 +38,7 @@ export function StackScreen({ children }: { readonly children: ReactNode }) {
         style={{ x: aside }}
         className={BASE_CLASS}
       >
-        {children}
+        <WithinScreen>{children}</WithinScreen>
         {next !== 'none' && (
           <motion.div
             aria-hidden
