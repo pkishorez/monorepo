@@ -44,10 +44,10 @@
       "policy": "catalog"
     },
     {
-      "label": "Effect peers accept the Effect 4.1 releases the shipped @effect packages need",
+      "label": "Effect peers accept the Effect 4.2 releases the shipped @effect packages need",
       "dependencies": ["effect"],
       "dependencyTypes": ["peer"],
-      "pinVersion": "^4.1.7"
+      "pinVersion": "^4.2.2"
     },
     {
       "label": "Vite peers accept any Vite 8 release",

@@ -63,7 +63,7 @@
     "@capacitor/core": "^9.2.1",
     "@kestack/desktop-platform": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.7",
+    "effect": "^4.2.2",
     "electron": ">=45.8.2"
   },
   "devDependencies": {

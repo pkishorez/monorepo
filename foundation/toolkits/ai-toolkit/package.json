@@ -120,7 +120,7 @@
     "@opencode/sdk": "catalog:"
   },
   "peerDependencies": {
-    "effect": "^4.1.7"
+    "effect": "^4.2.2"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

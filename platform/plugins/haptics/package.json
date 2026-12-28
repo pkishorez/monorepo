@@ -52,7 +52,7 @@
   "peerDependencies": {
     "@capacitor/core": "^9.2.1",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.7"
+    "effect": "^4.2.2"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",

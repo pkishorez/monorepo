@@ -112,15 +112,15 @@
     "drizzle-orm": "catalog:"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@kestack/kabuki": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "@tanstack/db": "^1.0.0-rc.1.10",
-    "alchemy": "2.0.0-beta.87",
+    "alchemy": "2.0.0-beta.88",
     "better-sqlite3": "13.2.0",
-    "effect": "^4.1.7",
+    "effect": "^4.2.2",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
