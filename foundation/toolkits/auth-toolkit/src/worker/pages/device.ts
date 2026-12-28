@@ -26,6 +26,7 @@ const answer = Command.make('answer', {
     app: Schema.String,
     userId: Schema.String,
     approve: Schema.Boolean,
+    note: Schema.String,
   }),
   run: ({ asked, app, ...args }) =>
     Effect.gen(function* () {
@@ -111,7 +112,7 @@ export const Device = Actor.define('Device', {
     CodeEntered: { code: Schema.String },
     Chosen: { userId: Schema.String },
     Overrode: { userId: Schema.String },
-    Approved: { userId: Schema.String },
+    Approved: { userId: Schema.String, note: Schema.String },
     Denied: { userId: Schema.String },
     Answered: {
       asked: Schema.String,
@@ -142,20 +143,22 @@ interface Props {
 const answering = (
   props: Props,
   page: Read<DeviceData>,
-  userId: string,
-  approve: boolean,
+  answered: { userId: string; approve: boolean; note: string },
 ) => {
   const found = pendingRequest(readyOf(page));
   const code = codeOf(props.query);
   return found
     ? {
-        state: { _tag: 'Answering' as const, code, approve },
+        state: {
+          _tag: 'Answering' as const,
+          code,
+          approve: answered.approve,
+        },
         command: answer({
           asked: code,
           userCode: found.userCode,
           app: found.app ?? 'your device',
-          userId,
-          approve,
+          ...answered,
         }),
       }
     : {};
@@ -196,7 +199,7 @@ export const DeviceLive = Device.build({
     },
   },
   on: {
-    ...pageRules(DeviceRead, { fresh, freshState: asking }),
+    ...pageRules(DeviceRead, { fresh: () => fresh, freshState: asking }),
     CodeChanged: () => ({ state: asking }),
   },
   states: {
@@ -209,10 +212,14 @@ export const DeviceLive = Device.build({
         Overrode: ({ userId }, { model }) => ({
           model: { ...model, chosen: userId, overrode: true },
         }),
-        Approved: ({ userId }, { props, data }) =>
-          answering(props, data.page.value, userId, true),
+        Approved: ({ userId, note }, { props, data }) =>
+          answering(props, data.page.value, { userId, approve: true, note }),
         Denied: ({ userId }, { props, data }) =>
-          answering(props, data.page.value, userId, false),
+          answering(props, data.page.value, {
+            userId,
+            approve: false,
+            note: '',
+          }),
         SignInAsChosen: ({ email }, { data }) => {
           const found = pendingRequest(readyOf(data.page.value));
           return found

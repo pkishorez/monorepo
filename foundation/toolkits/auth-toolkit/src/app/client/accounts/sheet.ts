@@ -10,7 +10,7 @@ import { authWorkerApiUrl } from '../../../shared/index.js';
  */
 export interface SignInSheet {
   /** The scheme the app is opened with when sign-in ends, such as
-   * `app.example.notes`; the Auth Worker must list it in `nativeSchemes`. */
+   * `app.example.notes`; the Auth Worker must list it as an `App.Native`'s. */
   readonly scheme: string;
   /** Whether a sheet can be opened here: false in a plain browser, where
    * sign-in goes on as it would without one. */

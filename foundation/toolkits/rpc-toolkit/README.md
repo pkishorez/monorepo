@@ -1,18 +1,18 @@
 # @kestack/rpc-toolkit
 
-Effect RPC and HttpApi with Middleware both sides agree on, four Transports with a fixed protocol, and Cloudflare deploy declarations
+Effect RPC and HttpApi with Middleware both sides agree on, four Transports with a fixed protocol, and a Durable Object server that survives sleep
 
 ## Big picture
 
 Effect RPC and Effect HttpApi give you middleware, but every app re-invents the same layer on top: a declaration on an endpoint that says how it may be called, a server half that checks it, a client half that rewrites the outgoing request. rpc-toolkit ships that once as Middleware (`middleware` from the `rpc` door and from the `http-api` door). The declaration lives in shared contract code; the two halves stay on their own side of the wire. Who may call what is auth-toolkit's Guard, built on this Middleware; use [`@kestack/auth-toolkit`](../auth-toolkit/README.md) for sign-in and authorization.
 
-The other thing every app re-invents is how a client reaches its server. Effect RPC gets four Transports, each its own door and each a client and server pair with the protocol fixed so the two always agree: `rpc/http` (POST, NDJSON, batched, on anything that speaks `Request` and `Response`), `rpc/websocket` (a Cloudflare Durable Object that hibernates without breaking streams, and a client that restarts subscriptions after a reconnect), `rpc/message-port` (over one end of a `MessageChannel`, such as a sandboxed iframe's, with a `relay` that passes its calls on to another Transport unread) and `rpc/in-process` (the handlers in the same process, no wire). Client code is `RpcClient.make(group)` on every Transport, so moving between them changes one layer.
+The other thing every app re-invents is how a client reaches its server. Effect RPC gets four Transports, each its own door and each a client and server pair with the protocol fixed so the two always agree: `rpc/http` (POST, NDJSON, batched, on anything that speaks `Request` and `Response`), `rpc/websocket` (a client that restarts subscriptions after a reconnect, answered by a program that keeps running, or by a Cloudflare Durable Object that sleeps without breaking streams), `rpc/message-port` (over one end of a `MessageChannel`, such as a sandboxed iframe's, with a `relay` that passes its calls on to another Transport unread) and `rpc/in-process` (the handlers in the same process, no wire). Client code is `RpcClient.make(group)` on every Transport, so moving between them changes one layer.
 
 A group is also a promise to every older client still running. The `snapshot` door captures what a group sends over the wire as plain data, and lists what changed between two captures: each change is `quiet` when an older client still works with the newer server, and `breaking` when it may not. It decides nothing else: where a capture is kept, and what a break leads to, is the app's choice.
 
-The `alchemy` door deploys the websocket server as one Worker plus one Durable Object. The websocket server can keep its Stream Store on the Durable Object's own SQLite through [`@kestack/std-toolkit`](../std-toolkit/README.md), for sockets whose open streams outgrow the attachment. The `rpc` and `http-api` doors never import Alchemy, and Cloudflare only as types.
+A WebSocket has one client and two servers, chosen by where the server runs. `rpc/websocket/long-running` is for a program that keeps running, such as a Node server: its sockets live in memory. `rpc/websocket/durable-object` is for a Cloudflare Durable Object, which sleeps and forgets everything while its sockets stay open: it keeps who is connected and which streams are open in the object's own SQLite, and restores them when it wakes. It is made for Alchemy and [`@kestack/std-toolkit`](../std-toolkit/README.md), with nothing to configure ([ADR 0006](docs/adr/0006-the-durable-object-server-is-built-on-alchemy.md)). No other door imports Alchemy or Cloudflare.
 
-How the code is split, and where a change goes, is in [docs/story.md](docs/story.md), and why each Transport works as it does in [docs/transports.md](docs/transports.md). Vocabulary is in [CONTEXT.md](CONTEXT.md) and the decisions behind the shape are in [docs/adr/](docs/adr/) and the repo's [ADR 0005](../../../docs/adr/0005-three-toolkits-three-doors.md). A full contract, server, worker and browser example is in [docs/websocket-example.md](docs/websocket-example.md). Long-form guides to the websocket Transport are its module READMEs: [server](src/rpc/transport/websocket/server/README.md) and [client](src/rpc/transport/websocket/client/README.md).
+Every way, from contract to client, is in [docs/examples.md](docs/examples.md), and a test runs them. How the code is split, and where a change goes, is in [docs/story.md](docs/story.md), and why each Transport works as it does in [docs/transports.md](docs/transports.md). Vocabulary is in [CONTEXT.md](CONTEXT.md) and the decisions behind the shape are in [docs/adr/](docs/adr/) and the repo's [ADR 0005](../../../docs/adr/0005-three-toolkits-three-doors.md). A full contract, server, worker and browser example is in [docs/websocket-example.md](docs/websocket-example.md). Long-form guides to the websocket Transport are its module READMEs: [server](src/rpc/transport/websocket/server/durable-object/README.md) and [client](src/rpc/transport/websocket/client/README.md).
 
 ## Install
 
@@ -21,9 +21,9 @@ pnpm add @kestack/rpc-toolkit @kestack/std-toolkit effect
 ```
 
 - `effect` (peer, required): every door builds on `effect/rpc` or `effect/http-api`.
-- `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `alchemy` door, which wraps Alchemy's Cloudflare resources.
+- `alchemy` and `@alchemy.run/cloudflare` (peers, optional): needed only by the `rpc/websocket/durable-object` door.
 - `@kestack/kabuki` (peer, optional): needed only by the `rpc/fake` door, whose `net` is a Kabuki Fake.
-- `@kestack/std-toolkit` (peer, required): `sqliteStreamStore` keeps stream state in a StdTable on the Durable Object's SQLite, and the `snapshot` door describes shapes in its snapshot types.
+- `@kestack/std-toolkit` (peer, required): the `rpc/websocket/durable-object` door's `server` keeps stream state in a StdTable on the Durable Object's SQLite, and the `snapshot` door describes shapes in its snapshot types.
 
 ## Exports
 
@@ -31,10 +31,11 @@ Each door exports plain names, so an app imports only what it uses and two doors
 
 ### `@kestack/rpc-toolkit/rpc`
 
-| Export       | What it does                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `middleware` | Declares a Middleware for `Rpc` and `RpcGroup` targets; the result carries `with`, `get`, `layer`, `client`, `middleware` and `value`. |
-| `onExit`     | Runs an observer with the Exit of each call sent from within an effect, before the caller sees it, over every Transport.               |
+| Export       | What it does                                                                                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `middleware` | Declares a Middleware for `Rpc` and `RpcGroup` targets; the result carries `with`, `get`, `layer`, `client`, `middleware` and `value`.                          |
+| `onExit`     | Runs an observer with the Exit of each call sent from within an effect, before the caller sees it, over every Transport.                                        |
+| `ReopenWhen` | A Stream you provide: every websocket `client` opens a new socket each time it emits. auth-toolkit's `browser` provides it, so a new Account gets a new socket. |
 
 ### `@kestack/rpc-toolkit/rpc/http`
 
@@ -45,21 +46,36 @@ Each door exports plain names, so an app imports only what it uses and two doors
 
 ### `@kestack/rpc-toolkit/rpc/websocket`
 
-| Export                   | What it does                                                                                                                                                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `client`                 | Layer that provides an `RpcClient.Protocol` over a WebSocket speaking JSON, plus the `RpcConnection` that tracks it; a `url` or `key` given as an Effect is run before every connect, and `dial` opens each socket in place of the global `WebSocket`. |
-| `connection`             | The `RpcConnection` service: the connection's status, `keepSubscribed`, and the hooks the transport drives.                                                                                                                                            |
-| `status`                 | Stream of `connecting`, `connected` or `reconnecting`, deduplicated and primed with the current value.                                                                                                                                                 |
-| `keepSubscribed`         | Re-runs a subscription stream after every reconnect until the consumer interrupts it.                                                                                                                                                                  |
-| `route`                  | Serves a group over plain WebSockets at a path of an `HttpRouter`, refusing any socket that does not offer the `key` given.                                                                                                                            |
-| `makeKey`                | Makes a new random key, for `route` and for the `key` its `client` offers.                                                                                                                                                                             |
-| `server`                 | Serves a group over a Durable Object's hibernatable WebSockets, returning its `accept`, `message` and `close` callbacks.                                                                                                                               |
-| `checkpoint`             | Inside a streaming handler, gives `get`, `put` and `clear` for a small cursor that survives hibernation; on other Transports it remembers nothing.                                                                                                     |
-| `attachmentStreamStore`  | The default Stream Store: each socket's record and open streams live in its attachment (about 2 KB per socket).                                                                                                                                        |
-| `sqliteStreamStore`      | A Stream Store on a Durable Object's SQLite: the attachment keeps only the client id, records and streams are rows it creates itself.                                                                                                                  |
-| `RESUME_LOST`            | Close code (4000) the server sends a live socket whose record is missing, so the client reconnects and resubscribes.                                                                                                                                   |
-| `fromDurableObjectState` | Builds the server's `state` and `upgrade` from a raw workerd `DurableObjectState` when Alchemy is not in use.                                                                                                                                          |
-| `InvocationKind`         | Context reference the server sets to `fresh` or `replay`; middleware reads it to skip admission on Hibernation Replay.                                                                                                                                 |
+| Export           | What it does                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `client`         | Layer that provides an `RpcClient.Protocol` over a WebSocket speaking JSON, plus the `RpcConnection` that tracks it; a `url` or `key` given as an Effect is run before every connect, and `dial` opens each socket in place of the global `WebSocket`. |
+| `connection`     | The `RpcConnection` service: the connection's status, `keepSubscribed`, and the hooks the transport drives.                                                                                                                                            |
+| `status`         | Stream of `connecting`, `connected` or `reconnecting`, deduplicated and primed with the current value.                                                                                                                                                 |
+| `keepSubscribed` | Re-runs a subscription stream after every reconnect until the consumer interrupts it.                                                                                                                                                                  |
+| `makeKey`        | Makes a new random key, for the long-running `server` and for the `key` its `client` offers.                                                                                                                                                           |
+| `sameKey`        | Whether a key someone offers is the right one, without telling by its timing how much of it was.                                                                                                                                                       |
+| `checkpoint`     | Inside a streaming handler, gives `get`, `put` and `clear` for a small cursor that survives hibernation; on other Transports it remembers nothing.                                                                                                     |
+| `InvocationKind` | Context reference the server sets to `fresh` or `replay`; middleware reads it to skip admission on Hibernation Replay.                                                                                                                                 |
+
+### `@kestack/rpc-toolkit/rpc/websocket/long-running`
+
+| Export   | What it does                                                                                                                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server` | Serves a group over WebSockets at a `path` of an `HttpRouter`, in a program that keeps running, refusing any socket that does not offer the `key` given. `connection` gives handlers a value per socket and says when to close it, as on a Durable Object. |
+
+### `@kestack/rpc-toolkit/rpc/websocket/durable-object`
+
+| Export        | What it does                                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server`      | Serves a group over the hibernating WebSockets of the Durable Object it runs in, returning the `fetch`, `webSocketMessage` and `webSocketClose` that object returns. |
+| `RESUME_LOST` | Close code (4000) `server` sends a live socket whose record is missing, so the client reconnects and resubscribes.                                                   |
+
+### `@kestack/rpc-toolkit/rpc/websocket/durable-object/fake`
+
+| Export              | What it does                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeDurableObject` | A Durable Object for a test in Node: its state, SQLite and sockets. `sleep` gives it as it wakes, `rows` counts what a table holds. |
+| `workerdGlobals`    | The globals a Durable Object has and Node does not, for a test to stub.                                                             |
 
 ### `@kestack/rpc-toolkit/rpc/in-process`
 
@@ -69,13 +85,13 @@ Each door exports plain names, so an app imports only what it uses and two doors
 
 ### `@kestack/rpc-toolkit/rpc/message-port`
 
-| Export     | What it does                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `client`   | Layer that provides an `RpcClient.Protocol` over a port, each call one message, its values written as JSON writes them.                                             |
-| `server`   | Layer that serves a group's handlers over a port, for the other end's `client`. `onUnknownCall` hears of a call the group does not have.                            |
-| `relay`    | Passes every call arriving on a port to another `RpcClient.Protocol` that speaks JSON, such as a websocket client's, and every answer back, until its scope closes. |
-| `Port`     | The part of a `MessagePort` the Transport uses, so a browser's, a worker's or Node's fits.                                                                          |
-| `PortFile` | A Schema for a `Blob` or `File` that crosses a port as itself, never as JSON. A `relay` cannot pass one on.                                                         |
+| Export     | What it does                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client`   | Layer that provides an `RpcClient.Protocol` over a port, each call one message, its values written as JSON writes them.                                                   |
+| `server`   | Layer that serves a group's handlers over a port, `server(group, handlers, port)`, for the other end's `client`. `onUnknownCall` hears of a call the group does not have. |
+| `relay`    | Passes every call arriving on a port to another `RpcClient.Protocol` that speaks JSON, such as a websocket client's, and every answer back, until its scope closes.       |
+| `Port`     | The part of a `MessagePort` the Transport uses, so a browser's, a worker's or Node's fits.                                                                                |
+| `PortFile` | A Schema for a `Blob` or `File` that crosses a port as itself, never as JSON. A `relay` cannot pass one on.                                                               |
 
 ### `@kestack/rpc-toolkit/rpc/fake`
 
@@ -84,15 +100,6 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | `net`                | A Fake network, for a FakeWorld: every `fetch` and WebSocket an http or websocket `client` opens reaches what is served on it, in the same page. `Cut`, `Restore`, `HoldAnswers` and `LetAnswersGo` change it, each for one host. |
 | `netHttpServerLayer` | An `HttpServer` at an IP and a port (80 when not given) on the `net`, so a program serves there as it would on a computer.                                                                                                        |
 | `Net`                | The `net`'s service: `serve` puts an app at a host until its Scope closes.                                                                                                                                                        |
-
-### `@kestack/rpc-toolkit/mcp`
-
-| Export       | What it does                                                                                                           |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `mcpRoute`   | Answers the MCP tools of a registration Layer at a path of an `HttpRouter`, for whoever offers the `key` given.        |
-| `askTools`   | Lists the tools an `mcpRoute` has now.                                                                                 |
-| `askTool`    | Calls one of them.                                                                                                     |
-| `offerTools` | Gives an MCP server a first list of tools, then keeps them equal to one that changes, such as those of another server. |
 
 ### `@kestack/rpc-toolkit/snapshot`
 
@@ -107,13 +114,6 @@ Each door exports plain names, so an app imports only what it uses and two doors
 | Export       | What it does                                                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `middleware` | Same shape as the `rpc` door's `middleware` over `HttpApiEndpoint` and `HttpApiGroup`, plus a `security` option that feeds OpenAPI and hands the credential to the server half. |
-
-### `@kestack/rpc-toolkit/alchemy`
-
-| Export             | What it does                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RpcWorker`        | Alchemy's `Cloudflare.RpcWorker`, for Effect RPC over a Worker service binding.                                                                                         |
-| `DurableRpcWorker` | Declares an Alchemy Worker plus a single Durable Object that serves a group with the websocket `server` behind one URL, optionally with its own `streams` Stream Store. |
 
 ## Usage
 
@@ -223,12 +223,14 @@ const program = Effect.gen(function* () {
 
 ### Keep a stream alive across hibernation and reconnects
 
-The server checkpoints its cursor so a replay after waking continues where it was; the client restarts the subscription after a dropped socket. `DurableRpcWorker` deploys the server as one Worker plus one Durable Object. Trimmed from [docs/websocket-example.md](docs/websocket-example.md).
+The server checkpoints its cursor so a replay after waking continues where it was; the client restarts the subscription after a dropped socket. One Worker passes every request to one Durable Object, which runs the server. Trimmed from [docs/websocket-example.md](docs/websocket-example.md).
 
 ```ts
 // counter-worker.ts
+import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Effect, Option, Schema, Stream } from 'effect';
-import { DurableRpcWorker } from '@kestack/rpc-toolkit/alchemy';
+import { HttpServerRequest } from 'effect/http';
+import { server } from '@kestack/rpc-toolkit/rpc/websocket/durable-object';
 import {
   checkpoint,
   client as websocketClient,
@@ -255,10 +257,26 @@ const Handlers = Counter.toLayer({
     ),
 });
 
-export default class CounterWorker extends DurableRpcWorker<CounterWorker>()(
+export class CounterObject extends Cloudflare.DurableObject<
+  CounterObject,
+  Cloudflare.DurableObjectShape
+>()('CounterObject') {}
+
+export default class CounterWorker extends Cloudflare.Worker<CounterWorker>()(
   'CounterWorker',
-  { main: import.meta.filename, schema: Counter },
-  Effect.succeed(Handlers),
+  { main: import.meta.filename, workersDev: true },
+  Effect.gen(function* () {
+    const objects = yield* CounterObject;
+    return {
+      fetch: Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+        objects.getByName('everyone').fetch(request),
+      ),
+    };
+  }).pipe(
+    Effect.provide(
+      CounterObject.make(Effect.succeed(server(Counter, Handlers))),
+    ),
+  ),
 ) {}
 
 // client.ts
@@ -274,8 +292,10 @@ const watch = Effect.gen(function* () {
 ```
 
 - Streaming handlers are re-run on wake, not resumed. Read the checkpoint first and keep the pre-stream section idempotent.
-- By default attachments hold about 2 KB per socket, shared by the connection value and every in-flight stream. Store cursors, not payloads, or pass `streams: (state) => sqliteStreamStore({ storage: state.raw.storage })` to keep them in the Durable Object's SQLite.
+- What must survive a sleep is kept in the Durable Object's own SQLite, in a table `server` makes itself, `rpc_stream_store`.
+- An object that also answers other routes calls `server` itself: `const live = yield* server(Counter, Handlers)`, then returns `{ ...live, fetch }` with a `fetch` that runs `live.fetch` for the socket's path.
 - Hibernation Replay happens on the existing connection and is invisible to the client; only a dropped socket triggers `keepSubscribed`, which is a Fresh Call and runs client middleware again.
+- `server`'s `connection` works out one value per socket at the upgrade. With `keep`, it is asked again before a stream sends anything and after each call: an answer such as `{ code: 4001, reason: 'signed out' }` closes the socket, with no timer keeping the object awake.
 - Use `Layer.provideMerge` when your own code also needs the websocket `connection`; plain `Layer.provide` hides it.
 
 ### Find what a change to a contract breaks

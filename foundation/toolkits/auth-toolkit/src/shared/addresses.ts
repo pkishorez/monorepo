@@ -20,3 +20,12 @@ export const authWorkerIssuer = (authWorkerUrl: string): string =>
 
 export const authWorkerJwksUrl = (authWorkerUrl: string): string =>
   authWorkerApiUrl(authWorkerUrl, '/jwks');
+
+export const SHARED_PERMISSIONS = 'kestack_permissions';
+
+const RESOURCE_PAGE = '/.well-known/oauth-protected-resource';
+
+export const resourcePageUrl = (apiAddress: string): string => {
+  const { origin, pathname } = new URL(apiAddress);
+  return `${origin}${RESOURCE_PAGE}${pathname.replace(/\/$/, '')}`;
+};

@@ -241,7 +241,7 @@ describe('all of them', () => {
     ));
 });
 
-it('starts an app after those it uses, once they answer', () =>
+it('builds an app only once those it uses answer, so no build replaces files one is still reading', () =>
   inShop(() =>
     Effect.gen(function* () {
       expect(yield* start({ _tag: 'All' })).toEqual([
@@ -251,7 +251,7 @@ it('starts an app after those it uses, once they answer', () =>
         'shop-broken',
         'shop-web',
       ]);
-      yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo "AUTH');
+      yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo built');
     }),
   ));
 

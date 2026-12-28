@@ -43,6 +43,7 @@ contracts/src/     everything one part may ask another, one folder for each pair
 contracts/about/          the one call they share, which never changes
 contracts/connect/        the Connect number an App is built for
 contracts/compatibility/  says whether a provider must be updated first
+contracts/mcp/            how one part offers tools for an AI, and another passes them on
 contracts/generate/       works out each contract's revisions from the `connect-prod` Git tag, and refuses a break
 releases/          what a release is, the bucket that keeps every one, and publishing
 cloud/             the website; its two halves always go live together, always the newest

@@ -1,6 +1,6 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src", "about", "connect", "compatibility", "generate"],
+  "covers": ["src", "about", "connect", "compatibility", "mcp", "generate"],
   "exports": {
     "./cloud-server/for-launcher": {
       "for": ["@kestack/connect-cloud-server", "@kestack/connect"],
@@ -54,6 +54,14 @@
     "./connect": {
       "for": ["@kestack/connect-sdk", "@kestack/connect-releases"],
       "why": "The SDK writes the Connect number into each App, and a release says its own."
+    },
+    "./mcp": {
+      "for": [
+        "@kestack/connect-sdk",
+        "@kestack/connect-server",
+        "@kestack/connect"
+      ],
+      "why": "An App server offers its tools, the Connect server passes them on, and the Launcher gives them to a coding agent."
     },
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],

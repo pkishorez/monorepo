@@ -24,6 +24,8 @@ const OFFLINE = new ApiError({
 
 export type PageName = 'home' | 'login' | 'device' | 'consent' | 'error';
 
+export type NoteOn = 'sign-ins' | 'grants';
+
 export interface GoogleSignIn {
   readonly returnTo?: string | undefined;
   readonly errorTo: string;
@@ -57,15 +59,24 @@ export class Api extends Context.Service<
       id: string,
       userId: string,
     ) => Effect.Effect<void, ApiError>;
+    readonly writeNote: (written: {
+      readonly on: NoteOn;
+      readonly id: string;
+      readonly userId: string;
+      readonly note: string;
+    }) => Effect.Effect<string | null, ApiError>;
     readonly deviceAnswer: (answer: {
       readonly userCode: string;
       readonly userId: string;
       readonly approve: boolean;
+      readonly note: string;
     }) => Effect.Effect<'approved' | 'denied', ApiError>;
     readonly consentAnswer: (answer: {
       readonly query: string;
       readonly userId: string;
       readonly accept: boolean;
+      readonly scopes: ReadonlyArray<string>;
+      readonly note: string;
     }) => Effect.Effect<string, ApiError>;
     readonly google: (sign: GoogleSignIn) => Effect.Effect<string, ApiError>;
     readonly location: Effect.Effect<{
@@ -147,6 +158,10 @@ export const apiLive = Layer.succeed(Api, {
     ),
   revokeGrant: (id, userId) =>
     post('/grants/revoke', { id, userId }).pipe(Effect.asVoid),
+  writeNote: ({ on, ...written }) =>
+    post<{ note: string | null }>(`/${on}/note`, written).pipe(
+      Effect.map((body) => body.note),
+    ),
   deviceAnswer: (answer) =>
     post<{ status: 'approved' | 'denied' }>('/device/answer', answer).pipe(
       Effect.map((body) => body.status),

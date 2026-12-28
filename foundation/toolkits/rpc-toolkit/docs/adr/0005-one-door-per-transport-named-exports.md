@@ -4,7 +4,7 @@ Date: 2026-10-20
 
 ## Status
 
-Accepted. Changes the door list of the monorepo's [ADR 0005](../../../../../docs/adr/0005-three-toolkits-three-doors.md) for rpc-toolkit.
+Accepted. Changes the door list of the monorepo's [ADR 0005](../../../../../docs/adr/0005-three-toolkits-three-doors.md) for rpc-toolkit. The Durable Object `server` and its Stream Stores left `rpc/websocket` with [ADR 0006](./0006-the-durable-object-server-is-built-on-alchemy.md).
 
 ## Context
 

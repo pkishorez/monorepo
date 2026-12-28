@@ -6,6 +6,7 @@ import { stepPicturePath } from '../../../http/scenarios/contract/index.js';
 import {
   InstanceRefused,
   ScenarioRun,
+  WorkbenchUnreadable,
 } from '../../../rpc/workbench/contract/index.js';
 import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
@@ -119,11 +120,25 @@ const make = Effect.gen(function* () {
   };
 
   const scenariosIn = (place: Place) =>
-    Effect.flatMap(describedIn(place), (described) =>
-      described === null
-        ? Effect.succeed([])
-        : player.list(join(place.path, described.folder)),
-    );
+    Effect.gen(function* () {
+      const described = yield* describedIn(place);
+      const all = yield* Effect.forEach(described?.folders ?? [], (folder) =>
+        Effect.map(player.list(join(place.path, folder)), (listed) =>
+          listed.map((one) => ({ ...one, folder })),
+        ),
+      );
+      const byId = new Map<string, string>();
+      for (const { id, folder } of all.flat()) {
+        const other = byId.get(id);
+        if (other !== undefined)
+          return yield* new WorkbenchUnreadable({
+            file: join(place.path, 'workbench.ts'),
+            message: `Two Scenarios are named ${id}: in ${other} and in ${folder}.`,
+          });
+        byId.set(id, folder);
+      }
+      return all.flat();
+    });
 
   const keptRun = (place: Place, scenario: string) => {
     const file = runFileIn(join(root(place.path), scenario));
@@ -192,7 +207,11 @@ const make = Effect.gen(function* () {
   return Scenarios.of({
     list: (at) =>
       Effect.flatMap(findPlace(at), (place) =>
-        place === undefined ? Effect.succeed([]) : scenariosIn(place),
+        place === undefined
+          ? Effect.succeed([])
+          : Effect.map(scenariosIn(place), (all) =>
+              all.map(({ id, name }) => ({ id, name })),
+            ),
       ),
     runs,
     play: ({ project, worktree, scenarios: wanted }) =>
@@ -214,14 +233,14 @@ const make = Effect.gen(function* () {
         const commit = yield* copies.take(place.path);
         const chosen = all
           .filter(({ id }) => wanted.includes(id))
-          .map(({ id, name }): Chosen => ({
+          .map(({ id, name, folder }): Chosen => ({
             id: runId(place, id),
             project,
             worktree,
             scenario: id,
             name,
             path: place.path,
-            file: join(described.folder, `${id}.ts`),
+            file: join(folder, `${id}.ts`),
             prepare: described.prepare ?? null,
             commit,
             copy: copies.folderFor({ project, worktree }),

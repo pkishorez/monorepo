@@ -1,4 +1,5 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
+import { resolveApps, type Apps, type KnownApp } from './apps.js';
 
 type Awaitable<T> = T | Promise<T>;
 
@@ -13,10 +14,6 @@ export interface Candidate {
   name: string;
 }
 
-export type OAuthResources = Readonly<
-  Record<string, Readonly<Record<string, string>>>
->;
-
 /** What `fakeGoogle()` gives in place of Google's client. */
 export interface FakeGoogle {
   readonly _tag: 'FakeGoogle';
@@ -30,6 +27,20 @@ export type Google =
 export const isFakeGoogle = (google: Google): google is FakeGoogle =>
   '_tag' in google;
 
+/** How a person signs in, and who may. */
+export interface SignInConfig {
+  /** Google's OAuth client, or `fakeGoogle()` on a developer's machine. */
+  google: Google;
+  /**
+   * The User Admission Policy: `false` refuses the identity.
+   *
+   * Asked about whoever is about to register, link, or sign in with Google.
+   */
+  admit?: ((user: Candidate) => Awaitable<boolean>) | undefined;
+  /** Accounts one browser may hold; 5 unless given. */
+  maxAccounts?: number | undefined;
+}
+
 export interface AuthWorkerConfig {
   /** The Auth Worker's own public URL. */
   url: string;
@@ -39,16 +50,8 @@ export interface AuthWorkerConfig {
    * Rotating it signs every User out.
    */
   secret: string;
-  /** Google's OAuth client, or `fakeGoogle()` on a developer's machine. */
-  google: Google;
   /** The Primary Database: `d1(env.DB)`, or `memory()` in tests. */
   database: BetterAuthOptions['database'];
-  /**
-   * The Shared Cookie Domain, e.g. `.example.com`.
-   *
-   * Every origin under it is trusted; no other origin is.
-   */
-  cookieDomain: string;
   /**
    * What the pages show.
    *
@@ -56,42 +59,36 @@ export interface AuthWorkerConfig {
    * the favicon too. `accent` is one CSS colour, for the primary button.
    */
   brand: Brand;
-  /** Accounts one browser may hold; 5 unless given. */
-  maxAccounts?: number | undefined;
   /**
-   * The User Admission Policy: `false` refuses the identity.
+   * The Shared Cookie Domain, e.g. `.example.com`.
    *
-   * Asked about whoever is about to register, link, or sign in with Google.
+   * Every origin under it is trusted; no other origin is.
    */
-  admit?: ((user: Candidate) => Awaitable<boolean>) | undefined;
+  cookieDomain: string;
+  /** How a person signs in, and who may. */
+  signIn: SignInConfig;
+  /**
+   * Your own apps that are not websites, by id: `App.Cli(...)` or
+   * `App.Native(...)`.
+   *
+   * No other program can sign in. A Sign-in keeps its app's id, and a Guard
+   * lists the ids it lets in, so an id never changes once people use the app.
+   */
+  apps?: Readonly<Record<string, KnownApp>> | undefined;
+  /**
+   * The addresses of the APIs other people's apps may ask for, each the
+   * `address` of its Guard.
+   *
+   * What each may give, and the words for it, come from the API itself. Absent
+   * or empty, the Authorization Server Role is off.
+   */
+  sharedApis?: ReadonlyArray<string> | undefined;
   /**
    * Connects better-auth's hosted dashboard.
    *
    * Blank leaves it off.
    */
   dashApiKey?: string | undefined;
-  /**
-   * Turns on the Authorization Server Role.
-   *
-   * `resources` holds each Resource Server's URL, with the Scopes it
-   * understands and the words the Consent Screen and Home Page use for each.
-   */
-  oauth?: { resources: OAuthResources } | undefined;
-  /**
-   * The schemes a native app is opened with when its sign-in sheet ends, such
-   * as `app.example.notes`: only these get a native sign-in's code.
-   *
-   * Absent or empty, native sign-in is off.
-   */
-  nativeSchemes?: ReadonlyArray<string> | undefined;
-  /**
-   * The origins a Device's own pages run at, such as `capacitor://localhost`
-   * for a native app that serves its pages itself.
-   *
-   * The endpoints a Device calls answer them through CORS, without
-   * credentials: the Device sends its Sign-in token as a bearer.
-   */
-  deviceOrigins?: ReadonlyArray<string> | undefined;
 }
 
 export const DEFAULT_MAX_ACCOUNTS = 5;
@@ -125,10 +122,8 @@ export interface Resolved {
   origin: string;
   domain: string;
   maxAccounts: number;
-  scopes: Readonly<Record<string, string>> | undefined;
-  resources: string[];
-  nativeSchemes: ReadonlySet<string>;
-  deviceOrigins: ReadonlySet<string>;
+  apps: Apps;
+  sharedApis: ReadonlyArray<string>;
   isTrustedOrigin: (origin: string | null) => boolean;
 }
 
@@ -145,52 +140,13 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     fail(`url's host ${url.hostname} is not under cookieDomain ${domain}.`);
   }
 
-  const maxAccounts = config.maxAccounts ?? DEFAULT_MAX_ACCOUNTS;
+  const maxAccounts = config.signIn.maxAccounts ?? DEFAULT_MAX_ACCOUNTS;
   if (!Number.isSafeInteger(maxAccounts) || maxAccounts < 1) {
-    fail('maxAccounts must be a positive integer.');
+    fail('signIn.maxAccounts must be a positive integer.');
   }
 
-  let scopes: Record<string, string> | undefined;
-  const resources = Object.keys(config.oauth?.resources ?? {});
-  if (config.oauth) {
-    scopes = { ...OPENID_SCOPES };
-    for (const resource of resources) {
-      parseUrl(resource, `oauth.resources key`);
-      for (const [name, description] of Object.entries(
-        config.oauth.resources[resource]!,
-      )) {
-        if (!/^[\x21\x23-\x5b\x5d-\x7e]+$/.test(name)) {
-          fail(`"${name}" is not a valid scope name.`);
-        }
-        if (scopes[name] !== undefined && scopes[name] !== description) {
-          fail(`scope "${name}" has two different descriptions.`);
-        }
-        scopes[name] = description;
-      }
-    }
-  }
-
-  const nativeSchemes = new Set(
-    (config.nativeSchemes ?? []).map((scheme) => {
-      const name = scheme.toLowerCase();
-      if (
-        !/^[a-z][a-z0-9+.-]*$/.test(name) ||
-        ['http', 'https', 'javascript', 'data', 'file', 'blob'].includes(name)
-      ) {
-        fail(`"${scheme}" is not a native app scheme.`);
-      }
-      return name;
-    }),
-  );
-
-  const deviceOrigins = new Set(
-    (config.deviceOrigins ?? []).map((origin) => {
-      if (!/^[a-z][a-z0-9+.-]*:\/\/[a-z0-9.-]+(?::\d{1,5})?$/.test(origin)) {
-        fail(`"${origin}" is not an origin such as "capacitor://localhost".`);
-      }
-      return origin;
-    }),
-  );
+  const sharedApis = [...new Set(config.sharedApis ?? [])];
+  for (const address of sharedApis) parseUrl(address, 'sharedApis');
 
   const protocols = new Set(['https:', url.protocol]);
   const isTrustedOrigin = (origin: string | null) => {
@@ -212,10 +168,8 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     origin: url.origin,
     domain: domain!,
     maxAccounts,
-    scopes,
-    resources,
-    nativeSchemes,
-    deviceOrigins,
+    apps: resolveApps(config.apps),
+    sharedApis,
     isTrustedOrigin,
   };
 };

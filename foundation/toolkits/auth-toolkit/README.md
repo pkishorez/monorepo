@@ -15,9 +15,11 @@ credential is the Auth Worker's cookie, which page code never reads. A
 **Device** (a CLI, a TV or phone app) keeps its own Sign-in token. An
 **OAuth** caller is someone else's program, such as an MCP client, holding an
 Access Token after consent; the toolkit ships nothing for that side. The
-root door is the contract both sides import: `Authz`, whose `required`,
-`scope` and `policy` are the same for RPC and HttpApi, with `User` and the errors. `server` is its
-server half, one `auth.rpc()` or `auth.http()` Layer per backend.
+root door is the contract both sides import: `Authz`, which labels every call
+`public`, `required` or `shared(permission)`, the same for RPC, HttpApi and
+MCP tools. `server` is its other half: `Guard.make` lists who may call an API,
+and one `serve` per protocol answers with it. Who may call what, end to end, is
+in [docs/access.md](./docs/access.md).
 `client/browser` and `client/device` each provide the same `Accounts`
 service, so app code does not care which one it runs on.
 
@@ -26,9 +28,9 @@ Auth Worker, so it uses the `fake` door instead: `signIn()`, the Sign-in
 fake, a Fake its FakeWorld runs (`@kestack/kabuki/fake`), whose controls
 answer each sign-in on the page that asked, gives the browser's `Accounts`
 in place of `browser()`;
-`fakeGuard.rpc()` or `fakeGuard.http()` take the place of `auth.rpc()` or
-`auth.http()`. Tests sign in with `fakeAccounts({ choose })`, and handlers'
-tests put a fixed Principal behind every call with `fakeGuard.rpc({ as })`.
+`fakeGuard({ callers })` takes the place of `Guard.make`, under the same
+`serve`. Tests sign in with `fakeAccounts({ choose })`, and handlers' tests put
+a fixed Principal behind every call with `fakeGuard({ callers, as })`.
 `server`, `client/browser` and `client/device` are always the real ones: an
 app picks the fake itself, in fake mode only, and a production build that
 carries it fails (the Web Platform's check for `kestack-fake`). A Fake
@@ -56,7 +58,8 @@ the fake
 [ADR 0022](./docs/adr/0022-test-users-at-the-auth-worker-local-mode-becomes-the-fake.md)
 and Test Users gone, one Sign-in fake
 [ADR 0024](./docs/adr/0024-test-users-go-one-sign-in-fake.md),
-the one server door [ADR 0023](./docs/adr/0023-one-server-door-guards-per-protocol.md),
+every call labelled and every caller listed
+[ADR 0033](./docs/adr/0033-every-call-is-labelled-and-every-caller-listed.md),
 a native app's web view signing in through the system's sheet
 [ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md),
 and a native app that serves its own pages being a Device
@@ -87,25 +90,22 @@ Peer dependencies, all optional; install the ones your doors need:
 
 ### `@kestack/auth-toolkit`
 
-| Export                  | What it does                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Authz.required`        | Guards an Rpc, RpcGroup, HttpApiEndpoint or HttpApiGroup: it runs only for a known caller.            |
-| `Authz.scope`           | Guards it for an Access Token carrying every named Scope; `yield*` it to check in a handler.          |
-| `Authz.policy`          | Guards it with an invariant and the reason it fails with; `yield*` it to check in a handler.          |
-| `Authz.User`            | The Service a guarded handler reads the caller's Principal from.                                      |
-| `Authz.Unauthenticated` | Error for a guarded call nobody signed (401); also its type.                                          |
-| `Authz.Forbidden`       | Error for a call its policy refused (403); also its type.                                             |
-| `Authz.Unavailable`     | Error when the Auth Worker could not be asked (503); also its type.                                   |
-| `Authz.AccountChanged`  | Error for a Browser call whose `expect-user` is not the cookie's Active Account (409); also its type. |
-| `Unauthenticated`       | `Authz.Unauthenticated` under its own name, for a published client's types.                           |
-| `Forbidden`             | `Authz.Forbidden` under its own name.                                                                 |
-| `Unavailable`           | `Authz.Unavailable` under its own name.                                                               |
-| `AccountChanged`        | `Authz.AccountChanged` under its own name.                                                            |
+| Export                                                                  | What it does                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Authz.public`                                                          | Labels one call open to anyone, signed in or not.                                                                                                                                                                             |
+| `Authz.required`                                                        | Labels a call, an endpoint or a group of them open to people in your own websites and apps, never to someone else's app.                                                                                                      |
+| `Authz.shared`                                                          | `Authz.shared(permission)`: as `required`, and also open to someone else's app that the person gave that permission. The one label an MCP tool takes.                                                                         |
+| `Authz.Permissions`                                                     | Declares what someone else's app may ever be allowed, by area, with the words a person reads.                                                                                                                                 |
+| `Authz.Policy`                                                          | Declares a rule about people, such as admins only: `check` puts it on a labelled call, `layer` decides it on the server.                                                                                                      |
+| `Authz.User`                                                            | The Service a handler reads the caller's Principal from: the person, and the app they use.                                                                                                                                    |
+| `Authz.Errors`                                                          | What a refused call fails with: `Unauthenticated` (401), `Forbidden` (403), `AccountChanged` (409, a Browser call whose `expect-user` is not the Active Account) and `Unavailable` (503, the Auth Worker could not be asked). |
+| `User`, `Unauthenticated`, `Forbidden`, `AccountChanged`, `Unavailable` | The same under their own names, which a published contract's type declarations need.                                                                                                                                          |
 
 ### `@kestack/auth-toolkit/worker`
 
 | Export           | What it does                                                                                                   |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `App`            | One of your own apps for `apps`: `App.Cli({ name })` or `App.Native({ name, scheme, origins })`.               |
 | `authWorker`     | Builds the Auth Worker: the better-auth instance and a fetch handler for the API, the Pages API and the pages. |
 | `d1`             | Builds the Primary Database from a Cloudflare D1 binding.                                                      |
 | `makeAuthWorker` | `authWorker` with built pages of its own, as `PagesApp`: the App Shell and its assets, by path.                |
@@ -133,9 +133,9 @@ Published as source alone, and read from `src`. A deployment's
 For an Auth Worker on a developer's machine only. Nothing deployed may import
 it; in this monorepo, lint refuses it.
 
-| Export       | What it does                                                                                                                                                                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fakeGoogle` | Stands in for Google, as `authWorker({ google: fakeGoogle() })`: "Continue with Google" opens a page to pick anyone at `kestack.test`, and `/api/auth/fake/sign-in?as=ada&return_to=<url>` signs in with no clicks. Everything else is the real Auth Worker ([ADR 0032](./docs/adr/0032-local-development-signs-in-with-a-fake-google.md)). |
+| Export       | What it does                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fakeGoogle` | Stands in for Google, as `authWorker({ signIn: { google: fakeGoogle() } })`: "Continue with Google" opens a page to pick anyone at `kestack.test`, and `/api/auth/fake/sign-in?as=ada&return_to=<url>` signs in with no clicks. Everything else is the real Auth Worker ([ADR 0032](./docs/adr/0032-local-development-signs-in-with-a-fake-google.md)). |
 
 ### `@kestack/auth-toolkit/worker/testing`
 
@@ -154,12 +154,25 @@ this monorepo, lint refuses it.
 
 ### `@kestack/auth-toolkit/server`
 
-| Export      | What it does                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.rpc`  | The Guard's server half for Effect RPC: verifies each call against the Auth Worker, over its service binding when given as `service`.       |
-| `auth.http` | The same for Effect HttpApi; with `oauth` it is a Resource Server and serves its Protected Resource Metadata.                               |
-| `authAs`    | The Guard's server half for Effect RPC calls whose caller was found out before they arrived, such as over a socket verified at its upgrade. |
-| `verify`    | Without Effect: resolves who a plain `Request` is from, or null.                                                                            |
+| Export       | What it does                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Guard.make` | Says once who may call an API: its `name` and `address`, its `authWorker`, and its `callers`: websites, apps and third parties. |
+
+### `@kestack/auth-toolkit/server/rpc/http`, `/server/rpc/websocket/long-running`, `/server/rpc/websocket/durable-object`, `/server/http-api`, `/server/mcp`
+
+Each has one `serve(guard, …)`, a door of its own so a Worker bundles only the
+server it runs. All answer CORS and, with `thirdParties`, the API's Protected
+Resource Metadata; the two WebSocket ones do neither. Both check a call the same
+way, and close a socket whose person signed out or changed.
+
+| Export                                             | What it does                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                 |
+| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`. |
+| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                         |
+| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                        |
+| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                    |
+| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                          |
 
 ### `@kestack/auth-toolkit/client`
 
@@ -197,9 +210,8 @@ this monorepo, lint refuses it.
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signIn`            | The Sign-in fake, a Fake for a FakeWorld, given an optional `cache` as `browser`'s: who is signed in on this browser and the sign-in asking who, its controls `SignInAs` and `Cancel` answering it in place, `SignInElsewhere` signing in as another program on the device would and `EndSignIn` ending the Active Account's Sign-in, and its Layer the browser's `Accounts`, a Device's `DeviceSignIn` and signing over it. |
 | `fakeAccounts`      | `Accounts` over a Sign-in fake of its own whose every sign-in `choose` answers, for tests.                                                                                                                                                                                                                                                                                                                                   |
-| `fakeGuard.rpc`     | The Guard's server half for Effect RPC that reads each call's Fake Token, or puts `as` behind every call, and asks no one.                                                                                                                                                                                                                                                                                                   |
-| `fakeGuard.http`    | The same for Effect HttpApi.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `fakeSignIn`        | A fake User on a Sign-in of its own, as a device signed in as them holds one, to put behind every call with `fakeGuard.rpc({ as })`; null outside kestack.test.                                                                                                                                                                                                                                                              |
+| `fakeGuard`         | A Guard for any `serve` that reads each call's Fake Token, or puts `as` behind every call, and asks no one. It still holds callers to its `callers`.                                                                                                                                                                                                                                                                         |
+| `fakeSignIn`        | A fake User on a Sign-in of its own, as a device signed in as them holds one, to put behind every call with `fakeGuard`'s `as`, signed in with the app named third; null outside kestack.test.                                                                                                                                                                                                                               |
 | `fakeSigning`       | The Guard's client half for such a device: every call signed as its own Sign-in (nobody's, never sent), whatever other Signing is around, such as a browser tab's Accounts.                                                                                                                                                                                                                                                  |
 | `fakeDeviceSigning` | The Guard's client half for a device on the `signIn` fake: every call signed with its `DeviceSignIn`'s token, as `device` signs, so a program on the device and a browser tab's Accounts can share one page.                                                                                                                                                                                                                 |
 
@@ -215,9 +227,9 @@ Its font file is imported with a `?url` suffix, so the app's bundler must resolv
 
 ### A Browser app and its RPC backend
 
-The contract guards `WhoAmI`; the backend at `api.example.com` serves it with
-`auth.rpc({ url })`; the web app at `app.example.com` provides `browser({ url })`
-and calls it. Lifted from `src/app/server/tests/rpc.test.ts` and
+The contract labels `WhoAmI`; the backend at `api.example.com` lists the web
+app and serves it; the web app at `app.example.com` provides `browser({ url })`
+and calls it. Lifted from `src/app/server/tests/rpc-http.test.ts` and
 `src/app/client/browser/tests/browser.test.ts`.
 
 ```ts
@@ -232,12 +244,19 @@ export const Handlers = Api.toLayer({
 });
 
 // server.ts
-import { server } from '@kestack/rpc-toolkit/rpc/http';
-import { auth } from '@kestack/auth-toolkit/server';
-const url = 'https://auth.example.com';
-export default {
-  fetch: server(Api, Layer.mergeAll(Handlers, auth.rpc({ url }))),
-};
+import { Guard } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/rpc/http';
+const guard = Guard.make({
+  name: 'Example',
+  authWorker: 'https://auth.example.com',
+  address: 'https://api.example.com',
+  callers: {
+    websites: ['https://app.example.com'],
+    apps: ['acme-cli'],
+    thirdParties: 'none',
+  },
+});
+export default { fetch: serve(guard, Api, Handlers) };
 
 // app.ts
 import { client } from '@kestack/rpc-toolkit/rpc/http';
@@ -251,17 +270,20 @@ const whoAmI = Effect.gen(function* () {
 }).pipe(
   Effect.scoped,
   Effect.provide(client(Api, { url: 'https://api.example.com/rpc' })),
-  Effect.provide(browser({ url })),
+  Effect.provide(browser({ url: 'https://auth.example.com' })),
 );
 ```
 
-- The Auth Worker is `authWorker({ url, secret, google, database: d1(env.DB), cookieDomain: '.example.com', brand })`; every origin under `cookieDomain` is trusted and no other is.
+- The Auth Worker is `authWorker({ url, secret, database: d1(env.DB), cookieDomain: '.example.com', brand, signIn: { google }, apps })`; every origin under `cookieDomain` is trusted and no other is.
+- A call without a label does not compile, and neither does a Guard without all three of `callers`. `serve` answers CORS from the same list, so a backend writes none.
+- `Guard.make({ service: env.AUTH })` asks over a service binding instead of the public network.
 - `browser` sends the cookie (`credentials: 'include'`) and an `expect-user` header naming the Active Account on every guarded call; the transport needs no options.
+- A WebSocket keeps the cookie it opened with, so every tab's live connections open again when the Active Account changes, with nothing for the app to do.
 - When another tab switched Accounts, the backend fails the call `AccountChanged` before the handler runs, and `Accounts` checks again by itself.
 - A Batched RPC Request is verified once, and the cookies the Auth Worker refreshed go on its response.
 - `signIn()` leaves the page for the Login Screen and never completes in place; `signIn({ provider: 'google', returnTo })` leaves for Google at once, from the app's own screen, as the Login Screen's button does, a failure landing on the Login Screen, and past `browser({ maxAccounts })` (5 unless given) fails `AccountLimitReached`. Coming back to the page with the browser's Back button fails either `SignInCancelled`.
-- In a native app's web view, which Google refuses to sign in, `browser({ url, sheet })` signs in through the system's sign-in sheet and `signIn` completes in place; closing the sheet fails `SignInCancelled`. The app adapts its native plugin to `SignInSheet` (`scheme`, `available`, `open`), and the Auth Worker lists the scheme in `nativeSchemes` ([ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
-- In fake mode, the Sign-in fake's Layer (`signIn({ cache })` in the app's FakeWorld) replaces `browser({ url })` and `fakeGuard.rpc()` replaces `auth.rpc({ url })`; the contract and the app's calls stay the same, and `signIn()` waits on the same page for the fake's `SignInAs` or `Cancel` control instead of leaving it.
+- In a native app's web view, which Google refuses to sign in, `browser({ url, sheet })` signs in through the system's sign-in sheet and `signIn` completes in place; closing the sheet fails `SignInCancelled`. The app adapts its native plugin to `SignInSheet` (`scheme`, `available`, `open`), and the Auth Worker lists the app in `apps`, as `App.Native` with that scheme ([ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md)).
+- In fake mode, the Sign-in fake's Layer (`signIn({ cache })` in the app's FakeWorld) replaces `browser({ url })` and `fakeGuard({ callers })` replaces `Guard.make`; the contract and the app's calls stay the same, and `signIn()` waits on the same page for the fake's `SignInAs` or `Cancel` control instead of leaving it.
 - `switchTo(userId)` is a round trip: until it is confirmed the state is `SignedIn` with `switchingTo`, and calls still act as the Account before; one that fails leaves the state as it was and fails ([ADR 0021](./docs/adr/0021-an-account-switch-under-way-is-state.md)).
 
 ### A CLI signing in as a Device
@@ -312,62 +334,57 @@ await Effect.runPromise(
 
 - `signIn` prints a link to `/device?code=…&account=…` and its code, and opens the browser when `o` is pressed (`open: 'auto'` opens it at once; without a terminal it only prints). It completes once the User approves.
 - Every guarded call carries the Active Account's token as a bearer. The same backend accepts it with no change: it is a Sign-in, not an Access Token ([ADR 0010](./docs/adr/0010-device-login-is-a-first-party-session.md)).
+- `app` is its id in the Auth Worker's `apps`: one that is not listed gets no code. The Sign-in remembers it, and a Guard lists it under `callers.apps`.
 - The Device sends `acme-cli/1.4.0 (<hostname>)` as its User-Agent, so the Home Page lists it as "acme-cli on <hostname>".
 - Start-up asks nobody: the stored Accounts are trusted until `check` or a refused call.
 - A refused call fails at once, and is checked with the Auth Worker beside it, for five seconds at most. A sign-out revokes there for five seconds at most, finding the Auth Worker included, and forgets the token either way. An Auth Worker that stalls never holds a call or a sign-out.
 - `url` may be an Effect, read at each call to the Auth Worker, for a Device whose Auth Worker can move: signing in, checks and sign-outs all go to the one it names then. A sign-in begun at an Auth Worker it has moved from fails `DeviceLoginFailed` with `reason: 'moved'` and keeps nothing.
-- A native app that serves its own pages, such as at `capacitor://localhost`, is a Device too, since no cookie reaches them ([ADR 0026](./docs/adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)). `device({ url, app, version, storage, sheet })` takes the same `SignInSheet` as `browser({ sheet })`: while it is available, `signIn()` (or `signIn({ provider: 'google' })`) opens the sheet, redeems its code for a Sign-in token, and completes in place; closing it fails `SignInCancelled`. The Home Page lists it as "connect on iPhone". The Auth Worker lists the scheme in `nativeSchemes` and the pages' origins in `deviceOrigins`.
+- A native app that serves its own pages, such as at `capacitor://localhost`, is a Device too, since no cookie reaches them ([ADR 0026](./docs/adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md)). `device({ url, app, version, storage, sheet })` takes the same `SignInSheet` as `browser({ sheet })`: while it is available, `signIn()` (or `signIn({ provider: 'google' })`) opens the sheet, redeems its code for a Sign-in token, and completes in place; closing it fails `SignInCancelled`. The Home Page lists it as "connect on iPhone". The Auth Worker lists the app in `apps`, as `App.Native` with its `scheme` and its pages' `origins`.
 
-### An MCP server with OAuth
+### An MCP server someone else's app may use
 
-An MCP server is one HttpApi endpoint behind `auth.http` with
-`oauth`; its tools check Scopes inside. The Auth Worker lists the resource
-under `oauth.resources`. Lifted from `src/app/server/tests/http.test.ts`;
-the MCP protocol itself is left out.
+The API says what may be allowed and in which words; the Auth Worker lists only
+its address. Lifted from `src/app/server/tests/mcp.test.ts`.
 
 ```ts
 // the Auth Worker
-authWorker({
-  ...config,
-  oauth: {
-    resources: {
-      'https://mcp.example.com/mcp': { 'notes:read': 'Read your notes' },
-    },
-  },
-});
+authWorker({ ...config, sharedApis: ['https://mcp.example.com/mcp'] });
 
 // the MCP server
 import { Authz } from '@kestack/auth-toolkit';
-import { auth } from '@kestack/auth-toolkit/server';
+import { Guard } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/mcp';
 
-const resource = 'https://mcp.example.com/mcp';
-const Mcp = HttpApiEndpoint.post('mcp', '/mcp', {
-  success: Schema.String,
-  error: Authz.Forbidden,
-}).pipe(Authz.required);
-class Api extends HttpApi.make('mcp-api').add(
-  HttpApiGroup.make('mcp').add(Mcp),
-) {}
-const Handlers = HttpApiBuilder.group(Api, 'mcp', (handlers) =>
-  handlers.handle('mcp', () =>
-    Effect.gen(function* () {
-      yield* Authz.scope('notes:read');
-      return (yield* Authz.User).user.email;
-    }),
+const Can = Authz.Permissions({ Notes: { read: 'Read your notes' } });
+
+const Tools = Toolkit.make(
+  Authz.shared(Can.Notes.read)(
+    Tool.make('read_notes', { success: Schema.String }),
   ),
 );
-export const App = HttpApiBuilder.layer(Api).pipe(
-  Layer.provide(Handlers),
-  Layer.provide(
-    auth.http({
-      url: 'https://auth.example.com',
-      oauth: { resource, scopes: ['notes:read'] },
+
+const guard = Guard.make({
+  name: 'Notes',
+  authWorker: 'https://auth.example.com',
+  address: 'https://mcp.example.com/mcp',
+  callers: { websites: 'none', apps: 'none', thirdParties: Can },
+});
+
+export default {
+  fetch: serve(
+    guard,
+    Tools,
+    Tools.toLayer({
+      read_notes: () =>
+        Effect.map(Authz.User, ({ user }) => `Notes of ${user.name}`),
     }),
+    { version: '1.0.0' },
   ),
-);
+};
 ```
 
-- `auth.http` with `oauth` serves the Protected Resource Metadata at both RFC 9728 paths, readable from any origin, naming the Auth Worker as the issuer.
-- A call without a token gets a 401 with the `WWW-Authenticate` challenge MCP clients follow; a missing Scope gets a 403 with `insufficient_scope`.
-- Access Tokens are checked against the Auth Worker's keys, asking it nothing per call ([ADR 0007](./docs/adr/0007-access-tokens-are-verified-locally-against-jwks.md)). A token minted for another resource is refused.
-- MCP clients register themselves; there is nothing to set up per client ([ADR 0009](./docs/adr/0009-mcp-clients-register-themselves.md)).
+- A caller nobody signed gets a 401 whose `WWW-Authenticate` points at the API's Protected Resource Metadata, which is how an MCP client finds the Auth Worker.
+- A tool the caller has no permission for is not in its list and cannot be called.
+- Access Tokens are checked against the Auth Worker's keys, asking it nothing per call ([ADR 0007](./docs/adr/0007-access-tokens-are-verified-locally-against-jwks.md)). One made for another API is refused.
+- A client is known by the web address of a document about it (Client ID Metadata Documents), so there is nothing to set up per client. One that can only register itself cannot connect ([ADR 0033](./docs/adr/0033-every-call-is-labelled-and-every-caller-listed.md)).
+- `serve` speaks MCP 2026-07-28 and keeps no sessions.

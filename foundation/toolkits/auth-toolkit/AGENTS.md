@@ -26,10 +26,15 @@ one of these three, or the change is a new ADR here.
 
 ## Rules
 
-- The server doors, `auth.rpc` and `auth.http`, accept a Browser's cookie
-  and a Device's bearer alike. A backend needs no change to serve a Device.
-  It only lets the Device's page origins through CORS, as the Auth Worker
-  does with `deviceOrigins`.
+- Every call has a label, `Authz.public`, `Authz.required` or
+  `Authz.shared(permission)`, and every API one `Guard.make` that lists its
+  callers. `serve` checks both and answers CORS; a backend never writes its
+  own. Who may call what is in [docs/access.md](docs/access.md).
+- A new CLI or native app goes in the Auth Worker's `apps`, and its id in
+  `callers.apps` of each API it calls. An id never changes: it is kept on
+  people's Sign-ins.
+- Build on what Better Auth does. What we add beside it, each with a test, is
+  the notes, asking for consent every time, and reading an API's permissions.
 - `expect-user` guards Browser calls only. A Device names its Account by
   the token it sends.
 - A Device token never reaches code the Device did not ship. In Connect, a

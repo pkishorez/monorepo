@@ -27,7 +27,7 @@ const withCodes = () => {
 
 const approved = (app: Runtime) =>
   Effect.gen(function* () {
-    sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada' });
+    sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
     yield* settle;
     expect(state(app)).toEqual({
       _tag: 'Done',
@@ -63,7 +63,7 @@ describe('the Device Screen after an answer', () => {
         push(app, routes.Device({ code: 'BBBB2222' }));
         yield* settle;
         expect(state(app)).toEqual({ _tag: 'Asking', failure: null });
-        sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada' });
+        sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
         yield* settle;
         expect(state(app)).toEqual({
           _tag: 'Done',
@@ -81,7 +81,7 @@ describe('the Device Screen after an answer', () => {
         const app = yield* tab.open('/device?code=AAAA1111');
         yield* settle;
         tab.server.devices = {};
-        sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada' });
+        sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
         yield* settle;
         push(app, routes.Device());
         yield* settle;

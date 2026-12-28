@@ -14,8 +14,10 @@ export {
   Account,
   Accounts,
   Answer,
+  AskedScope,
   Brand,
   Client,
+  Connection,
   ConsentData,
   ConsentLookup,
   DeviceData,
@@ -31,6 +33,6 @@ export {
 } from './schemas.ts';
 export { deviceCodeFailure, signInFailure } from './words.ts';
 
-export type { GoogleSignIn, PageName } from './api.ts';
+export type { GoogleSignIn, NoteOn, PageName } from './api.ts';
 export type { ReturnTrust } from '../../../shared/index.ts';
 export type { AccountList, DeviceRequest } from './schemas.ts';

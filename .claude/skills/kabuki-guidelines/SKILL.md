@@ -519,7 +519,7 @@ every rule here.
 | What a person sees      | app and isolated Scenes  | `scenes/index.ts`, played by `src/tests/scenes.test.ts` |
 | A Service's Fake        | a contract test          | `services/<name>/tests/contract.test.ts`                |
 | A server's RPC handlers | a real client and server | `rpc/<group>/tests/`, beside the group                  |
-| The whole real program  | Scenarios                | the `scenarios` folder `workbench.ts` names             |
+| The whole real program  | Scenarios                | the Scenarios folders `workbench.ts` names              |
 
 An RPC group's tests live beside it, in `rpc/<group>/tests/`: under
 `server/` in a feature with a server half, and at `src/rpc/` in a server

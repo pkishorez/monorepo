@@ -4,7 +4,13 @@ import { View } from '@kestack/kabuki/react';
 import { deviceCodeFailure } from '../../pages/api/index.ts';
 import { approving } from './approving.ts';
 import { DeviceLive, pendingRequest } from '../../pages/index.ts';
-import { Button, Notice, Skeleton } from '../shared/ui/index.ts';
+import {
+  Button,
+  NoteField,
+  noteIn,
+  Notice,
+  Skeleton,
+} from '../shared/ui/index.ts';
 import { AccountPicker, PickerPlaceholder } from './account-picker.tsx';
 import { Frame } from '../shared/frame/frame.tsx';
 import { GoogleSignIn } from '../shared/frame/google-sign-in.tsx';
@@ -193,7 +199,18 @@ export const DeviceView = View.make(DeviceLive, (self) => {
         const failure = self._tag === 'Asking' ? self.state.failure : null;
         const none = data.accounts.list.length === 0;
         return (
-          <div className="flex flex-col">
+          <form
+            className="flex flex-col"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (chosen && !missing)
+                send({
+                  _tag: 'Approved',
+                  userId: chosen.id,
+                  note: noteIn(event.currentTarget),
+                });
+            }}
+          >
             <TaskHeading
               mark={device}
               title={`Sign in to ${app}?`}
@@ -277,15 +294,21 @@ export const DeviceView = View.make(DeviceLive, (self) => {
                     disabled={answering !== null}
                     onChoose={(userId) => send({ _tag: 'Chosen', userId })}
                   />
+                  <div className="mt-3">
+                    <NoteField
+                      key={userCode}
+                      label="Note (optional)"
+                      hint="Helps you tell this device apart later. Only you see it."
+                      disabled={answering !== null}
+                    />
+                  </div>
                   <div className="mt-3 flex flex-col gap-2">
                     <Button
+                      type="submit"
                       tone="primary"
                       size="lg"
                       disabled={!chosen || offline || answering === false}
                       busy={answering === true && 'Approving…'}
-                      onClick={() =>
-                        chosen && send({ _tag: 'Approved', userId: chosen.id })
-                      }
                     >
                       Approve
                     </Button>
@@ -304,7 +327,7 @@ export const DeviceView = View.make(DeviceLive, (self) => {
                 </>
               )}
             </div>
-          </div>
+          </form>
         );
       }
     }

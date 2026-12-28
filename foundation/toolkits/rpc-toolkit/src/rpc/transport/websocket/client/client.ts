@@ -10,6 +10,7 @@ import { makeRpcConnection, type RpcConnectionService } from './connection.ts';
 import { withExitObservers } from '../../on-exit/index.ts';
 import { resolveUrl } from './url.ts';
 import { offeringKey } from '../key/index.ts';
+import { ReopenWhen } from '../../reopen/index.ts';
 
 export type { ConnectionStatus } from './connection.ts';
 
@@ -132,6 +133,28 @@ const socketLayer = (
   );
 };
 
+const reopening = (dial: Dial) => {
+  let current: Socket.WebSocketLike | undefined;
+  return {
+    dial: (at: string, protocols: Array<string> | undefined) =>
+      (current = dial(at, protocols)),
+    layer: Layer.effectDiscard(
+      Effect.gen(function* () {
+        const { hooks } = yield* RpcConnection;
+        const when = yield* ReopenWhen;
+        yield* Effect.forkScoped(
+          Stream.runForEach(when, () =>
+            Effect.andThen(
+              hooks.onDisconnect,
+              Effect.sync(() => current?.close(1000)),
+            ),
+          ),
+        );
+      }),
+    ),
+  };
+};
+
 /** What a socket offers in `Sec-WebSocket-Protocol`, the one header a browser lets a WebSocket set. */
 type Offer =
   | {
@@ -148,7 +171,7 @@ type Offer =
     }
   | {
       /**
-       * The key a `route` with the same `key` opens a socket for.
+       * The key a long-running `server` with the same `key` opens a socket for.
        *
        * An Effect is run before every connect, as `url` is, so a reconnect
        * offers the key the server holds now.
@@ -186,8 +209,14 @@ export const client = <Rpcs extends Rpc.Any>(
   RpcClient.Protocol | RpcConnection | RpcClient.ConnectionHooks
 > =>
   Layer.unwrap(
-    Effect.map(Effect.serviceOption(Socket.WebSocketConstructor), (given) =>
-      RpcClient.layerProtocolSocket({
+    Effect.map(Effect.serviceOption(Socket.WebSocketConstructor), (given) => {
+      const { dial, layer } = reopening(
+        options.dial ??
+          (given._tag === 'Some'
+            ? (url, protocols) => given.value(url, protocols)
+            : globalDial),
+      );
+      return RpcClient.layerProtocolSocket({
         retryTransientErrors: options.retryTransientErrors ?? true,
       }).pipe(
         Layer.provide(
@@ -200,16 +229,14 @@ export const client = <Rpcs extends Rpc.Any>(
                   ? offeringKey(options.key)
                   : Effect.map(options.key, offeringKey),
               options.watch,
-              options.dial ??
-                (given._tag === 'Some'
-                  ? (url, protocols) => given.value(url, protocols)
-                  : globalDial),
+              dial,
             ),
             RpcSerialization.layerJson,
           ),
         ),
+        Layer.merge(layer),
         Layer.provideMerge(rpcConnectionLayer),
         withExitObservers(group),
-      ),
-    ),
+      );
+    }),
   );

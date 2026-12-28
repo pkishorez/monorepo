@@ -81,7 +81,7 @@ The Auth Worker's page at `/device`, where the User approves a Device Login as a
 _Avoid_: device page, verification page
 
 **Fake**:
-auth-toolkit's stand-in for the Auth Worker, where none can be reached or none should be: fake mode, where the whole backend runs in the tab, and tests. The `fake` door: the Sign-in fake's Accounts (its Layer, or `fakeAccounts` in tests) take the place of `browser()`, and `fakeGuard.rpc()` and `fakeGuard.http()` of `auth.rpc()` and `auth.http()`. The real doors are always real: an app picks the Fake itself, in fake mode only. Anyone may be any Fake Account, so it never guards real data.
+auth-toolkit's stand-in for the Auth Worker, where none can be reached or none should be: fake mode, where the whole backend runs in the tab, and tests. The `fake` door: the Sign-in fake's Accounts (its Layer, or `fakeAccounts` in tests) take the place of `browser()`, and `fakeGuard()` of `Guard.make()`. The real doors are always real: an app picks the Fake itself, in fake mode only. Anyone may be any Fake Account, so it never guards real data.
 _Avoid_: Local mode (the former name), mock auth, sandbox, dev login
 
 **Sign-in fake**:
@@ -121,7 +121,7 @@ The Auth Worker's opt-in job: letting a Third-Party OAuth Client obtain an Acces
 _Avoid_: OAuth provider (collides with Provider), authorization mode
 
 **OAuth Client**:
-A Third-Party program of the OAuth Caller Kind that holds an Access Token to act for a User: an MCP client or an approved third-party web app. A Device is not one; it holds a Sign-in through Device Login. Whether it registered itself or was approved by hand does not change what it is.
+A Third-Party program of the OAuth Caller Kind that holds an Access Token to act for a User: an MCP client or an approved third-party web app. A Device is not one; it holds a Sign-in through Device Login. It is known by the web address of a document about it.
 _Avoid_: Third-Party Client Application (the former name), client (reserved for a First-Party program's side), Provider
 
 **Grant**:
@@ -133,7 +133,7 @@ A Consumer Backend that accepts Access Tokens as well as browser Sign-ins. Every
 _Avoid_: API, protected resource (the OAuth wire term; fine in protocol prose, not for the service)
 
 **MCP Server**:
-A Resource Server that speaks the Model Context Protocol over stateless Streamable HTTP. Its tools check Scopes, which only a Token Principal has, so a Sign-in gets no further than the endpoint. Every MCP Server is a Resource Server; the reverse is not true.
+A Resource Server that speaks the Model Context Protocol over stateless Streamable HTTP. Each of its tools is shared under a Permission; a person's own app sees them all, a Third-Party one those it was given. Every MCP Server is a Resource Server; the reverse is not true.
 _Avoid_: MCP endpoint (that is one route of it), tool server, MCP app
 
 **Protected Resource Metadata**:
@@ -141,7 +141,7 @@ The discovery document a Resource Server publishes about itself: which Authoriza
 _Avoid_: resource metadata (ambiguous with the Auth Worker's own metadata), well-known (the path, not the concept)
 
 **Client Registration**:
-How an OAuth Client becomes known to the Authorization Server Role before its first authorization: it registers itself at runtime (Dynamic Client Registration) or is identified by a metadata document it hosts at its own URL (Client ID Metadata Document). Both are always on; there is no registering by hand.
+How an OAuth Client becomes known to the Authorization Server Role before its first authorization: by a metadata document it hosts at its own URL (Client ID Metadata Document). There is no other way: no registering at runtime, and none by hand.
 _Avoid_: DCR (fine in protocol prose, not for the concept), client onboarding, app registration
 
 **Principal**:
@@ -161,11 +161,11 @@ The credential the Authorization Server Role issues to an OAuth Client for one R
 _Avoid_: bearer token, JWT (the format, not the concept), API key
 
 **Scope**:
-A named permission a User grants an OAuth Client at consent time and an Access Token carries. A Resource Server may require Scopes through an Authorization Policy; a Sign-in Principal has none.
-_Avoid_: permission (reserved for what an Authorization Policy decides), role
+The OAuth name of a Permission on the wire, such as `todos:read`: what an Access Token carries. A Sign-in Principal has none.
+_Avoid_: role
 
 **Consumer Backend**:
-Any service (other than the Auth Worker itself) that needs to know whether an incoming request is authenticated. Talks to the Auth Worker over HTTP through `auth.rpc()` or `auth.http()` from `@kestack/auth-toolkit/server` — it never touches the Primary Database directly. A Backend is one.
+Any service (other than the Auth Worker itself) that needs to know whether an incoming request is authenticated. Talks to the Auth Worker over HTTP through its Guard, made with `Guard.make` from `@kestack/auth-toolkit/server` — it never touches the Primary Database directly. A Backend is one.
 _Avoid_: server, app, client (reserved for the browser side)
 
 **Primary Database**:
@@ -189,7 +189,7 @@ The verified Principal available while handling one guarded call in a Consumer B
 _Avoid_: CurrentAuth (the former name), current user (omits how the User was established), auth context (easily confused with Effect's Context)
 
 **Resolver**:
-The part of a backend's guard that finds out who a request is from: `auth.rpc()` and `auth.http()` ask the Auth Worker (Server-Side Verification for a cookie or Device token, a local check for an Access Token), and the Fake's `fakeGuard` reads a Fake Token. Handlers' tests use `fakeGuard.rpc({ as })` or `fakeGuard.http({ as })`, which have a fixed Principal behind every call.
+The part of a Guard that finds out who a request is from: a real one asks the Auth Worker (Server-Side Verification for a cookie or Device token, a local check for an Access Token), and `fakeGuard` reads a Fake Token. Handlers' tests give `fakeGuard` an `as`, a fixed Principal behind every call.
 _Avoid_: `authz.cloud`, `authz.device` (the former names), auth provider, RPC verifier
 
 **Unavailable**:
@@ -201,15 +201,39 @@ A Browser call refused because the cookie's Active Account is not the User the c
 _Avoid_: stale session, wrong user, conflict
 
 **Guard**:
-auth-toolkit's Middleware (see rpc-toolkit), the same for Effect RPC and Effect HttpApi, imported by both sides from the toolkit's root as `Authz`. `Authz.required` is an Authentication Requirement; `Authz.scope` and `Authz.policy` carry an Authorization Policy. Which value applies follows rpc-toolkit's Nearest Wins. Its server half is the backend's one `auth.rpc()` or `auth.http()` Layer; its client half comes with the `client/browser` and `client/device` Layers, which sign every guarded call without the app asking.
+Who may call one API, said once by its backend with `Guard.make`: its name and address, its Auth Worker, and its Callers. A `serve` answers with it. In the tests and fake mode it is `fakeGuard`.
 _Avoid_: `Auth`, `AuthzHttp`, Auth Cannotation (the former names), auth middleware
 
+**Callers**:
+The three lists of a Guard: the websites whose pages may call with the cookie, the First-Party Apps, and what Third-Party apps may be allowed. Each is given, `'none'` included.
+_Avoid_: trusted origins, allow list
+
+**Label**:
+What every call says about who it may be open to: `Authz.public` (anyone), `Authz.required` (people in First-Party programs) or `Authz.shared` (those, and a Third-Party app with that Permission). A call's own wins over its group's.
+_Avoid_: guard (the backend's side), scope, access level
+
+**Permission**:
+One thing a Third-Party app may be allowed on one API, declared by that API with the words a person reads. On the wire it is a Scope.
+_Avoid_: role, policy
+
+**First-Party App**:
+A CLI or native app the deployment owns, listed by id in the Auth Worker's `apps`. A Sign-in it makes remembers the id. A website is not one; it is known by its origin.
+_Avoid_: client (reserved for a First-Party program's side), OAuth Client
+
+**Connection**:
+One approval of a Third-Party app that still holds: for one API, with the Permissions left ticked. Two copies of one app are two Connections under one Grant; removing the Grant ends them all.
+_Avoid_: session, token, installation
+
+**Note**:
+What a person writes on a Sign-in or a Connection to know it by, such as "Work laptop". Only they see it, and it goes when that does.
+_Avoid_: label (what a call has), name, description
+
 **Authentication Requirement**:
-A Guard without a value: the endpoint may run only for a known caller. It establishes identity but imposes no additional permission rule.
+What `Authz.required` and `Authz.shared` have in common: the call runs only for a known person. It imposes no rule about which one.
 _Avoid_: auth policy (reserved for authorization)
 
 **Authorization Policy**:
-The value a Guard carries: a rule that decides whether the caller may perform the endpoint. Usually built from an invariant and a failure reason; underneath it is an Effect that fails with Forbidden.
+A rule about people that a contract names with its reason and a server decides, declared with `Authz.Policy`. It adds to a call's Label and never replaces it; a refused caller gets Forbidden.
 _Avoid_: permission boolean, auth check
 
 **Shared Cookie Domain**:

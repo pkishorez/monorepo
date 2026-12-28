@@ -5,10 +5,13 @@ import { routes } from '../routes.ts';
 import {
   harness,
   run,
+  sendTo,
+  find,
   push,
   settle,
   shownData,
   twoAccounts,
+  wait,
 } from './harness.ts';
 
 const SIGNED =
@@ -32,6 +35,92 @@ describe('Sign in to continue', () => {
         push(app, read.route);
         yield* settle;
         expect(shownData(app, 'Login')?.continuing).toBe('Notes');
+      }),
+    ));
+});
+
+describe('Allow', () => {
+  const allow = { _tag: 'Allowed', userId: 'ada', note: 'Work' };
+  const untick = (name: string) => ({
+    _tag: 'ScopeTicked',
+    name,
+    allowed: false,
+  });
+
+  it('allows what is ticked, and what cannot be left out', () =>
+    run(
+      Effect.gen(function* () {
+        const tab = harness(twoAccounts());
+        const app = yield* tab.open(`/consent?${SIGNED}`);
+        yield* settle;
+        sendTo(app, 'Consent', untick('notes:write'));
+        sendTo(app, 'Consent', allow);
+        yield* settle;
+        expect(tab.consented).toEqual([
+          {
+            query: SIGNED,
+            userId: 'ada',
+            accept: true,
+            scopes: ['openid', 'notes:read'],
+            note: 'Work',
+          },
+        ]);
+        expect(tab.left).toEqual(['https://client.example/callback']);
+      }),
+    ));
+
+  it('does nothing with nothing ticked', () =>
+    run(
+      Effect.gen(function* () {
+        const tab = harness(twoAccounts());
+        const app = yield* tab.open(`/consent?${SIGNED}`);
+        yield* settle;
+        sendTo(app, 'Consent', untick('notes:read'));
+        sendTo(app, 'Consent', untick('notes:write'));
+        sendTo(app, 'Consent', allow);
+        yield* settle;
+        expect(tab.consented).toEqual([]);
+        expect(find(app, 'Consent')?.state).toMatchObject({ _tag: 'Asking' });
+      }),
+    ));
+
+  it('forgets what was unticked once another request is asked', () =>
+    run(
+      Effect.gen(function* () {
+        const tab = harness(twoAccounts());
+        const app = yield* tab.open(`/consent?${SIGNED}`);
+        yield* settle;
+        sendTo(app, 'Consent', untick('notes:write'));
+        yield* wait(10);
+        expect(find(app, 'Consent')?.model).toMatchObject({
+          refused: ['notes:write'],
+        });
+        const other = routes.read(
+          `/consent?${SIGNED.replace('state=xyz', 'state=abc')}`,
+        );
+        if (other._tag !== 'Found') throw new Error(`read ${other._tag}`);
+        push(app, other.route);
+        yield* settle;
+        expect(find(app, 'Consent')?.model).toMatchObject({ refused: [] });
+      }),
+    ));
+
+  it('keeps what was unticked after another Account is switched to', () =>
+    run(
+      Effect.gen(function* () {
+        const tab = harness(twoAccounts());
+        const app = yield* tab.open(`/consent?${SIGNED}`);
+        yield* settle;
+        sendTo(app, 'Consent', untick('notes:write'));
+        sendTo(app, 'App', {
+          _tag: 'SwitchChosen',
+          userId: 'grace',
+          email: 'grace@acme.dev',
+        });
+        yield* settle;
+        expect(find(app, 'Consent')?.model).toMatchObject({
+          refused: ['notes:write'],
+        });
       }),
     ));
 });

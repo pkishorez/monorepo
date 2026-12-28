@@ -1,5 +1,6 @@
 import { Effect, Layer } from 'effect';
-import type { RpcGuard } from '@kestack/auth-toolkit/server';
+import type { GuardService } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/rpc/http';
 import {
   CloudServerForConnectUiAnswers,
   PATH,
@@ -16,11 +17,10 @@ import {
   restartsOfConnect,
 } from '@kestack/connect-releases';
 import type { ReleasedApp } from '@kestack/connect-releases';
-import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Computers } from '../../../services/computers/contract/index.ts';
 import type { Computer } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
-import { about, phoneAppsHandler, userId } from '../shared/index.ts';
+import { about, userId } from '../shared/index.ts';
 
 const computerStatus = ({ state, connect }: Computer): Status => {
   if (state === 'Stopped') return { _tag: 'Stopped' };
@@ -210,14 +210,13 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
 });
 
 export const handlersForConnectUi = (
-  guard: RpcGuard,
+  guard: GuardService,
   services: Layer.Layer<Computers | Releases>,
 ) => ({
   path: PATH,
-  answer: phoneAppsHandler(
-    server(
-      CloudServerForConnectUiAnswers,
-      Layer.merge(Layer.provide(handlers, services), guard),
-    ),
+  answer: serve(
+    guard,
+    CloudServerForConnectUiAnswers,
+    Layer.provide(handlers, services),
   ),
 });

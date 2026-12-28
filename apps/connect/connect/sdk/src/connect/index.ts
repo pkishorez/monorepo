@@ -1,3 +1,4 @@
+export { askTool, askTools, mcpRoute } from '@kestack/connect-contracts/mcp';
 export { CONNECT } from '@kestack/connect-contracts/connect';
 export {
   ConnectServerForAppServer,

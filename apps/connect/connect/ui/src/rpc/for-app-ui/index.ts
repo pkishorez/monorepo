@@ -65,11 +65,7 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
   );
 
 export const serveAppUi = <R>(host: AppHost<R>, port: MessagePort) =>
-  Layer.build(
-    server(ConnectUiForAppUiAnswers, port).pipe(
-      Layer.provide(handlersForAppUi(host)),
-    ),
-  );
+  Layer.build(server(ConnectUiForAppUiAnswers, handlersForAppUi(host), port));
 
 export interface AppHost<R> {
   readonly storage: Layer.Layer<ReplicaStorage>;

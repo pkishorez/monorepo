@@ -1,4 +1,4 @@
-import { auth } from '@kestack/auth-toolkit/server';
+import { Guard } from '@kestack/auth-toolkit/server';
 import { publicBucket } from '@kestack/connect-releases';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
@@ -15,6 +15,7 @@ interface Env {
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
+    const site = new URL(request.url).origin;
     const services = servicesLayer({
       table: SQLite.bind(connectTable, {
         database: makeD1SQLite({ database: env.DB }),
@@ -25,8 +26,18 @@ export default {
         env.PRODUCTION_URL === undefined
           ? null
           : publicBucket(env.PRODUCTION_URL),
-      site: new URL(request.url).origin,
+      site,
     });
-    return cloudHandler(auth.rpc({ url: env.AUTH_URL }), services)(request);
+    return cloudHandler({
+      site,
+      services,
+      guardFor: (callers) =>
+        Guard.make({
+          name: 'Connect',
+          authWorker: env.AUTH_URL,
+          address: site,
+          callers,
+        }),
+    })(request);
   },
 };

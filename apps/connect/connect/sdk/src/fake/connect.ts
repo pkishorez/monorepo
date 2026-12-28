@@ -382,11 +382,10 @@ const connectFake = <Parts extends AppParts, Name extends string>(
             open: Effect.gen(function* () {
               const [mine, theirs] = portPair();
               yield* Layer.build(
-                portServer(ConnectUiForAppUi, mine).pipe(
-                  Layer.provide([
-                    handlers,
-                    ReplicaRpc.handlers(device.layer()),
-                  ]),
+                portServer(
+                  ConnectUiForAppUi,
+                  Layer.merge(handlers, ReplicaRpc.handlers(device.layer())),
+                  mine,
                 ),
               );
               return theirs;

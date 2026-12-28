@@ -18,7 +18,8 @@ export interface AppConfig {
    *
    * The iOS bundle id, the Android application id and the desktop app's
    * id. It is also the scheme a native app is opened with when the system's
-   * sign-in ends, which the Auth Worker lists in `nativeSchemes`.
+   * sign-in ends, which the Auth Worker lists as the `scheme` of an
+   * `App.Native`.
    */
   readonly id: string;
   /** The app's name, under its icon and in its window. */

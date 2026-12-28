@@ -11,7 +11,7 @@ export default {
       url: env.AUTH_URL,
       secret: env.AUTH_SECRET,
       database: d1(env.DB),
-      google: fakeGoogle(),
+      signIn: { google: fakeGoogle() },
       cookieDomain: env.COOKIE_DOMAIN,
     });
 

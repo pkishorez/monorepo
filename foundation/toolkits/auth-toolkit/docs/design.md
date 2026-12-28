@@ -23,7 +23,7 @@ Theme: it follows the system, not the visitor's choice.
 | Quiet fill      | `muted`                                             | Icon tiles, skeletons, the code box, the menu's Active band                               |
 | Hover fill      | `hover`                                             | Hover on rows, ghost buttons, menu rows                                                   |
 | Hairline        | `line`                                              | Dividers, 1px rings                                                                       |
-| The next step   | `accent`, `accent-fg`, `accent-hover`               | Primary button, brand mark, picked Account. Nothing else.                                 |
+| The next step   | `accent`, `accent-fg`, `accent-hover`               | Primary button, brand mark, picked Account, ticked permission. Nothing else.              |
 | Focus           | `ring`                                              | Focus outline only; ink, never the brand                                                  |
 | States          | `danger(-soft)`, `warning(-soft)`, `success(-soft)` | Notices, status tiles, the "using it now" dot, consent checks, "Sign out of all accounts" |
 | Backdrop        | `scrim`                                             | Dialog backdrop                                                                           |
@@ -73,7 +73,7 @@ Which layout?
 
 A **task page** reads top to bottom, always in this order: `TaskHeading`
 (44px mark, title, one line of why), then 32px (`mt-8`), the content blocks
-(code box, scopes, picker, input) 24px apart, then the actions, then fine
+(code box, permissions, picker, note) 24px apart, then the actions, then fine
 print in `text-sm text-faint`. The mark is an icon in a tile:
 `neutral` for the task itself (LogIn, UserPlus, MonitorSmartphone,
 FileQuestion), `success` for done, `warning` for "can't go on"; the Consent
@@ -81,26 +81,57 @@ Screen's mark is the `ClientMark`, `tone="none"`. The header already shows
 the product, so a task mark never repeats the brand.
 
 The **account page** opens with the Account (lg avatar, name as `h1`, email),
-then `Section`s 40px apart: 17px title, a one-line lead, then `Group`s. A
-`Group` is a 14px `muted-fg` caption, an optional action on the right of
-the caption, and its rows.
+then three `Section`s 40px apart: **This browser**, **Your apps and
+browsers** and **Third-party apps**. Each has a 17px title with its count, an
+optional action beside the title, a one-line lead and its rows. The two kinds
+of app are never in one list: yours act fully as the person, someone else's
+only as allowed, and the leads say so. With nothing in `sharedApis` the third
+Section isn't there.
 
 ## Lists
 
-Rows live in `Rows` (a Card with dividers). Each `Row` is 68px minimum: a
-36px icon tile (or `ClientMark size="sm"`), title in `font-medium`, a detail
-line in `text-sm text-muted-fg`, one ghost `sm` action on the right. Build
-the detail with `Parts`, never a joined string: it breaks lines between
-parts, not inside "Signed in Oct 19".
+Rows live in `Rows` (a Card with dividers), 68px minimum: a 36px icon tile (or
+`ClientMark size="sm"`), a title in `font-medium` and a detail line in
+`text-sm text-muted-fg`. Build the detail with `Parts`, never a joined string:
+it breaks lines between parts, not inside "Signed in Oct 19". A note comes
+first in the detail, in `fg`: the person wrote it to find the row by.
 
-The thing the visitor is using right now is pinned first in its own Group
-("This browser") and says so in words with a `success` dot ("You're using
-it now"). Never mark it with a tag inside a mixed list: a tag on one of six
-look-alike rows is missed. Everything else goes in the next Group, with its
-count in the caption.
+- `Row` has one ghost `sm` action on the right. Only "This browser" uses it.
+- `OpeningRow` is one button from edge to edge with a chevron, and opens a
+  `Panel` about it. A row never holds a button inside a button.
 
-A Group with no rows shows `EmptyRow`: one 68px Card with one sentence that
+The browser in use is alone in its own Section and says so in words with a
+`success` dot ("You're using it now"). Never mark it with a tag inside a mixed
+list: a tag on one of six look-alike rows is missed.
+
+A Section with no rows shows `EmptyRow`: one 68px Card with one sentence that
 says what would be here and how it gets here. Never "No items".
+
+## Panels and the note
+
+`Panel` (`ui/panel.tsx`) shows one row's thing: a sheet from the bottom on a
+phone, swiped down to close, and a 440px dialog in the middle from `sm`. Its
+mark, title and × stay at the top, its one action stays at the foot, and what
+is between them scrolls. It holds nothing to type in.
+
+- One of yours: last active, signed in, its note, "Sign out of Acme CLI".
+- A third-party app: a card per connection with the API, what it may do, when
+  it was allowed and its note; then "Remove Claude", which ends them all, and a
+  line that says so. There is no way to remove one connection: Better Auth
+  keeps one approval per app.
+
+A **note** is up to 80 characters that only the person sees. `NoteField` is on
+the Device and Consent Screens, marked "(optional)", and in `FormDialog`
+(`ui/form-dialog.tsx`), which sits at the top on a phone, clear of the
+keyboard. The Panel gives way to that dialog and comes back after it, so there
+is never one over the other. A saved note says nothing more: it is there to
+see.
+
+**Permissions** on the Consent Screen are ticked rows, one per permission of
+the API, all ticked at first. What signing in itself needs can't be left out
+and is a plain checked line under them. With none ticked, Allow is disabled and
+the line above it says why. The address under the title is where the app's own
+document lives, not what the app says about itself.
 
 ## Actions
 
@@ -114,7 +145,7 @@ Is it the one next step of the page?
  ├── Yes → tone="primary" (one per view; a dialog is its own view)
  └── No
       ├── Does it answer the request (Cancel on device/consent)? → "secondary"
-      ├── Does it act on a whole group (Sign out everywhere else)? → "secondary", size="sm", in the Group caption
+      ├── Does it act on a whole group (Sign out everywhere else)? → "secondary", size="sm", beside the Section's title
       └── Leaving, going back, a row's own action → "ghost"
 ```
 
@@ -166,7 +197,7 @@ first ("Keep them"), the confirm is `primary` and says the count ("Sign out
 ## Feedback
 
 - **Toasts** (`app-view.tsx`): the outcome of an action the visitor took,
-  done or failed ("Removed access for Claude"), bottom centre, inverted,
+  done or failed ("Signed out of Acme CLI"), bottom centre, inverted,
   gone after 2.5s plus 250ms a word. Never for a failure that leaves the
   page unusable: that is a Notice.
 - **Notice** (`ui/notice.tsx`): `error` (something failed; `role="alert"`)
@@ -237,10 +268,10 @@ one frame so nothing fades across. Check every change in both themes.
 
 - Sentence case everywhere; titles are a question or an outcome ("Sign in to
   acme-cli?", "You're signed in on acme-cli").
-- Buttons say the outcome: "Approve", "Remove access", "Sign out 3 others".
+- Buttons say the outcome: "Approve", "Remove Claude", "Sign out 3 others".
   Never "Submit", "OK", "Yes".
 - Name things the way the visitor sees them: "Chrome on macOS", "This
-  browser", "Apps with access". Never "session", "token", "client".
+  browser", "Third-party apps". Never "session", "token", "client".
 - Errors say what to do: "Enter the code your device shows." Never "Invalid
   input" or "Something went wrong".
 - `…` for "in progress" and "taking you back", never `...`; `·` between
@@ -275,14 +306,14 @@ pnpm build && node scripts/pages-harness.mts
 ```
 
 This serves the built Auth Worker at `http://auth.acme.localhost:8787`, with a
-database in memory: three people, a few sign-ins, one app with access and a
-device that waits.
+database in memory: three people, a few sign-ins, two third-party apps with
+access and a device that waits.
 
-| Open                        | To see                                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `/__harness/sign-in?as=ada` | The Home Page as one of `ada`, `grace`, `alan`, or several: `both`, or `as=ada,grace`.  |
-| `/__harness/device`         | The Device Screen with a fresh code.                                                    |
-| `/__harness/consent`        | The Consent Screen with a signed request; `?page=login` for the Login Screen before it. |
+| Open                            | To see                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/api/__harness/sign-in?as=ada` | The Home Page as one of `ada`, `grace`, `alan`, or several: `both`, or `as=ada,grace`.         |
+| `/api/__harness/device`         | The Device Screen with a fresh code.                                                           |
+| `/api/__harness/consent`        | The Consent Screen as Claude asks for the Notes API. Signed out, the Login Screen comes first. |
 
 | Set                | To                                                                       |
 | ------------------ | ------------------------------------------------------------------------ |

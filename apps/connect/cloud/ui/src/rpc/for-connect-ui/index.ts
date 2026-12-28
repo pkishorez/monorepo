@@ -47,18 +47,23 @@ export const serveConnectUi = <R>(host: ConnectUiHost<R>, port: MessagePort) =>
     const opened = yield* Deferred.make<void>();
     const unknown = yield* Deferred.make<never, ConnectUiBroken>();
     yield* Layer.build(
-      server(CloudUiForConnectUiAnswers, port, {
-        onUnknownCall: (call) =>
-          Effect.gen(function* () {
-            if (yield* Deferred.isDone(opened)) return;
-            yield* Deferred.fail(
-              unknown,
-              new ConnectUiBroken({
-                message: `This page doesn’t know what Connect asked it: ${call}`,
-              }),
-            );
-          }),
-      }).pipe(Layer.provide(handlersForConnectUi(host, opened))),
+      server(
+        CloudUiForConnectUiAnswers,
+        handlersForConnectUi(host, opened),
+        port,
+        {
+          onUnknownCall: (call) =>
+            Effect.gen(function* () {
+              if (yield* Deferred.isDone(opened)) return;
+              yield* Deferred.fail(
+                unknown,
+                new ConnectUiBroken({
+                  message: `This page doesn’t know what Connect asked it: ${call}`,
+                }),
+              );
+            }),
+        },
+      ),
     );
     return { broken: Deferred.await(unknown) };
   });

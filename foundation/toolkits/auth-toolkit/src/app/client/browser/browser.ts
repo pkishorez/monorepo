@@ -1,9 +1,11 @@
-import { Effect, Layer } from 'effect';
+import { ReopenWhen } from '@kestack/rpc-toolkit/rpc';
+import { Effect, Layer, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { expectUser } from '../../guard/index.js';
 import {
   Accounts,
   type AccountsLayer,
+  type AccountsState,
   acting,
   makeAccounts,
   type SignInSheet,
@@ -63,13 +65,23 @@ const checkOptions = ({ url }: BrowserOptions) => {
   }
 };
 
+const accountChanges = (state: Stream.Stream<AccountsState>) =>
+  state.pipe(
+    Stream.filter(({ _tag }) => _tag !== 'Checking'),
+    Stream.map((known) => (known._tag === 'SignedIn' ? known.active.id : null)),
+    Stream.changes,
+    Stream.drop(1),
+  );
+
 /**
  * `Accounts` for a Browser, and the signing of every guarded call: provide
  * this one Layer to the app.
  *
  * Calls carry the Auth Worker's cookie, which page code never reads, so the
  * transport needs no options. `signIn()` leaves for the Login Screen, and
- * with `provider` for Google at once; a `sheet` completes in place.
+ * with `provider` for Google at once; a `sheet` completes in place. A
+ * WebSocket keeps the cookie it opened with, so a change of Account opens a
+ * new one.
  */
 export const browser = (options: BrowserOptions): AccountsLayer => {
   checkOptions(options);
@@ -98,6 +110,7 @@ export const browser = (options: BrowserOptions): AccountsLayer => {
       );
       return Layer.mergeAll(
         Layer.succeed(Accounts, made.accounts),
+        Layer.succeed(ReopenWhen, accountChanges(made.accounts.state)),
         signing({
           signature,
           refused: 'AccountChanged',

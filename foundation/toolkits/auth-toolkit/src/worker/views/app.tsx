@@ -6,7 +6,7 @@ import { AppLive, routes } from '../pages/index.ts';
 import { ConsentView } from './approving/consent.tsx';
 import { DeviceView } from './approving/device.tsx';
 import { ErrorView } from './error.tsx';
-import { HomeView } from './home.tsx';
+import { HomeView } from './home/home.tsx';
 import { LoginView } from './login.tsx';
 import { NotFound } from './not-found.tsx';
 import { RootContext, type Root } from './shared/root.ts';

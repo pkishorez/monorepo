@@ -38,7 +38,9 @@ const Computer = RpcGroup.make(
   }).pipe(Authz.required),
 ).prefix('Computer.');
 
-export const CloudServerForLauncher = RpcGroup.make(AboutCall).merge(Computer);
+export const CloudServerForLauncher = RpcGroup.make(
+  AboutCall.pipe(Authz.public),
+).merge(Computer);
 
 export type CheckIn = typeof CheckIn.Type;
 export type CheckInAnswer = typeof Answer.Type;

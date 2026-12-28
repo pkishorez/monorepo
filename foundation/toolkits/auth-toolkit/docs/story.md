@@ -31,9 +31,12 @@ app                    what an app adds
   authz                writes "only signed-in people may call this"
   guard                the pieces that rule is built from
   server               checks each call on the app's server
+    callers            the websites and apps an API lets in
     verification       finds out who is calling
     guard-layer        lets the call through, or refuses it
-    contract           what those two agree on
+    front              answers the browser's questions about other websites
+    rpc, http-api, mcp one way to serve for each kind of call
+    contract           what those agree on
   client               signs people in
     accounts           who is signed in, switching, signing out
     browser            for websites
@@ -128,6 +131,8 @@ Before a change, read what the code itself can't say:
 | A new kind of rule on a call                     | `app/guard`, then `app/authz`          |
 | The app's server asks "who is this?" another way | `app/server/verification`              |
 | A refused call answers something else            | `app/server/guard-layer`               |
+| An API is served over something new              | `app/server`, a door of its own        |
+| Another kind of app of your own                  | `worker/service/shared/apps.ts`        |
 | Switching accounts behaves differently           | `app/client/accounts`                  |
 | A website remembers more about who was signed in | `app/client/browser`                   |
 | A command-line tool shows its code another way   | `app/client/device`                    |

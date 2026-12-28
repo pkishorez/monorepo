@@ -85,7 +85,11 @@ const signedIn = async (
   const cloud = freshCloud();
   await cloud.offer(OLD);
   const ada = fakeSignIn('ada@kestack.test', MACBOOK);
-  const handler = cloudHandler(fakeGuard.rpc({ as: ada }), cloud.services);
+  const handler = cloudHandler({
+    site: SITE,
+    services: cloud.services,
+    guardFor: (callers) => fakeGuard({ callers, as: ada }),
+  });
   await Effect.flatMap(askCloud, (ask) =>
     work(ask, (files) => Effect.promise(() => cloud.offer(files))),
   ).pipe(
@@ -312,3 +316,54 @@ it('updates Connect alone, and tells an older Connect server to update', () =>
       ]);
     }),
   ));
+
+const callAs = async (
+  app: string | null,
+  { path, call, origin }: { path: string; call: string; origin?: string },
+) => {
+  const cloud = freshCloud();
+  await cloud.offer(OLD);
+  const as = fakeSignIn('ada@kestack.test', MACBOOK, app);
+  const answer = await cloudHandler({
+    site: SITE,
+    services: cloud.services,
+    guardFor: (callers) => fakeGuard({ callers, as }),
+  })(
+    new Request(`${SITE}${path}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/ndjson',
+        authorization: 'Bearer signed-in',
+        ...(origin === undefined ? {} : { origin }),
+      },
+      body: `${JSON.stringify({ _tag: 'Request', id: '1', tag: call, payload: null, headers: [] })}\n`,
+    }),
+  );
+  return { answer, said: await answer.text() };
+};
+
+const COMPUTERS_GET = { path: forConnectUi.PATH, call: 'Computers.Get' };
+
+it('lets the phone apps call, from a page of their own', async () => {
+  const { answer, said } = await callAs('connect-phone', {
+    ...COMPUTERS_GET,
+    origin: 'capacitor://kestack-page.invalid',
+  });
+  expect(answer.headers.get('access-control-allow-origin')).toBe('*');
+  expect(answer.headers.has('access-control-allow-credentials')).toBe(false);
+  expect(said).toContain('"computers":[]');
+});
+
+it('lets in who signed in before apps were recorded', async () => {
+  expect((await callAs(null, COMPUTERS_GET)).said).toContain('"computers":[]');
+});
+
+it('lets in no other app', async () => {
+  expect((await callAs('hybrid-app', COMPUTERS_GET)).said).toContain(
+    'Forbidden',
+  );
+  const asComputer = { path: forLauncher.PATH, call: 'Computer.CheckIn' };
+  expect((await callAs('connect-phone', asComputer)).said).not.toContain(
+    'launcherRevision',
+  );
+});

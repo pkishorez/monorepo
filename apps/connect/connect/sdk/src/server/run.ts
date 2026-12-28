@@ -1,12 +1,13 @@
 import { Cause, Deferred, Effect, Fiber, Layer, Stream } from 'effect';
 import { HttpRouter } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
-import { mcpRoute } from '@kestack/rpc-toolkit/mcp';
-import { client, route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { client } from '@kestack/rpc-toolkit/rpc/websocket';
+import { server } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
 import {
   CONNECT,
   ConnectServerForAppServer,
+  mcpRoute,
   SETUP_PATH,
 } from '../connect/index.ts';
 import type { Setup } from '../connect/index.ts';
@@ -32,7 +33,7 @@ export const serveApp = <Parts extends AppParts, Name extends string>(
     yield* Layer.build(
       HttpRouter.serve(
         Layer.mergeAll(
-          route(contract.calls, callsLayer(contract), {
+          server(contract.calls, callsLayer(contract), {
             path: APP_PATH,
             key: setup.key,
           }),

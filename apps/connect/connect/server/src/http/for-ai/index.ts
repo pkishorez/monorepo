@@ -1,8 +1,8 @@
 import { Effect, Stream } from 'effect';
 import { McpSchema } from 'effect/ai';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { mcpRoute, offerTools } from '@kestack/rpc-toolkit/mcp';
-import type { OfferedTool } from '@kestack/rpc-toolkit/mcp';
+import { mcpRoute, offerTools } from '@kestack/connect-contracts/mcp';
+import type { OfferedTool } from '@kestack/connect-contracts/mcp';
 import { appsHere } from '../../actor-server/index.ts';
 import type { AppsSeenHere, Server } from '../../actor-server/index.ts';
 import { AppTools } from '../../services/app-tools/contract/index.ts';

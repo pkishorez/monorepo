@@ -1,0 +1,36 @@
+{
+  "$schema": "../monoverse/schema.json",
+  "covers": [
+    "auth",
+    "cli",
+    "notes",
+    "partner",
+    "scenarios",
+    "shared",
+    "todos",
+    "website"
+  ],
+  "folders": {
+    "todos/contract": {
+      "for": ["todos", "website", "cli"],
+      "why": "What Todos and those who call it agree on."
+    },
+    "todos/client": {
+      "for": ["website", "cli"],
+      "why": "The live connection our own website and CLI share."
+    },
+    "website/src/replica": {
+      "for": ["website/src/actor-website"],
+      "why": "What Todos answered, read by any Actor."
+    },
+    "**/actor-*/shape.ts": "*",
+    "**/actor-*/shared": {
+      "for": [".."],
+      "why": "What a View reads of its Actor's data."
+    },
+    "notes/contract": {
+      "for": ["notes"],
+      "why": "The tools Notes offers, and what they may be allowed."
+    }
+  }
+}

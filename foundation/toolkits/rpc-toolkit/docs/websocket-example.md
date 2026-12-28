@@ -68,38 +68,51 @@ export const makeHandlers = (options: {
   );
 ```
 
-With Alchemy, declare the Worker and its Durable Object together. Here,
-`authorization.ts` is your server-only implementation of the `authorize` and
-`checkRateLimit` callbacks accepted by `makeHandlers` above.
+With Alchemy, declare the Durable Object that serves the group and the Worker in
+front of it. Here, `authorization.ts` is your server-only implementation of the
+`authorize` and `checkRateLimit` callbacks accepted by `makeHandlers` above.
 
 ```ts
 // counter-worker.ts — default export required by Alchemy
+import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Effect } from 'effect';
-import { DurableRpcWorker } from '@kestack/rpc-toolkit/alchemy';
+import { HttpServerRequest } from 'effect/http';
+import { server } from '@kestack/rpc-toolkit/rpc/websocket/durable-object';
 import { Counter } from './contract.js';
 import { makeHandlers } from './server.js';
 import { authorization } from './authorization.js';
 
-export default class CounterWorker extends DurableRpcWorker<CounterWorker>()(
+export class CounterObject extends Cloudflare.DurableObject<
+  CounterObject,
+  Cloudflare.DurableObjectShape
+>()('CounterObject') {}
+
+export default class CounterWorker extends Cloudflare.Worker<CounterWorker>()(
   'CounterWorker',
-  {
-    main: import.meta.filename,
-    schema: Counter,
-    objectName: 'CounterObject',
-    instanceName: 'singleton',
-    workersDev: true,
-    compatibility: { flags: ['nodejs_compat'] },
-  },
-  Effect.sync(() => makeHandlers(authorization)),
+  { main: import.meta.filename, workersDev: true },
+  Effect.gen(function* () {
+    const objects = yield* CounterObject;
+    return {
+      fetch: Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+        objects.getByName('everyone').fetch(request),
+      ),
+    };
+  }).pipe(
+    Effect.provide(
+      CounterObject.make(
+        Effect.succeed(server(Counter, makeHandlers(authorization))),
+      ),
+    ),
+  ),
 ) {}
 ```
 
-`DurableRpcWorker` creates the forwarding Worker and Durable Object, and wires
-the socket callbacks. The server and client both speak JSON, so there is no
-serialization to match. If your authorization implementation reads Effect `Config`, also supply
-an `init` Effect that reads those settings so Alchemy discovers their bindings;
-see the existing [bank Worker](../../../apps/docs/src/infra/bank/sqlite-do.ts)
-for that pattern.
+The Worker passes every request to one object, and `server` returns the callbacks
+that object needs. The server and client both speak JSON, so there is no
+serialization to match. If your authorization reads Effect `Config`, read it in
+the Effect given to `CounterObject.make`, which also runs while Alchemy plans a
+deploy, so the settings are found and bound. The
+[Todos sample](../../../../devtools/samples/todos/server/todos-object.ts) does so.
 
 ```ts
 // alchemy.run.ts — infrastructure entry point
@@ -125,27 +138,6 @@ stack. Pass the stack's `url` output to `watchCounter` through your
 application's browser configuration; the socket client converts an HTTP(S) URL
 to WS(S). Keep infrastructure imports out of the browser. Preserve existing
 resource IDs and object names when migrating an already deployed Worker.
-
-Without Alchemy, build the runtime directly instead:
-
-```ts
-// durable-server.ts — host composition without Alchemy
-import {
-  fromDurableObjectState,
-  server,
-} from '@kestack/rpc-toolkit/rpc/websocket';
-import { Counter } from './contract.js';
-import { makeHandlers } from './server.js';
-
-export const makeServer = (
-  state: Parameters<typeof fromDurableObjectState>[0],
-  authorization: Parameters<typeof makeHandlers>[0],
-) =>
-  server(Counter, makeHandlers(authorization), fromDurableObjectState(state));
-```
-
-The host wires `accept`, `message`, and `close` to its fetch, WebSocket message,
-and WebSocket close callbacks, running them through its Effect integration.
 
 ```ts
 // client.ts — browser only

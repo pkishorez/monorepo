@@ -1,36 +1,36 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
 import { jwt } from 'better-auth/plugins';
 import { cimd } from '@better-auth/cimd';
-import {
-  DEFAULT_OAUTH_SCOPES,
-  oauthProvider,
-} from '@better-auth/oauth-provider';
+import { oauthProvider } from '@better-auth/oauth-provider';
 import { AUTH_PAGES, accessTokenUserClaims } from '../../../shared/index.js';
+import { codeHash, OPENID_SCOPES, type SharedApis } from '../shared/index.js';
+import { alwaysAsk } from './always-ask.js';
+import { stillAllowed } from './still-allowed.js';
 import { workerClientMetadataFetch } from './client-metadata-fetch.js';
-import { grantRevocation } from './grant-revocation.js';
 
-export const authorizationServerOptions = (config: {
-  resources: string[];
-  scopes: string[];
-}): Pick<BetterAuthOptions, 'plugins' | 'disabledPaths'> => ({
+const ACCESS_TOKEN_SECONDS = 10 * 60;
+
+export const authorizationServerOptions = ({
+  scopes,
+  outdated,
+}: SharedApis): Pick<BetterAuthOptions, 'plugins' | 'disabledPaths'> => ({
   plugins: [
     jwt({ disableSettingJwtHeader: true }),
     oauthProvider({
       loginPage: AUTH_PAGES.login,
       consentPage: AUTH_PAGES.consent,
-      ...(config.resources.length > 0
-        ? {
-            resources: config.resources,
-            clientRegistrationDefaultResources: config.resources,
-          }
-        : {}),
-      scopes: [...new Set<string>([...DEFAULT_OAUTH_SCOPES, ...config.scopes])],
-      allowDynamicClientRegistration: true,
-      allowUnauthenticatedClientRegistration: true,
+      grantTypes: ['authorization_code', 'refresh_token'],
+      scopes: [...Object.keys(OPENID_SCOPES), ...scopes],
+      resources: outdated,
+      resourceSeedMode: 'overwrite',
+      enforcePerClientResources: false,
+      accessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
+      storeTokens: { hash: codeHash },
       customAccessTokenClaims: ({ user }) =>
         user ? accessTokenUserClaims(user) : {},
     }) as BetterAuthPlugin,
-    grantRevocation(),
+    alwaysAsk(),
+    stillAllowed(),
     cimd({
       fetchClientMetadataResource: workerClientMetadataFetch,
       metadataProfile: 'mcp-2026-07-28',

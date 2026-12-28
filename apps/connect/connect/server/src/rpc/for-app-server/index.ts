@@ -6,7 +6,7 @@ import {
   PROVIDED,
 } from '@kestack/connect-contracts/connect-server/for-app-server';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { server as serve } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
 import { about } from '../../about.ts';
 import type { Server } from '../../actor-server/index.ts';
 import { AppKeys } from '../../services/app-keys/contract/index.ts';
@@ -21,7 +21,7 @@ const refused = (error: { readonly _tag: string; readonly why?: string }) =>
   });
 
 export const handlersForAppServer = (server: LiveInstance<typeof Server>) =>
-  route(
+  serve(
     ConnectServerForAppServerAnswers,
     ConnectServerForAppServerAnswers.toLayer(
       Effect.gen(function* () {

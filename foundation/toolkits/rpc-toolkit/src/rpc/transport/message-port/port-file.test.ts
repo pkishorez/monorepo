@@ -23,7 +23,7 @@ it('carries a file across a port as itself, beside other values', async () => {
   const opened = await Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        yield* Layer.build(server(Api, port2).pipe(Layer.provide(Handlers)));
+        yield* Layer.build(server(Api, Handlers, port2));
         const context = yield* Layer.build(client(Api, port1));
         const api = yield* RpcClient.make(Api).pipe(
           Effect.provideContext(context),

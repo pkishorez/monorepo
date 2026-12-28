@@ -12,18 +12,20 @@ rpc                  what every call needs: middleware and onExit
   middleware         rules on a call, such as "must be signed in"
   transport          the ways a call can travel
     http             web requests
-    websocket        an open connection to a server on Cloudflare
+    websocket        an open connection to a server
       client         the app's side; reconnects
-      server         the server's side, inside a Durable Object
-        contract     says what the server needs from its host
-        stream-store remembers open connections while the server sleeps
+      server
+        long-running   the server's side, in a program that never sleeps
+        durable-object the server's side on Cloudflare, which sleeps
+          replay       where a stream was, for after a sleep
+          fake         a Durable Object for tests
+        connection     what both know of one connection, and when it ends
+      key            the secret both sides know, for long-running
     message-port     between two windows
     in-process       both sides in one program
     on-exit          tells how a call ended
+    reopen           says when an open connection is out of date
 http-api             the same rules for plain web addresses, without RPC
-mcp                  offers a server's tools to an AI, and passes on another's
-same-key             compares a key the safe way, for websocket and mcp
-alchemy              puts the websocket server on Cloudflare
 ```
 
 ## How they work together
@@ -44,46 +46,43 @@ sign-in again.
 
 ### Where the websocket server runs
 
-The `websocket` server runs only inside a Cloudflare Durable Object: a small
-program with its own storage. It sleeps to save money while its connections
-stay open, and wakes when a message comes. `stream-store` is how it remembers,
-on waking, who was connected and what each was still listening to.
+There are two servers, and the app's side is the same for both.
 
-A server that runs elsewhere uses another way. Connect's plugin servers, on a
-person's own computer, use the one that comes with Effect, the library this
-package is built on.
+`long-running` is for a program that keeps running, as Connect's servers on a
+person's own computer do. It remembers its connections by simply holding them.
 
-`alchemy` puts the `websocket` server on Cloudflare. It is named after the
-tool it uses.
+`durable-object` runs inside a Cloudflare Durable Object: a small program with
+its own storage. It sleeps to save money while its connections stay open, and
+wakes when a message comes, remembering nothing. So it keeps in that storage who
+was connected and what each was still listening to
+([why](./adr/0006-the-durable-object-server-is-built-on-alchemy.md)).
 
 Why each way to travel works as it does is in
 [transports.md](./transports.md).
 
-## The door and the exception
+## The doors
 
-A part uses only the parts below it, and a `contract` beside it, which is open
-to the parts around it. Two things do not fit that, and each is named in
+A part uses only the parts below it. What does not fit that is named in
 [monoverse.json](../monoverse.json).
 
-One part is used from beside, so it is a door:
+Some parts are used from beside, so each is a door:
 
 - **on-exit**: all four transports tell how a call ended, and the one way to
   say it belongs to none of them.
-
-One import is let through, as an exception:
-
-- **alchemy uses websocket**: it puts that server on Cloudflare. It stays
-  outside `rpc`, so an app that only makes calls never needs Alchemy.
+- **reopen**: `auth-toolkit` says when a connection is out of date, without
+  shipping the code that makes one.
+- **connection**: both websocket servers give handlers a connection's value and
+  end a connection the same way. `auth-toolkit` uses it to close the connection
+  of someone who signed out.
+- **key**: the websocket client offers it, and the long-running server compares it.
 
 ## Where a change goes
 
-| A change like this                                | goes here                       |
-| ------------------------------------------------- | ------------------------------- |
-| A rule on a call can carry something new          | `middleware`, then `http-api`   |
-| Web requests send one more header                 | `transport/http`                |
-| Wait longer before connecting again               | `websocket/client`              |
-| Remember more while the server sleeps             | `websocket/server/stream-store` |
-| The server needs something new from its host      | `websocket/server/contract`     |
-| A new way for a call to travel                    | a new folder in `transport`     |
-| Tell how long a call took as well as how it ended | `transport/on-exit`             |
-| A new setting for the server on Cloudflare        | `alchemy`                       |
+| A change like this                                | goes here                     |
+| ------------------------------------------------- | ----------------------------- |
+| A rule on a call can carry something new          | `middleware`, then `http-api` |
+| Web requests send one more header                 | `transport/http`              |
+| Wait longer before connecting again               | `websocket/client`            |
+| Remember more while the server sleeps             | `server/durable-object`       |
+| A new way for a call to travel                    | a new folder in `transport`   |
+| Tell how long a call took as well as how it ended | `transport/on-exit`           |

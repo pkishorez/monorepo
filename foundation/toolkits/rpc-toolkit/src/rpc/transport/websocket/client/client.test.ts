@@ -1,7 +1,8 @@
-import { Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Queue, Stream } from 'effect';
 import { RpcGroup } from 'effect/rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { client } from './client.ts';
+import { ReopenWhen } from '../../reopen/index.ts';
+import { client, RpcConnection } from './client.ts';
 
 const dials: Array<{ url: string; protocols: unknown }> = [];
 const sockets: Array<FakeWebSocket> = [];
@@ -83,6 +84,50 @@ describe('client', () => {
     );
     await expect(closed).resolves.toBeUndefined();
     expect(dials).toEqual([]);
+  });
+
+  it('opens a new socket each time `ReopenWhen` emits', async () => {
+    class ClosingWebSocket extends FakeWebSocket {
+      override readonly readyState = 1 as never;
+      override close() {
+        closed.push(this);
+        this.dispatchEvent(
+          Object.assign(new Event('close'), { code: 1000, reason: '' }),
+        );
+      }
+    }
+    const closed: Array<FakeWebSocket> = [];
+    globalThis.WebSocket = ClosingWebSocket as unknown as typeof WebSocket;
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const changes = yield* Queue.unbounded<string>();
+          const built = yield* Layer.build(
+            client(RpcGroup.make(), { url: 'wss://example.test/rpc' }).pipe(
+              Layer.provide(
+                Layer.succeed(ReopenWhen, Stream.fromQueue(changes)),
+              ),
+            ),
+          );
+          const { connectionStatus } = Context.get(built, RpcConnection);
+          const reach = (wanted: string) =>
+            connectionStatus.pipe(
+              Stream.filter((status) => status === wanted),
+              Stream.take(1),
+              Stream.runDrain,
+              Effect.timeout('2 seconds'),
+            );
+          yield* reach('connected');
+          expect(sockets).toHaveLength(1);
+
+          yield* Queue.offer(changes, 'ben');
+          yield* reach('reconnecting');
+          yield* reach('connected');
+          expect(new Set(closed)).toEqual(new Set([sockets[0]]));
+          expect(sockets).toHaveLength(2);
+        }),
+      ),
+    );
   });
 
   it("tells `watch` of a socket's first frame, and how it closed", async () => {

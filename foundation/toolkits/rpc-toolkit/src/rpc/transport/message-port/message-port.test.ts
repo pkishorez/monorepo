@@ -57,9 +57,7 @@ const run = <A, E>(
     Effect.scoped(
       Effect.gen(function* () {
         const served = yield* channel;
-        yield* Layer.build(
-          server(Api, served.port2).pipe(Layer.provide(Handlers)),
-        );
+        yield* Layer.build(server(Api, Handlers, served.port2));
         if (through === 'direct') {
           const context = yield* Layer.build(client(Api, served.port1));
           const api = yield* RpcClient.make(Api).pipe(
@@ -159,9 +157,7 @@ describe('message-port', () => {
       Effect.scoped(
         Effect.gen(function* () {
           const served = yield* channel;
-          yield* Layer.build(
-            server(Api, served.port2).pipe(Layer.provide(Handlers)),
-          );
+          yield* Layer.build(server(Api, Handlers, served.port2));
           served.port1.postMessage('hello');
           served.port1.postMessage({ _tag: 'Steal', what: 'keys' });
           const context = yield* Layer.build(client(Api, served.port1));
@@ -184,9 +180,9 @@ it('tells the server of a call its group does not have, and fails it for the cal
       Effect.gen(function* () {
         const { port1, port2 } = yield* channel;
         yield* Layer.build(
-          server(Api, port2, {
+          server(Api, Handlers, port2, {
             onUnknownCall: (call) => Effect.sync(() => unknown.push(call)),
-          }).pipe(Layer.provide(Handlers)),
+          }),
         );
         const api = yield* RpcClient.make(Newer).pipe(
           Effect.provideContext(yield* Layer.build(client(Newer, port1))),

@@ -2,7 +2,7 @@
 
 [The story](./story.md) says what each part is. This page keeps the reasons you
 cannot see in the code, one part at a time. The websocket has long guides of
-its own: [server](../src/rpc/transport/websocket/server/README.md) and
+its own: [server](../src/rpc/transport/websocket/server/durable-object/README.md) and
 [client](../src/rpc/transport/websocket/client/README.md).
 
 ## Each way on its own
@@ -48,11 +48,22 @@ its own: [server](../src/rpc/transport/websocket/server/README.md) and
   its part interruptible, or closing would wait for a URL that may never come.
 - A close with no code is told as 1006, the code a browser uses for a lost
   connection.
+- A cookie goes with the request that opens a socket and never changes after. So a
+  new sign-in needs a new socket, which is what `ReopenWhen` is for.
 - `keepSubscribed` turns the end of a subscription into an error inside, and
   back again outside. Otherwise the stream would stay open, waiting for the next
   change of status.
 
-## The websocket server
+## The websocket server in a program that keeps running
+
+- One Effect server answers every socket. One per socket would wait forever when
+  its socket closes before its last call ends.
+- The route reads a socket at once after the upgrade. A message that comes
+  before anyone reads is lost.
+- A call carries its own headers only, never those of the upgrade, as on
+  Cloudflare. A handler that needs those takes them from `connection`.
+
+## The websocket server on Cloudflare
 
 - The host may hand over a new wrapper around the same socket each time. So the
   wrappers are never compared, only the socket inside (`socket.ws`).
@@ -65,33 +76,19 @@ its own: [server](../src/rpc/transport/websocket/server/README.md) and
   what it saved with the sockets still open and forgets the rest.
 - Clearing a checkpoint also says the stream should not be replayed.
 
-### What the two stores keep
+### What the server saves
 
-- **In the attachment**: it goes away with its socket, so there is nothing to
-  forget or compare. Sockets opened before a rename still carry the connection
-  value as `identity`. That reading can go once every such socket has closed.
-- **In SQLite**:
-  - A value sits in a box, so "nothing saved" and a saved `null` stay apart.
-  - The request's headers are kept, so a replay can check the sign-in again
-    ([why](./adr/0004-replay-rechecks-authorization-without-readmission.md)).
-  - The table is marked `disposable`: losing its rows only means clients
-    subscribe again.
-  - Its schema is built on first use, so a server that keeps to the attachment
-    never builds it.
+- A value sits in a box, so "nothing saved" and a saved `null` stay apart.
+- The request's headers are kept, so a replay can check the sign-in again
+  ([why](./adr/0004-replay-rechecks-authorization-without-readmission.md)).
+- The table is marked `disposable`: losing its rows only means clients subscribe
+  again.
 
 ### Names kept from before
 
 `RpcConnection` and `StreamCheckpoint` still have ids that start with
 `@pkishorez/effect-cloudflare/`, the package they came from. This is on purpose:
 do not change them to match the new package.
-
-## On Cloudflare with Alchemy
-
-- One Worker passes every request to one Durable Object, and clients use the
-  Worker's own URL. No other Worker needs a binding to it, and development and
-  production work alike.
-- `init` runs while Alchemy plans a deploy too. That is how the `Config` it reads
-  is found and bound.
 
 ## What an app ships
 

@@ -9,9 +9,11 @@ export default {
       url: env.AUTH_URL,
       secret: env.AUTH_SECRET,
       database: d1(env.DB),
-      google: {
-        clientId: env.GOOGLE_CLIENT_ID,
-        clientSecret: env.GOOGLE_CLIENT_SECRET,
+      signIn: {
+        google: {
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+        },
       },
       cookieDomain: env.COOKIE_DOMAIN,
       dashApiKey: env.BETTER_AUTH_API_KEY,

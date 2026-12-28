@@ -8,7 +8,7 @@ import {
   askTools,
   mcpRoute,
   offerTools,
-} from '@kestack/rpc-toolkit/mcp';
+} from '@kestack/connect-contracts/mcp';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import {
   COMPUTER,

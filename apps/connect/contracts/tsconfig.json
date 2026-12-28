@@ -10,6 +10,7 @@
     "about/**/*",
     "connect/**/*",
     "compatibility/**/*",
+    "mcp/**/*",
     "generate/**/*"
   ],
   "exclude": ["node_modules", "dist"]

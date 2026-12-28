@@ -1,14 +1,14 @@
 import { Effect, Layer } from 'effect';
-import type { RpcGuard } from '@kestack/auth-toolkit/server';
+import type { GuardService } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/rpc/http';
 import {
   CloudServerForCloudUiAnswers,
   PATH,
   PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 import { hasNewConnect } from '@kestack/connect-releases';
-import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Releases } from '../../../services/releases/contract/index.ts';
-import { about, phoneAppsHandler, userId } from '../shared/index.ts';
+import { about, userId } from '../shared/index.ts';
 
 const handlers = CloudServerForCloudUiAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
@@ -33,14 +33,13 @@ const handlers = CloudServerForCloudUiAnswers.toLayer({
 });
 
 export const handlersForCloudUi = (
-  guard: RpcGuard,
+  guard: GuardService,
   services: Layer.Layer<Releases>,
 ) => ({
   path: PATH,
-  answer: phoneAppsHandler(
-    server(
-      CloudServerForCloudUiAnswers,
-      Layer.merge(Layer.provide(handlers, services), guard),
-    ),
+  answer: serve(
+    guard,
+    CloudServerForCloudUiAnswers,
+    Layer.provide(handlers, services),
   ),
 });

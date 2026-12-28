@@ -1,5 +1,6 @@
 import { makeSignature } from 'better-auth/crypto';
 import type { AuthWorkerConfig } from '../shared/index.js';
+import { App } from '../shared/index.js';
 import { authWorker } from '../service.js';
 
 export const baseURL = 'https://auth.example.com';
@@ -9,7 +10,11 @@ export const secret = 'test-secret-test-secret-test-secret';
 export const config = {
   url: baseURL,
   secret,
-  google: { clientId: 'test', clientSecret: 'test' },
+  signIn: { google: { clientId: 'test', clientSecret: 'test' } },
+  apps: {
+    'acme-cli': App.Cli({ name: 'Acme CLI' }),
+    demo: App.Cli({ name: 'Demo' }),
+  },
   cookieDomain: '.example.com',
   brand: { name: 'Example' },
 } satisfies Omit<AuthWorkerConfig, 'database'>;

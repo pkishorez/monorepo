@@ -1,12 +1,16 @@
 import { makeAuthWorker } from './service/index.ts';
 import type { AuthWorker, AuthWorkerConfig } from './service/index.ts';
 
-export { PAGES_API_PATH, d1, makeAuthWorker } from './service/index.ts';
+export { App, PAGES_API_PATH, d1, makeAuthWorker } from './service/index.ts';
 export type {
   AuthWorker,
   AuthWorkerConfig,
+  CliApp,
+  KnownApp,
+  NativeApp,
   PagesApp,
   PagesContext,
+  SignInConfig,
 } from './service/index.ts';
 
 /**

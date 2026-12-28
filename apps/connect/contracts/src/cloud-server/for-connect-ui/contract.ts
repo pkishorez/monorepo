@@ -103,11 +103,9 @@ const ReleaseCalls = RpcGroup.make(
   Rpc.make('Update', { error: Refused }).pipe(Authz.required),
 ).prefix('Release.');
 
-export const CloudServerForConnectUi = RpcGroup.make(AboutCall).merge(
-  ComputersCalls,
-  AppsCalls,
-  ReleaseCalls,
-);
+export const CloudServerForConnectUi = RpcGroup.make(
+  AboutCall.pipe(Authz.public),
+).merge(ComputersCalls, AppsCalls, ReleaseCalls);
 
 export type App = typeof App.Type;
 export type AppInfo = typeof AppInfo.Type;

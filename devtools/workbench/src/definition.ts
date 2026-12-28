@@ -160,7 +160,7 @@ const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
   );
 
 const Scenarios = Schema.Struct({
-  folder: Schema.String,
+  folders: Schema.Array(Schema.String),
   prepare: Schema.optionalKey(Schema.String),
 });
 

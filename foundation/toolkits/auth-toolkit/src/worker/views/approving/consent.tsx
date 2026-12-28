@@ -1,10 +1,22 @@
-import { Check, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { approving } from './approving.ts';
-import { ConsentLive, signInToContinue } from '../../pages/index.ts';
-import { ClientMark } from '../shared/frame/client-mark.tsx';
-import { Button, LinkButton, Notice, Skeleton } from '../shared/ui/index.ts';
+import {
+  allowsNothing,
+  ConsentLive,
+  signInToContinue,
+} from '../../pages/index.ts';
+import { addressOf, ClientMark } from '../shared/frame/client-mark.tsx';
+import {
+  Button,
+  LinkButton,
+  NoteField,
+  noteIn,
+  Notice,
+  Skeleton,
+} from '../shared/ui/index.ts';
 import { AccountPicker, PickerPlaceholder } from './account-picker.tsx';
+import { Permissions } from './permissions.tsx';
 import {
   TaskHeading,
   TaskHeadingPlaceholder,
@@ -19,15 +31,6 @@ import {
   useWaited,
 } from '../shared/frame/unready.tsx';
 import type { UnreadyProps } from '../shared/frame/unready.tsx';
-
-const hostOf = (uri: string | null) => {
-  if (!uri) return null;
-  try {
-    return new URL(uri).host;
-  } catch {
-    return null;
-  }
-};
 
 function ConsentPlaceholder() {
   const last = useRoot().last.current;
@@ -91,7 +94,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
     switch (self._tag) {
       case 'Asking':
       case 'Answering': {
-        const { client, scopes } = request;
+        const { client, api, scopes } = request;
         const { chosen } = approving({
           accounts: data.accounts.list,
           active: data.accounts.active,
@@ -99,41 +102,54 @@ export const ConsentView = View.make(ConsentLive, (self) => {
         });
         const answering = self._tag === 'Answering' ? self.state.accept : null;
         const failure = self._tag === 'Asking' ? self.state.failure : null;
-        const host = hostOf(client.uri);
+        const address = addressOf(client);
+        const nothing = allowsNothing(request, model.refused);
         const none = data.accounts.list.length === 0;
         const signIn = signInToContinue(request.query);
         return (
-          <div className="flex flex-col">
+          <form
+            className="flex flex-col"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (chosen)
+                send({
+                  _tag: 'Allowed',
+                  userId: chosen.id,
+                  note: noteIn(event.currentTarget),
+                });
+            }}
+          >
             <TaskHeading
               mark={<ClientMark client={client} />}
               tone="none"
-              title={`${client.name} wants to use your ${brand.name} account`}
+              title={
+                api
+                  ? `${client.name} wants to use ${api}`
+                  : `${client.name} wants to use your ${brand.name} account`
+              }
               lead={
-                host ? (
+                address ? (
                   <>
-                    From <span className="font-medium text-fg">{host}</span>
+                    From{' '}
+                    <span className="font-medium break-all text-fg">
+                      {address}
+                    </span>
+                    {api ? `, with your ${brand.name} account` : ''}
                   </>
                 ) : undefined
               }
             />
-            {scopes.length > 0 ? (
-              <div className="mt-8">
-                <p className="text-sm font-medium text-muted-fg">
-                  {client.name} will be able to
-                </p>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {scopes.map((scope) => (
-                    <li key={scope.name} className="flex gap-2.5">
-                      <Check
-                        aria-hidden="true"
-                        className="mt-[3px] size-4 shrink-0 text-success"
-                      />
-                      <span>{scope.description}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            <div className="mt-8">
+              <Permissions
+                app={client.name}
+                scopes={scopes}
+                refused={model.refused}
+                disabled={answering !== null || none}
+                onTick={(name, allowed) =>
+                  send({ _tag: 'ScopeTicked', name, allowed })
+                }
+              />
+            </div>
             <div className="mt-6 flex flex-col gap-3">
               {failure ? <Notice>{failure}</Notice> : null}
               {offline && !none ? (
@@ -154,20 +170,35 @@ export const ConsentView = View.make(ConsentLive, (self) => {
                     disabled={answering !== null}
                     onChoose={(userId) => send({ _tag: 'Chosen', userId })}
                   />
+                  {scopes.some(({ name }) => name === 'offline_access') ? (
+                    <div className="mt-3">
+                      <NoteField
+                        key={request.query}
+                        label="Note (optional)"
+                        hint={`Helps you tell this ${client.name} apart from another one. Only you see it.`}
+                        disabled={answering !== null}
+                      />
+                    </div>
+                  ) : null}
                   <div className="mt-3 flex flex-col gap-2">
+                    <p
+                      id="nothing-ticked"
+                      role="status"
+                      className="text-sm text-muted-fg empty:absolute"
+                    >
+                      {nothing
+                        ? 'Tick at least one thing to allow, or cancel.'
+                        : null}
+                    </p>
                     <Button
+                      type="submit"
                       tone="primary"
                       size="lg"
-                      disabled={!chosen || offline || answering === false}
-                      busy={answering === true && 'Allowing…'}
-                      onClick={() =>
-                        chosen &&
-                        send({
-                          _tag: 'Answered',
-                          userId: chosen.id,
-                          accept: true,
-                        })
+                      disabled={
+                        !chosen || offline || nothing || answering === false
                       }
+                      aria-describedby={nothing ? 'nothing-ticked' : undefined}
+                      busy={answering === true && 'Allowing…'}
                     >
                       Allow
                     </Button>
@@ -177,12 +208,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
                       disabled={!chosen || offline || answering === true}
                       busy={answering === false && 'Cancelling…'}
                       onClick={() =>
-                        chosen &&
-                        send({
-                          _tag: 'Answered',
-                          userId: chosen.id,
-                          accept: false,
-                        })
+                        chosen && send({ _tag: 'Refused', userId: chosen.id })
                       }
                     >
                       Cancel
@@ -201,7 +227,7 @@ export const ConsentView = View.make(ConsentLive, (self) => {
                 </>
               )}
             </div>
-          </div>
+          </form>
         );
       }
     }

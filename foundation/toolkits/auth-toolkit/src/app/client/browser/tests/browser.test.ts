@@ -15,6 +15,7 @@ import {
   server as httpServer,
 } from '@kestack/rpc-toolkit/rpc/http';
 import { client as inProcessClient } from '@kestack/rpc-toolkit/rpc/in-process';
+import { ReopenWhen } from '@kestack/rpc-toolkit/rpc';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -207,6 +208,32 @@ describe('browser', () => {
     expect(worker.calls).toEqual([
       { method: 'GET', path: '/accounts', credentials: 'include' },
     ]);
+  });
+
+  it('has live connections reopen when the Active Account changes, not when it is first known', async () => {
+    const reopened: Array<unknown> = [];
+    const counts = await run(
+      fakeAuthWorker(),
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        yield* Effect.forkScoped(
+          Stream.runForEach(yield* ReopenWhen, (to) =>
+            Effect.sync(() => reopened.push(to)),
+          ),
+        );
+        yield* settled;
+        yield* accounts.check;
+        yield* Effect.sleep('10 millis');
+        const known = reopened.length;
+        yield* accounts.switchTo('ada');
+        yield* Effect.sleep('10 millis');
+        const switched = reopened.length;
+        yield* accounts.signOutAll;
+        yield* Effect.sleep('10 millis');
+        return [known, switched, reopened.length];
+      }),
+    );
+    expect(counts).toEqual([0, 1, 2]);
   });
 
   it('opens at once from the cache with the last Active Account, then confirms', async () => {
