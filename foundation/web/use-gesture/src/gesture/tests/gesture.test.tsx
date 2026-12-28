@@ -222,7 +222,9 @@ describe('GestureProvider, GestureZone and useGesture', () => {
     expect(plain.overscrollBehavior).toBe('');
     expect(plain.userSelect).toBe('none');
     expect(plain.position).toBe('');
-    expect((find('own') as HTMLElement).style.userSelect).toBe('text');
+    const own = (find('own') as HTMLElement).style;
+    expect(own.userSelect).toBe('text');
+    expect(own.getPropertyValue('-webkit-user-select')).toBe('text');
   });
 
   describe('over an element that scrolls', () => {
