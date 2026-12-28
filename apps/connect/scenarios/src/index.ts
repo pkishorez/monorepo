@@ -1,4 +1,5 @@
 import type { Sections } from '@kestack/workbench/scenario';
+import useYourApps from './ai/use-your-apps.ts';
 import removeAComputer from './cleaning-up/remove-a-computer.ts';
 import removeAnApp from './cleaning-up/remove-an-app.ts';
 import twoAccounts from './cleaning-up/two-accounts.ts';
@@ -29,6 +30,12 @@ export default {
       'apps-everywhere': appsEverywhere,
       'two-computers': twoComputers,
     },
+  },
+  ai: {
+    name: 'With an AI',
+    about:
+      'An AI you use, such as Claude, works in your Apps once you allow it.',
+    scenarios: { 'use-your-apps': useYourApps },
   },
   offline: {
     name: 'Offline, and back',

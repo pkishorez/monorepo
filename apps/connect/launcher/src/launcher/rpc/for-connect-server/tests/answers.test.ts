@@ -59,7 +59,6 @@ const signedIn = {
   key: KEY,
   setup: Effect.succeed(setup),
   checkWithCloud: Effect.void,
-  offerTools: () => Effect.void,
 };
 
 it('tells the Connect server about itself', async () => {
@@ -100,21 +99,4 @@ it('checks with Cloud each time Connect asks', async () => {
       Effect.andThen(launcher['Cloud.Check'](), launcher['Cloud.Check']()),
   );
   expect(Ref.getUnsafe(checks)).toBe(2);
-});
-
-it('takes the tools only from the Connect it started', async () => {
-  const taken = Ref.makeUnsafe<unknown>(null);
-  const tools = { url: 'http://127.0.0.1:4000/mcp', key: 'tools' };
-  const launcher = {
-    ...signedIn,
-    offerTools: (offered: typeof tools) => Ref.set(taken, offered),
-  };
-  await asked(launcher, ({ 'Tools.Offer': offer }) =>
-    Effect.flip(offer({ key: 'guess', tools })),
-  );
-  expect(Ref.getUnsafe(taken)).toBeNull();
-  await asked(launcher, ({ 'Tools.Offer': offer }) =>
-    offer({ key: KEY, tools }),
-  );
-  expect(Ref.getUnsafe(taken)).toEqual(tools);
 });

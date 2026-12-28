@@ -15,11 +15,11 @@ import {
   CONNECT,
   connectOnFakeNet,
   followSetup,
-  TOOLS_KEY,
+  KEY,
   wanted,
 } from './connect.ts';
 
-const connect = { url: `${CONNECT}/mcp`, key: TOOLS_KEY };
+const connect = { url: `${CONNECT}/mcp`, key: KEY };
 
 const greet = new McpSchema.Tool({
   name: 'greet',

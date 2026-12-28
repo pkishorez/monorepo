@@ -108,7 +108,7 @@ const runCloud = (bucket: ReturnType<typeof memoryBucket>) =>
       HttpEffect.fromWebHandler(
         cloudHandler({
           site: cloud,
-          guardFor: (callers) => fakeGuard({ callers }),
+          guardFor: (callers, address) => fakeGuard({ callers, address }),
           services: servicesLayer({
             table: Memory.bind(connectTable).layer,
             bucket,

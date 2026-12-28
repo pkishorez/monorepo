@@ -47,7 +47,7 @@ contracts/mcp/            how one part offers tools for an AI, and another passe
 contracts/generate/       works out each contract's revisions from the `connect-prod` Git tag, and refuses a break
 releases/          what a release is, the bucket that keeps every one, and publishing
 cloud/             the website; its two halves always go live together, always the newest
-├── server/        on Cloudflare: introduces everyone, keeps the User's choices and every release
+├── server/        on Cloudflare: introduces everyone, keeps the User's choices and every release, and is where an AI comes in
 └── ui/            the page: signs in, keeps accounts, downloads and shows the Connect UI
 alchemy.run.ts     ConnectCloud stack: publishes a release and deploys Cloud, per stage
 launcher/          the CLI from npm: signs in, keeps the Connect server up to date
@@ -114,7 +114,7 @@ Each sits as deep as its users allow, as in
 | `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                      |
 | `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
 | `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                                         | the Connect UI |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                            |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                           |
 | `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
 | `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
 | `connect-ui/for-app-ui`           | the Connect UI                                                                                                                       | every App UI   |
@@ -157,7 +157,7 @@ something is an object. More is in the
 | `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                      |
 | `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
 | `cloud-ui/for-connect-ui`         | below                                                                                                                                |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                            |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                           |
 | `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
 | `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
 | `connect-ui/for-app-ui`           | below                                                                                                                                |
@@ -197,7 +197,12 @@ each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
 - **Connect knows an App's tools only by their names and descriptions.** It
   lists them for an AI at `/mcp` and passes each call on; it never looks inside.
   What an App can do is in [its contract](docs/apps.md#3-what-an-app-can-do).
-- **The Computer's key never reaches an App.** An App server gets a pass for
+- **An AI comes in through Cloud, and nowhere else.** It signs in as someone
+  else's app at Cloud's `/mcp`, and Cloud passes its calls to the User's Computers
+  that are online. This is the one time Cloud asks a Computer; it keeps nothing
+  of what is said. How is in [docs/apps.md](docs/apps.md#7-how-an-ai-uses-an-app).
+- **A Computer has one key**, for the Connect UI's calls and for `/mcp` alike.
+- **The Computer's key never reaches an App**, nor an AI. An App server gets a pass for
   one start, and a key of its own; an App UI gets only its own server's
   address and key.
 
@@ -212,7 +217,7 @@ each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
   address and a key, `LAUNCHER_URL` and `LAUNCHER_KEY`. Connect gives the key
   back in `Setup.Get` and gets the Computer's ID, the sign-in token, Cloud's
   address and the environment. The Launcher's port is open to the whole
-  Computer, so it answers `Setup.Get` and `Tools.Offer` only with the key.
+  Computer, so it answers `Setup.Get` only with the key.
 - **It starts the last Connect it installed at once**, then asks Cloud which one
   to run. So Connect comes up without Cloud, or when a newer one does not
   download.

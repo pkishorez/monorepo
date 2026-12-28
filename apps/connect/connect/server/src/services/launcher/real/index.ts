@@ -5,7 +5,6 @@ import {
   PATH,
   REVISION,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
-import type { ToolsAddressSeen } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Launcher, LauncherUnreachable } from '../contract/index.ts';
@@ -30,22 +29,6 @@ export const askSetup = ({
         : new Error(
             `Could not reach the Launcher at ${url}: ${failed.message}`,
           ),
-    ),
-  );
-
-export const offerTools = (
-  { url, key }: { readonly url: string; readonly key: string },
-  tools: ToolsAddressSeen,
-) =>
-  RpcClient.make(LauncherForConnectServer).pipe(
-    Effect.flatMap((launcher) => launcher['Tools.Offer']({ key, tools })),
-    Effect.scoped,
-    Effect.provide(toLauncher(url)),
-    Effect.mapError(
-      (failed) =>
-        new Error(
-          `The Launcher did not take the tools: ${failed._tag === 'Refused' ? failed.why : failed.message}`,
-        ),
     ),
   );
 

@@ -13,6 +13,7 @@ export default {
       database: d1(env.DB),
       signIn: { google: fakeGoogle() },
       cookieDomain: env.COOKIE_DOMAIN,
+      sharedApis: [env.CONNECT_API],
     });
 
     return handler(request);

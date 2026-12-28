@@ -5,9 +5,9 @@ Introduces your Computers to your screens, and keeps what you chose
 ## Big picture
 
 Half of Cloud; [`cloud/ui`](../ui/README.md) is the other, and both go live
-together, always the newest. It runs on Cloudflare and only ever answers: it
-asks nobody. It keeps two things, which are its two services: your
-**computers**, and the **release** you are on.
+together, always the newest. It runs on Cloudflare. It keeps two things: your
+**computers**, and the **release** you are on. It asks a Computer only for
+an AI, whose calls it passes on.
 
 ```
 src/
@@ -19,11 +19,12 @@ src/
 │   │   ├── for-cloud-ui/         the Connect you are on, and Update for when it does not open
 │   │   ├── for-connect-ui/       your computers, the Apps, what an update holds, and every button
 │   │   └── shared/               what all four need: what Cloud is, and who is asking
+│   ├── for-ai/               /mcp: an AI signs in here, and uses the Apps on your computers
 │   └── downloads/            the released files, for computers and browsers
 ├── services/                 the decisions, which api/ only asks for
+│   ├── computer-tools/       asks the computers that are online for their tools, one of each name
 │   ├── computers/            checking in, Apps running or stopped, stop, start, remove
 │   └── releases/             which Connect and which build of each App you are on, and Update
-
 ├── db/                       one table with two records: User and Computer
 └── index.ts                  the parts without Cloudflare, for the fake world
 ```
@@ -33,6 +34,9 @@ bucket.
 
 - **Every call but `About` needs a sign-in.** A Computer is found by its User
   and its ID, so nobody reaches another User's.
+- **An AI is someone else's app**, so it has only the permissions you gave it on
+  the Auth Worker's page. How it reaches an App is in
+  [docs/apps.md](../../docs/apps.md#7-how-an-ai-uses-an-app).
 - **`downloads/` is a plain address, not a call.** A Computer downloads Connect
   and Apps from it, and a browser downloads the Connect UI and each App's
   UI. It answers `/releases/<key>` for the three kinds of file in the bucket, and

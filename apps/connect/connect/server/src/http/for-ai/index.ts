@@ -1,13 +1,11 @@
 import { Effect, Stream } from 'effect';
 import { McpSchema } from 'effect/ai';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { mcpRoute, offerTools } from '@kestack/connect-contracts/mcp';
+import { MCP_PATH, mcpRoute, offerTools } from '@kestack/connect-contracts/mcp';
 import type { OfferedTool } from '@kestack/connect-contracts/mcp';
 import { appsHere } from '../../actor-server/index.ts';
 import type { AppsSeenHere, Server } from '../../actor-server/index.ts';
 import { AppTools } from '../../services/app-tools/contract/index.ts';
-
-export const PATH = '/mcp';
 
 const failed = (why: string) =>
   new McpSchema.CallToolResult({
@@ -50,7 +48,7 @@ export const toolsForAi = ({
   return mcpRoute(offerTools([], Stream.unwrap(offered)), {
     name: 'connect',
     version: '1.0.0',
-    path: PATH,
+    path: MCP_PATH,
     key,
   });
 };

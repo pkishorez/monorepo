@@ -24,3 +24,5 @@ An App server serves with the key of the first `Setup` it is sent, one per start
 Adding an App that is stopped on a Computer runs it again.
 
 Cloud lists who may call each part of it: a computer's calls take only a Launcher's sign-in, and the pages' calls only the Cloud UI's website and the phone app. Computers and phones already signed in stay signed in.
+
+An AI you use, such as Claude or Codex, may use the Apps on your computers: it connects to `/mcp`, you sign in and choose whether it may only see or also change things, and Cloud passes its calls to the computers that are online.

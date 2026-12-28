@@ -116,10 +116,9 @@ What the Connect UI may ask the page it opens in, over a MessagePort.
 
 ### `@kestack/connect-contracts/launcher/for-connect-server`
 
-| Export                     | What it does                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LauncherForConnectServer` | What the Connect server may ask: `Setup.Get` with the key it was started with, `Cloud.Check`, and `Tools.Offer`, where an AI finds the Apps' tools. |
-| `ToolsAddress`             | The Schema of that place: its address and key.                                                                                                      |
+| Export                     | What it does                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `LauncherForConnectServer` | What the Connect server may ask: `Setup.Get` with the key it was started with, and `Cloud.Check`. |
 
 ### `@kestack/connect-contracts/connect-server/for-connect-ui`
 
@@ -183,10 +182,11 @@ web-platform's theme script in the frame, which hears it from the page.
 ### `@kestack/connect-contracts/mcp`
 
 How an App server offers tools for an AI, the Connect server passes on those of
-every App, and the Launcher's `mcp` command gives them to a coding agent.
+every App, and Cloud those of every Computer.
 
 | Export       | What it does                                                                                                                                                   |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_PATH`   | Where the Connect server and Cloud answer them: `/mcp`.                                                                                                        |
 | `mcpRoute`   | Answers a Toolkit's tools at a path to whoever offers the `key` as a Bearer token, and any other request with a 401. It keeps no sessions and logs no request. |
 | `askTools`   | Lists the tools such a route has now.                                                                                                                          |
 | `askTool`    | Calls one of them. A tool that says it failed is an answer, not a failure.                                                                                     |

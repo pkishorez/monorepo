@@ -146,26 +146,41 @@ files and its data stay as they are.
 ## 7. How an AI uses an App
 
 ```sh
-claude mcp add connect -- npx @kestack/connect mcp
+claude mcp add --transport http connect https://connect.kishore.app/mcp
+codex mcp add connect --url https://connect.kishore.app/mcp
 ```
 
-An AI on the Computer, such as Claude Code, gets the tools of every App that runs
-there, each under its App's name: `todos_add_todo`, `library_read_summary`.
+An AI, on any device, signs in as the User and gets the tools of every App that
+runs on their Computers, each under its App's name: `todos_add_todo`,
+`library_read_summary`.
 
 ```
-Claude Code ── npx @kestack/connect mcp ──▶ Connect server /mcp ──▶ App server /mcp
+Claude ── signed in ──▶ Cloud /mcp ── Computer's key ──▶ Connect server /mcp ── App's key ──▶ App server /mcp
 ```
 
+- **The User allows it, on the Auth Worker's page.** There are two permissions, for every App
+  at once: **see**, and **add, change and delete**. A tool needs the first when its App
+  says it only reads (`collection`, `single`), and the second otherwise. An AI is
+  not shown a tool it has no permission for.
+- **It is taken back** on the Auth Worker's Home Page. An AI may go on for up to ten
+  minutes, until its token ends.
+- **Cloud asks every Computer that is online, each time**, with the key that
+  Computer checked in with. One that does not list its tools in 5 seconds is
+  left out, and a call may take a minute. It asks only an address of a tunnel, and
+  follows no redirect. Cloud keeps none of it, and no key
+  reaches the AI.
+- **When several Computers have the same tool, it takes one more field**,
+  `onComputer`, as each has its own data. With one, there is nothing to choose.
+  A call for a Computer that went away is refused, never run on another. A tool
+  only reads if every one of them says so.
+- **The Connect server has one address for all of its Apps.** It passes a call
+  on to its App, so an App's key stays inside Connect.
 - **Each App server answers its tools** at `/mcp`, with the key of its `Setup`.
   Once an App runs, its App Actor reads which it has.
-- **The Connect server has one address for all of them**, `/mcp`, with a key of
-  its own. It passes a call on to its App, so an App's key stays inside Connect.
-- **The address and key are new at each start of Connect.** It gives them to its
-  Launcher with `Tools.Offer`, which keeps them in `tools.json`, readable only by the
-  User. The `mcp` command reads it again every 3 seconds, so an AI that is
-  connected keeps its tools when Connect or an App starts again, and sees an App
-  come or go.
 - **What an AI changes shows at once** on every open screen, as any change does.
+
+Each Auth Worker knows one Connect, so an AI signs in to production, staging and a
+worktree's own, but not to a pull request's preview.
 
 ## 8. How an App is shown
 

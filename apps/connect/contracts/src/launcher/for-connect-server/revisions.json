@@ -3,15 +3,13 @@
     "revision": 1,
     "calls": [
       "Cloud.Check",
-      "Setup.Get",
-      "Tools.Offer"
+      "Setup.Get"
     ],
     "deprecated": [],
     "changes": {
       "added": [
         "Cloud.Check",
-        "Setup.Get",
-        "Tools.Offer"
+        "Setup.Get"
       ]
     }
   }

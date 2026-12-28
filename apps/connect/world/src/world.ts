@@ -65,7 +65,7 @@ const cloudServerLayer = Layer.effectDiscard(
       HttpEffect.fromWebHandler(
         cloudHandler({
           site: CLOUD,
-          guardFor: (callers) => fakeGuard({ callers }),
+          guardFor: (callers, address) => fakeGuard({ callers, address }),
           services: servicesLayer({
             table: Memory.bind(connectTable).layer,
             bucket,

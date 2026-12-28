@@ -59,6 +59,7 @@ const settings = Effect.gen(function* () {
       DB: db,
       AUTH_URL: `https://${domain}`,
       COOKIE_DOMAIN: `.${zone}`,
+      CONNECT_API: `https://connect.${zone}/mcp`,
       BETTER_AUTH_API_KEY:
         stage === 'prod' ? yield* Config.Redacted('BETTER_AUTH_API_KEY') : '',
       AUTH_SECRET: authSecret,
@@ -104,6 +105,7 @@ const FakeAuthWorker = Cloudflare.Worker(
       );
     }
     const url = yield* Config.URL('PORTLESS_URL');
+    const domain = url.hostname.slice(url.hostname.indexOf('.'));
     yield* Effect.logInfo(
       `To sign in as Ada, open ${url.origin}/api/auth/fake/sign-in?as=ada and add &return_to=<page> to land on a page`,
     );
@@ -116,7 +118,8 @@ const FakeAuthWorker = Cloudflare.Worker(
         DB: yield* d1Database('authv2'),
         AUTH_SECRET: yield* makeRandom('AuthSecret'),
         AUTH_URL: url.origin,
-        COOKIE_DOMAIN: url.hostname.slice(url.hostname.indexOf('.')),
+        COOKIE_DOMAIN: domain,
+        CONNECT_API: `https://cloud-server.connect${domain}/mcp`,
       },
     };
   }),

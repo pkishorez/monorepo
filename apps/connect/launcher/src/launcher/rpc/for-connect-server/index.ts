@@ -6,10 +6,7 @@ import {
   Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/launcher/for-connect-server';
-import type {
-  Setup,
-  ToolsAddressSeen,
-} from '@kestack/connect-contracts/launcher/for-connect-server';
+import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { about } from './about.ts';
 
 const wrongKey = Effect.fail(
@@ -20,7 +17,6 @@ export const handlersForConnectServer = (launcher: {
   readonly key: string;
   readonly setup: Effect.Effect<Setup, string>;
   readonly checkWithCloud: Effect.Effect<void>;
-  readonly offerTools: (tools: ToolsAddressSeen) => Effect.Effect<void>;
 }) =>
   RpcServer.layerHttp({
     group: LauncherForConnectServerAnswers,
@@ -35,8 +31,6 @@ export const handlersForConnectServer = (launcher: {
             ? Effect.mapError(launcher.setup, (why) => new Refused({ why }))
             : wrongKey,
         'Cloud.Check': () => launcher.checkWithCloud,
-        'Tools.Offer': ({ key, tools }) =>
-          key === launcher.key ? launcher.offerTools(tools) : wrongKey,
       }),
     ),
     Layer.provide(RpcSerialization.layerNdjson),

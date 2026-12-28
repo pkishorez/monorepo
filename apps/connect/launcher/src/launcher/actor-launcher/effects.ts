@@ -9,7 +9,7 @@ import {
 import { PROVIDED } from '@kestack/connect-contracts/launcher/for-connect-server';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../../services/cloud/contract/index.ts';
-import { ComputerFile, ConnectFile, StatusFile, ToolsFile } from './shape.ts';
+import { ComputerFile, ConnectFile, StatusFile } from './shape.ts';
 import type { Attempt, LauncherShape, Release, SignIn } from './shape.ts';
 import {
   causeMessage,
@@ -104,14 +104,6 @@ export const save = (self: Self) =>
   Effect.gen(function* () {
     const connect = launcherStatus(yield* self.get);
     yield* (yield* Folder).json(StatusFile.name, StatusFile).set({ connect });
-  }).pipe(warnAnd(Effect.void));
-
-export const saveTools = (self: Self) =>
-  Effect.gen(function* () {
-    const { model } = yield* self.get;
-    yield* (yield* Folder)
-      .json(ToolsFile.name, ToolsFile)
-      .set({ connect: model.tools });
   }).pipe(warnAnd(Effect.void));
 
 export const look = (self: Self) =>
