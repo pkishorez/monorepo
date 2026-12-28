@@ -13,7 +13,7 @@ export const testsScenes = [
     steps: [scene.click(button('Play all'))],
     see: [
       link('Open Add an App, Sign in as Ada…'),
-      link('Open First time, Waiting…'),
+      link('Open First time, Sign in as Ada…'),
       button('Stop'),
     ],
     next: [
@@ -21,7 +21,7 @@ export const testsScenes = [
         steps: [PASSES, PASSES, PASSES],
         see: [link('Open Sign out, Passed · 20 s'), button('Play all')],
       }),
-      scene('the first one fails, and the rest are not played', {
+      scene('the first one fails, and the rest go on', {
         steps: [
           Scene.control('workbenchServer', 'FailScenario', {
             problem: 'Ada was not signed in.',
@@ -29,7 +29,7 @@ export const testsScenes = [
         ],
         see: [
           link('Open Add an App, Failed at “Sign in as Ada”'),
-          link('Open First time, Not played: the one before it did not pass.'),
+          link('Open First time, Sign in as Ada…'),
         ],
       }),
       scene('stops them', {
@@ -43,7 +43,7 @@ export const testsScenes = [
       scene.click(button('More for connect tests')),
       scene.click(Locator.role('menuitem', { name: 'Build and play all' })),
     ],
-    see: [link('Open First time, Waiting…'), button('Stop')],
+    see: [link('Open First time, Sign in as Ada…'), button('Stop')],
   }),
   scene('opens one that passed', {
     steps: [scene.click(link('Open First time, Passed · 32 s'))],

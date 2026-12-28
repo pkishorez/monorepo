@@ -12,7 +12,7 @@ import { WorkbenchServer } from '../../../../../services/workbench-server/contra
 
 export const TestsShape = Actor.define('Tests', {
   description:
-    'The Scenarios of one group of apps: what each did last, and playing them on a copy of its code',
+    'The Scenarios of one group of apps: what each did last, and playing them on the running apps',
   requires: [
     Navigation,
     WorkbenchServer,
@@ -42,7 +42,7 @@ export const TestsShape = Actor.define('Tests', {
     }).annotate({
       title: 'Play Scenarios',
       description:
-        'Plays these Scenarios by their ids on a copy of this worktree’s code. With rebuild, everything is built and started from nothing, even when no code changed',
+        'Plays these Scenarios by their ids on the running apps of this worktree. With rebuild, each app they use is built and started again, even when no code changed',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',

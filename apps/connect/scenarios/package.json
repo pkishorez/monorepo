@@ -2,7 +2,7 @@
   "name": "@kestack/connect-scenarios",
   "version": "0.0.1",
   "private": true,
-  "description": "Walkthroughs of the real Connect, each played by DevTools' Workbench from nothing",
+  "description": "Walkthroughs of the real Connect, played by DevTools' Workbench",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",

@@ -136,25 +136,14 @@ const listed = (
         })),
   );
 
-/** Where the Scenarios of one group of apps are, and how they play. */
-export interface ScenarioGroup {
-  readonly folder: string;
-  /**
-   * They play at the same time, on one set of running apps.
-   *
-   * The apps stay up for the next time. Each Scenario must use people of its
-   * own, and change no code.
-   */
-  readonly together?: boolean;
-}
-
 export interface WorkbenchOptions {
-  readonly scenarios?: {
-    /** By the name of the group of apps they walk through. */
-    readonly groups: Readonly<Record<string, ScenarioGroup>>;
-    /** Readies the copy of the code they run on. */
-    readonly prepare?: string;
-  };
+  /**
+   * The folder of the Scenarios of each group of apps, by its name.
+   *
+   * Those of one group play at the same time, on the running apps of the
+   * worktree. So each uses people of its own, and changes no code.
+   */
+  readonly scenarios?: Readonly<Record<string, string>>;
 }
 
 /**

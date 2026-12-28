@@ -15,7 +15,7 @@ const mounted = {
       number: 1,
       url: 'https://web',
       port: 1,
-      isNew: false,
+      scenario: null,
       profile: '/browsers/1',
       log: '/browsers/1.log',
     },

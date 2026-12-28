@@ -170,16 +170,20 @@ picture. Press a picture to go through them all, each with its step's name.
 ```sh
 devtools scenarios               # all of this worktree's, in a terminal
 devtools scenarios connect       # those of one group
-devtools scenarios update-an-app # some, by the names of their files
+devtools scenarios add-an-app    # some, by the names of their files
 devtools scenarios --rebuild     # building every app, changed or not
 ```
 
-- They play in a copy of the worktree, with addresses and data of its own and
-  what you have not committed included. What you are running is never touched.
-- One plays at a time, each from nothing. Those of a group that says `together`
-  play at the same time, on apps that stay up for the next play.
-- The first that fails ends the run, and leaves its apps and browsers open in
-  the copy: **Look at them**.
+- They play on the apps that run in the worktree, what you have not committed
+  included. An app that isn't up is started. One that runs older code is started
+  again, with its data kept.
+- Those of one group play at the same time, each signed in as people of its own.
+  The groups play one after another.
+- A browser or a Computer a Scenario adds is its own, marked **by a test**, and
+  goes once it passes. When it fails they stay open to look at, until it plays
+  again. Nothing you opened or added is ever stopped or deleted.
+- An app that runs another way than its first, such as with the real Google, is
+  left alone: the Scenarios that need it fail and say so.
 - The command needs DevTools running, and ends with 1 when one failed.
 - Pictures and logs are in `.workbench/scenarios/<name>/`, for the latest run.
 

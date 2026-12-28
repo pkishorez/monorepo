@@ -236,7 +236,7 @@ describe('fake', () => {
       }),
     ));
 
-  it('plays Scenarios one after another, and stops at the first that fails', () =>
+  it('plays the Scenarios of a group at the same time, and goes on when one fails', () =>
     run(
       Effect.gen(function* () {
         const server = yield* WorkbenchServer;
@@ -247,11 +247,12 @@ describe('fake', () => {
             .map(({ status }) => status),
         );
         yield* server.playScenarios({ ...MAIN, scenarios, rebuild: false });
-        expect(yield* runs).toEqual(['Playing', 'Waiting', 'Waiting']);
+        expect(yield* runs).toEqual(['Playing', 'Playing', 'Playing']);
         yield* press('PassScenario');
-        expect(yield* runs).toEqual(['Passed', 'Playing', 'Waiting']);
+        expect(yield* runs).toEqual(['Passed', 'Playing', 'Playing']);
         yield* press('FailScenario', { problem: 'Ada was not signed in.' });
-        expect(yield* runs).toEqual(['Passed', 'Failed', 'Stopped']);
+        expect(yield* runs).toEqual(['Passed', 'Failed', 'Playing']);
+        yield* press('PassScenario');
         yield* server.playScenarios({ ...MAIN, scenarios, rebuild: false });
         yield* server.stopScenarios;
         expect(yield* runs).toEqual(['Stopped', 'Stopped', 'Stopped']);

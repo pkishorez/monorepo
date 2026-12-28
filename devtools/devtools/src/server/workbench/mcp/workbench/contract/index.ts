@@ -166,7 +166,7 @@ export const WorkbenchTools = Toolkit.make(
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_scenario_play', {
     description:
-      'Plays Scenarios in a copy of this worktree with addresses and data of its own, uncommitted changes included, so nothing that runs here is touched; answers how each went. Those of a group that plays together share its apps, which stay up, and take seconds when no code changed; the others start from nothing one by one, which takes minutes. Nothing more plays once one fails, and its apps and browsers go on running in the copy to look at.',
+      'Plays Scenarios on the running apps of this worktree, uncommitted changes included, and answers how each went. An app they use is started when it is not up, and started again only when code changed, with its data kept. Those of one group play at the same time, each as people of its own, with browsers and Computers of its own that go once it passes. What one that fails opened stays open to look at, until it plays again.',
     parameters: Schema.Struct({
       folder,
       scenarios: Schema.optionalKey(
@@ -182,7 +182,7 @@ export const WorkbenchTools = Toolkit.make(
   }),
   Tool.make('workbench_scenario_stop', {
     description:
-      'Stops the Scenarios that play, and forgets those waiting. What it started goes on running in the copy.',
+      'Stops the Scenarios that play, and forgets those waiting. The apps go on running.',
     success: Text,
   }),
 );

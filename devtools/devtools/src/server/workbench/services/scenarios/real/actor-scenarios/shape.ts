@@ -6,12 +6,8 @@ import {
 } from '../../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../browsers/contract/index.js';
 import { Addresses } from '../../../addresses/contract/index.js';
-import { Builds } from '../../../builds/contract/index.js';
-import { Copies } from '../../../copies/contract/index.js';
 import { Instances } from '../../../instances/contract/index.js';
 import { Player } from '../../../player/contract/index.js';
-import { Processes } from '../../../processes/contract/index.js';
-import { Projects } from '../../../projects/contract/index.js';
 
 export const Chosen = Schema.Struct({
   id: Schema.String,
@@ -21,9 +17,6 @@ export const Chosen = Schema.Struct({
   name: Schema.String,
   path: Schema.String,
   file: Schema.String,
-  prepare: Schema.NullOr(Schema.String),
-  commit: Schema.String,
-  copy: Schema.String,
   folder: Schema.String,
 });
 
@@ -32,7 +25,6 @@ export const Step = ScenarioStep;
 export const Run = ScenarioRun;
 
 export const Batch = Schema.Struct({
-  together: Schema.Boolean,
   rebuild: Schema.Boolean,
   chosen: Schema.NonEmptyArray(Chosen),
 });
@@ -45,31 +37,15 @@ const id = Schema.String.annotate({
 
 export const ScenariosShape = Actor.define('Scenarios', {
   description:
-    'Plays Scenarios on a copy of their worktree, a Batch at a time: one alone from nothing, or several together on the same apps. Plays no more Batches once one fails',
-  requires: [
-    Addresses,
-    Browsers,
-    Builds,
-    Copies,
-    Instances,
-    Player,
-    Processes,
-    Projects,
-  ],
+    'Plays Scenarios on the running apps of their worktree, a Batch at a time: those of one group, all together',
+  requires: [Addresses, Browsers, Instances, Player],
   model: { waiting: Schema.Array(Batch), ended: Schema.Array(Run) },
   state: {
     Idle: {},
-    Preparing: { batch: Batch, startedAt: Schema.Number },
-    Playing: {
-      batch: Batch,
-      startedAt: Schema.Number,
-      runs: Schema.Array(Run),
-    },
+    Playing: { batch: Batch, runs: Schema.Array(Run) },
   },
   message: {
     Chose: { batches: Schema.Array(Batch), now },
-    Prepared: { copy: Schema.String },
-    NotPrepared: { problem: Schema.String, now },
     StepBegan: { id, name: Schema.String, now },
     StepEnded: {
       id,

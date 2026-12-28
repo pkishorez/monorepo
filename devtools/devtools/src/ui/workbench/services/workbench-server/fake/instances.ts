@@ -93,6 +93,7 @@ export const withStarted = (
     placeName: placeNameIn({ project, worktree, name }),
     uses: [],
     startedAt: at,
+    scenario: null,
   }));
   const started = rows.map(({ id }) => id);
   const isReplaced = (one: Instance) =>

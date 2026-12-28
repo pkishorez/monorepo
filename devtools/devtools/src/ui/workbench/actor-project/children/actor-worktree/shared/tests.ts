@@ -55,9 +55,7 @@ export const testsUnreadable = ({ data }: Seen) =>
     : null;
 
 export const isLive = ({ run }: Test) =>
-  run?.status === 'Waiting' ||
-  run?.status === 'Preparing' ||
-  run?.status === 'Playing';
+  run?.status === 'Waiting' || run?.status === 'Playing';
 
 export const took = ({
   startedAt,
@@ -73,11 +71,9 @@ export const took = ({
 export const runStatus = ({ run }: Test): Status => {
   if (run === null) return { tone: 'idle', text: 'Never played' };
   if (run.status === 'Waiting') return { tone: 'busy', text: 'Waiting…' };
-  if (run.status === 'Preparing')
-    return { tone: 'busy', text: 'Getting its apps ready…' };
   const last = run.steps.at(-1);
   if (run.status === 'Playing')
-    return { tone: 'busy', text: `${last?.name ?? 'Starting'}…` };
+    return { tone: 'busy', text: `${last?.name ?? 'Starting its apps'}…` };
   if (run.status === 'Passed') return { tone: 'ready', text: 'Passed' };
   if (run.status === 'Stopped')
     return { tone: 'idle', text: run.problem ?? 'Stopped' };

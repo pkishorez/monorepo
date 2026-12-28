@@ -26,11 +26,12 @@ const row = ({
   model,
   state,
 }: Pick<LiveInstance<typeof Browser>, 'model' | 'state'>): HeldBrowser => {
-  const { id, folder, number } = model.chosen;
+  const { id, folder, number, scenario } = model.chosen;
   return {
     id,
     folder,
     number,
+    scenario,
     status: state._tag,
     problem: state._tag === 'Failed' ? state.problem : null,
     url: withoutToken(model.url),
@@ -68,7 +69,7 @@ const make = (token: string | null) =>
       });
     const openNext = (asked: BrowserAsked): Effect.Effect<HeldBrowser> =>
       Effect.gen(function* () {
-        const { folder, name, address, port, isNew } = asked;
+        const { folder, name, address, port, scenario } = asked;
         const taken = new Set(rows().map(({ id }) => id));
         let number = 1;
         while (taken.has(`browser-${number}.${name}`)) number++;
@@ -79,8 +80,12 @@ const make = (token: string | null) =>
           number,
           url: urlOf(address, id, token),
           port,
-          isNew,
-          profile: join(folder, 'browsers', `${number}`),
+          scenario,
+          profile: join(
+            folder,
+            'browsers',
+            scenario === null ? `${number}` : `scenario-${number}`,
+          ),
           log: join(folder, 'browsers', `${number}.log`),
         };
         const opened = yield* Effect.orDie(root.operations.open({ chosen }));

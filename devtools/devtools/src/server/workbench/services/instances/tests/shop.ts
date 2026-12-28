@@ -10,7 +10,6 @@ import { browsersLayer } from '../../browsers/real/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
 import { buildsLayer } from '../../builds/real/index.js';
 import { pretendChromium } from '../../chromium/tests/pretend.js';
-import { copiesLayer } from '../../copies/real/index.js';
 import { playerLayer } from '../../player/real/index.js';
 import { processesLayer } from '../../processes/real/index.js';
 import { Projects } from '../../projects/contract/index.js';
@@ -45,13 +44,7 @@ const WAIT = 'while :; do sleep 0.05; done';
 const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL DEVTOOLS=$KABUKI_DEVTOOLS_URL IN=$KABUKI_DEVTOOLS_INSTANCE TOKEN=$KABUKI_DEVTOOLS_TOKEN."; ${WAIT}`;
 
 const definition = Definition.make({
-  scenarios: {
-    groups: {
-      shop: { folder: 'scenarios' },
-      tools: { folder: 'more-scenarios', together: true },
-    },
-    prepare: 'echo prepared',
-  },
+  scenarios: { shop: 'scenarios', tools: 'more-scenarios' },
   apps: {
     auth: app('auth', null, [
       program(WAIT, {
@@ -161,7 +154,6 @@ export const inShop = <A, E>(
                 certificate: Effect.succeed(null),
               }),
               buildsLayer.pipe(Layer.provide(worktreesLayer)),
-              copiesLayer({ dataFolder }).pipe(Layer.provide(worktreesLayer)),
               playerLayer({ conditions: ['@kestack/source'] }),
               chromium.layer,
               processesLayer,

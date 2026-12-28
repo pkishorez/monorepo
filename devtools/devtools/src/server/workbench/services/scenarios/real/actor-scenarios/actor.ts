@@ -1,18 +1,10 @@
-import {
-  keep,
-  play,
-  playChosen,
-  prepare,
-  settle,
-  stop,
-} from './effects/index.js';
+import { keep, play, playChosen, settle, stop } from './effects/index.js';
 import { ScenariosShape } from './shape.js';
 import type { Batch, Chosen, Run } from './shape.js';
 
 const runOf = (
   { id, project, worktree, scenario, name }: Chosen,
-  how: Pick<Run, 'status' | 'startedAt'> &
-    Partial<Pick<Run, 'problem' | 'endedAt' | 'copy'>>,
+  how: Pick<Run, 'status' | 'startedAt'> & Partial<Pick<Run, 'endedAt'>>,
 ): Run => ({
   id,
   project,
@@ -22,9 +14,17 @@ const runOf = (
   problem: null,
   endedAt: null,
   steps: [],
-  copy: null,
   ...how,
 });
+
+const playing = (batch: Batch, now: number) =>
+  ({
+    _tag: 'Playing',
+    batch,
+    runs: batch.chosen.map((one) =>
+      runOf(one, { status: 'Playing', startedAt: now }),
+    ),
+  }) as const;
 
 const endedAt = (
   run: Run,
@@ -52,7 +52,6 @@ const notPlayed = (waiting: ReadonlyArray<Batch>, now: number) =>
     .map((one) =>
       runOf(one, {
         status: 'Stopped',
-        problem: 'Not played: the one before it did not pass.',
         startedAt: now,
         endedAt: now,
       }),
@@ -80,73 +79,8 @@ export const Scenarios = ScenariosShape.build({
             ? {}
             : {
                 model: { waiting },
-                state: { _tag: 'Preparing', batch, startedAt: now },
+                state: playing(batch, now),
               };
-        },
-      },
-    },
-    Preparing: {
-      on: {
-        Chose: ({ batches }, { model }) => ({
-          model: { waiting: [...model.waiting, ...batches] },
-        }),
-        Prepared: ({ copy }, { state: { batch, startedAt } }) => ({
-          state: {
-            _tag: 'Playing',
-            batch,
-            startedAt,
-            runs: batch.chosen.map((one) =>
-              runOf(one, { status: 'Playing', startedAt, copy }),
-            ),
-          },
-        }),
-        NotPrepared: (
-          { problem, now },
-          { model, state: { batch, startedAt } },
-        ) => {
-          const runs = batch.chosen.map((one) =>
-            runOf(one, {
-              status: 'Failed',
-              problem,
-              startedAt,
-              endedAt: now,
-            }),
-          );
-          return {
-            model: {
-              waiting: [],
-              ended: withRuns(model.ended, [
-                ...runs,
-                ...notPlayed(model.waiting, now),
-              ]),
-            },
-            state: { _tag: 'Idle' },
-            command: keepIn(batch, runs),
-          };
-        },
-        StopAsked: ({ now }, { model, state: { batch, startedAt } }) => {
-          const runs = batch.chosen.map((one) =>
-            runOf(one, { status: 'Stopped', startedAt, endedAt: now }),
-          );
-          return {
-            model: {
-              waiting: [],
-              ended: withRuns(model.ended, [
-                ...runs,
-                ...notPlayed(model.waiting, now),
-              ]),
-            },
-            state: { _tag: 'Idle' },
-            command: keepIn(batch, runs),
-          };
-        },
-      },
-      workers: {
-        prepare: {
-          each: ({ state }) => [
-            `${state.batch.chosen[0].id}@${state.startedAt}`,
-          ],
-          run: prepare,
         },
       },
     },
@@ -218,21 +152,10 @@ export const Scenarios = ScenariosShape.build({
           );
           if (runs.some(({ status }) => status === 'Playing'))
             return { state: { ...state, runs }, command };
-          const isPassed = runs.every(({ status }) => status === 'Passed');
-          const [next, ...waiting] = isPassed ? model.waiting : [];
-          const dropped = isPassed ? [] : model.waiting;
+          const [next, ...waiting] = model.waiting;
           return {
-            model: {
-              waiting,
-              ended: withRuns(model.ended, [
-                ...runs,
-                ...notPlayed(dropped, now),
-              ]),
-            },
-            state:
-              next === undefined
-                ? { _tag: 'Idle' }
-                : { _tag: 'Preparing', batch: next, startedAt: now },
+            model: { waiting, ended: withRuns(model.ended, runs) },
+            state: next === undefined ? { _tag: 'Idle' } : playing(next, now),
             command,
           };
         },

@@ -32,16 +32,21 @@ export interface InstancesCalls {
   ) => Changed<Asked>;
   readonly named: (at: WorktreeAt, what: string) => Changed<InstanceAt>;
   readonly start: (
-    asked: StartAsked & { readonly leaveRunning?: boolean },
+    asked: StartAsked & { readonly playedBy?: PlayedBy },
   ) => Changed<ReadonlyArray<Instance>>;
   readonly stop: (asked: StopAsked) => Changed<ReadonlyArray<Instance>>;
   readonly remove: (asked: InstanceAt) => Changed<ReadonlyArray<string>>;
   readonly browsers: Effect.Effect<ReadonlyArray<Browser>>;
   readonly openBrowser: (
-    asked: InstanceAt & { readonly isNew?: boolean },
+    asked: InstanceAt & { readonly scenario?: string },
   ) => Effect.Effect<Browser, InstanceRefused>;
   readonly settle: (asked: InstanceAt) => Effect.Effect<void>;
   readonly answers: (asked: InstanceAt) => Effect.Effect<boolean>;
   readonly data: (asked: InstanceAt) => Changed<string>;
   readonly log: (asked: InstanceAt) => Effect.Effect<Log, InstanceRefused>;
+}
+
+export interface PlayedBy {
+  readonly scenario: string;
+  readonly since: number;
 }

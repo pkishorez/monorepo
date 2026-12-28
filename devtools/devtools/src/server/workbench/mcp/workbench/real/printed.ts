@@ -119,7 +119,7 @@ const indented = (text: string) =>
 
 export const printedScenario = (run: ScenarioRun, folder: string) =>
   [
-    `${run.scenario}  "${run.name}"  ${run.status}${seconds(run.startedAt, run.endedAt)}${run.copy === null ? '' : `  [in the worktree ${run.copy}]`}`,
+    `${run.scenario}  "${run.name}"  ${run.status}${seconds(run.startedAt, run.endedAt)}`,
     ...run.steps.flatMap((step) => [
       `  ${step.status}  ${step.name}${seconds(step.startedAt, step.endedAt)}`,
       ...step.pictures.map(

@@ -4,7 +4,10 @@ import type {
   ScenarioCall,
 } from '@kestack/workbench/scenario';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { InstanceRefused } from '../../../../../rpc/workbench/contract/index.js';
+import {
+  InstanceRefused,
+  isUp,
+} from '../../../../../rpc/workbench/contract/index.js';
 import type { WorktreeAt } from '../../../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../../browsers/contract/index.js';
 import { Instances } from '../../../../instances/contract/index.js';
@@ -15,8 +18,8 @@ type Self = SelfOf<typeof ScenariosShape>;
 interface Playing {
   readonly id: string;
   readonly at: WorktreeAt;
-  readonly together: boolean;
-  readonly onOpened: (browser: string) => void;
+  readonly since: number;
+  readonly rebuild: boolean;
 }
 
 const LONGEST_START = '15 minutes';
@@ -25,6 +28,16 @@ const LINES_OF_A_FAILURE = 40;
 
 const refuse = (message: string) =>
   Effect.fail(new InstanceRefused({ message }));
+
+const rowsAt = ({ project, worktree }: WorktreeAt) =>
+  Effect.gen(function* () {
+    return (yield* (yield* Instances).list).filter(
+      (one) => one.project === project && one.worktree === worktree,
+    );
+  });
+
+const rowOf = (at: WorktreeAt, name: string) =>
+  Effect.map(rowsAt(at), (rows) => rows.find((one) => one.name === name));
 
 const running = (at: WorktreeAt, name: string) =>
   Effect.gen(function* () {
@@ -39,26 +52,42 @@ const running = (at: WorktreeAt, name: string) =>
       const last = text.trimEnd().split('\n').slice(-LINES_OF_A_FAILURE);
       return yield* refuse(`${name} did not start:\n${last.join('\n')}`);
     }
-    const row = (yield* instances.list).find(
-      (one) =>
-        one.project === at.project &&
-        one.worktree === at.worktree &&
-        one.name === name,
-    );
+    const row = yield* rowOf(at, name);
     return { name, address: row?.address ?? null };
   });
 
-const start = ({ at, together }: Playing, what: ReadonlyArray<string>) =>
+const asked = (at: WorktreeAt, what: string) =>
+  Effect.gen(function* () {
+    const instances = yield* Instances;
+    const app = (yield* instances.apps(at)).find(({ id }) => id === what);
+    const way = app?.ways[0]?.name;
+    const other =
+      app?.instances === 'one-per-worktree'
+        ? (yield* rowsAt(at)).find(
+            (one) => one.app === what && one.way !== way && isUp(one),
+          )
+        : undefined;
+    return other === undefined
+      ? yield* instances.asked(at, what, way)
+      : yield* refuse(
+          `${what} runs the ${other.way} way here, and Scenarios need ${way}. Stop it, and play again.`,
+        );
+  });
+
+const start = (
+  { id, at, since, rebuild }: Playing,
+  what: ReadonlyArray<string>,
+) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
     const names = yield* Effect.forEach(what, (one) =>
       Effect.gen(function* () {
         const started = yield* instances.start({
           ...at,
-          what: yield* instances.asked(at, one),
+          what: yield* asked(at, one),
           takeOver: false,
-          rebuild: false,
-          leaveRunning: together,
+          rebuild,
+          playedBy: { scenario: id, since },
         });
         return started.map(({ name }) => name);
       }),
@@ -68,15 +97,27 @@ const start = ({ at, together }: Playing, what: ReadonlyArray<string>) =>
     });
   });
 
-const openBrowser = ({ at, onOpened }: Playing, on: string) =>
+const stop = ({ id, at }: Playing, what: string) =>
+  Effect.gen(function* () {
+    const instances = yield* Instances;
+    const { name } = yield* instances.named(at, what);
+    const row = yield* rowOf(at, name);
+    if (row?.scenario !== id)
+      return yield* refuse(
+        `${name} is not this Scenario’s own, so it can’t stop it.`,
+      );
+    yield* instances.stop({ ...at, what: { _tag: 'Instance', name } });
+    return null;
+  });
+
+const openBrowser = ({ id: scenario, at }: Playing, on: string) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
     const browsers = yield* Browsers;
     const { id } = yield* instances.openBrowser({
       ...(yield* instances.named(at, on)),
-      isNew: true,
+      scenario,
     });
-    onOpened(id);
     yield* Effect.timeoutOption(browsers.settle(id), LONGEST_OPEN);
     const page = yield* browsers.page(id);
     return { name: id, ...(yield* page.at) };
@@ -91,11 +132,7 @@ export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
       case 'Start':
         return yield* start(playing, call.what);
       case 'Stop':
-        yield* instances.stop({
-          ...at,
-          what: yield* instances.asked(at, call.what),
-        });
-        return null;
+        return yield* stop(playing, call.what);
       case 'OpenBrowser':
         return yield* openBrowser(playing, call.on);
       case 'ReadLog':

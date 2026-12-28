@@ -5,6 +5,7 @@ import {
   addTodos,
   connected,
   openTab,
+  savedOn,
   see,
   todos,
   writeTodo,
@@ -12,10 +13,14 @@ import {
 
 export default scenario('Add an App', async (run) => {
   const { page, computer } = await connected(run);
-  await run.step('Add Todos, and write one', async () => {
-    await addTodos(page);
-    await writeTodo(page, 'Water the plants');
-  });
+  await run.step(
+    'Add Todos, and write one, which the Computer saves',
+    async () => {
+      await addTodos(page);
+      await writeTodo(page, 'Water the plants');
+      await savedOn(run, computer, 'Water the plants');
+    },
+  );
   await run.step(
     'Open the page again, and the todo is still there',
     async () => {

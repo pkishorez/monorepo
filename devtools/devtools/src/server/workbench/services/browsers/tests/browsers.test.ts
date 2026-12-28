@@ -18,7 +18,7 @@ const asked = {
   name: 'web.main.shop',
   address: 'https://web.main.shop.kishore.computer',
   port: 20_001,
-  isNew: false,
+  scenario: null,
 };
 
 const withBrowsers = <A, E>(
@@ -94,17 +94,22 @@ it('ends Chrome when closed, and gives its number to the next one', () =>
     }),
   ));
 
-it('forgets what the last of its number stored, only when it is to be new', () =>
+it('opens for a Scenario with nothing stored, and keeps what a person’s stored', () =>
   withBrowsers(() =>
     Effect.gen(function* () {
       const browsers = yield* Browsers;
       const stored = join(profiles, '1', 'cookies');
-      mkdirSync(stored, { recursive: true });
-      yield* browsers.close(yield* openOne);
-      expect(existsSync(stored)).toBe(true);
-      const { id } = yield* browsers.open({ ...asked, isNew: true });
+      const left = join(profiles, 'scenario-1', 'cookies');
+      for (const each of [stored, left]) mkdirSync(each, { recursive: true });
+      const { id } = yield* browsers.open({
+        ...asked,
+        scenario: 'shop/main/buy',
+      });
       yield* browsers.settle(id);
-      expect(existsSync(stored)).toBe(false);
+      expect(existsSync(left)).toBe(false);
+      yield* browsers.close(id);
+      yield* openOne;
+      expect(existsSync(stored)).toBe(true);
     }),
   ));
 

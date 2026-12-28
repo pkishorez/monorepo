@@ -2,7 +2,8 @@
 
 **Status:** accepted. Amended by
 [ADR 0026](./0026-build-what-changed-and-play-together.md): a build runs only when
-the code changed, and a group may play its Scenarios together.
+the code changed, and a group may play its Scenarios together. The copy is gone
+since [ADR 0027](./0027-scenarios-play-in-the-worktree.md).
 
 A test on fakes says nothing about real files, downloads, updates or two
 versions of an app side by side. Trying those by hand takes a person half an

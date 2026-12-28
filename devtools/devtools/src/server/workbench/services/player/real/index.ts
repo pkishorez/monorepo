@@ -46,13 +46,7 @@ export const playerLayer = ({
     program,
   ];
 
-  const begin = ({
-    file,
-    folder,
-    pictures,
-    log,
-    certificate,
-  }: PlayAsked<never>) =>
+  const begin = ({ file, pictures, log, certificate }: PlayAsked<never>) =>
     Effect.acquireRelease(
       Effect.sync(() => {
         const output = openSync(log, 'a');
@@ -66,7 +60,6 @@ export const playerLayer = ({
           {
             playwright: import.meta.resolve('playwright-core'),
             file,
-            folder,
             pictures,
           },
           () => undefined,

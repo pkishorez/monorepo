@@ -202,6 +202,7 @@ const instance = (
     placeName: placeNameIn({ project: projectId, worktree, name }),
     uses: [],
     startedAt: 1,
+    scenario: null,
     ...given,
   };
 };
@@ -256,6 +257,7 @@ export const browserIn = (
     worktree,
     instance: name,
     number,
+    scenario: null,
     status,
     problem: null,
     url: `${address ?? `https://${name}.${worktree}.${projectId}.kishore.computer`}/chats`,

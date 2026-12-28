@@ -1,5 +1,5 @@
 import { scenario } from '@kestack/workbench/scenario';
-import { approve, button, see, signIn } from './shared/index.ts';
+import { approve, button, newPerson, see, signIn } from './shared/index.ts';
 
 export default scenario('First time', async (run) => {
   const [auth, , cloudUi] = await run.start(
@@ -13,7 +13,7 @@ export default scenario('First time', async (run) => {
     see(button(page, 'Continue with Google')),
   );
   await run.step('Sign in, and be asked for a first Computer', async () => {
-    await signIn(page, auth, cloudUi);
+    await signIn(page, newPerson(), { auth, cloudUi });
     await see(page.getByText('Your first Computer goes here'));
   });
   const computer = await run.start('connect/launcher');

@@ -39,7 +39,6 @@ const test = (
           startedAt: 0,
           endedAt: 32_000,
           steps: [],
-          copy: null,
           ...given,
         },
 });
@@ -70,7 +69,7 @@ it.each([
   [[NEVER, NEVER], 'idle', 'Not played'],
   [[test('four', {}), FAILED], 'busy', 'Waiting…'],
   [
-    [test('four', {}), test('five', { status: 'Preparing' }), FAILED],
+    [test('four', {}), test('five', { status: 'Playing' }), FAILED],
     'busy',
     'Playing five…',
   ],

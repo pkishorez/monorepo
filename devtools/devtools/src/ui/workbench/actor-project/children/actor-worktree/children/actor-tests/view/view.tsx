@@ -204,8 +204,8 @@ export function Body(self: Self) {
                     ))}
                   </ul>
                   <p className="px-2 text-caption text-pretty text-muted-foreground">
-                    They play on a copy of this code, so nothing that runs here
-                    is touched.
+                    They play on the apps that run here, as people of their own.
+                    An app starts again only when its code changed.
                   </p>
                 </>
               )}

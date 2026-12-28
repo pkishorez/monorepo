@@ -76,7 +76,6 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
     testsIn(self, props.group).find(({ id }) => id === props.scenario) ?? null;
   const run = test?.run ?? null;
   const steps = run?.steps ?? [];
-  const copy = leftRunning(run);
   const said = steps.some(({ problem }) => problem === run?.problem)
     ? null
     : (run?.problem ?? null);
@@ -139,13 +138,13 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                     </p>
                   ),
               )}
-              {copy !== null && (
+              {leftRunning(run) && (
                 <p className="text-label font-normal text-pretty text-muted-foreground">
-                  Its apps and browsers are still open, as it left them.{' '}
+                  Its browsers are still open, as it left them.{' '}
                   <Router.Link
                     to={routes.Workbench.Worktree({
                       project: props.project,
-                      worktree: copy,
+                      worktree: props.worktree,
                     })}
                     className="rounded-inset text-foreground underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
                   >

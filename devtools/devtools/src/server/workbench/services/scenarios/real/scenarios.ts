@@ -11,11 +11,8 @@ import {
 import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
-import type { Builds } from '../../builds/contract/index.js';
-import { Copies } from '../../copies/contract/index.js';
 import type { Instances } from '../../instances/contract/index.js';
 import { Player } from '../../player/contract/index.js';
-import type { Processes } from '../../processes/contract/index.js';
 import { Projects } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
 import { Scenarios } from '../contract/index.js';
@@ -62,7 +59,6 @@ const waitingRun = ({
   startedAt: null,
   endedAt: null,
   steps: [],
-  copy: null,
 });
 
 const withAddresses = (run: ScenarioRun): ScenarioRun => ({
@@ -77,32 +73,22 @@ const withAddresses = (run: ScenarioRun): ScenarioRun => ({
 
 const make = Effect.gen(function* () {
   const services = yield* Effect.context<
-    | Addresses
-    | Browsers
-    | Builds
-    | Copies
-    | Instances
-    | Player
-    | Processes
-    | Projects
+    Addresses | Browsers | Instances | Player
   >();
   const projects = yield* Projects;
   const reader = yield* Reader;
   const player = yield* Player;
-  const copies = yield* Copies;
   const { root: actor } = yield* Runtime.scoped(ScenariosActor, {
     layer: Layer.succeedContext(services),
   });
 
   const places = Effect.map(projects.list, (listed) =>
     listed.flatMap(({ id, worktrees }) =>
-      worktrees
-        .filter(({ path }) => !copies.isCopy(path))
-        .map((worktree): Place => ({
-          project: id,
-          worktree: worktree.id,
-          path: worktree.path,
-        })),
+      worktrees.map((worktree): Place => ({
+        project: id,
+        worktree: worktree.id,
+        path: worktree.path,
+      })),
     ),
   );
 
@@ -114,9 +100,7 @@ const make = Effect.gen(function* () {
   const placeAt = ({ project, worktree }: WorktreeAt) =>
     Effect.flatMap(findPlace({ project, worktree }), (found) =>
       found === undefined
-        ? refuse(
-            `There is no worktree ${worktree} in ${project} with Scenarios.`,
-          )
+        ? refuse(`There is no worktree ${worktree} in ${project}.`)
         : Effect.succeed(found),
     );
 
@@ -129,12 +113,11 @@ const make = Effect.gen(function* () {
 
   const scenariosIn = (place: Place) =>
     Effect.gen(function* () {
-      const described = yield* describedIn(place);
       const all = yield* Effect.forEach(
-        Object.entries(described?.groups ?? {}),
-        ([group, { folder, together = false }]) =>
+        Object.entries((yield* describedIn(place)) ?? {}),
+        ([group, folder]) =>
           Effect.map(player.list(join(place.path, folder)), (listed) =>
-            listed.map((one) => ({ ...one, group, folder, together })),
+            listed.map((one) => ({ ...one, group, folder })),
           ),
         { concurrency: 'unbounded' },
       );
@@ -178,13 +161,7 @@ const make = Effect.gen(function* () {
       .flatMap(({ chosen }) => chosen)
       .map(waitingRun);
     if (state._tag === 'Idle') return waiting;
-    if (state._tag === 'Playing') return [...state.runs, ...waiting];
-    const preparing = state.batch.chosen.map((one): ScenarioRun => ({
-      ...waitingRun(one),
-      status: 'Preparing',
-      startedAt: state.startedAt,
-    }));
-    return [...preparing, ...waiting];
+    return [...state.runs, ...waiting];
   };
 
   const runs = Effect.map(places, (all) => {
@@ -238,7 +215,6 @@ const make = Effect.gen(function* () {
           return yield* refuse(
             `There is no Scenario ${unknown.join(', ')}. There are: ${[...new Set(all.map(({ group }) => group)), ...all.map(({ id }) => id)].join(', ')}.`,
           );
-        const commit = yield* copies.take(place.path);
         const asked = all.filter(
           ({ id, group }) => wanted.includes(id) || wanted.includes(group),
         );
@@ -251,24 +227,16 @@ const make = Effect.gen(function* () {
             name,
             path: place.path,
             file: join(folder, `${id}.ts`),
-            prepare: described.prepare ?? null,
-            commit,
-            copy: copies.folderFor({ project, worktree }),
             folder: join(root(place.path), id),
           }) satisfies Chosen;
-        const batches = Object.entries(described.groups).flatMap(
-          ([name, { together = false }]): ReadonlyArray<Batch> => {
+        const batches = Object.keys(described).flatMap(
+          (name): ReadonlyArray<Batch> => {
             const [first, ...rest] = asked
               .filter(({ group }) => group === name)
               .map(chosenFor);
-            if (first === undefined) return [];
-            return together
-              ? [{ together, rebuild, chosen: [first, ...rest] }]
-              : [first, ...rest].map((one) => ({
-                  together,
-                  rebuild,
-                  chosen: [one],
-                }));
+            return first === undefined
+              ? []
+              : [{ rebuild, chosen: [first, ...rest] }];
           },
         );
         yield* Effect.catchTag(

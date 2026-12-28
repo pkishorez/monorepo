@@ -39,9 +39,8 @@ pnpm add -D @kestack/workbench effect
 | `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
 | `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
 
-`workbench` takes a second argument, `{ scenarios: { groups, prepare } }`: where
-the Scenarios of each group of apps are, and the command that readies the copy
-of the code for them, such as an install.
+`workbench` takes a second argument, `{ scenarios }`: the folder of the Scenarios
+of each group of apps, by the group's name.
 
 ### `@kestack/workbench/scenario`
 
@@ -126,13 +125,13 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 ### Write a Scenario
 
 A file in the folder of a group's Scenarios whose default export is one. No two
-may share a file name. DevTools plays it in a copy of the code and keeps a
-picture of every browser after each step.
+may share a file name. DevTools plays it on the running apps of the worktree and
+keeps a picture of every browser after each step.
 
 ```ts
 export default workbench(
   { auth, connect: { cloud, launcher, ui } },
-  { scenarios: { groups: { connect: { folder: 'scenarios' } } } },
+  { scenarios: { connect: 'scenarios' } },
 );
 ```
 
@@ -140,7 +139,7 @@ export default workbench(
 import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 
-export default scenario('Update the site', async (run) => {
+export default scenario('Write a note', async (run) => {
   const [cloud, ui] = await run.start('connect/cloud', 'connect/ui');
   const page = await run.browser(ui);
 
@@ -148,34 +147,24 @@ export default scenario('Update the site', async (run) => {
     await page.goto(ui.address ?? '');
     await page.getByRole('textbox').fill('Water the plants');
   });
-  await run.step('Publish a new one, and the note is still there', async () => {
-    await run.edit('ui/src/title.ts', "'Notes'", "'My notes'");
-    await run.start(ui);
-    await expect(page.getByText('My notes')).toBeVisible();
+  await run.step('Open it again, and the note is still there', async () => {
+    await page.reload();
     await expect(page.getByRole('textbox')).toHaveValue('Water the plants');
   });
   expect(await cloud.log()).not.toContain('Error');
 });
 ```
 
-- `run.start` starts apps by their names, in order, and waits until each answers.
-  One whose code changed is built first. Given one it started, it starts that
-  one again.
-- `run.stop` stops one and keeps its data; `run.data` is the folder it keeps it in.
-- `run.browser` opens a browser with a sign-in of its own, and gives Playwright's
-  `Page`. Open two to be two people.
-- `run.edit` replaces one text in one file of the copy, never in your worktree.
+- `run.start` names the apps it needs, in order, and waits until each answers. One
+  that already runs this code is left as it is. Of an app with many Instances it
+  adds one of its own. Given one it started, it starts that one again.
+- `run.stop` stops an Instance the Scenario added, and refuses any other.
+  `run.data` is the folder one keeps its data in.
+- `run.browser` opens a browser with nothing stored and a sign-in of its own, and
+  gives Playwright's `Page`. Open two to be two people.
 - `run.step` names what is done next. A step that throws fails the Scenario.
 - Files directly in a folder are Scenarios; what they share goes in a folder.
 
-### Play a group's Scenarios together
-
-Each Scenario starts from nothing, with the apps to itself. That is safe, and
-slow. Say `together: true` beside a group's `folder` and all of them play at the
-same time on one set of running apps, which stay up for the next play.
-
-Such a Scenario:
-
-- signs in as people of its own, made up each time, never as a fixed Ada;
-- counts only what it made, since others are using the same apps;
-- never edits code, and never stops an app.
+All of a group play at the same time, on the apps a person may be using too. So
+each one signs in as people made up for that play, never as a fixed Ada, and
+counts only what it made.

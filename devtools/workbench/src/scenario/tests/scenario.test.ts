@@ -1,6 +1,3 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import { describe, expect, it } from 'vitest';
 import { scenario } from '../index.ts';
@@ -9,8 +6,6 @@ import type { Run, ScenarioCall, ScenarioHost } from '../index.ts';
 const page = { screenshot: async () => Buffer.from('') } as unknown as Page;
 
 const played = async (play: (run: Run) => Promise<void>) => {
-  const folder = await mkdtemp(join(tmpdir(), 'scenario-'));
-  await writeFile(join(folder, 'title.ts'), "export const title = 'Todos';\n");
   const asked: Array<ScenarioCall> = [];
   const answer = (call: ScenarioCall) => {
     asked.push(call);
@@ -22,8 +17,7 @@ const played = async (play: (run: Run) => Promise<void>) => {
   };
   const failed = await scenario('Shop', play)
     .playOn({
-      folder,
-      pictures: folder,
+      pictures: '/pictures',
       ask: (async (call: ScenarioCall) => answer(call)) as ScenarioHost['ask'],
       join: async () => page,
     })
@@ -31,11 +25,7 @@ const played = async (play: (run: Run) => Promise<void>) => {
       () => null,
       (error: Error) => error.message,
     );
-  return {
-    asked,
-    failed,
-    title: await readFile(join(folder, 'title.ts'), 'utf8'),
-  };
+  return { asked, failed };
 };
 
 describe('a Scenario', () => {
@@ -80,23 +70,5 @@ describe('a Scenario', () => {
       { _tag: 'BeginStep', name: 'Pay' },
       { _tag: 'EndStep', problem: 'No button', pictures: [] },
     ]);
-  });
-});
-
-describe('edit', () => {
-  it('replaces a text the file has once', async () => {
-    const { title } = await played((run) =>
-      run.edit('title.ts', "'Todos'", "'Todos 2'"),
-    );
-    expect(title).toBe("export const title = 'Todos 2';\n");
-  });
-
-  it('refuses a text that is not there, or a file outside', async () => {
-    expect(
-      (await played((run) => run.edit('title.ts', 'Notes', 'x'))).failed,
-    ).toContain('0 times');
-    expect(
-      (await played((run) => run.edit('../title.ts', 'Todos', 'x'))).failed,
-    ).toContain('outside this worktree');
   });
 });
