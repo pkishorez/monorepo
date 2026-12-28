@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
+import { Clock, Context, Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import * as todos from '@kestack/connect-app-todos';
 import {
   memoryBucket,
@@ -22,6 +22,7 @@ const Builds = Schema.Struct({
   isConnectBroken: Schema.Boolean,
   todos: Schema.Int,
   notes: Schema.Int,
+  releasedAt: Schema.Finite,
 });
 
 type Builds = typeof Builds.Type;
@@ -33,6 +34,7 @@ const FIRST: Builds = {
   isConnectBroken: false,
   todos: 1,
   notes: 1,
+  releasedAt: Date.UTC(2026, 0, 5, 12),
 };
 
 const notesManifest: typeof todos.manifest = {
@@ -64,9 +66,12 @@ const builtRelease = (builds: Builds): Built => ({
 
 const bucketWith = ({ releases }: typeof State.Type) =>
   Effect.gen(function* () {
-    const bucket = memoryBucket();
-    for (const builds of releases)
+    let now = 0;
+    const bucket = memoryBucket(() => new Date(now));
+    for (const builds of releases) {
+      now = builds.releasedAt;
       yield* writeLatest(bucket, yield* publish(bucket, builtRelease(builds)));
+    }
     return bucket;
   });
 
@@ -81,10 +86,14 @@ const publishes = (next: (newest: Builds) => Partial<Builds>, what: string) =>
     State,
     Schema.Struct({}).annotate({ description: `Publishes ${what}.` }),
     (_, state) =>
-      SubscriptionRef.update(state, ({ releases }) => {
-        const newest = releases.at(-1) ?? FIRST;
-        return { releases: [...releases, { ...newest, ...next(newest) }] };
-      }),
+      Effect.flatMap(Clock.currentTimeMillis, (releasedAt) =>
+        SubscriptionRef.update(state, ({ releases }) => {
+          const newest = releases.at(-1) ?? FIRST;
+          return {
+            releases: [...releases, { ...newest, ...next(newest), releasedAt }],
+          };
+        }),
+      ),
   );
 
 const nextConnect =
@@ -117,6 +126,10 @@ export const published = Fake.make({
           Effect.runPromise(
             Effect.flatMap(SubscriptionRef.get(state), bucketWith),
           ).then((bucket) => bucket.get(key)),
+        head: (key) =>
+          Effect.runPromise(
+            Effect.flatMap(SubscriptionRef.get(state), bucketWith),
+          ).then((bucket) => bucket.head(key)),
       },
       isBroken: (code) =>
         Effect.flatMap(SubscriptionRef.get(state), ({ releases }) =>

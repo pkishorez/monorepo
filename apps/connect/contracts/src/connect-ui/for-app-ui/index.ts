@@ -3,6 +3,7 @@ import { Deprecated } from './deprecated.ts';
 import revisions from './revisions.json' with { type: 'json' };
 
 export {
+  AppRelease,
   AppUpdate,
   COMPUTER_GROUP,
   ConnectUiForAppUi,

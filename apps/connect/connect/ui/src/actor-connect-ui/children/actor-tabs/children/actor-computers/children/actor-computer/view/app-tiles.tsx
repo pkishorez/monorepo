@@ -14,7 +14,7 @@ import {
 } from '@kestack/web-platform/ui/components/drawer';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { restartsLine } from '../../../../../shared/index.ts';
-import type { AppUpdate } from '../../../../../shared/index.ts';
+import type { AppRelease } from '../../../../../shared/index.ts';
 import { AppIcon } from '../../../../../view/shared/index.ts';
 import type { AppState } from '../shared/index.ts';
 import { Tile } from './tile.tsx';
@@ -25,7 +25,7 @@ interface AppHere {
   readonly icon: string;
   readonly description: string;
   readonly state: AppState | null;
-  readonly update: AppUpdate | null;
+  readonly release: AppRelease;
 }
 
 export function AppTiles({
@@ -35,6 +35,7 @@ export function AppTiles({
   end,
   onOpen,
   onRemove,
+  onCheck,
   onUpdate,
 }: {
   readonly computer: string;
@@ -43,6 +44,7 @@ export function AppTiles({
   readonly end: ReactNode;
   readonly onOpen: (app: string) => void;
   readonly onRemove: (app: string) => void;
+  readonly onCheck: () => void;
   readonly onUpdate: (app: string) => void;
 }) {
   const [pressed, setPressed] = useState<AppHere | null>(null);
@@ -59,12 +61,14 @@ export function AppTiles({
             <Tile
               aria-label={`${one.name} on ${computer}`}
               aria-description={
-                one.update === null ? one.state?.line : 'Update available'
+                one.release.update === null
+                  ? one.state?.line
+                  : 'Update available'
               }
               icon={
                 <>
                   <AppIcon icon={one.icon} />
-                  {one.update !== null && (
+                  {one.release.update !== null && (
                     <StatusDot
                       tone="ready"
                       className="absolute top-2 right-2"
@@ -104,6 +108,7 @@ export function AppTiles({
             computer={computer}
             onOpen={() => onOpen(app.id)}
             onRemove={() => onRemove(app.id)}
+            onCheck={onCheck}
             onUpdate={() => onUpdate(app.id)}
           />
         )}
@@ -113,18 +118,21 @@ export function AppTiles({
 }
 
 function OneApp({
-  app: { name, description, state, update },
+  app: { name, description, state, release },
   computer,
   onOpen,
   onRemove,
+  onCheck,
   onUpdate,
 }: {
   readonly app: AppHere;
   readonly computer: string;
   readonly onOpen: () => void;
   readonly onRemove: () => void;
+  readonly onCheck: () => void;
   readonly onUpdate: () => void;
 }) {
+  const { update, releasedAt, check } = release;
   return (
     <DrawerContent>
       <DrawerTitle>{name}</DrawerTitle>
@@ -137,16 +145,15 @@ function OneApp({
           It crashed: {state.crash}
         </p>
       )}
-      {update !== null && (
-        <List aria-label="Update" className="mt-2">
-          <TitleDrawerUpdate
-            line={restartsLine(update)}
-            isUpdating={update.isUpdating}
-            problem={update.problem}
-            onUpdate={onUpdate}
-          />
-        </List>
-      )}
+      <List aria-label={`About ${name}`} className="mt-2">
+        <TitleDrawerUpdate
+          releasedAt={releasedAt}
+          update={update && { ...update, line: restartsLine(update) }}
+          check={check ?? { isChecking: false, problem: null }}
+          onCheck={onCheck}
+          onUpdate={onUpdate}
+        />
+      </List>
       <DrawerActions>
         <DrawerClose render={<Button variant="quiet" />} onClick={onRemove}>
           Remove from {computer}

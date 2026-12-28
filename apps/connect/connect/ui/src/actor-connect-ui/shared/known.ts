@@ -23,7 +23,7 @@ const PENDING = { _tag: 'Pending' } as const;
 
 const computersRead = ({ data }: Known) => data?.computers?.value ?? PENDING;
 
-const appsRead = ({ data }: Known) => data?.apps?.value ?? PENDING;
+export const appsRead = ({ data }: Known) => data?.apps?.value ?? PENDING;
 
 const filesAsked = ({ data }: Known): ReadonlyArray<WantedFile> => {
   const read = data?.files?.value ?? PENDING;
@@ -46,9 +46,11 @@ export const appsSeen = (known: Known) => {
   return read._tag === 'Pending' ? null : read.value;
 };
 
-export const updateSeen = ({ data }: Known) => {
-  const read = data?.news?.value ?? PENDING;
-  return read._tag === 'Pending' ? null : (read.value?.update ?? null);
+export const newsRead = ({ data }: Known) => data?.news?.value ?? PENDING;
+
+export const newsSeen = (known: Known) => {
+  const read = newsRead(known);
+  return read._tag === 'Pending' ? null : read.value;
 };
 
 export const hasComputers = (known: Known) => {

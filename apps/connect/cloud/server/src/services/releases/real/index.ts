@@ -7,6 +7,7 @@ import {
   isPublic,
   readLatest,
   readRelease,
+  readReleasedAt,
   withFilesFrom,
 } from '@kestack/connect-releases';
 import type { Bucket, Release } from '@kestack/connect-releases';
@@ -201,6 +202,8 @@ export const releasesLayer = ({
             });
           }).pipe(Effect.provideContext(table)),
 
+        releasedAt: (build) => readReleasedAt(bucket, build),
+
         download: (sha256) => ({
           url: new URL(`/releases/${fileKey(sha256)}`, site).href,
           sha256,
@@ -216,6 +219,7 @@ export const releasesLayer = ({
               object && {
                 body: object.body,
                 contentType: contentType(key),
+                uploaded: object.uploaded,
                 changes: !isNamedByContent(key),
               }
             );

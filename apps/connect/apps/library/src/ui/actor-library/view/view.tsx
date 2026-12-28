@@ -58,7 +58,8 @@ export function Body({
                       send({ _tag: open ? 'TitleOpened' : 'TitleClosed' })
                     }
                     computers={data.computers.value}
-                    update={data.update.value}
+                    release={data.release.value}
+                    onCheck={() => send({ _tag: 'CheckAsked' })}
                     onUpdate={() => send({ _tag: 'UpdateAsked' })}
                     onChoose={(computerId) =>
                       send({ _tag: 'ComputerChosen', computerId })

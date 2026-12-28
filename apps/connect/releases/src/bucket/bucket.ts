@@ -52,6 +52,27 @@ export const readRelease = (bucket: Bucket, hash: string) =>
       : yield* Effect.orDie(Schema.decodeUnknownEffect(ReleaseFile)(text));
   });
 
+export const readReleasedAt = (
+  bucket: Bucket,
+  { server, ui }: { readonly server: string; readonly ui: string },
+) =>
+  Effect.tryPromise(() =>
+    Promise.all([server, ui].map((sha256) => bucket.head(fileKey(sha256)))),
+  ).pipe(
+    Effect.map((files) => {
+      const days = files.flatMap((file) => file?.uploaded ?? []);
+      return days.length < files.length
+        ? null
+        : new Date(Math.max(...days.map(Number))).toISOString();
+    }),
+    Effect.catch((error) =>
+      Effect.as(
+        Effect.logWarning('Could not read when it was released', error),
+        null,
+      ),
+    ),
+  );
+
 const putFile = (bucket: WritableBucket, key: string, text: string) =>
   fromBucket(() =>
     bucket.put(key, text, { httpMetadata: { contentType: contentType(key) } }),
@@ -83,11 +104,13 @@ export const writeLatest = (bucket: WritableBucket, hash: string) =>
 
 export interface Bucket {
   readonly get: (key: string) => Promise<StoredFile | null>;
+  readonly head: (key: string) => Promise<Pick<StoredFile, 'uploaded'> | null>;
 }
 
 export interface StoredFile {
   readonly body: ReadableStream;
   readonly text: () => Promise<string>;
+  readonly uploaded: Date | null;
 }
 
 export interface WritableBucket {

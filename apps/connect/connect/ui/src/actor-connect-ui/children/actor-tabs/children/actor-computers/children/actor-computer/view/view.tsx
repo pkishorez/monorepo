@@ -7,7 +7,7 @@ import {
   appsOn,
   comingApps,
   computerStatus,
-  updateOf,
+  releaseOf,
 } from '../../../../../shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
 import { appState, leftData } from '../shared/index.ts';
@@ -63,7 +63,7 @@ export function Body({
         apps={appsOn({ data }, computer).map((app) => ({
           ...app,
           state: appState(connections, computer, app.id),
-          update: updateOf(updates, app.id),
+          release: releaseOf({ data }, updates, app.id),
         }))}
         end={
           <AddApp
@@ -75,6 +75,7 @@ export function Body({
         }
         onOpen={(app) => send({ _tag: 'OpenAsked', app })}
         onRemove={(app) => send({ _tag: 'AppRemoved', app })}
+        onCheck={() => send({ _tag: 'CheckAsked' })}
         onUpdate={(app) => send({ _tag: 'UpdateAsked', app })}
       />
     </section>

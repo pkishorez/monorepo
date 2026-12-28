@@ -16,13 +16,15 @@ export {
   keptFiles,
 } from './files.ts';
 export {
+  appsRead,
   appsSeen,
   cloudReads,
   computersSeen,
   filesForgotten,
   filesWanted,
   hasComputers,
-  updateSeen,
+  newsRead,
+  newsSeen,
 } from './known.ts';
 export { reachable } from './reachable.ts';
 export type { AccountAsk } from './account.ts';

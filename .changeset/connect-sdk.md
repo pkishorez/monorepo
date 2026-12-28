@@ -28,4 +28,4 @@ A list no longer misses a change saved in the instant an App opens it.
 
 **Breaking:** `FullScreen` is now `Screen`, with the same `untilBack`, and a `KeptFile` no longer has a `title`.
 
-**Breaking:** `AppTitle` needs `update` and `onUpdate`: it says “Update available” under the title and offers **Update** in About. The new Service `Updates` gives both.
+**Breaking:** `AppTitle` needs `release`, `onCheck` and `onUpdate`: About says whether the App is up to date and when it was released, with **Check for updates** or **Update**, and an update is said under the title too. The new Service `Updates` gives all three.

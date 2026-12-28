@@ -26,6 +26,10 @@ export class Releases extends Context.Service<
       userId: string,
       app: string,
     ) => Effect.Effect<void, AppNotOffered>;
+    readonly releasedAt: (build: {
+      readonly server: string;
+      readonly ui: string;
+    }) => Effect.Effect<string | null>;
     readonly download: (sha256: string) => File;
     readonly file: (key: string) => Effect.Effect<ReleasedFile | null>;
   }
@@ -34,5 +38,6 @@ export class Releases extends Context.Service<
 export interface ReleasedFile {
   readonly body: ReadableStream;
   readonly contentType: string;
+  readonly uploaded: Date | null;
   readonly changes: boolean;
 }

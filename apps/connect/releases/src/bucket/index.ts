@@ -5,6 +5,7 @@ export {
   isPublic,
   readLatest,
   readRelease,
+  readReleasedAt,
   writeFiles,
   writeLatest,
   writeRelease,

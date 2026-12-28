@@ -44,13 +44,14 @@ export const Library = LibraryShape.build({
   }),
   data: {
     computers: Computers.read(),
-    update: Updates.read(),
+    release: Updates.read(),
     videos: Computers.readEach(VideoList),
     tools: Computers.readEach(ToolsOn),
     files: Files.read(),
     last: LastChoice.read(() => ({})),
   },
   on: {
+    CheckAsked: () => ({ command: Updates.check({}) }),
     UpdateAsked: () => ({ command: Updates.start({}) }),
     ComputerChosen: ({ computerId }) => ({
       command: Computers.choose({ computerId }),

@@ -1,8 +1,11 @@
 import { Schema } from 'effect';
-import { AppUpdate } from '@kestack/connect-contracts/connect-ui/for-app-ui';
-import { updateSeen } from '../../../shared/index.ts';
+import {
+  AppRelease,
+  AppUpdate,
+} from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import { appsRead, newsRead, newsSeen } from '../../../shared/index.ts';
 import type { Known } from '../../../shared/index.ts';
-import { yourApps } from './known.ts';
+import { allApps, yourApps } from './known.ts';
 
 export const CONNECT = 'Connect';
 
@@ -39,7 +42,7 @@ interface Tabs extends Known {
 const names = new Intl.ListFormat('en');
 
 const offered = (known: Known) => {
-  const connect = updateSeen(known);
+  const connect = newsSeen(known)?.update ?? null;
   return [
     ...(connect === null
       ? []
@@ -79,10 +82,31 @@ export const updateOf = (
   return { restarts, isUpdating, problem };
 };
 
+export const releaseOf = (
+  known: Known,
+  updates: ReadonlyArray<WaitingUpdate>,
+  which: string,
+): AppRelease => {
+  const isConnect = which === CONNECT;
+  const read = isConnect ? newsRead(known) : appsRead(known);
+  const releasedAt = isConnect
+    ? newsSeen(known)?.releasedAt
+    : allApps(known).find(({ id }) => id === which)?.releasedAt;
+  return {
+    update: updateOf(updates, which),
+    ...(releasedAt === undefined ? {} : { releasedAt }),
+    check: {
+      isChecking: read._tag === 'Pending' || read.fetching,
+      problem: read._tag === 'Failure' ? read.error.message : null,
+    },
+  };
+};
+
 export const restartsLine = ({ restarts }: AppUpdate) =>
   restarts.length === 0
     ? 'Nothing restarts.'
     : `${names.format(restarts)} will restart.`;
 
+export { AppRelease };
 export type { AppUpdate };
 export type WaitingUpdate = typeof WaitingUpdate.Type;

@@ -26,4 +26,4 @@ export type {
   ReadOnComputer,
   RowOnComputer,
 } from './computers/index.ts';
-export type { AppUpdate, Pattern } from './device/index.ts';
+export type { AppRelease, Pattern } from './device/index.ts';

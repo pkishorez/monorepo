@@ -67,7 +67,7 @@ export const LibraryShape = Actor.define('Library', {
   },
   data: {
     computers: Computers.data,
-    update: Updates.data,
+    release: Updates.data,
     videos: Computers.eachData(VideoList),
     tools: Computers.eachData(ToolsOn),
     files: Files.data,
@@ -99,10 +99,13 @@ export const LibraryShape = Actor.define('Library', {
       title: 'Choose a Computer',
       description: 'Shows the videos of one Computer, or of all for null',
     }),
+    CheckAsked: Schema.Struct({}).annotate({
+      title: 'Check for updates',
+      description: 'Asks Cloud again whether an update of this App waits',
+    }),
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
-      description:
-        'Moves Connect and all its Apps to the newest release, on every Computer',
+      description: 'Moves this App alone to its newest, on every Computer',
     }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a video',

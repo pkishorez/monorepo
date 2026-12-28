@@ -6,7 +6,7 @@ import {
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type {
   AppComputer,
-  AppUpdate,
+  AppRelease,
   FileName,
   KeptFile,
   SafeArea,
@@ -32,8 +32,13 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
       'Screen.HoldUntilBack',
       () => host.untilBack,
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler('Release.Watch', () =>
-      Stream.map(host.update, (update) => ({ update })),
+    ConnectUiForAppUiAnswers.toLayerHandler(
+      'Release.Watch',
+      () => host.release,
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler(
+      'Release.Check',
+      () => host.checkRelease,
     ),
     ConnectUiForAppUiAnswers.toLayerHandler(
       'Release.Update',
@@ -75,7 +80,8 @@ export interface AppHost<R> {
   ) => Effect.Effect<void, Refused, R>;
   readonly forgetFile: (file: FileName) => Effect.Effect<void, Refused, R>;
   readonly openKeptFile: (file: FileName) => Effect.Effect<Blob, Refused, R>;
-  readonly update: Stream.Stream<AppUpdate | null>;
+  readonly release: Stream.Stream<AppRelease>;
+  readonly checkRelease: Effect.Effect<void>;
   readonly startUpdate: Effect.Effect<void>;
   readonly untilBack: Stream.Stream<void>;
   readonly safeArea: Stream.Stream<SafeArea>;

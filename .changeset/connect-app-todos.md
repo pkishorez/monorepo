@@ -10,4 +10,4 @@ Todos asks before it deletes a todo, and a todo that could not be added opens th
 
 An AI can list, add, change and delete todos. A todo without a title is refused.
 
-Todos says under its title when an update changes it, and About has the button that starts it.
+Todos says under its title when an update changes it. About says whether it is up to date and when it was released, with a button to check for an update or to start it.

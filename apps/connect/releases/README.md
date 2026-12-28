@@ -52,6 +52,7 @@ Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
 | `publish`                            | Uploads a release and its files, and answers its hash. It is not offered yet.                              |
 | `writeLatest`, `readLatest`          | Offers a release, and reads which one is offered.                                                          |
 | `readRelease`                        | Reads one release by its hash.                                                                             |
+| `readReleasedAt`                     | When a build was released: the day the last of its files was uploaded, or `null` when nobody knows.        |
 | `appsFor`                            | Every App a User has or can add, with the update that waits for each, and those that need a newer Connect. |
 | `hasNewConnect`, `restartsOfConnect` | Whether a release has another Connect, and what updating to it restarts.                                   |
 | `canRunAppsOf`                       | Whether a User's Connect can run the Apps of a release.                                                    |

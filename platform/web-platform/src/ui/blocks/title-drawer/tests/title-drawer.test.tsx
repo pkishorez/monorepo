@@ -1,12 +1,13 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   TitleDrawer,
   TitleDrawerFact,
   TitleDrawerLoading,
   TitleDrawerUpdate,
 } from '../index.ts';
+import type { TitleDrawerUpdateProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -123,32 +124,78 @@ describe('TitleDrawer', () => {
     expect(host.querySelector('[role="status"]')?.childElementCount).toBe(0);
   });
 
-  it('offers an update, and says while it goes and why it failed', () => {
-    const update = vi.fn();
-    const draw = (isUpdating: boolean, problem: string | null) =>
+  describe('its update row', () => {
+    const NOTHING = { isChecking: false, problem: null };
+    const draw = (
+      update: TitleDrawerUpdateProps['update'],
+      check: TitleDrawerUpdateProps['check'] = NOTHING,
+      releasedAt?: string,
+    ) => {
+      const pressed: Array<'check' | 'update'> = [];
       act(() =>
         root.render(
           <TitleDrawerUpdate
-            line="Todos will restart."
-            isUpdating={isUpdating}
-            problem={problem}
-            onUpdate={update}
+            releasedAt={releasedAt}
+            update={update}
+            check={check}
+            onCheck={() => pressed.push('check')}
+            onUpdate={() => pressed.push('update')}
           />,
         ),
       );
-    draw(false, null);
-    expect(host.textContent).toContain('Todos will restart.');
-    act(() => host.querySelector('button')?.click());
-    expect(update).toHaveBeenCalledOnce();
-    draw(true, null);
-    expect(host.querySelector('button')).toBeNull();
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      'Updating…',
-    );
-    draw(false, 'Cloud can’t be reached');
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
-      'Cloud can’t be reached',
-    );
+      return pressed;
+    };
+    const title = () => host.querySelector('[role="status"]')?.textContent;
+    const alert = () => host.querySelector('[role="alert"]')?.textContent;
+    const button = () => host.querySelector('button');
+
+    it('says it is up to date and since when, and checks when asked', () => {
+      const pressed = draw(null, NOTHING, new Date().toISOString());
+      expect(title()).toBe('Up to date');
+      expect(host.textContent).toContain('Released just now');
+      expect(button()?.textContent).toBe('Check for updates');
+      act(() => button()?.click());
+      expect(pressed).toEqual(['check']);
+    });
+
+    it('says nothing of a release nobody knows the day of', () => {
+      draw(null);
+      expect(host.textContent).not.toContain('Released');
+    });
+
+    it('checks once at a time, its button keeping its words', () => {
+      const pressed = draw(null, { isChecking: true, problem: null });
+      expect(title()).toBe('Checking…');
+      expect(button()?.textContent).toBe('Check for updates');
+      act(() => button()?.click());
+      expect(pressed).toEqual([]);
+    });
+
+    it('never says it is up to date after a check that failed', () => {
+      draw(null, { isChecking: false, problem: 'Cloud can’t be reached' });
+      expect(title()).toBe('Couldn’t check');
+      expect(alert()).toBe('Cloud can’t be reached');
+    });
+
+    it('offers an update, and says while it goes and why it failed', () => {
+      const waits = {
+        line: 'Todos will restart.',
+        isUpdating: false,
+        problem: null,
+      };
+      const pressed = draw(waits, NOTHING, new Date().toISOString());
+      expect(title()).toBe('Update available');
+      expect(host.textContent).toContain(
+        'Released just nowTodos will restart.',
+      );
+      act(() => button()?.click());
+      expect(pressed).toEqual(['update']);
+      draw({ ...waits, isUpdating: true });
+      expect(button()).toBeNull();
+      expect(title()).toBe('Updating…');
+      draw({ ...waits, problem: 'Cloud can’t be reached' });
+      expect(alert()).toBe('Cloud can’t be reached');
+    });
   });
 
   it('has its title at once while its place loads, and says so late', () => {

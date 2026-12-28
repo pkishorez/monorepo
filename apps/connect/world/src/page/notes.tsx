@@ -13,11 +13,13 @@ import type { RpcClientError } from 'effect/rpc';
 import { ConnectUiForAppUi } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type {
   AppComputer,
-  AppUpdate,
+  AppRelease,
   FileName,
   KeptFile,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/message-port';
+import { List } from '@kestack/web-platform/ui/blocks/list';
+import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
 
 class ConnectUi extends Context.Service<
@@ -58,7 +60,7 @@ export function Notes({
   const [runtime] = useState(() => connect(port, world));
   const [computers, setComputers] = useState<ReadonlyArray<AppComputer>>([]);
   const [files, setFiles] = useState<ReadonlyArray<KeptFile>>([]);
-  const [update, setUpdate] = useState<AppUpdate | null>(null);
+  const [release, setRelease] = useState<AppRelease>({ update: null });
   const [covered, setCovered] = useState('');
   const [said, setSaid] = useState('');
   const [leave, setLeave] = useState<(() => void) | null>(null);
@@ -75,7 +77,7 @@ export function Notes({
               Effect.sync(() => setFiles(now.files)),
             ),
             Stream.runForEach(connectUi['Release.Watch'](), (now) =>
-              Effect.sync(() => setUpdate(now.update)),
+              Effect.sync(() => setRelease(now)),
             ),
             Stream.runForEach(connectUi['Screen.Watch'](), ({ safeArea }) =>
               Effect.sync(() =>
@@ -176,18 +178,35 @@ export function Notes({
           </li>
         ))}
       </ul>
-      {update !== null &&
-        button('Update Notes', () =>
-          ask(
-            (connectUi) => connectUi['Release.Update'](),
-            () => 'Asked to update',
-          ),
-        )}
       <p>Covered: {covered}</p>
       {leave === null
         ? button('Fill the screen', enter)
         : button('Leave the full screen', leave)}
       <p role="status">{said}</p>
+      <List aria-label="About Notes">
+        <TitleDrawerUpdate
+          releasedAt={release.releasedAt}
+          update={
+            release.update && {
+              ...release.update,
+              line: `Restarts: ${release.update.restarts.join(', ')}`,
+            }
+          }
+          check={release.check ?? { isChecking: false, problem: null }}
+          onCheck={() =>
+            ask(
+              (connectUi) => connectUi['Release.Check'](),
+              () => 'Asked to check',
+            )
+          }
+          onUpdate={() =>
+            ask(
+              (connectUi) => connectUi['Release.Update'](),
+              () => 'Asked to update',
+            )
+          }
+        />
+      </List>
     </div>
   );
 }

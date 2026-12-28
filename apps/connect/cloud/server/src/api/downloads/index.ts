@@ -33,6 +33,9 @@ export const downloads = (services: Layer.Layer<Releases>) => ({
                   ...SHARED,
                   'content-type': file.contentType,
                   'cache-control': file.changes ? 'no-cache' : FOR_EVER,
+                  ...(file.uploaded && {
+                    'last-modified': file.uploaded.toUTCString(),
+                  }),
                 },
               }),
       ).pipe(Effect.provide(services)),

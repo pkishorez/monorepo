@@ -82,7 +82,7 @@ const seenWith = (
     downloads,
     app: todos,
     isShown: true,
-    update: null,
+    release: { update: null },
   },
   data: {
     computers: read({
@@ -159,6 +159,14 @@ describe('OpenApp', () => {
     s.emitted({ _tag: 'UpdateAsked' });
   });
 
+  it('asks Cloud again when its App checks for updates', () => {
+    const s = start();
+    s.send({ _tag: 'CheckAsked' });
+    expect(s.running.map(({ kind, name }) => `${kind} ${name}`)).toContain(
+      'command apps.refresh',
+    );
+  });
+
   it('gives a server only for a Computer that is here and caught up', () => {
     expect(
       appComputers(
@@ -223,10 +231,7 @@ describe('OpenApp', () => {
     readonly running: ReadonlyArray<{ readonly name: string }>;
   }) => running.every(({ name }) => name !== 'frame');
 
-  it('opens no frame before it knows a Computer, in every Story', () => {
-    expect(
-      Story.explore(OpenApp, { props }, { invariant: hasNoFrameYet, depth: 10 })
-        .closed,
-    ).toBe(true);
+  it('opens no frame before it knows a Computer, in Stories of 5 steps, as how often it asks Cloud grows without end', () => {
+    Story.explore(OpenApp, { props }, { invariant: hasNoFrameYet, depth: 5 });
   });
 });

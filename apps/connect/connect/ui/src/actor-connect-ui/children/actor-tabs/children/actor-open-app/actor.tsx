@@ -22,6 +22,9 @@ export const OpenApp = OpenAppShape.build({
   },
   workers: { frame: { each: frameFiles, run: showFrame } },
   on: {
+    CheckAsked: (_, { props: { account } }) => ({
+      command: KnownApps.refresh({ account: account.id }),
+    }),
     UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },

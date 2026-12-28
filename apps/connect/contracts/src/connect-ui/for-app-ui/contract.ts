@@ -48,6 +48,17 @@ const AppUpdate = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
 });
 
+const AppRelease = Schema.Struct({
+  update: Schema.NullOr(AppUpdate),
+  releasedAt: Schema.optionalKey(Schema.String),
+  check: Schema.optionalKey(
+    Schema.Struct({
+      isChecking: Schema.Boolean,
+      problem: Schema.NullOr(Schema.String),
+    }),
+  ),
+});
+
 const Pattern = Schema.Literals([
   'light',
   'medium',
@@ -56,7 +67,7 @@ const Pattern = Schema.Literals([
   'error',
 ]);
 
-export { AppUpdate, KeptFile };
+export { AppRelease, AppUpdate, KeptFile };
 
 const Computers = RpcGroup.make(
   Rpc.make('Watch', {
@@ -95,10 +106,11 @@ const Files = RpcGroup.make(
 
 const Release = RpcGroup.make(
   Rpc.make('Watch', {
-    success: Schema.Struct({ update: Schema.NullOr(AppUpdate) }),
+    success: AppRelease,
     error: Refused,
     stream: true,
   }),
+  Rpc.make('Check', { error: Refused }),
   Rpc.make('Update', { error: Refused }),
 ).prefix('Release.');
 
@@ -116,6 +128,7 @@ export const ConnectUiForAppUi = RpcGroup.make(AboutCall).merge(
 );
 
 export type AppComputer = typeof AppComputer.Type;
+export type AppRelease = typeof AppRelease.Type;
 export type AppServer = typeof AppServer.Type;
 export type AppUpdate = typeof AppUpdate.Type;
 export type FileName = typeof FileName.Type;

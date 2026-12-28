@@ -58,6 +58,8 @@ const OneComputer = Schema.Struct({
   computerId: Schema.Literals(['ada-macbook', 'ada-mini']),
 });
 
+const RELEASED_AT = '2026-01-05T09:00:00.000Z';
+
 class FakeConnectUi extends Context.Service<
   FakeConnectUi,
   { readonly open: Effect.Effect<Port, never, Scope.Scope> }
@@ -303,8 +305,16 @@ const connectFake = <Parts extends AppParts, Name extends string>(
               SubscriptionRef.changes(state).pipe(
                 Stream.map(({ update }) => update),
                 Stream.changes,
-                Stream.map((update) => ({ update })),
+                Stream.map((update) => ({
+                  update,
+                  releasedAt: RELEASED_AT,
+                  check: { isChecking: false, problem: null },
+                })),
               ),
+            ),
+            ConnectUiForAppUi.toLayerHandler(
+              'Release.Check',
+              () => Effect.void,
             ),
             ConnectUiForAppUi.toLayerHandler('Release.Update', () =>
               SubscriptionRef.update(state, (now) => ({

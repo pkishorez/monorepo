@@ -36,6 +36,13 @@ describe('released files', () => {
     expect(await named.json()).toEqual(release);
   });
 
+  it('say when they were released', async () => {
+    const { headers } = await get(TODOS, 'HEAD');
+    expect(Date.parse(headers.get('last-modified') ?? '')).toBeGreaterThan(
+      Date.now() - 60_000,
+    );
+  });
+
   it('are nothing else the bucket holds', async () => {
     await cloud.bucket.put('releases.json', '{}', {
       httpMetadata: { contentType: 'application/json' },

@@ -27,6 +27,10 @@ export const ComputerShape = Actor.define('Computer', {
       title: 'Open an App',
       description: 'Goes to the App’s own tab.',
     }),
+    CheckAsked: Schema.Struct({}).annotate({
+      title: 'Check for updates',
+      description: 'Asks Cloud again whether an update of an App waits.',
+    }),
     UpdateAsked: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
     }).annotate({

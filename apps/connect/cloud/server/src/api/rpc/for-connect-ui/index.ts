@@ -42,6 +42,11 @@ const appInfo = ({ id, name, icon, description }: ReleasedApp) => ({
 const refused = ({ message }: { readonly message: string }) =>
   new Refused({ why: message });
 
+const releasedAt = (build: { readonly server: string; readonly ui: string }) =>
+  Effect.flatMap(Releases, (releases) => releases.releasedAt(build)).pipe(
+    Effect.map((at) => (at === null ? {} : { releasedAt: at })),
+  );
+
 const onRelease = (user: string) =>
   Effect.flatMap(Releases, ({ current }) => current(user)).pipe(
     Effect.filterOrFail(
@@ -100,19 +105,33 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
       const releases = yield* Releases;
       const yours = yield* onRelease(user);
       const { added, running } = yield* appsAdded(user);
+      const latest = yield* releases.latest;
       const { now, afterUpdate } = appsFor({
         yours,
-        latest: yield* releases.latest,
+        latest,
         added: yield* releases.appsOf(user, added),
         running,
       });
       return {
-        now: now.map((app) => ({
-          ...appInfo(app),
-          serverSha256: app.server,
-          ui: releases.download(app.ui),
-          ...(app.update === null ? {} : { update: app.update }),
-        })),
+        now: yield* Effect.forEach(
+          now,
+          ({ update, ...app }) =>
+            Effect.map(
+              releasedAt(
+                update === null
+                  ? app
+                  : (latest.apps.find(({ id }) => id === app.id) ?? app),
+              ),
+              (released) => ({
+                ...appInfo(app),
+                serverSha256: app.server,
+                ui: releases.download(app.ui),
+                ...(update === null ? {} : { update }),
+                ...released,
+              }),
+            ),
+          { concurrency: 'unbounded' },
+        ),
         afterUpdate: afterUpdate.map(appInfo),
       };
     }),
@@ -122,7 +141,8 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
       const yours = yield* onRelease(user);
       const releases = yield* Releases;
       const latest = yield* releases.latest;
-      if (!hasNewConnect(yours, latest)) return { update: null };
+      if (!hasNewConnect(yours, latest))
+        return { update: null, ...(yield* releasedAt(yours.connect)) };
       const { running } = yield* appsAdded(user);
       return {
         update: {
@@ -133,6 +153,7 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
             yield* releases.appsOf(user, running),
           ),
         },
+        ...(yield* releasedAt(latest.connect)),
       };
     }),
   'Release.Update': () =>

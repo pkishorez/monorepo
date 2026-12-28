@@ -48,6 +48,7 @@ const App = Schema.Struct({
   update: Schema.optionalKey(
     Schema.Struct({ restarts: Schema.Array(Schema.String) }),
   ),
+  releasedAt: Schema.optionalKey(Schema.String),
 });
 
 export const Apps = Schema.Struct({
@@ -62,6 +63,7 @@ export const Release = Schema.Struct({
       restarts: Schema.Array(Schema.String),
     }),
   ),
+  releasedAt: Schema.optionalKey(Schema.String),
 });
 
 const OneComputer = { computerId: Schema.String };

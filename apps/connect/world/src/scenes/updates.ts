@@ -22,7 +22,44 @@ const reset = button('Reset Connect');
 
 const offered = text('Update available');
 
+const upToDate = text('Up to date');
+
 export const onUpdates = [
+  scene('opens Notes, which is up to date', {
+    about: 'Every App says how it stands, and looks for an update itself.',
+    steps: [...adds('Notes'), press('Notes')],
+    see: [upToDate, text('Released 5 Jan'), button('Check for updates')],
+    next: [
+      scene('it is published again, and checks for updates', {
+        steps: [cloud.publishesNotes, press('Check for updates')],
+        see: [
+          offered,
+          text('Released just now'),
+          text('Restarts: Notes'),
+          button('Update'),
+        ],
+        next: [
+          scene('updates it, and it is up to date', {
+            steps: [press('Update')],
+            see: [offered.absent()],
+          }),
+        ],
+      }),
+      scene('Cloud goes away, and checks for updates', {
+        about: 'It is never called up to date when nobody could be asked.',
+        steps: [cloud.goesAway, press('Check for updates')],
+        see: [
+          text('Couldn’t check'),
+          text('Cloud can’t be reached'),
+          upToDate.absent(),
+        ],
+      }),
+      scene('Cloud slows down, and checks for updates', {
+        steps: [cloud.slowsDown, press('Check for updates')],
+        see: [text('Checking…'), button('Check for updates').disabled()],
+      }),
+    ],
+  }),
   scene('adds Todos, and it is published again', {
     about: 'Nothing changes until Update is pressed, and Connect has none.',
     steps: [...adds('Todos'), cloud.publishesTodos, ...checksForUpdates],
@@ -65,13 +102,10 @@ export const onUpdates = [
       ...checksForUpdates,
       press('Close'),
       press('Notes'),
-      press('Update Notes'),
+      press('Update'),
     ],
     expect: (_, world) => deviceIn(world).reloads === 0,
-    see: [
-      Locator.role('heading', { name: 'Notes' }),
-      button('Update Notes').absent(),
-    ],
+    see: [Locator.role('heading', { name: 'Notes' }), offered.absent()],
   }),
   scene('Connect is published again, and updates', {
     about:

@@ -173,7 +173,7 @@ haptics are no calls.
 `connect-ui/for-app-ui` is what the Connect UI does for an App, whose frame can do
 none of it, by category: `Computers.*`, the ones that run it and how to reach
 each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
-`Haptics.*`; `Release.*`, whether it has an update, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
+`Haptics.*`; `Release.*`, whether it has an update, checking for one, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `Cloud.Check`. A Connect

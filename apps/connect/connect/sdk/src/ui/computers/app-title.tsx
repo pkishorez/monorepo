@@ -16,7 +16,7 @@ import {
   TitleDrawerLoading,
   TitleDrawerUpdate,
 } from '@kestack/web-platform/ui/blocks/title-drawer';
-import type { AppUpdate } from '../device/index.ts';
+import type { AppRelease } from '../device/index.ts';
 import { shownComputers } from './computers.ts';
 import type { AppComputers, Computer } from './computers.ts';
 
@@ -48,6 +48,8 @@ const status = (computers: AppComputers) => {
       } as const);
 };
 
+type AppUpdate = NonNullable<AppRelease['update']>;
+
 const names = new Intl.ListFormat('en');
 
 const restartLine = ({ restarts }: AppUpdate) =>
@@ -63,28 +65,32 @@ const updateStatus = ({ isUpdating }: AppUpdate) =>
 /**
  * An App's title, first in its header, with the Computers it shows under it.
  *
- * It opens a drawer to change those, to read about the App, and to update it.
+ * It opens a drawer to change those, to read about the App, and to check
+ * for updates.
  * While an update waits the title says so, and the drawer opens on it.
  */
 export function AppTitle({
   about,
   computers,
-  update,
+  release: { update, releasedAt, check },
   open,
   onOpenChange,
   onChoose,
+  onCheck,
   onUpdate,
 }: {
   readonly about: AboutApp;
   /** What `Computers.read()` gives: `null` until Connect answers. */
   readonly computers: AppComputers | null;
-  /** What `Updates.read()` gives: `null` while there is none. */
-  readonly update: AppUpdate | null;
+  /** What `Updates.read()` gives. */
+  readonly release: AppRelease;
   readonly open: boolean;
   /** Called too when a Computer is picked, just before `onChoose`. */
   readonly onOpenChange: (open: boolean) => void;
   /** The Computer picked, or `null` for all. */
   readonly onChoose: (computerId: string | null) => void;
+  /** Check for updates was pressed: run `Updates.check`. */
+  readonly onCheck: () => void;
   /** Update was pressed: run `Updates.start`. */
   readonly onUpdate: () => void;
 }) {
@@ -144,11 +150,12 @@ export function AppTitle({
                 {about.description}.
               </p>
               <List aria-label={`About ${about.name}`}>
-                {update !== null && (
+                {(update !== null || check !== undefined) && (
                   <TitleDrawerUpdate
-                    line={restartLine(update)}
-                    isUpdating={update.isUpdating}
-                    problem={update.problem}
+                    releasedAt={releasedAt}
+                    update={update && { ...update, line: restartLine(update) }}
+                    check={check ?? { isChecking: false, problem: null }}
+                    onCheck={onCheck}
                     onUpdate={onUpdate}
                   />
                 )}

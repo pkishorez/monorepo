@@ -1,21 +1,28 @@
 import type { Bucket, WritableBucket } from './bucket.ts';
 
-export const memoryBucket = (): Bucket & WritableBucket => {
-  const objects: { [key: string]: string } = {};
+export const memoryBucket = (
+  now: () => Date = () => new Date(),
+): Bucket & WritableBucket => {
+  const objects = new Map<
+    string,
+    { readonly text: string; readonly uploaded: Date }
+  >();
   return {
     get: (key) => {
-      const text = objects[key];
+      const object = objects.get(key);
       return Promise.resolve(
-        text === undefined
+        object === undefined
           ? null
           : {
-              body: new Response(text).body!,
-              text: () => Promise.resolve(text),
+              body: new Response(object.text).body!,
+              text: () => Promise.resolve(object.text),
+              uploaded: object.uploaded,
             },
       );
     },
+    head: (key) => Promise.resolve(objects.get(key) ?? null),
     put: (key, text) => {
-      objects[key] = text;
+      objects.set(key, { text, uploaded: now() });
       return Promise.resolve();
     },
   };

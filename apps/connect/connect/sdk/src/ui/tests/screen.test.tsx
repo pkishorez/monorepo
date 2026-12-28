@@ -6,7 +6,7 @@ import { ConnectUi } from '../connect-ui.ts';
 import { AppTitle } from '../computers/index.ts';
 import type { AppComputers } from '../computers/index.ts';
 import { safeAreaLayer } from '../device/index.ts';
-import type { AppUpdate } from '../device/index.ts';
+import type { AppRelease } from '../device/index.ts';
 
 const MACBOOK = {
   computerId: 'ada-macbook',
@@ -35,12 +35,18 @@ const ABOUT = {
   description: 'What to do, kept on your own Computer',
 };
 
+const UP_TO_DATE: AppRelease = {
+  update: null,
+  releasedAt: '2026-01-05T09:00:00.000Z',
+  check: { isChecking: false, problem: null },
+};
+
 const drawn = async (
   computers: AppComputers | null,
-  update: AppUpdate | null = null,
+  release: AppRelease = UP_TO_DATE,
 ) => {
   const chosen: Array<string | null> = [];
-  const asked: Array<'update'> = [];
+  const asked: Array<'check' | 'update'> = [];
   const Title = () => {
     const [isOpen, setOpen] = useState(false);
     return (
@@ -50,7 +56,8 @@ const drawn = async (
         open={isOpen}
         onOpenChange={setOpen}
         onChoose={(computerId) => chosen.push(computerId)}
-        update={update}
+        release={release}
+        onCheck={() => asked.push('check')}
         onUpdate={() => asked.push('update')}
       />
     );
@@ -108,7 +115,10 @@ describe('AppTitle', () => {
   it('says an update waits, and opens on it', async () => {
     const { asked, click, line } = await drawn(
       { all: [MACBOOK], chosen: null },
-      { restarts: ['Todos'], isUpdating: false, problem: null },
+      {
+        ...UP_TO_DATE,
+        update: { restarts: ['Todos'], isUpdating: false, problem: null },
+      },
     );
     expect(line()).toBe('Update available');
     await click('Todos');
@@ -120,12 +130,38 @@ describe('AppTitle', () => {
   it('says why it did not update', async () => {
     const { click } = await drawn(
       { all: [MACBOOK], chosen: null },
-      { restarts: [], isUpdating: false, problem: 'Cloud can’t be reached' },
+      {
+        ...UP_TO_DATE,
+        update: {
+          restarts: [],
+          isUpdating: false,
+          problem: 'Cloud can’t be reached',
+        },
+      },
     );
     await click('Todos');
     expect(document.querySelector('[role="alert"]')?.textContent).toBe(
       'Cloud can’t be reached',
     );
+  });
+
+  it('says it is up to date under About, and checks when asked', async () => {
+    const { asked, click } = await drawn({ all: [MACBOOK], chosen: null });
+    await click('Todos');
+    await click('About');
+    expect(document.body.textContent).toContain('Up to dateReleased 5');
+    await click('Check for updates');
+    expect(asked).toEqual(['check']);
+  });
+
+  it('says nothing of updates in a Connect too old to check', async () => {
+    const { click } = await drawn(
+      { all: [MACBOOK], chosen: null },
+      { update: null },
+    );
+    await click('Todos');
+    await click('About');
+    expect(document.body.textContent).not.toContain('Up to date');
   });
 
   it('says where it runs, under About', async () => {
