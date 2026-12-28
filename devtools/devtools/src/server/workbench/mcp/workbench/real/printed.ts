@@ -123,8 +123,8 @@ export const printedScenario = (run: ScenarioRun, folder: string) =>
     ...run.steps.flatMap((step) => [
       `  ${step.status}  ${step.name}${seconds(step.startedAt, step.endedAt)}`,
       ...step.pictures.map(
-        (picture) =>
-          `      ${join(folder, basename(new URL(picture, 'http://devtools').pathname))}`,
+        ({ file, browser }) =>
+          `      ${join(folder, basename(new URL(file, 'http://devtools').pathname))}${browser === null ? '' : `  ${browser}`}`,
       ),
       ...(step.problem === null ? [] : [indented(step.problem)]),
     ]),

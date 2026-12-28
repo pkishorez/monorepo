@@ -8,5 +8,7 @@ export const button = (page: Page, name: string) =>
 
 export const see = (what: Locator) => expect(what).toBeVisible(LONGEST);
 
-export const until = <A>(read: () => A | Promise<A>) =>
-  expect.poll(read, LONGEST);
+export const until = <A>(
+  read: () => A | Promise<A>,
+  within: { readonly timeout: number } = LONGEST,
+) => expect.poll(read, within);

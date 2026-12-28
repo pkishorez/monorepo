@@ -2,6 +2,8 @@ import type { Page } from 'playwright-core';
 import { expect } from 'playwright/test';
 import { button, see } from './page.ts';
 
+const AT_ONCE = { timeout: 1_000 };
+
 const tab = (page: Page, name: string) =>
   page
     .getByRole('navigation', { name: 'Connect' })
@@ -9,22 +11,46 @@ const tab = (page: Page, name: string) =>
 
 export const todos = (page: Page) => page.frameLocator('iframe[title=Todos]');
 
+export const todo = (page: Page, title: string) =>
+  todos(page).getByRole('checkbox', { name: title, exact: true });
+
+export const addTodo = (page: Page) =>
+  todos(page).getByRole('button', { name: 'Add', exact: true });
+
 export const openTab = (page: Page, name: string) => tab(page, name).click();
+
+export const seeTab = (page: Page, name: string) => see(tab(page, name));
+
+export const seeNoTab = (page: Page, name: string) =>
+  expect(tab(page, name)).toHaveCount(0);
 
 export const addButtons = (page: Page) =>
   page.getByRole('button', { name: 'Add an App to' });
 
-export const addTodos = async (page: Page) => {
-  await addButtons(page).first().click();
+export const addTodos = async (page: Page, computer = 0) => {
+  await addButtons(page).nth(computer).click();
   await button(page, 'Add Todos').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await openTab(page, 'Todos');
 };
 
-export const writeTodo = async (page: Page, todo: string) => {
-  const app = todos(page);
-  await app.getByRole('button', { name: 'Add', exact: true }).click();
-  await app.getByRole('textbox').fill(todo);
-  await app.getByRole('textbox').press('Enter');
-  await see(app.getByText(todo));
+export const removeTodos = async (page: Page) => {
+  await openTab(page, 'Computers');
+  await page.getByRole('button', { name: /^Todos on / }).click();
+  await page.getByRole('button', { name: /^Remove from / }).click();
 };
+
+export const writeTodo = async (page: Page, title: string) => {
+  await addTodo(page).click();
+  await todos(page).getByRole('textbox').fill(title);
+  await todos(page).getByRole('textbox').press('Enter');
+  await see(todo(page, title));
+};
+
+export const seeAtOnce = (page: Page, title: string) =>
+  expect(todo(page, title)).toBeVisible(AT_ONCE);
+
+export const titles = (page: Page) =>
+  todos(page)
+    .getByRole('checkbox')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));

@@ -35,8 +35,12 @@ export interface Run {
   ) => Promise<StartedEach<W>>;
   /** Stops an Instance this Scenario added, and keeps its data. */
   readonly stop: (what: What) => Promise<void>;
-  /** Opens one more browser on a web app, with a sign-in of its own. */
-  readonly browser: (on: What) => Promise<Page>;
+  /**
+   * Opens one more browser on a web app, with a sign-in of its own.
+   *
+   * Its name, such as `Phone`, is shown under its pictures.
+   */
+  readonly browser: (on: What, name?: string) => Promise<Page>;
   /** Names what is done next, and takes a picture of every browser after it. */
   readonly step: <A>(name: string, work: () => Promise<A>) => Promise<A>;
   /** The folder an Instance keeps its data in. */
@@ -58,17 +62,35 @@ export interface Scenario {
   readonly playOn: (host: ScenarioHost) => Promise<void>;
 }
 
+/** Scenarios that belong together: they play at the same time. */
+export interface Section {
+  readonly name: string;
+  /** One sentence on what they prove. */
+  readonly about: string;
+  /** By their ids, in the order they are shown. */
+  readonly scenarios: Readonly<Record<string, Scenario>>;
+}
+
+/**
+ * Every Scenario of a group of apps, the default export of the file its
+ * workbench.ts names.
+ *
+ * The Sections play one after another, in this order.
+ */
+export type Sections = Readonly<Record<string, Section>>;
+
 const nameOf = (what: What) => (typeof what === 'string' ? what : what.name);
 
 const saying = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
-  const pages: Array<Page> = [];
+  const pages: Array<{ readonly page: Page; readonly browser: string | null }> =
+    [];
   let steps = 0;
   const photograph = async () => {
     const taken = await Promise.all(
-      pages.map(async (page, at) => {
+      pages.map(async ({ page, browser }, at) => {
         const file = `${steps}-${at + 1}.png`;
         const path = join(pictures, file);
         return page
@@ -78,7 +100,7 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
             animations: 'disabled',
           })
           .then(
-            () => [file],
+            () => [{ file, browser }],
             () => [],
           );
       }),
@@ -98,11 +120,11 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
     stop: async (what) => {
       await ask({ _tag: 'Stop', what: nameOf(what) });
     },
-    browser: async (on) => {
+    browser: async (on, name) => {
       const page = await joinPage(
         await ask({ _tag: 'OpenBrowser', on: nameOf(on) }),
       );
-      pages.push(page);
+      pages.push({ page, browser: name ?? null });
       return page;
     },
     step: async (name, work) => {
@@ -124,8 +146,7 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
 };
 
 /**
- * Describes one walkthrough of the real apps, the default export of a file in
- * a `scenarios` folder of the workbench.ts.
+ * Describes one walkthrough of the real apps, for one of the `Sections`.
  */
 export const scenario = (
   name: string,

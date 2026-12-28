@@ -458,7 +458,8 @@ Before you write one, take the first that fits:
   Service is fixed, with the check that shows it.
 - **An answer that guards something**, such as `Setup.Get`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
-- **An update** is played by the Launcher's `src/tests/upgrade.test.ts`, in CI. It
+- **A new version of the website** is a Scenario, `updates/new-version`.
+- **An update** of Connect is played by the Launcher's `src/tests/upgrade.test.ts`, in CI. It
   becomes a Scenario once there are old releases to update from.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
   ship; its services have plain tests beside them.

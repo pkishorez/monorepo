@@ -6,13 +6,37 @@ import type {
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { PICTURE } from './ada.js';
 
+const STARTING = {
+  id: 'starting',
+  name: 'Getting started',
+  about: 'From signed out to an App you use.',
+};
+
+const CLEANING = {
+  id: 'cleaning-up',
+  name: 'Cleaning up',
+  about: 'What you leave is gone from this device.',
+};
+
 export const SCENARIOS: Readonly<Record<string, ReadonlyArray<Scenario>>> = {
   monorepo: [
-    { id: 'add-an-app', name: 'Add an App', group: 'connect' },
-    { id: 'first-time', name: 'First time', group: 'connect' },
-    { id: 'sign-out', name: 'Sign out', group: 'connect' },
+    {
+      id: 'first-time',
+      name: 'First time',
+      group: 'connect',
+      section: STARTING,
+    },
+    {
+      id: 'add-an-app',
+      name: 'Add an App',
+      group: 'connect',
+      section: STARTING,
+    },
+    { id: 'sign-out', name: 'Sign out', group: 'connect', section: CLEANING },
   ],
 };
+
+const ON_LAPTOP = { file: PICTURE, browser: 'Laptop' };
 
 const PLACE = { project: 'monorepo', worktree: 'feat-workbench' };
 
@@ -26,7 +50,7 @@ const step = (
   problem: null,
   startedAt,
   endedAt: startedAt + 4_000,
-  pictures: [PICTURE],
+  pictures: [ON_LAPTOP],
   ...given,
 });
 
@@ -76,7 +100,7 @@ export const SCENARIO_RUNS: ReadonlyArray<ScenarioRun> = [
       steps: [
         step('Sign in as Ada', START),
         step('Start Connect on a Computer', START + 4_000, {
-          pictures: [PICTURE, PICTURE],
+          pictures: [ON_LAPTOP, { file: PICTURE, browser: 'Phone' }],
         }),
       ],
     },
@@ -109,8 +133,9 @@ export const withPlayed = (
   chosen: ReadonlyArray<Scenario>,
 ) => {
   const isBusy = all.some(isLive);
+  const first = isBusy ? undefined : chosen[0]?.section.id;
   const asked = chosen.map((one) =>
-    isBusy ? runIn(at, one) : playing(runIn(at, one)),
+    one.section.id === first ? playing(runIn(at, one)) : runIn(at, one),
   );
   return [
     ...all.filter(({ id }) => !asked.some((one) => one.id === id)),
@@ -136,7 +161,7 @@ export const withEnded = (
           status,
           problem,
           endedAt: START + 20_000,
-          pictures: [PICTURE],
+          pictures: [ON_LAPTOP],
         })),
       };
     return run.status === 'Waiting' && others.length === 0 ? playing(run) : run;

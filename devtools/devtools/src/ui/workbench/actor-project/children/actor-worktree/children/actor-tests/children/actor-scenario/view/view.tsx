@@ -48,20 +48,27 @@ function Step({
       )}
       {pictures.length > 0 && (
         <div className="flex flex-wrap gap-3 ps-5">
-          {pictures.map((picture, at) => (
+          {pictures.map(({ file, browser }, at) => (
             <GalleryItem
-              key={picture + at}
-              aria-label={`Open picture ${at + 1} of step ${number}`}
-              view={<img src={picture} alt={name} />}
-              caption={`${number}. ${name}`}
-              className="min-w-64 flex-1 rounded-surface"
+              key={file + at}
+              aria-label={`Open picture ${at + 1} of step ${number}${browser === null ? '' : `, ${browser}`}`}
+              view={<img src={file} alt={name} />}
+              caption={[browser, `${number}. ${name}`]
+                .filter((part) => part !== null)
+                .join(' · ')}
+              className="flex min-w-64 flex-1 flex-col gap-1 rounded-surface text-start"
             >
               <img
-                src={picture}
+                src={file}
                 alt=""
                 loading="lazy"
                 className="aspect-8/5 w-full rounded-surface bg-muted object-contain ring-(length:--hairline) ring-border"
               />
+              {browser !== null && (
+                <span className="text-caption text-muted-foreground">
+                  {browser}
+                </span>
+              )}
             </GalleryItem>
           ))}
         </div>
@@ -88,7 +95,11 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
               <Header>
                 <TrailBack label={`Back to ${props.group} tests`} />
                 <HeaderTitle
-                  subtitle={test === null ? undefined : runTitle(test)}
+                  subtitle={
+                    test === null
+                      ? undefined
+                      : `${test.section.name} · ${runTitle(test)}`
+                  }
                 >
                   {test?.name ?? props.scenario}
                 </HeaderTitle>

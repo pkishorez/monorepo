@@ -159,20 +159,20 @@ export const WorkbenchTools = Toolkit.make(
   }),
   Tool.make('workbench_scenarios', {
     description:
-      'The Scenarios of one worktree by their group of apps, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
+      'The Scenarios of one worktree by their group of apps and their section, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
     parameters: Schema.Struct({ folder }),
     success: Text,
     failure,
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_scenario_play', {
     description:
-      'Plays Scenarios on the running apps of this worktree, uncommitted changes included, and answers how each went. An app they use is started when it is not up, and started again only when code changed, with its data kept. Those of one group play at the same time, each as people of its own, with browsers and Computers of its own that go once it passes. What one that fails opened stays open to look at, until it plays again.',
+      'Plays Scenarios on the running apps of this worktree, uncommitted changes included, and answers how each went. An app they use is started when it is not up, and started again only when code changed, with its data kept. Those of one section play at the same time, one section after another, each as people of its own, with browsers and Computers of its own that go once it passes. What one that fails opened stays open to look at, until it plays again.',
     parameters: Schema.Struct({
       folder,
       scenarios: Schema.optionalKey(
         Schema.Array(Schema.String).annotate({
           description:
-            'Which, as workbench_scenarios names them, such as add-an-app, or a group for all of its. All of them, unless given.',
+            'Which, as workbench_scenarios names them, such as add-an-app, or a group or section for all of its, such as connect/live. All of them, unless given.',
         }),
       ),
       rebuild,

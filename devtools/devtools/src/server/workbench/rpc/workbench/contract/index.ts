@@ -165,10 +165,22 @@ export const FolderList = Schema.Struct({
   folders: Schema.Array(Folder),
 });
 
+export const ScenarioSection = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  about: Schema.String,
+});
+
 export const Scenario = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   group: Schema.String,
+  section: ScenarioSection,
+});
+
+export const ScenarioPicture = Schema.Struct({
+  file: Schema.String,
+  browser: Schema.NullOr(Schema.String),
 });
 
 export const ScenarioStep = Schema.Struct({
@@ -177,7 +189,7 @@ export const ScenarioStep = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
   startedAt: Schema.Number,
   endedAt: Schema.NullOr(Schema.Number),
-  pictures: Schema.Array(Schema.String),
+  pictures: Schema.Array(ScenarioPicture),
 });
 
 export const ScenarioRun = Schema.Struct({
@@ -207,7 +219,8 @@ export const WorktreeAt = Schema.Struct({
 export const PlayAsked = Schema.Struct({
   ...WorktreeAt.fields,
   scenarios: Schema.Array(Schema.String).annotate({
-    description: 'By their ids, or a group’s name for all of its',
+    description:
+      'By their ids, or a group or section for all of its, such as connect or connect/live',
   }),
   rebuild: Schema.Boolean.annotate({
     description:
@@ -328,6 +341,8 @@ export type StopAsked = typeof StopAsked.Type;
 export type Log = typeof Log.Type;
 export type InstanceAt = typeof InstanceAt.Type;
 export type Scenario = typeof Scenario.Type;
+export type ScenarioSection = typeof ScenarioSection.Type;
+export type ScenarioPicture = typeof ScenarioPicture.Type;
 export type ScenarioStep = typeof ScenarioStep.Type;
 export type ScenarioRun = typeof ScenarioRun.Type;
 export type WorktreeAt = typeof WorktreeAt.Type;

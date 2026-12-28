@@ -138,9 +138,10 @@ const listed = (
 
 export interface WorkbenchOptions {
   /**
-   * The folder of the Scenarios of each group of apps, by its name.
+   * The file with the `Sections` of Scenarios of each group of apps, by its
+   * name.
    *
-   * Those of one group play at the same time, on the running apps of the
+   * Those of one Section play at the same time, on the running apps of the
    * worktree. So each uses people of its own, and changes no code.
    */
   readonly scenarios?: Readonly<Record<string, string>>;

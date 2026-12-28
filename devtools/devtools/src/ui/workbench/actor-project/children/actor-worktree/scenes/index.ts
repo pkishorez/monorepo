@@ -108,7 +108,7 @@ export const worktreeScenes = [
   }),
   scene('plays the tests of connect', {
     steps: [scene.click(button('Play the tests of connect'))],
-    see: [link('Open the tests of connect, Playing 3 together…')],
+    see: [link('Open the tests of connect, Playing 2 together…')],
     next: [
       scene('stops them', {
         steps: [scene.click(button('Stop the tests'))],

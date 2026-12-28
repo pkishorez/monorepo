@@ -9,7 +9,7 @@ import {
   see,
   todos,
   writeTodo,
-} from './shared/index.ts';
+} from '../shared/index.ts';
 
 export default scenario('Add an App', async (run) => {
   const { page, computer } = await connected(run);

@@ -163,22 +163,24 @@ browsers are listed under it: click one to watch it beside the apps.
 ### Play a project's Scenarios
 
 A [Scenario](../workbench/README.md#write-a-scenario) walks through the real
-apps as a person would. A group of apps whose `workbench.ts` names a folder of
-them ends with **Tests**: play one or all, and see each step with its time and a
-picture. Press a picture to go through them all, each with its step's name.
+apps as a person would. A group of apps whose `workbench.ts` names a file of
+them ends with **Tests**: its Sections one after another, each with what it is about.
+Play one, a Section or all, and see each step with its time and a picture of every
+browser. Press a picture to go through them all, each with its step's name.
 
 ```sh
 devtools scenarios               # all of this worktree's, in a terminal
 devtools scenarios connect       # those of one group
-devtools scenarios add-an-app    # some, by the names of their files
+devtools scenarios connect/live  # those of one Section
+devtools scenarios add-an-app    # some, by their names
 devtools scenarios --rebuild     # building every app, changed or not
 ```
 
 - They play on the apps that run in the worktree, what you have not committed
   included. An app that isn't up is started. One that runs older code is started
   again, with its data kept.
-- Those of one group play at the same time, each signed in as people of its own.
-  The groups play one after another.
+- Those of one Section play at the same time, each signed in as people of its own.
+  The Sections play one after another.
 - A browser or a Computer a Scenario adds is its own, marked **by a test**, and
   goes once it passes. When it fails they stay open to look at, until it plays
   again. Nothing you opened or added is ever stopped or deleted.
@@ -206,7 +208,7 @@ workbench_browser_screenshot  what a browser shows now, or at a phone's size
 workbench_browser_log   what its pages printed, and what failed
 workbench_browser_close a browser closed, its sign-in kept
 workbench_scenarios     the Scenarios of a worktree, and how each last went
-workbench_scenario_play some, a group's or all of them played, and how each went
+workbench_scenario_play some, a Section's, a group's or all played, and how each went
 workbench_scenario_stop the one that plays, stopped
 ```
 

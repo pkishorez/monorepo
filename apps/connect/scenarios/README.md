@@ -13,18 +13,36 @@ What goes wrong, and moments that are hard to cause, are Scenes of the
 [fake world](../world/README.md), which the last Scenario plays. Which test goes
 where is in [AGENTS.md](../AGENTS.md#tests).
 
-| Scenario                                          | What it proves                                                          |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| [First time](src/first-time.ts)                   | from signed out to a Computer connected                                 |
-| [Add an App](src/add-an-app.ts)                   | an App runs, and its files and data are on the Computer                 |
-| [Open again](src/open-again.ts)                   | what was downloaded once is not downloaded again                        |
-| [Two Computers](src/two-computers.ts)             | a second one joins, goes away without harm to the first, and comes back |
-| [Sign out](src/sign-out.ts)                       | nothing is left on this device                                          |
-| [What goes wrong, on a fake world](src/scenes.ts) | every Scene of the fake world                                           |
+They read as a story, one section after another. [src/index.ts](src/index.ts) lists
+them, and DevTools shows them in the same order.
 
-They do not cover an update, which needs an older release to start from: CI's
-`upgrade` job plays that. Nor do they cover the real Google, the tunnel that reaches a Computer from
-outside, or the real bucket: a Scenario runs on one Mac, with the fake Google.
+| Section                                  | Scenario                                                    | What it proves                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **[Getting started](src/starting)**      | [First time](src/starting/first-time.ts)                    | from signed out to a Computer connected                                            |
+|                                          | [Add an App](src/starting/add-an-app.ts)                    | an App runs, and its files and data are on the Computer                            |
+| **[Live](src/live)**                     | [Two devices](src/live/two-devices.ts)                      | what one writes shows on the other within a second                                 |
+|                                          | [Apps everywhere](src/live/apps-everywhere.ts)              | an App added or removed on one is added or removed on the other                    |
+|                                          | [Two Computers](src/live/two-computers.ts)                  | a second one joins, goes away without harm to the first, and comes back            |
+| **[Offline, and back](src/offline)**     | [Open again](src/offline/open-again.ts)                     | what was downloaded once is not downloaded again                                   |
+|                                          | [Lose the network](src/offline/lose-the-network.ts)         | a phone drops off, several times, and catches up by itself                         |
+|                                          | [The Computer goes away](src/offline/computer-goes-away.ts) | both devices keep what they show, and are live again when it is back               |
+|                                          | [Crashes](src/offline/crashes.ts)                           | the App and then Connect are killed, start again, and lose no todo                 |
+|                                          | [Cloud goes away](src/offline/cloud-goes-away.ts)           | devices still talk to the Computer, and a change that needs Cloud is undone        |
+| **[Updates](src/updates)**               | [New version](src/updates/new-version.ts)                   | the Service Worker brings a new page, refuses a broken one, and breaks no open tab |
+| **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)           | its storage and files leave every device at once                                   |
+|                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)   | only its own rows go                                                               |
+|                                          | [Two accounts](src/cleaning-up/two-accounts.ts)             | signing out deletes that account's data, and switching deletes nothing             |
+| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                            | every Scene of the fake world                                                      |
+
+They do not cover:
+
+- **A todo written with no connection.** Todos can't be written then yet. One
+  written just before the page closes can be lost when the Computer had not saved it.
+- **An update of Connect or an App**, which needs an older release to start from.
+  CI's `upgrade` job plays that.
+- **The phone app.** The phone here is a browser of a phone's size.
+- The real Google, the tunnel that reaches a Computer from outside, or the real
+  bucket: they run on one Mac, with the fake Google.
 
 ## Usage
 
@@ -34,8 +52,9 @@ In DevTools: **Workbench**, this worktree, **Tests** under `connect`. Or, with
 DevTools running:
 
 ```sh
-pnpm -F @kestack/connect-scenarios play connect         # every one
-pnpm -F @kestack/connect-scenarios play add-an-app      # by the names of the files
+pnpm -F @kestack/connect-scenarios play connect          # every one
+pnpm -F @kestack/connect-scenarios play connect/live     # one section
+pnpm -F @kestack/connect-scenarios play add-an-app       # one, by its name
 ```
 
 - An agent plays them with `workbench_scenario_play`.
@@ -46,7 +65,8 @@ pnpm -F @kestack/connect-scenarios play add-an-app      # by the names of the fi
 
 ### Write one
 
-A file in `src/` whose default export is a `scenario`. What it can do is in
+A file in its section's folder whose default export is a `scenario`, named in
+[src/index.ts](src/index.ts). What it can do is in
 [@kestack/workbench](../../../devtools/workbench/README.md#write-a-scenario).
 
 - What two of them do goes in `src/shared/`.
@@ -57,4 +77,12 @@ A file in `src/` whose default export is a `scenario`. What it can do is in
 - It signs in as a `newPerson`, since others play at the same time.
 - What a page shows may be its own kept copy. To prove something is on the
   Computer, open a second browser.
+- Name its browsers by what they stand for, such as `Laptop` and `Phone`. The
+  pictures say it.
+- What is live must show within a second: `seeAtOnce`.
+- `run.browser` stands in for a real one, with a debugger attached. With that, Chrome
+  now and then holds back a waiting Service Worker until the page loads again,
+  which it does not do otherwise. So `new-version` reloads until it is there.
+- `connect/ui-to-update` is a second copy of the Cloud UI that only `new-version`
+  uses: it puts versions online there, and the one you use stays as it is.
 - Before it counts, break the code on purpose and see it fail.

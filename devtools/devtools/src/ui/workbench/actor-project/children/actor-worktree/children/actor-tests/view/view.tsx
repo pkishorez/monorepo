@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Code } from '@kestack/web-platform/ui/blocks/code';
@@ -23,11 +24,12 @@ import {
   isLive,
   runStatus,
   runTitle,
+  testSections,
   testsIn,
   testsSummary,
   testsUnreadable,
 } from '../../../shared/index.js';
-import type { Test } from '../../../shared/index.js';
+import type { Test, TestSection } from '../../../shared/index.js';
 import {
   PlayMenu,
   Row,
@@ -95,6 +97,73 @@ function TestRow({
   );
 }
 
+function Section({
+  number,
+  section: { id, name, about, tests },
+  shown,
+  props,
+  send,
+}: Pick<Self, 'props' | 'send'> & {
+  readonly number: number;
+  readonly section: TestSection;
+  readonly shown: string | null;
+}) {
+  const heading = useId();
+  const { tone, text } = testsSummary(tests);
+  return (
+    <section aria-labelledby={heading} className="flex flex-col gap-3">
+      <div className="flex items-start gap-3 px-2">
+        <span
+          aria-hidden
+          className="w-4 text-lede text-muted-foreground tabular-nums"
+        >
+          {number}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 id={heading} className="text-lede font-semibold">
+            {name}
+          </h2>
+          <p className="max-w-[65ch] text-caption text-pretty text-muted-foreground">
+            {about}
+          </p>
+        </div>
+        {!tests.some(isLive) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Play all of ${name}`}
+            className="-mt-1 text-muted-foreground"
+            onClick={() =>
+              send({
+                _tag: 'Played',
+                scenarios: [`${props.group}/${id}`],
+                rebuild: false,
+              })
+            }
+          >
+            Play
+          </Button>
+        )}
+      </div>
+      <ul className="ms-7 flex flex-col gap-0.5 rounded-card p-1 ring-(length:--hairline) ring-border">
+        {tests.map((test) => (
+          <li key={test.id}>
+            <TestRow test={test} shown={shown} props={props} send={send} />
+          </li>
+        ))}
+      </ul>
+      <p
+        className={cn(
+          'ms-7 px-3 text-caption text-muted-foreground tabular-nums',
+          tone === 'failed' && 'text-destructive',
+        )}
+      >
+        {text}
+      </p>
+    </section>
+  );
+}
+
 export function Body(self: Self) {
   const { root, model, props, data, send } = self;
   const { route } = Router.useRouter<typeof routes>();
@@ -146,7 +215,7 @@ export function Body(self: Self) {
               )
             }
           >
-            <div className="flex flex-col gap-6 pt-3">
+            <div className="flex flex-col gap-8 pt-3">
               {unreadable !== null && (
                 <div
                   role="alert"
@@ -184,28 +253,26 @@ export function Body(self: Self) {
                 <Empty>
                   <EmptyTitle>No tests</EmptyTitle>
                   <EmptyDescription>
-                    Give {props.group} a folder of Scenarios in this worktree’s
+                    Give {props.group} a file of Scenarios in this worktree’s
                     workbench.ts and they show here.
                   </EmptyDescription>
                 </Empty>
               )}
               {tests.length > 0 && (
                 <>
-                  <ul className="-me-2 flex flex-col gap-0.5">
-                    {tests.map((test) => (
-                      <li key={test.id}>
-                        <TestRow
-                          test={test}
-                          shown={shown}
-                          props={props}
-                          send={send}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  {testSections(tests).map((section, at) => (
+                    <Section
+                      key={section.id}
+                      number={at + 1}
+                      section={section}
+                      shown={shown}
+                      props={props}
+                      send={send}
+                    />
+                  ))}
                   <p className="px-2 text-caption text-pretty text-muted-foreground">
                     They play on the apps that run here, as people of their own.
-                    An app starts again only when its code changed.
+                    Each part plays at once, one after another.
                   </p>
                 </>
               )}

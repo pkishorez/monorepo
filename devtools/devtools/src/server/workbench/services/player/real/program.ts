@@ -21,12 +21,13 @@ const answered = ({ id, answer, problem }) => {
   if (problem === undefined) resolve(answer);
   else reject(new Error(problem));
 };
-process.once('message', async ({ playwright, file, pictures }) => {
+process.once('message', async ({ playwright, file, scenario: id, pictures }) => {
   process.on('message', answered);
   try {
     const { chromium } = await import(playwright);
-    const { default: scenario } = await import(pathToFileURL(file).href);
-    await scenario.playOn({
+    const { default: sections } = await import(pathToFileURL(file).href);
+    const scenarios = Object.values(sections).map(({ scenarios }) => scenarios);
+    await Object.assign({}, ...scenarios)[id].playOn({
       pictures,
       ask,
       join: (browser) => joinPage(chromium, browser),
@@ -39,22 +40,24 @@ process.once('message', async ({ playwright, file, pictures }) => {
 `;
 
 export const LIST = `
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const [folder] = process.argv.slice(1);
-const files = readdirSync(folder).filter((file) => file.endsWith('.ts')).toSorted();
-const named = await Promise.all(
-  files.map(async (file) => {
-    const { default: scenario } = await import(pathToFileURL(join(folder, file)).href);
-    if (typeof scenario?.playOn !== 'function')
-      throw new Error(file + ' has no scenario() as its default export.');
-    return { id: file.slice(0, -3), name: scenario.name };
-  }),
-).catch((error) => {
-  const lines = (error?.stack ?? String(error)).split('\\n');
-  process.stderr.write(lines.filter((line) => !line.includes('node:internal')).join('\\n'));
-  process.exit(1);
-});
-process.stdout.write(JSON.stringify(named));
+const [file] = process.argv.slice(1);
+const listed = async () => {
+  const { default: sections } = await import(pathToFileURL(file).href);
+  return Object.entries(sections).flatMap(([id, { name, about, scenarios }]) =>
+    Object.entries(scenarios).map(([scenario, { name: title }]) => ({
+      id: scenario,
+      name: title,
+      section: { id, name, about },
+    })),
+  );
+};
+await listed().then(
+  (all) => process.stdout.write(JSON.stringify(all)),
+  (error) => {
+    const lines = (error?.stack ?? String(error)).split('\\n');
+    process.stderr.write(lines.filter((line) => !line.includes('node:internal')).join('\\n'));
+    process.exitCode = 1;
+  },
+);
 `;

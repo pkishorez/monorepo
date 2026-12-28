@@ -49,14 +49,17 @@ describe('a Scenario', () => {
   it('takes a picture of every browser after each step', async () => {
     const { asked } = await played(async (run) => {
       await run.step('Open the shop', async () => {
-        await run.browser('web');
+        await run.browser('web', 'Laptop');
         await run.browser('web');
       });
     });
     expect(asked.at(-1)).toEqual({
       _tag: 'EndStep',
       problem: null,
-      pictures: ['1-1.png', '1-2.png'],
+      pictures: [
+        { file: '1-1.png', browser: 'Laptop' },
+        { file: '1-2.png', browser: null },
+      ],
     });
   });
 

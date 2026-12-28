@@ -305,6 +305,7 @@ export type {
   Project as WorkbenchProject,
   Scenario as WorkbenchScenario,
   ScenarioRun as WorkbenchScenarioRun,
+  ScenarioSection as WorkbenchScenarioSection,
   ScenarioStep as WorkbenchScenarioStep,
   Worktree as WorkbenchWorktree,
 } from '../../../server/workbench/rpc/workbench/contract/index.js';

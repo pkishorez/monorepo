@@ -28,7 +28,7 @@ export const play = (self: Self, id: string) =>
     const chosen = batch.chosen.find((one) => one.id === id);
     const since = runs.find((one) => one.id === id)?.startedAt;
     if (chosen === undefined || since === null || since === undefined) return;
-    const { project, worktree, path, file, folder } = chosen;
+    const { project, worktree, scenario, path, file, folder } = chosen;
     const log = join(folder, 'log');
     const problem = yield* Effect.gen(function* () {
       yield* emptied(folder, log);
@@ -36,6 +36,7 @@ export const play = (self: Self, id: string) =>
       const { certificate } = yield* Addresses;
       const found = yield* (yield* Player).play({
         file: join(path, file),
+        scenario,
         pictures: folder,
         log,
         certificate: yield* certificate,

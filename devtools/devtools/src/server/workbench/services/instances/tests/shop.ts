@@ -44,7 +44,7 @@ const WAIT = 'while :; do sleep 0.05; done';
 const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL DEVTOOLS=$KABUKI_DEVTOOLS_URL IN=$KABUKI_DEVTOOLS_INSTANCE TOKEN=$KABUKI_DEVTOOLS_TOKEN."; ${WAIT}`;
 
 const definition = Definition.make({
-  scenarios: { shop: 'scenarios', tools: 'more-scenarios' },
+  scenarios: { shop: 'scenarios/index.ts', tools: 'more-scenarios/index.ts' },
   apps: {
     auth: app('auth', null, [
       program(WAIT, {

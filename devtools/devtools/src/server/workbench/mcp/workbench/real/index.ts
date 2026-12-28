@@ -262,9 +262,12 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const runs = yield* scenarios.runs;
             const lines = yield* Effect.forEach(
               all,
-              ({ id, name, group }, at) => {
+              ({ id, name, group, section }, at) => {
+                const last = all[at - 1];
                 const heading =
-                  all[at - 1]?.group === group ? [] : [`${group}:`];
+                  last?.group === group && last.section.id === section.id
+                    ? []
+                    : [`${group}/${section.id}: ${section.about}`];
                 const run = runs.find(
                   (one) =>
                     one.project === place.project &&

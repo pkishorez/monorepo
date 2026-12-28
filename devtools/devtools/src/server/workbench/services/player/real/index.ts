@@ -23,7 +23,7 @@ const isSaid = Schema.is(Said);
 
 const decodeListed = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
-    Schema.Array(Schema.Struct(Struct.pick(Scenario.fields, ['id', 'name']))),
+    Schema.Array(Schema.Struct(Struct.omit(Scenario.fields, ['group']))),
   ),
 );
 
@@ -46,7 +46,13 @@ export const playerLayer = ({
     program,
   ];
 
-  const begin = ({ file, pictures, log, certificate }: PlayAsked<never>) =>
+  const begin = ({
+    file,
+    scenario,
+    pictures,
+    log,
+    certificate,
+  }: PlayAsked<never>) =>
     Effect.acquireRelease(
       Effect.sync(() => {
         const output = openSync(log, 'a');
@@ -60,6 +66,7 @@ export const playerLayer = ({
           {
             playwright: import.meta.resolve('playwright-core'),
             file,
+            scenario,
             pictures,
           },
           () => undefined,
@@ -70,19 +77,24 @@ export const playerLayer = ({
     );
 
   return Layer.succeed(Player)({
-    list: (folder) =>
+    list: (file) =>
       Effect.callback<string, WorkbenchUnreadable>((resume, signal) => {
         execFile(
           process.execPath,
-          [...running(LIST), folder],
-          { cwd: folder, env: envForPrograms(null), signal, timeout: 30_000 },
+          [...running(LIST), file],
+          {
+            cwd: dirname(file),
+            env: envForPrograms(null),
+            signal,
+            timeout: 30_000,
+          },
           (error, out, err) =>
             resume(
               error === null
                 ? Effect.succeed(out)
                 : Effect.fail(
                     new WorkbenchUnreadable({
-                      file: folder,
+                      file,
                       message: err.trim() || error.message,
                     }),
                   ),
@@ -92,7 +104,7 @@ export const playerLayer = ({
         Effect.flatMap((out) =>
           Effect.mapError(
             decodeListed(out),
-            ({ message }) => new WorkbenchUnreadable({ file: folder, message }),
+            ({ message }) => new WorkbenchUnreadable({ file, message }),
           ),
         ),
       ),

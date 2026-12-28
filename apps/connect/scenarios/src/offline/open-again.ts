@@ -10,7 +10,7 @@ import {
   see,
   todos,
   writeTodo,
-} from './shared/index.ts';
+} from '../shared/index.ts';
 
 export default scenario('Open again', async (run) => {
   const { page, cloud, computer } = await connected(run);
@@ -30,7 +30,7 @@ export default scenario('Open again', async (run) => {
   });
   await run.step('Open it with Cloud and the Computer gone', async () => {
     await run.stop(computer);
-    const refused = await cutOff(page, cloud);
+    const { refused } = await cutOff(page, cloud);
     await page.reload();
     await openTab(page, 'Todos');
     await see(todos(page).getByText('Water the plants'));
