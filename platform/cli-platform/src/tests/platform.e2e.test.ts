@@ -107,7 +107,7 @@ it(
     expect(await background(({ status }) => status)).toBe('running');
     expect(seen()[0]).toMatchObject({
       version: '1',
-      node: 'v24.18.0',
+      node: 'v24.24.0',
       args: ARGS,
     });
     expect(seen()[0]!.execPath.startsWith(join(ROOT, 'background'))).toBe(true);
@@ -137,7 +137,7 @@ it(
         ),
       ),
     );
-    expect(deleted.map(({ name }) => name)).toEqual(['node-v24.18.0']);
+    expect(deleted.map(({ name }) => name)).toEqual(['node-v24.24.0']);
     process.kill(seen()[0]!.pid, 'SIGKILL');
     await started(2);
     expect(seen()[1]!.pid).not.toBe(seen()[0]!.pid);

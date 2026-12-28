@@ -38,6 +38,8 @@ overrides:
   # One OpenTelemetry API, so every package shares one vitest: @opencode/sdk
   # pins 1.9.0, and peers left open resolve to the newest.
   '@opentelemetry/api': 'catalog:'
+  # Alchemy takes any rc of unenv; Cloudflare's preset for it takes only this one.
+  unenv: 2.0.0-rc.24
 
 peerDependencyRules:
   allowedVersions:
@@ -110,7 +112,7 @@ catalog:
   '@lit-labs/ssr-client': 1.1.8
   '@mdx-js/rollup': 3.1.1
   '@opencode/sdk': 2.6.7
-  '@opentelemetry/api': 1.9.1
+  '@opentelemetry/api': 1.10.0
   '@oxlint/plugins': 1.99.0
   '@react-three/fiber': 9.8.2
   '@shikijs/rehype': 4.8.2
