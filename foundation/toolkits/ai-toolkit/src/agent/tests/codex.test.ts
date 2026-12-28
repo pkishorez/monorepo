@@ -15,6 +15,7 @@ import {
   type Recording,
   type Step,
 } from '../../harness/codex/fake/index.ts';
+import { makeCodex as makeRealCodex } from '../../harness/codex/real/index.ts';
 import type { Reply } from '../../projection/index.ts';
 import { makeAgent, type StartInput } from '../index.ts';
 import {
@@ -615,6 +616,22 @@ describe('the Agent over the fake Codex', () => {
         plan: true,
         levels: ['ask', 'edits', 'auto', 'full'],
         clean: { settings: false, skills: true, mcp: true },
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.live('status tells Codex that is missing from Codex that stops', () =>
+    Effect.gen(function* () {
+      const asked = (command: string) =>
+        makeRealCodex({ command }).pipe(
+          Effect.flatMap(makeAgent),
+          Effect.flatMap(({ status }) => status),
+        );
+      expect(yield* asked('codex-not-installed-for-this-test')).toEqual({
+        installed: false,
+      });
+      expect(yield* Effect.flip(asked('false'))).toMatchObject({
+        _tag: 'Failed',
       });
     }).pipe(Effect.scoped),
   );

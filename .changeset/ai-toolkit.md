@@ -15,3 +15,7 @@ Background jobs work: commands and subagents that outlive a reply keep the proce
 Antigravity forks, from the last reply. A steer that joined a Run has `joined: true` on `Started`. An interrupted `ask` cancels its Run. A Codex start that hangs can be interrupted, and `cancel` works from `Started` on. `native` adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, where it replaced them. A Claude setup with `defaults: 'none'` no longer has Claude in Chrome.
 
 Codex's protocol types are those of Codex 0.177.3, from 0.164.0. **Breaking:** the server request `currentTime/read` is gone from `ServerRequests`, as Codex dropped it.
+
+`makeClaude` takes `env`: what Claude Code runs with, on top of the env of the program that starts it. A name set to `undefined` is left out.
+
+`makeCodex` takes a name set to `undefined` in its `env`, which is left out, and a Codex Agent's `status` fails with why when Codex is there and does not start, where it said it was not installed.

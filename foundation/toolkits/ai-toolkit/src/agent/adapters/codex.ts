@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Effect, PlatformError, Stream } from 'effect';
 import {
   type ApprovalsReviewer,
   type AskForApproval,
@@ -422,10 +422,17 @@ const notLive =
   (error: CodexNotLive | CodexError): NoSession | Failed =>
     error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
 
+const missing = ({ cause }: CodexError): boolean =>
+  cause instanceof PlatformError.PlatformError &&
+  cause.reason._tag === 'NotFound';
+
 const statusOf = (service: CodexService): Effect.Effect<Status, Failed> =>
   service.about().pipe(
     Effect.matchEffect({
-      onFailure: () => Effect.succeed<Status>({ installed: false }),
+      onFailure: (error) =>
+        missing(error)
+          ? Effect.succeed<Status>({ installed: false })
+          : Effect.fail(failed(error)),
       onSuccess: (about) =>
         Effect.all([service.account(), service.models()]).pipe(
           Effect.mapError(failed),
