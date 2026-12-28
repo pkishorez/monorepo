@@ -26,6 +26,8 @@ export const Step = ScenarioStep;
 export const Run = ScenarioRun;
 
 export const Batch = Schema.Struct({
+  since: Schema.Number,
+  tree: Schema.NullOr(Schema.String),
   rebuild: Schema.Boolean,
   chosen: Schema.NonEmptyArray(Chosen),
 });

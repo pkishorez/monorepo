@@ -10,15 +10,15 @@ import {
 } from '../../../../../rpc/workbench/contract/index.js';
 import type { WorktreeAt } from '../../../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../../browsers/contract/index.js';
+import type { Play } from '../../../../builds/contract/index.js';
 import { Instances } from '../../../../instances/contract/index.js';
 import type { ScenariosShape } from '../shape.js';
 
 type Self = SelfOf<typeof ScenariosShape>;
 
-interface Playing {
+interface Playing extends Play {
   readonly id: string;
   readonly at: WorktreeAt;
-  readonly since: number;
   readonly rebuild: boolean;
 }
 
@@ -75,7 +75,7 @@ const asked = (at: WorktreeAt, what: string) =>
   });
 
 const start = (
-  { id, at, since, rebuild }: Playing,
+  { id, at, since, tree, rebuild }: Playing,
   what: ReadonlyArray<string>,
 ) =>
   Effect.gen(function* () {
@@ -87,7 +87,7 @@ const start = (
           what: yield* asked(at, one),
           takeOver: false,
           rebuild,
-          playedBy: { scenario: id, since },
+          playedBy: { scenario: id, since, tree },
         });
         return started.map(({ name }) => name);
       }),

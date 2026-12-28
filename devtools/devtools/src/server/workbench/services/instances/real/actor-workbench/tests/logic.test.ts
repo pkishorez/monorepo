@@ -12,6 +12,7 @@ const plan: Plan = {
   log: '/shop/.workbench/api/log',
   build: null,
   rebuild: false,
+  play: null,
   run: { _tag: 'Command', command: 'run', env: {} },
   env: {},
   secrets: {},

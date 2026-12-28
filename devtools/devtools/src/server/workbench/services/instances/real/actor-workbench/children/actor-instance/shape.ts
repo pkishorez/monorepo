@@ -16,6 +16,12 @@ export const Plan = Schema.Struct({
   log: Schema.String,
   build: Schema.NullOr(Schema.String),
   rebuild: Schema.Boolean,
+  play: Schema.NullOr(
+    Schema.Struct({
+      since: Schema.Number,
+      tree: Schema.NullOr(Schema.String),
+    }),
+  ),
   run: Schema.Union([
     Schema.TaggedStruct('Command', {
       command: Schema.String,

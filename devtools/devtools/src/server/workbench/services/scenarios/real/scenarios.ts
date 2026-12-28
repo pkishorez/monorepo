@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Effect, Layer, Option, Schema, Struct } from 'effect';
+import { Clock, Effect, Layer, Option, Schema, Struct } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { stepPicturePath } from '../../../http/scenarios/contract/index.js';
 import {
@@ -18,6 +18,7 @@ import type { Instances } from '../../instances/contract/index.js';
 import { Player } from '../../player/contract/index.js';
 import { Projects } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
+import { Worktrees } from '../../worktrees/contract/index.js';
 import { Scenarios } from '../contract/index.js';
 import {
   runFileIn,
@@ -86,6 +87,7 @@ const make = Effect.gen(function* () {
   const projects = yield* Projects;
   const reader = yield* Reader;
   const player = yield* Player;
+  const worktrees = yield* Worktrees;
   const { root: actor } = yield* Runtime.scoped(ScenariosActor, {
     layer: Layer.succeedContext(services),
   });
@@ -237,6 +239,10 @@ const make = Effect.gen(function* () {
             file,
             folder: join(root(place.path), id),
           }) satisfies Chosen;
+        const since = yield* Clock.currentTimeMillis;
+        const tree = Option.getOrNull(
+          yield* Effect.option(worktrees.tree(place.path)),
+        );
         const batches = [...new Set(asked.map(sectionName))].flatMap(
           (name): ReadonlyArray<Batch> => {
             const [first, ...rest] = asked
@@ -244,7 +250,7 @@ const make = Effect.gen(function* () {
               .map(chosenFor);
             return first === undefined
               ? []
-              : [{ rebuild, chosen: [first, ...rest] }];
+              : [{ since, tree, rebuild, chosen: [first, ...rest] }];
           },
         );
         yield* Effect.catchTag(

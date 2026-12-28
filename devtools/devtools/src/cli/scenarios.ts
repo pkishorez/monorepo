@@ -1,5 +1,5 @@
 import { sep } from 'node:path';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Schedule } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { RpcClient, RpcSerialization } from 'effect/rpc';
 import {
@@ -21,7 +21,12 @@ const isOver = ({ status }: ScenarioRun) => MARK[status] !== undefined;
 
 const say = (line: string) => Effect.sync(() => console.log(line));
 
-const follow = (
+const ASK_AGAIN = {
+  schedule: Schedule.spaced('500 millis'),
+  times: 60,
+};
+
+export const follow = (
   runs: Effect.Effect<ReadonlyArray<ScenarioRun>, unknown>,
   ids: ReadonlyArray<string>,
 ) =>
@@ -35,7 +40,7 @@ const follow = (
             say(line),
           );
     for (;;) {
-      const now = yield* runs;
+      const now = yield* Effect.retry(runs, ASK_AGAIN);
       const all = ids.flatMap((id) => now.filter((run) => run.id === id));
       for (const run of all) {
         const { id, name, steps, status, problem, startedAt, endedAt } = run;

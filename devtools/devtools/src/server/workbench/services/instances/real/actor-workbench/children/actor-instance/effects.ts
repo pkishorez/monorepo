@@ -61,7 +61,7 @@ const followAnswering = (self: Self, { address, webApp }: Plan) =>
 
 const buildAndRun = (self: Self, plan: Plan) =>
   Effect.gen(function* () {
-    const { app, folder, log, build, rebuild, run, address, worktree } = plan;
+    const { app, folder, log, build, run, address, worktree } = plan;
     const processes = yield* Processes;
     const builds = yield* Builds;
     const addresses = yield* Addresses;
@@ -76,7 +76,8 @@ const buildAndRun = (self: Self, plan: Plan) =>
             worktree,
             app,
             from: JSON.stringify([build, folder, env]),
-            rebuild,
+            rebuild: plan.rebuild,
+            play: plan.play,
           })(
             Effect.andThen(
               say(log, `$ ${build}`),

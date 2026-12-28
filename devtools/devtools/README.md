@@ -123,6 +123,7 @@ How it works:
   changed since its last build. **Build and start**, behind "⋯", always builds.
   An app that others need says so while it is stopped. A change to the code
   takes effect at the next restart.
+- The Instances of one app share a build.
 - One worktree builds one app at a time. An app then waits up to 30 seconds
   for the apps it uses to answer, when they are running or starting too.
 - Each worktree has its own addresses,
@@ -180,6 +181,8 @@ devtools scenarios --rebuild     # building every app, changed or not
 - They play on the apps that run in the worktree, what you have not committed
   included. An app that isn't up is started. One that runs older code is started
   again, with its data kept.
+- An app is built at most once in a play, and what you save meanwhile counts for
+  the next one. An app first built after you saved has that change.
 - Those of one Section play at the same time, each signed in as people of its own.
   The Sections play one after another.
 - A browser or a Computer a Scenario adds is its own, marked **by a test**, and

@@ -1,5 +1,6 @@
 import { Context } from 'effect';
 import type { Effect } from 'effect';
+import type { Play } from '../../builds/contract/index.js';
 import type {
   App,
   Asked,
@@ -46,7 +47,6 @@ export interface InstancesCalls {
   readonly log: (asked: InstanceAt) => Effect.Effect<Log, InstanceRefused>;
 }
 
-export interface PlayedBy {
+export interface PlayedBy extends Play {
   readonly scenario: string;
-  readonly since: number;
 }

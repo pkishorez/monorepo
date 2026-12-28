@@ -21,4 +21,10 @@ export interface BuildAsked {
   readonly app: string;
   readonly from: string;
   readonly rebuild: boolean;
+  readonly play: Play | null;
+}
+
+export interface Play {
+  readonly since: number;
+  readonly tree: string | null;
 }

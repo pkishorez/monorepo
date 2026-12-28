@@ -1,3 +1,4 @@
+import type { Locator, Page } from 'playwright-core';
 import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
@@ -29,25 +30,26 @@ export default scenario(
       await until(computers).toBe(1);
     });
     const second = await run.start('connect/launcher');
+    const shown = page
+      .getByRole('region')
+      .filter({ has: page.getByRole('button', { name: /^More for / }) });
+    const todosOn = (where: Page | Locator) =>
+      where.getByRole('button', { name: /^Todos on / });
+    let place = 0;
     await run.step('Run Todos on a second one too', async () => {
       await approve(page, second);
       await expect(addButtons(page)).toHaveCount(2);
-      const without = page
-        .getByRole('button', { name: 'Add an App to' })
-        .last();
-      await without.click();
-      await page
-        .getByRole('button', { name: 'Add Todos', exact: true })
-        .click();
-      await openTab(page, 'Todos');
+      await expect(todosOn(page)).toHaveCount(1);
+      place = (await todosOn(shown.first()).count()) === 0 ? 0 : 1;
+      await addTodos(page, place);
       await until(computers).toBe(2);
     });
     await run.step('Stop the second, and remove it', async () => {
       await openTab(page, 'Computers');
-      const more = page.getByRole('button', { name: /^More for / });
-      await more.last().click();
+      const more = shown.nth(place).getByRole('button', { name: /^More for / });
+      await more.click();
       await page.getByRole('menuitem', { name: 'Stop this Computer' }).click();
-      await more.last().click();
+      await more.click();
       await page.getByRole('menuitem', { name: /^Remove / }).click();
       await page.getByRole('button', { name: 'Remove', exact: true }).click();
       await expect(addButtons(page)).toHaveCount(1);

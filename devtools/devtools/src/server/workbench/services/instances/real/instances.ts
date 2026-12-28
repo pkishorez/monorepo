@@ -231,7 +231,9 @@ const make = ({ devtools, token }: InstancesOptions) =>
           before !== undefined &&
           isUp(row(place, before)) &&
           (before.startedAt >= playedBy.since ||
-            (!rebuild && tree !== null && before.tree === tree));
+            (!rebuild &&
+              playedBy.tree !== null &&
+              before.tree === playedBy.tree));
         if (isAsPlayed) return name;
         const way = wayNamed(app, wayName);
         const missing = missingSecrets(way, yield* secrets.read(place.project));
@@ -280,6 +282,10 @@ const make = ({ devtools, token }: InstancesOptions) =>
           name,
           folder,
           rebuild,
+          play:
+            playedBy === undefined
+              ? null
+              : { since: playedBy.since, tree: playedBy.tree },
           certificate: yield* addresses.certificate,
           devtools,
           token,

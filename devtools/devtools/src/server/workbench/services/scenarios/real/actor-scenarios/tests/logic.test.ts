@@ -19,6 +19,8 @@ const chosen = (scenario: string): Chosen => ({
 const [A, B, C] = [chosen('a'), chosen('b'), chosen('c')];
 
 const alone = (one: Chosen): Batch => ({
+  since: 1,
+  tree: 'a-tree',
   rebuild: false,
   chosen: [one],
 });
@@ -33,7 +35,7 @@ const chose = {
 } as const;
 const choseTogether = {
   _tag: 'Chose',
-  batches: [{ rebuild: false, chosen: [A, B] }, alone(C)],
+  batches: [{ ...alone(A), chosen: [A, B] }, alone(C)],
   now: 1,
 } as const;
 const began = {
