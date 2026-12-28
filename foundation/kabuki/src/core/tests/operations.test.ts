@@ -311,6 +311,7 @@ describe('an Operation', () => {
       Actor.define('InState', {
         state: Schema.TaggedUnion({ A: {}, B: {} }),
         operations: { same: { result: Schema.Number } },
+        // @ts-expect-error: Operations are answered at the top.
       }).build({
         init: () => ({ state: { _tag: 'A' } }),
         states: {

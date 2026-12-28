@@ -64,7 +64,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@oxlint/plugins": "^1.94.0"
+    "@oxlint/plugins": "^1.99.0"
   },
   "peerDependenciesMeta": {
     "@oxlint/plugins": {

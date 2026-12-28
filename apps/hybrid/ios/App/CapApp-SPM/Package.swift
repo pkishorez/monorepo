@@ -11,13 +11,14 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(name: "capacitor-ios", path: "../../../node_modules/@capacitor/ios"),
-        .package(name: "CapacitorApp", path: "../../../../../node_modules/.pnpm/@capacitor+app@9.0.2_@capacitor+core@9.1.0/node_modules/@capacitor/app"),
-        .package(name: "CapacitorKeyboard", path: "../../../../../node_modules/.pnpm/@capacitor+keyboard@9.0.0_@capacitor+core@9.1.0/node_modules/@capacitor/keyboard"),
+        .package(name: "capacitor-ios", path: "symlinks/capacitor-ios"),
+        .package(name: "CapacitorApp", path: "../../../../../node_modules/.pnpm/@capacitor+app@9.0.3_@capacitor+core@9.2.1/node_modules/@capacitor/app"),
+        .package(name: "CapacitorKeyboard", path: "../../../../../node_modules/.pnpm/@capacitor+keyboard@9.0.0_@capacitor+core@9.2.1/node_modules/@capacitor/keyboard"),
         .package(name: "KestackPluginAccounts", path: "../../../node_modules/@kestack/plugin-accounts"),
         .package(name: "KestackPluginAppUpdate", path: "../../../node_modules/@kestack/plugin-app-update"),
         .package(name: "KestackPluginHaptics", path: "../../../node_modules/@kestack/plugin-haptics"),
-        .package(name: "KestackPluginWebUpdate", path: "../../../node_modules/@kestack/plugin-web-update")
+        .package(name: "KestackPluginWebUpdate", path: "../../../node_modules/@kestack/plugin-web-update"),
+        .package(name: "KestackMobilePlatform", path: "../../../node_modules/@kestack/mobile-platform")
     ],
     targets: [
         .target(
@@ -29,7 +30,8 @@ let package = Package(
                 .product(name: "KestackPluginAccounts", package: "KestackPluginAccounts"),
                 .product(name: "KestackPluginAppUpdate", package: "KestackPluginAppUpdate"),
                 .product(name: "KestackPluginHaptics", package: "KestackPluginHaptics"),
-                .product(name: "KestackPluginWebUpdate", package: "KestackPluginWebUpdate")
+                .product(name: "KestackPluginWebUpdate", package: "KestackPluginWebUpdate"),
+                .product(name: "KestackMobilePlatform", package: "KestackMobilePlatform")
             ]
         )
     ]

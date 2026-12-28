@@ -46,7 +46,7 @@ describe('packagerOptions', () => {
       },
       outDir: join(root, '.shell/desktop'),
       out: join(root, '.shell/desktop-app'),
-      electronVersion: '45.6.1',
+      electronVersion: '45.8.2',
       platform: 'darwin',
       arch: 'arm64',
       sign: true,
@@ -82,7 +82,7 @@ describe('packagerOptions', () => {
         },
         outDir: join(root, '.shell/desktop'),
         out: join(root, '.shell/desktop-app'),
-        electronVersion: '45.6.1',
+        electronVersion: '45.8.2',
         env: {},
       }),
     ).toThrow(/not found/);
@@ -93,7 +93,7 @@ describe('packagerOptions', () => {
         shell: baseShell,
         outDir: join(root, '.shell/desktop'),
         out: join(root, '.shell/desktop-app'),
-        electronVersion: '45.6.1',
+        electronVersion: '45.8.2',
         env: {
           APPLE_ID: 'dev@example.com',
           APPLE_APP_SPECIFIC_PASSWORD: 'secret',

@@ -174,10 +174,10 @@
   "peerDependencies": {
     "@alchemy.run/aws": "2.0.0-beta.87",
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "alchemy": "2.0.0-beta.87",
-    "better-sqlite3": "13.0.3",
-    "effect": "^4.1.5",
+    "better-sqlite3": "13.2.0",
+    "effect": "^4.1.7",
     "vitest": "^5.0.0"
   },
   "peerDependenciesMeta": {

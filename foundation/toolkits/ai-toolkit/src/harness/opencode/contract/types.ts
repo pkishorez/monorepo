@@ -1,5 +1,5 @@
-import type { OpenCodeEvent, OpenCode as Sdk } from '@opencode/sdk/effect';
-import type { Data, Effect } from 'effect';
+import type { OpenCode as Sdk } from '@opencode/sdk/effect';
+import type { Data, Effect, Stream } from 'effect';
 import type { OpenCodeError } from './errors.js';
 
 export type Client = Sdk.Interface;
@@ -10,7 +10,7 @@ type SessionApi = Client['session'];
 
 type PromptInput = Parameters<SessionApi['prompt']>[0];
 
-export type Event = OpenCodeEvent;
+export type Event = Stream.Success<ReturnType<Client['event']['subscribe']>>;
 
 export type SessionID = Extract<
   Event,

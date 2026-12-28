@@ -85,9 +85,9 @@
   "peerDependencies": {
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "@tanstack/db": "^1.0.0-rc.1.6",
-    "effect": "^4.1.5"
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "@tanstack/db": "^1.0.0-rc.1.10",
+    "effect": "^4.1.7"
   },
   "peerDependenciesMeta": {
     "@kestack/std-toolkit": {

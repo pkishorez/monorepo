@@ -117,10 +117,10 @@
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "@tanstack/db": "^1.0.0-rc.1.6",
+    "@tanstack/db": "^1.0.0-rc.1.10",
     "alchemy": "2.0.0-beta.87",
-    "better-sqlite3": "13.0.3",
-    "effect": "^4.1.5",
+    "better-sqlite3": "13.2.0",
+    "effect": "^4.1.7",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {

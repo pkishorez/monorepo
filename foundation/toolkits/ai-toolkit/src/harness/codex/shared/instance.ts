@@ -133,6 +133,9 @@ export const make = (
       Effect.gen(function* () {
         if (run.finished) return;
         run.finished = true;
+        pending.delete(run);
+        if (current === run) current = undefined;
+        yield* show;
         yield* publish(run, ended);
         yield* Deferred.succeed(run.ended, undefined);
         yield* Deferred.fail(
@@ -141,9 +144,6 @@ export const make = (
             message: 'The Codex Run ended before its turn started',
           }),
         );
-        pending.delete(run);
-        if (current === run) current = undefined;
-        yield* show;
         yield* Effect.forkDetach(run.release);
       });
 
