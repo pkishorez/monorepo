@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   fileKey,
   memoryBucket,
+  readHistory,
   readLatest,
   readRelease,
+  writeHistory,
   writeLatest,
 } from '../../bucket/index.ts';
 import { publish, releaseBuilt } from '../publish.ts';
@@ -58,6 +60,32 @@ describe('publishing', () => {
     expect(await runPromise(readLatest(bucket))).toBeNull();
     await runPromise(writeLatest(bucket, hash));
     expect(await runPromise(readLatest(bucket))).toBe(hash);
+  });
+
+  it('is kept in the history with its commit, once for each', async () => {
+    const bucket = memoryBucket();
+    const offer = (release: string, commit: string, hasUncommitted = false) =>
+      runPromise(writeHistory(bucket, { release, commit, hasUncommitted }));
+    expect(await runPromise(readHistory(bucket))).toEqual([]);
+    await offer('one', 'a');
+    await offer('one', 'a');
+    await offer('one', 'b');
+    await offer('two', 'b', true);
+    await offer('one', 'a');
+    const history = await runPromise(readHistory(bucket));
+    expect(
+      history.map(({ release, commit, hasUncommitted }) => [
+        release,
+        commit,
+        hasUncommitted,
+      ]),
+    ).toEqual([
+      ['one', 'a', false],
+      ['one', 'b', false],
+      ['two', 'b', true],
+      ['one', 'a', false],
+    ]);
+    expect(Date.parse(history[0]!.offeredAt)).toBeGreaterThan(0);
   });
 
   it('sends only what changed, and nothing when nothing did', async () => {

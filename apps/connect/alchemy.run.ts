@@ -5,9 +5,14 @@ import type { RuntimeContext } from 'alchemy';
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Config, Effect, Layer, Schedule } from 'effect';
 import { connectTable } from '@kestack/connect-cloud-server';
-import { publish, releaseBuilt, writeLatest } from '@kestack/connect-releases';
+import {
+  publish,
+  releaseBuilt,
+  writeHistory,
+  writeLatest,
+} from '@kestack/connect-releases';
 import { readBuilt } from '@kestack/connect-releases/built';
-import type { WritableBucket } from '@kestack/connect-releases';
+import type { Offer, WritableBucket } from '@kestack/connect-releases';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
 import { State, backend, where } from '@kestack/web-platform/app/alchemy';
 
@@ -74,14 +79,23 @@ export const OfferRelease = Action(
   Effect.map(releasesBucket, (bucket) =>
     Effect.fn(function* ({
       release,
-    }: {
-      readonly release: string;
-      readonly cloud: string;
-    }) {
-      yield* writeLatest(yield* writable(bucket), release);
+      commit,
+      hasUncommitted,
+    }: Omit<Offer, 'offeredAt'> & { readonly cloud: string }) {
+      const into = yield* writable(bucket);
+      yield* writeLatest(into, release);
+      yield* writeHistory(into, { release, commit, hasUncommitted });
     }),
   ).pipe(Effect.provide(Cloudflare.R2.ReadWriteBucketLocal)),
 );
+
+const git = (...args: ReadonlyArray<string>) =>
+  execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8' });
+
+const builtFrom = Effect.sync(() => ({
+  commit: git('rev-parse', 'HEAD').trim(),
+  hasUncommitted: git('status', '--porcelain') !== '',
+}));
 
 const buildCloudUi = (env: {
   readonly VITE_AUTH_URL: string;
@@ -158,7 +172,11 @@ export default Stack(
       release: (yield* releaseBuilt(built)).hash,
     });
     const worker = yield* CloudWorker;
-    yield* OfferRelease({ release, cloud: worker.workerName });
+    yield* OfferRelease({
+      release,
+      ...(yield* builtFrom),
+      cloud: worker.workerName,
+    });
     return worker;
   }),
 );
