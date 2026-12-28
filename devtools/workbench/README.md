@@ -39,7 +39,7 @@ pnpm add -D @kestack/workbench effect
 | `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
 | `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
 
-`workbench` takes a second argument, `{ scenarios: { folder, prepare } }`: where
+`workbench` takes a second argument, `{ scenarios: { folders, prepare } }`: where
 the project's Scenarios are, and the command that readies a new copy of the code
 for them, such as an install.
 
@@ -125,7 +125,7 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 
 ### Write a Scenario
 
-A file in the Scenarios' folder whose default export is one. DevTools plays it in
+A file in one of the Scenarios' `folders` whose default export is one. No two may share a file name. DevTools plays it in
 a copy of the code, from nothing, and keeps a picture of every browser after each
 step.
 
@@ -158,4 +158,4 @@ export default scenario('Update the site', async (run) => {
   `Page`. Open two to be two people.
 - `run.edit` replaces one text in one file of the copy, never in your worktree.
 - `run.step` names what is done next. A step that throws fails the Scenario.
-- Files directly in the folder are Scenarios; what they share goes in a folder.
+- Files directly in a folder are Scenarios; what they share goes in a folder.

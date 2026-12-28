@@ -16,11 +16,8 @@ client               how each page looks
   views              one per page, and each joined to its URL
     shared           the sidebar, the cards, the theme, the devtools
       docs           the help text of each feature
-api                  a small server to test against, and how a browser calls it
-  files              makes up files to download
-  outbox             counts what a sync sent
-  reports            keeps the self-test's results
-  whoami             a small page that says who you are
+api                  says who is signed in, and how a browser asks it
+  me                 that one call, and who may make it
 infra                puts the app and its server on Cloudflare
 ```
 
@@ -34,10 +31,8 @@ runs. `app.tsx` gives it the service, and the service picks the code that
 does the work: a browser's, or the app's own. The page watches what changes and
 its View draws it.
 
-`api` is there to be tested against. It makes a file of any size, and the same
-bytes every time, so a download can be checked. It refuses a sync as often as
-you ask, so a retry can be seen. `self-test` runs every feature against it and
-sends the result back to it.
+`api` answers one call, who is signed in, so a real sign-in can be checked from
+every device.
 
 A page's Actor and its View are in two folders. The Routes are written apart
 from both, in `pages/routes.ts`; `client/views/views.tsx` joins each View to its
@@ -69,18 +64,18 @@ One import is let through, as an exception:
 
 ## Where a change goes
 
-| A change like this                    | goes here                                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| A new page for a feature              | `pages` and its Route in `pages/routes.ts`, its View in `client/views`, its icon and group in `client/views/shared` |
-| The help text of a feature            | `client/views/shared/docs`                                                                                          |
-| What works on which device            | the table in `client/views/shared/docs/docs.ts`                                                                     |
-| A page remembers more of a download   | `pages/shared/records`                                                                                              |
-| A new check on a real device          | `pages/self-test/suite.ts`                                                                                          |
-| A feature's service                   | the plugin, in `platform/plugins/`                                                                                  |
-| The app uses one more plugin          | `package.json` and `app.tsx`                                                                                        |
-| The test server answers something new | `api`                                                                                                               |
-| An installed app must update          | `app.config.ts`                                                                                                     |
-| A new URL                             | `infra`                                                                                                             |
+| A change like this                  | goes here                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A new page for a feature            | `pages` and its Route in `pages/routes.ts`, its View in `client/views`, its icon and group in `client/views/shared` |
+| The help text of a feature          | `client/views/shared/docs`                                                                                          |
+| What works on which device          | the table in `client/views/shared/docs/docs.ts`                                                                     |
+| A page remembers more of a download | `pages/shared/records`                                                                                              |
+| A new check on a real device        | `pages/self-test/suite.ts`                                                                                          |
+| A feature's service                 | the plugin, in `platform/plugins/`                                                                                  |
+| The app uses one more plugin        | `package.json` and `app.tsx`                                                                                        |
+| The API answers something new       | `api`                                                                                                               |
+| An installed app must update        | `app.config.ts`                                                                                                     |
+| A new URL                           | `infra`                                                                                                             |
 
 ## What the code cannot say
 
@@ -117,20 +112,10 @@ One import is let through, as an exception:
 
 ### The server
 
-- **Any origin may call it**, because the calls also come from service workers
-  and from the apps themselves.
-- **A Worker drops a `content-length` set by hand** on a stream, and sends the
-  file in chunks of no known size. `FixedLengthStream` keeps the length. Android
-  needs it to carry on with a download, and every device needs it to show how
-  much is left.
-- **Each byte of a file is worked out from its place alone**, so any part of any
-  file is the same every time, and nothing is stored.
-- **The server makes its two tables on first use**, so there is nothing to
-  migrate.
-- **`whoami` is on the server's own origin on purpose.** The Auth page shows it
-  in a frame, and it knows who you are from the shared cookie alone.
-- **The tests cover only the files.** Syncs and reports need a real database,
-  and `whoami` needs the Auth Worker. The self-test checks them after a deploy.
+- **It stores nothing and refuses anyone not signed in**, so a stranger cannot
+  fill it or make it work.
+- **The tests stop at the Auth Worker.** A real sign-in is checked from the Auth
+  page after a deploy.
 
 ### Running it
 

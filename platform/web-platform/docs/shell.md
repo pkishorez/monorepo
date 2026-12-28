@@ -16,7 +16,8 @@ Electron. That is why `defineApp` has an entry of its own, apart from the
 page's `shell`.
 
 The app's `id` is also the scheme a shell is opened with when the system's
-sign-in ends, which the Auth Worker lists in `nativeSchemes`.
+sign-in ends, which the Auth Worker lists as the `scheme` of an
+`App.Native`.
 
 ## A mobile shell that starts from its own pages
 

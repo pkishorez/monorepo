@@ -18,6 +18,9 @@ see it run.
 - `workbench/`: `@kestack/workbench`, the `app()` and `workbench()` a
   project writes its `workbench.ts` with, and the Schema DevTools' Workbench
   reads it by. Its words are in [workbench/CONTEXT.md](workbench/CONTEXT.md).
+- `samples/`: `@kestack/samples`, small real apps that sign in with auth-toolkit
+  in every way there is, for the Workbench to run and Scenarios to check. Never
+  deployed.
 
 ## What belongs here
 

@@ -89,8 +89,8 @@ import { WebUpdate } from '@kestack/plugin-web-update';
 const updates = Layer.mergeAll(WebUpdate.layer, AppUpdate.layer);
 ```
 
-If the app signs in through the Auth Worker, add the app's `id` (e.g.
-`app.example.notes`) to `nativeSchemes` so the system browser can hand the
+If the app signs in through the Auth Worker, list it in the Worker's `apps` as
+an `App.Native` whose `scheme` is the app's `id` (e.g. `app.example.notes`), so the system browser can hand the
 sign-in callback back to the desktop app on `app.example.notes://signed-in`.
 
 ### 4. Ignore generated build outputs in `.gitignore`

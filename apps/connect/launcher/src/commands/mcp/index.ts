@@ -5,7 +5,7 @@ import { Command } from 'effect/cli';
 import { FetchHttpClient } from 'effect/http';
 import type { HttpClient } from 'effect/http';
 import { Folder } from '@kestack/cli-platform';
-import { askTool, askTools, offerTools } from '@kestack/rpc-toolkit/mcp';
+import { askTool, askTools, offerTools } from '@kestack/connect-contracts/mcp';
 import manifest from '../../../package.json' with { type: 'json' };
 import { ToolsFile } from '../../launcher/index.ts';
 import { env, folder, inEnvironment } from '../shared/which-launcher/index.ts';

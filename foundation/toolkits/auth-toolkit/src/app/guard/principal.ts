@@ -9,6 +9,12 @@ export interface SignInPrincipal {
   readonly kind: 'session';
   readonly user: User;
   readonly session: SignIn;
+  /**
+   * The app this Sign-in was made by, such as `todos-cli`.
+   *
+   * Null for a browser, and for a Device signed in before apps were recorded.
+   */
+  readonly app: string | null;
 }
 
 export interface TokenPrincipal {

@@ -1,4 +1,4 @@
-import type { Locator, Page } from 'playwright-core';
+import type { Page } from 'playwright-core';
 import { expect } from 'playwright/test';
 import { button, see } from './page.ts';
 
@@ -7,24 +7,27 @@ const SOON = 2_000;
 const todosTile = (page: Page) =>
   page.getByRole('button', { name: /^Todos on / });
 
-const checkUntil = async (page: Page, seen: Locator) => {
+const check = (page: Page) =>
+  button(page, 'Check for updates').click({ timeout: SOON });
+
+export const checkUntilOffered = async (page: Page) => {
+  const offered = button(page, 'Update');
   await button(page, 'Connect').click();
   await expect(async () => {
-    await button(page, 'Check for updates').click({ timeout: SOON });
-    await expect(seen).toBeVisible({ timeout: SOON });
+    if (!(await offered.isVisible())) await check(page);
+    await expect(offered).toBeVisible({ timeout: SOON });
   }).toPass({ timeout: 30_000 });
 };
 
-export const checkUntilOffered = (page: Page, line: string) =>
-  checkUntil(page, page.getByText(line));
-
 export const checkUntilTodosHasOne = async (page: Page) => {
-  await checkUntil(
-    page,
-    page.locator(
-      '[aria-label^="Todos on "][aria-description="Update available"]',
-    ),
+  const offered = page.locator(
+    '[aria-label^="Todos on "][aria-description="Update available"]',
   );
+  await button(page, 'Connect').click();
+  await expect(async () => {
+    await check(page);
+    await expect(offered).toBeVisible({ timeout: SOON });
+  }).toPass({ timeout: 30_000 });
   await see(button(page, 'Check for updates'));
   await closeDrawer(page);
 };

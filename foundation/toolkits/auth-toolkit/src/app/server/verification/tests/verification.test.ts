@@ -11,16 +11,23 @@ vi.mock('../access-token.js', () => ({
   verifyAccessToken: mocks.verifyAccessToken,
 }));
 
-import { resolver, type Target } from '../verification.js';
+import { resolver } from '../verification.js';
 
 const url = 'https://auth.example.com';
 const resource = 'https://api.example.com';
 const jwt = 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJ1MSJ9.c2ln';
-const session = { id: 's1', expiresAt: '2030-01-01T00:00:00.000Z' };
+const session = {
+  id: 's1',
+  expiresAt: '2030-01-01T00:00:00.000Z',
+  app: 'todos-cli',
+};
 const signIn = { id: 's1', expiresAt: new Date(session.expiresAt) };
 const user = { id: 'u1', email: 'ada@example.com', name: 'Ada' };
 
-const resolveWith = (target: Target, headers: Record<string, string>) =>
+const resolveWith = (
+  target: Parameters<typeof resolver>[0],
+  headers: Record<string, string>,
+) =>
   Effect.runPromise(
     resolver(target)(new Request('https://api.example.com', { headers })),
   );
@@ -35,15 +42,14 @@ describe('resolver', () => {
       refreshedCookies: ['a=1'],
     });
     mocks.verifyAccessToken.mockResolvedValue({
-      user,
-      client: { id: 'cli' },
-      scopes: ['notes:read'],
+      identity: { user, client: { id: 'cli' }, scopes: ['notes:read'] },
+      expiresAt: 1000,
     });
   });
 
   it('resolves a Sign-in Principal from a cookie', async () => {
     expect(await resolveWith({ url }, { cookie: 'session=abc' })).toEqual({
-      principal: { kind: 'session', session: signIn, user },
+      principal: { kind: 'session', session: signIn, app: 'todos-cli', user },
       refreshedCookies: ['a=1'],
     });
     expect(mocks.verifyAccessToken).not.toHaveBeenCalled();
@@ -62,6 +68,7 @@ describe('resolver', () => {
         scopes: ['notes:read'],
       },
       refreshedCookies: [],
+      expiresAt: 1000,
     });
     expect(mocks.verifyAccessToken).toHaveBeenCalledWith(url, resource, jwt);
     expect(mocks.verifySignIn).not.toHaveBeenCalled();
@@ -100,6 +107,7 @@ describe('resolver', () => {
       });
       expect(resolved?.principal).toEqual({
         kind: 'session',
+        app: 'todos-cli',
         session: signIn,
         user,
       });
@@ -111,13 +119,20 @@ describe('resolver', () => {
   it('keeps only the Sign-in id and expiry, never its token', async () => {
     const expiresAt = new Date('2030-01-01T00:00:00.000Z');
     mocks.verifySignIn.mockResolvedValue({
-      session: { id: 's1', token: 'secret', userId: 'u1', expiresAt },
+      session: {
+        id: 's1',
+        token: 'secret',
+        userId: 'u1',
+        expiresAt,
+        app: null,
+      },
       user: { ...user, image: null, emailVerified: true },
       refreshedCookies: [],
     });
     const resolved = await resolveWith({ url }, { cookie: 'session=abc' });
     expect(resolved?.principal).toStrictEqual({
       kind: 'session',
+      app: null,
       session: { id: 's1', expiresAt },
       user,
     });

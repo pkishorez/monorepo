@@ -86,7 +86,7 @@ describe('one door per Transport', () => {
     expect(code).not.toContain('toWebHandlerLayer');
   }, 60_000);
 
-  it('rpc/websocket client: no websocket server, no other Transport', async () => {
+  it('rpc/websocket client: nothing of a server, no other Transport', async () => {
     const { code, modules } = await bundle(
       `import { client, keepSubscribed } from '@kestack/rpc-toolkit/rpc/websocket';
        export const used = [client, keepSubscribed];`,
@@ -98,12 +98,14 @@ describe('one door per Transport', () => {
     expect(code).not.toContain(WEBSOCKET_SERVER_ID);
   }, 60_000);
 
-  it('rpc/websocket server: carries the marker the client cases look for', async () => {
+  it('rpc/websocket InvocationKind: carries the marker the client cases look for', async () => {
     const { code, modules } = await bundle(
-      `import { server } from '@kestack/rpc-toolkit/rpc/websocket';
-       export const used = server;`,
+      `import { InvocationKind } from '@kestack/rpc-toolkit/rpc/websocket';
+       export const used = InvocationKind;`,
     );
-    expect(from(modules, 'rpc/transport/websocket/server')).not.toEqual([]);
+    expect(
+      from(modules, 'rpc/transport/websocket/server/durable-object/replay'),
+    ).not.toEqual([]);
     expect(code).toContain(WEBSOCKET_SERVER_ID);
   }, 60_000);
 

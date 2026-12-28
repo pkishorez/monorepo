@@ -15,23 +15,13 @@ laid out like the docs'. **Overview** (`/`) shows where the app runs
 (`web`, `ios`, `android` or `desktop`, and whether the PWA is installed).
 **Updates** (`/updates`) shows the version running, when it was built and
 downloaded, and checks for, downloads and switches to a new one. **Auth**
-(`/auth`) signs in with Google and shows the API Worker's `/whoami` in an
-iframe on its own origin, signed in by the same cookie with nothing passed
-to it. Sign-in leaves the page and comes back, so it works in a browser;
+(`/auth`) signs in with Google and shows who the API Worker says is
+calling. Sign-in leaves the page and comes back, so it works in a browser;
 inside the shells it waits for the sign-in plugin to return.
 
 Beside the site is one API Worker, at `api-hybrid.kishore.app`
-(`pr<N>-api-hybrid.kestack.dev` on a PR's stage), open to any origin, with
-a D1 database for what it received:
-
-| Endpoint                            | What it does                                                                                                            |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET /files/:bytes?kbps=&name=`     | That many made-up bytes, the same every time, with Content-Length and Range, slowed to `kbps` kilobits a second if set. |
-| `GET /files/:bytes/sha256`          | Their SHA-256, as hex.                                                                                                  |
-| `POST /sync?fail=N&status=503\|400` | One try of an outbox job, by its Idempotency-Key: refused for the key's first N tries, then accepted and counted.       |
-| `GET /sync`, `DELETE /sync`         | Every key received, with its attempts and deliveries; or forget them all.                                               |
-| `POST /reports`, `GET /reports`     | A self-test run `{ runId, platform, userAgent, results }`; the latest 50.                                               |
-| `GET /whoami`                       | A small page naming who the Auth Worker's cookie belongs to, for the Auth page's iframe.                                |
+(`pr<N>-api-hybrid.kestack.dev` on a PR's stage). It answers one call,
+`GET /me`: who the signed-in caller is. It stores nothing.
 
 The shells are described once, in `app.config.ts`: the Android and iOS
 apps in `android/` and `ios/` ([`@kestack/mobile-platform`](../../platform/mobile-platform))
@@ -61,7 +51,7 @@ src/
   client/
     views/             one View per page; views.tsx draws the root Actor and mounts every page on its Route
       shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of sign-in
-  api/                 the API Worker: worker.server.ts and its files/, outbox/, reports/ and whoami/; api.ts is the browser's client
+  api/                 the API Worker: worker.server.ts and its one call, me/; api.ts is the browser's client
   infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
 app.config.ts          what the app is: id, name, URL, and each native app's build
 android/, ios/         the Capacitor projects; `pnpm sync:mobile` keeps them in step with app.config.ts
@@ -119,8 +109,8 @@ xcrun simctl keychain booted add-root-cert ~/.portless/ca.pem
 A native change ships in a new build: raise `build` in `app.config.ts`'s `mobile` or `desktop` part
 (`pnpm sync:mobile` stamps it on both projects, and the desktop build carries
 it), and raise the version of each plugin it changes, so older apps ask for
-the store's newer app instead of a site they cannot run. Sign-in in a shell needs the Auth Worker to list the shells'
-scheme, `app.kishore.hybrid`, in `nativeSchemes`.
+the store's newer app instead of a site they cannot run. Sign-in in a shell needs the Auth Worker to list the app, with the
+scheme `app.kishore.hybrid`, in `apps`.
 
 **Android.** With the Android SDK installed (Android Studio puts it at
 `~/Library/Android/sdk`):

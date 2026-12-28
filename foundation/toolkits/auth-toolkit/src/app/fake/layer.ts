@@ -20,7 +20,7 @@ import { warn } from './mark.js';
 import type { SignInState } from './sign-in.js';
 import { fakeToken } from './token.js';
 
-const FAKE_AUTH_WORKER = 'https://auth.sign-in.fake';
+export const FAKE_AUTH_WORKER = 'https://auth.sign-in.fake';
 
 const MAX_ACCOUNTS = 5;
 

@@ -46,6 +46,7 @@ export const session = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     impersonatedBy: text('impersonated_by'),
+    app: text('app'),
   },
   (table) => [index('session_userId_idx').on(table.userId)],
 );
@@ -116,6 +117,22 @@ export const deviceCode = sqliteTable(
     uniqueIndex('deviceCode_deviceCode_uidx').on(table.deviceCode),
     uniqueIndex('deviceCode_userCode_uidx').on(table.userCode),
   ],
+);
+
+export const note = sqliteTable(
+  'note',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id')
+      .unique()
+      .references(() => session.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').unique(),
+    text: text('text').notNull(),
+  },
+  (table) => [index('note_userId_idx').on(table.userId)],
 );
 
 export const jwks = sqliteTable('jwks', {
@@ -336,6 +353,7 @@ export const authRelations = defineRelationsPart(
     account,
     verification,
     deviceCode,
+    note,
     jwks,
     oauthClient,
     oauthResource,
@@ -354,6 +372,10 @@ export const authRelations = defineRelationsPart(
       accounts: r.many.account({
         from: r.user.id,
         to: r.account.userId,
+      }),
+      notes: r.many.note({
+        from: r.user.id,
+        to: r.note.userId,
       }),
       oauthClients: r.many.oauthClient({
         from: r.user.id,
@@ -377,6 +399,10 @@ export const authRelations = defineRelationsPart(
         from: r.session.userId,
         to: r.user.id,
       }),
+      note: r.one.note({
+        from: r.session.id,
+        to: r.note.sessionId,
+      }),
       oauthRefreshTokens: r.many.oauthRefreshToken({
         from: r.session.id,
         to: r.oauthRefreshToken.sessionId,
@@ -390,6 +416,16 @@ export const authRelations = defineRelationsPart(
       user: r.one.user({
         from: r.account.userId,
         to: r.user.id,
+      }),
+    },
+    note: {
+      user: r.one.user({
+        from: r.note.userId,
+        to: r.user.id,
+      }),
+      session: r.one.session({
+        from: r.note.sessionId,
+        to: r.session.id,
       }),
     },
     oauthClient: {

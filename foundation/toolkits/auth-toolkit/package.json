@@ -68,6 +68,31 @@
       "types": "./dist/app/server/index.d.ts",
       "default": "./dist/app/server/index.js"
     },
+    "./server/rpc/http": {
+      "@kestack/source": "./src/app/server/rpc/http/index.ts",
+      "types": "./dist/app/server/rpc/http/index.d.ts",
+      "default": "./dist/app/server/rpc/http/index.js"
+    },
+    "./server/rpc/websocket/long-running": {
+      "@kestack/source": "./src/app/server/rpc/websocket/long-running/index.ts",
+      "types": "./dist/app/server/rpc/websocket/long-running/index.d.ts",
+      "default": "./dist/app/server/rpc/websocket/long-running/index.js"
+    },
+    "./server/rpc/websocket/durable-object": {
+      "@kestack/source": "./src/app/server/rpc/websocket/durable-object/index.ts",
+      "types": "./dist/app/server/rpc/websocket/durable-object/index.d.ts",
+      "default": "./dist/app/server/rpc/websocket/durable-object/index.js"
+    },
+    "./server/http-api": {
+      "@kestack/source": "./src/app/server/http-api/index.ts",
+      "types": "./dist/app/server/http-api/index.d.ts",
+      "default": "./dist/app/server/http-api/index.js"
+    },
+    "./server/mcp": {
+      "@kestack/source": "./src/app/server/mcp/index.ts",
+      "types": "./dist/app/server/mcp/index.d.ts",
+      "default": "./dist/app/server/mcp/index.js"
+    },
     "./client": {
       "@kestack/source": "./src/app/client/index.ts",
       "types": "./dist/app/client/index.d.ts",

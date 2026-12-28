@@ -7,10 +7,8 @@ import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as httpClient, server } from '../../transport/http/index.ts';
-import {
-  client as socketClient,
-  route,
-} from '../../transport/websocket/index.ts';
+import { client as socketClient } from '../../transport/websocket/index.ts';
+import { server as webSocketServer } from '../../transport/websocket/server/long-running/index.ts';
 import type { Net } from '../index.ts';
 import { net, netHttpServerLayer, netServices } from '../index.ts';
 
@@ -26,7 +24,7 @@ const handlers = Greetings.toLayer({
 const KEY = 'the-right-key';
 
 const app = Layer.mergeAll(
-  route(Greetings, handlers, { path: '/socket', key: KEY }),
+  webSocketServer(Greetings, handlers, { path: '/socket', key: KEY }),
   HttpRouter.add(
     'POST',
     '/http',

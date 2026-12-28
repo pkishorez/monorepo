@@ -28,7 +28,7 @@ export default scenario('Update Connect', async (run) => {
     'Check for updates, and nothing changed by itself',
     async () => {
       await openTab(page, 'Computers');
-      await checkUntilOffered(page, 'Update available');
+      await checkUntilOffered(page);
       await expect(button(page, NEW_CONNECT_BUTTON)).toHaveCount(0);
       expect(await connectStarts(computer)).toBe(1);
     },

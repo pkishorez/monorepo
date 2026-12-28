@@ -9,7 +9,7 @@ import { FetchHttpClient, HttpRouter, HttpServer } from 'effect/http';
 import { expect, it } from 'vitest';
 import { Folder } from '@kestack/cli-platform';
 import { CliPlatform } from '@kestack/cli-platform/node';
-import { mcpRoute, offerTools } from '@kestack/rpc-toolkit/mcp';
+import { mcpRoute, offerTools } from '@kestack/connect-contracts/mcp';
 import { ToolsFile } from '../../../launcher/index.ts';
 import { toolsNow } from '../index.ts';
 

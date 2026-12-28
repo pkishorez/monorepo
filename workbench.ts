@@ -58,6 +58,54 @@ const world = app({
   staticSite: { files: 'dist' },
 });
 
+const samplesAuth = app({
+  folder: 'devtools/samples',
+  build: 'pnpm -F "@kestack/samples^..." build',
+  command: 'pnpm start:auth',
+  serves: true,
+  data: { folder: 'auth/.alchemy' },
+});
+
+const samplesTodos = app({
+  folder: 'devtools/samples',
+  command: 'pnpm start:todos',
+  serves: true,
+  env: { AUTH_URL: samplesAuth.url },
+  data: { folder: 'todos/.alchemy' },
+});
+
+const samplesNotes = app({
+  folder: 'devtools/samples',
+  command: 'pnpm start:notes',
+  serves: true,
+  env: { AUTH_URL: samplesAuth.url },
+  data: { folder: 'notes/.alchemy' },
+});
+
+const samplesWebsite = app({
+  folder: 'devtools/samples',
+  build: 'pnpm build:website',
+  staticSite: { files: 'website/dist' },
+  env: { VITE_AUTH_URL: samplesAuth.url, VITE_TODOS_URL: samplesTodos.url },
+});
+
+const samplesCli = app({
+  folder: 'devtools/samples',
+  build: 'pnpm build:cli',
+  command: 'pnpm start:cli',
+  env: { AUTH_URL: samplesAuth.url, TODOS_URL: samplesTodos.url },
+  data: { env: 'KESTACK_HOME' },
+  instances: 'many-per-worktree',
+});
+
+const samplesPartner = app({
+  folder: 'devtools/samples',
+  command: 'pnpm start:partner',
+  serves: 'web-app',
+  env: { TODOS_URL: samplesTodos.url, NOTES_URL: samplesNotes.url },
+  data: { env: 'PARTNER_HOME' },
+});
+
 export default workbench(
   {
     auth,
@@ -67,10 +115,18 @@ export default workbench(
       launcher,
       world,
     },
+    samples: {
+      auth: samplesAuth,
+      todos: samplesTodos,
+      notes: samplesNotes,
+      website: samplesWebsite,
+      cli: samplesCli,
+    },
+    'samples-partner': samplesPartner,
   },
   {
     scenarios: {
-      folder: 'apps/connect/scenarios/src',
+      folders: ['apps/connect/scenarios/src', 'devtools/samples/scenarios'],
       prepare: 'pnpm install --frozen-lockfile --prefer-offline',
     },
   },

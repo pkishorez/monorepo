@@ -5,42 +5,52 @@ whether or not it sets anything. Vocabulary follows
 [`CONTEXT.md`](../CONTEXT.md).
 
 ```ts
-import { authWorker, d1 } from '@kestack/auth-toolkit/worker';
+import { App, authWorker, d1 } from '@kestack/auth-toolkit/worker';
 
 const { handler } = authWorker({
   url: 'https://auth.example.com',
   secret: env.AUTH_SECRET,
-  google: { clientId: env.GOOGLE_ID, clientSecret: env.GOOGLE_SECRET },
   database: d1(env.DB),
   cookieDomain: '.example.com',
   brand: { name: 'Example', logo: 'https://example.com/logo.svg' },
+  signIn: {
+    google: { clientId: env.GOOGLE_ID, clientSecret: env.GOOGLE_SECRET },
+  },
+  apps: {
+    'acme-cli': App.Cli({ name: 'Acme CLI' }),
+    'acme-phone': App.Native({
+      name: 'Acme',
+      scheme: 'app.example.acme',
+      origins: ['capacitor://localhost', 'https://localhost'],
+    }),
+  },
+  sharedApis: ['https://mcp.example.com/mcp'],
 });
 ```
 
 ## Options
 
-| Option          | Effect                                                                                                                                                                                                                                                   |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`           | The Auth Worker's own public URL. Its host must be under `cookieDomain`.                                                                                                                                                                                 |
-| `secret`        | The better-auth secret. Rotating it signs every User out.                                                                                                                                                                                                |
-| `google`        | Google OAuth client id and secret. Google is the only identity provider; `fakeGoogle()` stands in for it on a developer's machine.                                                                                                                       |
-| `database`      | The Primary Database: `d1(env.DB)` in production, `memory()` from `@kestack/auth-toolkit/worker/memory` in tests. Sessions and verification records live here.                                                                                           |
-| `cookieDomain`  | Required. The Shared Cookie Domain, for example `.example.com`. The session cookie is scoped to it, and it is the only trust rule: any origin under it is trusted, no other origin is. See "Trust" below.                                                |
-| `brand`         | What the pages show: `name` ("Sign in to {name}"), an optional `logo` URL (also the favicon), and an optional `accent`, one CSS colour for the primary button and the focus ring.                                                                        |
-| `maxAccounts`   | Accounts one browser may hold. Defaults to 5. Must be a positive integer.                                                                                                                                                                                |
-| `admit`         | The User Admission Policy: `(user: { email, name }) => boolean`, sync or async. See below.                                                                                                                                                               |
-| `dashApiKey`    | Connects the Worker to better-auth's hosted dashboard. Absent or blank leaves it off.                                                                                                                                                                    |
-| `oauth`         | Turns on the Authorization Server Role: `{ resources: { [url]: { [scope]: description } } }`. See below.                                                                                                                                                 |
-| `nativeSchemes` | The custom schemes a native app is opened with when its sign-in sheet ends, such as `['app.example.notes']`. Absent or empty, native sign-in is off. See "Native sign-in" below.                                                                         |
-| `deviceOrigins` | The origins a Device's own pages run at, such as `['capacitor://localhost', 'https://localhost']` for a native app that serves its pages itself. The endpoints a Device calls answer them through CORS, without credentials. See "Native sign-in" below. |
+| Option               | Effect                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                | The Auth Worker's own public URL. Its host must be under `cookieDomain`.                                                                                                                                  |
+| `secret`             | The better-auth secret. Rotating it signs every User out.                                                                                                                                                 |
+| `database`           | The Primary Database: `d1(env.DB)` in production, `memory()` from `@kestack/auth-toolkit/worker/memory` in tests. Sessions and verification records live here.                                            |
+| `cookieDomain`       | Required. The Shared Cookie Domain, for example `.example.com`. The session cookie is scoped to it, and it is the only trust rule: any origin under it is trusted, no other origin is. See "Trust" below. |
+| `brand`              | What the pages show: `name` ("Sign in to {name}"), an optional `logo` URL (also the favicon), and an optional `accent`, one CSS colour for the primary button and the focus ring.                         |
+| `signIn.google`      | Google OAuth client id and secret. Google is the only identity provider; `fakeGoogle()` stands in for it on a developer's machine.                                                                        |
+| `signIn.admit`       | The User Admission Policy: `(user: { email, name }) => boolean`, sync or async. See below.                                                                                                                |
+| `signIn.maxAccounts` | Accounts one browser may hold. Defaults to 5. Must be a positive integer.                                                                                                                                 |
+| `apps`               | Your own apps that are not websites, by id: `App.Cli` or `App.Native`. No other program can sign in. See "Your own apps".                                                                                 |
+| `sharedApis`         | The addresses of the APIs someone else's app may ask for. Turns on the Authorization Server Role; absent or empty, it is off. See below.                                                                  |
+| `dashApiKey`         | Connects the Worker to better-auth's hosted dashboard. Absent or blank leaves it off.                                                                                                                     |
 
 `authWorker` throws at startup on a missing `secret` or `brand.name`, a `url`
 that is not absolute or not under `cookieDomain`, a `cookieDomain` that is
-not a bare domain, a bad `maxAccounts`, a resource key that is not a URL, an invalid
-scope name, one scope described two different ways, a native scheme that
-is not a custom scheme (`http`, `https`, `javascript`, `data`, `file` and
-`blob` are refused), or a device origin that is not a bare origin such as
-`capacitor://localhost`.
+not a bare domain, a bad `signIn.maxAccounts`, a `sharedApis` address that is
+not a URL, an app id with anything but lowercase letters, digits, `.`, `_` and
+`-`, an app without a name, a scheme that is not a custom one (`http`, `https`,
+`javascript`, `data`, `file` and `blob` are refused) or that two apps share, or
+an app's origin that is not a bare one such as `capacitor://localhost`.
 
 It returns `{ auth, handler }`: the better-auth instance, for server-side
 calls, and the fetch handler that serves `/api/auth/*`, the pages, and their
@@ -50,10 +60,10 @@ assets.
 
 - **Admin plugin.** Lets the hosted dashboard persist and enforce bans. It does not expose the Admin client API and does not bootstrap Administrators.
 - **Rate limiting is disabled.** better-auth's built-in rate limiter is off. Put rate limiting in front of the Worker if you need it.
-- **Accounts.** better-auth's `multiSession` plugin runs on every deployment, capped at `maxAccounts`.
-- **Device Login.** The `deviceAuthorization` and `bearer` plugins run on every deployment. A Device's token is a Sign-in sent as a bearer, not an Access Token. A Device should send a User-Agent of `<app>/<version> (<hostname>)` so the Home Page can name it "<app> on <hostname>".
+- **Accounts.** better-auth's `multiSession` plugin runs on every deployment, capped at `signIn.maxAccounts`.
+- **Device Login.** The `deviceAuthorization` and `bearer` plugins run on every deployment. A Device's token is a Sign-in sent as a bearer, not an Access Token. A Device should send a User-Agent of `<app>/<version> (<hostname>)` so the Home Page can name it "<app> on <hostname>". See "Your own apps".
 - **Cookie Cache.** Fixed at five minutes. See "Revocation lag".
-- **Pages.** The handler serves `/`, `/login`, `/device`, `/consent` and `/error` from the prebuilt Kabuki pages app with embedded assets; no assets binding and no build step in the consumer. Any other path draws a not-found page with a 404. Without `oauth` nothing sends a User to `/consent`, and its endpoints answer 404. With `oauth` the handler also serves `/.well-known/*`.
+- **Pages.** The handler serves `/`, `/login`, `/device`, `/consent` and `/error` from the prebuilt Kabuki pages app with embedded assets; no assets binding and no build step in the consumer. Any other path draws a not-found page with a 404. Without `sharedApis` nothing sends a User to `/consent`, and its endpoints answer 404. With them the handler also serves `/.well-known/*`.
 - **No tokens to pages.** No response a browser can get carries a Sign-in token: `token` fields are removed from better-auth's JSON (`get-session`, `list-sessions`, `multi-session/list-device-sessions`, `multi-session/set-active`, sign-in answers) and the bearer plugin's `set-auth-token` header is dropped. The exceptions issue a credential on purpose to a program that is not a page: `/device/token` (Device Login), `/oauth2/*` (OAuth Clients) and `/dash/*` (the hosted dashboard). See [ADR 0019](./adr/0019-browser-callers-are-same-site-and-never-hold-tokens.md).
 
 ## Trust
@@ -71,7 +81,7 @@ A web app on another site is not served. There is no `trustedOrigins`.
 
 ## User Admission Policy
 
-`admit` runs when an identity registers, links an account, or starts a fresh
+`signIn.admit` runs when an identity registers, links an account, or starts a fresh
 Google sign-in. Return `true` to admit; anything else refuses with
 "This account cannot sign in here." A thrown error fails closed. The policy
 does not re-evaluate existing Sign-ins; ban an already-admitted User instead.
@@ -84,22 +94,24 @@ in another browser until its cache expires. A cache miss reads the Primary
 Database. There is no secondary storage; see
 [ADR 0005](./adr/0005-auth-state-uses-only-the-primary-database.md).
 
+## Your own apps
+
+- Device Login gives a code only to an id in `apps` that is an `App.Cli`, sent as `client_id`. An `App.Native` is known by the `scheme` its Sign-in Sheet returns to, and sends no id.
+- The id is kept on the Sign-in, where the program cannot change it, and a Guard lets in only the ids it lists. So an id never changes once people use the app.
+- A Sign-in made before `apps` existed has none, and a Guard that lists any app lets it in.
+- A program can claim another's id, as nothing inside a CLI is secret. The person approving only what they started is the check.
+
 ## Authorization Server Role
 
-```ts
-oauth: {
-  resources: {
-    'https://mcp.example.com': { 'notes:read': 'Read your notes' },
-    'https://api.example.com': { 'notes:write': 'Create and edit notes' },
-  },
-}
-```
+`sharedApis` lists addresses, each exactly the `address` of a Guard with
+`thirdParties`. The API says the rest itself.
 
-- Each key is a Resource Server's audience URL; one that is not listed cannot receive Access Tokens.
-- Each value lists the Scopes that resource understands, in the words the Consent Screen and the Home Page show. OpenID's `openid`, `profile`, `email` and `offline_access` are always offered, with words of their own.
-- OAuth Clients register themselves: Dynamic Client Registration (unauthenticated, RFC 7591) and Client ID Metadata Documents are both on, and there is no other choice. MCP clients need both; see [ADR 0009](./adr/0009-mcp-clients-register-themselves.md). A registration whose redirects are all plaintext loopback URLs is treated as a native app.
-- Refresh tokens turn over on every use. Presenting a spent one revokes every refresh and Access Token that client holds for that User. Removing a Grant revokes its refresh and Access Token records; a JWT Access Token already issued still lives until it expires.
-- Access Tokens are JWTs bound to one resource and carry the User's `email` and `name`. Resource Servers verify them locally against the Worker's JWKS. They last one hour. See [ADR 0007](./adr/0007-access-tokens-are-verified-locally-against-jwks.md).
+- The Worker reads each API's name, permissions and words from its `/.well-known/oauth-protected-resource`, and keeps them five minutes, with a copy in the Primary Database for when the API is away. Following a redirect, a page of another address, or one it cannot read, is refused.
+- OpenID's `openid`, `profile`, `email` and `offline_access` are always offered, with words of the Worker's own.
+- An OAuth Client is known by the web address of a document about it (Client ID Metadata Documents) and in no other way. See [ADR 0033](./adr/0033-every-call-is-labelled-and-every-caller-listed.md).
+- The Consent Screen is shown every time, also to an app already allowed, so a second copy of it never gets in unseen.
+- Refresh tokens turn over on every use. Presenting a spent one revokes every refresh and Access Token that client holds for that User. Removing a Grant revokes them too; an Access Token already issued still lives until it expires.
+- Access Tokens are JWTs bound to one API and carry the User's `email` and `name`. APIs verify them locally against the Worker's JWKS. They last ten minutes. See [ADR 0007](./adr/0007-access-tokens-are-verified-locally-against-jwks.md).
 - The JWT plugin's `/api/auth/token` route is disabled (404), so a Sign-in cannot mint a JWT for itself.
 - The schema always contains the OAuth tables, so turning the role on needs no migration. See [ADR 0008](./adr/0008-the-migration-recipe-is-role-independent.md).
 
@@ -111,20 +123,22 @@ never return a token. Every `POST` needs a trusted `Origin` and
 `content-type: application/json`. Failures answer
 `{ error, message }` with a 4xx status.
 
-| Endpoint                       | Does                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `GET /accounts`                | This browser's Accounts and the Active Account.                                                            |
-| `POST /accounts/switch`        | Account Switch to `userId`.                                                                                |
-| `POST /accounts/sign-out`      | Signs `userId` out of this browser; when it was active, the next Account becomes active.                   |
-| `GET /sign-ins`                | The Active Account's Sign-ins, named ("Chrome on macOS", "acme-cli on laptop"), this browser's marked.     |
-| `POST /sign-ins/revoke`        | Ends one of the Active Account's Sign-ins by `id`. This browser's own is the same as `/accounts/sign-out`. |
-| `POST /sign-ins/revoke-others` | Ends every Sign-in of the Active Account except this browser's.                                            |
-| `GET /grants`                  | The Active Account's Grants, with the OAuth Client and each Scope in words. Empty without `oauth`.         |
-| `POST /grants/revoke`          | Removes one Grant by `id`.                                                                                 |
-| `GET /device/request`          | What a Device Login code asks for, read without claiming it.                                               |
-| `POST /device/answer`          | Approves or denies a code as the Approving Account `userId`.                                               |
-| `GET /consent/request`         | What an authorization asks for, from the Consent Screen's signed query.                                    |
-| `POST /consent/answer`         | Grants or refuses it as the Approving Account `userId`; answers the URL to send the browser to.            |
+| Endpoint                       | Does                                                                                                                                                  |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /accounts`                | This browser's Accounts and the Active Account.                                                                                                       |
+| `POST /accounts/switch`        | Account Switch to `userId`.                                                                                                                           |
+| `POST /accounts/sign-out`      | Signs `userId` out of this browser; when it was active, the next Account becomes active.                                                              |
+| `GET /sign-ins`                | The Active Account's Sign-ins, named ("Chrome on macOS", "acme-cli on laptop"), this browser's marked.                                                |
+| `POST /sign-ins/revoke`        | Ends one of the Active Account's Sign-ins by `id`. This browser's own is the same as `/accounts/sign-out`.                                            |
+| `POST /sign-ins/revoke-others` | Ends every Sign-in of the Active Account except this browser's.                                                                                       |
+| `GET /grants`                  | The Active Account's Grants, with the OAuth Client and each connection it holds: its API, its Scopes in words, its note. Empty without `sharedApis`.  |
+| `POST /grants/revoke`          | Removes one Grant by `id`.                                                                                                                            |
+| `POST /sign-ins/note`          | Writes the Active Account's note on one of its Sign-ins, or takes it away when empty.                                                                 |
+| `POST /grants/note`            | The same for one connection of a Third-Party app.                                                                                                     |
+| `GET /device/request`          | What a Device Login code asks for, read without claiming it.                                                                                          |
+| `POST /device/answer`          | Approves or denies a code as the Approving Account `userId`, with an optional `note`.                                                                 |
+| `GET /consent/request`         | What an authorization asks for, from the Consent Screen's signed query.                                                                               |
+| `POST /consent/answer`         | Grants or refuses it as the Approving Account `userId`, with the `scopes` left ticked and an optional `note`; answers the URL to send the browser to. |
 
 The Approving Account endpoints act as an Account other than the Active
 Account without switching: the Worker picks that User's session out of this
@@ -133,9 +147,10 @@ on the server. `userId` must be signed in on this browser.
 
 Who may call: the Accounts endpoints are open to every trusted origin, for a
 First-Party app's `Accounts`. The rest of the `POST`s (revoking Sign-ins and
-Grants, both answers) and better-auth's own `/device/approve`,
-`/device/deny` and `/oauth2/consent` take only the Worker's own origin
-(403 otherwise). `/device/code` and `/device/token` refuse any browser (a
+Grants, notes, both answers), `GET /sign-ins`, `GET /grants` and better-auth's
+own `/list-sessions`, `/revoke-*`, `/device/approve`, `/device/deny` and `/oauth2/consent`
+take only the Worker's own origin (403 otherwise). better-auth's addresses for
+managing OAuth Clients and consents are closed (404). `/device/code` and `/device/token` refuse any browser (a
 request with `Origin` or `Sec-Fetch-Site`): a Device calls them from a
 program.
 
@@ -152,7 +167,7 @@ the chosen one; a code claimed by anyone else stays theirs (403).
 ## Native sign-in
 
 A native app that shows the site in a web view is a Browser, but Google
-refuses to sign in inside a web view. With `nativeSchemes`, the app signs in
+refuses to sign in inside a web view. With the app in `apps` as `App.Native`, it signs in
 in the system's sign-in sheet and hands the web view a one-time code bound to
 a PKCE challenge. `browser({ sheet })` does the page's side. See
 [ADR 0025](./adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md).
@@ -160,7 +175,7 @@ a PKCE challenge. `browser({ sheet })` does the page's side. See
 A native app that serves its own pages, such as at `capacitor://localhost`,
 is a Device: no cookie reaches those pages. It redeems the same code with
 `as: "device"` for a Sign-in token it keeps, and `device({ sheet })` does its
-side. List its page origins in `deviceOrigins` so it may call the Auth
+side. List its pages' `origins` in its `App.Native` so they may call the Auth
 Worker. See [ADR 0026](./adr/0026-a-native-app-that-serves-its-own-pages-is-a-device.md).
 
 | Endpoint                                  | Does                                                                                                                                                                                                                                                                                |
@@ -173,7 +188,7 @@ Worker. See [ADR 0026](./adr/0026-a-native-app-that-serves-its-own-pages-is-a-de
 - The sheet always signs someone in afresh: an app that claims the same scheme cannot take whoever is already signed in there without the person seeing it.
 - The web view's Sign-in is its own. Signing out there leaves the sheet's.
 - Codes are stored hashed in the verification table, so a database read gives nothing that redeems.
-- A `deviceOrigins` origin gets CORS, without credentials and allowing `authorization`, `content-type` and `expect-user`, only on `/get-session`, `/sign-out` and `/native/redeem`. Nothing else answers it.
+- An origin of an `App.Native` gets CORS, without credentials and allowing `authorization`, `content-type` and `expect-user`, only on `/get-session`, `/sign-out` and `/native/redeem`. Nothing else answers it.
 
 ## Consumer Backend behaviour worth knowing
 

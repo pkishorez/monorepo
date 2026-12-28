@@ -24,7 +24,8 @@ const ReleaseCalls = RpcGroup.make(
   Rpc.make('Update', { error: Refused }).pipe(Authz.required),
 ).prefix('Release.');
 
-export const CloudServerForCloudUi =
-  RpcGroup.make(AboutCall).merge(ReleaseCalls);
+export const CloudServerForCloudUi = RpcGroup.make(
+  AboutCall.pipe(Authz.public),
+).merge(ReleaseCalls);
 
 export type Release = typeof Release.Type;

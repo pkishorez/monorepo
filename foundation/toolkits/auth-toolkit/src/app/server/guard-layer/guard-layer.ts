@@ -1,4 +1,4 @@
-import { Effect, Option } from 'effect';
+import { Effect, Layer, Option } from 'effect';
 import {
   HttpEffect,
   HttpServerRequest,
@@ -7,95 +7,131 @@ import {
 
 import {
   httpMiddleware,
+  publicHttp,
+  publicRpc,
   rpcMiddleware,
-  type HttpGuard,
-  type RpcGuard,
+  type HttpId,
+  type Label,
+  type PublicHttpId,
+  type PublicRpcId,
+  type RpcId,
 } from '../../guard/index.js';
-import type { Resolution, Resolve } from '../contract/index.js';
-import { admit, identify, requestOf } from './admission.js';
+import type { Guard, Resolution } from '../contract/index.js';
+import {
+  admit,
+  checkPolicies,
+  identify,
+  labelOf,
+  permissionRefusal,
+} from './admission.js';
+import { sharedNames } from '../callers/index.js';
+import { batchedRequests } from './batched-request.js';
 import { appendRefreshedCookies } from './refreshed-cookies.js';
-import { batchedRequests, credentialOf } from './batched-request.js';
+import { credentialOf, requestOf } from './request.js';
 
-interface HttpGuardOptions {
-  readonly challenge?:
-    | ((
-        response: HttpServerResponse.HttpServerResponse,
-        scopes: ReadonlyArray<string> | undefined,
-      ) => HttpServerResponse.HttpServerResponse)
-    | undefined;
-}
+export const publicRpcLayer: Layer.Layer<PublicRpcId> = publicRpc.layer(
+  () => Effect.void,
+);
 
-export const rpcGuardLayer = (resolve: Resolve): RpcGuard => {
+export const rpcGuardLayer = (
+  guard: Guard,
+): Layer.Layer<RpcId | PublicRpcId> => {
   const stateOf = batchedRequests();
 
-  return rpcMiddleware.layer<never, never>(({ headers, rpc, value: policy }) =>
-    Effect.gen(function* () {
-      const request = requestOf(headers);
-      const attributes = {
-        'rpc.method': rpc._tag,
-        'auth.policy.present': Option.isSome(policy),
-      };
-      const verification = identify(resolve, request, attributes);
-      const http = yield* Effect.serviceOption(
-        HttpServerRequest.HttpServerRequest,
-      );
-      const state = Option.isSome(http)
-        ? yield* stateOf(http.value)
-        : undefined;
+  return Layer.merge(
+    publicRpcLayer,
+    rpcMiddleware.layer<never, never>(({ headers, rpc, value }) =>
+      Effect.gen(function* () {
+        const label = labelOf(value);
+        const attributes = {
+          'rpc.method': rpc._tag,
+          'auth.label': label.kind,
+        };
+        const http = Option.getOrUndefined(
+          yield* Effect.serviceOption(HttpServerRequest.HttpServerRequest),
+        );
+        const request = requestOf(headers, http?.headers);
+        const verification = identify(guard, request, attributes);
+        const state = http && (yield* stateOf(http));
 
-      let resolved: Resolution | null;
-      if (state === undefined) {
-        resolved = yield* verification;
-      } else {
-        const credential = credentialOf(request);
-        let shared = state.verifications.get(credential);
-        if (shared === undefined) {
-          shared = Effect.runSync(Effect.cached(verification));
-          state.verifications.set(credential, shared);
+        let resolved: Resolution | null;
+        if (state === undefined) {
+          resolved = yield* verification;
+        } else {
+          const credential = credentialOf(request);
+          let shared = state.verifications.get(credential);
+          if (shared === undefined) {
+            shared = Effect.runSync(Effect.cached(verification));
+            state.verifications.set(credential, shared);
+          }
+          resolved = yield* shared;
+          if (resolved !== null && resolved.refreshedCookies.length > 0) {
+            state.refreshedCookies = resolved.refreshedCookies;
+          }
         }
-        resolved = yield* shared;
-        if (resolved !== null && resolved.refreshedCookies.length > 0) {
-          state.refreshedCookies = resolved.refreshedCookies;
-        }
-      }
 
-      return yield* admit(resolved, request, policy, {
-        'rpc.method': rpc._tag,
-      });
-    }),
+        const principal = yield* admit(guard, resolved, request, label);
+        yield* checkPolicies(principal, attributes);
+        return principal;
+      }),
+    ),
   );
 };
 
+export type Challenge = (
+  response: HttpServerResponse.HttpServerResponse,
+  permission: string,
+) => HttpServerResponse.HttpServerResponse;
+
+const appendToResponse = (
+  change: (
+    response: HttpServerResponse.HttpServerResponse,
+  ) => HttpServerResponse.HttpServerResponse,
+) =>
+  HttpEffect.appendPreResponseHandler((_request, response) =>
+    Effect.succeed(change(response)),
+  );
+
+const mayAsk = (
+  guard: Guard,
+  resolved: Resolution | null,
+  label: Label,
+): label is Extract<Label, { kind: 'shared' }> =>
+  label.kind === 'shared' &&
+  sharedNames(guard).has(label.permission.name) &&
+  (resolved === null ||
+    permissionRefusal(sharedNames(guard), resolved.principal, label) !== null);
+
 export const httpGuardLayer = (
-  resolve: Resolve,
-  { challenge }: HttpGuardOptions = {},
-): HttpGuard =>
-  httpMiddleware.layer<never, never>(
-    ({ endpoint, request: http, value: policy }) =>
+  guard: Guard,
+  challenge: Challenge,
+): Layer.Layer<HttpId | PublicHttpId> =>
+  Layer.merge(
+    publicHttp.layer(() => Effect.void),
+    httpMiddleware.layer<never, never>(({ endpoint, request: http, value }) =>
       Effect.gen(function* () {
-        if (challenge !== undefined) {
-          const scopes = Option.getOrUndefined(policy)?.scopes;
-          yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-            Effect.succeed(challenge(response, scopes)),
-          );
-        }
-
+        const label = labelOf(value);
+        const attributes = {
+          'http.endpoint': endpoint.identifier,
+          'auth.label': label.kind,
+        };
         const request = requestOf(http.headers);
-        const resolved = yield* identify(resolve, request, {
-          'http.endpoint': endpoint.identifier,
-          'auth.policy.present': Option.isSome(policy),
-        });
+        const resolved = yield* identify(guard, request, attributes);
 
+        if (mayAsk(guard, resolved, label)) {
+          yield* appendToResponse((response) =>
+            challenge(response, label.permission.name),
+          );
+        }
         if (resolved !== null && resolved.refreshedCookies.length > 0) {
-          yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-            Effect.succeed(
-              appendRefreshedCookies(response, resolved.refreshedCookies),
-            ),
+          yield* appendToResponse((response) =>
+            appendRefreshedCookies(response, resolved.refreshedCookies),
           );
         }
 
-        return yield* admit(resolved, request, policy, {
-          'http.endpoint': endpoint.identifier,
-        });
+        const principal = yield* admit(guard, resolved, request, label);
+        yield* checkPolicies(principal, attributes);
+        return principal;
       }),
+    ),
   );

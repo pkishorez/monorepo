@@ -1,7 +1,26 @@
 import { isAPIError } from 'better-auth/api';
 import { makeSignature } from 'better-auth/crypto';
 import { AUTH_API_PATH } from '../../../shared/index.js';
-import type { Resolved } from '../shared/index.js';
+import {
+  codeHash,
+  keptSharedApis,
+  NOTE_LENGTH,
+  notesIn,
+  OPENID_SCOPES,
+  type KnownApp,
+  type Resolved,
+} from '../shared/index.js';
+import {
+  describeScopes,
+  holdsConnection,
+  listGrants,
+  readClient,
+  removeGrant,
+  type ClientView,
+  type GrantView,
+  type GrantsTable,
+  type ScopeView,
+} from './grants.js';
 import { signInName, type SignInKind } from './sign-in-name.js';
 
 export interface AccountView {
@@ -11,33 +30,22 @@ export interface AccountView {
   image: string | null;
 }
 
+export interface AppView {
+  id: string;
+  name: string;
+  kind: KnownApp['kind'];
+}
+
 export interface SignInView {
   id: string;
   name: string;
   kind: SignInKind;
+  app: AppView | null;
+  note: string | null;
   current: boolean;
   createdAt: string;
   lastActiveAt: string;
   expiresAt: string;
-}
-
-export interface ScopeView {
-  name: string;
-  description: string;
-}
-
-export interface ClientView {
-  id: string;
-  name: string;
-  icon: string | null;
-  uri: string | null;
-}
-
-export interface GrantView {
-  id: string;
-  client: ClientView;
-  scopes: ScopeView[];
-  grantedAt: string;
 }
 
 export interface AccountListView {
@@ -51,9 +59,14 @@ export interface DeviceRequestView {
   app: string | null;
 }
 
+export interface AskedScopeView extends ScopeView {
+  optional: boolean;
+}
+
 export interface ConsentRequestView {
   client: ClientView;
-  scopes: ScopeView[];
+  api: string | null;
+  scopes: AskedScopeView[];
 }
 
 export interface BrowserReads {
@@ -69,6 +82,7 @@ interface SessionRecord {
   token: string;
   userId: string;
   userAgent?: string | null;
+  app?: string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
   expiresAt: Date | string;
@@ -88,6 +102,7 @@ interface SessionWithUser {
 
 interface DeviceCodeRecord {
   id: string;
+  deviceCode: string;
   userCode: string;
   userId?: string | null;
   clientId?: string | null;
@@ -95,38 +110,23 @@ interface DeviceCodeRecord {
   expiresAt: Date;
 }
 
-interface ClientRecord {
-  clientId: string;
-  name?: string | null;
-  icon?: string | null;
-  uri?: string | null;
-}
-
-interface ConsentRecord {
-  id: string;
-  clientId: string;
-  userId: string;
-  scopes: string[] | string;
-  createdAt: Date | string;
-}
-
 type Where = Array<{ field: string; value: unknown; operator?: 'eq' }>;
 
-interface Adapter {
-  findOne: <T>(input: { model: string; where: Where }) => Promise<T | null>;
-  findMany: <T>(input: { model: string; where: Where }) => Promise<T[]>;
-  update: (input: {
+type Adapter = {
+  incrementOne: (input: {
     model: string;
-    where: Where;
-    update: Record<string, unknown>;
+    where: Array<{ field: string; value: string }>;
+    increment: Record<string, number>;
+    set: Record<string, unknown>;
   }) => Promise<unknown>;
-  updateMany: (input: {
-    model: string;
-    where: Where;
-    update: Record<string, unknown>;
-  }) => Promise<unknown>;
-  delete: (input: { model: string; where: Where }) => Promise<unknown>;
-}
+} & GrantsTable &
+  Parameters<typeof notesIn>[0] & {
+    update: (input: {
+      model: string;
+      where: Where;
+      update: Record<string, unknown>;
+    }) => Promise<unknown>;
+  };
 
 interface WithHeaders<T> {
   headers: Headers;
@@ -156,17 +156,8 @@ export interface AuthApi {
       headers: Headers;
       query: { user_code: string };
     }) => Promise<unknown>;
-    deviceApprove: (input: {
-      headers: Headers;
-      body: { userCode: string };
-    }) => Promise<unknown>;
-    deviceDeny: (input: {
-      headers: Headers;
-      body: { userCode: string };
-    }) => Promise<unknown>;
     oauth2Consent?: unknown;
   };
-  handler: (request: Request) => Promise<Response>;
   $context: Promise<{
     adapter: Adapter;
     internalAdapter: {
@@ -195,6 +186,16 @@ const json = (body: unknown, status = 200, cookies: string[] = []) => {
   return new Response(JSON.stringify(body), { status, headers });
 };
 
+const claimed = () =>
+  new Failure(
+    403,
+    'claimed',
+    'Another account is already approving that code.',
+  );
+
+const alreadyAnswered = () =>
+  new Failure(400, 'already_answered', 'That code was already answered.');
+
 const iso = (value: Date | string) => new Date(value).toISOString();
 
 const bearer = (token: string) =>
@@ -206,20 +207,6 @@ const accountView = (user: UserRecord): AccountView => ({
   name: user.name,
   image: user.image ?? null,
 });
-
-const scopeList = (value: string[] | string | null | undefined) =>
-  Array.isArray(value)
-    ? value
-    : typeof value === 'string'
-      ? (() => {
-          try {
-            const parsed: unknown = JSON.parse(value);
-            return Array.isArray(parsed) ? (parsed as string[]) : [value];
-          } catch {
-            return value.split(' ').filter(Boolean);
-          }
-        })()
-      : [];
 
 const readBody = async (request: Request) => {
   if (!request.headers.get('content-type')?.includes('application/json')) {
@@ -240,6 +227,33 @@ const text = (body: Record<string, unknown>, key: string) => {
     throw new Failure(400, 'invalid_request', `"${key}" is required.`);
   }
   return value;
+};
+
+const noteIn = (body: Record<string, unknown>) => {
+  const { note } = body;
+  if (note === undefined || note === null) return '';
+  const words =
+    typeof note === 'string' ? note.replace(/\s+/g, ' ').trim() : undefined;
+  if (words === undefined || words.length > NOTE_LENGTH) {
+    throw new Failure(
+      400,
+      'invalid_request',
+      `A note is text of up to ${NOTE_LENGTH} characters.`,
+    );
+  }
+  return words;
+};
+
+const chosenIn = (body: Record<string, unknown>) => {
+  const { scopes } = body;
+  if (scopes === undefined) return undefined;
+  if (
+    !Array.isArray(scopes) ||
+    !scopes.every((scope) => typeof scope === 'string')
+  ) {
+    throw new Failure(400, 'invalid_request', '"scopes" must be a list.');
+  }
+  return new Set<string>(scopes);
 };
 
 const flag = (body: Record<string, unknown>, key: string) => {
@@ -289,10 +303,16 @@ const verifySignedQuery = async (signed: URLSearchParams, secret: string) => {
   );
 };
 
-export const browserApi = (auth: AuthApi, resolved: Resolved) => {
-  const { scopes } = resolved;
-  const describe = (names: string[]): ScopeView[] =>
-    names.map((name) => ({ name, description: scopes?.[name] ?? name }));
+export const browserApi = (
+  auth: AuthApi,
+  resolved: Resolved,
+  answerOAuth: (request: Request) => Promise<Response>,
+) => {
+  const isShared = resolved.sharedApis.length > 0;
+  const appView = (id: string | null | undefined): AppView | null => {
+    const app = resolved.apps.named(id);
+    return id && app ? { id, name: app.name, kind: app.kind } : null;
+  };
 
   const browserAccounts = (request: Request) =>
     request.headers.get('cookie')
@@ -367,20 +387,6 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     ]);
   };
 
-  const client = async (clientId: string): Promise<ClientView> => {
-    const { adapter } = await auth.$context;
-    const record = await adapter.findOne<ClientRecord>({
-      model: 'oauthClient',
-      where: [{ field: 'clientId', value: clientId }],
-    });
-    return {
-      id: clientId,
-      name: record?.name || clientId,
-      icon: record?.icon ?? null,
-      uri: record?.uri ?? null,
-    };
-  };
-
   const findDeviceCode = async (userCode: string) => {
     const { adapter } = await auth.$context;
     for (const candidate of userCodeCandidates(userCode)) {
@@ -420,18 +426,22 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
     },
     signIns: async (request) => {
       const active = await requireActive(request);
-      const { internalAdapter } = await auth.$context;
+      const { adapter, internalAdapter } = await auth.$context;
       const now = new Date();
-      const sessions = (
-        await internalAdapter.listSessions(active.user.id)
-      ).filter((session) => new Date(session.expiresAt) > now);
-      return sessions
+      const [listed, notes] = await Promise.all([
+        internalAdapter.listSessions(active.user.id),
+        notesIn(adapter).readAll(active.user.id),
+      ]);
+      return listed
+        .filter((session) => new Date(session.expiresAt) > now)
         .map((session): SignInView => {
           const { name, kind } = signInName(session.userAgent);
           return {
             id: session.id,
             name,
             kind,
+            app: appView(session.app),
+            note: notes.get(session.id) ?? null,
             current: session.id === active.session.id,
             createdAt: iso(session.createdAt),
             lastActiveAt: iso(session.updatedAt),
@@ -445,29 +455,21 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         );
     },
     grants: async (request) => {
-      const active = await requireActive(request);
-      if (!scopes) return [];
+      const { user } = await requireActive(request);
+      if (!isShared) return [];
       const { adapter } = await auth.$context;
-      const consents = await adapter.findMany<ConsentRecord>({
-        model: 'oauthConsent',
-        where: [{ field: 'userId', value: active.user.id }],
-      });
-      const grants = await Promise.all(
-        consents.map(async (consent): Promise<GrantView> => ({
-          id: consent.id,
-          client: await client(consent.clientId),
-          scopes: describe(scopeList(consent.scopes)),
-          grantedAt: iso(consent.createdAt),
-        })),
+      return listGrants(
+        adapter,
+        await notesIn(adapter).readAll(user.id),
+        user.id,
       );
-      return grants.sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
     },
     deviceRequest: async (userCode) => {
       const record = await pendingDeviceCode(userCode);
       return {
         userCode: record.userCode,
         status: record.status,
-        app: record.clientId ?? null,
+        app: appView(record.clientId)?.name ?? record.clientId ?? null,
       };
     },
     consentRequest: async (search) => {
@@ -486,11 +488,46 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
       if (!clientId) {
         throw new Failure(400, 'invalid_request', 'No client_id.');
       }
+      const { adapter } = await auth.$context;
+      const addresses = signed.getAll('resource');
+      if (addresses.length > 1) {
+        throw new Failure(
+          400,
+          'invalid_request',
+          'An app may ask for one API at a time.',
+        );
+      }
+      const api = (await keptSharedApis(adapter)).get(addresses[0] ?? '');
+      if (addresses.length === 1 && !api) {
+        throw new Failure(
+          400,
+          'invalid_request',
+          'The API this app asks for is not shared here.',
+        );
+      }
+      const asked = [
+        ...new Set((signed.get('scope') ?? '').split(' ').filter(Boolean)),
+      ].filter(
+        (name) =>
+          Object.hasOwn(OPENID_SCOPES, name) ||
+          (api !== undefined && Object.hasOwn(api.permissions, name)),
+      );
+      if (asked.length === 0) {
+        throw new Failure(
+          400,
+          'invalid_request',
+          api
+            ? `This app asks for nothing that ${api.name} shares.`
+            : 'This app did not say which API it wants to use.',
+        );
+      }
       return {
-        client: await client(clientId),
-        scopes: describe(
-          (signed.get('scope') ?? '').split(' ').filter(Boolean),
-        ),
+        client: await readClient(adapter, clientId),
+        api: api?.name ?? null,
+        scopes: describeScopes(asked, api).map((scope) => ({
+          ...scope,
+          optional: !Object.hasOwn(OPENID_SCOPES, scope.name),
+        })),
       };
     },
   };
@@ -554,40 +591,47 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         return json({ ok: true, revoked: others.length });
       },
     },
+    '/sign-ins/note': {
+      POST: async (request) => {
+        const body = await readBody(request);
+        const id = text(body, 'id');
+        const note = noteIn(body);
+        const { user } = await requireShown(request, text(body, 'userId'));
+        const { adapter, internalAdapter } = await auth.$context;
+        const sessions = await internalAdapter.listSessions(user.id);
+        if (!sessions.some((session) => session.id === id)) {
+          throw new Failure(404, 'not_found', 'That sign-in is already gone.');
+        }
+        await notesIn(adapter).write(user.id, { sessionId: id }, note);
+        return json({ note: note || null });
+      },
+    },
     '/grants': {
       GET: async (request) => json({ grants: await reads.grants(request) }),
+    },
+    '/grants/note': {
+      POST: async (request) => {
+        const body = await readBody(request);
+        const id = text(body, 'id');
+        const note = noteIn(body);
+        const { user } = await requireShown(request, text(body, 'userId'));
+        const { adapter } = await auth.$context;
+        if (!isShared || !(await holdsConnection(adapter, user.id, id))) {
+          throw new Failure(404, 'not_found', 'That app has no access.');
+        }
+        await notesIn(adapter).write(user.id, { codeHash: id }, note);
+        return json({ note: note || null });
+      },
     },
     '/grants/revoke': {
       POST: async (request) => {
         const body = await readBody(request);
         const id = text(body, 'id');
-        const active = await requireShown(request, text(body, 'userId'));
-        if (!scopes) throw new Failure(404, 'not_found', 'No such grant.');
+        const { user } = await requireShown(request, text(body, 'userId'));
         const { adapter } = await auth.$context;
-        const consent = await adapter.findOne<ConsentRecord>({
-          model: 'oauthConsent',
-          where: [{ field: 'id', value: id }],
-        });
-        if (!consent || consent.userId !== active.user.id) {
+        if (!isShared || !(await removeGrant(adapter, user.id, id))) {
           throw new Failure(404, 'not_found', 'That app has no access.');
         }
-        await adapter.delete({
-          model: 'oauthConsent',
-          where: [{ field: 'id', value: id }],
-        });
-        const where = [
-          { field: 'userId', value: consent.userId },
-          { field: 'clientId', value: consent.clientId },
-        ];
-        await Promise.all(
-          ['oauthRefreshToken', 'oauthAccessToken'].map((model) =>
-            adapter.updateMany({
-              model,
-              where,
-              update: { revoked: new Date() },
-            }),
-          ),
-        );
         return json({ ok: true });
       },
     },
@@ -606,22 +650,15 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         const userCode = text(body, 'userCode');
         const userId = text(body, 'userId');
         const approve = flag(body, 'approve');
+        const note = approve ? noteIn(body) : '';
         const { account, accounts } = await accountOf(request, userId);
         const record = await pendingDeviceCode(userCode);
         if (record.status !== 'pending') {
-          throw new Failure(
-            400,
-            'already_answered',
-            `That code was already ${record.status}.`,
-          );
+          throw alreadyAnswered();
         }
         if (record.userId && record.userId !== userId) {
           if (!accounts.some((entry) => entry.user.id === record.userId)) {
-            throw new Failure(
-              403,
-              'claimed',
-              'Another account is already approving that code.',
-            );
+            throw claimed();
           }
           const { adapter } = await auth.$context;
           await adapter.update({
@@ -638,11 +675,31 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
           headers,
           query: { user_code: record.userCode },
         });
-        const answer = { headers, body: { userCode: record.userCode } };
-        await (approve
-          ? auth.api.deviceApprove(answer)
-          : auth.api.deviceDeny(answer));
-        return json({ status: approve ? 'approved' : 'denied' });
+        if ((await pendingDeviceCode(record.userCode)).userId !== userId) {
+          throw claimed();
+        }
+        if (note) {
+          const { adapter } = await auth.$context;
+          await notesIn(adapter).write(
+            userId,
+            { codeHash: await codeHash(record.deviceCode) },
+            note,
+          );
+        }
+        const status = approve ? 'approved' : 'denied';
+        const { adapter } = await auth.$context;
+        const answered = await adapter.incrementOne({
+          model: 'deviceCode',
+          where: [
+            { field: 'id', value: record.id },
+            { field: 'status', value: 'pending' },
+            { field: 'userId', value: userId },
+          ],
+          increment: {},
+          set: { status },
+        });
+        if (!answered) throw alreadyAnswered();
+        return json({ status });
       },
     },
     '/consent/request': {
@@ -658,8 +715,25 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         const query = text(body, 'query');
         const userId = text(body, 'userId');
         const accept = flag(body, 'accept');
+        const chosen = chosenIn(body);
+        const note = accept ? noteIn(body) : '';
         const { account } = await accountOf(request, userId);
-        const response = await auth.handler(
+        const { scopes: asked } = await reads.consentRequest(query);
+        const allowed = asked.filter(
+          ({ name, optional }) => !optional || !chosen || chosen.has(name),
+        );
+        if (
+          accept &&
+          asked.some(({ optional }) => optional) &&
+          !allowed.some(({ optional }) => optional)
+        ) {
+          throw new Failure(
+            400,
+            'nothing_allowed',
+            'Choose at least one thing to allow.',
+          );
+        }
+        const response = await answerOAuth(
           new Request(`${resolved.origin}${AUTH_API_PATH}/oauth2/consent`, {
             method: 'POST',
             headers: {
@@ -670,6 +744,9 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
             },
             body: JSON.stringify({
               accept,
+              ...(accept
+                ? { scope: allowed.map(({ name }) => name).join(' ') }
+                : {}),
               oauth_query: signedOAuthQuery(query).toString(),
             }),
           }),
@@ -693,6 +770,16 @@ export const browserApi = (auth: AuthApi, resolved: Resolved) => {
         const url = result.url ?? result.redirect_uri;
         if (!url) {
           throw new Failure(500, 'server_error', 'No redirect was issued.');
+        }
+        const code = new URL(url, resolved.origin).searchParams.get('code');
+        const stays = allowed.some(({ name }) => name === 'offline_access');
+        if (note && code && stays) {
+          const { adapter } = await auth.$context;
+          await notesIn(adapter).write(
+            userId,
+            { codeHash: await codeHash(code) },
+            note,
+          );
         }
         return json({ url });
       },

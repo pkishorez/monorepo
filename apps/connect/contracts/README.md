@@ -18,6 +18,7 @@ src/<who answers>/for-<who asks>/
 about/               the one call they all share, which never changes
 connect/             the Connect number an App is built for
 compatibility/       says whether a provider must be updated first
+mcp/                 how one part offers tools for an AI, and another passes them on
 generate/            works out each new revision, and refuses a break
 contracts.json       the exact shape of every call, generated
 connect.json         each Connect number and the two revisions Apps get with it, generated
@@ -178,6 +179,18 @@ web-platform's theme script in the frame, which hears it from the page.
 | `checkAbout`           | Adds that answer to what a provider's `About` told.                                                   |
 | `compatibilityMessage` | Says it in words.                                                                                     |
 | `CheckedAbout`         | The Schema of what `checkAbout` gives.                                                                |
+
+### `@kestack/connect-contracts/mcp`
+
+How an App server offers tools for an AI, the Connect server passes on those of
+every App, and the Launcher's `mcp` command gives them to a coding agent.
+
+| Export       | What it does                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcpRoute`   | Answers a Toolkit's tools at a path to whoever offers the `key` as a Bearer token, and any other request with a 401. It keeps no sessions and logs no request. |
+| `askTools`   | Lists the tools such a route has now.                                                                                                                          |
+| `askTool`    | Calls one of them. A tool that says it failed is an answer, not a failure.                                                                                     |
+| `offerTools` | Offers a first list of tools, then the newest one and none that left it. Clients that listen hear of each change.                                              |
 
 ## Usage
 

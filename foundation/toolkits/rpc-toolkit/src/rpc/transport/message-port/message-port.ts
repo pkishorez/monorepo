@@ -148,17 +148,18 @@ const serverProtocol = (
  * another version of `group`: a call `group` does not have fails there, and
  * `onUnknownCall` is told its name here.
  */
-export const server = <Rpcs extends Rpc.Any>(
+export const server = <Rpcs extends Rpc.Any, E, R>(
   group: RpcGroup.RpcGroup<Rpcs>,
+  handlers: Layer.Layer<
+    Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>,
+    E,
+    R
+  >,
   port: Port,
   {
     onUnknownCall = () => Effect.void,
   }: { readonly onUnknownCall?: (call: string) => Effect.Effect<void> } = {},
-): Layer.Layer<
-  never,
-  never,
-  Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>
-> =>
+): Layer.Layer<never, E, R> =>
   RpcServer.layer(group).pipe(
     Layer.provide(
       Layer.effect(
@@ -170,6 +171,7 @@ export const server = <Rpcs extends Rpc.Any>(
         ),
       ),
     ),
+    Layer.provide(handlers),
   );
 
 /**

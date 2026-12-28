@@ -1,14 +1,14 @@
-import { NodeHttpPlatform, NodeServices } from '@effect/platform-node';
 import { Effect, Exit, Fiber, Layer, Schema, type Scope, Stream } from 'effect';
-import { Etag } from 'effect/http';
+import { FetchHttpClient } from 'effect/http';
 import {
   HttpApi,
   HttpApiBuilder,
+  HttpApiClient,
   HttpApiEndpoint,
   HttpApiGroup,
-  HttpApiTest,
 } from 'effect/http-api';
-import { Rpc, RpcGroup, RpcTest } from 'effect/rpc';
+import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
+import { client as httpClient } from '@kestack/rpc-toolkit/rpc/http';
 import { describe, expect, it } from 'vitest';
 import { Authz } from '../../authz/index.js';
 import { Accounts, AccountsState } from '../../client/accounts/index.js';
@@ -21,7 +21,28 @@ import {
   fakeSigning,
   signIn,
 } from '../index.js';
+import { serve as serveHttpApi } from '../../server/http-api/index.js';
+import { serve } from '../../server/rpc/http/index.js';
 import { fakeToken } from '../token.js';
+
+const URL = 'https://api.example.com';
+
+const callers = {
+  websites: 'none',
+  apps: ['laptop-app'],
+  thirdParties: 'none',
+} as const;
+
+const reach = (answer: (request: Request) => Promise<Response>) =>
+  Layer.succeed(FetchHttpClient.Fetch, ((
+    url: string | globalThis.URL,
+    init?: RequestInit,
+  ) => answer(new Request(url, init))) as typeof fetch);
+
+const rpcTo = <Rpcs extends Rpc.Any>(
+  group: RpcGroup.RpcGroup<Rpcs>,
+  answer: (request: Request) => Promise<Response>,
+) => httpClient(group, { url: URL }).pipe(Layer.provideMerge(reach(answer)));
 
 const queue = (...choices: Array<{ email: string; name?: string } | null>) =>
   Effect.sync(() => choices.shift() ?? null);
@@ -203,10 +224,11 @@ describe('fakeGuard', () => {
   const Handlers = Api.toLayer({
     WhoAmI: () => Effect.map(Authz.User, ({ user }) => user.email),
   });
+  const toApi = rpcTo(Api, serve(fakeGuard({ callers }), Api, Handlers));
   const call = Effect.gen(function* () {
-    const client = yield* RpcTest.makeClient(Api);
+    const client = yield* RpcClient.make(Api);
     return yield* Effect.result(client.WhoAmI());
-  }).pipe(Effect.provide(Handlers), Effect.provide(fakeGuard.rpc()));
+  }).pipe(Effect.scoped, Effect.provide(toApi));
 
   it('reads the User each fake-signed RPC call names', async () => {
     const [before, ada, tess] = await run(
@@ -232,15 +254,35 @@ describe('fakeGuard', () => {
     expect(tess).toMatchObject({ success: 'tess@kestack.test' });
   });
 
+  it('lets the fake browser call an API only websites may call', async () => {
+    const website = rpcTo(
+      Api,
+      serve(
+        fakeGuard({ callers: { ...callers, websites: [URL], apps: 'none' } }),
+        Api,
+        Handlers,
+      ),
+    );
+    const result = await run(
+      Effect.gen(function* () {
+        yield* (yield* Accounts).signIn();
+        const client = yield* RpcClient.make(Api);
+        return yield* client.WhoAmI();
+      }).pipe(Effect.scoped, Effect.provide(website)),
+      fakeAccounts({ choose: queue({ email: 'ada@kestack.test' }) }),
+    );
+    expect(result).toBe('ada@kestack.test');
+  });
+
   const callWith = (user: { id: string; email: string; name: string }) =>
     Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(Api);
+      const client = yield* RpcClient.make(Api);
       return yield* Effect.result(
         client.WhoAmI(undefined, {
           headers: { authorization: `Bearer ${fakeToken.make(user)}` },
         }),
       );
-    }).pipe(Effect.provide(Handlers), Effect.provide(fakeGuard.rpc()));
+    }).pipe(Effect.provide(toApi));
 
   it('makes the User from the email again, whatever id the token names', async () => {
     const WhoById = Rpc.make('WhoById', { success: Schema.String }).pipe(
@@ -250,7 +292,7 @@ describe('fakeGuard', () => {
     const result = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const client = yield* RpcTest.makeClient(ById);
+          const client = yield* RpcClient.make(ById);
           return yield* client.WhoById(undefined, {
             headers: {
               authorization: `Bearer ${fakeToken.make({ id: 'real-user-id', email: 'ada@kestack.test', name: 'Ada' })}`,
@@ -258,11 +300,17 @@ describe('fakeGuard', () => {
           });
         }).pipe(
           Effect.provide(
-            ById.toLayer({
-              WhoById: () => Effect.map(Authz.User, ({ user }) => user.id),
-            }),
+            rpcTo(
+              ById,
+              serve(
+                fakeGuard({ callers }),
+                ById,
+                ById.toLayer({
+                  WhoById: () => Effect.map(Authz.User, ({ user }) => user.id),
+                }),
+              ),
+            ),
           ),
-          Effect.provide(fakeGuard.rpc()),
         ),
       ),
     );
@@ -287,20 +335,26 @@ describe('fakeGuard', () => {
     const result = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const client = yield* RpcTest.makeClient(Signed);
+          const client = yield* RpcClient.make(Signed);
           return yield* client.WhoSignedIn();
         }).pipe(
           Effect.provide(
-            Signed.toLayer({
-              WhoSignedIn: () =>
-                Effect.map(Authz.User, (principal) =>
-                  principal.kind === 'session'
-                    ? `${principal.user.id} ${principal.session.id}`
-                    : 'token',
-                ),
-            }),
+            rpcTo(
+              Signed,
+              serve(
+                fakeGuard({ callers, as }),
+                Signed,
+                Signed.toLayer({
+                  WhoSignedIn: () =>
+                    Effect.map(Authz.User, (principal) =>
+                      principal.kind === 'session'
+                        ? `${principal.user.id} ${principal.session.id}`
+                        : 'token',
+                    ),
+                }),
+              ),
+            ),
           ),
-          Effect.provide(fakeGuard.rpc({ as })),
         ),
       ),
     );
@@ -352,13 +406,13 @@ describe('fakeGuard', () => {
 
   it('is unauthenticated for any other credential', async () => {
     const Unsigned = Effect.gen(function* () {
-      const client = yield* RpcTest.makeClient(Api);
+      const client = yield* RpcClient.make(Api);
       return yield* Effect.result(
         client.WhoAmI(undefined, {
           headers: { authorization: 'Bearer real-session-token' },
         }),
       );
-    }).pipe(Effect.provide(Handlers), Effect.provide(fakeGuard.rpc()));
+    }).pipe(Effect.provide(toApi));
     expect(await Effect.runPromise(Effect.scoped(Unsigned))).toMatchObject({
       failure: { _tag: 'Unauthenticated' },
     });
@@ -376,21 +430,49 @@ describe('fakeGuard', () => {
     const result = await run(
       Effect.gen(function* () {
         yield* (yield* Accounts).signIn();
-        const client = yield* HttpApiTest.groups(HttpApiFake, ['fake']);
+        const client = yield* HttpApiClient.make(HttpApiFake, { baseUrl: URL });
         return yield* client.fake.me();
       }).pipe(
-        Effect.provide(HttpHandlers),
-        Effect.provide(fakeGuard.http()),
         Effect.provide(
-          Layer.mergeAll(
-            NodeServices.layer,
-            NodeHttpPlatform.layer,
-            Etag.layer,
+          FetchHttpClient.layer.pipe(
+            Layer.provideMerge(
+              reach(
+                serveHttpApi(fakeGuard({ callers }), HttpApiFake, HttpHandlers),
+              ),
+            ),
           ),
         ),
       ),
       fakeAccounts({ choose: queue({ email: 'tess@kestack.test' }) }),
     );
     expect(result).toBe('tess@kestack.test');
+  });
+
+  it('keeps the rules of a real Guard: an app it does not list is refused', async () => {
+    const callAs = (app: string | null) => {
+      const guard = fakeGuard({
+        callers,
+        as: fakeSignIn('ada@kestack.test', 'laptop', app),
+      });
+      return Effect.gen(function* () {
+        const client = yield* RpcClient.make(Api);
+        return yield* Effect.result(
+          client.WhoAmI(undefined, {
+            headers: { authorization: 'Bearer anything' },
+          }),
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(rpcTo(Api, serve(guard, Api, Handlers))),
+        Effect.runPromise,
+      );
+    };
+    expect(await callAs('laptop-app')).toMatchObject({
+      success: 'ada@kestack.test',
+    });
+    expect(await callAs(null)).toMatchObject({ success: 'ada@kestack.test' });
+    expect(await callAs('other')).toMatchObject({
+      failure: { _tag: 'Forbidden' },
+    });
   });
 });

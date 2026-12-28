@@ -21,9 +21,10 @@ const UNANSWERED: Failure = {
 
 const failureOf = (cause: unknown): Failure => {
   const { status, code, message } = (cause ?? {}) as Partial<Failure>;
-  return typeof code === 'string' && typeof message === 'string'
-    ? { status: typeof status === 'number' ? status : 500, code, message }
-    : UNANSWERED;
+  if (typeof code === 'string' && typeof message === 'string')
+    return { status: typeof status === 'number' ? status : 500, code, message };
+  console.error('authWorker: a page could not be read.', cause);
+  return UNANSWERED;
 };
 
 const tried = async <A>(read: () => Promise<A>) => {
@@ -149,6 +150,7 @@ export const pagesApi = (context: PagesContext) => {
           ? {
               _tag: 'Found',
               client: found.value.client,
+              api: found.value.api,
               scopes: found.value.scopes,
               query: oauth,
             }

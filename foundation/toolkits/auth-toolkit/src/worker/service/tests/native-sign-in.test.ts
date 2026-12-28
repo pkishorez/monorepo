@@ -1,6 +1,6 @@
 import { memory } from '../database/memory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { s256 } from '../browser/native-sign-in.js';
+import { App, codeHash } from '../shared/index.js';
 import {
   applyCookies,
   baseURL,
@@ -15,8 +15,10 @@ import {
 } from './fixture.js';
 
 const scheme = 'app.example.notes';
+const nativeApp = (origins: ReadonlyArray<string> = []) =>
+  App.Native({ name: 'Notes', scheme, origins });
 const make = (overrides = {}) =>
-  makeWith(memory)({ nativeSchemes: [scheme], ...overrides });
+  makeWith(memory)({ apps: { notes: nativeApp() }, ...overrides });
 
 const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
 const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
@@ -61,7 +63,7 @@ afterEach(() => {
 
 describe('native sign-in', () => {
   it('pairs a verifier with its S256 challenge', async () => {
-    expect(await s256(verifier)).toBe(challenge);
+    expect(await codeHash(verifier)).toBe(challenge);
   });
 
   it('sends the sheet to the Login Screen, coming back to finish', async () => {
@@ -100,7 +102,7 @@ describe('native sign-in', () => {
     }
   });
 
-  it('is off without nativeSchemes', async () => {
+  it('is off without a native app', async () => {
     const worker = makeWith(memory)();
     expect(
       (await start(worker, `challenge=${challenge}&scheme=${scheme}`)).status,
@@ -108,7 +110,13 @@ describe('native sign-in', () => {
   });
 
   it('refuses a native scheme that is a web one', () => {
-    expect(() => make({ nativeSchemes: ['https'] })).toThrow(/native app/);
+    expect(() =>
+      make({
+        apps: {
+          web: App.Native({ name: 'Web', scheme: 'https', origins: [] }),
+        },
+      }),
+    ).toThrow(/native app/);
   });
 
   it('opens the app with a code once someone signed in after it started', async () => {
@@ -202,7 +210,8 @@ describe('native sign-in', () => {
 
 describe('native sign-in as a Device', () => {
   const app = 'capacitor://localhost';
-  const makeDevice = () => make({ deviceOrigins: [app, 'https://localhost'] });
+  const makeDevice = () =>
+    make({ apps: { notes: nativeApp([app, 'https://localhost']) } });
   const WEB_VIEW =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 
@@ -337,9 +346,10 @@ describe('native sign-in as a Device', () => {
   });
 });
 
-describe('deviceOrigins', () => {
+describe('the origins of a native app', () => {
   const app = 'capacitor://localhost';
-  const makeDevice = () => make({ deviceOrigins: [app, 'https://localhost'] });
+  const makeDevice = () =>
+    make({ apps: { notes: nativeApp([app, 'https://localhost']) } });
 
   const preflight = (worker: Worker, path: string, from = app) =>
     worker.handler(
@@ -397,7 +407,9 @@ describe('deviceOrigins', () => {
 
   it('refuses what is not an origin', () => {
     for (const bad of ['*', 'capacitor://localhost/', 'localhost', 'null']) {
-      expect(() => make({ deviceOrigins: [bad] })).toThrow(/not an origin/);
+      expect(() => make({ apps: { notes: nativeApp([bad]) } })).toThrow(
+        /not an origin/,
+      );
     }
   });
 });

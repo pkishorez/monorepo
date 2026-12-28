@@ -2,21 +2,21 @@
   "$schema": "../../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/**/contract": {
-      "for": "*",
-      "why": "How the folders beside it call what is behind it."
-    },
     "src/rpc/transport/on-exit": {
       "for": "*",
       "why": "Every transport tells how a call ended, and the one way to say it belongs to none of them."
     },
-    "src/same-key": {
-      "for": "*",
-      "why": "Whatever a key guards compares it the one safe way."
-    },
     "src/rpc/transport/websocket/key": {
       "for": "*",
-      "why": "The websocket client offers a key and the plain server checks it, and the one way to write it belongs to neither."
+      "why": "The websocket client offers a key and the long-running server checks it, and the one way to write it belongs to neither."
+    },
+    "src/rpc/transport/websocket/server/connection": {
+      "for": "*",
+      "why": "Both servers work out a connection's value and end the connection the same way."
+    },
+    "src/rpc/transport/reopen": {
+      "for": "*",
+      "why": "Whoever signs calls says when a socket is out of date and the client opens a new one, and neither needs the other's code."
     }
   },
   "exceptions": [
@@ -24,11 +24,6 @@
       "from": "**/*.test.ts",
       "to": "*",
       "why": "A test reaches into what it tests."
-    },
-    {
-      "from": "src/alchemy",
-      "to": "src/rpc/transport/websocket/index.ts",
-      "why": "alchemy puts the websocket server on Cloudflare, and stays outside rpc so that rpc never needs Alchemy."
     }
   ]
 }

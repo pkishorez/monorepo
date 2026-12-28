@@ -12,12 +12,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('better-auth', () => ({ betterAuth: mocks.betterAuth }));
 
 import { authWorker, makeAuthWorker } from '../service.js';
+import { App } from '../shared/index.js';
 
 const config = {
   url: 'https://auth.example.com',
   secret: 'test-secret-test-secret-test-secret',
   database: {} as never,
-  google: { clientId: 'test', clientSecret: 'test' },
+  signIn: { google: { clientId: 'test', clientSecret: 'test' } },
   cookieDomain: '.example.com',
   brand: { name: 'Example' },
 };
@@ -144,6 +145,7 @@ describe('authWorker', () => {
       'bearer',
       'device-authorization',
       'multi-session',
+      'kestack-notes',
     ]);
     authWorker({ ...config, dashApiKey: '  dash-key  ' });
     expect(pluginIds(1)).toEqual([
@@ -151,6 +153,7 @@ describe('authWorker', () => {
       'bearer',
       'device-authorization',
       'multi-session',
+      'kestack-notes',
       'dash',
     ]);
     expect(
@@ -161,15 +164,8 @@ describe('authWorker', () => {
     expect(pluginIds(2)).not.toContain('dash');
   });
 
-  it('turns the Authorization Server Role on with self-registration only', () => {
-    authWorker({
-      ...config,
-      oauth: {
-        resources: {
-          'https://mcp.example.com': { 'notes:read': 'Read notes' },
-        },
-      },
-    });
+  it('turns the Authorization Server Role on with an API to share', () => {
+    authWorker({ ...config, sharedApis: ['https://api.example.com'] });
     expect(pluginIds()).toEqual(
       expect.arrayContaining(['jwt', 'oauth-provider', 'cimd']),
     );
@@ -177,12 +173,10 @@ describe('authWorker', () => {
       (plugin: { id: string }) => plugin.id === 'oauth-provider',
     );
     expect(provider.options).toMatchObject({
-      allowDynamicClientRegistration: true,
-      allowUnauthenticatedClientRegistration: true,
-      resources: ['https://mcp.example.com'],
+      allowDynamicClientRegistration: false,
+      accessTokenExpiresIn: 600,
+      grantTypes: ['authorization_code', 'refresh_token'],
     });
-    expect(provider.options.scopes).toContain('notes:read');
-    expect(provider.options.scopes).toContain('openid');
   });
 
   it.each([
@@ -191,7 +185,7 @@ describe('authWorker', () => {
   ] as const)(
     'gives the multi-session plugin the Account limit (%s)',
     (maxAccounts, expected) => {
-      makeAuthWorker({ ...config, maxAccounts });
+      makeAuthWorker({ ...config, signIn: { ...config.signIn, maxAccounts } });
       const plugin = options().plugins.find(
         (plugin: { id: string }) => plugin.id === 'multi-session',
       );
@@ -208,7 +202,7 @@ describe('authWorker', () => {
       const admit = vi.fn(({ email }: { email: string }) =>
         email.endsWith('@example.com'),
       );
-      authWorker({ ...config, admit });
+      authWorker({ ...config, signIn: { ...config.signIn, admit } });
       expect(
         await validate()({
           user: { email: 'ada@example.com', name: 'Ada' },
@@ -240,23 +234,19 @@ describe('authWorker', () => {
       [{ cookieDomain: '.other.com' }, /not under cookieDomain/],
       [{ url: 'auth.example.com' }, /url must be an absolute URL/],
       [{ brand: { name: ' ' } }, /brand.name/],
-      [{ maxAccounts: 0 }, /maxAccounts/],
-      [{ maxAccounts: 1.5 }, /maxAccounts/],
-      [{ oauth: { resources: { 'not a url': {} } } }, /absolute URL/],
-      [
-        { oauth: { resources: { 'https://a.example.com': { 'a b': 'x' } } } },
-        /valid scope name/,
-      ],
+      [{ signIn: { ...config.signIn, maxAccounts: 0 } }, /maxAccounts/],
+      [{ signIn: { ...config.signIn, maxAccounts: 1.5 } }, /maxAccounts/],
+      [{ sharedApis: ['not a url'] }, /absolute URL/],
+      [{ apps: { 'Acme CLI': App.Cli({ name: 'Acme' }) } }, /app id/],
+      [{ apps: { acme: App.Cli({ name: ' ' }) } }, /needs a name/],
       [
         {
-          oauth: {
-            resources: {
-              'https://a.example.com': { read: 'Read notes' },
-              'https://b.example.com': { read: 'Read photos' },
-            },
+          apps: {
+            phone: App.Native({ name: 'A', scheme: 'app.acme', origins: [] }),
+            desktop: App.Native({ name: 'B', scheme: 'app.acme', origins: [] }),
           },
         },
-        /two different descriptions/,
+        /two apps/,
       ],
     ])('refuses %j', (overrides, message) => {
       expect(() => authWorker({ ...config, ...(overrides as object) })).toThrow(

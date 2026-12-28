@@ -69,6 +69,13 @@ const bundle = async (code: string) => {
 };
 
 const HTTP_API_BUILDER = '/effect/dist/http-api/HttpApiBuilder.';
+const AI = '/effect/dist/ai/';
+const GUARD = `Guard.make({
+         name: 'Api',
+         authWorker: 'https://auth.test',
+         address: 'https://api.test',
+         callers: { websites: 'none', apps: 'none', thirdParties: 'none' },
+       })`;
 const FAKE = '/auth-toolkit/src/app/fake/';
 const FAKE_MARK = 'kestack-fake';
 const TRANSPORTS = [
@@ -84,7 +91,7 @@ describe('what the Guard leaves out', () => {
        import { Effect } from 'effect';
        export const layer = fakeAccounts({ choose: Effect.succeed(null) });`,
       `import { fakeGuard } from '@kestack/auth-toolkit/fake';
-       export const guard = fakeGuard.rpc();`,
+       export const guard = fakeGuard({ callers: { websites: 'none', apps: 'none', thirdParties: 'none' } });`,
       `import { signIn } from '@kestack/auth-toolkit/fake';
        export const fake = signIn();`,
     ]) {
@@ -94,23 +101,24 @@ describe('what the Guard leaves out', () => {
     }
   }, 60_000);
 
-  it('the contract, on RPC and HttpApi targets: no HttpApiBuilder, no Transport', async () => {
+  it('the contract, on RPC and HttpApi targets: no HttpApiBuilder, no Transport, no AI', async () => {
     const { code, has } = await bundle(
       `import { Authz } from '@kestack/auth-toolkit';
        import { Rpc, RpcGroup } from 'effect/rpc';
        import { HttpApiEndpoint } from 'effect/http-api';
+       const Can = Authz.Permissions({ Notes: { write: 'Change your notes' } });
+       class AdminOnly extends Authz.Policy()('AdminOnly', { reason: 'Admins only' }) {}
        export const Group = RpcGroup.make(
-         Rpc.make('Hello').pipe(Authz.required),
-         Rpc.make('Write').pipe(Authz.scope('write')),
+         Rpc.make('Hello').pipe(Authz.public),
+         Rpc.make('Write').pipe(Authz.shared(Can.Notes.write), AdminOnly.check),
        );
-       export const Hello = HttpApiEndpoint.get('hello', '/hello').pipe(
-         Authz.policy(() => true, 'never'),
-       );
-       export const used = [Authz.User, Authz.Unauthenticated];`,
+       export const Hello = HttpApiEndpoint.get('hello', '/hello').pipe(Authz.required);
+       export const used = [Authz.User, Authz.Errors];`,
     );
     expect(code).toContain('@kestack/auth-toolkit/rpc/Auth');
     expect(code).toContain('@kestack/auth-toolkit/http-api/Auth');
     expect(has(HTTP_API_BUILDER)).toBe(false);
+    expect(has(AI)).toBe(false);
     for (const transport of TRANSPORTS) expect(has(transport)).toBe(false);
   }, 60_000);
 
@@ -127,30 +135,29 @@ describe('what the Guard leaves out', () => {
     for (const transport of TRANSPORTS) expect(has(transport)).toBe(false);
   }, 60_000);
 
-  it('an RPC server with `auth.rpc`: no HttpApiBuilder', async () => {
+  it('an RPC server: no HttpApiBuilder, no MCP', async () => {
     const { has } = await bundle(
       `import { Authz } from '@kestack/auth-toolkit';
-       import { auth } from '@kestack/auth-toolkit/server';
-       import { server } from '@kestack/rpc-toolkit/rpc/http';
-       import { Effect, Layer } from 'effect';
+       import { Guard } from '@kestack/auth-toolkit/server';
+       import { serve } from '@kestack/auth-toolkit/server/rpc/http';
+       import { Effect } from 'effect';
        import { Rpc, RpcGroup } from 'effect/rpc';
        const Api = RpcGroup.make(Rpc.make('Hello').pipe(Authz.required));
-       const Handlers = Api.toLayer({ Hello: () => Effect.void });
-       export default server(
-         Api,
-         Layer.mergeAll(Handlers, auth.rpc({ url: 'https://auth.test' })),
-       );`,
+       export default serve(${GUARD}, Api, Api.toLayer({ Hello: () => Effect.void }));`,
     );
     expect(has('/rpc-toolkit/dist/rpc/transport/http/')).toBe(true);
+    expect(has('/rpc-toolkit/dist/rpc/transport/websocket/')).toBe(false);
     expect(has(HTTP_API_BUILDER)).toBe(false);
+    expect(has(AI)).toBe(false);
     expect(has(FAKE)).toBe(false);
   }, 60_000);
 
-  it('an HttpApi server with `auth.http`: no RPC Transport', async () => {
+  it('an HttpApi server: no RPC Transport, no MCP', async () => {
     const { has } = await bundle(
       `import { Authz } from '@kestack/auth-toolkit';
-       import { auth } from '@kestack/auth-toolkit/server';
-       import { Effect, Layer } from 'effect';
+       import { Guard } from '@kestack/auth-toolkit/server';
+       import { serve } from '@kestack/auth-toolkit/server/http-api';
+       import { Effect } from 'effect';
        import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
        class Api extends HttpApi.make('api').add(
          HttpApiGroup.make('hello').add(HttpApiEndpoint.get('hello', '/hello')).pipe(Authz.required),
@@ -158,12 +165,10 @@ describe('what the Guard leaves out', () => {
        const Hello = HttpApiBuilder.group(Api, 'hello', (handlers) =>
          handlers.handle('hello', () => Effect.void),
        );
-       export const App = HttpApiBuilder.layer(Api).pipe(
-         Layer.provide(Hello),
-         Layer.provide(auth.http({ url: 'https://auth.test' })),
-       );`,
+       export default serve(${GUARD}, Api, Hello);`,
     );
     expect(has(HTTP_API_BUILDER)).toBe(true);
+    expect(has(AI)).toBe(false);
     expect(has(FAKE)).toBe(false);
     for (const transport of TRANSPORTS) expect(has(transport)).toBe(false);
   }, 60_000);

@@ -2,9 +2,7 @@ import { Effect, Layer, Redacted, Stream, SubscriptionRef } from 'effect';
 import {
   bearer,
   bearerToken,
-  type HttpGuard,
   type Principal,
-  type RpcGuard,
   type Signing,
   Unauthenticated,
 } from '../guard/index.js';
@@ -13,8 +11,13 @@ import {
   DeviceSignIn,
   signing,
 } from '../client/accounts/index.js';
-import { httpGuardLayer, rpcGuardLayer } from '../server/guard-layer/index.js';
-import { accountsOver } from './layer.js';
+import { guardOf } from '../server/callers/index.js';
+import type {
+  Callers,
+  Guard as GuardService,
+  Resolve,
+} from '../server/contract/index.js';
+import { accountsOver, FAKE_AUTH_WORKER } from './layer.js';
 import { warn } from './mark.js';
 import { fakePrincipal } from './principal.js';
 import { cancel, signIn, signInAs, type SignInState } from './sign-in.js';
@@ -65,7 +68,7 @@ export const fakeAccounts = ({
     }),
   );
 
-const resolveFake = (request: Request) => {
+const readFakeToken: Resolve = (request) => {
   const token = bearerToken(request.headers);
   const principal = token === null ? null : fakePrincipal(token);
   return Effect.succeed(
@@ -73,30 +76,48 @@ const resolveFake = (request: Request) => {
   );
 };
 
-interface FakeGuardOptions {
+/** What `fakeGuard` is given: a real Guard's `callers`, and whoever should be calling. */
+export interface FakeGuardOptions {
+  /** As `Guard.make`'s. */
+  readonly callers: Callers;
+  /** Behind every call whatever it carries, null for nobody: for a handler's test. */
   readonly as?: Principal | null | undefined;
+  readonly name?: string | undefined;
+  readonly address?: string | undefined;
 }
 
-const resolverOf = ({ as }: FakeGuardOptions) =>
-  as === undefined
-    ? resolveFake
-    : () =>
-        Effect.succeed(
-          as === null ? null : { principal: as, refreshedCookies: [] },
-        );
+const NOWHERE = 'https://api.sign-in.fake';
 
 /**
- * The Guard's server half with nobody behind it: it asks no one.
+ * A Guard with nobody behind it: every `serve` takes it, and it keeps the same
+ * rules as `Guard.make`'s, asking no one.
  *
  * It reads the fake token each call is signed with, or puts `as` behind every
- * call for handlers' tests. Anyone may be any fake User, so it must never
- * guard real data.
+ * call. Anyone may be any fake User, so it must never guard real data.
  */
-export const fakeGuard = {
-  rpc: (options: FakeGuardOptions = {}): RpcGuard =>
-    Layer.merge(rpcGuardLayer(resolverOf(options)), Layer.effectDiscard(warn)),
-  http: (options: FakeGuardOptions = {}): HttpGuard =>
-    Layer.merge(httpGuardLayer(resolverOf(options)), Layer.effectDiscard(warn)),
+export const fakeGuard = ({
+  callers,
+  as,
+  name = 'Fake',
+  address = NOWHERE,
+}: FakeGuardOptions): GuardService => {
+  Effect.runFork(warn);
+  return guardOf(
+    {
+      name,
+      address,
+      authWorker: FAKE_AUTH_WORKER,
+      callers,
+      resolve:
+        as === undefined
+          ? readFakeToken
+          : () =>
+              Effect.succeed(
+                as === null ? null : { principal: as, refreshedCookies: [] },
+              ),
+    },
+    { websitesSendTokens: callers.websites !== 'none' },
+  );
 };
 
 /**

@@ -8,7 +8,7 @@ export interface AuthService {
 }
 
 export interface VerifyPayload {
-  session: Session;
+  session: Session & { readonly app: string | null };
   user: User;
   refreshedCookies: string[];
 }
@@ -20,14 +20,16 @@ export const verifySignIn = async (
 ): Promise<VerifyPayload | null> => {
   const authorization = request.headers.get('authorization');
   const cookie = request.headers.get('cookie');
-  if (!authorization && !cookie) return null;
+  const [name, credential] =
+    authorization === null
+      ? (['cookie', cookie] as const)
+      : (['authorization', authorization] as const);
+  if (!credential) return null;
 
-  const headers: Record<string, string> = authorization
-    ? { authorization }
-    : { cookie: cookie! };
-  for (const [name, value] of request.headers) {
-    if (name.toLowerCase().startsWith('x-forwarded-')) {
-      headers[name] = value;
+  const headers: Record<string, string> = { [name]: credential };
+  for (const [header, value] of request.headers) {
+    if (header.toLowerCase().startsWith('x-forwarded-')) {
+      headers[header] = value;
     }
   }
 
@@ -43,7 +45,7 @@ export const verifySignIn = async (
               service.fetch(input, init),
           }),
       onSuccess: ({ response }) => {
-        if (!authorization) {
+        if (name === 'cookie') {
           refreshedCookies = response.headers.getSetCookie();
         }
       },
@@ -56,5 +58,10 @@ export const verifySignIn = async (
   }
   if (!data) return null;
 
-  return { session: data.session, user: data.user, refreshedCookies };
+  const { app } = data.session as { readonly app?: string | null };
+  return {
+    session: { ...data.session, app: app ?? null },
+    user: data.user,
+    refreshedCookies,
+  };
 };

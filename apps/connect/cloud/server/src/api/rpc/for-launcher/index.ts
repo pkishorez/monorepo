@@ -1,12 +1,12 @@
 import { Effect, Layer } from 'effect';
-import type { RpcGuard } from '@kestack/auth-toolkit/server';
+import type { GuardService } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/rpc/http';
 import {
   CloudServerForLauncherAnswers,
   PATH,
   Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-launcher';
-import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Computers } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, signedInComputer } from '../shared/index.ts';
@@ -43,12 +43,13 @@ const handlers = CloudServerForLauncherAnswers.toLayer({
 });
 
 export const handlersForLauncher = (
-  guard: RpcGuard,
+  guard: GuardService,
   services: Layer.Layer<Computers | Releases>,
 ) => ({
   path: PATH,
-  answer: server(
+  answer: serve(
+    guard,
     CloudServerForLauncherAnswers,
-    Layer.merge(Layer.provide(handlers, services), guard),
+    Layer.provide(handlers, services),
   ),
 });

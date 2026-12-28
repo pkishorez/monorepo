@@ -217,8 +217,8 @@ made on purpose, to come back to.
   fails and replica-toolkit rolls it back.
 - **`HANDSHAKE` has no version.** It is fixed as `connect/for-app-ui`; a new
   handshake needs a new tag.
-- **The npm package rewrites two imports.** `scripts/pack.ts` copies the two
-  contracts' built files into `dist/connect/contracts/` and rewrites their
+- **The npm package rewrites its imports of `connect-contracts`.** `scripts/pack.ts` copies the
+  built files into `dist/connect/contracts/` and rewrites their
   specifiers in `dist/connect/index.js` and `.d.ts`, failing the build if
   either is missing.
 - **`ui.mjs` carries its styles in the script.** The CSS goes into a

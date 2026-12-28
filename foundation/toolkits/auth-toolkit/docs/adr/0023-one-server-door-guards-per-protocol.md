@@ -4,7 +4,7 @@ Date: 2026-10-24
 
 ## Status
 
-Accepted. Supersedes the `server/rpc` and `server/http` doors of [ADR 0018](./0018-three-caller-kinds-four-doors.md), and `testAuth`.
+Accepted. `auth.rpc` and `auth.http` replaced by [ADR 0033](./0033-every-call-is-labelled-and-every-caller-listed.md). Supersedes the `server/rpc` and `server/http` doors of [ADR 0018](./0018-three-caller-kinds-four-doors.md), and `testAuth`.
 
 ## Context
 

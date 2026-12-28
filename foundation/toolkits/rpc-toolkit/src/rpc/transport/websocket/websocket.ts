@@ -9,22 +9,7 @@ export {
   type SocketWatch,
 } from './client/index.ts';
 export {
-  attachmentStreamStore,
   checkpoint,
-  fromDurableObjectState,
   InvocationKind,
-  RESUME_LOST,
-  server,
-  sqliteStreamStore,
-  type ConnectionSlot,
-  type HibernatingSocket,
-  type HibernationState,
-  type SavedSocket,
-  type SavedStream,
-  type SQLiteOptions,
-  type StreamRequest,
-  type StreamStore,
-  type Upgrade,
-} from './server/index.ts';
-export { route } from './server/plain/index.ts';
-export { makeKey } from './key/index.ts';
+} from './server/durable-object/replay/index.ts';
+export { makeKey, sameKey } from './key/index.ts';

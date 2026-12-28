@@ -44,11 +44,21 @@ function externalImports(entry: string, seen = new Set<string>()): Set<string> {
   return result;
 }
 
-it('keeps the rpc and http-api doors free of Cloudflare and Alchemy at runtime', () => {
-  for (const entry of ['rpc', 'http-api']) {
+it('keeps all doors but the Durable Object one free of Cloudflare and Alchemy at runtime', () => {
+  for (const entry of [
+    'rpc',
+    'http-api',
+    'rpc/transport/http',
+    'rpc/transport/in-process',
+    'rpc/transport/message-port',
+    'rpc/transport/websocket',
+    'rpc/transport/websocket/server/long-running',
+  ]) {
     const imports = externalImports(`rpc-toolkit/src/${entry}/index.ts`);
     expect(
-      [...imports].filter((name) => /^(alchemy|@cloudflare)(\/|$)/.test(name)),
+      [...imports].filter((name) =>
+        /^(alchemy|@alchemy\.run|@cloudflare)(\/|$)/.test(name),
+      ),
     ).toEqual([]);
   }
 });

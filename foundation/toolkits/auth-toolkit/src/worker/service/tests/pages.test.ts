@@ -6,6 +6,7 @@ import {
   baseURL,
   config,
   cookies,
+  post,
   postAsProgram,
   secret,
   signIn,
@@ -15,13 +16,11 @@ const make = (overrides: Partial<Parameters<typeof makeAuthWorker>[0]> = {}) =>
   makeAuthWorker({
     ...config,
     database: memory(),
-    oauth: {
-      resources: {
-        'https://api.example.com': { 'notes:read': 'Read your notes' },
-      },
-    },
+    sharedApis: [API],
     ...overrides,
   });
+
+const API = 'https://api.example.com';
 
 type Worker = ReturnType<typeof make>;
 
@@ -84,13 +83,24 @@ const grant = async (worker: Worker, userId: string) => {
     },
   });
   await adapter.create({
-    model: 'oauthConsent',
+    model: 'oauthResource',
     data: {
+      identifier: API,
+      name: 'Notes API',
+      metadata: { permissions: { 'notes:read': 'Read your notes' } },
+    },
+  });
+  await adapter.create({
+    model: 'oauthRefreshToken',
+    data: {
+      token: 'refresh-1',
       clientId: 'notes-mcp',
       userId,
+      authorizationCodeId: 'connection-1',
+      resources: [API],
       scopes: ['openid', 'notes:read'],
       createdAt: new Date(),
-      updatedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
     },
   });
 };
@@ -101,6 +111,7 @@ const signedQuery = async (clientId: string) => {
     response_type: 'code',
     redirect_uri: 'https://claude.ai/callback',
     scope: 'openid notes:read',
+    resource: API,
     state: 'state-1',
     exp: `${Math.floor(Date.now() / 1000) + 3600}`,
   });
@@ -155,7 +166,10 @@ describe('the Pages API', () => {
   ] as const)(
     'says how many Accounts one browser may hold (%s)',
     async (maxAccounts, expected) => {
-      const { answer } = await ask(make({ maxAccounts }), '/error');
+      const { answer } = await ask(
+        make({ signIn: { ...config.signIn, maxAccounts } }),
+        '/error',
+      );
       expect(answer.data).toMatchObject({
         brand: { name: 'Example', logo: null, accent: null },
         maxAccounts: expected,
@@ -164,12 +178,6 @@ describe('the Pages API', () => {
       });
     },
   );
-
-  it('gives every Scope in words, OpenID included', async () => {
-    const { answer } = await ask(make(), '/consent');
-    expect(answer.data?.scopes['notes:read']).toBe('Read your notes');
-    expect(answer.data?.scopes.openid).toBeTruthy();
-  });
 });
 
 describe('the Home Page', () => {
@@ -182,7 +190,10 @@ describe('the Home Page', () => {
     expect(answer.data?.accounts.active).toBe(mary.user.id);
     expect(answer.data?.accounts.list).toHaveLength(2);
     expect(text).toContain('acme-cli on mary-mbp');
-    expect(answer.data?.grants[0].client.name).toBe('Claude');
+    expect(answer.data?.grants[0]).toMatchObject({
+      client: { name: 'Claude' },
+      connections: [{ api: 'Notes API' }],
+    });
     for (const token of tokens) expect(text).not.toContain(token);
   });
 
@@ -207,7 +218,7 @@ describe('the Device Screen', () => {
     expect(answer.data?.lookup).toMatchObject({
       _tag: 'Found',
       status: 'pending',
-      app: 'acme-cli',
+      app: 'Acme CLI',
     });
     for (const token of tokens) expect(text).not.toContain(token);
     const { adapter } = await worker.auth.$context;
@@ -285,7 +296,7 @@ describe('the Login Screen', () => {
     ).json()) as { user_code: string };
     const back = encodeURIComponent(`/device?code=${user_code}`);
     const { answer } = await ask(worker, `/login?return_to=${back}`);
-    expect(answer.data?.continuing).toBe('acme-cli');
+    expect(answer.data?.continuing).toBe('Acme CLI');
   });
 });
 
@@ -299,6 +310,7 @@ describe('the Consent Screen', () => {
     expect(answer.data?.request).toMatchObject({
       _tag: 'Found',
       client: { name: 'Claude' },
+      api: 'Notes API',
     });
     expect(
       new URLSearchParams(answer.data?.request.query as string).get('sig'),
@@ -315,6 +327,37 @@ describe('the Consent Screen', () => {
     for (const path of ['/consent?client_id=x', `/consent?${forged}`]) {
       const { answer } = await ask(worker, path, cookie);
       expect(answer.data?.request._tag).toBe('Invalid');
+    }
+  });
+});
+
+describe('with no API shared, as a deployment starts', () => {
+  it('shows a person their sign-ins, and no other apps', async () => {
+    const worker = make({ sharedApis: undefined });
+    const ada = await signIn(worker, 'ada@example.com');
+    const { answer } = await ask(
+      worker,
+      '/home',
+      cookies(ada.active, ada.account),
+    );
+    expect(answer._tag).toBe('Ready');
+    expect(answer.data).toMatchObject({
+      signIns: [{ current: true }],
+      grants: [],
+    });
+  });
+
+  it('has no connection to write about or to remove', async () => {
+    const worker = make({ sharedApis: undefined });
+    const ada = await signIn(worker, 'ada@example.com');
+    for (const path of ['/grants/note', '/grants/revoke']) {
+      const response = await post(
+        worker,
+        path,
+        { id: 'nothing', userId: ada.user.id, note: 'Mine' },
+        { cookie: cookies(ada.active), origin: baseURL },
+      );
+      expect(response.status).toBe(404);
     }
   });
 });

@@ -15,7 +15,7 @@ import {
 } from './fixture.js';
 
 const make = (overrides: Partial<AuthWorkerConfig> = {}) =>
-  makeWith(memory)({ google: fakeGoogle(), ...overrides });
+  makeWith(memory)({ signIn: { google: fakeGoogle() }, ...overrides });
 
 const start = async (worker: Worker, cookie = '', loginHint?: string) => {
   const response = await post(
@@ -159,7 +159,12 @@ describe('fakeGoogle', () => {
   });
 
   it('asks `admit` as Google sign-in does', async () => {
-    const worker = make({ admit: ({ email }) => email.startsWith('ada') });
+    const worker = make({
+      signIn: {
+        google: fakeGoogle(),
+        admit: ({ email }) => email.startsWith('ada'),
+      },
+    });
     const ben = await signInAs(worker, 'ben');
     expect(await whoIs(worker, ben.cookie)).toBeUndefined();
     const ada = await signInAs(worker, 'ada');
@@ -211,7 +216,7 @@ describe('the sign-in link', () => {
   });
 
   it('is not there with the real Google', async () => {
-    const worker = make({ google: config.google });
+    const worker = make({ signIn: config.signIn });
     for (const path of [link({ as: 'ada' }), '/fake/choose?state=x']) {
       const { response } = await open(worker, path);
       expect(response.status).toBe(404);

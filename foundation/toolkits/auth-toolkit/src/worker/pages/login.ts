@@ -73,7 +73,7 @@ export const LoginLive = Login.build({
   },
   workers: pageWorkers<LoginData>(),
   on: {
-    ...pageRules(LoginRead, { fresh }),
+    ...pageRules(LoginRead, { fresh: () => fresh }),
     GoogleChosen: (_, { model, props, data }) =>
       model.leaving
         ? {}

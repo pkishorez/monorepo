@@ -4,25 +4,24 @@ import {
   AccountChanged,
   bearerToken,
   EXPECT_USER,
-  type Forbidden,
+  Forbidden,
+  Policies,
   Unauthenticated,
   Unavailable,
-  type Policy,
+  type Label,
   type Principal,
 } from '../../guard/index.js';
-import type { Resolution, Resolve } from '../contract/index.js';
+import { sharedNames } from '../callers/index.js';
+import type { Guard, Resolution } from '../contract/index.js';
 import { cookieChanges } from './refreshed-cookies.js';
-
-export const requestOf = (headers: Readonly<Record<string, string>>) =>
-  new Request('http://auth.local', { headers: Object.entries(headers) });
 
 type Attributes = Readonly<Record<string, unknown>>;
 
 export const identify = (
-  resolve: Resolve,
+  { resolve }: Pick<Guard, 'resolve'>,
   request: Request,
   attributes: Attributes,
-): Effect.Effect<Resolution | null, Unavailable> =>
+): Effect.Effect<Resolution | null, Unavailable | Forbidden> =>
   Effect.gen(function* () {
     const resolved = yield* resolve(request);
 
@@ -55,29 +54,46 @@ export const identify = (
     }
     return resolved;
   }).pipe(
-    Effect.tapError(() =>
-      Effect.logWarning('Session verification unavailable'),
-    ),
-    Effect.mapError(
-      () => new Unavailable({ reason: 'Session verification unavailable' }),
+    Effect.catch((error): Effect.Effect<never, Unavailable | Forbidden> =>
+      error instanceof Forbidden
+        ? Effect.fail(error)
+        : Effect.andThen(
+            Effect.logWarning('Session verification unavailable'),
+            Effect.fail(
+              new Unavailable({ reason: 'Session verification unavailable' }),
+            ),
+          ),
     ),
     Effect.withSpan('auth.verify_session', { attributes }),
   );
 
-export const admit = (
+export const permissionRefusal = (
+  shared: ReadonlySet<string>,
+  principal: Principal,
+  label: Label,
+): string | null => {
+  if (principal.kind === 'session') return null;
+  if (label.kind === 'required') {
+    return "This call is not open to someone else's app";
+  }
+  const { name } = label.permission;
+  return shared.has(name) && principal.scopes.includes(name)
+    ? null
+    : `Permission required: ${name}`;
+};
+
+export const labelOf = (label: Option.Option<Label>): Label =>
+  Option.getOrElse(label, () => ({ kind: 'required' as const }));
+
+export const callerOf = (
   resolved: Resolution | null,
   request: Request,
-  policy: Option.Option<Policy>,
-  attributes: Attributes,
-): Effect.Effect<Principal, Unauthenticated | AccountChanged | Forbidden> =>
+): Effect.Effect<Principal, Unauthenticated | AccountChanged> =>
   Effect.gen(function* () {
     if (resolved === null) {
-      return yield* new Unauthenticated({
-        reason: 'Authentication required',
-      });
+      return yield* new Unauthenticated({ reason: 'Authentication required' });
     }
     const { principal } = resolved;
-
     const expected = request.headers.get(EXPECT_USER);
     if (
       expected !== null &&
@@ -89,22 +105,40 @@ export const admit = (
         reason: 'The Active Account is not the expected User',
       });
     }
-
-    if (Option.isSome(policy)) {
-      yield* policy.value(principal).pipe(
-        Effect.tap(() =>
-          Effect.annotateCurrentSpan('auth.policy.outcome', 'allowed').pipe(
-            Effect.andThen(Effect.logDebug('Authorization policy allowed')),
-          ),
-        ),
-        Effect.tapError(() =>
-          Effect.annotateCurrentSpan('auth.policy.outcome', 'denied').pipe(
-            Effect.andThen(Effect.logDebug('Authorization policy denied')),
-          ),
-        ),
-        Effect.withSpan('auth.evaluate_policy', { attributes }),
-      );
-    }
-
     return principal;
+  });
+
+export const admit = (
+  guard: Guard,
+  resolved: Resolution | null,
+  request: Request,
+  label: Label,
+): Effect.Effect<Principal, Unauthenticated | AccountChanged | Forbidden> =>
+  Effect.flatMap(callerOf(resolved, request), (principal) => {
+    const refusal = permissionRefusal(sharedNames(guard), principal, label);
+    return refusal === null
+      ? Effect.succeed(principal)
+      : Effect.fail(new Forbidden({ reason: refusal }));
+  });
+
+export const checkPolicies = (
+  principal: Principal,
+  attributes: Attributes,
+): Effect.Effect<void, Forbidden> =>
+  Effect.gen(function* () {
+    const policies = yield* Policies;
+    if (policies.length === 0) return;
+    yield* Effect.forEach(policies, (check) => check(principal), {
+      discard: true,
+    }).pipe(
+      Effect.tap(() =>
+        Effect.annotateCurrentSpan('auth.policy.outcome', 'allowed'),
+      ),
+      Effect.tapError(() =>
+        Effect.annotateCurrentSpan('auth.policy.outcome', 'denied').pipe(
+          Effect.andThen(Effect.logDebug('Authorization policy denied')),
+        ),
+      ),
+      Effect.withSpan('auth.evaluate_policy', { attributes }),
+    );
   });

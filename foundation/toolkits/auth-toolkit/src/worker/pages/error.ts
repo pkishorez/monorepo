@@ -33,5 +33,5 @@ export const ErrorPageLive = ErrorPage.build({
     page: ErrorRead.read(({ props }) => ({ asked: askedOf(props) })),
   },
   workers: pageWorkers<PageData>(),
-  on: pageRules(ErrorRead, { fresh }),
+  on: pageRules(ErrorRead, { fresh: () => fresh }),
 });

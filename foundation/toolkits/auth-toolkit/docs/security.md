@@ -28,6 +28,10 @@ What the pages read inside the worker (`BrowserReads` in
 (`service/pages/api.ts`) never carries one either: an Account is its User, and
 a sign-in is named by its id.
 
+A request with a token never gets a cookie back. better-auth renews a sign-in
+by setting its cookie, whichever way the request signed itself, and a program
+holding that cookie could pass for a browser. `service.ts` takes it out.
+
 The Pages API answers only a GET from the pages' own origin: a request whose
 `Sec-Fetch-Site` is `same-site` or `cross-site` gets a 403, so a sibling app
 under the Shared Cookie Domain cannot read it with the browser's cookie. Every
@@ -60,6 +64,8 @@ pages.
   `/device/token` are for programs. Page code that could call them would get a
   token. A browser is known by its `Origin` or `Sec-Fetch-Site` header, which
   a program does not send.
+- **What the Home Page lists is for the worker's own pages**: `/sign-ins`,
+  `/grants` and better-auth's `/list-sessions` and `/revoke-*` refuse a sibling app.
 - **A change must come from a trusted origin.** Every `POST` of the worker's
   own endpoints needs one under the Shared Cookie Domain. `http` counts only
   when the worker itself runs on `http`, on a developer's computer.
@@ -134,37 +140,63 @@ character that could end the rule.
 
 ## Other companies' apps
 
-- **They register themselves**
-  ([ADR 0009](./adr/0009-mcp-clients-register-themselves.md)). better-auth
-  files one as `web` unless told, and `web` forbids the plain `http` address on
-  the same computer that tools such as the MCP Inspector come back to.
-  `client-registration.ts` files an app with only such addresses as a native
-  one.
+- **They are known by a web address, and cannot register themselves**
+  ([ADR 0033](./adr/0033-every-call-is-labelled-and-every-caller-listed.md)).
+  The Consent Screen shows that address, as an app may call itself anything.
+- **Every connection is approved by a person.** better-auth lets an app that
+  was allowed once connect again without asking. `always-ask.ts` asks for
+  consent each time, so a copy in someone else's hands is seen.
+- **An API decides what may be asked of it.** The worker reads the permissions
+  from the API's own page (`shared/shared-apis.ts`), only for the addresses in
+  `sharedApis`, without following a redirect, and never takes OpenID's names
+  from one. A permission of one API is refused in a request for another.
 - **Reading an app's own description never follows a redirect.** The plugin
   asks for `redirect: 'error'`, which Cloudflare refuses. With `'manual'` the
   redirect comes back as the answer, and the plugin refuses anything but a 200
   (`client-metadata-fetch.ts`).
+- **Nobody manages apps over the network.** better-auth has addresses where a
+  signed-in person can add an app, or read and change their approvals. The
+  worker needs none of them, so `browser/callers.ts` lists the few `/oauth2/`
+  addresses that are open, and any other answers a 404.
 - **Removing access also ends its tokens.** better-auth deletes only the
-  Grant, so `grant-revocation.ts` removes the tokens too, and the worker's own
-  revoke does the same. The Grant is gone by the time the second step runs, so
-  the first step remembers it. An Access Token already given out still works
-  until it expires, an hour at most.
+  Grant, so `browser/grants.ts` ends the tokens too, and any code that was
+  approved and not yet traded for one. A token asked for while that happens is
+  refused: `still-allowed.ts` looks for the approval again once it is made. An
+  Access Token already given out still
+  works until it expires, ten minutes at most.
+- **The Consent Screen always says the app sees a name and an email address**,
+  asked for or not, as every Access Token carries them.
 
 ## The app's server
 
 In `app/server`, which asks the Auth Worker who each caller is:
 
-1. **Nobody** is refused first, with a 401.
-2. **The wrong Account** next, with a 409: the cookie's Active Account is not
+1. **A cookie from a page not listed** is refused first, with a 403. Every site
+   under the Shared Cookie Domain is sent the cookie, so the `Origin` has to be
+   one of the Guard's `websites`. Without an `Origin`, as on a plain GET, the
+   browser itself has to say the call is same-origin.
+2. **An app not listed** next, with a 403, whether its Sign-in came as a token
+   or as a cookie. A Sign-in from before apps were remembered names none, and
+   its token is let in wherever any app is.
+3. **Nobody**, with a 401.
+4. **The wrong Account** next, with a 409: the cookie's Active Account is not
    the one the page named in `expect-user`. Nothing runs as the wrong person.
    A caller with a token names its Account by the token, so for it the header
    is ignored.
-3. **The app's own rule** last, with a 403.
+5. **The label**: an Access Token gets in only on a `shared` call, with that
+   permission, and only when the Guard's `thirdParties` lists it. A 403.
+6. **The policies** last, with a 403.
 
 Other things it keeps to:
 
-- **A token is never followed by the cookie.** A call with a token that names
-  nobody is nobody, even when a good cookie came along.
+- **A call without a label is refused before it is served.** It does not
+  compile, and `serve` throws as the server starts.
+- **Only a listed website may read an answer with the cookie.** Any other
+  origin gets `Access-Control-Allow-Origin: *` and no credentials, which is what
+  an MCP client in a browser needs.
+- **A token is never followed by the cookie.** A call with an `Authorization`
+  header that names nobody, an empty one included, is nobody, even when a good
+  cookie came along.
 - **Only the credential and the `x-forwarded-*` headers go to the Auth
   Worker.** The rest of the request is the app's own business.
 - **No answer is not "nobody".** better-fetch returns an error instead of
@@ -178,8 +210,13 @@ Other things it keeps to:
   it by name, not by class.
   `accessTokenIdentity` only reads claims: the caller checks them first.
 - **Calls that came in one request share one check per credential.** What they
-  share is kept with that request and goes with it. A web socket shares
-  nothing: its request lasts as long as the socket, and so would the answer.
+  share is kept with that request and goes with it.
+- **A web socket is asked about again.** An answer lasts five minutes, or until
+  its Access Token expires, and is gone when the object sleeps. While it is
+  asked, nothing is sent. A socket whose upgrade cannot be read back is closed. It is checked before a stream sends anything and
+  after each call, so nobody signed out goes on reading. The cookie and the
+  `Origin` of the upgrade are kept with the socket for that: in memory in a
+  program that keeps running, in its storage in a Durable Object.
 - **Refreshed cookies go back on the response**, one per name
   ([ADR 0004](./adr/0004-refreshed-cookie-relay-is-keyed-by-name.md)).
 

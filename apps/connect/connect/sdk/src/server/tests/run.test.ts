@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit, Fiber, Queue, Ref, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { server } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { ConnectServerForAppServer, SETUP_PATH } from '../../connect/index.ts';
 import type { Setup } from '../../connect/index.ts';
@@ -30,7 +30,7 @@ const connect = Effect.gen(function* () {
   const setups = yield* Queue.unbounded<Setup>();
   const reports = yield* Ref.make<ReadonlyArray<string>>([]);
   const url = yield* serving(
-    route(
+    server(
       ConnectServerForAppServer,
       ConnectServerForAppServer.toLayer({
         About: () =>

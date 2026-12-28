@@ -106,16 +106,17 @@ const runCloud = (bucket: ReturnType<typeof memoryBucket>) =>
     const cloud = HttpServer.formatAddress(server.address);
     yield* HttpServer.serveEffect(
       HttpEffect.fromWebHandler(
-        cloudHandler(
-          fakeGuard.rpc(),
-          servicesLayer({
+        cloudHandler({
+          site: cloud,
+          guardFor: (callers) => fakeGuard({ callers }),
+          services: servicesLayer({
             table: Memory.bind(connectTable).layer,
             bucket,
             production:
               PRODUCTION === undefined ? null : publicBucket(PRODUCTION),
             site: cloud,
           }),
-        ),
+        }),
       ),
     );
     return cloud;

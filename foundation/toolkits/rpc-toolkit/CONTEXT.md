@@ -33,12 +33,20 @@ The two flavours of the toolkit, `Rpc` and `HttpApi`. Each is self-contained wit
 _Avoid_: adapter, transport layer
 
 **Transport**:
-How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (a hibernating Durable Object, JSON), `messagePort` (a `MessageChannel` port, JSON values by structured clone) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
+How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (JSON, answered by a Long-Running Server or a Durable Object Server), `messagePort` (a `MessageChannel` port, JSON values by structured clone) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
 _Avoid_: protocol (never chosen by a consumer), connection
 
 **In-Process Transport**:
 A Transport whose server is the group's handlers in the same process. Requests, headers, and middleware run as over a wire; nothing is sent or serialized.
 _Avoid_: mock, local server, test client, In-Process Connection (the former name)
+
+**Long-Running Server**:
+The websocket server for a program that keeps running, such as a Node server. It holds its sockets in memory, so they end with the program.
+_Avoid_: route (the former name), plain server, raw server
+
+**Durable Object Server**:
+The websocket server for a Cloudflare Durable Object, which sleeps while its sockets stay open. It saves what it must know in the object's Stream Store and restores it on waking.
+_Avoid_: alchemy server, hibernating server
 
 **Relay**:
 Passing every call that arrives on a port to another Transport's client, and every answer back, without reading either, so the side in the middle needs no schema of the calls. Both ends must write values as JSON does: the message-port, websocket and http Transports do, the In-Process Transport does not.
@@ -49,8 +57,8 @@ Restarting an active streaming call after its server wakes, using the saved requ
 _Avoid_: reconnect, fiber resume
 
 **Stream Store**:
-Where the websocket server keeps what must survive hibernation: each socket's record (its client id and connection value) and each open stream's request and checkpoint. The default keeps it all in the socket attachment; the SQLite one keeps rows in the Durable Object's own SQLite. A live socket whose record is missing is closed so the client resubscribes.
-_Avoid_: attachment (one Stream Store, not the concept), session store, checkpoint store
+Where the websocket server keeps what must survive hibernation: each socket's record (its client id and connection value) and each open stream's request and checkpoint. They are rows in the Durable Object's own SQLite, and the socket carries only its client id. A live socket whose record is missing is closed so the client resubscribes.
+_Avoid_: attachment, session store, checkpoint store
 
 **Subscription Restart**:
 A fresh subscription initiated by the client after its connection is re-established. It is distinct from Hibernation Replay on an existing connection.

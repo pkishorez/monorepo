@@ -11,9 +11,6 @@ interface RequestState {
   refreshedCookies: ReadonlyArray<string>;
 }
 
-export const credentialOf = (request: Request) =>
-  `${request.headers.get('authorization') ?? ''}\n${request.headers.get('cookie') ?? ''}`;
-
 export const batchedRequests = () => {
   const stateOfRequest = new WeakMap<
     HttpServerRequest.HttpServerRequest,

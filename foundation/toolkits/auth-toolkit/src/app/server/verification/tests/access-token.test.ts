@@ -62,10 +62,14 @@ describe('verifyAccessToken', () => {
       await mint({}),
     );
     expect(verified).toEqual({
-      user: { id: 'u1', email: 'ada@example.com', name: 'Ada' },
-      client: { id: 'cli' },
-      scopes: ['openid', 'notes:read'],
+      identity: {
+        user: { id: 'u1', email: 'ada@example.com', name: 'Ada' },
+        client: { id: 'cli' },
+        scopes: ['openid', 'notes:read'],
+      },
+      expiresAt: expect.any(Number),
     });
+    expect(verified!.expiresAt).toBeGreaterThan(Date.now());
   });
 
   it('rejects a token minted for another Resource Server', async () => {

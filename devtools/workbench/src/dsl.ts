@@ -138,7 +138,7 @@ const listed = (
 
 export interface WorkbenchOptions {
   readonly scenarios?: {
-    readonly folder: string;
+    readonly folders: ReadonlyArray<string>;
     readonly prepare?: string;
   };
 }

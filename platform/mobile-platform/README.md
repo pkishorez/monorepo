@@ -102,8 +102,8 @@ SHELL_URL=https://pr12-notes.example.app pnpm kestack-mobile sync
 
 - Build the website first: `sync` copies it from `dist/`, or `--dist`.
 - Its updates come from `--url`, else `SHELL_URL`, else the config's `url`.
-- The app serves the website at `kestack-page.invalid`. The Auth Worker's
-  `deviceOrigins` and the app's backend must list `MOBILE_ORIGINS`.
+- The app serves the website at `kestack-page.invalid`. The app's
+  `App.Native` in the Auth Worker must list `MOBILE_ORIGINS`.
   `mobile.allowNavigation` lists other hosts the page may go to; anywhere
   else opens outside the app.
 - `capacitor.config.json` and `.shell/` are written each time; keep them out of git.

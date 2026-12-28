@@ -1,109 +1,81 @@
-import type { Effect } from 'effect';
-import {
-  HttpApiEndpoint,
-  HttpApiGroup,
-  type HttpApiMiddleware,
-} from 'effect/http-api';
-import type { Rpc, RpcGroup } from 'effect/rpc';
+import type { Tool } from 'effect/ai';
+import type { HttpApiEndpoint } from 'effect/http-api';
+import type { Rpc } from 'effect/rpc';
 
 import {
   AccountChanged,
   Forbidden,
-  httpMiddleware,
-  policy as makePolicy,
-  rpcMiddleware,
-  scope as makeScope,
   Unauthenticated,
   Unavailable,
   User,
-  withEffect,
-  type Invariant,
-  type Policy,
+  type Permission,
 } from '../guard/index.js';
-
-type RpcTarget = Rpc.Any | RpcGroup.Any;
-type HttpTarget = HttpApiEndpoint.Constraint | HttpApiGroup.Constraint;
-type RpcTag = (typeof rpcMiddleware)['middleware'];
-type HttpId = Instance<(typeof httpMiddleware)['middleware']>;
-type Instance<C> = C extends { new (_: never): infer I } ? I : never;
-
-/** `target` with the Guard attached, whichever Sibling it belongs to. */
-export type Guarded<T> =
-  T extends RpcGroup.RpcGroup<infer A>
-    ? RpcGroup.RpcGroup<Rpc.AddMiddleware<A, RpcTag>>
-    : T extends Rpc.Any
-      ? Rpc.AddMiddleware<T, RpcTag>
-      : T extends HttpApiGroup.Constraint
-        ? HttpApiGroup.AddMiddleware<T, HttpId & HttpApiMiddleware.AnyId>
-        : T extends HttpApiEndpoint.Constraint
-          ? HttpApiEndpoint.AddMiddleware<T, HttpId & HttpApiMiddleware.AnyId>
-          : never;
-
-/** Attaches the Guard to an Rpc, an RpcGroup, an HttpApiEndpoint or an
- * HttpApiGroup. */
-export type Guard = <T extends RpcTarget | HttpTarget>(target: T) => Guarded<T>;
+import {
+  isTool,
+  labelled,
+  openToAll,
+  sharedTool,
+  type HttpTarget,
+  type Labelled,
+  type Public,
+  type RpcTarget,
+  type SharedTool,
+} from './label.js';
+import { Permissions } from './permissions.js';
+import { Policy } from './policy.js';
 
 /**
- * A Guard carrying an Authorization Policy, which is also the same check as an
- * Effect for use inside a handler.
+ * Open to anyone, signed in or not: its handler never learns who calls.
  *
- * An interface, not an intersection, so `pipe` still infers the target.
+ * On a single call only, so that none is opened by being added to a group.
  */
-export interface PolicyGuard extends Effect.Effect<void, Forbidden, User> {
-  <T extends RpcTarget | HttpTarget>(target: T): Guarded<T>;
-}
-
-const isHttp = (target: RpcTarget | HttpTarget): target is HttpTarget =>
-  HttpApiEndpoint.isHttpApiEndpoint(target) ||
-  HttpApiGroup.isHttpApiGroup(target);
-
-const guard =
-  (policy?: Policy): Guard =>
-  (target) =>
-    (isHttp(target)
-      ? httpMiddleware.with(policy)(target)
-      : rpcMiddleware.with(policy)(target)) as never;
+const open = <T extends Rpc.Any | HttpApiEndpoint.Constraint>(
+  target: T,
+): Public<T> => openToAll(target) as Public<T>;
 
 /**
- * Guards an Rpc, RpcGroup, HttpApiEndpoint or HttpApiGroup: it runs only for a
- * known caller.
+ * Open to a person signed in to one of your own websites or apps, and never to
+ * someone else's app.
  *
- * The nearest declaration wins.
+ * On a group, it is for each call without a label of its own.
  */
-const required: Guard = /*#__PURE__*/ guard();
+const required = <T extends RpcTarget | HttpTarget>(target: T): Labelled<T> =>
+  labelled({ kind: 'required' })(target) as Labelled<T>;
 
-/** Guards it for an Access Token carrying every named Scope; `yield*` it
- * to check inside a handler. */
-const scope = (...names: [string, ...string[]]): PolicyGuard => {
-  const policy = makeScope(...names);
-  return withEffect(guard(policy), policy) as PolicyGuard;
-};
-
-/** Guards it with `invariant`, failing Forbidden with `reason`; `yield*` it
- * to check inside a handler. */
-const policy = (invariant: Invariant, reason: string): PolicyGuard => {
-  const made = makePolicy(invariant, reason);
-  return withEffect(guard(made), made) as PolicyGuard;
-};
+/** What `Authz.shared(permission)` labels: a call, a group, or an MCP tool. */
+export type Shared = <T extends Tool.Any | RpcTarget | HttpTarget>(
+  target: T,
+) => T extends Tool.Any ? SharedTool<T> : Labelled<T>;
 
 /**
- * The Guard, the contract both sides import, the same for Effect RPC and
- * Effect HttpApi: `Authz.required`, `Authz.scope` and `Authz.policy` guard a
- * call, `Authz.User` is who called, and the errors are what a guarded call
- * fails with.
+ * As `Authz.required`, and also open to someone else's app that the person
+ * gave `permission`, on an API whose Guard lets such apps in.
  *
- * The server half is `auth.rpc()` or `auth.http()` from `server`; the client
- * half comes with the `client/browser` and `client/device` Layers.
+ * It is the only label an MCP tool takes.
+ */
+const shared = (permission: Permission): Shared =>
+  ((target: Tool.Any | RpcTarget | HttpTarget) =>
+    isTool(target)
+      ? sharedTool(permission, target)
+      : labelled({ kind: 'shared', permission })(target)) as Shared;
+
+const Errors = { Unauthenticated, Forbidden, Unavailable, AccountChanged };
+
+/**
+ * Who may make each call, in the contract both sides import.
+ *
+ * Every call has one label, `public`, `required` or `shared(permission)`, and a
+ * policy adds to it. `User` is who called, and `Errors` are what a refused call
+ * fails with. `serve` from `server/...` checks it all.
  */
 export const Authz = {
+  public: open,
   required,
-  scope,
-  policy,
+  shared,
+  Permissions,
+  Policy,
   User,
-  Unauthenticated,
-  Forbidden,
-  Unavailable,
-  AccountChanged,
+  Errors,
 };
 
 type UserService = User;
@@ -113,16 +85,16 @@ type UnavailableError = Unavailable;
 type AccountChangedError = AccountChanged;
 
 export declare namespace Authz {
-  /** The Service a guarded handler reads the caller from. */
+  /** The Service a handler reads the caller from. */
   export type User = UserService;
-  /** A guarded call nobody signed: 401. */
-  export type Unauthenticated = UnauthenticatedError;
-  /** A call its Policy refused: 403. */
-  export type Forbidden = ForbiddenError;
-  /** The Auth Worker could not be asked: 503. */
-  export type Unavailable = UnavailableError;
-  /** A Browser call whose `expect-user` is not the cookie's Active Account: 409. */
-  export type AccountChanged = AccountChangedError;
+  export namespace Errors {
+    /** Nobody is signed in: 401. */
+    export type Unauthenticated = UnauthenticatedError;
+    /** This caller may not: 403. */
+    export type Forbidden = ForbiddenError;
+    /** The Auth Worker could not be asked: 503. */
+    export type Unavailable = UnavailableError;
+    /** A Browser call whose `expect-user` is not the cookie's Active Account: 409. */
+    export type AccountChanged = AccountChangedError;
+  }
 }
-
-export type { Principal } from '../guard/index.js';

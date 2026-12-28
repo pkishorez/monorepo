@@ -17,6 +17,18 @@
     "src/app/guard": {
       "for": "*",
       "why": "authz writes the rule with it, client signs calls for it, and server and fake check them: it belongs to none of the four."
+    },
+    "src/app/server/guard-layer": {
+      "for": "*",
+      "why": "Every protocol checks a call the same way, and the check belongs to none of them."
+    },
+    "src/app/server/front": {
+      "for": "*",
+      "why": "Every protocol over HTTP answers CORS and the API's own page the same way."
+    },
+    "src/app/server/callers": {
+      "for": "*",
+      "why": "Who an API lets in is asked as the Guard is made, on each call, and for CORS."
     }
   },
   "exceptions": [

@@ -67,16 +67,17 @@ const buildAndRun = (self: Self, plan: Plan) =>
     const addresses = yield* Addresses;
     const env = yield* envWithSecrets(plan);
     yield* Effect.sync(() => writeFileSync(log, ''));
-    if (build !== null) {
+    if (build === null) yield* waitForOthers(plan);
+    else {
       const code = yield* builds.inTurn(worktree)(
-        Effect.andThen(
-          say(log, `$ ${build}`),
-          processes.command({ command: build, folder, env, log }),
-        ),
+        Effect.gen(function* () {
+          yield* waitForOthers(plan);
+          yield* say(log, `$ ${build}`);
+          return yield* processes.command({ command: build, folder, env, log });
+        }),
       );
       if (code !== 0) return `The build failed, with code ${code}.`;
     }
-    yield* waitForOthers(plan);
     if (address !== null) yield* addresses.open(address);
     yield* self.send({ _tag: 'Built' });
     yield* Effect.forkScoped(followAnswering(self, plan));

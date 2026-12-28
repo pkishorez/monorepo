@@ -90,6 +90,17 @@ describe('verifySignIn', () => {
     expect(verified?.refreshedCookies).toEqual([]);
   });
 
+  it('never falls back to the cookie when a call carries an empty token', async () => {
+    const verified = await verifySignIn(
+      'https://auth.example.com',
+      new Request('https://api.example.com/whoami', {
+        headers: { authorization: '', cookie: 'session=abc' },
+      }),
+    );
+    expect(verified).toBeNull();
+    expect(mocks.getSession).not.toHaveBeenCalled();
+  });
+
   it('throws when the Auth Worker responds with an error status', async () => {
     mocks.getSession.mockResolvedValueOnce({
       data: null,

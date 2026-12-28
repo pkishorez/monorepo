@@ -1,6 +1,5 @@
 import { memory } from '../database/memory.js';
-import { decodeJwt } from 'jose';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyCookies,
   baseURL,
@@ -15,6 +14,7 @@ import {
   whoIs,
   type Worker,
 } from './fixture.js';
+import { API, askToConnect, onlineWorld, putApi } from './third-party.js';
 
 const make = makeWith(memory);
 
@@ -305,7 +305,7 @@ describe('the Device Screen', () => {
     expect(await response.json()).toEqual({
       userCode: code.user_code,
       status: 'pending',
-      app: 'acme-cli',
+      app: 'Acme CLI',
     });
     expect((await deviceRecord(worker, code.user_code))?.userId).toBeNull();
   });
@@ -424,6 +424,46 @@ describe('the Device Screen', () => {
     });
   });
 
+  it('keeps a denial given while an approval was being written', async () => {
+    const database = memory();
+    let denying = async () => {};
+    const worker = makeWith(() => (options: Parameters<typeof database>[0]) => {
+      const table = database(options);
+      const first = async (model: string, written: { status?: unknown }) => {
+        if (model === 'deviceCode' && written.status === 'approved')
+          await denying();
+      };
+      return {
+        ...table,
+        update: async (input: Parameters<typeof table.update>[0]) => {
+          await first(input.model, input.update);
+          return table.update(input);
+        },
+        incrementOne: async (
+          input: Parameters<typeof table.incrementOne>[0],
+        ) => {
+          await first(input.model, input.set ?? {});
+          return table.incrementOne(input);
+        },
+      } as typeof table;
+    })();
+    const { user, active, account } = await signIn(worker, 'ada@example.com');
+    const code = await deviceCode(worker);
+    const answer = (approve: boolean) =>
+      post(
+        worker,
+        '/device/answer',
+        { userCode: code.user_code, userId: user.id, approve },
+        fromPages(cookies(active, account)),
+      );
+    denying = async () => {
+      expect((await answer(false)).status).toBe(200);
+    };
+    const approved = await answer(true);
+    expect(await approved.json()).toMatchObject({ error: 'already_answered' });
+    expect((await deviceRecord(worker, code.user_code))?.status).toBe('denied');
+  });
+
   it('refuses an Account this browser does not hold, and a second answer', async () => {
     const { worker, ada, cookie } = await twoAccounts();
     const eve = await signIn(worker, 'eve@example.com');
@@ -443,206 +483,13 @@ describe('the Device Screen', () => {
   });
 });
 
-const RESOURCE = 'https://api.example.com';
-const REDIRECT = 'https://notes.example.org/callback';
-
-const withOAuth = () =>
-  make({
-    oauth: {
-      resources: { [RESOURCE]: { 'notes:read': 'Read your notes' } },
-    },
-  });
-
-const base64url = (bytes: ArrayBuffer) =>
-  Buffer.from(bytes).toString('base64url');
-
-const startAuthorization = async (worker: Worker, cookie: string) => {
-  const client = await body<{ client_id: string }>(
-    await post(worker, '/oauth2/register', {
-      client_name: 'Notes',
-      redirect_uris: [REDIRECT],
-      token_endpoint_auth_method: 'none',
-      grant_types: ['authorization_code'],
-      response_types: ['code'],
-    }),
-  );
-  const verifier = 'v'.repeat(64);
-  const challenge = base64url(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
-  );
-  const query = new URLSearchParams({
-    response_type: 'code',
-    client_id: client.client_id,
-    redirect_uri: REDIRECT,
-    scope: 'openid notes:read',
-    state: 'state-1',
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    resource: RESOURCE,
-  });
-  const authorize = await get(worker, `/oauth2/authorize?${query}`, {
-    cookie,
-  });
-  const location = new URL(authorize.headers.get('location')!, baseURL);
-  expect(location.pathname).toBe('/consent');
-  return { clientId: client.client_id, search: location.search, verifier };
+const withOAuth = () => {
+  onlineWorld();
+  putApi(API, 'Notes API', { 'notes:read': 'Read your notes' });
+  return make({ sharedApis: [API] });
 };
 
-describe('the Consent Screen', () => {
-  it('describes the request from the signed query', async () => {
-    const { worker, cookie } = await twoAccounts(withOAuth());
-    const { clientId, search } = await startAuthorization(worker, cookie);
-    const response = await get(worker, `/consent/request${search}`);
-    expect(await response.json()).toEqual({
-      client: { id: clientId, name: 'Notes', icon: null, uri: null },
-      scopes: [
-        { name: 'openid', description: 'Know who you are' },
-        { name: 'notes:read', description: 'Read your notes' },
-      ],
-    });
-  });
-
-  it('refuses a tampered query', async () => {
-    const { worker, cookie } = await twoAccounts(withOAuth());
-    const { search } = await startAuthorization(worker, cookie);
-    const tampered = search.replace('notes%3Aread', 'notes%3Awrite');
-    expect(tampered).not.toBe(search);
-    const response = await get(worker, `/consent/request${tampered}`);
-    expect(response.status).toBe(400);
-  });
-
-  it('grants as a chosen Account that is not active', async () => {
-    const { worker, ada, cookie } = await twoAccounts(withOAuth());
-    const { clientId, search, verifier } = await startAuthorization(
-      worker,
-      cookie,
-    );
-    const answered = await post(
-      worker,
-      '/consent/answer',
-      { query: search.slice(1), userId: ada.user.id, accept: true },
-      fromPages(cookie),
-    );
-    expect(answered.status).toBe(200);
-    expect(answered.headers.getSetCookie()).toEqual([]);
-    const { url } = await body<{ url: string }>(answered);
-    const redirect = new URL(url);
-    expect(redirect.origin + redirect.pathname).toBe(REDIRECT);
-    expect(redirect.searchParams.get('state')).toBe('state-1');
-    const code = redirect.searchParams.get('code')!;
-    expect(code).toBeTruthy();
-    expect(await whoIs(worker, cookie)).toBe('mary@example.com');
-
-    const { adapter } = await worker.auth.$context;
-    const consents = await adapter.findMany<{ userId: string }>({
-      model: 'oauthConsent',
-      where: [{ field: 'clientId', value: clientId }],
-    });
-    expect(consents.map((consent) => consent.userId)).toEqual([ada.user.id]);
-
-    const token = await body<{ access_token: string }>(
-      await worker.handler(
-        new Request(`${baseURL}/api/auth/oauth2/token`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            grant_type: 'authorization_code',
-            code,
-            redirect_uri: REDIRECT,
-            client_id: clientId,
-            code_verifier: verifier,
-            resource: RESOURCE,
-          }),
-        }),
-      ),
-    );
-    expect(decodeJwt(token.access_token).sub).toBe(ada.user.id);
-  });
-
-  it('denies, sending the client an access_denied', async () => {
-    const { worker, ada, cookie } = await twoAccounts(withOAuth());
-    const { search } = await startAuthorization(worker, cookie);
-    const answered = await post(
-      worker,
-      '/consent/answer',
-      { query: search.slice(1), userId: ada.user.id, accept: false },
-      fromPages(cookie),
-    );
-    const { url } = await body<{ url: string }>(answered);
-    expect(new URL(url).searchParams.get('error')).toBe('access_denied');
-  });
-
-  it('refuses an Account this browser does not hold', async () => {
-    const { worker, cookie } = await twoAccounts(withOAuth());
-    const eve = await signIn(worker, 'eve@example.com');
-    const { search } = await startAuthorization(worker, cookie);
-    const answered = await post(
-      worker,
-      '/consent/answer',
-      { query: search.slice(1), userId: eve.user.id, accept: true },
-      fromPages(cookie),
-    );
-    expect(answered.status).toBe(403);
-  });
-});
-
-describe('Grants', () => {
-  it('lists the Active Account’s Grants in words and revokes one', async () => {
-    const { worker, ada, mary, cookie } = await twoAccounts(withOAuth());
-    const { search } = await startAuthorization(worker, cookie);
-    await post(
-      worker,
-      '/consent/answer',
-      { query: search.slice(1), userId: ada.user.id, accept: true },
-      fromPages(cookie),
-    );
-    const adaCookie = cookies(ada.active, ada.account);
-    const { grants } = await body<{
-      grants: Array<{
-        id: string;
-        client: { name: string };
-        scopes: unknown[];
-      }>;
-    }>(await get(worker, '/grants', { cookie: adaCookie }));
-    expect(grants).toEqual([
-      expect.objectContaining({
-        client: expect.objectContaining({ name: 'Notes' }),
-        scopes: [
-          { name: 'openid', description: 'Know who you are' },
-          { name: 'notes:read', description: 'Read your notes' },
-        ],
-      }),
-    ]);
-    expect(await body(await get(worker, '/grants', { cookie }))).toEqual({
-      grants: [],
-    });
-    const foreign = await post(
-      worker,
-      '/grants/revoke',
-      { id: grants[0]!.id, userId: mary.user.id },
-      fromPages(cookie),
-    );
-    expect(foreign.status).toBe(404);
-
-    const revoked = await post(
-      worker,
-      '/grants/revoke',
-      { id: grants[0]!.id, userId: ada.user.id },
-      fromPages(adaCookie),
-    );
-    expect(await revoked.json()).toEqual({ ok: true });
-    expect(
-      await body(await get(worker, '/grants', { cookie: adaCookie })),
-    ).toEqual({ grants: [] });
-  });
-
-  it('is empty without the Authorization Server Role', async () => {
-    const { worker, cookie } = await twoAccounts();
-    expect(await body(await get(worker, '/grants', { cookie }))).toEqual({
-      grants: [],
-    });
-  });
-});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('no token reaches a page', () => {
   it('strips Sign-in tokens from every browser-callable response', async () => {
@@ -705,6 +552,14 @@ describe('no token reaches a page', () => {
   });
 });
 
+it('never falls back to the cookie of a request that brings an authorization', async () => {
+  const { worker, cookie } = await twoAccounts();
+  for (const authorization of ['', 'Bearer nobody']) {
+    const answer = await get(worker, '/get-session', { cookie, authorization });
+    expect(await answer.json()).toBeNull();
+  }
+});
+
 describe('who may call', () => {
   const tokenRequest = (deviceCode: string) => ({
     grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
@@ -748,7 +603,7 @@ describe('who may call', () => {
 
   it('refuses a sibling page granting consent', async () => {
     const { worker, ada, cookie } = await twoAccounts(withOAuth());
-    const { search } = await startAuthorization(worker, cookie);
+    const { search } = await askToConnect(worker, cookie);
     const viaPages = await post(
       worker,
       '/consent/answer',
@@ -770,12 +625,38 @@ describe('who may call', () => {
     for (const [path, payload] of [
       ['/sign-ins/revoke', { id: mary.session.id, userId: mary.user.id }],
       ['/sign-ins/revoke-others', { userId: mary.user.id }],
+      ['/sign-ins/note', { id: mary.session.id, userId: mary.user.id }],
+      ['/grants/note', { id: 'any', userId: mary.user.id }],
       ['/grants/revoke', { id: 'any', userId: mary.user.id }],
+      ['/revoke-session', { token: 'any' }],
+      ['/revoke-sessions', {}],
+      ['/revoke-other-sessions', {}],
     ] as const) {
       const response = await post(worker, path, payload, { cookie, origin });
       expect(response.status).toBe(403);
     }
     expect(await whoIs(worker, cookie)).toBe('mary@example.com');
+  });
+
+  it('refuses a sibling page reading what the Home Page shows', async () => {
+    const { worker, cookie } = await twoAccounts(withOAuth());
+    for (const path of ['/sign-ins', '/grants', '/list-sessions'])
+      for (const headers of [
+        { origin },
+        { 'sec-fetch-site': 'same-site' },
+        { 'sec-fetch-site': 'cross-site' },
+      ])
+        expect((await get(worker, path, { cookie, ...headers })).status).toBe(
+          403,
+        );
+    expect(
+      (
+        await get(worker, '/sign-ins', {
+          cookie,
+          'sec-fetch-site': 'same-origin',
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it('keeps the Accounts endpoints open to a sibling app', async () => {

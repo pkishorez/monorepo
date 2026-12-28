@@ -10,11 +10,16 @@ const API = import.meta.resolve('@kestack/workbench/scenario');
 
 const MAIN = { project: 'shop', worktree: 'main' };
 
-const written = (main: string, files: Readonly<Record<string, string>>) => {
-  mkdirSync(join(main, 'scenarios'), { recursive: true });
+const written = (
+  main: string,
+  files: Readonly<Record<string, string>>,
+  folder = 'scenarios',
+) => {
+  for (const each of ['scenarios', 'more-scenarios'])
+    mkdirSync(join(main, each), { recursive: true });
   for (const [name, body] of Object.entries(files))
     writeFileSync(
-      join(main, 'scenarios', `${name}.ts`),
+      join(main, folder, `${name}.ts`),
       `import { scenario } from ${JSON.stringify(API)};\nexport default scenario('${name}', async (run) => {\n${body}\n});\n`,
     );
 };
@@ -128,6 +133,30 @@ it(
           service.picture({ run: 'shop/main/waits', file: '../../../secret' }),
         );
         expect(picture.message).toContain('There is no picture');
+      }),
+    ),
+  30_000,
+);
+
+it(
+  'plays the Scenarios of every folder, and refuses two of one name',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        written(main, { first: '' });
+        written(main, { second: '' }, 'more-scenarios');
+        const service = yield* Scenarios;
+        expect(yield* service.list(MAIN)).toEqual([
+          { id: 'first', name: 'first' },
+          { id: 'second', name: 'second' },
+        ]);
+        const [second] = yield* played(['second']);
+        expect(second).toMatchObject({ status: 'Passed' });
+        written(main, { first: '' }, 'more-scenarios');
+        const refused = yield* Effect.flip(service.list(MAIN));
+        expect(refused.message).toBe(
+          'Two Scenarios are named first: in scenarios and in more-scenarios.',
+        );
       }),
     ),
   30_000,

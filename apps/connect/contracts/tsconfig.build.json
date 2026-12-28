@@ -11,6 +11,12 @@
     "moduleResolution": "nodenext",
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*", "about/**/*", "connect/**/*", "compatibility/**/*"],
+  "include": [
+    "src/**/*",
+    "about/**/*",
+    "connect/**/*",
+    "compatibility/**/*",
+    "mcp/**/*"
+  ],
   "exclude": ["node_modules", "dist", "**/tests/**"]
 }

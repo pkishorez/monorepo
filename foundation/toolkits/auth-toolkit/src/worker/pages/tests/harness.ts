@@ -33,6 +33,8 @@ const signIn = (id: string, current: boolean): SignIn => ({
   id,
   name: current ? 'Chrome on macOS' : `acme-cli on ${id}`,
   kind: current ? 'browser' : 'device',
+  app: current ? null : { id: 'acme-cli', name: 'Acme CLI', kind: 'cli' },
+  note: null,
   current,
   createdAt: '2026-10-01T00:00:00.000Z',
   lastActiveAt: '2026-10-01T00:00:00.000Z',
@@ -92,6 +94,8 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
   const listeners = new Set<() => void>();
   let location = { pathname: '/', search: '', origin: env.origin };
   const left: Array<string> = [];
+  const consented: Array<Parameters<Api['Service']['consentAnswer']>[0]> = [];
+  const approved: Array<Parameters<Api['Service']['deviceAnswer']>[0]> = [];
   const held: Record<string, Promise<void>> = {};
 
   const accounts = () => ({
@@ -140,7 +144,24 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
           ? {
               _tag: 'Found',
               client: { id: 'notes', name: 'Notes', icon: null, uri: null },
-              scopes: [],
+              api: 'Notes API',
+              scopes: [
+                {
+                  name: 'openid',
+                  description: 'Know who you are',
+                  optional: false,
+                },
+                {
+                  name: 'notes:read',
+                  description: 'Read your notes',
+                  optional: true,
+                },
+                {
+                  name: 'notes:write',
+                  description: 'Change your notes',
+                  optional: true,
+                },
+              ],
               query: signed,
             }
           : { _tag: 'Invalid', message: 'Unsigned.' },
@@ -229,8 +250,29 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
           );
         }),
       ),
-    deviceAnswer: ({ userCode, approve }) =>
+    writeNote: ({ on, id, userId, note }) =>
+      Effect.andThen(changed(userId), waitFor('writeNote')).pipe(
+        Effect.map(() => {
+          const written = note.trim() || null;
+          const noted = <T extends { id: string; note: string | null }>(
+            each: T,
+          ): T => (each.id === id ? { ...each, note: written } : each);
+          if (on === 'sign-ins')
+            server.signIns[userId] = (server.signIns[userId] ?? []).map(noted);
+          else
+            server.grants[userId] = (server.grants[userId] ?? []).map(
+              (grant) => ({
+                ...grant,
+                connections: grant.connections.map(noted),
+              }),
+            );
+          return written;
+        }),
+      ),
+    deviceAnswer: (answer) =>
       Effect.suspend(() => {
+        approved.push(answer);
+        const { userCode, approve } = answer;
         const found = server.devices[userCode];
         if (!found)
           return Effect.fail(
@@ -248,7 +290,11 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
           approve ? ('approved' as const) : ('denied' as const),
         );
       }),
-    consentAnswer: () => Effect.succeed('https://client.example/callback'),
+    consentAnswer: (answer) =>
+      Effect.sync(() => {
+        consented.push(answer);
+        return 'https://client.example/callback';
+      }),
     google: () => Effect.succeed('https://accounts.google.com/o/oauth2'),
     location: Effect.sync(() => location),
     leave: (url) => Effect.sync(() => void left.push(url)),
@@ -268,6 +314,8 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
     server,
     calls,
     left,
+    consented,
+    approved,
     open,
     shown: () => {
       for (const listener of listeners) listener();

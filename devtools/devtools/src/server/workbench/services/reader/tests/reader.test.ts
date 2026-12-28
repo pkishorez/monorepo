@@ -82,6 +82,12 @@ describe('Reader', () => {
       'connect/cloud-ui',
       'connect/launcher',
       'connect/world',
+      'samples/auth',
+      'samples/todos',
+      'samples/notes',
+      'samples/website',
+      'samples/cli',
+      'samples-partner',
     ]);
   });
 

@@ -1,19 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memory } from '../database/memory.js';
 import { makeAuthWorker } from '../service.js';
 import { baseURL, config } from './fixture.js';
+import { API, onlineWorld, putApi } from './third-party.js';
 
 const createAuthWorker = (
   options: Parameters<typeof makeAuthWorker>[0],
   pages?: Parameters<typeof makeAuthWorker>[1],
 ) => makeAuthWorker(options, pages);
 
-const resources = (...urls: string[]) => ({
-  resources: Object.fromEntries(urls.map((url) => [url, {}])),
-});
-
 const get = (handler: (request: Request) => Promise<Response>, path: string) =>
   handler(new Request(`${baseURL}/api/auth${path}`));
+
+beforeEach(() => {
+  onlineWorld();
+  putApi(API, 'Notes API', { 'notes:read': 'Read your notes' });
+});
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('Authorization Server Role', () => {
   it('is off unless configured', async () => {
@@ -33,11 +37,7 @@ describe('Authorization Server Role', () => {
     const { handler } = createAuthWorker({
       ...config,
       database: memory(),
-      oauth: {
-        resources: {
-          'https://api.example.com': { 'notes:read': 'Read notes' },
-        },
-      },
+      sharedApis: [API],
     });
 
     const metadata = await get(
@@ -56,9 +56,7 @@ describe('Authorization Server Role', () => {
     expect(body.grant_types_supported).not.toContain(
       'urn:ietf:params:oauth:grant-type:device_code',
     );
-    expect(body.registration_endpoint).toBe(
-      `${baseURL}/api/auth/oauth2/register`,
-    );
+    expect(body.registration_endpoint).toBeUndefined();
 
     const jwks = await get(handler, '/jwks');
     expect(jwks.status).toBe(200);
@@ -74,7 +72,7 @@ describe('Authorization Server Role', () => {
     const { handler } = createAuthWorker({
       ...config,
       database: memory(),
-      oauth: resources(),
+      sharedApis: [API],
     });
     const inserted = await handler(
       new Request(`${baseURL}/.well-known/oauth-authorization-server/api/auth`),
@@ -83,98 +81,6 @@ describe('Authorization Server Role', () => {
     expect(((await inserted.json()) as { issuer: string }).issuer).toBe(
       `${baseURL}/api/auth`,
     );
-  });
-});
-
-describe('Client Registration', () => {
-  const selfRegistering = async () => {
-    const { handler } = createAuthWorker({
-      ...config,
-      database: memory(),
-      oauth: resources('https://mcp.example.com/mcp'),
-    });
-    const response = await get(
-      handler,
-      '/.well-known/oauth-authorization-server',
-    );
-    const metadata = (await response.json()) as {
-      registration_endpoint?: string;
-      client_id_metadata_document_supported?: boolean;
-    };
-    return { handler, metadata };
-  };
-
-  it('advertises both self-registration and Client ID Metadata Documents', async () => {
-    const { metadata } = await selfRegistering();
-    expect(metadata.client_id_metadata_document_supported).toBe(true);
-    expect(metadata.registration_endpoint).toBe(
-      `${baseURL}/api/auth/oauth2/register`,
-    );
-  });
-
-  const register = (
-    handler: (request: Request) => Promise<Response>,
-    body: Record<string, unknown>,
-  ) =>
-    handler(
-      new Request(`${baseURL}/api/auth/oauth2/register`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    );
-
-  const inspector = {
-    redirect_uris: [
-      'http://localhost:6274/oauth/callback',
-      'http://localhost:6274/oauth/callback/debug',
-    ],
-    token_endpoint_auth_method: 'none',
-    grant_types: ['authorization_code', 'refresh_token'],
-    response_types: ['code'],
-    client_name: 'MCP Inspector',
-    client_uri: 'https://github.com/modelcontextprotocol/inspector',
-  };
-
-  it('registers an MCP client unauthenticated, as a native app', async () => {
-    const { handler } = await selfRegistering();
-    const registered = await register(handler, inspector);
-    expect(registered.status).toBe(201);
-    const client = (await registered.json()) as {
-      client_id: string;
-      client_secret?: string;
-      application_type?: string;
-      redirect_uris: string[];
-    };
-    expect(client.client_id).toBeTruthy();
-    expect(client.client_secret).toBeUndefined();
-    expect(client.application_type).toBe('native');
-    expect(client.redirect_uris).toEqual(inspector.redirect_uris);
-  });
-
-  it('still holds web clients to https redirects', async () => {
-    const { handler } = await selfRegistering();
-    const web = await register(handler, {
-      ...inspector,
-      redirect_uris: ['https://app.example.com/callback'],
-    });
-    expect(web.status).toBe(201);
-    expect(
-      ((await web.json()) as { application_type?: string }).application_type,
-    ).toBe('web');
-    const mixed = await register(handler, {
-      ...inspector,
-      redirect_uris: [
-        'http://localhost:6274/oauth/callback',
-        'http://evil.example.com/callback',
-      ],
-    });
-    expect(mixed.status).toBe(400);
-    const declaredWeb = await register(handler, {
-      ...inspector,
-      application_type: 'web',
-    });
-    expect(declaredWeb.status).toBe(400);
   });
 });
 
@@ -193,11 +99,7 @@ describe('the pages app', () => {
     {
       ...config,
       database: memory(),
-      oauth: {
-        resources: {
-          'https://api.example.com': { 'notes:read': 'Read your notes' },
-        },
-      },
+      sharedApis: [API],
     },
     pages,
   );
@@ -254,80 +156,6 @@ describe('the pages app', () => {
     const bare = createAuthWorker({ ...config, database: memory() });
     const login = await bare.handler(new Request(`${baseURL}/login`));
     expect(login.status).toBe(404);
-  });
-});
-
-describe('Grant revocation', () => {
-  it('revokes the tokens issued under a Grant, and only its owner can', async () => {
-    const { auth, handler } = createAuthWorker({
-      ...config,
-      database: memory(),
-      oauth: resources('https://api.example.com'),
-    });
-    const { adapter, internalAdapter } = await auth.$context;
-    const signIn = async (email: string) => {
-      const user = await internalAdapter.createUser(
-        { name: email, email, emailVerified: true },
-        { method: 'email-password' },
-      );
-      const session = await internalAdapter.createSession(user.id);
-      return { user, authorization: `Bearer ${session.token}` };
-    };
-    const owner = await signIn('ada@example.com');
-    const stranger = await signIn('bob@example.com');
-
-    await adapter.create({
-      model: 'oauthClient',
-      data: { clientId: 'notes-app', redirectUris: ['https://notes.dev/cb'] },
-    });
-    const now = new Date();
-    const consent = await adapter.create<{ id: string }>({
-      model: 'oauthConsent',
-      data: {
-        clientId: 'notes-app',
-        userId: owner.user.id,
-        scopes: ['openid'],
-        createdAt: now,
-        updatedAt: now,
-      },
-    });
-    await adapter.create({
-      model: 'oauthRefreshToken',
-      data: {
-        token: 'refresh-1',
-        clientId: 'notes-app',
-        userId: owner.user.id,
-        scopes: ['openid'],
-        createdAt: now,
-      },
-    });
-    const refresh = () =>
-      adapter.findOne<{ revoked: Date | null }>({
-        model: 'oauthRefreshToken',
-        where: [{ field: 'token', value: 'refresh-1' }],
-      });
-    const revoke = (authorization: string) =>
-      handler(
-        new Request(`${baseURL}/api/auth/oauth2/delete-consent`, {
-          method: 'POST',
-          headers: { authorization, 'content-type': 'application/json' },
-          body: JSON.stringify({ id: consent.id }),
-        }),
-      );
-
-    const listed = await handler(
-      new Request(`${baseURL}/api/auth/oauth2/get-consents`, {
-        headers: { authorization: owner.authorization },
-      }),
-    );
-    expect(await listed.json()).toEqual([
-      expect.objectContaining({ clientId: 'notes-app', scopes: ['openid'] }),
-    ]);
-    expect((await revoke(stranger.authorization)).status).toBe(401);
-    expect((await refresh())?.revoked).toBeFalsy();
-
-    expect((await revoke(owner.authorization)).status).toBe(200);
-    expect((await refresh())?.revoked).toBeTruthy();
   });
 });
 

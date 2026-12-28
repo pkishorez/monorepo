@@ -44,8 +44,8 @@ pnpm add @kestack/plugin-accounts @kestack/auth-toolkit @kestack/std-toolkit @ke
 - `effect`: the service and the Layer are Effect values.
 - `@kestack/desktop-platform` and `electron` (optional): for the desktop half.
 
-The Auth Worker lists the app's id in `nativeSchemes` and its pages'
-origins in `deviceOrigins`. On Android, `MainActivity` takes
+The Auth Worker lists the app in `apps`, as `App.Native` with the app's id as
+its `scheme` and its pages' `origins`. On Android, `MainActivity` takes
 `<app id>://signed-in` with an intent-filter.
 
 ## Exports
@@ -93,5 +93,5 @@ const client = yield * HttpApiClient.make(MeApi, { baseUrl });
 const me = yield * client.me.whoami();
 ```
 
-The endpoint is `Authz.required` and the server gives `auth.http({ url })`;
+The endpoint is `Authz.required` and its server lists the app in its Guard's `callers.apps`;
 nothing in the call names a token.

@@ -1,8 +1,8 @@
-import { Context, Effect, FileSystem, Layer, Path } from 'effect';
-import { Etag, HttpPlatform, HttpRouter } from 'effect/http';
+import { Effect } from 'effect';
 import { HttpApiBuilder } from 'effect/http-api';
 import { Authz } from '@kestack/auth-toolkit';
-import { auth } from '@kestack/auth-toolkit/server';
+import { Guard } from '@kestack/auth-toolkit/server';
+import { serve } from '@kestack/auth-toolkit/server/http-api';
 import { MeApi } from './contract.ts';
 
 const handlers = HttpApiBuilder.group(MeApi, 'me', (handlers) =>
@@ -14,26 +14,32 @@ const handlers = HttpApiBuilder.group(MeApi, 'me', (handlers) =>
   ),
 );
 
+interface Where {
+  readonly authUrl: string;
+  readonly siteUrl: string;
+  readonly origin: string;
+}
+
 const made = new Map<string, (request: Request) => Promise<Response>>();
 
-export const me = (authUrl: string) => {
-  const known = made.get(authUrl);
+export const me = ({ authUrl, siteUrl, origin }: Where) => {
+  const key = [authUrl, siteUrl, origin].join(' ');
+  const known = made.get(key);
   if (known !== undefined) return known;
-  const { handler } = HttpRouter.toWebHandler(
-    HttpApiBuilder.layer(MeApi).pipe(
-      Layer.provide(handlers),
-      Layer.provide(auth.http({ url: authUrl })),
-      Layer.provide(
-        Layer.mergeAll(
-          Etag.layer,
-          Path.layer,
-          HttpPlatform.layer.pipe(Layer.provideMerge(FileSystem.layerNoop({}))),
-        ),
-      ),
-    ),
-    { disableLogger: true },
+  const answer = serve(
+    Guard.make({
+      name: 'Hybrid',
+      authWorker: authUrl,
+      address: origin,
+      callers: {
+        websites: siteUrl === '' ? [] : [new URL(siteUrl).origin],
+        apps: ['hybrid-app'],
+        thirdParties: 'none',
+      },
+    }),
+    MeApi,
+    handlers,
   );
-  const answer = (request: Request) => handler(request, Context.empty());
-  made.set(authUrl, answer);
+  made.set(key, answer);
   return answer;
 };

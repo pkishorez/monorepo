@@ -1,6 +1,12 @@
 import type { Client } from '../../../pages/api/index.ts';
 import { cx } from '../ui/index.ts';
 
+const hostOf = (address: string | null) =>
+  address && URL.canParse(address) ? new URL(address).host || null : null;
+
+export const addressOf = (client: Client) =>
+  hostOf(client.id) ?? hostOf(client.uri);
+
 export function ClientMark({
   client,
   size = 'lg',

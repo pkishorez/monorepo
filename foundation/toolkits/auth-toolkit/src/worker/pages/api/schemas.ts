@@ -32,6 +32,14 @@ export const SignIn = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   kind: Schema.Literals(['browser', 'device', 'unknown']),
+  app: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      kind: Schema.Literals(['cli', 'native']),
+    }),
+  ),
+  note: Schema.NullOr(Schema.String),
   current: Schema.Boolean,
   createdAt: Schema.String,
   lastActiveAt: Schema.String,
@@ -45,6 +53,12 @@ export const Scope = Schema.Struct({
 });
 export type Scope = typeof Scope.Type;
 
+export const AskedScope = Schema.Struct({
+  ...Scope.fields,
+  optional: Schema.Boolean,
+});
+export type AskedScope = typeof AskedScope.Type;
+
 export const Client = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -53,11 +67,19 @@ export const Client = Schema.Struct({
 });
 export type Client = typeof Client.Type;
 
+export const Connection = Schema.Struct({
+  id: Schema.String,
+  api: Schema.NullOr(Schema.String),
+  scopes: Schema.Array(Scope),
+  note: Schema.NullOr(Schema.String),
+  allowedAt: Schema.String,
+});
+export type Connection = typeof Connection.Type;
+
 export const Grant = Schema.Struct({
   id: Schema.String,
   client: Client,
-  scopes: Schema.Array(Scope),
-  grantedAt: Schema.String,
+  connections: Schema.Array(Connection),
 });
 export type Grant = typeof Grant.Type;
 
@@ -116,7 +138,8 @@ export type DeviceData = typeof DeviceData.Type;
 export const ConsentLookup = Schema.TaggedUnion({
   Found: {
     client: Client,
-    scopes: Schema.Array(Scope),
+    api: Schema.NullOr(Schema.String),
+    scopes: Schema.Array(AskedScope),
     query: Schema.String,
   },
   Invalid: { message: Schema.String },

@@ -2,7 +2,7 @@ import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, isAPIError } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { AUTH_API_PATH, AUTH_PAGES } from '../../../shared/index.js';
-import type { Resolved } from '../shared/index.js';
+import { codeHash, randomCode, type Resolved } from '../shared/index.js';
 
 const START_LIFETIME_SECONDS = 10 * 60;
 const CODE_LIFETIME_SECONDS = 3 * 60;
@@ -13,21 +13,6 @@ const CODE = 'native-sign-in-code:';
 const S256_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 const DEVICE_NAME = /^[^\s/()]{1,64}\/[^\s()]{1,64}(?: \([^()]{1,64}\))?$/;
 const PKCE_VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
-
-const base64url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
-
-export const s256 = async (value: string) =>
-  base64url(
-    new Uint8Array(
-      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)),
-    ),
-  );
 
 const after = (seconds: number) => new Date(Date.now() + seconds * 1000);
 
@@ -40,6 +25,7 @@ interface Started {
 interface Minted {
   userId: string;
   challenge: string;
+  app: string | undefined;
 }
 
 interface Verification {
@@ -90,15 +76,16 @@ export const nativeSignInPlugin = (): BetterAuthPlugin => ({
         const { internalAdapter } = ctx.context;
         const minted = await takeOnce<Minted>(
           internalAdapter,
-          `${CODE}${await s256(code)}`,
+          `${CODE}${await codeHash(code)}`,
         );
         if (
           !minted ||
           !PKCE_VERIFIER.test(verifier) ||
-          (await s256(verifier)) !== minted.challenge
+          (await codeHash(verifier)) !== minted.challenge
         ) {
           throw new APIError('BAD_REQUEST', INVALID_CODE);
         }
+        const { app } = minted;
         const user = await internalAdapter.findUserById(minted.userId);
         if (!user) throw new APIError('BAD_REQUEST', INVALID_CODE);
         if (as === 'device') {
@@ -106,12 +93,14 @@ export const nativeSignInPlugin = (): BetterAuthPlugin => ({
             user.id,
             false,
             typeof name === 'string' && DEVICE_NAME.test(name)
-              ? { userAgent: name }
-              : {},
+              ? { app, userAgent: name }
+              : { app },
           );
           return ctx.json({ token: session.token });
         }
-        const session = await internalAdapter.createSession(user.id);
+        const session = await internalAdapter.createSession(user.id, false, {
+          app,
+        });
         await setSessionCookie(ctx, { session, user });
         return ctx.json({ active: user.id });
       },
@@ -176,7 +165,7 @@ const json = (body: unknown, status = 200, cookies: string[] = []) => {
 };
 
 export const nativeSignIn = (auth: NativeAuthApi, resolved: Resolved) => {
-  const { origin, nativeSchemes } = resolved;
+  const { origin, apps } = resolved;
   const refuse = (error: string, description: string) => {
     const to = new URL(AUTH_PAGES.error, origin);
     to.searchParams.set('error', error);
@@ -189,7 +178,7 @@ export const nativeSignIn = (auth: NativeAuthApi, resolved: Resolved) => {
     const scheme = query.get('scheme')?.toLowerCase() ?? '';
     const challenge = query.get('challenge') ?? '';
     const provider = query.get('provider');
-    if (!nativeSchemes.has(scheme)) {
+    if (!apps.openedBy(scheme)) {
       return refuse('native_app_not_allowed', 'This app may not sign in here');
     }
     if (
@@ -198,7 +187,7 @@ export const nativeSignIn = (auth: NativeAuthApi, resolved: Resolved) => {
     ) {
       return refuse('invalid_request', 'The app asked to sign in wrongly');
     }
-    const state = random();
+    const state = randomCode();
     const { internalAdapter } = await auth.$context;
     await internalAdapter.createVerificationValue({
       identifier: `${STARTED}${state}`,
@@ -248,12 +237,13 @@ export const nativeSignIn = (auth: NativeAuthApi, resolved: Resolved) => {
     ) {
       return refuse('not_signed_in', 'Nobody signed in');
     }
-    const code = random();
+    const code = randomCode();
     await internalAdapter.createVerificationValue({
-      identifier: `${CODE}${await s256(code)}`,
+      identifier: `${CODE}${await codeHash(code)}`,
       value: JSON.stringify({
         userId: signedIn.user.id,
         challenge: started.challenge,
+        app: apps.openedBy(started.scheme),
       } satisfies Minted),
       expiresAt: after(CODE_LIFETIME_SECONDS),
     });

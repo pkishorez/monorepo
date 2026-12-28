@@ -3,7 +3,7 @@ import { AUTH_PAGES, SHELL_BRAND_ID } from '../pages/api/index.ts';
 import { ConsentUnready } from './approving/consent.tsx';
 import { DeviceUnready } from './approving/device.tsx';
 import { ErrorUnready } from './error.tsx';
-import { HomeUnready } from './home.tsx';
+import { HomeUnready } from './home/home.tsx';
 import { LoginUnready } from './login.tsx';
 import { LOGO_CLASS } from './shared/frame/frame.tsx';
 import type { UnreadyProps } from './shared/frame/unready.tsx';

@@ -9,7 +9,7 @@ import type {
   AppsSeen,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { route } from '@kestack/rpc-toolkit/rpc/websocket';
+import { server as serve } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
 import { appsHere } from '../../actor-server/index.ts';
 import type { AppsSeenHere, Server } from '../../actor-server/index.ts';
 import { AppKeys } from '../../services/app-keys/contract/index.ts';
@@ -23,7 +23,7 @@ export const handlersForConnectUi = ({
   readonly key: string;
   readonly server: LiveInstance<typeof Server>;
 }) =>
-  route(
+  serve(
     ConnectServerForConnectUi,
     ConnectServerForConnectUi.toLayer(
       Effect.gen(function* () {

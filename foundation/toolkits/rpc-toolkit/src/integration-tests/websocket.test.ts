@@ -1,19 +1,25 @@
 import { Effect, Fiber, Layer, Schema, Stream } from 'effect';
-import { Headers, HttpServerRequest, HttpServerResponse } from 'effect/http';
+import { Headers } from 'effect/http';
 import { Rpc as EffectRpc, RpcClient, RpcGroup } from 'effect/rpc';
 import { expect, it, vi } from 'vitest';
+import {
+  fakeDurableObject,
+  workerdGlobals,
+  type FakeSocket,
+} from '../rpc/transport/websocket/server/durable-object/fake/index.ts';
+import { server as durableServer } from '../rpc/transport/websocket/server/durable-object/index.ts';
 import { middleware } from '../rpc/index.ts';
 import {
   checkpoint as websocketCheckpoint,
   client as websocketClient,
   InvocationKind,
   keepSubscribed,
-  server as websocketServer,
-  type HibernatingSocket,
 } from '../rpc/transport/websocket/index.ts';
+import { inside, open, send } from './harness.ts';
 
 it('connects the socket client to the hibernating server and refreshes Middleware credentials on reconnect', async () => {
-  vi.stubGlobal('WebSocketRequestResponsePair', class {});
+  for (const [name, value] of Object.entries(workerdGlobals))
+    vi.stubGlobal(name, value);
   const Access = middleware<boolean>()('wire/Access', { client: true });
   const Group = Access.with(true)(
     RpcGroup.make(
@@ -25,8 +31,10 @@ it('connects the socket client to the hibernating server and refreshes Middlewar
   const calls: Array<{ token: string | undefined; kind: string }> = [];
   const sockets: TestWebSocket[] = [];
   const errors: unknown[] = [];
-  const server = await Effect.runPromise(
-    websocketServer(
+  const object = fakeDurableObject();
+  const server = await inside(
+    object,
+    durableServer(
       Group,
       Layer.merge(
         Access.layer(({ headers }) =>
@@ -48,57 +56,28 @@ it('connects the socket client to the hibernating server and refreshes Middlewar
             ),
         }),
       ),
-      {
-        state: {
-          getWebSockets: () => Effect.succeed([]),
-          setWebSocketAutoResponse: () => Effect.void,
-        },
-        upgrade: () =>
-          Effect.succeed([
-            HttpServerResponse.empty(),
-            sockets.at(-1)!.port,
-          ] as const),
-      },
     ),
   );
 
   class TestWebSocket extends EventTarget {
     readyState = 1;
-    attachment: unknown = null;
-    readonly port: HibernatingSocket;
-    readonly accepted: Promise<unknown>;
+    readonly far: Promise<FakeSocket>;
     constructor() {
       super();
       sockets.push(this);
-      this.port = {
-        ws: {
-          send: (data: string) =>
-            this.dispatchEvent(new MessageEvent('message', { data })),
-          close: () => this.close(),
-        } as unknown as HibernatingSocket['ws'],
-        close: () => Effect.sync(() => this.close()),
-        serializeAttachment: (value) => {
-          this.attachment = structuredClone(value);
-        },
-        deserializeAttachment: <T>() => this.attachment as T | null,
-      };
-      this.accepted = Effect.runPromise(
-        server.accept.pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(new Request('https://test/rpc')),
-          ),
-        ),
-      );
+      this.far = open(object, server).then((far) => {
+        far.onSent = (data) =>
+          this.dispatchEvent(new MessageEvent('message', { data }));
+        return far;
+      });
     }
     send(data: string | Uint8Array) {
-      void this.accepted
-        .then(() =>
-          Effect.runPromise(
-            server.message(
-              this.port,
-              typeof data === 'string' ? data : new TextDecoder().decode(data),
-            ),
+      void this.far
+        .then((far) =>
+          send(
+            server,
+            far,
+            typeof data === 'string' ? data : new TextDecoder().decode(data),
           ),
         )
         .catch((error) => errors.push(error));
@@ -109,9 +88,13 @@ it('connects the socket client to the hibernating server and refreshes Middlewar
       this.dispatchEvent(
         Object.assign(new Event('close'), { code, reason: 'test disconnect' }),
       );
-      void Effect.runPromise(
-        server.close(this.port, code, 'test disconnect'),
-      ).catch((error) => errors.push(error));
+      void this.far
+        .then(({ socket }) =>
+          Effect.runPromise(
+            server.webSocketClose(socket, code, 'test disconnect'),
+          ),
+        )
+        .catch((error) => errors.push(error));
     }
   }
   vi.stubGlobal('WebSocket', TestWebSocket);

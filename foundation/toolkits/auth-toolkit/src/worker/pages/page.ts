@@ -201,7 +201,7 @@ interface Held<M> {
 export const pageRules = <M extends PageModel, S = never>(
   read: PageReadDef<any>,
   options: {
-    readonly fresh: M;
+    readonly fresh: (model: M) => M;
     readonly freshState?: S;
     readonly forgetOnRedirect?: boolean;
   },
@@ -226,7 +226,7 @@ export const pageRules = <M extends PageModel, S = never>(
     Seen: ({ accounts }: { readonly accounts: string }, { model }: Held<M>) => {
       if (model.accounts === null || model.accounts === accounts)
         return { model: { ...model, accounts } };
-      const anew: M = { ...options.fresh, accounts, epoch: model.epoch };
+      const anew: M = { ...options.fresh(model), accounts, epoch: model.epoch };
       return options.freshState === undefined
         ? { model: anew }
         : { model: anew, state: options.freshState };

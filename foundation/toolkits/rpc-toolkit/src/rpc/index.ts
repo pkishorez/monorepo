@@ -1,4 +1,4 @@
-export { middleware, onExit } from './rpc.ts';
+export { middleware, onExit, ReopenWhen } from './rpc.ts';
 export type {
   ExitObserver,
   Middleware,

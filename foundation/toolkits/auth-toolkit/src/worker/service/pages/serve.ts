@@ -12,7 +12,7 @@ export interface PagesContext {
   cookieDomain: string;
   /** The Auth Worker's own origin. */
   origin: string;
-  /** With the Authorization Server Role on: every Scope, in words. */
+  /** With the Authorization Server Role on: the OpenID Scopes, in words. */
   oauth?: { scopes: Readonly<Record<string, string>> } | undefined;
   /** This browser's Accounts, Sign-ins, Grants and requests, for the Pages
    * API to answer each page with its data; never a token. */

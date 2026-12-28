@@ -63,15 +63,16 @@ const cloudServerLayer = Layer.effectDiscard(
     yield* serve(
       new URL(CLOUD).hostname,
       HttpEffect.fromWebHandler(
-        cloudHandler(
-          fakeGuard.rpc(),
-          servicesLayer({
+        cloudHandler({
+          site: CLOUD,
+          guardFor: (callers) => fakeGuard({ callers }),
+          services: servicesLayer({
             table: Memory.bind(connectTable).layer,
             bucket,
             production: null,
             site: CLOUD,
           }),
-        ),
+        }),
       ),
     );
   }),

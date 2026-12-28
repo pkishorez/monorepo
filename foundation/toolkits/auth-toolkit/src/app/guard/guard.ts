@@ -1,45 +1,23 @@
-import { Context, Effect } from 'effect';
+import { Context, type Effect } from 'effect';
 
-import { Forbidden } from './errors.js';
+import type { Forbidden } from './errors.js';
+import type { Permission } from './permission.js';
 import type { Principal } from './principal.js';
 
-/**
- * The verified Principal of one guarded call.
- *
- * Both kinds carry a `user` with `id`, `email` and `name`, so a policy that
- * reads only those works for either.
- */
+/** Who made this call: the person, and the app they used. */
 export class User
   extends /*#__PURE__*/ Context.Service<User, Principal>()(
     '@kestack/auth-toolkit/User',
   ) {}
 
-export interface Policy {
-  (principal: Principal): Effect.Effect<void, Forbidden>;
-  readonly scopes?: ReadonlyArray<string>;
-}
+/** Which kind of caller a call is open to, once someone is signed in. */
+export type Label =
+  | { readonly kind: 'required' }
+  | { readonly kind: 'shared'; readonly permission: Permission };
 
-export type Invariant = (
-  principal: Principal,
-) => boolean | Effect.Effect<boolean>;
+export type Check = (principal: Principal) => Effect.Effect<void, Forbidden>;
 
-export const policy =
-  (invariant: Invariant, reason: string): Policy =>
-  (principal) => {
-    const holds = invariant(principal);
-    return Effect.flatMap(
-      Effect.isEffect(holds) ? holds : Effect.succeed(holds),
-      (ok) => (ok ? Effect.void : Effect.fail(new Forbidden({ reason }))),
-    );
-  };
-
-export const scope = (...required: [string, ...string[]]): Policy =>
-  Object.assign(
-    policy(
-      (principal) =>
-        principal.kind === 'token' &&
-        required.every((name) => principal.scopes.includes(name)),
-      `Scope required: ${required.join(' ')}`,
-    ),
-    { scopes: required },
-  );
+export const Policies = /*#__PURE__*/ Context.Reference<ReadonlyArray<Check>>(
+  '@kestack/auth-toolkit/Policies',
+  { defaultValue: () => [] },
+);

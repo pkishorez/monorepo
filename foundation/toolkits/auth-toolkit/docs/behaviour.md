@@ -78,10 +78,11 @@ The Layer signs each call itself, so an app's transport needs no options.
 
 - The nearest rule wins: one on a call over one on its group
   ([ADR 0001](./adr/0001-rpc-authorization-inherits-by-specificity.md)).
-- `Authz.scope` always refuses a person's own sign-in, which has no Scopes.
-- A rule such as `Authz.scope('notes:read')` is a function that is also an
-  Effect. `policy-guard.ts` does it by giving the function an Effect's
-  prototype, the way Effect's own services are both a class and an Effect.
+- A policy goes after the label. It passes its check along in `Policies`, and
+  the label's middleware runs them once it knows who calls, so a policy never
+  looks up the caller itself.
+- `Authz.public` provides no `User`, so a handler that reads one there does not
+  compile.
 - Every Guard is made with `/*#__PURE__*/`, so an app ships only what it uses.
 
 ## The fake (`app/fake`)
