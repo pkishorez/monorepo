@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@agentclientprotocol/sdk':
-      specifier: 2.15.0
-      version: 2.15.0
+      specifier: 2.16.1
+      version: 2.16.1
     '@alchemy.run/aws':
       specifier: 2.0.0-beta.87
       version: 2.0.0-beta.87
@@ -1709,7 +1709,7 @@ importers:
     dependencies:
       '@agentclientprotocol/sdk':
         specifier: 'catalog:'
-        version: 2.15.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+        version: 2.16.1(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
       '@anthropic-ai/claude-agent-sdk':
         specifier: 'catalog:'
         version: 0.3.358(@anthropic-ai/sdk@0.125.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)
@@ -2548,8 +2548,8 @@ importers:
 
 packages:
 
-  '@agentclientprotocol/sdk@2.15.0':
-    resolution: {integrity: sha512-mB6TH8bRutv8sIO6/nfUzPbTGU+8wYgrK/YCl77CZppBw+LJngYIWVqho5W5ZdkUc7gApjw973HrRIAwfu6Cbg==}
+  '@agentclientprotocol/sdk@2.16.1':
+    resolution: {integrity: sha512-3+rJtBJ5DIKW6pqMV1Ny1rLi3SNlnOrvOZleS5TzFHpj/kvzqhrqIjW6duuroxxy0Wluiykw6uOM487Qda78QA==}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
       zod: ^3.25.76 || ^4.0.0
@@ -11006,7 +11006,7 @@ packages:
 
 snapshots:
 
-  '@agentclientprotocol/sdk@2.15.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
+  '@agentclientprotocol/sdk@2.16.1(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
     optionalDependencies:

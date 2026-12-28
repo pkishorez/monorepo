@@ -4,11 +4,10 @@ import type {
   InitializeResponse,
   ListSessionsResponse,
   NewSessionResponse,
-  PromptResponse,
   RequestPermissionRequest,
   SessionUpdate,
 } from '@agentclientprotocol/sdk/unstable';
-import type { Quota, Result } from '../../contract/index.ts';
+import type { Answered, Quota, Result } from '../../contract/index.ts';
 import agentJson from './agent.json' with { type: 'json' };
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
@@ -39,7 +38,7 @@ export type Step =
   | { readonly exit: true };
 export interface Recording {
   readonly steps: ReadonlyArray<Step>;
-  readonly response: PromptResponse;
+  readonly response: Answered;
   readonly after?: ReadonlyArray<SessionUpdate>;
 }
 export interface Agent {

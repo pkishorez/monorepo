@@ -70,6 +70,21 @@ export type Request =
 
 export type Answer = RequestPermissionResponse | CreateElicitationResponse;
 
+/** agy's token counts of one Run, which the protocol's own types left out from 2.16 on. */
+export interface TokenCounts {
+  readonly totalTokens: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly thoughtTokens?: number | null;
+  readonly cachedReadTokens?: number | null;
+  readonly cachedWriteTokens?: number | null;
+}
+
+/** What agy answers a prompt with once its Run is over. */
+export interface Answered extends PromptResponse {
+  readonly usage?: TokenCounts | null;
+}
+
 export type Out = Data.TaggedEnum<{
   Started: { readonly session: string; readonly joined?: true };
   Queued: { readonly position: number };
@@ -78,7 +93,7 @@ export type Out = Data.TaggedEnum<{
   Steered: { readonly message: Array<ContentBlock> };
   Ended: {
     readonly status: 'completed' | 'cancelled' | 'failed';
-    readonly result?: PromptResponse;
+    readonly result?: Answered;
     readonly error?: AntigravityError;
   };
 }>;
