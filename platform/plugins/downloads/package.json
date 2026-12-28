@@ -62,7 +62,7 @@
     "@capacitor/core": "^9.2.1",
     "@kestack/kabuki": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.7"
+    "effect": "^4.2.2"
   },
   "peerDependenciesMeta": {
     "@kestack/kabuki": {

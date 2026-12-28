@@ -58,7 +58,7 @@
   "peerDependencies": {
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
-    "effect": "^4.1.7"
+    "effect": "^4.2.2"
   },
   "peerDependenciesMeta": {
     "@kestack/kabuki": {

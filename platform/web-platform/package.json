@@ -169,10 +169,10 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
-    "effect": "^4.1.7",
+    "effect": "^4.2.2",
     "@kestack/kabuki": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",
     "react": "^19.0.0",
@@ -180,7 +180,7 @@
     "vite": "^8.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
-    "alchemy": "2.0.0-beta.87"
+    "alchemy": "2.0.0-beta.88"
   },
   "peerDependenciesMeta": {
     "@alchemy.run/cloudflare": {

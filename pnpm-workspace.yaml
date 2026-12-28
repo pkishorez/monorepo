@@ -81,12 +81,11 @@ catalog:
   '@better-auth/oauth-provider': 1.7.32
   '@better-auth/infra': 0.4.36
   jose: 6.3.1
-  # Alchemy beta.88 needs Effect 4.2, so the two move together. Its first run
-  # upgrades the one state store every Stage shares to v9, and older versions
-  # then refuse it: merge to main soon after a branch with it has deployed.
-  '@alchemy.run/aws': 2.0.0-beta.87
-  '@alchemy.run/cloudflare': 2.0.0-beta.87
-  '@alchemy.run/sql': 2.0.0-beta.87
+  # Alchemy needs one minor of Effect, so the two move together. beta.88 upgrades
+  # the one state store every Stage shares to v9, and older versions refuse it.
+  '@alchemy.run/aws': 2.0.0-beta.88
+  '@alchemy.run/cloudflare': 2.0.0-beta.88
+  '@alchemy.run/sql': 2.0.0-beta.88
   '@base-ui/react': 1.10.0
   '@ui-sdk/core': 0.1.0-beta.26
   '@ui-sdk/react': 0.1.0-beta.26
@@ -100,9 +99,9 @@ catalog:
   '@codemirror/view': 6.44.5
   '@lezer/highlight': 1.2.5
   '@electron/packager': 20.3.1
-  '@effect/vitest': 4.1.7
-  '@effect/platform-node': 4.1.7
-  '@effect/platform-node-shared': 4.1.7
+  '@effect/vitest': 4.2.2
+  '@effect/platform-node': 4.2.2
+  '@effect/platform-node-shared': 4.2.2
   '@agentclientprotocol/sdk': 2.16.1
   '@fontsource-variable/inter': 6.0.0
   '@fontsource-variable/jetbrains-mono': 6.0.0
@@ -134,7 +133,7 @@ catalog:
   '@types/three': 0.188.0
   '@typescript/native': npm:typescript@7.1.2
   '@vitejs/plugin-react': 6.4.0
-  alchemy: 2.0.0-beta.87
+  alchemy: 2.0.0-beta.88
   auth: 1.7.32
   aws4fetch: 1.0.20
   better-auth: 1.7.32
@@ -144,7 +143,7 @@ catalog:
   drizzle-kit: 1.0.0-rc.6
   electron: 45.8.2
   drizzle-orm: 1.0.0-rc.6
-  effect: 4.1.7
+  effect: 4.2.2
   fake-indexeddb: 6.2.9
   get-windows: 10.0.0
   idb: 8.0.4

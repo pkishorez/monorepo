@@ -41,7 +41,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "effect": "^4.1.7",
+    "effect": "^4.2.2",
     "playwright-core": "1.66.1"
   },
   "peerDependenciesMeta": {

@@ -87,7 +87,7 @@
     "@kestack/std-toolkit": "workspace:*",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@tanstack/db": "^1.0.0-rc.1.10",
-    "effect": "^4.1.7"
+    "effect": "^4.2.2"
   },
   "peerDependenciesMeta": {
     "@kestack/std-toolkit": {
