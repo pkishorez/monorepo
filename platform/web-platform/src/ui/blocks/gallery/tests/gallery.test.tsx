@@ -245,6 +245,44 @@ describe('Gallery', () => {
     expect(count()).toBe('2 of 3');
   });
 
+  it('fits a picture to the screen when its item holds more than the picture', async () => {
+    const size = (name: string, value: number) =>
+      vi
+        .spyOn(HTMLElement.prototype, name as 'offsetWidth', 'get')
+        .mockReturnValue(value);
+    const mocks = [
+      size('offsetWidth', 600),
+      size('offsetHeight', 420),
+      vi
+        .spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get')
+        .mockReturnValue(1280),
+      vi
+        .spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get')
+        .mockReturnValue(800),
+      vi
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, 0, 1200, 750)),
+    ];
+    draw(
+      <Gallery>
+        <GalleryItem view={<img src="/large.png" alt="" />}>
+          <img src="/small.png" alt="" />
+          <span>Laptop</span>
+        </GalleryItem>
+      </Gallery>,
+    );
+    press(items()[0]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    const slide = screen()?.querySelector<HTMLElement>(
+      '[data-slot="gallery-slide"][data-shown]',
+    );
+    expect(slide?.style.width).toBe('1200px');
+    expect(
+      (slide?.firstElementChild as HTMLElement | undefined)?.style.transform,
+    ).toBe('none');
+    for (const mock of mocks) mock.mockRestore();
+  });
+
   it('refuses an item outside a gallery', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => draw(<GalleryItem>Alone</GalleryItem>)).toThrow(

@@ -174,7 +174,6 @@ export function Viewer({
     latest.current = next;
     setFrame(next);
   };
-  useLayoutEffect(measure);
 
   const area = (): Box => latest.current?.area ?? { x: 0, y: 0, w: 1, h: 1 };
   const base = (n = at): Base =>
@@ -218,6 +217,26 @@ export function Viewer({
     void spring(x, place.x);
     void spring(y, place.y);
   };
+  const remeasure = () => {
+    const was = latest.current?.bases.get(at);
+    measure();
+    const is = latest.current?.bases.get(at);
+    if (was === undefined || is === undefined || leaving.current) return;
+    if (was.w === is.w && was.h === is.h) return;
+    const ratio = was.w / is.w;
+    scale.jump(scale.get() * ratio);
+    for (const [value, to] of [
+      [cropX, 0],
+      [cropY, 0],
+      [corner, is.corner],
+    ] as const) {
+      value.jump(value.get() / ratio);
+      void spring(value, to);
+    }
+    if (moved) settle();
+    else go(fitted(is, area(), facing.current));
+  };
+  useLayoutEffect(remeasure);
   const note = (place: Place) => {
     setMoved(isMoved(place, base(), area()));
     setZoomed(isZoomed(place, base(), area()));
@@ -458,12 +477,12 @@ export function Viewer({
     else jump(fitted(base(), area()));
   };
 
-  const handlers = useRef({ measure, onWheel, onResize });
-  handlers.current = { measure, onWheel, onResize };
+  const handlers = useRef({ remeasure, onWheel, onResize });
+  handlers.current = { remeasure, onWheel, onResize };
   useEffect(() => {
     const screen = root.current;
     if (screen === null) return;
-    const loaded = () => handlers.current.measure();
+    const loaded = () => handlers.current.remeasure();
     const wheeled = (event: WheelEvent) => handlers.current.onWheel(event);
     let isInitialReport = true;
     const watch = new ResizeObserver(() => {
