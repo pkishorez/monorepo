@@ -14,7 +14,10 @@ type Pick = Extract<
   { readonly picks: unknown }
 >['picks'][number];
 
-const pick = ({ name, path, kind }: FoundFolder): ReadonlyArray<Pick> => {
+const pick = (
+  { name, path, kind }: FoundFolder,
+  isAdded: boolean,
+): ReadonlyArray<Pick> => {
   switch (kind._tag) {
     case 'Plain':
       return [];
@@ -23,9 +26,10 @@ const pick = ({ name, path, kind }: FoundFolder): ReadonlyArray<Pick> => {
         {
           name: kind.app.name,
           path,
-          caption: name,
+          caption: isAdded ? 'Already added' : name,
           icon: <AppIcon icon={kind.app.icon} />,
           end: 'Choose',
+          isOff: isAdded,
         },
       ];
     case 'Unready':
@@ -40,7 +44,9 @@ const rows = (self: Self): FolderPickerProps['rows'] => {
   if (problem !== null) return { problem };
   if (list === null) return null;
   return {
-    picks: list.folders.flatMap(pick),
+    picks: list.folders.flatMap((folder) =>
+      pick(folder, self.props.added.includes(folder.path)),
+    ),
     folders: list.folders.flatMap(({ name, path, kind }) =>
       kind._tag === 'Plain' ? [{ name, path, caption: null }] : [],
     ),

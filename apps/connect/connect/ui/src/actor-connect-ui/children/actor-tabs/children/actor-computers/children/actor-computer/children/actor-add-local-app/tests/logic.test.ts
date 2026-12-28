@@ -5,6 +5,7 @@ import { AddLocalApp } from '../index.ts';
 const props = {
   computer: 'Ada-Mini',
   reach: { address: 'https://ada-mini.test', key: 'one' },
+  added: [],
 };
 
 const found = {

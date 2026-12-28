@@ -80,6 +80,7 @@ const todos = {
 };
 
 type Seen = Parameters<typeof frameFiles>[0];
+type Local = NonNullable<Seen['props']['release']['local']>;
 
 const seenWith = (
   computers: { readonly [id: string]: Connection },
@@ -316,15 +317,33 @@ describe('OpenApp', () => {
       },
     };
     const s = Story.start(OpenApp, { props: local });
-    const problem = () =>
-      releaseSeen({ model: s.model, props: local }).local?.problem;
+    const problem = (now: Partial<Local> = {}) =>
+      releaseSeen({
+        model: s.model,
+        props: {
+          ...local,
+          release: { update: null, local: { ...local.release.local, ...now } },
+        },
+      }).local?.problem;
     s.send({ _tag: 'UpdateAsked' });
-    s.send({ _tag: 'BuildAnswered', why: 'Connect didn’t answer' });
+    s.send({
+      _tag: 'BuildAnswered',
+      notBuilt: { why: 'Connect didn’t answer', lastBuiltAt: null },
+    });
     expect(problem()).toEqual({
       why: 'Connect didn’t answer',
       lines: [],
     });
-    s.send({ _tag: 'BuildAnswered', why: null });
+    expect(problem({ building: { startedAt: 1, lines: [] } })).toBeNull();
+    const built = {
+      at: 2,
+      tookMillis: 1,
+      restartMillis: null,
+      size: 1,
+      hasFailed: false,
+    };
+    expect(problem({ history: [built] })).toBeNull();
+    s.send({ _tag: 'BuildAnswered', notBuilt: null });
     expect(problem()).toBeNull();
   });
 

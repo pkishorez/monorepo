@@ -12,6 +12,7 @@ import {
 } from './children/actor-add-local-app/index.ts';
 import { ComputerShape } from './shape.ts';
 import { reachOf } from '../../../../../../shared/index.ts';
+import { foldersAdded } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const asksToBuild = (
@@ -87,6 +88,7 @@ export const Computer = ComputerShape.build({
       props: ({ props }) => ({
         computer: props.computer.name,
         reach: reachOf(props),
+        added: foldersAdded(props),
       }),
       emits: {
         Chosen: ({ folder, app }) => ({ _tag: 'FolderChosen', folder, app }),

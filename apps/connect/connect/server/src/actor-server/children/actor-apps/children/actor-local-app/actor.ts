@@ -31,6 +31,7 @@ export const LocalApp = LocalAppShape.build({
     model: {
       id,
       builds: { current: null, buildsWith: null, problem: null, history: [] },
+      recoveredAt: null,
     },
     state: { _tag: 'Recovering' },
   }),
@@ -38,10 +39,13 @@ export const LocalApp = LocalAppShape.build({
   states: {
     Recovering: {
       on: {
-        Recovered: ({ builds, now }) =>
-          builds.current === null
-            ? became(builds, building(now))
-            : became(builds, { _tag: 'Resting' }),
+        Recovered: ({ builds, now }) => ({
+          ...became(
+            builds,
+            builds.current === null ? building(now) : { _tag: 'Resting' },
+          ),
+          model: { builds, recoveredAt: now },
+        }),
       },
       workers: { recover: { run: recover } },
     },
