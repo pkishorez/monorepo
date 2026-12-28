@@ -4,12 +4,13 @@ import { reachable } from '../../shared/index.ts';
 import { Connection } from './children/actor-connection/index.ts';
 import {
   checkRelease,
+  readIfComputerDiffers,
   readUnlessSettled,
   readWhenNetworkIsBack,
   readWhileMissing,
 } from './effects.ts';
 import { ConnectionsShape } from './shape.ts';
-import { differences, missing } from './shared/index.ts';
+import { differences, heardFrom, missing } from './shared/index.ts';
 
 export const Connections = ConnectionsShape.build({
   data: {
@@ -35,6 +36,7 @@ export const Connections = ConnectionsShape.build({
   workers: {
     network: { run: readWhenNetworkIsBack },
     missing: { each: missing, run: readWhileMissing },
+    heard: { each: heardFrom, run: readIfComputerDiffers },
     differences: { each: differences, run: readUnlessSettled },
   },
   children: {

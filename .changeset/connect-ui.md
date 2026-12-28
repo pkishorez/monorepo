@@ -31,3 +31,7 @@ Computers shows each Computer with how it is, a tile for each of its Apps, one m
 An App's update shows on that App, with a dot on its tab and **Update** in its About, and Connect's only in Connect's About. Under **Connect** it says how many Computers are connected. Pressing the tab of the App you are in no longer leaves it.
 
 The About of Connect and of every App says whether it is up to date and when it was released, with **Check for updates**.
+
+An App removed on one device leaves the others at once, with everything it kept there. A device whose network comes back is connected again at once, not after 5 seconds.
+
+A reload brings the newest version of the page once it is downloaded. Before, an older one stayed until every tab was closed.

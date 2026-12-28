@@ -81,7 +81,7 @@ export const removeFile = (self: Self, key: string) =>
 class NotSettled extends Data.TaggedError('NotSettled')<{}> {}
 
 const SETTLES = Schedule.min([
-  Schedule.exponential('5 seconds'),
+  Schedule.exponential('250 millis'),
   Schedule.spaced('10 minutes'),
 ]);
 

@@ -1,1 +1,2 @@
-export { differences, missing } from './selectors.ts';
+export { differences, heardFrom, missing } from './selectors.ts';
+export { networkBack } from './network.ts';

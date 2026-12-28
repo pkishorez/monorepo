@@ -23,6 +23,11 @@ a download or a Cloud that fails is never enough. It moves the User to the
 newest release, then deletes what Connect keeps on this device, then reloads the
 page. If Cloud can't be reached, nothing is deleted.
 
+The Service Worker downloads a new version of this page behind the one that is
+open, which goes on as it was. The next page to open or reload finds it there and
+switches at once, and every other open tab reloads into it with it. A version
+that did not download whole is never used.
+
 ```
 src/
 ├── actor-cloud-ui/                   signs in and out, and changes accounts

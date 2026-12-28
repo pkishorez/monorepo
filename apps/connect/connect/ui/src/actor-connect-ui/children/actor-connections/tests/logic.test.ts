@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Connections } from '../../../shared/index.ts';
 import { reachable } from '../../../shared/index.ts';
-import { differences, missing } from '../shared/index.ts';
+import { differences, heardFrom, missing } from '../shared/index.ts';
 
 const account = {
   id: 'ada',
@@ -104,6 +104,14 @@ describe('Connections', () => {
         seenWith(online, { 'ada-mini': { link: 'Unreached', seen: null } }),
       ),
     ).toEqual(['ada-mini']);
+  });
+
+  it('hears a Computer again only when what it says changes, not what Cloud says', () => {
+    const before = heardFrom(seenWith(online, connected(running('todos'))));
+    expect(
+      heardFrom(seenWith(online, connected(running('todos')), 'connect-2')),
+    ).toEqual(before);
+    expect(heardFrom(seenWith(online, connected()))).not.toEqual(before);
   });
 
   it('sees that a Computer runs other Apps than Cloud said', () => {

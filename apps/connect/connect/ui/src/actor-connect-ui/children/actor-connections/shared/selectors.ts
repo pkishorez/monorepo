@@ -1,5 +1,5 @@
 import { appsSeen, computersSeen, linkTo } from '../../../shared/index.ts';
-import type { Connections, Known } from '../../../shared/index.ts';
+import type { Connection, Connections, Known } from '../../../shared/index.ts';
 
 interface Seen extends Known {
   readonly props: { readonly connections: Connections };
@@ -32,6 +32,21 @@ const lines = (
     .sort()
     .join(', ');
 
+const said = ({ apps }: NonNullable<Connection['seen']>) =>
+  lines(
+    apps.map(({ id, serverSha256, status }) => ({
+      id,
+      serverSha256,
+      isStopped: status._tag === 'Stopped',
+    })),
+  );
+
+export const heardFrom = ({ props }: Pick<Seen, 'props'>) =>
+  Object.entries(props.connections.computers).flatMap(
+    ([computerId, { seen }]) =>
+      seen === null ? [] : [`${computerId}: ${said(seen)}`],
+  );
+
 export const differences = (seen: Seen) =>
   linked(seen).flatMap(({ computer, link }) => {
     const { computerId } = computer;
@@ -45,13 +60,7 @@ export const differences = (seen: Seen) =>
         isStopped: state === 'Stopped',
       })),
     );
-    const onComputer = lines(
-      there.apps.map(({ id, serverSha256, status }) => ({
-        id,
-        serverSha256,
-        isStopped: status._tag === 'Stopped',
-      })),
-    );
+    const onComputer = said(there);
     return inCloud === onComputer
       ? []
       : [`${computerId}: ${inCloud} → ${onComputer}`];

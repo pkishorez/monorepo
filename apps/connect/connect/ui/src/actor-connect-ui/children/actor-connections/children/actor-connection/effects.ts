@@ -1,6 +1,7 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
+import { networkBack } from '../../shared/index.ts';
 import type { ConnectionShape } from './shape.ts';
 
 type Self = SelfOf<typeof ConnectionShape>;
@@ -17,7 +18,9 @@ export const listen = (self: Self) =>
     ).pipe(
       Effect.ignoreCause,
       Effect.andThen(self.send({ _tag: 'Lost' })),
-      Effect.andThen(Effect.sleep(TO_DIAL_AGAIN)),
+      Effect.andThen(
+        Effect.raceFirst(Effect.sleep(TO_DIAL_AGAIN), networkBack),
+      ),
       Effect.forever,
     );
   });
