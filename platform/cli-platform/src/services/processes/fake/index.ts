@@ -32,24 +32,27 @@ const change = (to: Partial<State>, description: string) =>
 const without = (running: ReadonlyArray<string>, name: string) =>
   running.filter((one) => one !== name);
 
+type Program<Gives extends ReadonlyArray<Context.Key<any, any>>> = (
+  program: NodeProgram,
+) => Effect.Effect<
+  unknown,
+  unknown,
+  Context.Service.Identifier<Gives[number]> | Scope.Scope
+>;
+
 export const processes = <
   const Gives extends ReadonlyArray<Context.Key<any, any>> = [],
 >({
   host,
   gives,
   programs,
+  otherwise,
 }: {
   readonly host: string;
   readonly gives?: Gives;
-  readonly programs: {
-    readonly [name: string]: (
-      program: NodeProgram,
-    ) => Effect.Effect<
-      unknown,
-      unknown,
-      Context.Service.Identifier<Gives[number]> | Scope.Scope
-    >;
-  };
+  readonly programs: { readonly [name: string]: Program<NoInfer<Gives>> };
+  /** What runs under any other name; left out, such a program stops at once. */
+  readonly otherwise?: Program<NoInfer<Gives>>;
 }) =>
   Fake.make({
     name: 'processes',
@@ -125,7 +128,7 @@ export const processes = <
                   state,
                   ({ running }) => !running.includes(name),
                 ).pipe(Effect.as(`${name} stopped by itself (1)\nit crashed`));
-                const run = programs[name];
+                const run = programs[name] ?? otherwise;
                 if (breaks || run === undefined)
                   return {
                     ended: Effect.succeed(
