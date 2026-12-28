@@ -5,6 +5,7 @@ export type {
   About,
   AntigravityService,
   Answer,
+  Answered,
   ConfigValue,
   Flags,
   Live,
@@ -13,6 +14,7 @@ export type {
   RunInput,
   RunOptions,
   SendInput,
+  TokenCounts,
 } from './antigravity.ts';
 export type {
   PromptInput,

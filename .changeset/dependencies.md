@@ -23,3 +23,5 @@
 Dependencies are up to date within their major versions, and the peer ranges start at the versions tested: `effect` `^4.1.7`, `@capacitor/core` and `@capacitor/cli` `^9.2.1`, `electron` `>=45.8.2`, `@tanstack/db` `^1.0.0-rc.1.10`, `@tailwindcss/vite` `^4.3.5`, `@vitejs/plugin-react` `^6.4.0`, `@oxlint/plugins` `^1.99.0`, `better-sqlite3` `13.2.0`, `@sqlite.org/sqlite-wasm` `3.55.0-build1` and `playwright-core` `1.66.1`.
 
 `Codex.watch` shows a session as `ready` before its Run says `Ended`, so a reader that looks right after a Run no longer finds it `running`.
+
+Antigravity's `Ended` has its own type for its `result`, `Answered`, with the token counts agy sends: the agent protocol's types leave them out from 2.16 on.
