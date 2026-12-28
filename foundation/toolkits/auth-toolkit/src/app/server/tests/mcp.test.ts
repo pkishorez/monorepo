@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { Tool, Toolkit } from 'effect/ai';
+import { McpSchema, Tool, Toolkit } from 'effect/ai';
 import {
   afterEach,
   beforeAll,
@@ -21,7 +21,7 @@ vi.mock('better-auth/client', () => ({
 
 import { Authz } from '../../authz/index.js';
 import { Guard } from '../index.js';
-import { serve } from '../mcp/index.js';
+import { serve, serveTools } from '../mcp/index.js';
 import { accessTokens } from './access-tokens.js';
 
 const ADDRESS = 'https://todos.example.com/mcp';
@@ -221,5 +221,188 @@ describe('MCP', () => {
       // @ts-expect-error "bare" needs Authz.shared
       serve(guard, Bare, handlers, { version: '1' }),
     ).toThrow(/"bare" has no label/);
+  });
+
+  describe('to a client that speaks an older MCP', () => {
+    const post = async (
+      message: Record<string, unknown>,
+      headers: Record<string, string> = {},
+      api = answer,
+    ) => {
+      tokens.stubKeys();
+      const response = await api(
+        new Request(ADDRESS, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${await tokens.mint('todos:read')}`,
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            ...headers,
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', ...message }),
+        }),
+      );
+      const text = await response.text();
+      const json = text.replace(/^data: /, '').trim();
+      return {
+        response,
+        body: (json === '' ? null : JSON.parse(json)) as any,
+      };
+    };
+
+    it.each(['2025-11-25', '2025-06-18', '2025-03-26'])(
+      'answers %s, and gives it no session to bring back',
+      async (version) => {
+        const hello = await post({
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: version,
+            capabilities: {},
+            clientInfo: { name: 'old', version: '1' },
+          },
+        });
+        expect(hello.body.result).toMatchObject({
+          protocolVersion: version,
+          serverInfo: { name: 'Todos' },
+        });
+        expect(hello.response.headers.has('mcp-session-id')).toBe(false);
+        const speaks = { 'mcp-protocol-version': version };
+        const ready = await post(
+          { method: 'notifications/initialized' },
+          speaks,
+        );
+        expect(ready.response.status).toBe(202);
+        expect(
+          toolsOf(await post({ id: 2, method: 'tools/list' }, speaks)),
+        ).toEqual(['read_todos']);
+        const read = await post(
+          { id: 3, method: 'tools/call', params: { name: 'read_todos' } },
+          speaks,
+        );
+        expect(JSON.stringify(read.body)).toContain('of u1');
+      },
+    );
+
+    it('answers one that never says which version it speaks', async () => {
+      expect(toolsOf(await post({ id: 1, method: 'tools/list' }))).toEqual([
+        'read_todos',
+      ]);
+    });
+
+    it('hides and refuses what it has no permission for', async () => {
+      const add = await post(
+        { id: 1, method: 'tools/call', params: { name: 'add_todo' } },
+        { 'mcp-protocol-version': '2025-11-25' },
+      );
+      expect(JSON.stringify(add.body)).not.toContain('added');
+    });
+  });
+
+  it('stops the call of an older client that closes its request', async () => {
+    tokens.stubKeys();
+    const started = Promise.withResolvers<void>();
+    const stopped = vi.fn();
+    const slow = serveTools(
+      guard,
+      Effect.succeed([
+        {
+          tool: new McpSchema.Tool({
+            name: 'slow',
+            inputSchema: { type: 'object' },
+          }),
+          permission: Can.Todos.read,
+          call: () =>
+            Effect.sync(() => started.resolve()).pipe(
+              Effect.andThen(Effect.never),
+              Effect.onInterrupt(() => Effect.sync(stopped)),
+            ),
+        },
+      ]),
+      { version: '1.0.0' },
+    );
+    const closing = new AbortController();
+    const asked = slow(
+      new Request(ADDRESS, {
+        method: 'POST',
+        signal: closing.signal,
+        headers: {
+          authorization: `Bearer ${await tokens.mint('todos:read')}`,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2025-11-25',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'slow' },
+        }),
+      }),
+    ).catch(() => undefined);
+    await started.promise;
+    expect(stopped).not.toHaveBeenCalled();
+    closing.abort();
+    await vi.waitFor(() => expect(stopped).toHaveBeenCalledOnce());
+    await asked;
+  });
+
+  describe('with tools that change', () => {
+    let running = ['read', 'write'] as ReadonlyArray<'read' | 'write'>;
+    const called = vi.fn();
+    const changing = serveTools(
+      guard,
+      Effect.map(Authz.User, ({ user }) =>
+        running.map((what) => ({
+          tool: new McpSchema.Tool({
+            name: `${what}_todos`,
+            inputSchema: { type: 'object' },
+          }),
+          permission: Can.Todos[what],
+          call: (args) =>
+            Effect.sync(() => {
+              called(what, args);
+              return new McpSchema.CallToolResult({
+                content: [{ type: 'text', text: `${what} of ${user.id}` }],
+              });
+            }),
+        })),
+      ),
+      { version: '1.0.0' },
+    );
+
+    const asked = async (method: string, params: Record<string, unknown>) => {
+      tokens.stubKeys();
+      return rpc(
+        method,
+        params,
+        { authorization: `Bearer ${await tokens.mint('todos:read')}` },
+        changing,
+      );
+    };
+
+    it('shows those there are now, and only those it has the permission for', async () => {
+      running = ['read', 'write'];
+      expect(toolsOf(await asked('tools/list', {}))).toEqual(['read_todos']);
+      running = ['write'];
+      expect(toolsOf(await asked('tools/list', {}))).toEqual([]);
+    });
+
+    it('calls one as the person, and never one it does not show', async () => {
+      running = ['read', 'write'];
+      const read = await asked('tools/call', {
+        name: 'read_todos',
+        arguments: { from: 3 },
+      });
+      expect(JSON.stringify(read.body)).toContain('read of u1');
+      expect(called).toHaveBeenCalledWith('read', { from: 3 });
+      called.mockClear();
+      const write = await asked('tools/call', {
+        name: 'write_todos',
+        arguments: {},
+      });
+      expect(write.body.error).toBeDefined();
+      expect(called).not.toHaveBeenCalled();
+    });
   });
 });

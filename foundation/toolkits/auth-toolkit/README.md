@@ -165,14 +165,15 @@ server it runs. All answer CORS and, with `thirdParties`, the API's Protected
 Resource Metadata; the two WebSocket ones do neither. Both check a call the same
 way, and close a socket whose person signed out or changed.
 
-| Export                                             | What it does                                                                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                 |
-| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`. |
-| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                         |
-| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                        |
-| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                    |
-| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                          |
+| Export                                             | What it does                                                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                                 |
+| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`.                 |
+| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                                         |
+| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                                        |
+| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                                    |
+| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                                          |
+| `serveTools` from `mcp`                            | Answers tools that are read anew on each request, for the caller asking, such as another server's: each a `SharedTool`, with its `permission` and its `call`. |
 
 ### `@kestack/auth-toolkit/client`
 
@@ -387,4 +388,4 @@ export default {
 - A tool the caller has no permission for is not in its list and cannot be called.
 - Access Tokens are checked against the Auth Worker's keys, asking it nothing per call ([ADR 0007](./docs/adr/0007-access-tokens-are-verified-locally-against-jwks.md)). One made for another API is refused.
 - A client is known by the web address of a document about it (Client ID Metadata Documents), so there is nothing to set up per client. One that can only register itself cannot connect ([ADR 0033](./docs/adr/0033-every-call-is-labelled-and-every-caller-listed.md)).
-- `serve` speaks MCP 2026-07-28 and keeps no sessions.
+- `serve` speaks MCP 2026-07-28, and 2025-03-26 to 2025-11-25 for older clients such as Codex. It keeps no sessions.
