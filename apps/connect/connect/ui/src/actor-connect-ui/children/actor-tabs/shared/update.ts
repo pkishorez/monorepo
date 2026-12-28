@@ -3,9 +3,16 @@ import {
   AppRelease,
   AppUpdate,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
-import { appsRead, newsRead, newsSeen } from '../../../shared/index.ts';
-import type { Known } from '../../../shared/index.ts';
-import { allApps, yourApps } from './known.ts';
+import {
+  appOn,
+  appsRead,
+  computersSeen,
+  localAppsSeen,
+  newsRead,
+  newsSeen,
+} from '../../../shared/index.ts';
+import type { Connections, Known } from '../../../shared/index.ts';
+import { allApps, officialAppsRunning } from './known.ts';
 
 export const CONNECT = 'Connect';
 
@@ -47,7 +54,7 @@ const offered = (known: Known) => {
     ...(connect === null
       ? []
       : [{ which: CONNECT, restarts: connect.restarts }]),
-    ...yourApps(known).flatMap(({ id, update }) =>
+    ...officialAppsRunning(known).flatMap(({ id, update }) =>
       update === undefined ? [] : [{ which: id, restarts: update.restarts }],
     ),
   ];
@@ -82,11 +89,46 @@ export const updateOf = (
   return { restarts, isUpdating, problem };
 };
 
+const NEVER_BUILT = {
+  buildsWith: null,
+  building: null,
+  problem: null,
+  history: [],
+};
+
+const localRelease = (
+  known: Known,
+  connections: Connections,
+  which: string,
+): AppRelease | null => {
+  const local = localAppsSeen(known).find(({ id }) => id === which);
+  if (local === undefined) return null;
+  const { computerId, folder } = local;
+  const { buildsWith, building, problem, history } =
+    appOn(connections, computerId, which)?.local ?? NEVER_BUILT;
+  return {
+    update: null,
+    local: {
+      computer:
+        computersSeen(known).find((one) => one.computerId === computerId)
+          ?.name ?? computerId,
+      folder,
+      buildsWith,
+      building,
+      problem,
+      history,
+    },
+  };
+};
+
 export const releaseOf = (
   known: Known,
+  connections: Connections,
   updates: ReadonlyArray<WaitingUpdate>,
   which: string,
 ): AppRelease => {
+  const local = localRelease(known, connections, which);
+  if (local !== null) return local;
   const isConnect = which === CONNECT;
   const read = isConnect ? newsRead(known) : appsRead(known);
   const releasedAt = isConnect

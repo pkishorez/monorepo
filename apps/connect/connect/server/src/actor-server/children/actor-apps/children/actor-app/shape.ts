@@ -10,8 +10,8 @@ const Pace = Schema.Struct({ again: Schema.Finite, longest: Schema.Finite });
 
 export const Sha256 = Schema.String.annotate({ examples: ['aaaa', 'bbbb'] });
 
-export const AppDownload = Schema.Struct({
-  url: Schema.String,
+const AppDownload = Schema.Struct({
+  url: Schema.NullOr(Schema.String),
   sha256: Sha256,
 });
 

@@ -2,6 +2,7 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import {
   AddApp,
+  AddLocalApp,
   ChangeComputer,
   DeleteData,
   KnownComputers,
@@ -10,11 +11,10 @@ import {
   RemoveApp,
 } from '../../../../../replica/index.ts';
 import { computersSeen, reachable } from '../../../../shared/index.ts';
-import { allApps } from '../../shared/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
 import { changeAccounts, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
-import { unreached } from './shared/index.ts';
+import { removedApp, unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const refused = ({ message }: { readonly message: string }) =>
@@ -71,13 +71,20 @@ export const Computers = ComputersShape.build({
         changing(self, computerId),
       ),
     }),
+    LocalAppAdded: ({ computerId, folder, app }, self) => ({
+      model: UNCHANGED,
+      command: AddLocalApp.run(
+        { account: self.props.account.id, computerId, folder, app },
+        changing(self, computerId),
+      ),
+    }),
     AppRemoved: ({ computerId, app }, self) => ({
       model: {
         ...UNCHANGED,
         removed: {
           computerId,
           id: app,
-          name: allApps(self).find(({ id }) => id === app)?.name ?? app,
+          ...removedApp(self, app),
         },
         saidAt: self.props.at,
       },
@@ -174,6 +181,13 @@ export const Computers = ComputersShape.build({
           computerId,
           app,
         }),
+        LocalAppAdded: ({ folder, app }, computerId) => ({
+          _tag: 'LocalAppAdded',
+          computerId,
+          folder,
+          app,
+        }),
+        Refused: ({ why }) => ({ _tag: 'ChangeRefused', why }),
         AppRemoved: ({ app }, computerId) => ({
           _tag: 'AppRemoved',
           computerId,

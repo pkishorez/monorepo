@@ -107,6 +107,10 @@ export const LibraryShape = Actor.define('Library', {
       title: 'Update',
       description: 'Moves this App alone to its newest, on every Computer',
     }),
+    StopAsked: Schema.Struct({}).annotate({
+      title: 'Stop the build',
+      description: 'Ends the build of this App while it runs from a folder',
+    }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a video',
       description: 'Opens the dialog to add a video',

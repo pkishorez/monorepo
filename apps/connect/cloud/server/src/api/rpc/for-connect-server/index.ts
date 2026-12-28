@@ -7,6 +7,7 @@ import {
   Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Computers } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, signedInComputer } from '../shared/index.ts';
@@ -31,19 +32,29 @@ const handlers = CloudServerForConnectServerAnswers.toLayer({
         return { _tag: 'Update' } as const;
       const files = yield* releases.appsOf(
         by.userId,
-        apps.map(({ id }) => id),
+        apps.flatMap(({ id, local }) => (local === null ? [id] : [])),
       );
       return {
         _tag: 'Run',
-        apps: apps.flatMap(({ id, state }) =>
-          files
-            .filter((app) => app.id === id)
-            .map(({ server }) => ({
-              id,
-              state,
-              server: releases.download(server),
-            })),
-        ),
+        apps: apps.flatMap(({ id, state, local }): ReadonlyArray<WantedApp> => {
+          if (local !== null)
+            return [
+              { id, state, from: { _tag: 'Folder', folder: local.folder } },
+            ];
+          const file = files.find((app) => app.id === id);
+          return file === undefined
+            ? []
+            : [
+                {
+                  id,
+                  state,
+                  from: {
+                    _tag: 'Release',
+                    server: releases.download(file.server),
+                  },
+                },
+              ];
+        }),
       } as const;
     }).pipe(
       Effect.catchTag('ComputerUnknown', ({ message }) =>

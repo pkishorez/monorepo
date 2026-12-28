@@ -11,6 +11,7 @@ export {
   isReading,
   isUnknown,
   runningOn,
+  YourApp,
   yourApps,
 } from './known.ts';
 export { goneApps, openedApps, shownApp } from './opened.ts';

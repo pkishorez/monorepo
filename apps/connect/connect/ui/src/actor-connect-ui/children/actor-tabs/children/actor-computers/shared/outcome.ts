@@ -1,13 +1,34 @@
 import { Equal, Schema } from 'effect';
-import { computersSeen, linkTo } from '../../../../../shared/index.ts';
+import { NewLocalApp } from '../../../../../../replica/index.ts';
+import {
+  computersSeen,
+  linkTo,
+  localAppsSeen,
+} from '../../../../../shared/index.ts';
 import type { Connections, Known } from '../../../../../shared/index.ts';
+import { allApps } from '../../../shared/index.ts';
 import type { Place } from '../../../shared/index.ts';
 
 export const RemovedApp = Schema.Struct({
   computerId: Schema.String,
   id: Schema.String,
   name: Schema.String,
+  local: Schema.NullOr(NewLocalApp),
 });
+
+export const removedApp = (known: Known, id: string) => {
+  const local = localAppsSeen(known).find((app) => app.id === id);
+  if (local === undefined)
+    return {
+      name: allApps(known).find((app) => app.id === id)?.name ?? id,
+      local: null,
+    };
+  const { name, icon, description, folder } = local;
+  return {
+    name,
+    local: { folder, app: { id: local.package, name, icon, description } },
+  };
+};
 
 export const Outcome = Schema.Struct({
   refused: Schema.NullOr(Schema.String),

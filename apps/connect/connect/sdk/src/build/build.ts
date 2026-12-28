@@ -5,9 +5,14 @@ import viteReact from '@vitejs/plugin-react';
 import { Schema } from 'effect';
 import { build } from 'vite';
 import type { InlineConfig, Plugin } from 'vite';
-import { MANIFEST_FILE, SERVER_FILE, UI_FILE } from '../app-contract/index.ts';
-import { AppPackage, appManifest } from './manifest.ts';
-import type { AppManifest } from './manifest.ts';
+import {
+  appManifest,
+  AppPackage,
+  MANIFEST_FILE,
+  SERVER_FILE,
+  UI_FILE,
+} from '../connect/index.ts';
+import type { AppManifest } from '../connect/index.ts';
 
 const SERVER_ENTRY = 'virtual:connect-app/server';
 const UI_ENTRY = 'virtual:connect-app/ui';

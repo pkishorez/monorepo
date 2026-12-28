@@ -41,7 +41,10 @@ const STOPPED = 'This computer was stopped.';
 const TODOS = {
   id: 'todos',
   state: 'Running' as const,
-  server: { url: 'https://connect.test/server.mjs', sha256: 'b' },
+  from: {
+    _tag: 'Release' as const,
+    server: { url: 'https://connect.test/server.mjs', sha256: 'b' },
+  },
 };
 const OPENING = said({
   _tag: 'Offline',

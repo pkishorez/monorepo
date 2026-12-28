@@ -322,6 +322,10 @@ const connectFake = <Parts extends AppParts, Name extends string>(
                 update: null,
               })),
             ),
+            ConnectUiForAppUi.toLayerHandler(
+              'Release.StopBuild',
+              () => Effect.void,
+            ),
             ConnectUiForAppUi.toLayerHandler('Files.Watch', () =>
               Stream.map(
                 SubscriptionRef.changes(state),

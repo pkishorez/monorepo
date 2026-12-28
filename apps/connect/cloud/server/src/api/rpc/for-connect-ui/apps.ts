@@ -75,7 +75,7 @@ export const appsHandlers = AppsCalls.toLayer({
           .pickApp(user, appId)
           .pipe(Effect.mapError(refused));
       yield* (yield* Computers)
-        .addApp({ userId: user, computerId, app: appId })
+        .addApp({ userId: user, computerId, app: appId, local: null })
         .pipe(Effect.mapError(refused));
     }),
   'Apps.Update': ({ appId }) =>

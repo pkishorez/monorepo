@@ -10,6 +10,7 @@ import {
 import type {
   AppOnComputer,
   Computer,
+  LocalInfo,
   WhichComputer,
 } from '../contract/index.ts';
 
@@ -30,12 +31,18 @@ const clippedStatus = (status: Status): Status =>
       }
     : { _tag: 'Offline', why: status.why.slice(0, LONGEST_WHY) };
 
-const withApp = (apps: ReadonlyArray<AppOnComputer>, id: string) =>
-  apps.some((app) => app.id === id)
-    ? apps.map((app) =>
-        app.id === id ? { id, state: 'Running' as const } : app,
-      )
-    : [...apps, { id, state: 'Running' as const }];
+const clippedLocal = (local: LocalInfo): LocalInfo => ({
+  id: local.id.slice(0, LONGEST_NAME),
+  name: local.name.slice(0, LONGEST_NAME),
+  icon: local.icon.slice(0, LONGEST_NAME),
+  description: local.description.slice(0, LONGEST_WHY),
+  folder: local.folder,
+});
+
+const withApp = (apps: ReadonlyArray<AppOnComputer>, added: AppOnComputer) =>
+  apps.some(({ id }) => id === added.id)
+    ? apps.map((app) => (app.id === added.id ? added : app))
+    : [...apps, added];
 
 const change = (
   { userId, computerId }: WhichComputer,
@@ -131,16 +138,22 @@ export const computersLayer = Layer.effect(Computers)(
         Effect.provideContext(table),
       ),
 
-    addApp: ({ app, ...which }) =>
+    addApp: ({ app: id, local, ...which }) =>
       Effect.provideContext(
-        change(which, ({ apps }) => ({ apps: withApp(apps, app) })),
+        change(which, ({ apps }) => ({
+          apps: withApp(apps, {
+            id,
+            state: 'Running',
+            local: local && clippedLocal(local),
+          }),
+        })),
         table,
       ),
 
     setApp: ({ app: id, state, ...which }) =>
       Effect.provideContext(
         change(which, ({ apps }) => ({
-          apps: apps.map((app) => (app.id === id ? { id, state } : app)),
+          apps: apps.map((app) => (app.id === id ? { ...app, state } : app)),
         })),
         table,
       ),

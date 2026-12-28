@@ -1,6 +1,11 @@
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Dialog,
+  DialogContent,
+} from '@kestack/web-platform/ui/components/dialog';
 import { linkTo } from '../../../../../../../shared/index.ts';
 import {
   addableApps,
@@ -10,20 +15,23 @@ import {
   releaseOf,
 } from '../../../../../shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
-import { appState, leftData } from '../shared/index.ts';
+import { appState, isBuilt, leftData, reachOf } from '../shared/index.ts';
 import { AddApp } from './add-app.tsx';
 import { AppTiles } from './app-tiles.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
 
 export function Body({
   root,
+  state,
+  addLocalApp,
   props: { connections, computer, updates },
   data,
   send,
-}: ViewPropsOf<typeof ComputerShape>) {
+}: ViewPropsOf<typeof ComputerShape> & { readonly addLocalApp: ReactNode }) {
   const { name, problem } = computer;
   const link = linkTo(connections, computer);
   const isStopped = link === 'Stopped';
+  const isHere = reachOf({ connections, computer }) !== null;
   const { tone, line } = computerStatus(connections, computer);
   return (
     <section {...root} aria-label={name} className="flex flex-col gap-3">
@@ -60,16 +68,20 @@ export function Body({
       <AppTiles
         computer={name}
         isAway={isStopped || link === 'Unreached'}
+        isHere={isHere}
         apps={appsOn({ data }, computer).map((app) => ({
           ...app,
+          isBuilt: isBuilt(connections, computer, app.id),
           state: appState(connections, computer, app.id),
-          release: releaseOf({ data }, updates, app.id),
+          release: releaseOf({ data }, connections, updates, app.id),
         }))}
         end={
           <AddApp
             computer={name}
             apps={addableApps({ data }, computer)}
             coming={comingApps({ data })}
+            isHere={isHere}
+            onFolder={() => send({ _tag: 'FolderAsked' })}
             onAdd={(app) => send({ _tag: 'AppAdded', app })}
           />
         }
@@ -77,7 +89,18 @@ export function Body({
         onRemove={(app) => send({ _tag: 'AppRemoved', app })}
         onCheck={() => send({ _tag: 'CheckAsked' })}
         onUpdate={(app) => send({ _tag: 'UpdateAsked', app })}
+        onReload={(app) => send({ _tag: 'ReloadAsked', app })}
+        onStopBuild={(app) => send({ _tag: 'StopBuildAsked', app })}
       />
+      <Dialog
+        phone="top"
+        open={state._tag === 'FindingFolder'}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) send({ _tag: 'FolderDismissed' });
+        }}
+      >
+        <DialogContent>{addLocalApp}</DialogContent>
+      </Dialog>
     </section>
   );
 }

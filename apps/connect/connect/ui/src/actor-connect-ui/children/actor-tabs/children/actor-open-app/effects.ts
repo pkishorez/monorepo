@@ -18,6 +18,7 @@ import { downloadName, isFilePath } from '../../../../shared/index.ts';
 import type { OpenAppShape } from './shape.ts';
 import {
   appComputers,
+  appUi,
   filesKept,
   frameElement,
   hasComputer,
@@ -125,8 +126,11 @@ const reason = (cause: Cause.Cause<unknown>) => {
 
 export const showFrame = (self: Self, sha256: string) =>
   Effect.gen(function* () {
-    const { props } = yield* self.get;
-    const { id, name, ui } = props.app;
+    const now = yield* self.get;
+    const { props } = now;
+    const { id, name } = props.app;
+    const ui = appUi(now);
+    if (ui === null || ui.sha256 !== sha256) return;
     const folder = AppGroup.path({ account: props.account.id, app: id });
     const code = yield* (yield* AppCode).get({ folder, name, ui });
     const into = yield* elementNamed(frameElement(id));
@@ -156,6 +160,7 @@ export const showFrame = (self: Self, sha256: string) =>
         release: following(self, ({ props }) => props.release),
         checkRelease: self.send({ _tag: 'CheckAsked' }),
         startUpdate: self.send({ _tag: 'UpdateAsked' }),
+        stopBuild: self.send({ _tag: 'StopBuildAsked' }),
         safeArea,
       },
       port1,

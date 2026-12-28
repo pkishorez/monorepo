@@ -47,6 +47,7 @@ describe('Computers', () => {
       computerId: 'ada-macbook',
       id: 'todos',
       name: 'todos',
+      local: null,
     });
     s.send({ _tag: 'ChangeKept', computers: [] });
     expect(s.model.removed?.name).toBe('todos');

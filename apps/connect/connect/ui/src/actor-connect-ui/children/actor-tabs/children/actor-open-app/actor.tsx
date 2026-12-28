@@ -1,13 +1,31 @@
 import { View } from '@kestack/kabuki/react';
 import {
+  BuildLocalApp,
   FilesWanted,
   KnownComputers,
   KnownApps,
 } from '../../../../../replica/index.ts';
 import { showFrame } from './effects.ts';
 import { OpenAppShape } from './shape.ts';
-import { frameFiles } from './shared/index.ts';
+import { buildAt, frameFiles } from './shared/index.ts';
 import { Body } from './view/index.ts';
+
+const answered = () => ({ _tag: 'BuildAnswered' }) as const;
+
+const asksToBuild = (
+  self: Parameters<typeof buildAt>[0],
+  verb: 'Reload' | 'Stop',
+) => {
+  const at = buildAt(self);
+  return at === null
+    ? {}
+    : {
+        command: BuildLocalApp.run(
+          { ...at, verb },
+          { done: answered, failed: answered },
+        ),
+      };
+};
 
 export const OpenApp = OpenAppShape.build({
   init: () => ({ state: { _tag: 'Opening' } }),
@@ -25,7 +43,12 @@ export const OpenApp = OpenAppShape.build({
     CheckAsked: (_, { props: { account } }) => ({
       command: KnownApps.refresh({ account: account.id }),
     }),
-    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
+    UpdateAsked: (_, self) =>
+      self.props.release.local === undefined
+        ? { emit: { _tag: 'UpdateAsked' } }
+        : asksToBuild(self, 'Reload'),
+    StopBuildAsked: (_, self) => asksToBuild(self, 'Stop'),
+    BuildAnswered: () => ({}),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },
     }),

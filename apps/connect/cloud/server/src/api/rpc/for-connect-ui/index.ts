@@ -11,6 +11,7 @@ import type { Releases } from '../../../services/releases/contract/index.ts';
 import { about } from '../shared/index.ts';
 import { appsHandlers } from './apps.ts';
 import { computersHandlers } from './computers.ts';
+import { localAppsHandlers } from './local-apps.ts';
 import { releaseHandlers } from './release.ts';
 
 const handlers = Layer.mergeAll(
@@ -19,6 +20,7 @@ const handlers = Layer.mergeAll(
   ),
   computersHandlers,
   appsHandlers,
+  localAppsHandlers,
   releaseHandlers,
 );
 

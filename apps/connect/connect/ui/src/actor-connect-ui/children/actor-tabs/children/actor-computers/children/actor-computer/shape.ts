@@ -2,25 +2,64 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  BuildLocalApp,
   Computer,
   DeleteData,
+  FoldersThere,
   KnownComputers,
   KnownApps,
+  NewLocalApp,
 } from '../../../../../../../replica/index.ts';
+import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { WaitingUpdate } from '../../../../shared/index.ts';
+
+const LocalAppId = Schema.String.annotate({
+  examples: ['habits-local-x7k2'],
+});
 
 export const ComputerShape = Actor.define('Computer', {
   description:
     'One Computer: how it is, which Apps it runs, and stopping, starting and removing it',
-  requires: Replica.requires(KnownComputers, KnownApps, DeleteData),
+  requires: [
+    ConnectServer,
+    ...Replica.requires(
+      KnownComputers,
+      KnownApps,
+      DeleteData,
+      BuildLocalApp,
+      FoldersThere,
+    ),
+  ],
   props: {
     account: Account,
     connections: Connections,
     computer: Computer,
     updates: Schema.Array(WaitingUpdate),
   },
+  model: { opened: Schema.Int },
+  state: { Still: {}, FindingFolder: {} },
   message: {
+    FolderAsked: Schema.Struct({}).annotate({
+      title: 'Add from a folder',
+      description:
+        'Looks through the folders of this Computer for an App being built there.',
+    }),
+    FolderDismissed: {},
+    FolderChosen: NewLocalApp,
+    ReloadAsked: Schema.Struct({ app: LocalAppId }).annotate({
+      title: 'Reload a Local App',
+      description: 'Builds the App again from its folder, and restarts it.',
+    }),
+    StopBuildAsked: Schema.Struct({ app: LocalAppId }).annotate({
+      title: 'Stop a build',
+      description: 'Ends the build of a Local App that is under way.',
+    }),
+    BuildAnswered: {
+      why: Schema.NullOr(
+        Schema.String.annotate({ examples: ['It is not here'] }),
+      ),
+    },
     OpenAsked: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
     }).annotate({
@@ -74,7 +113,9 @@ export const ComputerShape = Actor.define('Computer', {
     UpdateAsked: { app: Schema.String },
     AppOpened: { app: Schema.String },
     AppAdded: { app: Schema.String },
+    LocalAppAdded: NewLocalApp,
     AppRemoved: { app: Schema.String },
+    Refused: { why: Schema.String },
     DataUnwanted: { app: Schema.String },
     Changed: { to: Schema.Literals(['Running', 'Stopped', 'Removed']) },
   },

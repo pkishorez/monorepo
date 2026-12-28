@@ -6,7 +6,12 @@ import { AccountGroup } from '../../replica/index.ts';
 import type { WantedFile } from '../../replica/index.ts';
 import { appServer } from './connection.ts';
 import type { Connections } from './connection.ts';
-import { appsSeen, computersSeen, filesWanted } from './known.ts';
+import {
+  appsSeen,
+  computersSeen,
+  filesWanted,
+  localAppsSeen,
+} from './known.ts';
 import type { Known } from './known.ts';
 
 export const Downloads = Schema.Array(Download).annotate({
@@ -49,7 +54,11 @@ export const fileAddress = (
   seen: Seen,
   { app, computerId, path }: WantedFile,
 ) => {
-  const found = appsSeen(seen)?.now.find(({ id }) => id === app);
+  const found =
+    appsSeen(seen)?.now.find(({ id }) => id === app) ??
+    localAppsSeen(seen)
+      .filter(({ id }) => id === app)
+      .map(({ id }) => ({ id, serverSha256: null }))[0];
   const computer = computersSeen(seen).find(
     (one) => one.computerId === computerId,
   );

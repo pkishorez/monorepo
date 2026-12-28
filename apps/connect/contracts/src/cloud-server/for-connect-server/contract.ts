@@ -31,7 +31,10 @@ const File = Schema.Struct({ url: Schema.String, sha256: Schema.String });
 const WantedApp = Schema.Struct({
   id: AppId,
   state: Schema.Literals(['Running', 'Stopped']),
-  server: File,
+  from: Schema.TaggedUnion({
+    Release: { server: File },
+    Folder: { folder: Schema.String },
+  }),
 });
 
 const Run = Schema.TaggedStruct('Run', { apps: Schema.Array(WantedApp) });

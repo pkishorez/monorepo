@@ -40,9 +40,12 @@ import { Server } from '../actor-server/index.ts';
 import { relayForwardingLayer } from '../services/forwarding/fake/index.ts';
 import { routesFor } from '../run-server.ts';
 import { AppFiles } from '../services/app-files/contract/index.ts';
+import type { AppServer } from '../services/app-files/contract/index.ts';
+import { appFolders } from '../services/app-folders/fake/index.ts';
 import { appToolsLayer } from '../services/app-tools/real/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
+import { AppFolders } from '../services/app-folders/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
 
@@ -57,7 +60,16 @@ export const wanted = (
 ): WantedApp => ({
   id,
   state,
-  server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
+  from: {
+    _tag: 'Release',
+    server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
+  },
+});
+
+export const local = (id: string, folder: string): WantedApp => ({
+  id,
+  state: 'Running',
+  from: { _tag: 'Folder', folder },
 });
 
 const about = (name: string) =>
@@ -76,7 +88,7 @@ export const standIns = ({
 }: {
   readonly apps: Ref.Ref<ReadonlyArray<WantedApp>>;
   readonly withData: ReadonlyArray<string>;
-  readonly files: (app: Pick<WantedApp, 'id' | 'server'>) => string;
+  readonly files: (app: AppServer) => string;
   readonly dataFolder: (id: string) => string;
 }) => {
   const held = new Map<string, Semaphore.Semaphore>();
@@ -105,6 +117,15 @@ export const standIns = ({
       remembered: Effect.succeed(null),
       remember: () => Effect.void,
       install: (app) => Effect.succeed(files(app)),
+      folderFor: (id) => Effect.succeed(`/apps/${id}`),
+      builds: () =>
+        Effect.succeed({
+          current: null,
+          buildsWith: null,
+          problem: null,
+          history: [],
+        }),
+      keepBuilds: () => Effect.void,
       holdData: (id) => Effect.asVoid(heldOnce(id).takeScoped(1)),
       dataFolder: (id) => Effect.succeed(dataFolder(id)),
       scan: Effect.succeed({ withData, servers: [] }),
@@ -194,6 +215,10 @@ export interface Started {
     control: string,
     payload?: object,
   ) => Effect.Effect<void, unknown>;
+  readonly pressFolders: (
+    control: string,
+    payload?: object,
+  ) => Effect.Effect<void, unknown>;
 }
 
 export const connectOnFakeNet = <A, E>(
@@ -217,6 +242,7 @@ export const connectOnFakeNet = <A, E>(
       gives: netServices,
       programs: options.programs ?? { echo: echoApp },
     }),
+    appFolders,
   ]);
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
@@ -231,6 +257,7 @@ export const connectOnFakeNet = <A, E>(
               dataFolder: (id) => `/data/${id}`,
             }),
             Layer.effect(Processes)(Effect.service(Processes)),
+            Layer.effect(AppFolders)(Effect.service(AppFolders)),
             relayForwardingLayer,
           ),
         ),
@@ -280,6 +307,8 @@ export const connectOnFakeNet = <A, E>(
       appsSeen,
       press: (control, payload = {}) =>
         world.control('processes', control, payload),
+      pressFolders: (control, payload = {}) =>
+        world.control('appFolders', control, payload),
     });
   }).pipe(Effect.scoped, Effect.provide(world.layer));
 };

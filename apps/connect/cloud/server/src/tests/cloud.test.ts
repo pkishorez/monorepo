@@ -147,7 +147,10 @@ it('adds an App to one computer, which is told where its file is', () =>
           {
             id: 'todos',
             state: 'Running',
-            server: fileAt(release.apps[0]!.server),
+            from: {
+              _tag: 'Release',
+              server: fileAt(release.apps[0]!.server),
+            },
           },
         ],
       });
@@ -162,6 +165,59 @@ it('adds an App to one computer, which is told where its file is', () =>
         now: [{ id: 'todos', ui: fileAt(release.apps[0]!.ui) }],
         afterUpdate: [],
       });
+    }),
+  ));
+
+it('adds an App of a folder to one computer alone, with the same id each time', () =>
+  signedIn((ask) =>
+    Effect.gen(function* () {
+      const { release } = yield* releaseBuilt(OLD);
+      const checksIn = ask.connectChecksIn(release.connect.server);
+      const add = ask['LocalApps.Add']({
+        computerId: MACBOOK,
+        folder: '/Users/ada/todos',
+        app: {
+          id: 'todos',
+          name: 'My Todos',
+          icon: 'list',
+          description: 'To do',
+        },
+      });
+      yield* ask.launcherChecksIn;
+      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
+      const { appId } = yield* add;
+      expect(appId).toMatch(/^todos-local-[a-z0-9]{4}$/);
+      expect(yield* checksIn).toMatchObject({
+        apps: [
+          { id: 'todos', from: { _tag: 'Release' } },
+          {
+            id: appId,
+            state: 'Running',
+            from: { _tag: 'Folder', folder: '/Users/ada/todos' },
+          },
+        ],
+      });
+      expect((yield* ask['Computers.Get']()).computers[0]?.apps[1]).toEqual({
+        id: appId,
+        state: 'Running',
+        local: {
+          id: 'todos',
+          name: 'My Todos',
+          icon: 'list',
+          description: 'To do',
+          folder: '/Users/ada/todos',
+        },
+      });
+      expect((yield* ask['Apps.Get']()).now.map(({ id }) => id)).toEqual([
+        'todos',
+      ]);
+      yield* ask['Apps.Stop']({ computerId: MACBOOK, appId });
+      expect(yield* checksIn).toMatchObject({
+        apps: [{ state: 'Running' }, { id: appId, state: 'Stopped' }],
+      });
+      yield* ask['Apps.Remove']({ computerId: MACBOOK, appId });
+      expect(yield* checksIn).toMatchObject({ apps: [{ id: 'todos' }] });
+      expect(yield* add).toEqual({ appId });
     }),
   ));
 
@@ -187,7 +243,7 @@ it('changes nothing until an App is updated, and then only that App', () =>
       const { release } = yield* releaseBuilt(next);
       expect(yield* checksIn).toMatchObject({
         _tag: 'Run',
-        apps: [{ server: fileAt(release.apps[1]!.server) }],
+        apps: [{ from: { server: fileAt(release.apps[1]!.server) } }],
       });
       expect((yield* ask['Apps.Get']()).now[1]).not.toHaveProperty('update');
       expect((yield* ask['Release.Get']()).update).toEqual({
@@ -207,12 +263,12 @@ it('adds an App as the newest, and keeps the one another computer has', () =>
       yield* offer(NEW);
       yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
       expect(yield* checksIn).toMatchObject({
-        apps: [{ server: fileAt(release.apps[1]!.server) }],
+        apps: [{ from: { server: fileAt(release.apps[1]!.server) } }],
       });
       yield* offer(built('1', app('todos', '3')));
       yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
       expect(yield* checksIn).toMatchObject({
-        apps: [{ server: fileAt(release.apps[1]!.server) }],
+        apps: [{ from: { server: fileAt(release.apps[1]!.server) } }],
       });
       expect(
         yield* Effect.flip(
@@ -308,7 +364,7 @@ it('updates Connect alone, and tells an older Connect server to update', () =>
       const { release } = yield* releaseBuilt(next);
       expect(yield* ask.connectChecksIn(release.connect.server)).toMatchObject({
         _tag: 'Run',
-        apps: [{ server: fileAt(before.apps[0]!.server) }],
+        apps: [{ from: { server: fileAt(before.apps[0]!.server) } }],
       });
       expect((yield* ask['Release.Get']()).update).toBeNull();
       expect((yield* ask['Apps.Get']()).now).toMatchObject([

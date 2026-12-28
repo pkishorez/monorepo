@@ -10,14 +10,20 @@ import {
   ConnectServer,
   ConnectServerUnreachable,
   DataNotDeleted,
+  FolderUnreadable,
+  NotBuilding,
 } from '../contract/index.ts';
 import type { Reach } from '../contract/index.ts';
 
 const TO_CHECK = '10 seconds';
+const TO_READ = '20 seconds';
 const TO_DELETE = '70 seconds';
 
 const unreachable = (message: string) =>
   new ConnectServerUnreachable({ message });
+
+const notBuilding = ({ why }: { readonly why: string }) =>
+  Effect.fail(new NotBuilding({ message: why }));
 
 const dropped = ({ address }: Reach) =>
   unreachable(`Lost the connection to ${address}`);
@@ -51,7 +57,7 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
     const connections = yield* RcMap.make({ lookup: connect });
     const ask = <A, E>(
       at: Reach,
-      patience: '10 seconds' | '70 seconds',
+      patience: '10 seconds' | '20 seconds' | '70 seconds',
       call: (
         server: Asked['Service'],
       ) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
@@ -92,6 +98,30 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
               Effect.catchTag('Refused', ({ why }) =>
                 Effect.fail(new DataNotDeleted({ message: why })),
               ),
+            ),
+          ),
+      },
+      folders: {
+        get: (at, path) =>
+          ask(at, TO_READ, (server) =>
+            server['Folders.Get']({ path }).pipe(
+              Effect.catchTag('Refused', ({ why }) =>
+                Effect.fail(new FolderUnreadable({ message: why })),
+              ),
+            ),
+          ),
+      },
+      localApps: {
+        reload: (at, appId) =>
+          ask(at, TO_CHECK, (server) =>
+            server['LocalApps.Reload']({ appId }).pipe(
+              Effect.catchTag('Refused', notBuilding),
+            ),
+          ),
+        stop: (at, appId) =>
+          ask(at, TO_CHECK, (server) =>
+            server['LocalApps.Stop']({ appId }).pipe(
+              Effect.catchTag('Refused', notBuilding),
             ),
           ),
       },

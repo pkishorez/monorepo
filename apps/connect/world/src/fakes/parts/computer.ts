@@ -8,12 +8,16 @@ import * as todos from '@kestack/connect-app-todos';
 import { fakeDisk } from '@kestack/connect-sdk/fake';
 import { runAppServer } from '@kestack/connect-sdk/server';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
-import { relayForwardingLayer } from '@kestack/connect-server/fake';
+import {
+  AppFolders,
+  appFolders,
+  relayForwardingLayer,
+} from '@kestack/connect-server/fake';
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
 import { netHttpServerLayer, netServices } from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
 
-const runTodos =
+const runApp =
   (address: string) =>
   ({ env }: { readonly env: Readonly<Record<string, string>> }) =>
     Effect.flatMap(Effect.context<Net>(), (onNet) =>
@@ -34,16 +38,19 @@ const runTodos =
 export const computer = (address: string) => [
   ...cliPlatform,
   signIn(),
+  appFolders,
   processes({
     host: address,
     gives: netServices,
-    programs: { todos: runTodos(address), notes: runTodos(address) },
+    programs: {},
+    otherwise: runApp(address),
   }),
   connectProcess({
-    gives: [...netServices, Folder, Downloads, Processes],
+    gives: [...netServices, AppFolders, Folder, Downloads, Processes],
     run: ({ env }) =>
       Effect.gen(function* () {
         const machine = yield* Effect.context<
+          | AppFolders
           | Folder
           | Downloads
           | Processes

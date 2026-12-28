@@ -3,7 +3,13 @@ import type {
   AppComputer,
   KeptFile,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
-import { appServer, keptFiles } from '../../../../../shared/index.ts';
+import { uiPath } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import {
+  appOn,
+  appServer,
+  keptFiles,
+  linkTo,
+} from '../../../../../shared/index.ts';
 import { runningOn } from '../../../shared/index.ts';
 import type { OpenAppShape } from '../shape.ts';
 
@@ -22,7 +28,10 @@ export const appComputers = (seen: Seen): ReadonlyArray<AppComputer> =>
   choices(seen).map((computer) => ({
     computerId: computer.computerId,
     name: computer.name,
-    server: appServer(seen.props.connections, computer, seen.props.app),
+    server: appServer(seen.props.connections, computer, {
+      id: seen.props.app.id,
+      serverSha256: seen.props.app.released?.serverSha256 ?? null,
+    }),
   }));
 
 export const filesKept = (seen: Seen): ReadonlyArray<KeptFile> =>
@@ -31,20 +40,55 @@ export const filesKept = (seen: Seen): ReadonlyArray<KeptFile> =>
     downloads: seen.props.downloads,
   });
 
-export const failure = ({ state, props }: Seen) =>
-  state._tag === 'Failed' && state.sha256 === props.app.ui.sha256
-    ? state.why
+const localUi = (seen: Seen) => {
+  const { app, connections } = seen.props;
+  for (const { computerId, status } of choices(seen)) {
+    const current = appOn(connections, computerId, app.id)?.local?.current;
+    if (current === undefined || current === null) continue;
+    const { uiSha256: sha256 } = current;
+    const address = status._tag === 'Online' ? status.address : '';
+    return { url: `${address}${uiPath(app.id, sha256)}`, sha256 };
+  }
+  return null;
+};
+
+export const appUi = (seen: Seen) =>
+  seen.props.app.released?.ui ?? localUi(seen);
+
+export const buildAt = (seen: Seen) => {
+  for (const { status } of choices(seen))
+    if (status._tag === 'Online')
+      return {
+        address: status.address,
+        key: status.key,
+        app: seen.props.app.id,
+      };
+  return null;
+};
+
+export const isUnbuilt = (seen: Seen) => appUi(seen) === null;
+
+export const isAway = (seen: Seen) =>
+  choices(seen).every((computer) =>
+    ['Unreached', 'Stopped'].includes(linkTo(seen.props.connections, computer)),
+  );
+
+export const failure = (seen: Seen) =>
+  seen.state._tag === 'Failed' && seen.state.sha256 === appUi(seen)?.sha256
+    ? seen.state.why
     : null;
 
 export const frameFiles = (seen: Seen) => {
-  const { sha256 } = seen.props.app.ui;
-  return choices(seen).length === 0 || failure(seen) !== null ? [] : [sha256];
+  const ui = appUi(seen);
+  return choices(seen).length === 0 || ui === null || failure(seen) !== null
+    ? []
+    : [ui.sha256];
 };
 
 export const frameElement = (id: string) => `connect-app-${id}`;
 
-export const isFrameShown = ({ state, props }: Seen) =>
-  state._tag === 'Shown' && state.sha256 === props.app.ui.sha256;
+export const isFrameShown = (seen: Seen) =>
+  seen.state._tag === 'Shown' && seen.state.sha256 === appUi(seen)?.sha256;
 
 export const fullScreenApp = (seen: Seen) =>
   seen.state._tag === 'Shown' && seen.state.isFullScreen && isFrameShown(seen)

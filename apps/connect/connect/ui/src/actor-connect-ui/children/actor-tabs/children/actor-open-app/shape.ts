@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  BuildLocalApp,
   FilesWanted,
   KnownComputers,
   KnownApps,
@@ -12,10 +13,11 @@ import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
 import { Back } from '../../../../../services/back/contract/index.ts';
+import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { Account, Connections, Downloads } from '../../../../shared/index.ts';
-import { AppRelease } from '../../shared/index.ts';
+import { AppRelease, YourApp } from '../../shared/index.ts';
 
 const Sha256 = Schema.String.annotate({
   examples: ['todos-ui-1', 'todos-ui-2'],
@@ -33,22 +35,23 @@ export const OpenAppShape = Actor.define('OpenApp', {
     AppFrames,
     AppStorage,
     Back,
+    ConnectServer,
     DeviceDownloads,
     Haptics,
     ScreenEdges,
-    ...Replica.requires(KnownComputers, KnownApps, FilesWanted, WantedFiles),
+    ...Replica.requires(
+      KnownComputers,
+      KnownApps,
+      FilesWanted,
+      WantedFiles,
+      BuildLocalApp,
+    ),
   ],
   props: {
     account: Account,
     connections: Connections,
     downloads: Downloads,
-    app: Schema.Struct({
-      id: Schema.String,
-      name: Schema.String,
-      icon: Schema.String,
-      serverSha256: Schema.String,
-      ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
-    }),
+    app: YourApp,
     isShown: Schema.Boolean,
     release: AppRelease,
   },
@@ -69,8 +72,13 @@ export const OpenAppShape = Actor.define('OpenApp', {
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
       description:
-        'Moves this App to its newest, on every Computer, as asked in the App.',
+        'Moves this App to its newest, on every Computer, as asked in the App. Builds a Local App again.',
     }),
+    StopBuildAsked: Schema.Struct({}).annotate({
+      title: 'Stop the build',
+      description: 'Ends the build of a Local App that is under way.',
+    }),
+    BuildAnswered: {},
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',
       description: 'Opens the App again after its screens could not be shown.',

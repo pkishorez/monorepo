@@ -1,5 +1,6 @@
 export { Account, AccountAsked, Who } from './account.ts';
 export {
+  appOn,
   appServer,
   Connection,
   Connections,
@@ -18,6 +19,7 @@ export {
 export {
   appsRead,
   appsSeen,
+  localAppsSeen,
   cloudReads,
   computersSeen,
   filesForgotten,
@@ -28,4 +30,4 @@ export {
 } from './known.ts';
 export { reachable } from './reachable.ts';
 export type { AccountAsk } from './account.ts';
-export type { Known } from './known.ts';
+export type { Known, LocalAppSeen } from './known.ts';

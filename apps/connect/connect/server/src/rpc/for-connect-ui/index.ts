@@ -7,6 +7,8 @@ import { server as serve } from '@kestack/rpc-toolkit/rpc/websocket/long-running
 import { appDataHandlers } from './app-data.ts';
 import { appsHandlers } from './apps.ts';
 import { cloudHandlers } from './cloud.ts';
+import { foldersHandlers } from './folders.ts';
+import { localAppsHandlers } from './local-apps.ts';
 import type { RunningServer } from './shared.ts';
 
 export const handlersForConnectUi = ({
@@ -20,6 +22,8 @@ export const handlersForConnectUi = ({
     ConnectServerForConnectUi,
     Layer.mergeAll(
       appsHandlers(server),
+      localAppsHandlers(server),
+      foldersHandlers,
       appDataHandlers(server),
       cloudHandlers(server),
     ),

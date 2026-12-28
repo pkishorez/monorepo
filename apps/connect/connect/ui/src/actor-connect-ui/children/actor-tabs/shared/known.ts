@@ -1,11 +1,57 @@
+import { Schema } from 'effect';
 import type { Apps, Computer } from '../../../../replica/index.ts';
 import {
   appsSeen,
   cloudReads,
   computersSeen,
   linkTo,
+  localAppsSeen,
 } from '../../../shared/index.ts';
-import type { Connections, Known } from '../../../shared/index.ts';
+import type {
+  Connections,
+  Known,
+  LocalAppSeen,
+} from '../../../shared/index.ts';
+
+type OfficialApp = Apps['now'][number];
+
+export const YourApp = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  icon: Schema.String,
+  description: Schema.String,
+  released: Schema.NullOr(
+    Schema.Struct({
+      serverSha256: Schema.String,
+      ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
+    }),
+  ),
+});
+
+export type YourApp = typeof YourApp.Type;
+
+const officialApp = ({
+  id,
+  name,
+  icon,
+  description,
+  serverSha256,
+  ui,
+}: OfficialApp): YourApp => ({
+  id,
+  name,
+  icon,
+  description,
+  released: { serverSha256, ui },
+});
+
+const localApp = ({ id, name, icon, description }: LocalAppSeen): YourApp => ({
+  id,
+  name,
+  icon,
+  description,
+  released: null,
+});
 
 const runs = ({ apps }: Computer, app: string) =>
   apps.some(({ id, state }) => id === app && state === 'Running');
@@ -14,21 +60,29 @@ export const allApps = (known: Known) => appsSeen(known)?.now ?? [];
 
 export const comingApps = (known: Known) => appsSeen(known)?.afterUpdate ?? [];
 
-export const yourApps = (known: Known) =>
+export const officialAppsRunning = (known: Known) =>
   allApps(known).filter(({ id }) => runningOn(known, id).length > 0);
+
+export const yourApps = (known: Known) => [
+  ...officialAppsRunning(known).map(officialApp),
+  ...localAppsSeen(known)
+    .filter(({ isRunning }) => isRunning)
+    .map(localApp),
+];
 
 export const addableApps = (known: Known, computer: Computer) =>
   allApps(known).filter(({ id }) => !runs(computer, id));
 
 export const appsOn = (known: Known, computer: Computer) =>
-  allApps(known).filter(({ id }) => runs(computer, id));
+  yourApps(known).filter(({ id }) => runs(computer, id));
 
-const appFile = ({ id, ui }: Apps['now'][number]) => `${id}@${ui.sha256}`;
+const appFile = ({ id, ui }: OfficialApp) => `${id}@${ui.sha256}`;
 
-export const appFiles = (known: Known) => yourApps(known).map(appFile);
+export const appFiles = (known: Known) =>
+  officialAppsRunning(known).map(appFile);
 
 export const appAt = (known: Known, which: string) =>
-  yourApps(known).find((app) => appFile(app) === which);
+  officialAppsRunning(known).find((app) => appFile(app) === which);
 
 export const runningOn = (known: Known, app: string) =>
   computersSeen(known).filter((computer) => runs(computer, app));

@@ -26,8 +26,8 @@ it('a computer kept before Apps could be stopped still runs its Apps', async () 
     name: 'MacBook',
     connect: null,
     apps: [
-      { id: 'todos', state: 'Running' },
-      { id: 'notes', state: 'Running' },
+      { id: 'todos', state: 'Running', local: null },
+      { id: 'notes', state: 'Running', local: null },
     ],
   });
 });

@@ -16,7 +16,19 @@ const Status = Schema.Union([Online, Offline, Stopped]);
 
 const AppState = Schema.Literals(['Running', 'Stopped']);
 
-const AppOnComputer = Schema.Struct({ id: Schema.String, state: AppState });
+const LocalInfo = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  icon: Schema.String,
+  description: Schema.String,
+  folder: Schema.String,
+});
+
+const AppOnComputer = Schema.Struct({
+  id: Schema.String,
+  state: AppState,
+  local: Schema.NullOr(LocalInfo),
+});
 
 export const Computer = Schema.Struct({
   computerId: Schema.String,
@@ -47,5 +59,6 @@ export const ComputersCalls = RpcGroup.make(
 ).prefix('Computers.');
 
 export type AppOnComputer = typeof AppOnComputer.Type;
+export type LocalInfo = typeof LocalInfo.Type;
 export type Computer = typeof Computer.Type;
 export type Status = typeof Status.Type;

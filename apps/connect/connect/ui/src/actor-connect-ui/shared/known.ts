@@ -2,6 +2,7 @@ import type { ReplicaResult } from '@kestack/replica-toolkit';
 import type {
   Apps,
   Computer,
+  LocalInfo,
   Release,
   WantedFile,
 } from '../../replica/index.ts';
@@ -66,3 +67,26 @@ export const computersSeen = (known: Known): ReadonlyArray<Computer> => {
         one.name.localeCompare(other.name),
       );
 };
+
+export interface LocalAppSeen extends LocalInfo {
+  readonly computerId: string;
+  readonly package: string;
+  readonly isRunning: boolean;
+}
+
+export const localAppsSeen = (known: Known): ReadonlyArray<LocalAppSeen> =>
+  computersSeen(known).flatMap(({ computerId, apps }) =>
+    apps.flatMap(({ id, state, local }) =>
+      local === null
+        ? []
+        : [
+            {
+              ...local,
+              id,
+              package: local.id,
+              computerId,
+              isRunning: state === 'Running',
+            },
+          ],
+    ),
+  );

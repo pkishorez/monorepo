@@ -45,8 +45,8 @@ const macbook = {
   problem: null,
   lastHeardAt: '2026-01-01T00:00:00.000Z',
   apps: [
-    { id: 'todos', state: 'Running' as const },
-    { id: 'notes', state: 'Stopped' as const },
+    { id: 'todos', state: 'Running' as const, local: null },
+    { id: 'notes', state: 'Stopped' as const, local: null },
   ],
 };
 
@@ -71,6 +71,8 @@ const still = {
   state: { _tag: 'Still' as const },
   model: { notUpdated: null },
 };
+
+const NOBODY = { connectServer: 'connect-1', computers: {} };
 
 const waits = { isUpdating: false, problem: null };
 
@@ -128,7 +130,12 @@ describe('how an App stands', () => {
     afterUpdate: [],
   });
   const standing = (value: ReplicaResult<Apps, { readonly message: string }>) =>
-    releaseOf({ data: { ...known.data, apps: { value } } }, [], 'todos');
+    releaseOf(
+      { data: { ...known.data, apps: { value } } },
+      NOBODY,
+      [],
+      'todos',
+    );
 
   it('is when it was released, with nothing to update', () => {
     expect(standing(apps.value)).toEqual({
@@ -165,6 +172,7 @@ describe('how an App stands', () => {
             news: read({ update: null, releasedAt: RELEASED }),
           },
         },
+        NOBODY,
         [],
         CONNECT,
       ),

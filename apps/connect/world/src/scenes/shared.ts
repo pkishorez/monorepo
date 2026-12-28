@@ -67,6 +67,11 @@ export const computers = {
   holdDownloads: onComputer('HoldDownloads'),
   damageDownloads: onComputer('DamageDownloads'),
   letDownloadsArrive: onComputer('LetDownloadsArrive'),
+  changeCode: onComputer('ChangeCode'),
+  breakBuilds: onComputer('BreakBuilds'),
+  fixBuilds: onComputer('FixBuilds'),
+  holdBuilds: onComputer('HoldBuilds'),
+  letBuildsEnd: onComputer('LetBuildsEnd'),
   crash: (computer: Computer, app: 'todos' | 'notes') =>
     Scene.control('Computers', 'CrashApp', { computer, app }),
 };

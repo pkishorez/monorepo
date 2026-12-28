@@ -1,39 +1,16 @@
 import { useEffect, useState } from 'react';
-import {
-  Context,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  ManagedRuntime,
-  Stream,
-} from 'effect';
-import { RpcClient } from 'effect/rpc';
-import type { RpcClientError } from 'effect/rpc';
-import { ConnectUiForAppUi } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import { Effect, Exit, Fiber, Stream } from 'effect';
+import type { Layer } from 'effect';
 import type {
   AppComputer,
   AppRelease,
   FileName,
   KeptFile,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
-import { client } from '@kestack/rpc-toolkit/rpc/message-port';
 import { List } from '@kestack/web-platform/ui/blocks/list';
 import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
-
-class ConnectUi extends Context.Service<
-  ConnectUi,
-  RpcClient.FromGroup<typeof ConnectUiForAppUi, RpcClientError.RpcClientError>
->()('Notes/ConnectUi') {}
-
-const connect = (port: MessagePort, world: Layer.Layer<never>) =>
-  ManagedRuntime.make(
-    Layer.effect(ConnectUi)(RpcClient.make(ConnectUiForAppUi)).pipe(
-      Layer.provide(client(ConnectUiForAppUi, port)),
-      Layer.provideMerge(world),
-    ),
-  );
+import { connect, ConnectUi } from './connect-port.ts';
 
 const statusLine = ({ status }: KeptFile) => {
   switch (status._tag) {

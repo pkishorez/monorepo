@@ -52,8 +52,12 @@
       "why": "The Connect UI answers it, and every App UI asks through the SDK. The fake world's Notes is an App without one, to try each call."
     },
     "./connect": {
-      "for": ["@kestack/connect-sdk", "@kestack/connect-releases"],
-      "why": "The SDK writes the Connect number into each App, and a release says its own."
+      "for": [
+        "@kestack/connect-sdk",
+        "@kestack/connect-releases",
+        "@kestack/connect-server"
+      ],
+      "why": "The SDK reads an App's package.json and writes its app.json, and the Connect server reads both of a Local App. A release says its own Connect number."
     },
     "./mcp": {
       "for": [
@@ -72,6 +76,10 @@
     "about": {
       "for": ["src", "compatibility", "generate"],
       "why": "The one call every contract shares, and that never changes."
+    },
+    "connect/app.ts": {
+      "for": ["src/cloud-server/for-connect-ui"],
+      "why": "What an App says of itself is the same in its package.json and in Cloud."
     }
   }
 }

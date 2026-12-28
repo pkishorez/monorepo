@@ -32,6 +32,19 @@ const AppOnComputer = Schema.Struct({
   state: Schema.Literals(['Running', 'Stopped']),
 });
 
+const AppOrLocalApp = Schema.Struct({
+  ...AppOnComputer.fields,
+  local: Schema.NullOr(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      icon: Schema.String,
+      description: Schema.String,
+      folder: Schema.String,
+    }),
+  ),
+});
+
 export const ComputerRecord = EntityESchema.make('Computer', 'computerId', {
   userId: Schema.String,
   signInId: Schema.String,
@@ -49,6 +62,10 @@ export const ComputerRecord = EntityESchema.make('Computer', 'computerId', {
   .evolve('v3', { connect: Schema.NullOr(RunningConnect) }, (before) => ({
     ...before,
     connect: null,
+  }))
+  .evolve('v4', { apps: Schema.Array(AppOrLocalApp) }, (before) => ({
+    ...before,
+    apps: before.apps.map((app) => ({ ...app, local: null })),
   }))
   .build();
 

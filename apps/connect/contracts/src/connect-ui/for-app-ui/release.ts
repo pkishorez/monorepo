@@ -8,9 +8,31 @@ export const AppUpdate = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
 });
 
+const Lines = Schema.Array(Schema.String);
+
+const Build = Schema.Struct({
+  at: Schema.Finite,
+  tookMillis: Schema.Finite,
+  restartMillis: Schema.NullOr(Schema.Finite),
+  size: Schema.NullOr(Schema.Finite),
+  hasFailed: Schema.Boolean,
+});
+
+export const LocalBuild = Schema.Struct({
+  computer: Schema.String,
+  folder: Schema.String,
+  buildsWith: Schema.NullOr(Schema.String),
+  building: Schema.NullOr(
+    Schema.Struct({ startedAt: Schema.Finite, lines: Lines }),
+  ),
+  problem: Schema.NullOr(Schema.Struct({ why: Schema.String, lines: Lines })),
+  history: Schema.Array(Build),
+});
+
 export const AppRelease = Schema.Struct({
   update: Schema.NullOr(AppUpdate),
   releasedAt: Schema.optionalKey(Schema.String),
+  local: Schema.optionalKey(LocalBuild),
   check: Schema.optionalKey(
     Schema.Struct({
       isChecking: Schema.Boolean,
@@ -27,7 +49,9 @@ export const ReleaseCalls = RpcGroup.make(
   }),
   Rpc.make('Check', { error: Refused }),
   Rpc.make('Update', { error: Refused }),
+  Rpc.make('StopBuild', { error: Refused }),
 ).prefix('Release.');
 
 export type AppRelease = typeof AppRelease.Type;
+export type LocalBuild = typeof LocalBuild.Type;
 export type AppUpdate = typeof AppUpdate.Type;

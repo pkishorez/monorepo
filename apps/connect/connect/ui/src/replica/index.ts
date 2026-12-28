@@ -5,6 +5,8 @@ import {
   Computer,
   Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import type { LocalInfo } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import { FolderList } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -23,6 +25,31 @@ const OneApp = {
   computerId: Schema.String,
   app: Schema.String,
 };
+
+const Reach = { address: Schema.String, key: Schema.String };
+
+const NewApp = {
+  folder: Schema.String.annotate({
+    examples: ['/Users/ada/local-apps/habits'],
+  }),
+  app: Schema.Struct({
+    id: Schema.String,
+    name: Schema.String,
+    icon: Schema.String,
+    description: Schema.String,
+  }).annotate({
+    examples: [
+      {
+        id: 'habits',
+        name: 'Habits',
+        icon: 'sprout',
+        description: 'What you keep doing',
+      },
+    ],
+  }),
+};
+
+export const NewLocalApp = Schema.Struct(NewApp);
 
 const NotDone = Schema.Struct({ message: Schema.String });
 
@@ -95,14 +122,14 @@ export const askedFile = (account: string, file: string) =>
   );
 
 const withApp =
-  (computerId: string, id: string) =>
+  (computerId: string, id: string, local: LocalInfo | null) =>
   (computer: Computer): Computer =>
     computer.computerId === computerId
       ? {
           ...computer,
           apps: [
             ...computer.apps.filter((app) => app.id !== id),
-            { id, state: 'Running' },
+            { id, state: 'Running', local },
           ],
         }
       : computer;
@@ -113,12 +140,29 @@ export const AddApp = Replica.mutation('AddApp', {
   error: NotDone,
   optimistic: ({ account, computerId, app }, { known }) => {
     known.at({ account }).update((now) => {
-      now.computers = now.computers.map(withApp(computerId, app));
+      now.computers = now.computers.map(withApp(computerId, app, null));
     });
   },
   run: ({ computerId, app }) =>
     Effect.flatMap(Cloud, (cloud) =>
       cloud.apps.add({ computerId, appId: app }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const AddLocalApp = Replica.mutation('AddLocalApp', {
+  requires: { known: KnownComputers },
+  args: Schema.Struct({ ...OfAccount, computerId: Schema.String, ...NewApp }),
+  error: NotDone,
+  optimistic: ({ account, computerId, folder, app }, { known }) => {
+    known.at({ account }).update((now) => {
+      now.computers = now.computers.map(
+        withApp(computerId, `${app.id}-local`, { ...app, folder }),
+      );
+    });
+  },
+  run: ({ computerId, folder, app }) =>
+    Effect.flatMap(Cloud, ({ localApps }) =>
+      localApps.add({ computerId, folder, app }),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -187,8 +231,7 @@ export const ChangeComputer = Replica.mutation('ChangeComputer', {
 export const DeleteData = Replica.mutation('DeleteData', {
   requires: {},
   args: Schema.Struct({
-    address: Schema.String,
-    key: Schema.String,
+    ...Reach,
     computerId: Schema.String,
     app: Schema.String,
   }),
@@ -200,13 +243,42 @@ export const DeleteData = Replica.mutation('DeleteData', {
     ).pipe(Effect.mapError(notDone)),
 });
 
+export const BuildLocalApp = Replica.mutation('BuildLocalApp', {
+  requires: {},
+  args: Schema.Struct({
+    ...Reach,
+    app: Schema.String,
+    verb: Schema.Literals(['Reload', 'Stop']),
+  }),
+  error: NotDone,
+  optimistic: () => {},
+  run: ({ address, key, app, verb }) =>
+    Effect.flatMap(ConnectServer, ({ localApps }) =>
+      verb === 'Reload'
+        ? localApps.reload({ address, key }, app)
+        : localApps.stop({ address, key }, app),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const FoldersThere = Replica.single('folders-there', {
+  args: Schema.Struct({ ...Reach, path: Schema.NullOr(Schema.String) }),
+  schema: FolderList,
+  persist: false,
+  fetch: ({ address, key, path }) =>
+    Effect.flatMap(ConnectServer, ({ folders }) =>
+      folders.get({ address, key }, path),
+    ),
+});
+
 export const replicaLayer = Layer.mergeAll(
   KnownComputers.layer,
   KnownApps.layer,
   KnownNews.layer,
   WantedFiles.layer,
+  FoldersThere.layer,
 );
 
 export { Apps, Computer, Release };
 
+export type { LocalInfo };
 export type WantedFile = typeof WantedFile.Type;

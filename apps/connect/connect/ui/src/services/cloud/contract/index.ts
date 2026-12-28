@@ -1,6 +1,7 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
 import type {
+  AppAbout,
   Apps,
   Computer,
   Release,
@@ -36,9 +37,18 @@ export class Cloud extends Context.Service<
       readonly update: (appId: string) => Answer<void>;
       readonly remove: (which: OneApp) => Answer<void>;
     };
+    readonly localApps: {
+      readonly add: (app: NewLocalApp) => Answer<void>;
+    };
     readonly release: {
       readonly get: Answer<Release>;
       readonly update: Answer<void>;
     };
   }
 >()('ConnectUi/service/Cloud') {}
+
+export interface NewLocalApp {
+  readonly computerId: string;
+  readonly folder: string;
+  readonly app: AppAbout;
+}
