@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+window.matchMedia = () => ({ matches: false }) as MediaQueryList;
 Element.prototype.getAnimations ??= () => [];
 
 let host: HTMLDivElement;
@@ -528,7 +529,7 @@ describe('Tabs', () => {
     draw(<Swiping />);
     lay();
     scroll(150);
-    expect(indicator().style.translate).toBe('54px 0');
+    expect(indicator().style.translate).toBe('54px');
     expect(indicator().style.width).toBe('100px');
     expect(indicator().hasAttribute('data-visible')).toBe(true);
     const insets = tabsOf().map((tab) => [
@@ -630,7 +631,7 @@ describe('Tabs', () => {
       sized(tab, { offsetLeft: 4 + index * 80, offsetWidth: 80 }),
     );
     act(() => tabsOf()[1]!.click());
-    expect(indicator().style.translate).toBe('84px 0');
+    expect(indicator().style.translate).toBe('84px');
     expect(indicator().style.width).toBe('80px');
   });
 

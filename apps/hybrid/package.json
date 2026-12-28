@@ -51,7 +51,6 @@
     "@vitejs/plugin-react": "catalog:",
     "alchemy": "catalog:",
     "electron": "catalog:",
-    "miniflare": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

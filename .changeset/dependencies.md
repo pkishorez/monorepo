@@ -25,3 +25,5 @@ Dependencies are up to date within their major versions, and the peer ranges sta
 `Codex.watch` shows a session as `ready` before its Run says `Ended`, so a reader that looks right after a Run no longer finds it `running`.
 
 Antigravity's `Ended` has its own type for its `result`, `Answered`, with the token counts agy sends: the agent protocol's types leave them out from 2.16 on.
+
+`motion` is 15, `type-fest` 6 and the fonts from Fontsource 6. An app that uses `motion` itself moves to 15 with these packages, so that there is one copy of it.

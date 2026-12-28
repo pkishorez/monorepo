@@ -16,7 +16,7 @@ import type { SelectProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-window.matchMedia ??= (query: string) =>
+window.matchMedia = (query: string) =>
   ({
     matches: /pointer: coarse|max-width/.test(query),
     media: query,
