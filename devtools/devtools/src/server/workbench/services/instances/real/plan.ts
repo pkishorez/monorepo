@@ -26,6 +26,7 @@ export interface PlanAsked {
   readonly name: string;
   readonly folder: string;
   readonly rebuild: boolean;
+  readonly play: Plan['play'];
   readonly certificate: string | null;
   readonly devtools: string;
   readonly token: string | null;
@@ -44,6 +45,7 @@ export const planFor = ({
   name,
   folder,
   rebuild,
+  play,
   certificate,
   devtools,
   token,
@@ -79,12 +81,25 @@ export const planFor = ({
     log: logIn(folder),
     build: way.build ?? null,
     rebuild,
+    play,
     run:
       run._tag === 'Command'
         ? {
             _tag: 'Command',
             command: run.command,
-            env: programEnv({ url: devtools, instance, token }),
+            env: {
+              ...(host === null
+                ? {}
+                : {
+                    PORT: `${port}`,
+                    HOST: '127.0.0.1',
+                    PORTLESS_URL: urlFor(host),
+                  }),
+              ...(way.data?._tag === 'Env'
+                ? { [way.data.env]: dataIn(folder) }
+                : {}),
+              ...programEnv({ url: devtools, instance, token }),
+            },
           }
         : {
             _tag: 'StaticSite',
@@ -101,10 +116,6 @@ export const planFor = ({
           },
     env: {
       ...(certificate === null ? {} : { NODE_EXTRA_CA_CERTS: certificate }),
-      ...(host === null
-        ? {}
-        : { PORT: `${port}`, HOST: '127.0.0.1', PORTLESS_URL: urlFor(host) }),
-      ...(way.data?._tag === 'Env' ? { [way.data.env]: dataIn(folder) } : {}),
       ...Object.fromEntries(
         Object.entries(way.env)
           .filter(([, one]) => typeof one === 'string' || one._tag !== 'Secret')

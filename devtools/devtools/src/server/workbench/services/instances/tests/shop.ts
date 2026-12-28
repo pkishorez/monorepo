@@ -85,6 +85,7 @@ const definition = Definition.make({
             command: `echo $AGENT_HOME; echo PID=$$; ${WAIT}`,
             serves: false,
           },
+          build: 'echo built',
           data: { _tag: 'Env', env: 'AGENT_HOME' },
         }),
       ]),

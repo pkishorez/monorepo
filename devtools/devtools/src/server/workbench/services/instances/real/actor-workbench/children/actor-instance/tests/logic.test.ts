@@ -13,6 +13,7 @@ const plan = (command: string): Plan => ({
   log: '/shop/.workbench/api/log',
   build: 'pnpm build',
   rebuild: false,
+  play: null,
   run: { _tag: 'Command', command, env: {} },
   env: {},
   secrets: {},

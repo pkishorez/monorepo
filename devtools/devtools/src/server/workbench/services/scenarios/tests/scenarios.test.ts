@@ -276,3 +276,44 @@ it(
     ),
   60_000,
 );
+
+it(
+  'builds and starts an app once in a play, whatever is saved meanwhile',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        const saves = (text: string) => `
+const { writeFileSync } = await import('node:fs');
+await run.start('shop/api', 'shop/agent');
+writeFileSync(${JSON.stringify(join(main, 'new.ts'))}, '${text}');
+const agent = await run.start('shop/agent');
+if ((await agent.log()).includes('$ echo built')) throw new Error('built again');
+`;
+        written(main, { first: saves('one') });
+        written(main, { second: saves('two') }, 'more-scenarios');
+        const instances = yield* Instances;
+        yield* instances.start({
+          ...MAIN,
+          what: { _tag: 'App', app: 'shop/api', way: 'default' },
+          takeOver: false,
+          rebuild: false,
+        });
+        const startedAt = Effect.map(
+          instances.list,
+          (all) => all.find(({ name }) => name === 'shop-api')?.startedAt,
+        );
+        const plays = (rebuild = false) =>
+          Effect.gen(function* () {
+            const runs = yield* played(['first', 'second'], rebuild);
+            expect(runs.map((run) => run?.problem)).toEqual([null, null]);
+            return yield* startedAt;
+          });
+        const before = yield* startedAt;
+        const after = yield* plays();
+        expect(after).toBe(before);
+        expect(yield* plays()).not.toBe(after);
+        yield* plays(true);
+      }),
+    ),
+  60_000,
+);

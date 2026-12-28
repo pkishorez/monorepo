@@ -111,6 +111,8 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 - DevTools also gives a command, never a build, the `KABUKI_DEVTOOLS_*` env
   with which
   [a Kabuki program connects to it](../kabuki/README.md#connect-a-program-to-devtools).
+- Its port, its address and its `data` folder are given to the command, never to
+  the build: many Instances share one.
 - `serves` gives a program an address, and the `PORT` to listen on.
   `serves: 'web-app'` says people open it too, so DevTools can open browsers
   for it. A static site always has an address and is always a web app. `address` fixes it, for a service that accepts only one;

@@ -168,6 +168,16 @@ describe('many Instances', () => {
         expect(yield* statuses).toEqual({ 'main shop-agent-1': 'Running' });
       }),
     ));
+
+  it('share one build', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        yield* start(oneApp('shop/agent'));
+        yield* logSays('shop-agent-1', '$ echo built');
+        yield* start(oneApp('shop/agent'));
+        yield* logSays('shop-agent-2', 'Built already');
+      }),
+    ));
 });
 
 describe('ways', () => {
