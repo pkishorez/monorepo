@@ -348,6 +348,11 @@ describe('Dialog', () => {
     }
   });
 
+  it('takes clicks whatever holds it, such as a Trail’s screens, which take none', () => {
+    draw({ defaultOpen: true });
+    expect(classes(slot('dialog-layer'))).toContain('pointer-events-auto');
+  });
+
   it('dims and blurs the page on one element, on the sheet’s own curve, so both fade in with it', () => {
     draw({ phone: 'drawer', defaultOpen: true });
     const backdrop = slot('dialog-backdrop');
