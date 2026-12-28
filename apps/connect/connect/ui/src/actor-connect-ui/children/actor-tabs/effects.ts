@@ -1,6 +1,6 @@
 import { Effect, Schedule } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { AppGroup, KnownNews } from '../../../replica/index.ts';
+import { AppGroup, KnownApps, KnownNews } from '../../../replica/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
 import { Back } from '../../../services/back/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
@@ -8,7 +8,7 @@ import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
 import { reachable } from '../../shared/index.ts';
 import type { TabsShape } from './shape.ts';
-import { appAt } from './shared/index.ts';
+import { appAt, CONNECT } from './shared/index.ts';
 
 type Self = SelfOf<typeof TabsShape>;
 
@@ -36,25 +36,30 @@ export const keepCode = (self: Self, which: string) =>
     yield* (yield* AppCode).get({ ...app, folder });
   }).pipe(Effect.retry(TRY_AGAIN), Effect.ignoreCause({ log: true }));
 
-export const update = (self: Self) =>
+export const update = (self: Self, which: string) =>
   Effect.gen(function* () {
     const { props } = yield* self.get;
-    const which = { account: props.account.id };
+    const known = { account: props.account.id };
     const { checkWithCloud } = yield* ConnectServer;
-    yield* (yield* Cloud).update;
+    const cloud = yield* Cloud;
+    yield* which === CONNECT ? cloud.updateConnect : cloud.updateApp(which);
     yield* Effect.forEach(
       reachable(yield* self.get),
       ({ address, key }) => Effect.ignore(checkWithCloud({ address, key })),
       { concurrency: 'unbounded', discard: true },
     );
-    yield* KnownNews.effect.latest(which);
-    yield* Effect.ignore((yield* CloudUi).checkRelease, { log: true });
-    yield* self.send({ _tag: 'Updated' });
+    yield* Effect.all(
+      [KnownNews.effect.latest(known), KnownApps.effect.latest(known)],
+      { concurrency: 'unbounded', discard: true },
+    );
+    if (which === CONNECT)
+      yield* Effect.ignore((yield* CloudUi).checkRelease, { log: true });
+    yield* self.send({ _tag: 'Updated', which });
   }).pipe(
     Effect.catch(({ message }) =>
-      self.send({ _tag: 'NotUpdated', why: message }),
+      self.send({ _tag: 'NotUpdated', which, why: message }),
     ),
     Effect.catchDefect((defect) =>
-      self.send({ _tag: 'NotUpdated', why: String(defect) }),
+      self.send({ _tag: 'NotUpdated', which, why: String(defect) }),
     ),
   );

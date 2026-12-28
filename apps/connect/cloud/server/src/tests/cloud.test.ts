@@ -10,7 +10,7 @@ import * as forLauncher from '@kestack/connect-contracts/cloud-server/for-launch
 import { fileKey, releaseBuilt } from '@kestack/connect-releases';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { cloudHandler } from '../index.ts';
-import { app, built, freshCloud, SITE } from './fixture.ts';
+import { app, built, builtFor, freshCloud, SITE } from './fixture.ts';
 
 const OLD = built('1', app('todos'));
 const NEW = built('1', app('todos', '2'), app('notes'));
@@ -119,6 +119,8 @@ it('gives an account its Connect when its first computer checks in, and keeps it
       yield* ask['Computers.Stop']({ computerId: MACBOOK });
       yield* ask['Computers.Remove']({ computerId: MACBOOK });
       yield* offer(NEW);
+      expect(yield* ask.release).toEqual({ connect, hasUpdate: false });
+      yield* offer(built('2', app('todos')));
       expect(yield* ask.release).toEqual({ connect, hasUpdate: true });
       yield* ask.rescue;
       expect((yield* ask.release).hasUpdate).toBe(false);
@@ -159,50 +161,54 @@ it('adds an App to one computer, which is told where its file is', () =>
     }),
   ));
 
-it('changes nothing until the User updates, and says what will change', () =>
+it('changes nothing until an App is updated, and then only that App', () =>
   signedIn((ask, offer) =>
     Effect.gen(function* () {
       yield* ask.launcherChecksIn;
       yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
-      expect((yield* ask['Release.Get']()).update).toBeNull();
-      const { release } = yield* releaseBuilt(NEW);
-      const checksIn = ask.connectChecksIn(release.connect.server);
+      const { release: old } = yield* releaseBuilt(OLD);
+      const checksIn = ask.connectChecksIn(old.connect.server);
       const before = yield* checksIn;
-      yield* offer(NEW);
+      const next = built('2', app('todos', '2'), app('notes'));
+      yield* offer(next);
       expect(yield* checksIn).toEqual(before);
-      expect((yield* ask['Release.Get']()).update).toEqual({
-        changed: ['NOTES', 'TODOS'],
-        restarts: ['TODOS'],
+      expect(yield* ask['Apps.Get']()).toMatchObject({
+        now: [
+          { id: 'notes' },
+          { id: 'todos', update: { restarts: ['TODOS'] } },
+        ],
+        afterUpdate: [],
       });
-      expect((yield* ask['Apps.Get']()).afterUpdate).toMatchObject([
-        { id: 'notes' },
-      ]);
-      expect(
-        yield* Effect.flip(
-          ask['Apps.Add']({ computerId: MACBOOK, appId: 'notes' }),
-        ),
-      ).toMatchObject({ why: 'Update to add this App.' });
-      yield* ask['Release.Update']();
+      yield* ask['Apps.Update']({ appId: 'todos' });
+      const { release } = yield* releaseBuilt(next);
       expect(yield* checksIn).toMatchObject({
+        _tag: 'Run',
         apps: [{ server: fileAt(release.apps[1]!.server) }],
       });
-      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'notes' });
-      expect((yield* ask['Release.Get']()).update).toBeNull();
+      expect((yield* ask['Apps.Get']()).now[1]).not.toHaveProperty('update');
+      expect((yield* ask['Release.Get']()).update).toEqual({
+        changed: ['Connect'],
+        restarts: ['Connect', 'TODOS'],
+      });
     }),
   ));
 
-it('no longer runs an App a release dropped, and refuses one there never was', () =>
+it('adds an App as the newest, and keeps the one another computer has', () =>
   signedIn((ask, offer) =>
     Effect.gen(function* () {
       yield* ask.launcherChecksIn;
+      const { release: old } = yield* releaseBuilt(OLD);
+      const { release } = yield* releaseBuilt(NEW);
+      const checksIn = ask.connectChecksIn(old.connect.server);
+      yield* offer(NEW);
       yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
-      const without = built('1');
-      yield* offer(without);
-      yield* ask['Release.Update']();
-      const { release } = yield* releaseBuilt(without);
-      expect(yield* ask.connectChecksIn(release.connect.server)).toEqual({
-        _tag: 'Run',
-        apps: [],
+      expect(yield* checksIn).toMatchObject({
+        apps: [{ server: fileAt(release.apps[1]!.server) }],
+      });
+      yield* offer(built('1', app('todos', '3')));
+      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
+      expect(yield* checksIn).toMatchObject({
+        apps: [{ server: fileAt(release.apps[1]!.server) }],
       });
       expect(
         yield* Effect.flip(
@@ -212,7 +218,55 @@ it('no longer runs an App a release dropped, and refuses one there never was', (
     }),
   ));
 
-it('gives the new Apps only to the new Connect, and tells an older one to update', () =>
+it('offers an App made for a newer Connect only once Connect is updated', () =>
+  signedIn((ask, offer) =>
+    Effect.gen(function* () {
+      yield* ask.launcherChecksIn;
+      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
+      yield* offer(builtFor(2, '2', app('todos', '2'), app('notes')));
+      expect(yield* ask['Apps.Get']()).toMatchObject({
+        now: [{ id: 'todos', serverSha256: expect.any(String) }],
+        afterUpdate: [{ id: 'notes' }],
+      });
+      expect(
+        yield* Effect.flip(ask['Apps.Update']({ appId: 'todos' })),
+      ).toMatchObject({ why: 'Update Connect first.' });
+      expect(
+        yield* Effect.flip(
+          ask['Apps.Add']({ computerId: MACBOOK, appId: 'notes' }),
+        ),
+      ).toMatchObject({ why: 'Update Connect to add this App.' });
+      yield* ask['Release.Update']();
+      expect(yield* ask['Apps.Get']()).toMatchObject({
+        now: [
+          { id: 'notes' },
+          { id: 'todos', update: { restarts: ['TODOS'] } },
+        ],
+        afterUpdate: [],
+      });
+    }),
+  ));
+
+it('keeps running an App a release dropped', () =>
+  signedIn((ask, offer) =>
+    Effect.gen(function* () {
+      yield* ask.launcherChecksIn;
+      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
+      const without = built('2');
+      yield* offer(without);
+      yield* ask['Release.Update']();
+      const { release } = yield* releaseBuilt(without);
+      expect(yield* ask.connectChecksIn(release.connect.server)).toMatchObject({
+        _tag: 'Run',
+        apps: [{ id: 'todos' }],
+      });
+      expect(
+        yield* Effect.flip(ask['Apps.Update']({ appId: 'todos' })),
+      ).toMatchObject({ why: 'There is no App called todos.' });
+    }),
+  ));
+
+it('updates Connect alone, and tells an older Connect server to update', () =>
   signedIn((ask, offer) =>
     Effect.gen(function* () {
       yield* ask.launcherChecksIn;
@@ -227,7 +281,11 @@ it('gives the new Apps only to the new Connect, and tells an older one to update
       const { release } = yield* releaseBuilt(next);
       expect(yield* ask.connectChecksIn(release.connect.server)).toMatchObject({
         _tag: 'Run',
-        apps: [{ server: fileAt(release.apps[0]!.server) }],
+        apps: [{ server: fileAt(before.apps[0]!.server) }],
       });
+      expect((yield* ask['Release.Get']()).update).toBeNull();
+      expect((yield* ask['Apps.Get']()).now).toMatchObject([
+        { id: 'todos', update: { restarts: ['TODOS'] } },
+      ]);
     }),
   ));

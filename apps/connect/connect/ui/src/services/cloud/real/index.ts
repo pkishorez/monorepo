@@ -106,7 +106,8 @@ export const cloudLayer = Layer.effect(Cloud)(
       ),
       apps: ask(cloud['Apps.Get']()),
       release: ask(cloud['Release.Get']()),
-      update: inOrder(ask(cloud['Release.Update']())),
+      updateConnect: inOrder(ask(cloud['Release.Update']())),
+      updateApp: (appId) => inOrder(ask(cloud['Apps.Update']({ appId }))),
       addApp: (which) => inOrder(ask(cloud['Apps.Add'](which))),
       removeApp: (which) => inOrder(ask(cloud['Apps.Remove'](which))),
       stopComputer: (computerId) =>

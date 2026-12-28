@@ -12,17 +12,28 @@ import {
   OpenAppView,
 } from './children/actor-open-app/index.ts';
 import { forget, goBack, keepCode, update } from './effects.ts';
-import { updateSeen } from '../../shared/index.ts';
 import { TabsShape } from './shape.ts';
 import {
   appFiles,
-  appUpdate,
   goneApps,
   openedApps,
   shownApp,
-  waitingUpdate,
+  startedUpdate,
+  updateOf,
+  waitingUpdates,
 } from './shared/index.ts';
+import type { Started } from './shared/index.ts';
 import { Body } from './view/index.ts';
+
+const without = (
+  started: ReadonlyArray<typeof Started.Type>,
+  which: string,
+) => {
+  const left = started.filter((one) => one.which !== which);
+  return left.length === 0
+    ? ({ _tag: 'Still' } as const)
+    : ({ _tag: 'Updating', started: left } as const);
+};
 
 export const Tabs = TabsShape.build({
   init: () => ({
@@ -65,25 +76,43 @@ export const Tabs = TabsShape.build({
   states: {
     Still: {
       on: {
-        UpdateAsked: (_, { data }) => ({
+        UpdateAsked: ({ which }, { data }) => ({
           model: { notUpdated: null },
-          state: { _tag: 'Updating', update: updateSeen({ data }) },
+          state: {
+            _tag: 'Updating',
+            started: [startedUpdate({ data }, which)],
+          },
         }),
       },
     },
     Updating: {
-      workers: { update: { run: update } },
+      workers: {
+        update: {
+          each: ({ state }) => state.started.map(({ which }) => which),
+          run: update,
+        },
+      },
       on: {
-        Updated: (_, { props: { account } }) => ({
-          state: { _tag: 'Still' },
+        UpdateAsked: ({ which }, { state: { started }, data }) =>
+          started.some((one) => one.which === which)
+            ? {}
+            : {
+                model: { notUpdated: null },
+                state: {
+                  _tag: 'Updating',
+                  started: [...started, startedUpdate({ data }, which)],
+                },
+              },
+        Updated: ({ which }, { state: { started }, props: { account } }) => ({
+          state: without(started, which),
           command: [
             KnownComputers.refresh({ account: account.id }),
             KnownApps.refresh({ account: account.id }),
           ],
         }),
-        NotUpdated: ({ why }) => ({
-          model: { notUpdated: why },
-          state: { _tag: 'Still' },
+        NotUpdated: ({ which, why }, { state: { started } }) => ({
+          model: { notUpdated: { which, why } },
+          state: without(started, which),
         }),
       },
     },
@@ -97,11 +126,11 @@ export const Tabs = TabsShape.build({
         accountProblem: self.props.accountProblem,
         connections: self.props.connections,
         at: self.model.at,
-        update: waitingUpdate(self),
+        updates: waitingUpdates(self),
       }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
-        UpdateAsked: () => ({ _tag: 'UpdateAsked' }),
+        UpdateAsked: ({ which }) => ({ _tag: 'UpdateAsked', which }),
       },
     }),
     openApps: Actor.child(OpenApp, {
@@ -113,9 +142,11 @@ export const Tabs = TabsShape.build({
         downloads: self.props.downloads,
         app: self.row,
         isShown: shownApp(self.model) === self.row.id,
-        update: appUpdate(waitingUpdate(self), self.row),
+        update: updateOf(waitingUpdates(self), self.row.id),
       }),
-      emits: { UpdateAsked: () => ({ _tag: 'UpdateAsked' }) },
+      emits: {
+        UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', which: app }),
+      },
     }),
   },
 });

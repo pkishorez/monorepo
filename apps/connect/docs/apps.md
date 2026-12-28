@@ -92,8 +92,10 @@ staging holds only what it built itself, and reads anything else from production
 
 Cloud keeps two things, and every Computer follows them:
 
-- **For the User**: the release they are on. Only **Update** moves it, for
-  Connect and every App at once.
+- **For the User**: which release Connect is from, and which one each App is from.
+  Only **Update** moves them, one at a time: `Release.Update` for Connect,
+  `Apps.Update` for an App. An App added to a first Computer is the newest that the
+  User's Connect can run.
 - **For each Computer**: its Apps, each `Running` or `Stopped`. `Apps.Add`,
   `Apps.Start`, `Apps.Stop` and `Apps.Remove` each change one App on one Computer.
 
@@ -176,12 +178,12 @@ page, and a tab for each App that is on a Computer. Its rules are in
   the User's release, in Connect's theme.
 - **An App opened once keeps running** behind the other tabs, until the page
   closes.
-- **It is only given a Computer that runs the same release of that App**, so its
+- **It is only given a Computer that runs the same build of that App**, so its
   UI never meets another build of its server.
 - **The App UI asks the Connect UI** over a `MessageChannel`, by
   `connect-ui/for-app-ui`: which Computers run it, with the address and key of
   each one that can be reached; its rows, in a store of its own; the files it
-  keeps on the device; the edges of the screen; a haptic; whether an update changes it; and
+  keeps on the device; the edges of the screen; a haptic; whether it has an update; and
   `Screen.HoldUntilBack`, which hides a phone's tabs for as long as it is open, and ends when the
   person presses Back or another tab is shown. It then talks to its
   servers directly, at `<address>/apps/<id>/`.
@@ -252,8 +254,8 @@ made on purpose, to come back to.
 - **Every contract is still at its first revision.** The `connect-prod` Git tag
   does not exist until Connect's first production deploy, so `generate` folds
   the new calls into revision 1.
-- **An App that leaves a release is left out of the answer to `Computer.CheckIn`**, so its
-  Computer stops it and keeps its data.
+- **An App that leaves a release keeps running** where it is, and is no longer
+  offered to anyone else.
 
 ### The Connect server
 

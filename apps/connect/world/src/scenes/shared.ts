@@ -27,6 +27,11 @@ export const checksForUpdates = [
   press('Check for updates'),
 ];
 
+export const updates = (
+  app: 'Todos' | 'Notes',
+  computer: Computer = 'Ada-MacBook',
+) => [press(`${app} on ${computer}`), press('Update')];
+
 export const ada = { email: 'ada@kestack.test', name: 'Ada' };
 
 export const grace = { email: 'grace@kestack.test', name: 'Grace' };

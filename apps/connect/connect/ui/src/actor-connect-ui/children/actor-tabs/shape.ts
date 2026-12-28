@@ -5,7 +5,6 @@ import {
   KnownApps,
   KnownComputers,
   KnownNews,
-  Release,
 } from '../../../replica/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
 import { Back } from '../../../services/back/contract/index.ts';
@@ -13,13 +12,13 @@ import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
 import { Connections, Downloads, Who } from '../../shared/index.ts';
-import { Place, Went } from './shared/index.ts';
+import { Place, Started, Went, Which } from './shared/index.ts';
 
 const Why = Schema.String.annotate({ examples: ['Cloud can’t be reached'] });
 
 export const TabsShape = Actor.define('Tabs', {
   description:
-    'Where the signed-in User is: on the Computers tab, in the settings, or on the tab of one of their Apps. An App opened once keeps running behind the others. It also updates Connect and every App, wherever Update is pressed',
+    'Where the signed-in User is: on the Computers tab, in the settings, or on the tab of one of their Apps. An App opened once keeps running behind the others. It also updates Connect or an App, whichever Update was pressed for',
   requires: [
     AppCode,
     Back,
@@ -38,22 +37,22 @@ export const TabsShape = Actor.define('Tabs', {
   },
   state: {
     Still: {},
-    Updating: { update: Release.fields.update },
+    Updating: { started: Schema.Array(Started) },
   },
   model: {
     at: Place,
     opened: Schema.Array(Schema.String),
-    notUpdated: Schema.NullOr(Why),
+    notUpdated: Schema.NullOr(Schema.Struct({ which: Which, why: Why })),
   },
   message: {
     Went,
-    UpdateAsked: Schema.Struct({}).annotate({
+    UpdateAsked: Schema.Struct({ which: Which }).annotate({
       title: 'Update',
       description:
-        'Moves Connect and its Apps to the newest release on every Computer. Only what changed restarts.',
+        'Moves Connect alone, or one App alone, to its newest on every Computer.',
     }),
-    Updated: {},
-    NotUpdated: { why: Why },
+    Updated: { which: Which },
+    NotUpdated: { which: Which, why: Why },
     AppGone: { app: Schema.String.annotate({ examples: ['todos', 'notes'] }) },
   },
   data: {

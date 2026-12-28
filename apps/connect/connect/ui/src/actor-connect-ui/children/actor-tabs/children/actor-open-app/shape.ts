@@ -64,7 +64,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
       description:
-        'Moves Connect and its Apps to the newest release on every Computer, as asked in the App.',
+        'Moves this App to its newest, on every Computer, as asked in the App.',
     }),
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addableApps,
   appsOn,
-  appUpdate,
-  isConnectNew,
-  updateLine,
-  waitingUpdate,
+  CONNECT,
+  restartsLine,
+  updateOf,
+  waitingUpdates,
   yourApps,
 } from '../shared/index.ts';
 
@@ -50,52 +50,71 @@ const macbook = {
 const known = {
   data: {
     computers: read({ computers: [macbook] }),
-    apps: read({ now: [todos, notes], afterUpdate: [] }),
+    apps: read({
+      now: [
+        { ...todos, update: { restarts: ['Todos'] } },
+        { ...notes, update: { restarts: [] } },
+      ],
+      afterUpdate: [],
+    }),
+    news: read({
+      update: { changed: ['Connect'], restarts: ['Connect', 'Todos'] },
+    }),
   },
 };
 
-const waiting = (...changed: ReadonlyArray<string>) => ({
-  changed,
-  restarts: ['Todos'],
-  isUpdating: false,
-  problem: null,
-});
+const still = {
+  ...known,
+  state: { _tag: 'Still' as const },
+  model: { notUpdated: null },
+};
+
+const waits = { isUpdating: false, problem: null };
 
 describe('an update that waits', () => {
-  it('is news in the tab of the App that changed', () => {
-    expect(appUpdate(waiting('Todos'), todos)).toEqual({
+  it('is of one App alone, or of Connect alone', () => {
+    const updates = waitingUpdates(still);
+    expect(updateOf(updates, 'todos')).toEqual({
       restarts: ['Todos'],
-      isUpdating: false,
-      problem: null,
+      ...waits,
     });
-    expect(appUpdate(waiting('Connect'), todos)).toBeNull();
-    expect(isConnectNew(known, waiting('Todos'))).toBe(false);
+    expect(updateOf(updates, CONNECT)).toEqual({
+      restarts: ['Connect', 'Todos'],
+      ...waits,
+    });
   });
 
-  it('is news in the Computers tab for what has no tab of its own', () => {
-    expect(isConnectNew(known, waiting('Todos', 'Connect'))).toBe(true);
-    expect(isConnectNew(known, waiting('Notes'))).toBe(true);
-    expect(isConnectNew(known, null)).toBe(false);
+  it('is not said of an App that runs nowhere', () => {
+    expect(updateOf(waitingUpdates(still), 'notes')).toBeNull();
   });
 
-  it('says what is new and what restarts', () => {
-    expect(updateLine(waiting('Connect', 'Todos'))).toBe(
-      'New: Connect and Todos. Todos will restart.',
+  it('is still said while it is on its way, and the others wait', () => {
+    const updates = waitingUpdates({
+      ...still,
+      data: { ...known.data, apps: read({ now: [todos], afterUpdate: [] }) },
+      state: {
+        _tag: 'Updating',
+        started: [{ which: 'todos', restarts: ['Todos'] }],
+      },
+    });
+    expect(updateOf(updates, 'todos')?.isUpdating).toBe(true);
+    expect(updateOf(updates, CONNECT)?.isUpdating).toBe(false);
+  });
+
+  it('says why it failed only where it was asked for', () => {
+    const updates = waitingUpdates({
+      ...still,
+      model: { notUpdated: { which: 'todos', why: 'No answer' } },
+    });
+    expect(updateOf(updates, 'todos')?.problem).toBe('No answer');
+    expect(updateOf(updates, CONNECT)?.problem).toBeNull();
+  });
+
+  it('says what restarts', () => {
+    expect(restartsLine({ restarts: ['Connect', 'Todos'], ...waits })).toBe(
+      'Connect and Todos will restart.',
     );
-    expect(updateLine({ ...waiting('Todos'), restarts: [] })).toBe(
-      'New: Todos. Nothing restarts.',
-    );
-  });
-
-  it('is still said while it is on its way', () => {
-    const update = { changed: ['Todos'], restarts: [] };
-    expect(
-      waitingUpdate({
-        ...known,
-        state: { _tag: 'Updating', update },
-        model: { notUpdated: null },
-      }),
-    ).toEqual({ ...update, isUpdating: true, problem: null });
+    expect(restartsLine({ restarts: [], ...waits })).toBe('Nothing restarts.');
   });
 });
 

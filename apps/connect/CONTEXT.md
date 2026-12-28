@@ -31,14 +31,14 @@ _Avoid_: Cloud UI, UI alone, dashboard
 The Connect server and the Connect UI, always released and updated together. Also the name of the whole product.
 
 **Release**:
-One Connect and every official App, built from one commit. It is named by the SHA-256 of what it says, never by a version. A User is on one release, on every Computer.
+One Connect and every official App, built from one commit. It is named by the SHA-256 of what it says, never by a version. A User takes Connect from one release and each App from one, the same on every Computer.
 _Avoid_: version, build, catalog
 
 **Update**:
-The one button that moves a User to the latest release. It says first what is new and what will restart.
+The button that moves one thing to its newest, on every Computer: an App from that App, or Connect from Connect. It says first what will restart.
 
 **Waiting to update**:
-Of a Computer: it still runs another Connect server than the User's release, such as one that was asleep. It catches up by itself.
+Of a Computer: it still runs another Connect server than the User chose, such as one that was asleep. It catches up by itself.
 
 **App**:
 Something the User adds to a Computer: `app.json`, `server.mjs` and `ui.mjs`. Only official Apps, from this repo, for now.

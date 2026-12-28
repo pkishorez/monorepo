@@ -140,18 +140,18 @@ export function AppTitle({
           name: 'About',
           content: (
             <>
-              {update !== null && (
-                <TitleDrawerUpdate
-                  line={restartLine(update)}
-                  isUpdating={update.isUpdating}
-                  problem={update.problem}
-                  onUpdate={onUpdate}
-                />
-              )}
               <p className="pt-2 pb-3 text-body text-pretty text-muted-foreground">
                 {about.description}.
               </p>
               <List aria-label={`About ${about.name}`}>
+                {update !== null && (
+                  <TitleDrawerUpdate
+                    line={restartLine(update)}
+                    isUpdating={update.isUpdating}
+                    problem={update.problem}
+                    onUpdate={onUpdate}
+                  />
+                )}
                 <TitleDrawerFact name="Runs on">
                   {all.length === 0
                     ? 'No Computer yet'

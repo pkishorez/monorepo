@@ -29,10 +29,14 @@ const handlers = CloudServerForConnectServerAnswers.toLayer({
       const release = yield* releases.join(by.userId);
       if (said.serverSha256 !== release.connect.server)
         return { _tag: 'Update' } as const;
+      const files = yield* releases.appsOf(
+        by.userId,
+        apps.map(({ id }) => id),
+      );
       return {
         _tag: 'Run',
         apps: apps.flatMap(({ id, state }) =>
-          release.apps
+          files
             .filter((app) => app.id === id)
             .map(({ server }) => ({
               id,

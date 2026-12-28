@@ -17,8 +17,9 @@ const releasesIn = (cloud: ReturnType<typeof freshCloud>) => {
   return {
     join: () => asked(({ join }) => join('ada')),
     current: () => asked(({ current }) => current('ada')),
-    newer: () => asked(({ newer }) => newer('ada')),
-    update: () => asked(({ update }) => update('ada')),
+    latest: () => asked(({ latest }) => latest),
+    update: () => asked(({ updateConnect }) => updateConnect('ada')),
+    appsOf: () => asked(({ appsOf }) => appsOf('ada', ['todos'])),
   };
 };
 
@@ -33,15 +34,19 @@ describe('the release an account is on', () => {
 
   it('is none until it joins, then the latest, and stays until the User updates', async () => {
     expect(await releases.current()).toBeNull();
-    expect(await releases.newer()).toBeNull();
     expect(await releases.join()).toEqual(OLD_RELEASE);
-    expect(await releases.newer()).toBeNull();
     await cloud.offer(NEW);
     expect(await releases.current()).toEqual(OLD_RELEASE);
-    expect(await releases.newer()).toEqual(NEW_RELEASE);
+    expect(await releases.latest()).toEqual(NEW_RELEASE);
     await releases.update();
     expect(await releases.current()).toEqual(NEW_RELEASE);
-    expect(await releases.newer()).toBeNull();
+  });
+
+  it('is of Connect alone: an App never picked by itself stays as it was', async () => {
+    await releases.join();
+    await cloud.offer(NEW);
+    await releases.update();
+    expect(await releases.appsOf()).toEqual(OLD_RELEASE.apps);
   });
 
   it('is one, though two computers join at once', async () => {
@@ -65,9 +70,11 @@ describe('a preview', () => {
   it("starts an account on production's release, and offers its own", async () => {
     const production = freshCloud();
     await production.offer(OLD);
-    const { join, current, newer, update } = await previewOf(production.bucket);
+    const { join, current, latest, update } = await previewOf(
+      production.bucket,
+    );
     expect(await join()).toEqual(OLD_RELEASE);
-    expect(await newer()).toEqual(NEW_RELEASE);
+    expect(await latest()).toEqual(NEW_RELEASE);
     await update();
     expect(await current()).toEqual(NEW_RELEASE);
   });

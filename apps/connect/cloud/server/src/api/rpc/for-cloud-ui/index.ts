@@ -5,6 +5,7 @@ import {
   PATH,
   PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
+import { hasNewConnect } from '@kestack/connect-releases';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, phoneAppsHandler, userId } from '../shared/index.ts';
@@ -16,18 +17,18 @@ const handlers = CloudServerForCloudUiAnswers.toLayer({
       const user = yield* userId;
       const releases = yield* Releases;
       const current = yield* releases.current(user);
-      const newer = yield* releases.newer(user);
       return {
         connect: current && {
           serverSha256: current.connect.server,
           ui: releases.download(current.connect.ui),
         },
-        hasUpdate: newer !== null,
+        hasUpdate:
+          current !== null && hasNewConnect(current, yield* releases.latest),
       };
     }),
   'Release.Update': () =>
     Effect.gen(function* () {
-      yield* (yield* Releases).update(yield* userId);
+      yield* (yield* Releases).updateConnect(yield* userId);
     }),
 });
 

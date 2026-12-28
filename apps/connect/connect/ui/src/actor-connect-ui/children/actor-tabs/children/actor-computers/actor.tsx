@@ -63,7 +63,7 @@ export const Computers = ComputersShape.build({
       model: UNCHANGED,
       emit: { _tag: 'Went', to },
     }),
-    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
+    UpdateAsked: ({ which }) => ({ emit: { _tag: 'UpdateAsked', which } }),
     AppAdded: ({ computerId, app }, self) => ({
       model: UNCHANGED,
       command: AddApp.run(
@@ -161,10 +161,10 @@ export const Computers = ComputersShape.build({
         account: self.props.account,
         connections: self.props.connections,
         computer: self.row,
-        update: self.props.update,
+        updates: self.props.updates,
       }),
       emits: {
-        UpdateAsked: () => ({ _tag: 'UpdateAsked' }),
+        UpdateAsked: ({ app }) => ({ _tag: 'UpdateAsked', which: app }),
         AppOpened: ({ app }) => ({
           _tag: 'Went',
           to: { _tag: 'OpenApp', app },

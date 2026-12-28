@@ -56,5 +56,5 @@ Start `auth`, `connect/cloud-server`, `connect/cloud-ui` and `connect/launcher`
 in DevTools' Workbench, as [Try it](../../AGENTS.md#try-it) says.
 
 - After a change, start `connect/cloud-server` again: it builds this file and
-  offers it. Then press the title **Connect**, **Check for updates** and
-  **Update**.
+  offers it. Then press the title **Connect** and **Check for updates**. Connect is
+  updated there, and an App from its own tab or tile.

@@ -16,10 +16,13 @@ export {
 export { goneApps, openedApps, shownApp } from './opened.ts';
 export { Place, Went } from './place.ts';
 export {
-  appUpdate,
-  isConnectNew,
+  CONNECT,
   restartsLine,
-  updateLine,
+  Started,
+  startedUpdate,
+  updateOf,
   WaitingUpdate,
-  waitingUpdate,
+  waitingUpdates,
+  Which,
 } from './update.ts';
+export type { AppUpdate } from './update.ts';

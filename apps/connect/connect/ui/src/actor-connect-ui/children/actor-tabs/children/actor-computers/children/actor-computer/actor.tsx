@@ -19,7 +19,7 @@ export const Computer = ComputerShape.build({
   },
   on: {
     OpenAsked: ({ app }) => ({ emit: { _tag: 'AppOpened', app } }),
-    UpdateAsked: () => ({ emit: { _tag: 'UpdateAsked' } }),
+    UpdateAsked: ({ app }) => ({ emit: { _tag: 'UpdateAsked', app } }),
     AppAdded: ({ app }) => ({ emit: { _tag: 'AppAdded', app } }),
     AppRemoved: ({ app }) => ({ emit: { _tag: 'AppRemoved', app } }),
     DeleteDataAsked: ({ app }) => ({ emit: { _tag: 'DataUnwanted', app } }),

@@ -6,33 +6,14 @@ import {
   TitleDrawerUpdate,
 } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { Known } from '../../../../../shared/index.ts';
-import {
-  failureMessage,
-  isConnectNew,
-  isLoading,
-  isUnknown,
-  updateLine,
-} from '../../../shared/index.ts';
-import type { WaitingUpdate } from '../../../shared/index.ts';
-
-const status = (known: Known, update: WaitingUpdate | null) => {
-  const failure = failureMessage(known);
-  if (failure !== null)
-    return {
-      tone: 'idle',
-      line: isUnknown(known) ? 'Couldn’t check just now' : failure,
-    } as const;
-  if (isLoading(known)) return { tone: 'busy', line: 'Connecting…' } as const;
-  if (!isConnectNew(known, update))
-    return { tone: 'ready', line: null } as const;
-  return update?.isUpdating
-    ? ({ tone: 'busy', line: 'Updating…' } as const)
-    : ({ tone: 'ready', line: 'Update available' } as const);
-};
+import type { Connections, Known } from '../../../../../shared/index.ts';
+import { restartsLine } from '../../../shared/index.ts';
+import type { AppUpdate } from '../../../shared/index.ts';
+import { homeStatus } from '../shared/index.ts';
 
 export function HomeTitle({
   known,
+  connections,
   update,
   email,
   isReloading,
@@ -40,7 +21,8 @@ export function HomeTitle({
   onUpdate,
 }: {
   readonly known: Known;
-  readonly update: WaitingUpdate | null;
+  readonly connections: Connections;
+  readonly update: AppUpdate | null;
   readonly email: string;
   readonly isReloading: boolean;
   readonly onReload: () => void;
@@ -50,7 +32,7 @@ export function HomeTitle({
   return (
     <TitleDrawer
       title="Connect"
-      {...status(known, update)}
+      {...homeStatus(known, connections, update)}
       open={isOpen}
       onOpenChange={setOpen}
       sections={[
@@ -58,19 +40,11 @@ export function HomeTitle({
           name: 'About',
           content: (
             <>
-              {update !== null && (
-                <TitleDrawerUpdate
-                  line={updateLine(update)}
-                  isUpdating={update.isUpdating}
-                  problem={update.problem}
-                  onUpdate={onUpdate}
-                />
-              )}
               <p className="pt-2 pb-3 text-body text-pretty text-muted-foreground">
                 Your own Computers and the Apps on them, from anywhere.
               </p>
               <List aria-label="About Connect">
-                {update === null && (
+                {update === null ? (
                   <TitleDrawerFact name="Updates">
                     <Button
                       variant="secondary"
@@ -81,6 +55,13 @@ export function HomeTitle({
                       {isReloading ? 'Checking…' : 'Check for updates'}
                     </Button>
                   </TitleDrawerFact>
+                ) : (
+                  <TitleDrawerUpdate
+                    line={restartsLine(update)}
+                    isUpdating={update.isUpdating}
+                    problem={update.problem}
+                    onUpdate={onUpdate}
+                  />
                 )}
                 <TitleDrawerFact name="Signed in as">{email}</TitleDrawerFact>
               </List>

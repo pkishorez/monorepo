@@ -11,6 +11,7 @@ import {
   press,
   scene,
   text,
+  updates,
 } from './shared.ts';
 
 const couldNotOpen = text('Connect couldn’t open');
@@ -23,20 +24,36 @@ const offered = text('Update available');
 
 export const onUpdates = [
   scene('adds Todos, and it is published again', {
-    about: 'Nothing changes until Update is pressed.',
+    about: 'Nothing changes until Update is pressed, and Connect has none.',
     steps: [...adds('Todos'), cloud.publishesTodos, ...checksForUpdates],
-    see: [offered, text('New: Todos. Todos will restart.')],
+    see: [text('1 Computer connected'), offered.absent()],
     next: [
-      scene('updates, and only Todos restarts', {
-        steps: [press('Update')],
+      scene('updates it, and only Todos restarts', {
+        steps: [press('Close'), ...updates('Todos')],
         expect: (_, world) =>
           computerIn(world, 'Ada-MacBook').connectStarts === 1 &&
           computerIn(world, 'Ada-MacBook').runs.includes('todos'),
         see: [offered.absent()],
       }),
-      scene('Cloud goes away, and updates', {
-        steps: [cloud.goesAway, press('Update')],
+      scene('Cloud goes away, and updates it', {
+        steps: [press('Close'), cloud.goesAway, ...updates('Todos')],
         see: [offered, text('Cloud can’t be reached')],
+      }),
+      scene('Connect is published too, and updates only Connect', {
+        about: 'Todos stays as it was, with an update of its own.',
+        steps: [
+          cloud.publishesConnect,
+          press('Check for updates'),
+          press('Update'),
+        ],
+        expect: (_, world) => deviceIn(world).reloads === 1,
+        see: [text('1 Computer connected')],
+        next: [
+          scene('opens Todos, which still has its own update', {
+            steps: [press('Todos on Ada-MacBook')],
+            see: [offered, text('Todos will restart.')],
+          }),
+        ],
       }),
     ],
   }),
@@ -50,7 +67,11 @@ export const onUpdates = [
       press('Notes'),
       press('Update Notes'),
     ],
-    see: [text('Asked to update'), button('Update Notes').absent()],
+    expect: (_, world) => deviceIn(world).reloads === 0,
+    see: [
+      Locator.role('heading', { name: 'Notes' }),
+      button('Update Notes').absent(),
+    ],
   }),
   scene('Connect is published again, and updates', {
     about:
@@ -141,7 +162,8 @@ export const onUpdates = [
       device.breaksDownloads,
       cloud.publishesNotes,
       ...checksForUpdates,
-      press('Update'),
+      press('Close'),
+      ...updates('Notes'),
       press('Notes'),
     ],
     see: [text('Couldn’t show Notes')],

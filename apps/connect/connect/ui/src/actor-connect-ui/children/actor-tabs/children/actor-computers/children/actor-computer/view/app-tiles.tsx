@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { List } from '@kestack/web-platform/ui/blocks/list';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -12,8 +13,8 @@ import {
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { appUpdate, restartsLine } from '../../../../../shared/index.ts';
-import type { WaitingUpdate } from '../../../../../shared/index.ts';
+import { restartsLine } from '../../../../../shared/index.ts';
+import type { AppUpdate } from '../../../../../shared/index.ts';
 import { AppIcon } from '../../../../../view/shared/index.ts';
 import type { AppState } from '../shared/index.ts';
 import { Tile } from './tile.tsx';
@@ -24,13 +25,13 @@ interface AppHere {
   readonly icon: string;
   readonly description: string;
   readonly state: AppState | null;
+  readonly update: AppUpdate | null;
 }
 
 export function AppTiles({
   computer,
   isAway,
   apps,
-  update,
   end,
   onOpen,
   onRemove,
@@ -39,11 +40,10 @@ export function AppTiles({
   readonly computer: string;
   readonly isAway: boolean;
   readonly apps: ReadonlyArray<AppHere>;
-  readonly update: WaitingUpdate | null;
   readonly end: ReactNode;
   readonly onOpen: (app: string) => void;
   readonly onRemove: (app: string) => void;
-  readonly onUpdate: () => void;
+  readonly onUpdate: (app: string) => void;
 }) {
   const [pressed, setPressed] = useState<AppHere | null>(null);
   const [isOpen, setOpen] = useState(false);
@@ -59,14 +59,12 @@ export function AppTiles({
             <Tile
               aria-label={`${one.name} on ${computer}`}
               aria-description={
-                appUpdate(update, one) === null
-                  ? one.state?.line
-                  : 'Update available'
+                one.update === null ? one.state?.line : 'Update available'
               }
               icon={
                 <>
                   <AppIcon icon={one.icon} />
-                  {appUpdate(update, one) !== null && (
+                  {one.update !== null && (
                     <StatusDot
                       tone="ready"
                       className="absolute top-2 right-2"
@@ -104,10 +102,9 @@ export function AppTiles({
           <OneApp
             app={app}
             computer={computer}
-            update={appUpdate(update, app)}
             onOpen={() => onOpen(app.id)}
             onRemove={() => onRemove(app.id)}
-            onUpdate={onUpdate}
+            onUpdate={() => onUpdate(app.id)}
           />
         )}
       </Drawer>
@@ -116,16 +113,14 @@ export function AppTiles({
 }
 
 function OneApp({
-  app: { name, description, state },
+  app: { name, description, state, update },
   computer,
-  update,
   onOpen,
   onRemove,
   onUpdate,
 }: {
   readonly app: AppHere;
   readonly computer: string;
-  readonly update: ReturnType<typeof appUpdate>;
   readonly onOpen: () => void;
   readonly onRemove: () => void;
   readonly onUpdate: () => void;
@@ -143,12 +138,14 @@ function OneApp({
         </p>
       )}
       {update !== null && (
-        <TitleDrawerUpdate
-          line={restartsLine(update)}
-          isUpdating={update.isUpdating}
-          problem={update.problem}
-          onUpdate={onUpdate}
-        />
+        <List aria-label="Update" className="mt-2">
+          <TitleDrawerUpdate
+            line={restartsLine(update)}
+            isUpdating={update.isUpdating}
+            problem={update.problem}
+            onUpdate={onUpdate}
+          />
+        </List>
       )}
       <DrawerActions>
         <DrawerClose render={<Button variant="quiet" />} onClick={onRemove}>

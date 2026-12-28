@@ -20,41 +20,81 @@ export const Release = Schema.Struct({
   apps: Schema.Array(App),
 });
 
-const namesIn = (apps: ReadonlyArray<ReleasedApp>) =>
-  apps.map(({ name }) => name);
+const hasChanged = (yours: Files, latest: Files) =>
+  yours.server !== latest.server || yours.ui !== latest.ui;
 
-export const changesBetween = (
+export const hasNewConnect = (yours: Release, latest: Release) =>
+  hasChanged(yours.connect, latest.connect);
+
+export const canRunAppsOf = (yours: Release, latest: Release) =>
+  latest.connect.number <= yours.connect.number;
+
+export const restartsOfConnect = (
   yours: Release,
   latest: Release,
-  used: ReadonlyArray<string>,
-  running: ReadonlyArray<string>,
-): Changes | null => {
-  const isServerNew = yours.connect.server !== latest.connect.server;
-  const isConnectNew = isServerNew || yours.connect.ui !== latest.connect.ui;
-  const before = (id: string) => yours.apps.find((app) => app.id === id);
-  const appsUsed = latest.apps.filter(({ id }) => used.includes(id));
-  const isAppServerNew = ({ id, server }: ReleasedApp) =>
-    before(id)?.server !== server;
-  const appsRunning = latest.apps.filter(({ id }) => running.includes(id));
-  const appsNew = latest.apps.filter(
-    (app) =>
-      before(app.id) === undefined ||
-      (appsUsed.includes(app) &&
-        (isAppServerNew(app) || before(app.id)?.ui !== app.ui)),
-  );
-  const changed = [...(isConnectNew ? ['Connect'] : []), ...namesIn(appsNew)];
-  if (changed.length === 0) return null;
-  return {
-    changed,
-    restarts: isServerNew
-      ? ['Connect', ...namesIn(appsRunning)]
-      : namesIn(appsRunning.filter(isAppServerNew)),
-  };
+  running: ReadonlyArray<ReleasedApp>,
+): ReadonlyArray<string> =>
+  yours.connect.server === latest.connect.server
+    ? []
+    : ['Connect', ...running.map(({ name }) => name)];
+
+const appUpdate = (
+  yours: ReleasedApp,
+  latest: ReleasedApp | undefined,
+  isRunning: boolean,
+) =>
+  latest === undefined || !hasChanged(yours, latest)
+    ? null
+    : {
+        restarts:
+          isRunning && yours.server !== latest.server ? [latest.name] : [],
+      };
+
+export const appsFor = ({
+  yours,
+  latest,
+  added,
+  running,
+}: {
+  readonly yours: Release;
+  readonly latest: Release;
+  readonly added: ReadonlyArray<ReleasedApp>;
+  readonly running: ReadonlyArray<string>;
+}): AppsFor => {
+  const canRunLatest = canRunAppsOf(yours, latest);
+  const notIn =
+    (apps: ReadonlyArray<ReleasedApp>) =>
+    ({ id }: ReleasedApp) =>
+      !apps.some((app) => app.id === id);
+  const addable = (canRunLatest ? latest : yours).apps.filter(notIn(added));
+  const now = [
+    ...added.map((app) => ({
+      ...app,
+      update: canRunLatest
+        ? appUpdate(
+            app,
+            latest.apps.find(({ id }) => id === app.id),
+            running.includes(app.id),
+          )
+        : null,
+    })),
+    ...addable.map((app) => ({ ...app, update: null })),
+  ].sort((one, other) => one.id.localeCompare(other.id));
+  return { now, afterUpdate: latest.apps.filter(notIn(now)) };
 };
 
-export interface Changes {
-  readonly changed: ReadonlyArray<string>;
-  readonly restarts: ReadonlyArray<string>;
+interface Files {
+  readonly server: string;
+  readonly ui: string;
+}
+
+export interface AppsFor {
+  readonly now: ReadonlyArray<
+    ReleasedApp & {
+      readonly update: { readonly restarts: ReadonlyArray<string> } | null;
+    }
+  >;
+  readonly afterUpdate: ReadonlyArray<ReleasedApp>;
 }
 
 export type Release = typeof Release.Type;

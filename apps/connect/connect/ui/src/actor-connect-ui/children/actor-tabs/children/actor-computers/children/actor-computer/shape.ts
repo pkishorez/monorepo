@@ -18,7 +18,7 @@ export const ComputerShape = Actor.define('Computer', {
     account: Account,
     connections: Connections,
     computer: Computer,
-    update: Schema.NullOr(WaitingUpdate),
+    updates: Schema.Array(WaitingUpdate),
   },
   message: {
     OpenAsked: Schema.Struct({
@@ -27,10 +27,11 @@ export const ComputerShape = Actor.define('Computer', {
       title: 'Open an App',
       description: 'Goes to the App’s own tab.',
     }),
-    UpdateAsked: Schema.Struct({}).annotate({
-      title: 'Update',
-      description:
-        'Moves Connect and its Apps to the newest release on every Computer.',
+    UpdateAsked: Schema.Struct({
+      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
+    }).annotate({
+      title: 'Update an App',
+      description: 'Moves the App to its newest, on every Computer.',
     }),
     AppAdded: Schema.Struct({
       app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
@@ -66,7 +67,7 @@ export const ComputerShape = Actor.define('Computer', {
     }),
   },
   emits: {
-    UpdateAsked: {},
+    UpdateAsked: { app: Schema.String },
     AppOpened: { app: Schema.String },
     AppAdded: { app: Schema.String },
     AppRemoved: { app: Schema.String },

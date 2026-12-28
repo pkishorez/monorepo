@@ -17,7 +17,7 @@ const props = {
   accountProblem: null,
   connections: { connectServer: 'connect-1', computers: {} },
   at: { _tag: 'Computers' },
-  update: null,
+  updates: [],
 } as const;
 
 const start = () => Story.start(Computers, { props });

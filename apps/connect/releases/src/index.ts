@@ -11,8 +11,13 @@ export {
   writeLatest,
 } from './bucket/index.ts';
 export { CannotPublish, publish, releaseBuilt } from './publish/index.ts';
-export { changesBetween } from './release/index.ts';
+export {
+  appsFor,
+  canRunAppsOf,
+  hasNewConnect,
+  restartsOfConnect,
+} from './release/index.ts';
 
 export type { Bucket, WritableBucket } from './bucket/index.ts';
 export type { Built } from './publish/index.ts';
-export type { Changes, Release, ReleasedApp } from './release/index.ts';
+export type { AppsFor, Release, ReleasedApp } from './release/index.ts';
