@@ -133,7 +133,7 @@ const forgetApps = (account: string, computers: ReadonlyArray<Computer>) =>
 
 export const tidy = (self: Self, there: string) =>
   Effect.gen(function* () {
-    const computers = yield* (yield* Cloud).computers;
+    const computers = yield* (yield* Cloud).computers.get;
     if (everythingOn(computers) !== there) return yield* new NotSettled();
     yield* forgetFiles(self, computers);
     yield* forgetApps((yield* self.get).props.account.id, computers);

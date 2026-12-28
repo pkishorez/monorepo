@@ -18,8 +18,8 @@ export const tellToCheck = Command.make('tellToCheck', {
     ),
   }),
   run: ({ computers }) =>
-    Effect.flatMap(ConnectServer, ({ checkWithCloud }) =>
-      Effect.forEach(computers, (at) => Effect.ignore(checkWithCloud(at)), {
+    Effect.flatMap(ConnectServer, ({ cloud }) =>
+      Effect.forEach(computers, (at) => Effect.ignore(cloud.check(at)), {
         concurrency: 'unbounded',
         discard: true,
       }),
@@ -38,7 +38,7 @@ export const reload = (self: SelfOf<typeof ComputersShape>) =>
       ],
       { concurrency: 'unbounded', discard: true },
     );
-    yield* (yield* CloudUi).checkRelease;
+    yield* (yield* CloudUi).release.check;
   }).pipe(
     Effect.ignoreCause({ log: true }),
     Effect.andThen(self.send({ _tag: 'Reloaded' })),
@@ -48,16 +48,16 @@ export const changeAccounts = Command.make('changeAccounts', {
   args: AccountAsked,
   run: ({ ask }) =>
     Effect.gen(function* () {
-      const cloudUi = yield* CloudUi;
+      const { accounts } = yield* CloudUi;
       switch (ask._tag) {
         case 'Add':
-          return yield* cloudUi.addAccount;
+          return yield* accounts.add;
         case 'SwitchTo':
-          return yield* cloudUi.switchAccount(ask.id);
+          return yield* accounts.switchTo(ask.id);
         case 'SignOut':
-          return yield* cloudUi.signOut;
+          return yield* accounts.signOut;
         case 'SignOutAll':
-          return yield* cloudUi.signOutAll;
+          return yield* accounts.signOutAll;
       }
     }).pipe(Effect.ignore({ log: true })),
 });

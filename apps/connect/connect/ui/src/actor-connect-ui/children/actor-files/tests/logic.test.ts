@@ -276,7 +276,24 @@ describe('Files', () => {
         >[0];
         yield* tidy(self, whatIsThere(seen)[0] ?? '').pipe(
           Effect.provide(
-            Layer.mock(Cloud)({ computers: Effect.succeed(inCloud) }),
+            Layer.mock(Cloud)({
+              computers: {
+                get: Effect.succeed(inCloud),
+                start: () => Effect.die('not asked here'),
+                stop: () => Effect.die('not asked here'),
+                remove: () => Effect.die('not asked here'),
+              },
+              apps: {
+                get: Effect.die('not asked here'),
+                add: () => Effect.die('not asked here'),
+                update: () => Effect.die('not asked here'),
+                remove: () => Effect.die('not asked here'),
+              },
+              release: {
+                get: Effect.die('not asked here'),
+                update: Effect.die('not asked here'),
+              },
+            }),
           ),
           Effect.timeoutOption('50 millis'),
         );

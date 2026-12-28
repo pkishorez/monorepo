@@ -137,7 +137,7 @@ files and its data stay as they are.
 - **Status**: the Connect UI subscribes to `Apps.Watch` on
   `connect-server/for-connect-ui`: each App is `Downloading`, `Starting`,
   `Running` with its key, `Updating` with its key, `Crashed` with why, or
-  `Stopped`. Data left behind is listed beside, and `Apps.DeleteData` removes it.
+  `Stopped`. Data left behind is listed beside, and `AppData.Delete` removes it.
 - **Update**: only an App whose `server.mjs` has another sha256 restarts. The new
   one downloads while the old one runs, and starts once the old program has
   ended, as both use the same data. The old folder is then deleted; `data/`

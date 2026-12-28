@@ -13,7 +13,7 @@ export const listen = (self: Self) =>
     const { props } = yield* self.get;
     const { apps } = yield* ConnectServer;
     yield* self.send({ _tag: 'Dialled' });
-    return yield* Stream.runForEach(apps(props), (seen) =>
+    return yield* Stream.runForEach(apps.watch(props), (seen) =>
       self.send({ _tag: 'Heard', seen }),
     ).pipe(
       Effect.ignoreCause,
@@ -28,5 +28,5 @@ export const listen = (self: Self) =>
 export const tellToCheck = (self: Self) =>
   Effect.gen(function* () {
     const { props } = yield* self.get;
-    yield* (yield* ConnectServer).checkWithCloud(props);
+    yield* (yield* ConnectServer).cloud.check(props);
   }).pipe(Effect.ignore);

@@ -9,13 +9,22 @@ export class CloudUiFailed extends Data.TaggedError('CloudUiFailed')<{
 export class CloudUi extends Context.Service<
   CloudUi,
   {
-    readonly connectServer: Effect.Effect<string, CloudUiFailed>;
-    readonly askCloud: (body: string) => Effect.Effect<string, CloudUiFailed>;
-    readonly accounts: Stream.Stream<Accounts, CloudUiFailed>;
-    readonly addAccount: Effect.Effect<void, CloudUiFailed>;
-    readonly switchAccount: (id: string) => Effect.Effect<void, CloudUiFailed>;
-    readonly signOut: Effect.Effect<void, CloudUiFailed>;
-    readonly signOutAll: Effect.Effect<void, CloudUiFailed>;
-    readonly checkRelease: Effect.Effect<void, CloudUiFailed>;
+    readonly release: {
+      readonly get: Effect.Effect<
+        { readonly serverSha256: string },
+        CloudUiFailed
+      >;
+      readonly check: Effect.Effect<void, CloudUiFailed>;
+    };
+    readonly cloud: {
+      readonly ask: (body: string) => Effect.Effect<string, CloudUiFailed>;
+    };
+    readonly accounts: {
+      readonly watch: Stream.Stream<Accounts, CloudUiFailed>;
+      readonly add: Effect.Effect<void, CloudUiFailed>;
+      readonly switchTo: (id: string) => Effect.Effect<void, CloudUiFailed>;
+      readonly signOut: Effect.Effect<void, CloudUiFailed>;
+      readonly signOutAll: Effect.Effect<void, CloudUiFailed>;
+    };
   }
 >()('ConnectUi/service/CloudUi') {}

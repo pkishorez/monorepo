@@ -13,16 +13,22 @@ export class DataNotDeleted extends Data.TaggedError('DataNotDeleted')<{
 export class ConnectServer extends Context.Service<
   ConnectServer,
   {
-    readonly apps: (
-      at: Reach,
-    ) => Stream.Stream<AppsSeen, ConnectServerUnreachable>;
-    readonly checkWithCloud: (
-      at: Reach,
-    ) => Effect.Effect<void, ConnectServerUnreachable>;
-    readonly deleteData: (
-      at: Reach,
-      id: string,
-    ) => Effect.Effect<void, DataNotDeleted | ConnectServerUnreachable>;
+    readonly apps: {
+      readonly watch: (
+        at: Reach,
+      ) => Stream.Stream<AppsSeen, ConnectServerUnreachable>;
+    };
+    readonly appData: {
+      readonly delete: (
+        at: Reach,
+        appId: string,
+      ) => Effect.Effect<void, DataNotDeleted | ConnectServerUnreachable>;
+    };
+    readonly cloud: {
+      readonly check: (
+        at: Reach,
+      ) => Effect.Effect<void, ConnectServerUnreachable>;
+    };
   }
 >()('ConnectUi/service/ConnectServer') {}
 

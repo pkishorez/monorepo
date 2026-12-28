@@ -115,7 +115,7 @@ Each sits as deep as its users allow, as in
 | `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
 | `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                                         | the Connect UI |
 | `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                           |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `AppData.Delete`, `Cloud.Check`                                                                                        |
 | `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
 | `connect-ui/for-app-ui`           | the Connect UI                                                                                                                       | every App UI   |
 
@@ -158,7 +158,7 @@ something is an object. More is in the
 | `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
 | `cloud-ui/for-connect-ui`         | below                                                                                                                                |
 | `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                           |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `AppData.Delete`, `Cloud.Check`                                                                                        |
 | `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
 | `connect-ui/for-app-ui`           | below                                                                                                                                |
 
@@ -272,10 +272,10 @@ can't.** Both write the same record in Cloud, found by the Computer's ID.
 | removes an App   | nothing            | its data only, "left behind" |
 | deletes its data | nothing            | nothing                      |
 
-- **Data is deleted only by `Apps.DeleteData`**, never because an App is missing from
+- **Data is deleted only by `AppData.Delete`**, never because an App is missing from
   Cloud's list. A wrong list can then never lose anyone's data.
 - **An App's data is held by one program at a time.** An App may take 10 seconds
-  to end. Its next start, and `Apps.DeleteData`, wait for that: `holdData` in the
+  to end. Its next start, and `AppData.Delete`, wait for that: `holdData` in the
   Connect server's `app-files` service.
 - **A stopped App stays stopped** when the Computer starts without Cloud.
 

@@ -32,8 +32,8 @@ export const KnownComputers = Replica.single('computers', {
   group: AccountGroup,
   schema: Schema.Struct({ computers: Schema.Array(Computer) }),
   fetch: () =>
-    Effect.flatMap(Cloud, ({ computers }) =>
-      Effect.map(computers, (computers) => ({ computers })),
+    Effect.flatMap(Cloud, (cloud) =>
+      Effect.map(cloud.computers.get, (computers) => ({ computers })),
     ),
 });
 
@@ -41,14 +41,14 @@ export const KnownApps = Replica.single('apps', {
   group: AccountGroup,
   schema: Apps,
   refetchOnFocus: true,
-  fetch: () => Effect.flatMap(Cloud, ({ apps }) => apps),
+  fetch: () => Effect.flatMap(Cloud, ({ apps }) => apps.get),
 });
 
 export const KnownNews = Replica.single('news', {
   group: AccountGroup,
   schema: Release,
   refetchOnFocus: true,
-  fetch: () => Effect.flatMap(Cloud, ({ release }) => release),
+  fetch: () => Effect.flatMap(Cloud, ({ release }) => release.get),
 });
 
 export const WantedFile = Schema.Struct({
@@ -118,7 +118,7 @@ export const AddApp = Replica.mutation('AddApp', {
   },
   run: ({ computerId, app }) =>
     Effect.flatMap(Cloud, (cloud) =>
-      cloud.addApp({ computerId, appId: app }),
+      cloud.apps.add({ computerId, appId: app }),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -137,7 +137,7 @@ export const RemoveApp = Replica.mutation('RemoveApp', {
   },
   run: ({ computerId, app }) =>
     Effect.flatMap(Cloud, (cloud) =>
-      cloud.removeApp({ computerId, appId: app }),
+      cloud.apps.remove({ computerId, appId: app }),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -174,11 +174,11 @@ export const ChangeComputer = Replica.mutation('ChangeComputer', {
   },
   run: ({ computerId, to }) =>
     Effect.gen(function* () {
-      const cloud = yield* Cloud;
+      const { computers } = yield* Cloud;
       const change = {
-        Running: cloud.startComputer,
-        Stopped: cloud.stopComputer,
-        Removed: cloud.removeComputer,
+        Running: computers.start,
+        Stopped: computers.stop,
+        Removed: computers.remove,
       }[to];
       yield* change(computerId);
     }).pipe(Effect.mapError(notDone)),
@@ -195,8 +195,8 @@ export const DeleteData = Replica.mutation('DeleteData', {
   error: NotDone,
   optimistic: () => {},
   run: ({ address, key, app }) =>
-    Effect.flatMap(ConnectServer, ({ deleteData }) =>
-      deleteData({ address, key }, app),
+    Effect.flatMap(ConnectServer, ({ appData }) =>
+      appData.delete({ address, key }, app),
     ).pipe(Effect.mapError(notDone)),
 });
 

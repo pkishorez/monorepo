@@ -40,12 +40,13 @@ export const update = (self: Self, which: string) =>
   Effect.gen(function* () {
     const { props } = yield* self.get;
     const known = { account: props.account.id };
-    const { checkWithCloud } = yield* ConnectServer;
+    const connectServer = yield* ConnectServer;
     const cloud = yield* Cloud;
-    yield* which === CONNECT ? cloud.updateConnect : cloud.updateApp(which);
+    yield* which === CONNECT ? cloud.release.update : cloud.apps.update(which);
     yield* Effect.forEach(
       reachable(yield* self.get),
-      ({ address, key }) => Effect.ignore(checkWithCloud({ address, key })),
+      ({ address, key }) =>
+        Effect.ignore(connectServer.cloud.check({ address, key })),
       { concurrency: 'unbounded', discard: true },
     );
     yield* Effect.all(
@@ -53,7 +54,7 @@ export const update = (self: Self, which: string) =>
       { concurrency: 'unbounded', discard: true },
     );
     if (which === CONNECT)
-      yield* Effect.ignore((yield* CloudUi).checkRelease, { log: true });
+      yield* Effect.ignore((yield* CloudUi).release.check, { log: true });
     yield* self.send({ _tag: 'Updated', which });
   }).pipe(
     Effect.catch(({ message }) =>

@@ -55,7 +55,5 @@ export const readUnlessSettled = (self: Self) =>
 export const checkRelease = Command.make('checkRelease', {
   args: Schema.Struct({}),
   run: () =>
-    Effect.flatMap(CloudUi, (cloudUi) => cloudUi.checkRelease).pipe(
-      Effect.ignore,
-    ),
+    Effect.flatMap(CloudUi, ({ release }) => release.check).pipe(Effect.ignore),
 });
