@@ -7,7 +7,7 @@ import {
 } from '../../../../../replica/index.ts';
 import { showFrame } from './effects.ts';
 import { OpenAppShape } from './shape.ts';
-import { buildAt, frameFiles } from './shared/index.ts';
+import { buildAt, frameFiles, lastBuiltAt } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const asksToBuild = (
@@ -15,6 +15,7 @@ const asksToBuild = (
   verb: 'Reload' | 'Stop',
 ) => {
   const at = buildAt(self);
+  const before = lastBuiltAt(self.props.release);
   return at === null
     ? {}
     : {
@@ -22,9 +23,15 @@ const asksToBuild = (
         command: BuildLocalApp.run(
           { ...at, verb },
           {
-            done: () => ({ _tag: 'BuildAnswered', why: null }) as const,
+            done: () => ({ _tag: 'BuildAnswered', notBuilt: null }) as const,
             failed: ({ message }) =>
-              ({ _tag: 'BuildAnswered', why: message }) as const,
+              ({
+                _tag: 'BuildAnswered',
+                notBuilt:
+                  verb === 'Stop'
+                    ? null
+                    : { why: message, lastBuiltAt: before },
+              }) as const,
           },
         ),
       };
@@ -51,7 +58,7 @@ export const OpenApp = OpenAppShape.build({
         ? { emit: { _tag: 'UpdateAsked' } }
         : asksToBuild(self, 'Reload'),
     StopBuildAsked: (_, self) => asksToBuild(self, 'Stop'),
-    BuildAnswered: ({ why }) => ({ model: { notBuilt: why } }),
+    BuildAnswered: ({ notBuilt }) => ({ model: { notBuilt } }),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },
     }),

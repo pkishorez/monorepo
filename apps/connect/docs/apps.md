@@ -269,8 +269,9 @@ while the App runs.
 | its id, name, icon, description, folder, and `Running` or `Stopped` | its last good build, its data, how its builds went |
 
 - **`LocalApps.Add` gives it an id of its own**, such as `pulse-local-zt4s`,
-  worked out from the Computer and the folder. The same folder added again is the
-  same App, with its data.
+  worked out from the Computer and the folder, by its real path, wherever a link to
+  it lies. The same folder added again is the same App, with its data. While it is
+  there, the picker shows its folder as “Already added”.
 - **The Computer's record is `builds.json`**, beside the build in `apps/<id>/`: the
   build in use, the last failure, and the last few builds with how long each took,
   how long the restart took and how large it was. With no build that works it is built

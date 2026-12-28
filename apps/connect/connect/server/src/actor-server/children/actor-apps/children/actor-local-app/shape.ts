@@ -27,7 +27,11 @@ export const LocalAppShape = Actor.define('LocalApp', {
     onDisk: Schema.Array(Sha256),
     running: Schema.NullOr(Sha256),
   },
-  model: { ...Input, builds: Builds },
+  model: {
+    ...Input,
+    builds: Builds,
+    recoveredAt: Schema.NullOr(Schema.Finite),
+  },
   state: {
     Recovering: {},
     Resting: {},

@@ -38,6 +38,7 @@ export const AddLocalAppShape = Actor.define('AddLocalApp', {
     reach: Schema.NullOr(
       Schema.Struct({ address: Schema.String, key: Schema.String }),
     ),
+    added: Schema.Array(Schema.String),
   },
   data: { folders: FoldersThere.data },
   model: { path: Schema.NullOr(Schema.String) },

@@ -66,15 +66,21 @@ export const buildAt = (seen: Seen) => {
   return null;
 };
 
+export const lastBuiltAt = ({ local }: AppRelease) =>
+  local?.history[0]?.at ?? null;
+
 export const releaseSeen = ({
   model: { notBuilt },
   props: { release },
 }: Pick<Instance, 'model' | 'props'>): AppRelease =>
-  notBuilt === null || release.local === undefined
+  notBuilt === null ||
+  release.local === undefined ||
+  release.local.building !== null ||
+  lastBuiltAt(release) !== notBuilt.lastBuiltAt
     ? release
     : {
         ...release,
-        local: { ...release.local, problem: { why: notBuilt, lines: [] } },
+        local: { ...release.local, problem: { why: notBuilt.why, lines: [] } },
       };
 
 export const isConnecting = (seen: Seen) =>

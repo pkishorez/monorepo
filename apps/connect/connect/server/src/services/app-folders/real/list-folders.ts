@@ -1,5 +1,5 @@
 import type { Dirent } from 'node:fs';
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Effect } from 'effect';
@@ -35,13 +35,18 @@ const kindOf = (folder: string, path: string): Kind => {
   }
 };
 
-const isFolder = (path: string, entry: Dirent) =>
-  entry.isSymbolicLink()
-    ? Effect.tryPromise(() => stat(join(path, entry.name))).pipe(
-        Effect.map((there) => there.isDirectory()),
-        Effect.orElseSucceed(() => false),
+const linkedFolder = async (link: string) =>
+  (await stat(link)).isDirectory() ? await realpath(link) : null;
+
+const folderAt = (path: string, entry: Dirent) => {
+  const at = join(path, entry.name);
+  return entry.isSymbolicLink()
+    ? Effect.orElseSucceed(
+        Effect.tryPromise(() => linkedFolder(at)),
+        () => null,
       )
-    : Effect.succeed(entry.isDirectory());
+    : Effect.succeed(entry.isDirectory() ? at : null);
+};
 
 const why = (path: string, cause: unknown) =>
   cause instanceof Error && 'code' in cause && cause.code === 'ENOENT'
@@ -50,29 +55,37 @@ const why = (path: string, cause: unknown) =>
 
 export const listFolders = (asked: string | null, searchPath: string) =>
   Effect.gen(function* () {
-    const home = homedir();
-    const path = resolve(asked ?? home);
-    const entries = yield* Effect.tryPromise({
-      try: () => readdir(path, { withFileTypes: true }),
-      catch: (cause) => new FolderUnreadable({ message: why(path, cause) }),
-    });
-    const folders = yield* Effect.filter(
+    const reading = <A>(path: string, read: () => Promise<A>) =>
+      Effect.tryPromise({
+        try: read,
+        catch: (cause) => new FolderUnreadable({ message: why(path, cause) }),
+      });
+    const home = yield* reading(homedir(), () => realpath(homedir()));
+    const wanted = resolve(asked ?? home);
+    const path = yield* reading(wanted, () => realpath(wanted));
+    const entries = yield* reading(path, () =>
+      readdir(path, { withFileTypes: true }),
+    );
+    const folders = yield* Effect.forEach(
       entries.filter(
         ({ name }) => !name.startsWith('.') && !LEFT_OUT.has(name),
       ),
-      (entry) => isFolder(path, entry),
+      (entry) =>
+        Effect.map(folderAt(path, entry), (at) =>
+          at === null ? [] : [{ name: entry.name, path: at }],
+        ),
       { concurrency: 16 },
     );
     return {
       path,
       home,
       folders: folders
-        .map(({ name }) => name)
-        .toSorted((one, other) => one.localeCompare(other))
-        .map((name) => ({
-          name,
-          path: join(path, name),
-          kind: kindOf(join(path, name), searchPath),
-        })),
+        .flat()
+        .filter(
+          (one, at, all) =>
+            all.findIndex(({ path }) => path === one.path) === at,
+        )
+        .toSorted((one, other) => one.name.localeCompare(other.name))
+        .map((one) => ({ ...one, kind: kindOf(one.path, searchPath) })),
     };
   });

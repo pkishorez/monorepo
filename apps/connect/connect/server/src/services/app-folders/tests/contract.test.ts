@@ -272,7 +272,24 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
     const { folders } = await using(layer, ({ list }) =>
       list(join(folder, 'linked')),
     );
-    expect(folders).toMatchObject([{ name: 'habits', kind: { _tag: 'App' } }]);
+    expect(folders).toMatchObject([
+      { name: 'habits', path: habits, kind: { _tag: 'App' } },
+    ]);
+  });
+
+  it('finds the SDK above the folder a link leads to', async () => {
+    write('mono/node_modules/@kestack/connect-sdk/package.json', '{}');
+    write('mono/packages/shared/package.json', packageOf('shared'));
+    mkdirSync(join(folder, 'links'));
+    for (const name of ['one', 'other'])
+      symlinkSync(
+        join(folder, 'mono/packages/shared'),
+        join(folder, 'links', name),
+      );
+    const { folders } = await using(layer, ({ list }) =>
+      list(join(folder, 'links')),
+    );
+    expect(folders).toMatchObject([{ kind: { _tag: 'App' } }]);
   });
 
   it('ends everything a build started when it is stopped', async () => {

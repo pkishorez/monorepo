@@ -32,6 +32,8 @@ export const withBuild = (
 
 export const isBack = ({ model, props }: Pick<LocalApp, 'model' | 'props'>) =>
   model.builds.current !== null &&
+  model.recoveredAt !== null &&
+  model.builds.current.builtAt >= model.recoveredAt &&
   model.builds.current.serverSha256 === props.running &&
   model.builds.history.find(({ hasFailed }) => !hasFailed)?.restartMillis ===
     null;

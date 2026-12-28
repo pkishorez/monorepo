@@ -92,6 +92,12 @@ export const onLocalApps = [
           press('Undo'),
         ],
         see: [button(`Habits on ${ADA}`), text('Local')],
+        next: [
+          scene('looks for it again, and sees that it is there', {
+            steps: looksForHabits,
+            see: [text('Already added')],
+          }),
+        ],
       }),
       scene('its Computer goes offline, and opens it', {
         steps: [computers.goOffline(ADA), press('Habits')],

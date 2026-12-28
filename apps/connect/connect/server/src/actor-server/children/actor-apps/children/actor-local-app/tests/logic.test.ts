@@ -190,6 +190,24 @@ it('measures how long the App took to run again, once', () =>
     expect(s.running.map(({ name }) => name)).toEqual(['keep']);
   }));
 
+it('measures no restart of a build that ended before Connect started', () =>
+  story((s) => {
+    recovered(s, {
+      ...KEPT,
+      history: [
+        {
+          at: 0,
+          tookMillis: 9,
+          restartMillis: null,
+          size: 4,
+          hasFailed: false,
+        },
+      ],
+    });
+    s.props({ ...mounted.props, running: 'aaaa' });
+    expect(s.running.map(({ name }) => name)).toEqual(['keep']);
+  }));
+
 describe('in any order', () => {
   const rules = {
     props: [mounted.props, { ...mounted.props, running: 'bbbb' }],
