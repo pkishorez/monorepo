@@ -11,6 +11,11 @@ export const addTodo = async (page: Page, title: string) => {
   await see(todos(page).getByText(title));
 };
 
+export const signInAsSomeoneNew = async (page: Page, as: string) => {
+  await page.getByRole('textbox', { name: 'Someone else' }).fill(as);
+  await button(page, 'Sign in').click();
+};
+
 export const openAccounts = (page: Page) =>
   page.getByRole('button', { name: /^Accounts\. Signed in as/ }).click();
 

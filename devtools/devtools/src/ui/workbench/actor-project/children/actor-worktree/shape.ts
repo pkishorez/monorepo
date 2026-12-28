@@ -6,8 +6,10 @@ import {
   CloseBrowser,
   DeleteInstance,
   OpenBrowser,
+  PlayScenarios,
   StartInstances,
   StopInstances,
+  StopScenarios,
   WorkbenchApps,
   WorkbenchBrowsers,
   WorkbenchInstances,
@@ -36,6 +38,8 @@ export const WorktreeShape = Actor.define('Worktree', {
       DeleteInstance,
       OpenBrowser,
       CloseBrowser,
+      PlayScenarios,
+      StopScenarios,
     ),
   ],
   props: { project: Schema.String, worktree: Schema.String },
@@ -51,7 +55,7 @@ export const WorktreeShape = Actor.define('Worktree', {
   message: {
     CheckedAgain: Schema.Struct({}).annotate({
       title: 'Check again',
-      description: 'Reads this worktree’s workbench.ts again',
+      description: 'Reads this worktree’s workbench.ts and its tests again',
     }),
     Refused: {
       message: Schema.String.annotate({
@@ -61,7 +65,22 @@ export const WorktreeShape = Actor.define('Worktree', {
     Started: Schema.Struct({ what: Asked }).annotate({
       title: 'Start',
       description:
-        'Builds and starts an app one way, an Instance again, or every app of a group or of the worktree that is not running. Only what is asked, never what it uses. An app with many Instances gets one more.',
+        'Starts an app one way, an Instance again, or every app of a group or of the worktree that is not running. Only what is asked, never what it uses. An app with many Instances gets one more. Builds first only when code changed.',
+    }),
+    Rebuilt: Schema.Struct({ what: Asked }).annotate({
+      title: 'Build and start',
+      description: 'Starts the same, and builds even when no code changed',
+    }),
+    TestsPlayed: Schema.Struct({
+      group: Schema.String.annotate({ examples: ['connect'] }),
+    }).annotate({
+      title: 'Play the tests of a group',
+      description:
+        'Plays every Scenario of a group of apps, on a copy of this worktree’s code',
+    }),
+    TestsStopped: Schema.Struct({}).annotate({
+      title: 'Stop the tests',
+      description: 'Stops the Scenarios that play and those that wait',
     }),
     Stopped: Schema.Struct({ what: Asked }).annotate({
       title: 'Stop',

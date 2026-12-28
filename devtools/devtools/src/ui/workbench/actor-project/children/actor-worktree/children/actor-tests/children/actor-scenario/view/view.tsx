@@ -18,6 +18,7 @@ import {
 import { routes } from '../../../../../../../../../routes.js';
 import type { WorkbenchScenarioStep } from '../../../../../../../../replica/index.js';
 import { isLive, runTitle, testsIn } from '../../../../../shared/index.js';
+import { PlayMenu } from '../../../../../view/shared/index.js';
 import { leftRunning, STEP_TONE, stepText } from '../shared/index.js';
 import type { ScenarioShape } from '../shape.js';
 
@@ -71,7 +72,8 @@ function Step({
 
 export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
   const { root, props, model, send } = self;
-  const test = testsIn(self).find(({ id }) => id === props.scenario) ?? null;
+  const test =
+    testsIn(self, props.group).find(({ id }) => id === props.scenario) ?? null;
   const run = test?.run ?? null;
   const steps = run?.steps ?? [];
   const copy = leftRunning(run);
@@ -85,12 +87,20 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
           <Page
             header={
               <Header>
-                <TrailBack label="Back to the tests" />
+                <TrailBack label={`Back to ${props.group} tests`} />
                 <HeaderTitle
                   subtitle={test === null ? undefined : runTitle(test)}
                 >
                   {test?.name ?? props.scenario}
                 </HeaderTitle>
+                {test !== null && !isLive(test) && (
+                  <PlayMenu
+                    name={test.name}
+                    onRebuild={() => send({ _tag: 'Played', rebuild: true })}
+                  >
+                    Build and play
+                  </PlayMenu>
+                )}
               </Header>
             }
             dock={
@@ -105,7 +115,9 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                         Stop
                       </Button>
                     ) : (
-                      <Button onClick={() => send({ _tag: 'Played' })}>
+                      <Button
+                        onClick={() => send({ _tag: 'Played', rebuild: false })}
+                      >
                         {run === null ? 'Play' : 'Play again'}
                       </Button>
                     )}

@@ -46,8 +46,9 @@ says.
 3. **Open a browser of your own** with `workbench_browser_open`, and sign in as
    the test person "Try it" names. It may still be signed in from last time.
 4. **See it before you change it**, so you know what your change did.
-5. **Change the code, then `workbench_start` that app again.** It runs what was
-   built, so nothing changes until then. Open browsers reload by themselves. A
+5. **Change the code, then `workbench_start` that app again.** It builds what
+   changed and runs it, so nothing changes until then. `rebuild` builds even when
+   no code changed. Open browsers reload by themselves. A
    change in a package that several apps use needs each of them started again.
 6. **Use it as a person would**, then check with all three:
    - the screen: `workbench_browser_run`, then a screenshot for how it looks;
@@ -62,9 +63,10 @@ says.
 
 ## Scenarios
 
-A Scenario walks through the real apps by itself, from nothing, in a copy of the
-code. `workbench_scenarios` lists them and how each last went, with its pictures;
-`workbench_scenario_play` plays them, which takes minutes.
+A Scenario walks through the real apps by itself, in a copy of the code.
+`workbench_scenarios` lists them by group and how each last went, with its
+pictures. `workbench_scenario_play` plays some, or a whole group by its name:
+`samples` takes under a minute, `connect` several.
 
 - Play the ones your change touches before you say it works, and all of them
   before a push.

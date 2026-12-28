@@ -12,6 +12,13 @@ import type { ScenariosShape } from '../shape.js';
 
 type Self = SelfOf<typeof ScenariosShape>;
 
+interface Playing {
+  readonly id: string;
+  readonly at: WorktreeAt;
+  readonly together: boolean;
+  readonly onOpened: (browser: string) => void;
+}
+
 const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
 const LINES_OF_A_FAILURE = 40;
@@ -41,7 +48,7 @@ const running = (at: WorktreeAt, name: string) =>
     return { name, address: row?.address ?? null };
   });
 
-const start = (at: WorktreeAt, what: ReadonlyArray<string>) =>
+const start = ({ at, together }: Playing, what: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
     const names = yield* Effect.forEach(what, (one) =>
@@ -50,6 +57,8 @@ const start = (at: WorktreeAt, what: ReadonlyArray<string>) =>
           ...at,
           what: yield* instances.asked(at, one),
           takeOver: false,
+          rebuild: false,
+          leaveRunning: together,
         });
         return started.map(({ name }) => name);
       }),
@@ -59,23 +68,28 @@ const start = (at: WorktreeAt, what: ReadonlyArray<string>) =>
     });
   });
 
-const openBrowser = (at: WorktreeAt, on: string) =>
+const openBrowser = ({ at, onOpened }: Playing, on: string) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
     const browsers = yield* Browsers;
-    const { id } = yield* instances.openBrowser(yield* instances.named(at, on));
+    const { id } = yield* instances.openBrowser({
+      ...(yield* instances.named(at, on)),
+      isNew: true,
+    });
+    onOpened(id);
     yield* Effect.timeoutOption(browsers.settle(id), LONGEST_OPEN);
     const page = yield* browsers.page(id);
     return { name: id, ...(yield* page.at) };
   });
 
-export const answer = (self: Self, at: WorktreeAt) => (call: ScenarioCall) =>
+export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
   Effect.gen(function* () {
+    const { id, at } = playing;
     const instances = yield* Instances;
     const now = yield* Clock.currentTimeMillis;
     switch (call._tag) {
       case 'Start':
-        return yield* start(at, call.what);
+        return yield* start(playing, call.what);
       case 'Stop':
         yield* instances.stop({
           ...at,
@@ -83,18 +97,19 @@ export const answer = (self: Self, at: WorktreeAt) => (call: ScenarioCall) =>
         });
         return null;
       case 'OpenBrowser':
-        return yield* openBrowser(at, call.on);
+        return yield* openBrowser(playing, call.on);
       case 'ReadLog':
         return (yield* instances.log(yield* instances.named(at, call.name)))
           .text;
       case 'FindData':
         return yield* instances.data(yield* instances.named(at, call.name));
       case 'BeginStep':
-        yield* self.send({ _tag: 'StepBegan', name: call.name, now });
+        yield* self.send({ _tag: 'StepBegan', id, name: call.name, now });
         return null;
       case 'EndStep':
         yield* self.send({
           _tag: 'StepEnded',
+          id,
           problem: call.problem,
           pictures: call.pictures,
           now,

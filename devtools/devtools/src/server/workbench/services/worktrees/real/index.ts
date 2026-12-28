@@ -5,6 +5,7 @@ import { Effect, Layer } from 'effect';
 import { NotAProject } from '../../../rpc/workbench/contract/index.js';
 import type { Worktree } from '../../../rpc/workbench/contract/index.js';
 import { Worktrees } from '../contract/index.js';
+import { treeOf } from './tree.js';
 
 const gitWorktrees = (folder: string) =>
   Effect.callback<string, NotAProject>((resume, signal) => {
@@ -66,6 +67,7 @@ const withIds = (found: ReturnType<typeof listed>): ReadonlyArray<Worktree> => {
 };
 
 export const worktreesLayer = Layer.succeed(Worktrees)({
+  tree: treeOf,
   list: (folder) =>
     Effect.flatMap(gitWorktrees(resolve(folder)), (out) => {
       const all = listed(out);

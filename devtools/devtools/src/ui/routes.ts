@@ -8,7 +8,7 @@ export const routes = Router.define(
       children: {
         Worktree: Route.at('/:worktree', {
           children: {
-            Tests: Route.at('/tests', {
+            Tests: Route.at('/tests/:group', {
               children: { Scenario: Route.at('/:scenario') },
             }),
             Instance: Route.at('/:instance'),

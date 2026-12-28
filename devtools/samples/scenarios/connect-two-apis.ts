@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
@@ -9,13 +7,16 @@ import {
   partOf,
   removeOnHomePage,
   see,
+  newPerson,
   signIn,
+  tokensFor,
 } from './shared/index.ts';
 
 const TEN_MINUTES = 600;
 
 export default scenario('Connect one app to two APIs', async (run) => {
-  const [auth, todos, , partner] = await run.start(
+  const ada = newPerson('ada');
+  const [auth, todos, notes, partner] = await run.start(
     'samples/auth',
     'samples/todos',
     'samples/notes',
@@ -26,20 +27,13 @@ export default scenario('Connect one app to two APIs', async (run) => {
   await run.step(
     'Approve it for Todos, and Notes is still closed',
     async () => {
-      await signIn(page, auth, { as: 'ada', to: auth });
+      await signIn(page, auth, { as: ada.as, to: auth });
       await page.goto(addressOf(partner));
       await connectPartner(page, 'Todos');
       await see(button(page, 'Connect Notes'));
     },
   );
-  const { tokens } = JSON.parse(
-    await readFile(join(await run.data(partner), 'todos.json'), 'utf8'),
-  ) as {
-    readonly tokens: {
-      readonly access_token: string;
-      readonly expires_in: number;
-    };
-  };
+  const tokens = await tokensFor(run, { page, partner, api: 'todos' });
   const askWithToken = async (url: string) =>
     (
       await fetch(url, {
@@ -49,8 +43,7 @@ export default scenario('Connect one app to two APIs', async (run) => {
 
   await run.step('The token for Todos opens nothing at Notes', async () => {
     expect(await askWithToken(`${addressOf(todos)}/todos`)).toBe(200);
-    const notes = addressOf(todos).replace('//todos.', '//notes.');
-    expect(await askWithToken(`${notes}/mcp`)).toBe(401);
+    expect(await askWithToken(`${addressOf(notes)}/mcp`)).toBe(401);
   });
   await run.step('Approve it for Notes, on its own', async () => {
     await connectPartner(page, 'Notes');

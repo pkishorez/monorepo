@@ -46,7 +46,10 @@ const SAY = `echo "AUTH=$AUTH_URL AT=$PORTLESS_URL DEVTOOLS=$KABUKI_DEVTOOLS_URL
 
 const definition = Definition.make({
   scenarios: {
-    folders: ['scenarios', 'more-scenarios'],
+    groups: {
+      shop: { folder: 'scenarios' },
+      tools: { folder: 'more-scenarios', together: true },
+    },
     prepare: 'echo prepared',
   },
   apps: {
@@ -80,6 +83,7 @@ const definition = Definition.make({
     'shop/broken': app('broken', 'shop', [
       program(WAIT, { build: 'echo no; exit 2' }),
     ]),
+    'tools/log': app('log', 'tools', [program(WAIT)]),
     'shop/agent': {
       ...app('agent', 'shop', [
         program(WAIT, {
@@ -156,8 +160,8 @@ export const inShop = <A, E>(
                 waitUntilOpen: () => Effect.void,
                 certificate: Effect.succeed(null),
               }),
-              buildsLayer,
-              copiesLayer({ dataFolder }),
+              buildsLayer.pipe(Layer.provide(worktreesLayer)),
+              copiesLayer({ dataFolder }).pipe(Layer.provide(worktreesLayer)),
               playerLayer({ conditions: ['@kestack/source'] }),
               chromium.layer,
               processesLayer,

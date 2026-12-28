@@ -68,7 +68,7 @@ const make = (token: string | null) =>
       });
     const openNext = (asked: BrowserAsked): Effect.Effect<HeldBrowser> =>
       Effect.gen(function* () {
-        const { folder, name, address, port } = asked;
+        const { folder, name, address, port, isNew } = asked;
         const taken = new Set(rows().map(({ id }) => id));
         let number = 1;
         while (taken.has(`browser-${number}.${name}`)) number++;
@@ -79,6 +79,7 @@ const make = (token: string | null) =>
           number,
           url: urlOf(address, id, token),
           port,
+          isNew,
           profile: join(folder, 'browsers', `${number}`),
           log: join(folder, 'browsers', `${number}.log`),
         };

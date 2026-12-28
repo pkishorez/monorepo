@@ -9,4 +9,17 @@ export interface BuildsCalls {
   readonly inTurn: (
     worktree: string,
   ) => <A, E, R>(build: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+  readonly ifChanged: (
+    asked: BuildAsked,
+  ) => <E, R>(
+    build: Effect.Effect<number, E, R>,
+  ) => Effect.Effect<number | 'Unchanged', E, R>;
+  readonly forget: (worktree: string) => Effect.Effect<void>;
+}
+
+export interface BuildAsked {
+  readonly worktree: string;
+  readonly app: string;
+  readonly from: string;
+  readonly rebuild: boolean;
 }

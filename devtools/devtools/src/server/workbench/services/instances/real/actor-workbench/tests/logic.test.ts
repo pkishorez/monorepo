@@ -5,11 +5,13 @@ import { Workbench } from '../index.js';
 import type { Plan } from '../index.js';
 
 const plan: Plan = {
+  app: 'shop/api',
   project: 'shop',
   worktree: '/shop',
   folder: '/shop/api',
   log: '/shop/.workbench/api/log',
   build: null,
+  rebuild: false,
   run: { _tag: 'Command', command: 'run', env: {} },
   env: {},
   secrets: {},

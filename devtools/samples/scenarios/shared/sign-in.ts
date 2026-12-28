@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from 'playwright-core';
 import type { Started } from '@kestack/workbench/scenario';
 import { button, gone, see } from './page.ts';
@@ -5,6 +6,11 @@ import { button, gone, see } from './page.ts';
 export const addressOf = ({ name, address }: Started) => {
   if (address === null) throw new Error(`${name} has no address.`);
   return address;
+};
+
+export const newPerson = (name: string) => {
+  const as = `${name}-${randomUUID().slice(0, 8)}`;
+  return { as, email: `${as}@kestack.test` };
 };
 
 export const signIn = async (

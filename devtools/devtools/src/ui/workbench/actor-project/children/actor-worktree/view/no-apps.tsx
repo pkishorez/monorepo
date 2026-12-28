@@ -9,15 +9,17 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { Shown } from '../shared/index.js';
 
 export function Unreadable({
+  what,
   message,
   onCheckAgain,
 }: {
+  readonly what: string;
   readonly message: string;
   readonly onCheckAgain: () => void;
 }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 px-2">
-      <p className="text-control">Couldn’t read its workbench.ts.</p>
+      <p className="text-control">Couldn’t read its {what}.</p>
       <div className="w-full min-w-0">
         <Code>{message}</Code>
       </div>

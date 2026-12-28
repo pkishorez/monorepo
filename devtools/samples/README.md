@@ -21,11 +21,21 @@ used, and playing their Scenarios shows that it still works.
 | `scenarios/` | The walkthroughs that check all of it                                                                                                         |
 
 Everything is real but one thing: Google's page, which is a list of test people.
-Nothing here is ever deployed; each stack refuses to. The Partner has one user,
-and an address outside `.samples`, so that the Auth Worker's cookie never
-reaches it, as with any app somebody else made.
+Nothing here is ever deployed; each stack refuses to.
+
+The Partner is there because the others are all ours, and trusted. It stands for
+an app of another company: it knows only our addresses, imports nothing of this
+repo, and must ask a person before it may do anything. Its address is outside
+`.samples`, so the Auth Worker's cookie never reaches it, as with any app somebody
+else made. That is why it is not in the `samples` group: a group's name is part of
+its apps' addresses. Each browser that opens it has a connection of its own.
 
 ## Usage
+
+### Install Bun
+
+The samples run on [Bun](https://bun.sh), which starts them about twice as fast
+as Node.js. The rest of the repo needs only Node.js.
 
 ### Click through them
 
@@ -38,8 +48,10 @@ sign-in page. How to try each way in is in [AGENTS.md](AGENTS.md#try-it).
 With DevTools running:
 
 ```sh
-pnpm -F @kestack/samples play sign-in-on-a-website sign-in-on-a-cli sign-out-ends-live connect-an-mcp-client connect-two-apis refuse-strangers
+pnpm -F @kestack/samples play samples
 ```
 
-- Each Scenario plays the real apps from nothing, in a copy of the code.
-- The **Tests** page of the worktree in DevTools plays the same, and shows a picture of every step.
+- They play at the same time, in a copy of the code, on apps that stay up. A
+  second play with no change in between takes seconds.
+- **Tests**, under `samples` in DevTools, plays the same, and shows a picture of
+  every step.

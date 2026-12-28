@@ -14,6 +14,7 @@ import {
   appGroups,
   groupState,
   placeIn,
+  testsUnreadable,
   worktreeShown,
 } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
@@ -29,12 +30,14 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
     route?._tag === 'Workbench' ? (route.child?.child ?? null) : null;
   const place = placeIn(self);
   const worktree = worktreeShown(self);
+  const unreadableTests = testsUnreadable(self);
   const groups = appGroups(place);
   const everything = {
     name: place.title,
     state: groupState(groups.flatMap(({ cards }) => cards)),
     onStart: () => send({ _tag: 'Started', what: { _tag: 'All' } }),
     onStop: () => send({ _tag: 'Stopped', what: { _tag: 'All' } }),
+    onRebuild: () => send({ _tag: 'Rebuilt', what: { _tag: 'All' } }),
   };
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
@@ -71,7 +74,15 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
               <div className="flex flex-col gap-8 pt-3">
                 {worktree.unreadable !== null && (
                   <Unreadable
+                    what="workbench.ts"
                     message={worktree.unreadable}
+                    onCheckAgain={() => send({ _tag: 'CheckedAgain' })}
+                  />
+                )}
+                {worktree.unreadable === null && unreadableTests !== null && (
+                  <Unreadable
+                    what="tests"
+                    message={unreadableTests}
                     onCheckAgain={() => send({ _tag: 'CheckedAgain' })}
                   />
                 )}
@@ -100,9 +111,15 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                         </li>
                       ))}
                     </ul>
+                    <TestsRow
+                      {...self}
+                      group={name}
+                      isShown={
+                        shown?._tag === 'Tests' && shown.params.group === name
+                      }
+                    />
                   </section>
                 ))}
-                <TestsRow {...self} isShown={shown?._tag === 'Tests'} />
                 <p className="px-2 text-caption text-pretty text-muted-foreground">
                   To add an app, describe it in this worktree’s workbench.ts.
                 </p>

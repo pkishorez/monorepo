@@ -36,12 +36,13 @@ const stoppingIds = (place: Place, what: Asked) =>
 export const startAsked = (
   place: Place,
   what: Asked,
-  takeOver = false,
+  { takeOver = false, rebuild = false } = {},
 ): typeof StartInstances.args.Type => ({
   project: place.project,
   worktree: place.worktree,
   what,
   takeOver,
+  rebuild,
   expected: startingIds(place, what),
 });
 

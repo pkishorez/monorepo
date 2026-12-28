@@ -119,9 +119,10 @@ A project describes its apps in one `workbench.ts` at its root, with
 
 How it works:
 
-- A start always builds, then runs that app only. An app that others need
-  says so while it is stopped. A change to the code takes effect at the next
-  restart.
+- A start runs that app only, and builds it first when any code in the worktree
+  changed since its last build. **Build and start**, behind "⋯", always builds.
+  An app that others need says so while it is stopped. A change to the code
+  takes effect at the next restart.
 - One worktree builds one app at a time. An app then waits up to 30 seconds
   for the apps it uses to answer, when they are running or starting too.
 - Each worktree has its own addresses,
@@ -162,19 +163,23 @@ browsers are listed under it: click one to watch it beside the apps.
 ### Play a project's Scenarios
 
 A [Scenario](../workbench/README.md#write-a-scenario) walks through the real
-apps as a person would. A worktree whose `workbench.ts` names a folder of them
-has **Tests** in its list: play one or all, and see each step with its time and
-a picture. Press a picture to go through them all, each with its step's name.
+apps as a person would. A group of apps whose `workbench.ts` names a folder of
+them ends with **Tests**: play one or all, and see each step with its time and a
+picture. Press a picture to go through them all, each with its step's name.
 
 ```sh
 devtools scenarios               # all of this worktree's, in a terminal
+devtools scenarios connect       # those of one group
 devtools scenarios update-an-app # some, by the names of their files
+devtools scenarios --rebuild     # building every app, changed or not
 ```
 
 - They play in a copy of the worktree, with addresses and data of its own and
   what you have not committed included. What you are running is never touched.
-- One plays at a time, each from nothing. The first that fails ends the run, and
-  leaves its apps and browsers open in the copy: **Look at them**.
+- One plays at a time, each from nothing. Those of a group that says `together`
+  play at the same time, on apps that stay up for the next play.
+- The first that fails ends the run, and leaves its apps and browsers open in
+  the copy: **Look at them**.
 - The command needs DevTools running, and ends with 1 when one failed.
 - Pictures and logs are in `.workbench/scenarios/<name>/`, for the latest run.
 
@@ -185,7 +190,8 @@ workbench_projects      the projects added, and their worktrees
 workbench_add_project   a project added by any folder in it
 workbench_apps          one worktree's apps: ways, status, address, needs, and
                         the browsers and other Kabuki Sessions in each
-workbench_start         all, a group, an app or one Instance, built and started
+workbench_start         all, a group, an app or one Instance, started, and built
+                        first when the code changed
 workbench_stop          the same, stopped
 workbench_log           what one printed, and what it prints next
 workbench_delete        an Instance deleted, with its data
@@ -196,7 +202,7 @@ workbench_browser_screenshot  what a browser shows now, or at a phone's size
 workbench_browser_log   what its pages printed, and what failed
 workbench_browser_close a browser closed, its sign-in kept
 workbench_scenarios     the Scenarios of a worktree, and how each last went
-workbench_scenario_play some or all of them played, and how each went
+workbench_scenario_play some, a group's or all of them played, and how each went
 workbench_scenario_stop the one that plays, stopped
 ```
 

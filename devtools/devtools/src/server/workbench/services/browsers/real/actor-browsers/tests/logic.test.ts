@@ -10,6 +10,7 @@ const chosen = (number: number): Chosen => ({
   number,
   url: 'https://web',
   port: 1,
+  isNew: false,
   profile: `/browsers/${number}`,
   log: `/browsers/${number}.log`,
 });

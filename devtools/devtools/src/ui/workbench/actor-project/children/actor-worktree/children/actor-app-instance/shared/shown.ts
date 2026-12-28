@@ -24,6 +24,7 @@ export interface Shown extends Pick<Summary, 'tone' | 'text'> {
   readonly address: string | null;
   readonly missing: string | null;
   readonly isWebApp: boolean;
+  readonly hasBuild: boolean;
 }
 
 export const shownInstance = (self: Seen): Shown | null => {
@@ -43,6 +44,7 @@ export const shownInstance = (self: Seen): Shown | null => {
     address: instance.address ?? way?.address ?? null,
     missing: missingApps(place, instance),
     isWebApp: way?.isWebApp ?? false,
+    hasBuild: way?.hasBuild ?? false,
   };
 };
 

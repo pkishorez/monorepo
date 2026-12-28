@@ -120,13 +120,20 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
               yield* kabukiSessions.list,
             );
           }),
-        workbench_start: ({ folder, what, way, take_over: takeOver = false }) =>
+        workbench_start: ({
+          folder,
+          what,
+          way,
+          take_over: takeOver = false,
+          rebuild = false,
+        }) =>
           Effect.gen(function* () {
             const place = yield* placeWith(folder);
             const started = yield* instances.start({
               ...place,
               what: yield* instances.asked(place, what, way),
               takeOver,
+              rebuild,
             });
             const names = started.map(({ name }) => name);
             if (names.length === 0) return 'everything asked for runs already';
@@ -253,20 +260,35 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const place = yield* placeWith(folder);
             const all = yield* scenarios.list(place);
             const runs = yield* scenarios.runs;
-            const lines = yield* Effect.forEach(all, ({ id, name }) => {
-              const run = runs.find(
-                (one) =>
-                  one.project === place.project &&
-                  one.worktree === place.worktree &&
-                  one.scenario === id,
-              );
-              return run === undefined
-                ? Effect.succeed([`${id}  "${name}"  never played`])
-                : printedRuns([run.id]);
-            });
+            const lines = yield* Effect.forEach(
+              all,
+              ({ id, name, group }, at) => {
+                const heading =
+                  all[at - 1]?.group === group ? [] : [`${group}:`];
+                const run = runs.find(
+                  (one) =>
+                    one.project === place.project &&
+                    one.worktree === place.worktree &&
+                    one.scenario === id,
+                );
+                return run === undefined
+                  ? Effect.succeed([
+                      ...heading,
+                      `${id}  "${name}"  never played`,
+                    ])
+                  : Effect.map(printedRuns([run.id]), (printed) => [
+                      ...heading,
+                      ...printed,
+                    ]);
+              },
+            );
             return lines.flat().join('\n\n') || 'its workbench.ts has none';
           }),
-        workbench_scenario_play: ({ folder, scenarios: wanted }) =>
+        workbench_scenario_play: ({
+          folder,
+          scenarios: wanted,
+          rebuild = false,
+        }) =>
           Effect.gen(function* () {
             const place = yield* placeWith(folder);
             const ids =
@@ -274,6 +296,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const asked = (yield* scenarios.play({
               ...place,
               scenarios: ids,
+              rebuild,
             })).map(({ id }) => id);
             yield* scenarios.settle(asked);
             return (yield* printedRuns(asked)).join('\n\n');

@@ -7,6 +7,7 @@ import { Runtime } from '@kestack/kabuki';
 import {
   currentInstance,
   InstanceRefused,
+  isUp,
   WorkbenchUnreadable,
 } from '../../../rpc/workbench/contract/index.js';
 import type {
@@ -190,9 +191,20 @@ const make = ({ devtools, token }: InstancesOptions) =>
       definition: Definition,
       place: Place,
       { id, app, way: wayName, name }: ToStart,
-      takeOver: boolean,
+      {
+        takeOver,
+        rebuild,
+        leaveRunning = false,
+      }: Pick<StartAsked, 'takeOver' | 'rebuild'> & {
+        readonly leaveRunning?: boolean;
+      },
     ) =>
       Effect.gen(function* () {
+        if (
+          leaveRunning &&
+          rowsIn(place).some((one) => one.name === name && isUp(one))
+        )
+          return name;
         const way = wayNamed(app, wayName);
         const missing = missingSecrets(way, yield* secrets.read(place.project));
         if (missing.length > 0)
@@ -232,10 +244,12 @@ const make = ({ devtools, token }: InstancesOptions) =>
         const plan = planFor({
           definition,
           place,
+          id,
           app,
           way,
           name,
           folder,
+          rebuild,
           certificate: yield* addresses.certificate,
           devtools,
           token,
@@ -339,14 +353,14 @@ const make = ({ devtools, token }: InstancesOptions) =>
             : { project, worktree, name: found.name };
         }),
       list: Effect.map(places, (all) => all.flatMap(rowsIn)),
-      start: ({ project, worktree, what, takeOver }: StartAsked) =>
+      start: ({ project, worktree, what, ...how }) =>
         Effect.gen(function* () {
           const place = yield* placeAt({ project, worktree });
           const definition = yield* definitionIn(place);
           const asked = yield* toStart(definition, place, rowsIn(place), what);
           const started = yield* Effect.forEach(asked, (one) =>
             Effect.result(
-              oneStart.withPermit(startOne(definition, place, one, takeOver)),
+              oneStart.withPermit(startOne(definition, place, one, how)),
             ),
           );
           const refused = started.find(Result.isFailure);
@@ -435,6 +449,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
             name: placeName,
             address: urlFor(address.host),
             port: address.port,
+            isNew: asked.isNew ?? false,
           });
           return browserRow(place, kept, opened);
         }),

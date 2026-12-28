@@ -38,6 +38,13 @@ export const testsScenes = [
       }),
     ],
   }),
+  scene('builds everything again, and plays them all', {
+    steps: [
+      scene.click(button('More for connect tests')),
+      scene.click(Locator.role('menuitem', { name: 'Build and play all' })),
+    ],
+    see: [link('Open First time, Waiting…'), button('Stop')],
+  }),
   scene('opens one that passed', {
     steps: [scene.click(link('Open First time, Passed · 32 s'))],
     see: [Locator.role('heading', { name: 'Start Connect on a Computer' })],

@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import { Effect, Layer, Queue, Schema, Stream } from 'effect';
+import { Effect, Layer, Queue, Schema, Stream, Struct } from 'effect';
 import { ScenarioCall } from '@kestack/workbench/scenario';
 import {
   Scenario,
@@ -22,7 +22,9 @@ const Said = Schema.Union([
 const isSaid = Schema.is(Said);
 
 const decodeListed = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Array(Scenario)),
+  Schema.fromJsonString(
+    Schema.Array(Schema.Struct(Struct.pick(Scenario.fields, ['id', 'name']))),
+  ),
 );
 
 const envForPrograms = (certificate: string | null) => ({

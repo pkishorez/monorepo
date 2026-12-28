@@ -20,10 +20,12 @@ export const urlFor = (host: string) => `https://${host}`;
 export interface PlanAsked {
   readonly definition: Definition;
   readonly place: Place;
+  readonly id: string;
   readonly app: App;
   readonly way: Way;
   readonly name: string;
   readonly folder: string;
+  readonly rebuild: boolean;
   readonly certificate: string | null;
   readonly devtools: string;
   readonly token: string | null;
@@ -36,10 +38,12 @@ export const wayNamed = ({ ways }: App, name: string | null): Way =>
 export const planFor = ({
   definition,
   place,
+  id,
   app,
   way,
   name,
   folder,
+  rebuild,
   certificate,
   devtools,
   token,
@@ -69,10 +73,12 @@ export const planFor = ({
   const instance = placeName(place, app, name);
   return {
     project: place.project,
+    app: id,
     worktree: place.path,
     folder: at,
     log: logIn(folder),
     build: way.build ?? null,
+    rebuild,
     run:
       run._tag === 'Command'
         ? {

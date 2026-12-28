@@ -39,9 +39,9 @@ pnpm add -D @kestack/workbench effect
 | `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
 | `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
 
-`workbench` takes a second argument, `{ scenarios: { folders, prepare } }`: where
-the project's Scenarios are, and the command that readies a new copy of the code
-for them, such as an install.
+`workbench` takes a second argument, `{ scenarios: { groups, prepare } }`: where
+the Scenarios of each group of apps are, and the command that readies the copy
+of the code for them, such as an install.
 
 ### `@kestack/workbench/scenario`
 
@@ -125,9 +125,16 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 
 ### Write a Scenario
 
-A file in one of the Scenarios' `folders` whose default export is one. No two may share a file name. DevTools plays it in
-a copy of the code, from nothing, and keeps a picture of every browser after each
-step.
+A file in the folder of a group's Scenarios whose default export is one. No two
+may share a file name. DevTools plays it in a copy of the code and keeps a
+picture of every browser after each step.
+
+```ts
+export default workbench(
+  { auth, connect: { cloud, launcher, ui } },
+  { scenarios: { groups: { connect: { folder: 'scenarios' } } } },
+);
+```
 
 ```ts
 import { expect } from 'playwright/test';
@@ -151,11 +158,24 @@ export default scenario('Update the site', async (run) => {
 });
 ```
 
-- `run.start` builds and starts apps by their names, in order, and waits until
-  each answers. Given one it started, it builds and starts that one again.
+- `run.start` starts apps by their names, in order, and waits until each answers.
+  One whose code changed is built first. Given one it started, it starts that
+  one again.
 - `run.stop` stops one and keeps its data; `run.data` is the folder it keeps it in.
 - `run.browser` opens a browser with a sign-in of its own, and gives Playwright's
   `Page`. Open two to be two people.
 - `run.edit` replaces one text in one file of the copy, never in your worktree.
 - `run.step` names what is done next. A step that throws fails the Scenario.
 - Files directly in a folder are Scenarios; what they share goes in a folder.
+
+### Play a group's Scenarios together
+
+Each Scenario starts from nothing, with the apps to itself. That is safe, and
+slow. Say `together: true` beside a group's `folder` and all of them play at the
+same time on one set of running apps, which stay up for the next play.
+
+Such a Scenario:
+
+- signs in as people of its own, made up each time, never as a fixed Ada;
+- counts only what it made, since others are using the same apps;
+- never edits code, and never stops an app.

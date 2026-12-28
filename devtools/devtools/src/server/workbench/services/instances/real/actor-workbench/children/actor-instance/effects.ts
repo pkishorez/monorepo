@@ -61,7 +61,7 @@ const followAnswering = (self: Self, { address, webApp }: Plan) =>
 
 const buildAndRun = (self: Self, plan: Plan) =>
   Effect.gen(function* () {
-    const { folder, log, build, run, address, worktree } = plan;
+    const { app, folder, log, build, rebuild, run, address, worktree } = plan;
     const processes = yield* Processes;
     const builds = yield* Builds;
     const addresses = yield* Addresses;
@@ -72,11 +72,22 @@ const buildAndRun = (self: Self, plan: Plan) =>
       const code = yield* builds.inTurn(worktree)(
         Effect.gen(function* () {
           yield* waitForOthers(plan);
-          yield* say(log, `$ ${build}`);
-          return yield* processes.command({ command: build, folder, env, log });
+          return yield* builds.ifChanged({
+            worktree,
+            app,
+            from: JSON.stringify([build, folder, env]),
+            rebuild,
+          })(
+            Effect.andThen(
+              say(log, `$ ${build}`),
+              processes.command({ command: build, folder, env, log }),
+            ),
+          );
         }),
       );
-      if (code !== 0) return `The build failed, with code ${code}.`;
+      if (code === 'Unchanged')
+        yield* say(log, 'Built already, and no code changed since');
+      else if (code !== 0) return `The build failed, with code ${code}.`;
     }
     if (address !== null) yield* addresses.open(address);
     yield* self.send({ _tag: 'Built' });

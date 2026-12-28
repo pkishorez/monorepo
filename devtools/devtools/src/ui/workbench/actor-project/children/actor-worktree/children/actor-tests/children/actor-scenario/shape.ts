@@ -24,6 +24,7 @@ export const ScenarioShape = Actor.define('Scenario', {
   props: {
     project: Schema.String,
     worktree: Schema.String,
+    group: Schema.String,
     scenario: Schema.String,
   },
   data: {
@@ -32,10 +33,10 @@ export const ScenarioShape = Actor.define('Scenario', {
   },
   model: { refused: Schema.NullOr(Schema.String) },
   message: {
-    Played: Schema.Struct({}).annotate({
+    Played: Schema.Struct({ rebuild: Schema.Boolean }).annotate({
       title: 'Play it',
       description:
-        'Plays this Scenario on a copy of this worktree’s code with nothing kept from before',
+        'Plays this Scenario on a copy of this worktree’s code. With rebuild, everything is built and started from nothing, even when no code changed',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',

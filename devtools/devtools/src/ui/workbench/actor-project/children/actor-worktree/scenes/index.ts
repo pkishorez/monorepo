@@ -106,9 +106,28 @@ export const worktreeScenes = [
       }),
     ],
   }),
-  scene('opens its tests', {
+  scene('plays the tests of connect', {
+    steps: [scene.click(button('Play the tests of connect'))],
+    see: [link('Open the tests of connect, Playing Add an App…')],
+    next: [
+      scene('stops them', {
+        steps: [scene.click(button('Stop the tests'))],
+        see: [button('Play the tests of connect')],
+      }),
+    ],
+  }),
+  scene('builds and restarts the web app', {
     steps: [
-      scene.click(link('Open the tests, 1 failed, 1 passed, 1 not played')),
+      scene.click(button('More for ui')),
+      scene.click(Locator.role('menuitem', { name: 'Build and restart' })),
+    ],
+    see: [link('Open ui, Running')],
+  }),
+  scene('opens the tests of connect', {
+    steps: [
+      scene.click(
+        link('Open the tests of connect, 1 failed, 1 passed, 1 not played'),
+      ),
     ],
     see: [button('Play all')],
     next: [scene.route('Tests', testsScenes)],

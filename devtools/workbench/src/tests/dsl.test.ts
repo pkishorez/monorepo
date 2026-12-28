@@ -252,4 +252,18 @@ describe('Definition', () => {
   ])('refuses %s', (_, wrong, problem) => {
     expect(() => decode({ apps: { wrong } })).toThrow(problem);
   });
+
+  it('has Scenarios only for a group of its apps', () => {
+    const scenariosOf = (group: string) =>
+      workbench(
+        { auth, connect: { cloud } },
+        { scenarios: { groups: { [group]: { folder: 'scenarios' } } } },
+      );
+    expect(decode(scenariosOf('connect')).scenarios?.groups).toEqual({
+      connect: { folder: 'scenarios' },
+    });
+    expect(() => decode(scenariosOf('conect'))).toThrow(
+      '"conect" is not a group of this workbench',
+    );
+  });
 });

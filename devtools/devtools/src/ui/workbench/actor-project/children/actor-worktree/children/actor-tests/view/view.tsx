@@ -29,6 +29,7 @@ import {
 } from '../../../shared/index.js';
 import type { Test } from '../../../shared/index.js';
 import {
+  PlayMenu,
   Row,
   ROW_LINK,
   ROW_TEXT,
@@ -41,7 +42,7 @@ type Self = ViewPropsOf<typeof TestsShape>;
 function TestRow({
   test,
   shown,
-  props: { project, worktree },
+  props: { project, worktree, group },
   send,
 }: Pick<Self, 'props' | 'send'> & {
   readonly test: Test;
@@ -59,6 +60,7 @@ function TestRow({
           to={routes.Workbench.Worktree.Tests.Scenario({
             project,
             worktree,
+            group,
             scenario: id,
           })}
           aria-current={isShown ? 'page' : undefined}
@@ -81,7 +83,9 @@ function TestRow({
             size="sm"
             aria-label={`Play ${name}`}
             className="text-muted-foreground"
-            onClick={() => send({ _tag: 'Played', scenarios: [id] })}
+            onClick={() =>
+              send({ _tag: 'Played', scenarios: [id], rebuild: false })
+            }
           >
             Play
           </Button>
@@ -97,13 +101,16 @@ export function Body(self: Self) {
   const open = route?._tag === 'Workbench' ? route.child?.child : null;
   const shown =
     open?._tag === 'Tests' ? (open.child?.params.scenario ?? null) : null;
-  const tests = testsIn(self);
+  const tests = testsIn(self, props.group);
+  const title = `${props.group} tests`;
+  const playAll = (rebuild: boolean) =>
+    send({ _tag: 'Played', scenarios: tests.map(({ id }) => id), rebuild });
   const unreadable = testsUnreadable(self);
   const isLoading = data.scenarios.value._tag === 'Pending';
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail>
-        <TrailScreen name="Tests">
+        <TrailScreen name={title}>
           <Page
             header={
               <Header>
@@ -113,8 +120,13 @@ export function Body(self: Self) {
                     tests.length === 0 ? undefined : testsSummary(tests).text
                   }
                 >
-                  Tests
+                  {title}
                 </HeaderTitle>
+                {tests.length > 0 && !tests.some(isLive) && (
+                  <PlayMenu name={title} onRebuild={() => playAll(true)}>
+                    Build and play all
+                  </PlayMenu>
+                )}
               </Header>
             }
             dock={
@@ -128,16 +140,7 @@ export function Body(self: Self) {
                       Stop
                     </Button>
                   ) : (
-                    <Button
-                      onClick={() =>
-                        send({
-                          _tag: 'Played',
-                          scenarios: tests.map(({ id }) => id),
-                        })
-                      }
-                    >
-                      Play all
-                    </Button>
+                    <Button onClick={() => playAll(false)}>Play all</Button>
                   )}
                 </Dock>
               )
@@ -181,8 +184,8 @@ export function Body(self: Self) {
                 <Empty>
                   <EmptyTitle>No tests</EmptyTitle>
                   <EmptyDescription>
-                    Name a folder of Scenarios in this worktree’s workbench.ts
-                    and they show here.
+                    Give {props.group} a folder of Scenarios in this worktree’s
+                    workbench.ts and they show here.
                   </EmptyDescription>
                 </Empty>
               )}
@@ -201,8 +204,8 @@ export function Body(self: Self) {
                     ))}
                   </ul>
                   <p className="px-2 text-caption text-pretty text-muted-foreground">
-                    Each plays on its own copy of this code, one at a time.
-                    Nothing here is touched.
+                    They play on a copy of this code, so nothing that runs here
+                    is touched.
                   </p>
                 </>
               )}

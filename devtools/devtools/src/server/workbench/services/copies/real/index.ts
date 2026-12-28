@@ -1,16 +1,9 @@
 import { execFile } from 'node:child_process';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { InstanceRefused } from '../../../rpc/workbench/contract/index.js';
+import { Worktrees } from '../../worktrees/contract/index.js';
 import { Copies } from '../contract/index.js';
 
 const DEVTOOLS = {
@@ -20,11 +13,7 @@ const DEVTOOLS = {
   GIT_COMMITTER_EMAIL: 'devtools@localhost',
 };
 
-const git = (
-  folder: string,
-  args: ReadonlyArray<string>,
-  env: Readonly<Record<string, string>> = {},
-) =>
+const git = (folder: string, args: ReadonlyArray<string>) =>
   Effect.callback<string, InstanceRefused>((resume, signal) => {
     execFile(
       'git',
@@ -32,7 +21,7 @@ const git = (
       {
         signal,
         maxBuffer: 64 * 1024 * 1024,
-        env: { ...process.env, ...DEVTOOLS, ...env },
+        env: { ...process.env, ...DEVTOOLS },
       },
       (error, out, err) =>
         resume(
@@ -47,61 +36,55 @@ const git = (
     );
   });
 
-const commitEverything = (worktree: string) =>
-  Effect.gen(function* () {
-    const own = join(
-      yield* Effect.acquireRelease(
-        Effect.sync(() => mkdtempSync(join(tmpdir(), 'devtools-copy-'))),
-        (folder) =>
-          Effect.sync(() => rmSync(folder, { recursive: true, force: true })),
-      ),
-      'index',
-    );
-    const index = yield* git(worktree, [
-      'rev-parse',
-      '--path-format=absolute',
-      '--git-path',
-      'index',
-    ]);
-    yield* Effect.sync(() => {
-      if (existsSync(index)) copyFileSync(index, own);
-    });
-    const env = { GIT_INDEX_FILE: own };
-    yield* git(worktree, ['add', '--all'], env);
-    const tree = yield* git(worktree, ['write-tree'], env);
-    return yield* git(worktree, [
-      'commit-tree',
-      tree,
-      '-p',
-      'HEAD',
-      '-m',
-      'What the Scenarios run',
-    ]);
-  }).pipe(Effect.scoped);
-
 export const copiesLayer = ({
   dataFolder,
 }: {
   readonly dataFolder: string;
 }) => {
   const root = join(dataFolder, 'scenarios');
-  return Layer.succeed(Copies)({
-    take: commitEverything,
-    folderFor: ({ project, worktree }) =>
-      join(root, project, `scenarios-${worktree}`),
-    isCopy: (folder) =>
-      existsSync(root) && folder.startsWith(`${realpathSync(root)}${sep}`),
-    bring: ({ worktree, commit, folder }) =>
-      Effect.gen(function* () {
-        if (!existsSync(folder)) {
-          yield* Effect.sync(() =>
-            mkdirSync(dirname(folder), { recursive: true }),
-          );
-          yield* git(worktree, ['worktree', 'prune']);
-          yield* git(worktree, ['worktree', 'add', '--detach', folder, commit]);
-        }
-        yield* git(folder, ['checkout', '--detach', '--force', commit]);
-        yield* git(folder, ['clean', '-d', '--force', '--quiet']);
-      }),
-  });
+  return Layer.effect(Copies)(
+    Effect.map(Worktrees, ({ tree }) => ({
+      take: (worktree) =>
+        Effect.flatMap(tree(worktree), (now) =>
+          git(worktree, [
+            'commit-tree',
+            now,
+            '-p',
+            'HEAD',
+            '-m',
+            'What the Scenarios run',
+          ]),
+        ),
+      folderFor: ({ project, worktree }) =>
+        join(root, project, `scenarios-${worktree}`),
+      isCopy: (folder) =>
+        existsSync(root) && folder.startsWith(`${realpathSync(root)}${sep}`),
+      isSame: ({ worktree, commit, folder }) =>
+        Effect.gen(function* () {
+          const wanted = yield* git(worktree, [
+            'rev-parse',
+            `${commit}^{tree}`,
+          ]);
+          return existsSync(folder) && (yield* tree(folder)) === wanted;
+        }),
+      bring: ({ worktree, commit, folder }) =>
+        Effect.gen(function* () {
+          if (!existsSync(folder)) {
+            yield* Effect.sync(() =>
+              mkdirSync(dirname(folder), { recursive: true }),
+            );
+            yield* git(worktree, ['worktree', 'prune']);
+            yield* git(worktree, [
+              'worktree',
+              'add',
+              '--detach',
+              folder,
+              commit,
+            ]);
+          }
+          yield* git(folder, ['checkout', '--detach', '--force', commit]);
+          yield* git(folder, ['clean', '-d', '--force', '--quiet']);
+        }),
+    })),
+  );
 };

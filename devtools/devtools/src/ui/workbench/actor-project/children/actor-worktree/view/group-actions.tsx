@@ -16,6 +16,7 @@ interface Actions {
   readonly state: GroupState;
   readonly onStart: () => void;
   readonly onStop: () => void;
+  readonly onRebuild: () => void;
 }
 
 const VERB = {
@@ -50,23 +51,33 @@ export function GroupButton({
   );
 }
 
-export function GroupMenu({ name, state, onStop }: Actions) {
-  if (state !== 'Some') return null;
+export function GroupMenu({ name, state, onStop, onRebuild }: Actions) {
+  if (state === 'All') return null;
   return (
-    <Menu onAction={onStop}>
+    <Menu
+      onAction={(action: string) =>
+        action === 'stop' ? onStop() : onRebuild()
+      }
+    >
       <MenuTrigger
         render={
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label={`More for ${name}`}
+            className="text-muted-foreground"
           />
         }
       >
         <EllipsisIcon aria-hidden />
       </MenuTrigger>
       <MenuContent>
-        <MenuItem value="stop">Stop all</MenuItem>
+        <MenuItem value="rebuild">
+          {state === 'None'
+            ? 'Build and start all'
+            : 'Build and start the rest'}
+        </MenuItem>
+        {state === 'Some' && <MenuItem value="stop">Stop all</MenuItem>}
       </MenuContent>
     </Menu>
   );
@@ -87,14 +98,15 @@ export function GroupHeader({
     state: groupState(cards),
     onStart: () => send({ _tag: 'Started', what }),
     onStop: () => send({ _tag: 'Stopped', what }),
+    onRebuild: () => send({ _tag: 'Rebuilt', what }),
   };
   return (
-    <div className="flex min-h-row items-center gap-1 ps-2 pe-3">
+    <div className="-me-2 flex min-h-row items-center gap-1 ps-2 pe-1">
       <h2 className="flex-1 text-caption font-medium text-muted-foreground">
         {name}
       </h2>
-      <GroupMenu {...actions} />
       <GroupButton {...actions} />
+      <GroupMenu {...actions} />
     </div>
   );
 }

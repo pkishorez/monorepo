@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
@@ -18,6 +18,7 @@ const asked = {
   name: 'web.main.shop',
   address: 'https://web.main.shop.kishore.computer',
   port: 20_001,
+  isNew: false,
 };
 
 const withBrowsers = <A, E>(
@@ -90,6 +91,20 @@ it('ends Chrome when closed, and gives its number to the next one', () =>
       expect(opened.map(({ isOpen }) => isOpen)).toEqual([false, true]);
       expect(yield* ids).toEqual(['browser-2.web.main.shop']);
       expect(yield* openOne).toBe(first);
+    }),
+  ));
+
+it('forgets what the last of its number stored, only when it is to be new', () =>
+  withBrowsers(() =>
+    Effect.gen(function* () {
+      const browsers = yield* Browsers;
+      const stored = join(profiles, '1', 'cookies');
+      mkdirSync(stored, { recursive: true });
+      yield* browsers.close(yield* openOne);
+      expect(existsSync(stored)).toBe(true);
+      const { id } = yield* browsers.open({ ...asked, isNew: true });
+      yield* browsers.settle(id);
+      expect(existsSync(stored)).toBe(false);
     }),
   ));
 

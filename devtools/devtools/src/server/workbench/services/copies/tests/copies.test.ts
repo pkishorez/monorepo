@@ -10,9 +10,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect } from 'effect';
+import { Effect, Layer } from 'effect';
 import { expect, it } from 'vitest';
 import { Copies } from '../contract/index.js';
+import { worktreesLayer } from '../../worktrees/real/index.js';
 import { copiesLayer } from '../real/index.js';
 
 const git = (folder: string, ...args: ReadonlyArray<string>) =>
@@ -54,8 +55,11 @@ it('brings what is not committed, puts back what a Scenario changed, and leaves 
       const copies = yield* Copies;
       const folder = copies.folderFor({ project: 'shop', worktree: 'main' });
       const commit = yield* copies.take(shop);
-      const bring = copies.bring({ worktree: shop, commit, folder });
+      const asked = { worktree: shop, commit, folder };
+      const bring = copies.bring(asked);
+      expect(yield* copies.isSame(asked)).toBe(false);
       yield* bring;
+      expect(yield* copies.isSame(asked)).toBe(true);
       const has = () => ({
         kept: readFileSync(join(folder, 'kept.ts'), 'utf8'),
         added: existsSync(join(folder, 'new.ts')),
@@ -65,13 +69,18 @@ it('brings what is not committed, puts back what a Scenario changed, and leaves 
       mkdirSync(join(folder, 'dist'));
       writeFileSync(join(folder, 'kept.ts'), 'edited');
       writeFileSync(join(folder, 'left.ts'), 'left');
+      expect(yield* copies.isSame(asked)).toBe(false);
       yield* bring;
       expect(has()).toEqual({ kept: 'two', added: true, gone: false });
       expect(existsSync(join(folder, 'left.ts'))).toBe(false);
       expect(existsSync(join(folder, 'dist'))).toBe(true);
       expect(copies.isCopy(folder)).toBe(true);
       expect(copies.isCopy(shop)).toBe(false);
-    }).pipe(Effect.provide(copiesLayer({ dataFolder }))),
+    }).pipe(
+      Effect.provide(
+        copiesLayer({ dataFolder }).pipe(Layer.provide(worktreesLayer)),
+      ),
+    ),
   );
   expect(git(shop, 'status', '--porcelain')).toBe(before);
 });

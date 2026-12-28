@@ -227,9 +227,9 @@ export const StartInstances = Replica.mutation('StartInstances', {
         draft.problem = null;
       });
   },
-  run: ({ project, worktree, what, takeOver }) =>
+  run: ({ project, worktree, what, takeOver, rebuild }) =>
     Effect.flatMap(WorkbenchServer, (server) =>
-      server.start({ project, worktree, what, takeOver }),
+      server.start({ project, worktree, what, takeOver, rebuild }),
     ),
   commit: (started, _, { instances }) => {
     instances.at({}).upsert(started);

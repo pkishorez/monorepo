@@ -8,8 +8,8 @@ import type { Api } from './connection.ts';
 
 export type { Api };
 
-const askTodos = async (method: string, body?: object) => {
-  const { provider, serverUrl } = connection('todos');
+const askTodos = async (visitor: string, method: string, body?: object) => {
+  const { provider, serverUrl } = connection(visitor, 'todos');
   const response = await withOAuth(provider, serverUrl)(fetch)(
     `${serverUrl}/todos`,
     {
@@ -27,8 +27,11 @@ const askTodos = async (method: string, body?: object) => {
   return response;
 };
 
-const withNotes = async <A>(work: (notes: Client) => Promise<A>) => {
-  const { provider, serverUrl } = connection('notes');
+const withNotes = async <A>(
+  visitor: string,
+  work: (notes: Client) => Promise<A>,
+) => {
+  const { provider, serverUrl } = connection(visitor, 'notes');
   const notes = new Client(
     { name: 'Partner', version: '1.0.0' },
     { versionNegotiation: { mode: 'auto' } },
@@ -58,8 +61,10 @@ const callTool = async (
 
 const todos = {
   name: 'Todos',
-  read: async () => {
-    const list = (await (await askTodos('GET')).json()) as ReadonlyArray<{
+  read: async (visitor: string) => {
+    const list = (await (
+      await askTodos(visitor, 'GET')
+    ).json()) as ReadonlyArray<{
       readonly title: string;
     }>;
     return {
@@ -67,19 +72,19 @@ const todos = {
       tools: null,
     };
   },
-  add: async (title: string) => {
-    await askTodos('POST', { title });
+  add: async (visitor: string, title: string) => {
+    await askTodos(visitor, 'POST', { title });
   },
 };
 
-export const removeAllTodos = async () => {
-  await askTodos('DELETE');
+export const removeAllTodos = async (visitor: string) => {
+  await askTodos(visitor, 'DELETE');
 };
 
 const notes = {
   name: 'Notes',
-  read: () =>
-    withNotes(async (client) => {
+  read: (visitor: string) =>
+    withNotes(visitor, async (client) => {
       const { tools } = await client.listTools();
       const names = tools.map(({ name }) => name);
       if (!names.includes('read_notes')) return { items: [], tools: names };
@@ -88,8 +93,8 @@ const notes = {
       };
       return { items: notes.map(({ text }) => text), tools: names };
     }),
-  add: (text: string) =>
-    withNotes(async (client) => {
+  add: (visitor: string, text: string) =>
+    withNotes(visitor, async (client) => {
       await callTool(client, 'write_note', { text });
     }),
 };

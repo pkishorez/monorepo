@@ -10,11 +10,14 @@ export interface CopiesCalls {
   readonly take: (worktree: string) => Effect.Effect<string, InstanceRefused>;
   readonly folderFor: (at: CopyAt) => string;
   readonly isCopy: (folder: string) => boolean;
-  readonly bring: (asked: {
-    readonly worktree: string;
-    readonly commit: string;
-    readonly folder: string;
-  }) => Effect.Effect<void, InstanceRefused>;
+  readonly isSame: (asked: Brought) => Effect.Effect<boolean, InstanceRefused>;
+  readonly bring: (asked: Brought) => Effect.Effect<void, InstanceRefused>;
+}
+
+export interface Brought {
+  readonly worktree: string;
+  readonly commit: string;
+  readonly folder: string;
 }
 
 export interface CopyAt {

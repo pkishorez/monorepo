@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
@@ -11,10 +11,15 @@ import { git, inShop } from './shop.js';
 const MAIN = { project: 'shop', worktree: 'main' };
 const LOGIN = { project: 'shop', worktree: 'fix-login' };
 
-const start = (what: Asked, at = MAIN, takeOver = false) =>
+const start = (what: Asked, at = MAIN, takeOver = false, rebuild = false) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
-    const started = yield* instances.start({ ...at, what, takeOver });
+    const started = yield* instances.start({
+      ...at,
+      what,
+      takeOver,
+      rebuild,
+    });
     const names = started.map(({ name }) => name);
     yield* Effect.forEach(names, (name) => instances.settle({ ...at, name }));
     return names;
@@ -94,6 +99,41 @@ describe('one app', () => {
       }),
     ));
 
+  it('is built again only once code changed, or when asked to', () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        const { log } = yield* Instances;
+        const isBuilt = (rebuild = false) =>
+          Effect.gen(function* () {
+            yield* start(oneApp('shop/api'), MAIN, false, rebuild);
+            const { text } = yield* log({ ...MAIN, name: 'shop-api' });
+            return text.includes('$ echo built');
+          });
+        expect(yield* isBuilt()).toBe(true);
+        expect(yield* isBuilt()).toBe(false);
+        expect(yield* isBuilt(true)).toBe(true);
+        writeFileSync(join(main, 'new.ts'), 'one');
+        expect(yield* isBuilt()).toBe(true);
+        expect(yield* isBuilt()).toBe(false);
+        writeFileSync(join(main, 'new.ts'), 'two');
+        yield* start(oneApp('shop/broken'));
+        writeFileSync(join(main, 'new.ts'), 'one');
+        expect(yield* isBuilt()).toBe(true);
+      }),
+    ));
+
+  it('is built again after a build that failed', () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        const { log } = yield* Instances;
+        for (const _ of [1, 2]) {
+          yield* start(oneApp('shop/broken'));
+          const { text } = yield* log({ ...MAIN, name: 'shop-broken' });
+          expect(text).toContain('$ echo no');
+        }
+      }),
+    ));
+
   it('says why its build failed', () =>
     inShop(() =>
       Effect.gen(function* () {
@@ -146,12 +186,14 @@ describe('ways', () => {
             name: 'fake',
             address: 'https://auth.main.shop.kishore.computer',
             isWebApp: false,
+            hasBuild: false,
             missingSecrets: [],
           },
           {
             name: 'google',
             address: 'https://auth.example.com',
             isWebApp: false,
+            hasBuild: false,
             missingSecrets: [],
           },
         ]);
@@ -227,6 +269,7 @@ describe('all of them', () => {
         expect(yield* start({ _tag: 'All' })).toEqual([
           'auth-fake',
           'shop-broken',
+          'tools-log',
         ]);
         yield* instances.stop({
           ...MAIN,
@@ -250,6 +293,7 @@ it('builds an app only once those it uses answer, so no build replaces files one
         'shop-api',
         'shop-broken',
         'shop-web',
+        'tools-log',
       ]);
       yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo built');
     }),

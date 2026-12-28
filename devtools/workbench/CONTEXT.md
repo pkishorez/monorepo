@@ -73,10 +73,15 @@ _Avoid_: config, manifest.
 
 **Scenario**:
 One walkthrough of the real Apps, written as code: what a person does, step by
-step, and what must then be true. It is played from nothing, in a copy of the
-code.
+step, and what must then be true. It belongs to a Group, and is played in a copy
+of the code: from nothing, or together with the others of its Group.
 _Avoid_: end-to-end test, script, Scene (that plays one app on its Fakes).
 
 **Step**:
 One named part of a Scenario, with a picture of every Browser after it.
 _Avoid_: stage, test case.
+
+**Together**:
+How a Group's Scenarios play when it says so: at the same time, on one set of
+running Apps that stay up. Each uses people of its own.
+_Avoid_: parallel, shared.

@@ -43,10 +43,10 @@ await run.start('shop/api');
 await run.step('Look for it', async () => { throw new Error('not there'); });
 `;
 
-const played = (scenarios: ReadonlyArray<string>) =>
+const played = (scenarios: ReadonlyArray<string>, rebuild = false) =>
   Effect.gen(function* () {
     const service = yield* Scenarios;
-    const asked = yield* service.play({ ...MAIN, scenarios });
+    const asked = yield* service.play({ ...MAIN, scenarios, rebuild });
     yield* service.settle(asked.map(({ id }) => id));
     const runs = yield* service.runs;
     return scenarios.map((id) => runs.find(({ scenario }) => scenario === id));
@@ -60,14 +60,14 @@ const upIn = (worktree: string) =>
   });
 
 it(
-  'plays the code as it is now on a clean copy, twice, and leaves the worktree alone',
+  'plays the code as it is now on a clean copy, whatever was left there, and leaves the worktree alone',
   () =>
-    inShop(({ main }) =>
+    inShop(({ main, dataFolder }) =>
       Effect.gen(function* () {
         writeFileSync(join(main, 'kept.txt'), 'one');
         written(main, { fills: FILLS });
         expect(yield* (yield* Scenarios).list(MAIN)).toEqual([
-          { id: 'fills', name: 'fills' },
+          { id: 'fills', name: 'fills', group: 'shop' },
         ]);
         for (const _ of [1, 2]) {
           const [run] = yield* played(['fills']);
@@ -78,6 +78,10 @@ it(
             ['Find nothing from before', 'Passed'],
           ]);
           expect(yield* upIn(run?.copy ?? '')).toEqual([]);
+          writeFileSync(
+            join(dataFolder, 'scenarios/shop/scenarios-main/workbench.ts'),
+            'export default { old: true };',
+          );
         }
         expect(readFileSync(join(main, 'kept.txt'), 'utf8')).toBe('one');
         const kept = join(main, '.workbench/scenarios/fills/run.json');
@@ -117,17 +121,17 @@ it(
       Effect.gen(function* () {
         written(main, { waits: 'await new Promise(() => {});' });
         const service = yield* Scenarios;
-        yield* service.play({ ...MAIN, scenarios: ['waits'] });
+        yield* service.play({ ...MAIN, scenarios: ['waits'], rebuild: false });
         const [stopped] = yield* service.stop;
         expect(stopped).toMatchObject({ scenario: 'waits', status: 'Stopped' });
         expect(
           yield* service.list({ project: 'shop', worktree: 'scenarios-main' }),
         ).toEqual([]);
         const refused = yield* Effect.flip(
-          service.play({ ...MAIN, scenarios: ['gone'] }),
+          service.play({ ...MAIN, scenarios: ['gone'], rebuild: false }),
         );
         expect(refused.message).toBe(
-          'There is no Scenario gone. There are: waits.',
+          'There is no Scenario gone. There are: shop, waits.',
         );
         const picture = yield* Effect.flip(
           service.picture({ run: 'shop/main/waits', file: '../../../secret' }),
@@ -147,8 +151,8 @@ it(
         written(main, { second: '' }, 'more-scenarios');
         const service = yield* Scenarios;
         expect(yield* service.list(MAIN)).toEqual([
-          { id: 'first', name: 'first' },
-          { id: 'second', name: 'second' },
+          { id: 'first', name: 'first', group: 'shop' },
+          { id: 'second', name: 'second', group: 'tools' },
         ]);
         const [second] = yield* played(['second']);
         expect(second).toMatchObject({ status: 'Passed' });
@@ -160,4 +164,62 @@ it(
       }),
     ),
   30_000,
+);
+
+const PID = `
+const log = await run.start('tools/log');
+const agent = await run.start('shop/agent');
+const { appendFileSync } = await import('node:fs');
+appendFileSync(FILE, agent.name + ' ' + log.name + '\\n');
+`;
+
+const MEETS = `
+const { existsSync, writeFileSync } = await import('node:fs');
+writeFileSync(FILE + '.' + OWN, '');
+while (!existsSync(FILE + '.' + OTHER)) await new Promise((done) => setTimeout(done, 20));
+`;
+
+it(
+  'plays a group together on the same apps, which stay up until its code changes',
+  () =>
+    inShop(({ main, dataFolder }) =>
+      Effect.gen(function* () {
+        const file = `${dataFolder}-said`;
+        const meets = (own: string, other: string) =>
+          `${MEETS}${PID}`
+            .replaceAll('FILE', JSON.stringify(file))
+            .replaceAll('OWN', JSON.stringify(own))
+            .replaceAll('OTHER', JSON.stringify(other));
+        written(
+          main,
+          { left: meets('left', 'right'), right: meets('right', 'left') },
+          'more-scenarios',
+        );
+        const { list } = yield* Instances;
+        const startedAt = Effect.map(
+          list,
+          (all) => all.find(({ name }) => name === 'tools-log')?.startedAt,
+        );
+        const passes = (rebuild = false) =>
+          Effect.gen(function* () {
+            const runs = yield* played(['left', 'right'], rebuild);
+            expect(runs.map((run) => run?.status)).toEqual([
+              'Passed',
+              'Passed',
+            ]);
+            expect(yield* upIn(runs[0]?.copy ?? '')).toContain('tools-log');
+            return yield* startedAt;
+          });
+        const first = yield* passes();
+        expect(
+          readFileSync(file, 'utf8').trim().split('\n').toSorted(),
+        ).toEqual(['shop-agent-1 tools-log', 'shop-agent-2 tools-log']);
+        expect(yield* passes()).toBe(first);
+        const rebuilt = yield* passes(true);
+        expect(rebuilt).not.toBe(first);
+        writeFileSync(join(main, 'new.ts'), 'new');
+        expect(yield* passes()).not.toBe(rebuilt);
+      }),
+    ),
+  60_000,
 );

@@ -94,6 +94,7 @@ describe('the Workbench over RPC', () => {
                 name,
                 address: 'https://auth.main.shop.kishore.computer',
                 isWebApp: false,
+                hasBuild: false,
                 missingSecrets: [],
               })),
               instances: 'one-per-worktree',
@@ -109,6 +110,7 @@ describe('the Workbench over RPC', () => {
                   name: 'default',
                   address: 'https://ui.connect.main.shop.kishore.computer',
                   isWebApp: true,
+                  hasBuild: false,
                   missingSecrets: [],
                 },
               ],
@@ -125,6 +127,7 @@ describe('the Workbench over RPC', () => {
                   name: 'default',
                   address: null,
                   isWebApp: false,
+                  hasBuild: true,
                   missingSecrets: [],
                 },
               ],
@@ -138,6 +141,7 @@ describe('the Workbench over RPC', () => {
             ...asked,
             what: { _tag: 'App', app: 'worker', way: 'default' },
             takeOver: false,
+            rebuild: false,
           } as const;
           expect(yield* client.start(started)).toMatchObject([
             { name: 'worker' },

@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Reader } from '../contract/index.js';
@@ -69,6 +69,26 @@ describe('Reader', () => {
         },
       },
     });
+  });
+
+  it('reads it again only once it, or a file it imports, has changed', async () => {
+    const file = written(
+      "import { apps } from './apps.ts';\nexport default { apps };",
+    );
+    const apps = join(dirname(file), 'apps.ts');
+    writeFileSync(apps, 'export const apps = {};');
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { read } = yield* Reader;
+        const first = yield* read(file);
+        expect(yield* read(file)).toBe(first);
+        writeFileSync(
+          apps,
+          "export const apps = { web: { name: 'web', group: null, instances: 'one-per-worktree', ways: [{ name: 'default', folder: 'web', run: { _tag: 'Command', command: 'x', serves: false }, env: {} }] } };",
+        );
+        expect(Object.keys((yield* read(file)).apps)).toEqual(['web']);
+      }).pipe(Effect.provide(readerLayer({ conditions: [] }))),
+    );
   });
 
   it("reads this repo's own workbench.ts", async () => {
