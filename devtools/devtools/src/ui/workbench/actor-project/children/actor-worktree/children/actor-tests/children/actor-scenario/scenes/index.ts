@@ -6,6 +6,19 @@ const scene = Scene.for(Scenario);
 const button = (name: string) => Locator.role('button', { name });
 
 export const scenarioScenes = [
+  scene('looks closely at the first picture', {
+    steps: [scene.click(button('Open picture 1 of step 1'))],
+    see: [
+      Locator.role('dialog', { name: 'Gallery' }),
+      Locator.text('1. Sign in as Ada'),
+    ],
+    next: [
+      scene('goes on to the next step’s', {
+        steps: [scene.click(button('Next'))],
+        see: [Locator.text('2. Start Connect on a Computer')],
+      }),
+    ],
+  }),
   scene('plays it again', {
     steps: [scene.click(button('Play again'))],
     see: [button('Stop'), Locator.text('Playing…')],
