@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { StackBack } from '@kestack/web-platform/ui/blocks/stack';
 import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
@@ -104,8 +105,48 @@ function Loading() {
   );
 }
 
+function Heading({
+  heading: { name, key, state },
+  isScreen,
+}: {
+  readonly heading: ReturnType<typeof instanceHeading>;
+  readonly isScreen: boolean;
+}) {
+  const back = <StackBack label="Back to the Actors" />;
+  const badge = state !== null && (
+    <Badge variant="secondary" className="h-5 shrink-0">
+      {state}
+    </Badge>
+  );
+  if (isScreen)
+    return (
+      <Header>
+        {back}
+        <HeaderTitle subtitle={key}>{name}</HeaderTitle>
+        <span className="flex shrink-0 pe-3">{badge}</span>
+      </Header>
+    );
+  return (
+    <header className="flex min-h-12 shrink-0 items-center gap-1 pe-4 ps-1">
+      {back}
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <h2 className="shrink-0 text-control font-medium">{name}</h2>
+        {key !== null && (
+          <span
+            title={key}
+            className="min-w-0 truncate text-label font-normal text-muted-foreground tabular-nums"
+          >
+            {key}
+          </span>
+        )}
+      </div>
+      {badge}
+    </header>
+  );
+}
+
 export function Body(self: BodyProps) {
-  const { model, send } = self;
+  const { model, props, send } = self;
   const heading = instanceHeading(self);
   const parts = instanceParts(self);
   const running = runningWorkers(self);
@@ -116,25 +157,7 @@ export function Body(self: BodyProps) {
     send({ _tag: 'Ran', message: { ...(payload as object), _tag: tag } });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex min-h-12 shrink-0 items-center gap-1 pe-4 ps-1">
-        <StackBack label="Back to the Actors" />
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <h2 className="shrink-0 text-control font-medium">{heading.name}</h2>
-          {heading.key !== null && (
-            <span
-              title={heading.key}
-              className="min-w-0 truncate text-label font-normal text-muted-foreground tabular-nums"
-            >
-              {heading.key}
-            </span>
-          )}
-        </div>
-        {heading.state !== null && (
-          <Badge variant="secondary" className="h-5 shrink-0">
-            {heading.state}
-          </Badge>
-        )}
-      </header>
+      <Heading heading={heading} isScreen={props.wide === 'trail'} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8">
         <div className="flex flex-col gap-6 pt-1">
           {heading.description !== null && (

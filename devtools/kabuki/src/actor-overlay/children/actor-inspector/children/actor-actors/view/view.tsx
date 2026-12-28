@@ -7,9 +7,20 @@ import {
   StackNext,
   StackScreen,
 } from '@kestack/web-platform/ui/blocks/stack';
+import {
+  Trail,
+  TrailNext,
+  TrailScreen,
+} from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { canPick, isPicking, markedOf, rowsOf } from '../shared/index.ts';
+import {
+  canPick,
+  isPicking,
+  markedOf,
+  openedName,
+  rowsOf,
+} from '../shared/index.ts';
 import type { ActorsShape, Entry } from '../shape.ts';
 import { COLUMNS, Header, Row } from './row.tsx';
 
@@ -85,67 +96,84 @@ function Bar({
   );
 }
 
-export function Body(self: BodyProps) {
-  const { props, send, instance } = self;
+function Tree(self: Omit<BodyProps, 'instance'>) {
+  const { send } = self;
   const picking = isPicking(self);
   return (
-    <GestureProvider>
-      <Stack wide={props.wide}>
-        <StackScreen>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {canPick(self) && (
-              <Bar
-                picking={picking}
-                marked={markedOf(self)}
-                onPick={() =>
-                  send(
-                    picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' },
-                  )
+    <div className="flex min-h-0 flex-1 flex-col">
+      {canPick(self) && (
+        <Bar
+          picking={picking}
+          marked={markedOf(self)}
+          onPick={() =>
+            send(picking ? { _tag: 'PickStopped' } : { _tag: 'PickStarted' })
+          }
+          onClear={() => send({ _tag: 'Cleared' })}
+        />
+      )}
+      <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <ul aria-label="Actors" className={cn(COLUMNS, 'pb-4')}>
+          <Header />
+          {rowsOf(self).map((entry) => {
+            const { id, address } = entry;
+            return (
+              <Row
+                key={id}
+                entry={entry}
+                onTurn={() => send({ _tag: 'Turned', id })}
+                onOpen={
+                  address === null
+                    ? null
+                    : () => send({ _tag: 'Opened', address })
                 }
-                onClear={() => send({ _tag: 'Cleared' })}
-              />
-            )}
-            <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <ul aria-label="Actors" className={cn(COLUMNS, 'pb-4')}>
-                <Header />
-                {rowsOf(self).map((entry) => {
-                  const { id, address } = entry;
-                  return (
-                    <Row
-                      key={id}
+                end={
+                  address === null || !entry.drawn ? (
+                    <span aria-hidden className="w-row shrink-0" />
+                  ) : (
+                    <Target
                       entry={entry}
-                      onTurn={() => send({ _tag: 'Turned', id })}
-                      onOpen={
-                        address === null
-                          ? null
-                          : () => send({ _tag: 'Opened', address })
-                      }
-                      end={
-                        address === null || !entry.drawn ? (
-                          <span aria-hidden className="w-row shrink-0" />
-                        ) : (
-                          <Target
-                            entry={entry}
-                            onPress={() =>
-                              send(
-                                entry.marked
-                                  ? { _tag: 'Cleared' }
-                                  : { _tag: 'Located', address },
-                              )
-                            }
-                          />
+                      onPress={() =>
+                        send(
+                          entry.marked
+                            ? { _tag: 'Cleared' }
+                            : { _tag: 'Located', address },
                         )
                       }
                     />
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
+                  )
+                }
+              />
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export function Body({ instance, ...self }: BodyProps) {
+  const { props, send } = self;
+  const close = () => send({ _tag: 'Closed' });
+  if (props.wide === 'trail')
+    return (
+      <>
+        <Tree {...self} />
+        <TrailNext onOpenChange={close}>
+          {instance !== null && (
+            <Trail>
+              <TrailScreen name={openedName(self)}>{instance}</TrailScreen>
+            </Trail>
+          )}
+        </TrailNext>
+      </>
+    );
+  return (
+    <GestureProvider>
+      <Stack>
+        <StackScreen>
+          <Tree {...self} />
         </StackScreen>
-        <StackNext onOpenChange={() => send({ _tag: 'Closed' })}>
-          {instance}
-        </StackNext>
+        <StackNext onOpenChange={close}>{instance}</StackNext>
       </Stack>
     </GestureProvider>
   );

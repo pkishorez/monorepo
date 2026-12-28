@@ -7,7 +7,10 @@ import { Instance } from '../index.ts';
 const story = (play: (s: Steps<typeof Instance>) => void) =>
   Effect.runPromise(
     Effect.scoped(
-      Effect.map(Story.make(Instance, { props: { address: 'Notes' } }), play),
+      Effect.map(
+        Story.make(Instance, { props: { address: 'Notes', wide: 'page' } }),
+        play,
+      ),
     ),
   );
 

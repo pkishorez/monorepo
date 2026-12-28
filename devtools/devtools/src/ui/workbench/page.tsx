@@ -1,3 +1,4 @@
+import { SessionInspectorView } from '../actor-app/children/shared/actor-session-inspector/index.js';
 import { ProjectView } from './actor-project/index.js';
 import { WorktreeView } from './actor-project/children/actor-worktree/index.js';
 import { TestsView } from './actor-project/children/actor-worktree/children/actor-tests/index.js';
@@ -24,6 +25,10 @@ interface ScenarioParams extends TestsParams {
 
 interface InstanceParams extends WorktreeParams {
   readonly instance: string;
+}
+
+interface SessionParams extends InstanceParams {
+  readonly session: string;
 }
 
 interface BrowserParams extends InstanceParams {
@@ -69,6 +74,14 @@ export const workbenchPage = {
             worktree: params.worktree,
             instance: params.instance,
           }),
+          routes: {
+            Kabuki: {
+              view: SessionInspectorView,
+              props: ({ params }: { readonly params: SessionParams }) => ({
+                name: params.session,
+              }),
+            },
+          },
         },
         Browser: {
           view: AppBrowserView,

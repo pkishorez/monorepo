@@ -25,6 +25,13 @@ export const placeOf = (
   return undefined;
 };
 
+export const openedName = ({ model }: Data) => {
+  const opened = placeOf(model.root, model.at);
+  if (opened === undefined) return '';
+  const key = keyOf(opened);
+  return key === null ? opened.actor : `${opened.actor} ${key}`;
+};
+
 export const markedOf = ({ model }: Data) => {
   const marked = placeOf(model.root, model.marked);
   return marked === undefined

@@ -5,13 +5,14 @@ import {
   Looked,
 } from '../../../../../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../../../../../../../services/kabuki-session/contract/index.ts';
+import { Wide } from '../../../../shared/index.ts';
 import type { Input } from '../../../../shared/index.ts';
 
 export const InstanceShape = Actor.define('Instance', {
   description:
     'One Actor’s Instance in full: its State, Model and Props, the Workers it runs, and the actions it takes now',
   requires: [KabukiSession],
-  props: { address: Schema.String },
+  props: { address: Schema.String, wide: Wide },
   model: {
     looked: Schema.NullOr(Looked),
     actions: Schema.NullOr(

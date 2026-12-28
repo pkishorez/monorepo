@@ -10,6 +10,7 @@ import {
   SidebarHeader,
   SidebarPanel,
 } from '@kestack/web-platform/ui/blocks/sidebar';
+import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import type { routes } from '../../routes.js';
 import { appName, isStale, shownSession } from '../shared/index.js';
 import type { AppShape } from '../shape.js';
@@ -32,6 +33,42 @@ export function Body({
   const read = data.sessions.value;
   const title = shown === null ? 'Home' : (appName(read, shown) ?? shown);
   const session = shownSession(read, shown);
+  const page = (
+    <Page
+      scroll={shown === null}
+      header={
+        <Header>
+          <SidebarButton />
+          <HeaderTitle
+            subtitle={
+              session === null ? undefined : (
+                <span className="md:hidden">
+                  <SessionLine session={session} />
+                </span>
+              )
+            }
+          >
+            {title}
+          </HeaderTitle>
+          {session !== null && (
+            <span className="hidden max-w-1/2 min-w-0 pe-4 text-caption text-muted-foreground md:flex">
+              <SessionLine session={session} />
+            </span>
+          )}
+        </Header>
+      }
+    >
+      {isStale(read) && (
+        <p
+          role="status"
+          className="px-4 py-2 text-caption text-muted-foreground"
+        >
+          Can’t reach DevTools. This is what it said last.
+        </p>
+      )}
+      {shown === null ? <Home read={read} /> : <Router.Outlet />}
+    </Page>
+  );
 
   return (
     <div {...root}>
@@ -60,41 +97,12 @@ export function Body({
               <SidebarContent className="flex-1">
                 {route?._tag === 'Workbench' ? (
                   <Router.Outlet />
+                ) : shown === null ? (
+                  page
                 ) : (
-                  <Page
-                    scroll={shown === null}
-                    header={
-                      <Header>
-                        <SidebarButton />
-                        <HeaderTitle
-                          subtitle={
-                            session === null ? undefined : (
-                              <span className="md:hidden">
-                                <SessionLine session={session} />
-                              </span>
-                            )
-                          }
-                        >
-                          {title}
-                        </HeaderTitle>
-                        {session !== null && (
-                          <span className="hidden max-w-1/2 min-w-0 pe-4 text-caption text-muted-foreground md:flex">
-                            <SessionLine session={session} />
-                          </span>
-                        )}
-                      </Header>
-                    }
-                  >
-                    {isStale(read) && (
-                      <p
-                        role="status"
-                        className="px-4 py-2 text-caption text-muted-foreground"
-                      >
-                        Can’t reach DevTools. This is what it said last.
-                      </p>
-                    )}
-                    {shown === null ? <Home read={read} /> : <Router.Outlet />}
-                  </Page>
+                  <Trail>
+                    <TrailScreen name={title}>{page}</TrailScreen>
+                  </Trail>
                 )}
               </SidebarContent>
             </div>

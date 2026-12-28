@@ -11,7 +11,9 @@ export const routes = Router.define(
             Tests: Route.at('/tests/:group', {
               children: { Scenario: Route.at('/:scenario') },
             }),
-            Instance: Route.at('/:instance'),
+            Instance: Route.at('/:instance', {
+              children: { Kabuki: Route.at('/kabuki/:session') },
+            }),
             Browser: Route.at('/:instance/browsers/:browser', {
               children: { Kabuki: Route.at('/kabuki') },
             }),

@@ -1,3 +1,4 @@
+export { Beside, Besides, useBesides, WithinScreen } from './beside.tsx';
 export { CLOSES, nearly, OPENS } from './arrive.ts';
 export { OVERLAY_CLASS, Overlay } from './overlay.tsx';
 export {

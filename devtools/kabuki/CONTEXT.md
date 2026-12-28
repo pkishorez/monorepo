@@ -100,7 +100,7 @@ What DevTools shows of one Kabuki Session, a Kabuki app of its own named `Inspec
 _Avoid_: panel, debugger, viewer, board
 
 **Actors**:
-The tab with the app's live Instances as a tree, each with its State. A row opens its Actor in full: its State, Model, Props, Workers and Actions, as a page over the tree on a phone and beside it on a wide screen.
+The tab with the app's live Instances as a tree, each with its State. A row opens its Actor in full: its State, Model, Props, Workers and Actions, as a page over the tree, or in DevTools as the next screen beside it.
 _Avoid_: inside, outline (that is the call), map, graph
 
 **Pick**:

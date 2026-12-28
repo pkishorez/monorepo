@@ -79,6 +79,11 @@ describe('AppInstance', () => {
       );
     }));
 
+  it('goes back to the app from a Kabuki Session opened in it', () =>
+    story((s) => {
+      s.send({ _tag: 'Returned' }).expectRunning('replace');
+    }));
+
   it('asks nothing while the apps are still loading, in generated Stories', () =>
     Effect.runPromise(
       Story.check(AppInstance, mounted, { invariant, commands }),

@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react';
-import { isFilled } from '../../components/shared/index.ts';
+import { Beside, isFilled } from '../../components/shared/index.ts';
 import { StackNext } from '../stack/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { Later } from './later.tsx';
@@ -25,7 +25,7 @@ export type TrailNextProps = {
   readonly children?: ReactNode;
 };
 
-/** The screen opened from a Trail's `TrailScreen`, or nothing. */
+/** The screen opened from a Trail's `TrailScreen`, or nothing: beside the `TrailScreen`, or anywhere inside it. */
 export function TrailNext(props: TrailNextProps) {
   const around = useContext(Around);
   return around === null ? (
@@ -54,16 +54,18 @@ function Opening({
 
   if (!isThere) return null;
   return (
-    <Later
-      around={around}
-      level={level + 1}
-      isOpen={isOpen}
-      enters={isDrawn.current}
-      isLeaving={isLeaving}
-      onLeave={() => setIsLeaving(true)}
-      onBack={() => onOpenChange(false)}
-    >
-      {children}
-    </Later>
+    <Beside>
+      <Later
+        around={around}
+        level={level + 1}
+        isOpen={isOpen}
+        enters={isDrawn.current}
+        isLeaving={isLeaving}
+        onLeave={() => setIsLeaving(true)}
+        onBack={() => onOpenChange(false)}
+      >
+        {children}
+      </Later>
+    </Beside>
   );
 }

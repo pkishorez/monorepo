@@ -4,7 +4,7 @@ export const Tab = Schema.Literals(['actors', 'scenes', 'world', 'console']);
 
 export type Tab = typeof Tab.Type;
 
-export const Wide = Schema.Literals(['page', 'panel']);
+export const Wide = Schema.Literals(['page', 'trail']);
 
 export type Wide = typeof Wide.Type;
 

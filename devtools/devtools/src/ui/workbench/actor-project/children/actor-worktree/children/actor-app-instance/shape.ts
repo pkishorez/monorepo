@@ -102,6 +102,10 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       title: 'Never mind',
       description: 'Closes the question, and starts nothing',
     }),
+    Returned: Schema.Struct({}).annotate({
+      title: 'Go back to the app',
+      description: 'Closes the view of its Kabuki Session, which goes on',
+    }),
     Refused: {
       message: Schema.String.annotate({
         examples: ['DevTools isn’t running.'],

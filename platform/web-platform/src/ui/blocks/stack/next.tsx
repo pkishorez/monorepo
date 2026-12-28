@@ -14,6 +14,7 @@ import {
   type AnimationPlaybackControls,
 } from 'motion/react';
 import {
+  Beside,
   isFilled,
   IsOpen,
   Opened,
@@ -46,7 +47,7 @@ export type StackNextProps = {
   readonly children?: ReactNode;
 };
 
-/** The screen opened from a Stack's `StackScreen`, or nothing. */
+/** The screen opened from a Stack's `StackScreen`, or nothing: beside the `StackScreen`, or anywhere inside it. */
 export function StackNext({
   open = true,
   onOpenChange,
@@ -67,15 +68,20 @@ export function StackNext({
 
   if (!isThere) return null;
   return (
-    <GestureZone style={isWide ? SELECTABLE : undefined} className={ZONE_CLASS}>
-      <Sheet
-        isOpen={isOpen}
-        enters={isShown.current}
-        onOpenChange={onOpenChange}
+    <Beside>
+      <GestureZone
+        style={isWide ? SELECTABLE : undefined}
+        className={ZONE_CLASS}
       >
-        {children}
-      </Sheet>
-    </GestureZone>
+        <Sheet
+          isOpen={isOpen}
+          enters={isShown.current}
+          onOpenChange={onOpenChange}
+        >
+          {children}
+        </Sheet>
+      </GestureZone>
+    </Beside>
   );
 }
 
