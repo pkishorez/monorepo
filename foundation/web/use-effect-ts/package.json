@@ -2,7 +2,7 @@
   "name": "use-effect-ts",
   "version": "0.0.14",
   "private": false,
-  "description": "React hooks that run Effect programs inside a component's lifetime and cache Effect results with TanStack Query.",
+  "description": "React hooks that run Effect programs inside a component's lifetime.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,12 +16,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    },
-    "./query": {
-      "@kestack/source": "./src/query/index.ts",
-      "types": "./dist/query/index.d.ts",
-      "import": "./dist/query/index.js",
-      "default": "./dist/query/index.js"
     }
   },
   "files": [
@@ -38,9 +32,6 @@
     "build": "tsc",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@tanstack/react-query": "catalog:"
   },
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",

@@ -127,7 +127,6 @@ catalog:
   # failed that one. From 0.15 a live query subscribes its sources only on
   # preload, which Replica.query relies on.
   '@tanstack/db': 1.0.0-rc.1.10
-  '@tanstack/react-query': 5.108.10
   '@tsconfig/node22': 22.0.8
   '@types/better-sqlite3': 9.6.0
   '@types/bun': 1.5.0
