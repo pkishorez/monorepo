@@ -22,15 +22,7 @@ import {
   useEscape,
 } from '../../components/shared/index.ts';
 import { SPRING } from '../../foundations/index.ts';
-import {
-  CORNER,
-  EDGE_CLASS,
-  GRIP_CLASS,
-  LAYER_CLASS,
-  PEEK,
-  SHEET,
-  ZONE_CLASS,
-} from './styles.ts';
+import { SHEET, ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
 const COMES = { ...SPRING, visualDuration: 0.25 };
@@ -39,8 +31,8 @@ export type StackNextProps = {
   /**
    * Whether the next screen is open: true by default.
    *
-   * False keeps it as it is, its scroll and all it holds. On a phone a sliver
-   * of it rests at the right edge, and a swipe left brings it back.
+   * False keeps it as it is, out of sight: its scroll and all it holds. On a
+   * phone a swipe left then brings it back.
    */
   readonly open?: boolean;
   /**
@@ -111,7 +103,6 @@ function Sheet({
   const travels = useRef(enters);
   const isDrawnIn = useRef(false);
   const width = () => sheet.current?.clientWidth || innerWidth;
-  const rest = () => width() - (isWide ? 0 : PEEK);
   const close = () => onOpenChange(false);
   const swipe = useBackSwipe({
     enabled: !isWide && isOpen,
@@ -122,21 +113,19 @@ function Sheet({
   const { x } = swipe;
   const isPanel = isWide && wide === 'panel';
   const visibility = useTransform(() =>
-    isWide && gone.get() >= 1 && !isOpen ? 'hidden' : 'inherit',
+    gone.get() >= 1 && !isOpen ? 'hidden' : 'inherit',
   );
-  const corner = useTransform(gone, [0, 0.05], [0, CORNER]);
-  const edge = useTransform(gone, [0.75, 1], [0, 1]);
 
   useLayoutEffect(() => {
     const follow = (at: number) =>
-      gone.set(Math.min(Math.max(at / rest(), 0), 1));
+      gone.set(Math.min(Math.max(at / width(), 0), 1));
     const stop = x.on('change', follow);
     return () => {
       stop();
       coming.current?.stop();
       gone.jump(1);
     };
-  }, [x, gone, isWide]);
+  }, [x, gone]);
 
   useLayoutEffect(() => {
     const isMoving = travels.current && !isWide && !still();
@@ -144,9 +133,9 @@ function Sheet({
     const isComing = isDrawnIn.current;
     isDrawnIn.current = false;
     if (isOpen && isComing) return;
-    const away = rest();
+    const away = width();
+    if (gone.get() >= 1) x.jump(away);
     if (isMoving) {
-      if (isOpen && x.get() === 0) x.jump(width());
       coming.current = isOpen
         ? animate(x, 0, COMES)
         : animate(x, away, { ...SPRING, onComplete: () => x.jump(away) });
@@ -156,28 +145,13 @@ function Sheet({
     gone.jump(isOpen ? 0 : 1);
   }, [isOpen, isWide, x, gone]);
 
-  useLayoutEffect(() => {
-    const element = sheet.current;
-    if (isWide || isOpen || element === null) return;
-    if (typeof ResizeObserver === 'undefined') return;
-    let was = width();
-    const observer = new ResizeObserver(() => {
-      if (width() === was) return;
-      was = width();
-      coming.current?.stop();
-      x.jump(rest());
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [isOpen, isWide, x]);
-
   useImperativeHandle(handle, () => ({
     drawIn: (by) => {
-      if (!isOpen) x.set(Math.max(rest() - by, 0));
+      if (!isOpen) x.set(width() - by);
     },
     comeIn: ({ from, velocity }) => {
       isDrawnIn.current = true;
-      x.jump(still() ? 0 : Math.max(rest() - from, 0));
+      x.jump(still() ? 0 : width() - from);
       if (!still())
         coming.current = animate(x, 0, { ...COMES, velocity: -velocity });
       onOpenChange(true);
@@ -206,22 +180,12 @@ function Sheet({
       data-slot="stack-over"
       inert={!isOpen}
       tabIndex={-1}
-      style={{
-        x,
-        visibility,
-        borderTopLeftRadius: corner,
-        borderBottomLeftRadius: corner,
-      }}
+      style={{ x, visibility }}
       className={SHEET[isOpen ? wide : 'page']}
     >
       <IsOpen value={isAroundOpen && isOpen}>
-        <Opened value={{ back, closes: isPanel }}>
-          <div className={LAYER_CLASS}>{children}</div>
-        </Opened>
+        <Opened value={{ back, closes: isPanel }}>{children}</Opened>
       </IsOpen>
-      <motion.div aria-hidden style={{ opacity: edge }} className={EDGE_CLASS}>
-        <span className={GRIP_CLASS} />
-      </motion.div>
     </motion.div>
   );
 }
