@@ -20,6 +20,8 @@ import { appToolsLayer } from './services/app-tools/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { askSetup, launcherLayer } from './services/launcher/real/index.ts';
 import type { AppFolders } from './services/app-folders/contract/index.ts';
+import type { AssistantData } from './services/assistant-data/contract/index.ts';
+import type { CodingAgents } from './services/coding-agents/contract/index.ts';
 import type { Forwarding } from './services/forwarding/contract/index.ts';
 import type { Tunnel } from './services/tunnel/contract/index.ts';
 
@@ -33,7 +35,15 @@ export interface Given {
   readonly tunnel: (local: string, setup: Setup) => Layer.Layer<Tunnel>;
   readonly computer: (
     setup: Setup,
-  ) => Layer.Layer<Folder | Downloads | Processes | Forwarding | AppFolders>;
+  ) => Layer.Layer<
+    | AppFolders
+    | AssistantData
+    | CodingAgents
+    | Downloads
+    | Folder
+    | Forwarding
+    | Processes
+  >;
 }
 
 export const routesFor = ({

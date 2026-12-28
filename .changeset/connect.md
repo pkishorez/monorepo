@@ -22,3 +22,5 @@ The Connect UI's fake world runs two Computers, each with its own Launcher, fold
 The Connect server runs the Apps Cloud wants: it downloads each one, starts its server with a pass and a key made fresh at each start, starts it again when it ends, and forwards an App's UI to it at `/apps/<id>/`. The Connect UI sees every App and the data left behind, asks Connect to check with Cloud, and deletes data left behind. cli-platform's new `Processes` starts a Node program for both the Launcher and the Connect server, and `Downloads.getAt` puts a checked file at a name of the caller's. Folder can make, list and remove folders, and the fake network serves one host on many ports
 
 The Launcher and the Connect server show their Kabuki trees in DevTools when DevTools' Workbench started them, and do nothing otherwise.
+
+The agents on a Computer: open a Computer to see its Claude and Codex accounts, who is signed in to each, and what to do when nobody is. Each has a name, a home folder, a model and how much it thinks, and one is used first. Another account is added by picking its home folder.

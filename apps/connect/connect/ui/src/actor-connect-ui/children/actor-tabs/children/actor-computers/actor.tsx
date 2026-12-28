@@ -12,9 +12,13 @@ import {
 } from '../../../../../replica/index.ts';
 import { computersSeen, reachable } from '../../../../shared/index.ts';
 import { Computer, ComputerView } from './children/actor-computer/index.ts';
+import {
+  ComputerPage,
+  ComputerPageView,
+} from './children/actor-computer-page/index.ts';
 import { changeAccounts, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
-import { removedApp, unreached } from './shared/index.ts';
+import { computerOpened, removedApp, unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const refused = ({ message }: { readonly message: string }) =>
@@ -171,6 +175,10 @@ export const Computers = ComputersShape.build({
         updates: self.props.updates,
       }),
       emits: {
+        PageOpened: (_, computerId) => ({
+          _tag: 'Went',
+          to: { _tag: 'Computer', computerId, agent: null },
+        }),
         UpdateAsked: ({ app }) => ({ _tag: 'UpdateAsked', which: app }),
         AppOpened: ({ app }) => ({
           _tag: 'Went',
@@ -205,6 +213,17 @@ export const Computers = ComputersShape.build({
         }),
       },
     }),
+    page: Actor.child(ComputerPage, {
+      each: computerOpened,
+      key: ({ computer }) => computer.computerId,
+      props: (self) => ({
+        account: self.props.account,
+        connections: self.props.connections,
+        computer: self.row.computer,
+        agent: self.row.agent,
+      }),
+      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
+    }),
   },
 });
 
@@ -213,6 +232,9 @@ export const ComputersView = View.make(Computers, (self) => (
     {...self}
     computers={self.children.computer.map((one) => (
       <ComputerView key={one.key} instance={one} />
+    ))}
+    page={self.children.page.map((one) => (
+      <ComputerPageView key={one.key} instance={one} />
     ))}
   />
 ));

@@ -2,6 +2,7 @@ import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
 import { Effect } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { Agents } from './children/actor-agents/index.ts';
 import { Apps } from './children/actor-apps/index.ts';
 import {
   checkIn,
@@ -82,6 +83,7 @@ export const Server = ServerShape.build({
     checkWithCloud: (self) => Effect.asVoid(self.send({ _tag: 'CheckAsked' })),
   },
   children: {
+    agents: Actor.child(Agents),
     apps: Actor.child(Apps, {
       while: ({ state }) => state._tag !== 'Stopping',
       input: ({ model }) => ({ connect: model.connect, pace: model.pace }),

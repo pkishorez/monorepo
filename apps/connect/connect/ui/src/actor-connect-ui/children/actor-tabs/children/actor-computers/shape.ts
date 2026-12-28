@@ -2,15 +2,21 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AddAgent,
   AddApp,
   AddLocalApp,
+  ChangeAgent,
   ChangeComputer,
   DeleteData,
+  FoldersThere,
+  KnownAgents,
   KnownComputers,
   KnownApps,
   KnownNews,
   NewLocalApp,
+  RemoveAgent,
   RemoveApp,
+  RestoreAgent,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
@@ -62,6 +68,12 @@ export const ComputersShape = Actor.define('Computers', {
       RemoveApp,
       ChangeComputer,
       DeleteData,
+      KnownAgents,
+      FoldersThere,
+      AddAgent,
+      ChangeAgent,
+      RemoveAgent,
+      RestoreAgent,
     ),
   ],
   props: {

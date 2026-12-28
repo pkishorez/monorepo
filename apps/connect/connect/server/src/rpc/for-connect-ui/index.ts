@@ -4,6 +4,7 @@ import {
   PATH,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { server as serve } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
+import { agentsHandlers } from './agents.ts';
 import { appDataHandlers } from './app-data.ts';
 import { appsHandlers } from './apps.ts';
 import { cloudHandlers } from './cloud.ts';
@@ -21,6 +22,7 @@ export const handlersForConnectUi = ({
   serve(
     ConnectServerForConnectUi,
     Layer.mergeAll(
+      agentsHandlers(server),
       appsHandlers(server),
       localAppsHandlers(server),
       foldersHandlers,

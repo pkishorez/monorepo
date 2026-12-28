@@ -1,3 +1,4 @@
+import { onAgents } from './agents.ts';
 import { onApps } from './apps.ts';
 import { onComputers } from './computers.ts';
 import { onLocalApps } from './local-apps.ts';
@@ -19,6 +20,10 @@ export const scenes = [
   scene.opens('Opens Connect to try an App being built', {
     ...opensAsAda,
     next: onLocalApps,
+  }),
+  scene.opens('Opens Connect to set up its coding agents', {
+    ...opensAsAda,
+    next: onAgents,
   }),
   scene.opens('Opens Connect to look after its Computers', {
     ...opensAsAda,

@@ -53,7 +53,13 @@ const why = (path: string, cause: unknown) =>
     ? `${path} is not there any more.`
     : `Connect may not read ${path}.`;
 
-export const listFolders = (asked: string | null, searchPath: string) =>
+export const listFolders = (
+  asked: string | null,
+  {
+    searchPath,
+    hidden,
+  }: { readonly searchPath: string; readonly hidden: boolean },
+) =>
   Effect.gen(function* () {
     const reading = <A>(path: string, read: () => Promise<A>) =>
       Effect.tryPromise({
@@ -68,7 +74,7 @@ export const listFolders = (asked: string | null, searchPath: string) =>
     );
     const folders = yield* Effect.forEach(
       entries.filter(
-        ({ name }) => !name.startsWith('.') && !LEFT_OUT.has(name),
+        ({ name }) => (hidden || !name.startsWith('.')) && !LEFT_OUT.has(name),
       ),
       (entry) =>
         Effect.map(folderAt(path, entry), (at) =>

@@ -1,12 +1,18 @@
-import { Effect, Layer, Schema } from 'effect';
-import { Replica } from '@kestack/replica-toolkit';
+import { Effect, Layer, Schema, Stream } from 'effect';
+import { Replica, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
   Computer,
   Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { LocalInfo } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
-import { FolderList } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import {
+  AgentChange,
+  AgentSeen,
+  AgentsSeen,
+  FolderList,
+  LookingFor,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -17,6 +23,8 @@ export const AccountGroup = Replica.root().child(DEVICE.group);
 export const AppGroup = AccountGroup.child('app');
 
 export const AppRowsGroup = AppGroup.child(COMPUTER_GROUP);
+
+export const ComputerGroup = AccountGroup.child('computer');
 
 const OfAccount = { account: Schema.String };
 
@@ -261,24 +269,173 @@ export const BuildLocalApp = Replica.mutation('BuildLocalApp', {
 });
 
 export const FoldersThere = Replica.single('folders-there', {
-  args: Schema.Struct({ ...Reach, path: Schema.NullOr(Schema.String) }),
+  args: Schema.Struct({
+    ...Reach,
+    path: Schema.NullOr(Schema.String),
+    lookingFor: LookingFor,
+  }),
   schema: FolderList,
   persist: false,
-  fetch: ({ address, key, path }) =>
+  fetch: ({ address, key, path, lookingFor }) =>
     Effect.flatMap(ConnectServer, ({ folders }) =>
-      folders.get({ address, key }, path),
+      folders.get({ address, key }, path, lookingFor),
     ),
 });
 
-export const replicaLayer = Layer.mergeAll(
-  KnownComputers.layer,
-  KnownApps.layer,
-  KnownNews.layer,
-  WantedFiles.layer,
-  FoldersThere.layer,
+const reachIn = (account: string, computer: string) =>
+  KnownComputers.effect.stream({ account }).pipe(
+    Stream.map((read) => {
+      const status =
+        read._tag === 'Pending'
+          ? undefined
+          : read.value?.computers.find(
+              ({ computerId }) => computerId === computer,
+            )?.status;
+      return status?._tag === 'Online'
+        ? { address: status.address, key: status.key }
+        : null;
+    }),
+    Stream.changesWith(
+      (before, after) =>
+        before?.address === after?.address && before?.key === after?.key,
+    ),
+  );
+
+export const KnownAgents = Replica.single('agents', {
+  group: ComputerGroup,
+  schema: AgentsSeen,
+  sync: ({ account, computer }) =>
+    Sync.snapshot({
+      subscribe: () =>
+        reachIn(account, computer).pipe(
+          Stream.switchMap((at) =>
+            at === null
+              ? Stream.never
+              : Stream.unwrap(
+                  Effect.map(ConnectServer, ({ agents }) => agents.watch(at)),
+                ),
+          ),
+          Stream.map((seen) => [seen]),
+        ),
+    }),
+});
+
+const OnComputer = {
+  account: Schema.String,
+  computer: Schema.String,
+  ...Reach,
+};
+
+const OneAgent = { ...OnComputer, agentId: Schema.String };
+
+export const AddAgent = Replica.mutation('AddAgent', {
+  requires: { known: KnownAgents },
+  args: Schema.Struct({
+    ...OneAgent,
+    kind: AgentSeen.fields.kind,
+    name: Schema.String,
+    home: Schema.String,
+  }),
+  error: NotDone,
+  optimistic: ({ account, computer, ...asked }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.agents = [
+        ...now.agents,
+        {
+          agentId: asked.agentId,
+          kind: asked.kind,
+          name: asked.name,
+          home: asked.home,
+          model: null,
+          effort: null,
+          isFirst: false,
+          status: null,
+          isChecking: true,
+        },
+      ];
+    });
+  },
+  run: ({ address, key, agentId, name, home }) =>
+    Effect.flatMap(ConnectServer, ({ agents }) =>
+      agents.add({ address, key }, { agentId, name, home }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const ChangeAgent = Replica.mutation('ChangeAgent', {
+  requires: { known: KnownAgents },
+  args: Schema.Struct({ ...OneAgent, change: AgentChange }),
+  error: NotDone,
+  optimistic: ({ account, computer, agentId, change }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.agents = now.agents.map((agent) =>
+        agent.agentId === agentId
+          ? {
+              ...agent,
+              ...change,
+              ...(change.home === undefined
+                ? {}
+                : { status: null, isChecking: true }),
+            }
+          : change.isFirst === true
+            ? { ...agent, isFirst: false }
+            : agent,
+      );
+    });
+  },
+  run: ({ address, key, agentId, change }) =>
+    Effect.flatMap(ConnectServer, ({ agents }) =>
+      agents.change({ address, key }, agentId, change),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const RemoveAgent = Replica.mutation('RemoveAgent', {
+  requires: { known: KnownAgents },
+  args: Schema.Struct(OneAgent),
+  error: NotDone,
+  optimistic: ({ account, computer, agentId }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.agents = now.agents.filter((agent) => agent.agentId !== agentId);
+    });
+  },
+  run: ({ address, key, agentId }) =>
+    Effect.flatMap(ConnectServer, ({ agents }) =>
+      agents.remove({ address, key }, agentId),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const RestoreAgent = Replica.mutation('RestoreAgent', {
+  requires: { known: KnownAgents },
+  args: Schema.Struct({ ...OnComputer, agent: AgentSeen }),
+  error: NotDone,
+  optimistic: ({ account, computer, agent }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.agents = [
+        ...now.agents.map((one) =>
+          agent.isFirst ? { ...one, isFirst: false } : one,
+        ),
+        agent,
+      ];
+    });
+  },
+  run: ({ address, key, agent }) =>
+    Effect.flatMap(ConnectServer, ({ agents }) =>
+      agents.restore({ address, key }, agent.agentId),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const replicaLayer = KnownAgents.layer.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      KnownComputers.layer,
+      KnownApps.layer,
+      KnownNews.layer,
+      WantedFiles.layer,
+      FoldersThere.layer,
+    ),
+  ),
 );
 
-export { Apps, Computer, Release };
+export { AgentChange, AgentSeen, AgentsSeen, Apps, Computer, Release };
 
 export type { LocalInfo };
 export type WantedFile = typeof WantedFile.Type;

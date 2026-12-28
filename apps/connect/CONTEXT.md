@@ -84,6 +84,18 @@ _Avoid_: action, command, function
 An App's data folder on a Computer the App was removed from. A stopped App's data is not left behind. It is kept until the User chooses "Delete data".
 _Avoid_: orphaned, stale
 
+**Agent**:
+Claude or Codex on one Computer, with one home folder and so one account. It has a name, a model and how much it thinks.
+_Avoid_: harness, provider, bot, profile
+
+**Home folder** of an agent:
+Where Claude or Codex keeps its sign-in and its settings, such as `~/.claude`. Each account has its own.
+_Avoid_: config directory, profile folder
+
+**Used first**:
+Of an agent: the one a new chat and an App get when nobody chose another. Each Computer has one.
+_Avoid_: default, primary, main
+
 **Computer**:
 A machine of the User's running the Launcher.
 _Avoid_: device, node, connection

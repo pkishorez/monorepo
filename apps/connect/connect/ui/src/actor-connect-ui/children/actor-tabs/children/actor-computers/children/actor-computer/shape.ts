@@ -40,6 +40,10 @@ export const ComputerShape = Actor.define('Computer', {
   model: { opened: Schema.Int },
   state: { Still: {}, FindingFolder: {} },
   message: {
+    PageAsked: Schema.Struct({}).annotate({
+      title: 'Open this Computer’s page',
+      description: 'Shows the coding agents on it, and how each works.',
+    }),
     FolderAsked: Schema.Struct({}).annotate({
       title: 'Add from a folder',
       description:
@@ -110,6 +114,7 @@ export const ComputerShape = Actor.define('Computer', {
     }),
   },
   emits: {
+    PageOpened: {},
     UpdateAsked: { app: Schema.String },
     AppOpened: { app: Schema.String },
     AppAdded: { app: Schema.String },

@@ -36,3 +36,5 @@ Local Apps: an App of your own, in a folder on one of your Computers. **Add**, t
 New calls: `LocalApps.Add` on Cloud; `LocalApps.Reload`, `LocalApps.Stop` and `Folders.Get` on the Connect server; `Release.StopBuild` for an App, whose `Release.Watch` gains `local`. An App's `package.json` may say how it is built, in `connect.local`.
 
 **Breaking:** `Apps.DeleteData` of the Connect server is now `AppData.Delete`. Each contract with three Things or more has one file for each.
+
+New calls of the Connect server: `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.Remove` and `.Restore`. **Breaking:** `Folders.Get` takes `lookingFor`, and a folder may be the home of an agent.

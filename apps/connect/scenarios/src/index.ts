@@ -1,5 +1,6 @@
 import type { Sections } from '@kestack/workbench/scenario';
 import useYourApps from './ai/use-your-apps.ts';
+import setUpAgents from './assistant/set-up-agents.ts';
 import removeAComputer from './cleaning-up/remove-a-computer.ts';
 import removeAnApp from './cleaning-up/remove-an-app.ts';
 import twoAccounts from './cleaning-up/two-accounts.ts';
@@ -37,6 +38,12 @@ export default {
     about:
       'An AI you use, such as Claude, works in your Apps once you allow it.',
     scenarios: { 'use-your-apps': useYourApps },
+  },
+  assistant: {
+    name: 'Assistant',
+    about:
+      'The coding agents on your Computers, and the Assistant that works with them.',
+    scenarios: { 'set-up-agents': setUpAgents },
   },
   'local-apps': {
     name: 'Local Apps',

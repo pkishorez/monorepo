@@ -1,4 +1,5 @@
 import {
+  Context,
   Deferred,
   Effect,
   Layer,
@@ -8,7 +9,7 @@ import {
   Semaphore,
   Stream,
 } from 'effect';
-import type { Scope, Context } from 'effect';
+import type { Scope } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
@@ -42,6 +43,11 @@ import { routesFor } from '../run-server.ts';
 import { AppFiles } from '../services/app-files/contract/index.ts';
 import type { AppServer } from '../services/app-files/contract/index.ts';
 import { appFolders } from '../services/app-folders/fake/index.ts';
+import { AssistantData } from '../services/assistant-data/contract/index.ts';
+import type { AgentRecord } from '../services/assistant-data/contract/index.ts';
+import { assistantData } from '../services/assistant-data/fake/index.ts';
+import { CodingAgents } from '../services/coding-agents/contract/index.ts';
+import { codingAgents } from '../services/coding-agents/fake/index.ts';
 import { appToolsLayer } from '../services/app-tools/real/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -219,12 +225,18 @@ export interface Started {
     control: string,
     payload?: object,
   ) => Effect.Effect<void, unknown>;
+  readonly pressAgents: (
+    control: string,
+    payload?: object,
+  ) => Effect.Effect<void, unknown>;
+  readonly pressData: (control: string) => Effect.Effect<void, unknown>;
 }
 
 export const connectOnFakeNet = <A, E>(
   options: {
     readonly apps: ReadonlyArray<WantedApp>;
     readonly withData?: ReadonlyArray<string>;
+    readonly agents?: ReadonlyArray<AgentRecord>;
     readonly programs?: Parameters<typeof processes>[0]['programs'];
   },
   test: (
@@ -243,6 +255,8 @@ export const connectOnFakeNet = <A, E>(
       programs: options.programs ?? { echo: echoApp },
     }),
     appFolders,
+    assistantData,
+    codingAgents,
   ]);
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
@@ -258,10 +272,16 @@ export const connectOnFakeNet = <A, E>(
             }),
             Layer.effect(Processes)(Effect.service(Processes)),
             Layer.effect(AppFolders)(Effect.service(AppFolders)),
+            Layer.effect(AssistantData)(Effect.service(AssistantData)),
+            Layer.effect(CodingAgents)(Effect.service(CodingAgents)),
             relayForwardingLayer,
           ),
         ),
       ),
+    );
+    yield* Effect.forEach(
+      options.agents ?? [],
+      Context.get(services, AssistantData).keepAgent,
     );
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
@@ -309,6 +329,9 @@ export const connectOnFakeNet = <A, E>(
         world.control('processes', control, payload),
       pressFolders: (control, payload = {}) =>
         world.control('appFolders', control, payload),
+      pressAgents: (control, payload = {}) =>
+        world.control('codingAgents', control, payload),
+      pressData: (control) => world.control('assistantData', control, {}),
     });
   }).pipe(Effect.scoped, Effect.provide(world.layer));
 };

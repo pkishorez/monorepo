@@ -6,6 +6,18 @@
       "for": ["src/rpc"],
       "why": "What this part says about itself, in every contract it answers."
     },
+    "src/db": {
+      "for": ["src/services"],
+      "why": "The table Connect keeps on this Computer. Only assistant-data reads or writes it."
+    },
+    "src/services/shared": {
+      "for": ["src/services"],
+      "why": "What several services ask of the Computer."
+    },
+    "src/services/*/shared": {
+      "for": [".."],
+      "why": "What the real service and its Fake both do."
+    },
     "src/services/*/contract": {
       "for": ["../../.."],
       "why": "How the Actors reach the other parts."

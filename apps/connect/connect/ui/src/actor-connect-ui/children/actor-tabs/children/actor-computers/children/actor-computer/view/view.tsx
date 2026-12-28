@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -37,7 +38,19 @@ export function Body({
     <section {...root} aria-label={name} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h2 className="truncate text-lede font-semibold">{name}</h2>
+          <h2 className="-mx-2 min-w-0">
+            <button
+              type="button"
+              className="flex min-h-11 max-w-full items-center gap-1 rounded-control px-2 text-lede font-semibold transition-colors duration-150 ease-out outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-foreground/8 pointer-fine:min-h-9"
+              onClick={() => send({ _tag: 'PageAsked' })}
+            >
+              <span className="truncate">{name}</span>
+              <ChevronRightIcon
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+            </button>
+          </h2>
           <p
             role="status"
             className="flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground"

@@ -11,6 +11,10 @@ import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import {
   AppFolders,
   appFolders,
+  AssistantData,
+  assistantData,
+  CodingAgents,
+  codingAgents,
   relayForwardingLayer,
 } from '@kestack/connect-server/fake';
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
@@ -39,6 +43,8 @@ export const computer = (address: string) => [
   ...cliPlatform,
   signIn(),
   appFolders,
+  assistantData,
+  codingAgents,
   processes({
     host: address,
     gives: netServices,
@@ -46,11 +52,21 @@ export const computer = (address: string) => [
     otherwise: runApp(address),
   }),
   connectProcess({
-    gives: [...netServices, AppFolders, Folder, Downloads, Processes],
+    gives: [
+      ...netServices,
+      AppFolders,
+      AssistantData,
+      CodingAgents,
+      Folder,
+      Downloads,
+      Processes,
+    ],
     run: ({ env }) =>
       Effect.gen(function* () {
         const machine = yield* Effect.context<
           | AppFolders
+          | AssistantData
+          | CodingAgents
           | Folder
           | Downloads
           | Processes

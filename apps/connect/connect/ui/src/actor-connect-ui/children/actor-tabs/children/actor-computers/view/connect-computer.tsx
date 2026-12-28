@@ -1,6 +1,5 @@
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import {
   Drawer,
   DrawerActions,
@@ -10,6 +9,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@kestack/web-platform/ui/components/drawer';
+import { Command } from './shared/index.ts';
 
 const COMMAND = 'npx @kestack/connect';
 
@@ -34,7 +34,7 @@ export function FirstComputer({
         Open a terminal on the Computer you want to reach, and run this. Then
         sign in there as <span className="text-foreground">{email}</span>.
       </p>
-      <Command />
+      <Command>{COMMAND}</Command>
       <Button
         variant="secondary"
         className="self-start"
@@ -73,7 +73,7 @@ export function ConnectAnother({
           Run this in a terminal on it, and sign in there as {email}.
         </DrawerDescription>
         <div className="py-4">
-          <Command />
+          <Command>{COMMAND}</Command>
         </div>
         <DrawerActions>
           <DrawerClose render={<Button />} onClick={onReload}>
@@ -82,18 +82,5 @@ export function ConnectAnother({
         </DrawerActions>
       </DrawerContent>
     </Drawer>
-  );
-}
-
-function Command() {
-  return (
-    <div className="flex items-center gap-2 rounded-card bg-muted py-1.5 pr-1.5 pl-4">
-      <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[15px] leading-6 whitespace-nowrap [scrollbar-width:none]">
-        {COMMAND}
-      </code>
-      <CopyButton text={COMMAND} label="Copy the command" variant="surface">
-        Copy
-      </CopyButton>
-    </div>
   );
 }

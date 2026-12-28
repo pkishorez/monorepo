@@ -66,6 +66,21 @@ const on = (
     ({ computer }) => steps(COMPUTERS[computer]),
   );
 
+const agentAt = (
+  description: string,
+  control: 'SignOut' | 'Uninstall' | 'Break',
+) =>
+  Fake.steps(
+    Schema.Struct({ computer: Computer, home: Schema.String }).annotate({
+      description,
+    }),
+    ({ computer, home }) => [
+      Scene.control(`${COMPUTERS[computer].machine}.codingAgents`, control, {
+        home,
+      }),
+    ],
+  );
+
 const bothLines = (
   control: 'Cut' | 'Restore' | 'HoldAnswers' | 'LetAnswersGo',
   { launcher, address }: (typeof COMPUTERS)[Computer],
@@ -154,6 +169,57 @@ export const computers = Fake.group({
         Scene.control(`${machine}.appFolders`, 'LetBuildsEnd', {}),
       ],
     ),
+    SignOutOfAgent: agentAt(
+      'Signs out of the agent in a home folder, in a terminal there.',
+      'SignOut',
+    ),
+    UninstallAgent: agentAt(
+      'Takes the program of the agent in a home folder off this Computer.',
+      'Uninstall',
+    ),
+    BreakAgent: agentAt(
+      'Makes the agent in a home folder fail when it is asked how it is.',
+      'Break',
+    ),
+    SignInToAgent: Fake.steps(
+      Schema.Struct({
+        computer: Computer,
+        home: Schema.String,
+        account: Schema.String,
+        plan: Schema.String,
+      }).annotate({
+        description:
+          'Signs in to the agent in a home folder, in a terminal there.',
+      }),
+      ({ computer, ...signedIn }) => [
+        Scene.control(
+          `${COMPUTERS[computer].machine}.codingAgents`,
+          'SignIn',
+          signedIn,
+        ),
+      ],
+    ),
+    HoldAgents: on(
+      'Keeps the agents on this Computer from saying how they are.',
+      ({ machine }) => [
+        Scene.control(`${machine}.codingAgents`, 'HoldChecks', {}),
+      ],
+    ),
+    LetAgentsSay: on(
+      'Lets the agents on this Computer say how they are.',
+      ({ machine }) => [
+        Scene.control(`${machine}.codingAgents`, 'LetChecksEnd', {}),
+      ],
+    ),
+    FillDisk: on(
+      'Fills the disk of this Computer, so Connect keeps nothing new there.',
+      ({ machine }) => [
+        Scene.control(`${machine}.assistantData`, 'StopKeeping', {}),
+      ],
+    ),
+    FreeDisk: on('Makes room on that disk again.', ({ machine }) => [
+      Scene.control(`${machine}.assistantData`, 'KeepAgain', {}),
+    ]),
     CrashApp: Fake.steps(
       Schema.Struct({
         computer: Computer,

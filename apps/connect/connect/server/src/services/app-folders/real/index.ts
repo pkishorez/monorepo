@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Effect, Layer, Stream } from 'effect';
 import { UI_FILE } from '@kestack/connect-contracts/connect';
+import { loginPath } from '../../shared/index.ts';
 import { AppFolders, BuildFailed } from '../contract/index.ts';
 import type { BuildSaid } from '../contract/index.ts';
 import { howToBuild, readPackage } from './app-package.ts';
 import { listFolders } from './list-folders.ts';
-import { loginPath } from './login-path.ts';
 import { runProgram } from './run-program.ts';
 import { takeBuild } from './take-build.ts';
 
@@ -26,8 +26,10 @@ const appIn = (folder: string) => {
 
 export const nodeAppFoldersLayer = Layer.effect(AppFolders)(
   Effect.map(Effect.cachedWithTTL(loginPath, '1 minute'), (knownPath) => ({
-    list: (asked) =>
-      Effect.flatMap(knownPath, (path) => listFolders(asked, path)),
+    list: (asked, { hidden }) =>
+      Effect.flatMap(knownPath, (searchPath) =>
+        listFolders(asked, { searchPath, hidden }),
+      ),
     build: ({ folder, into }) =>
       Stream.unwrap(
         Effect.gen(function* () {

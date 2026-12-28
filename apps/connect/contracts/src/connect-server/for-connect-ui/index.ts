@@ -1,3 +1,12 @@
+export {
+  AgentChange,
+  AgentKind,
+  AgentsCalls,
+  AgentSeen,
+  AgentsSeen,
+  AgentStatus,
+  Effort,
+} from './agents.ts';
 export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
 export { CloudCalls } from './cloud.ts';
@@ -7,7 +16,7 @@ export {
   UI_PREFIX,
   uiPath,
 } from './contract.ts';
-export { FolderList, FoldersCalls } from './folders.ts';
+export { FolderList, FoldersCalls, LookingFor } from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { Refused } from './refused.ts';
 

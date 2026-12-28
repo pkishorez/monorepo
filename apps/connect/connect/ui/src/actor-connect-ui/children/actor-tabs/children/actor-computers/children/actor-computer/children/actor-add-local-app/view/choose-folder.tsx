@@ -4,8 +4,9 @@ import type { FolderPickerProps } from '@kestack/web-platform/ui/blocks/folder-p
 import { DialogTitle } from '@kestack/web-platform/ui/components/dialog';
 import type { FoundFolder } from '../../../../../../../../../../services/connect-server/contract/index.ts';
 import { AppIcon } from '../../../../../../../view/shared/index.ts';
+import { foldersRead } from '../../../../../shared/index.ts';
 import type { AddLocalAppShape } from '../shape.ts';
-import { appsFound, foldersRead } from '../shared/index.ts';
+import { appsFound } from '../shared/index.ts';
 
 type Self = ViewPropsOf<typeof AddLocalAppShape>;
 
@@ -20,6 +21,7 @@ const pick = (
 ): ReadonlyArray<Pick> => {
   switch (kind._tag) {
     case 'Plain':
+    case 'Agent':
       return [];
     case 'App':
       return [

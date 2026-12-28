@@ -107,17 +107,17 @@ Each sits as deep as its users allow, as in
 
 ## Who may ask whom
 
-| Contract                          | Answers                                                                                                                                               | Asks           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                                    |
-| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                                    |
-| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                                       |
-| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `LocalApps.Add`; `Release.Get`, `.Update` |
-| `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                                                          | the Connect UI |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                                            |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `LocalApps.Reload`, `.Stop`, `Folders.Get`, `AppData.Delete`, `Cloud.Check`                                                             |
-| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                                         |
-| `connect-ui/for-app-ui`           | the Connect UI                                                                                                                                        | every App UI   |
+| Contract                          | Answers                                                                                                                                                       | Asks           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                                            |
+| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                                            |
+| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                                               |
+| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `LocalApps.Add`; `Release.Get`, `.Update`         |
+| `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                                                                  | the Connect UI |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                                                    |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `LocalApps.Reload`, `.Stop`, `Folders.Get`, `AppData.Delete`, `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.Remove`, `.Restore`, `Cloud.Check` |
+| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                                                 |
+| `connect-ui/for-app-ui`           | the Connect UI                                                                                                                                                | every App UI   |
 
 - **The Cloud UI knows nothing of what Connect can do.** What it asks
   Cloud is only what release a User is on, and `Update` for when a Connect UI
@@ -150,17 +150,17 @@ once, and any other verb does something and answers once. An answer that carries
 something is an object. More is in the
 [contracts' README](contracts/README.md#how-a-call-is-named).
 
-| Contract                          | Calls                                                                                                                                                 |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                                    |
-| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                                    |
-| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                                       |
-| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `LocalApps.Add`; `Release.Get`, `.Update` |
-| `cloud-ui/for-connect-ui`         | below                                                                                                                                                 |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                                            |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `LocalApps.Reload`, `.Stop`, `Folders.Get`, `AppData.Delete`, `Cloud.Check`                                                             |
-| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                                         |
-| `connect-ui/for-app-ui`           | below                                                                                                                                                 |
+| Contract                          | Calls                                                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                                            |
+| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                                            |
+| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                                               |
+| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `LocalApps.Add`; `Release.Get`, `.Update`         |
+| `cloud-ui/for-connect-ui`         | below                                                                                                                                                         |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`                                                                                                                                    |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `LocalApps.Reload`, `.Stop`, `Folders.Get`, `AppData.Delete`, `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.Remove`, `.Restore`, `Cloud.Check` |
+| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                                                 |
+| `connect-ui/for-app-ui`           | below                                                                                                                                                         |
 
 `cloud-ui/for-connect-ui` is what only the page can do: `Release.Get`, which
 Connect server file it goes with; `Cloud.Ask`, which signs a call;
@@ -282,6 +282,16 @@ can't.** Both write the same record in Cloud, found by the Computer's ID.
   Connect server's `app-files` service.
 - **A stopped App stays stopped** when the Computer starts without Cloud.
 
+### Agents
+
+How they are kept is in [docs/agents.md](docs/agents.md).
+
+- **An agent is a home folder** of Claude or Codex on one Computer. Two accounts
+  are two folders, so two agents.
+- **Connect never signs in to one, and never reads its sign-in.** It asks the
+  program itself which account it has. The User signs in, in a terminal.
+- **Which one is used first is a setting**, never written in code.
+
 ### The Connect server
 
 One root Actor: **Starting** (meets Cloud and the Launcher) → **Connecting**
@@ -341,6 +351,7 @@ account/<id>/
 ├── release                         which Connect to open       the Cloud UI
 ├── connect-ui/<sha256>             its screens                 the Cloud UI
 ├── computers, apps, news           what Cloud said             the Connect UI
+├── computer/<computer>/agents      its agents                  the Connect UI
 ├── wanted-files, file/<id>         files Apps keep here        the Connect UI
 └── app/<app>/
     ├── code/<sha256>               the App's screens           the Connect UI

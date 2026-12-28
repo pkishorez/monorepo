@@ -118,7 +118,7 @@ files and its data stay as they are.
 └── data/             the App's data, kept across updates and removals
 ```
 
-- **There is no Connect database.** The folder is the record: at start, the
+- **No App is in Connect’s database.** The folder is the record: at start, the
   Apps Actor reads `apps/` to find what is installed and what data is left
   behind, and `apps.json` for the last list Cloud answered, so Apps run, and
   stopped ones stay stopped, before Cloud is reached.

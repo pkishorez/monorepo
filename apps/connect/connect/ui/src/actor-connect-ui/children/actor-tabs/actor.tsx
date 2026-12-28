@@ -50,7 +50,11 @@ export const Tabs = TabsShape.build({
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
   },
   workers: {
-    back: { while: ({ model }) => model.at._tag !== 'Computers', run: goBack },
+    back: {
+      each: ({ model: { at } }) =>
+        at._tag === 'Computers' ? [] : [JSON.stringify(at)],
+      run: goBack,
+    },
     forget: { each: goneApps, run: forget },
     keepCode: { each: appFiles, run: keepCode },
   },

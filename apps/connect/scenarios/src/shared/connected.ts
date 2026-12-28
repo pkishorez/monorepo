@@ -46,7 +46,11 @@ export const approve = async (page: Page, computer: Started) => {
   await page.goto(back);
 };
 
-export const connected = async (run: Run, ui = 'connect/cloud-ui') => {
+export const connected = async (
+  run: Run,
+  ui = 'connect/cloud-ui',
+  launcher = 'connect/launcher',
+) => {
   const person = newPerson();
   const [auth, cloud, cloudUi] = await run.start(
     'auth',
@@ -54,7 +58,7 @@ export const connected = async (run: Run, ui = 'connect/cloud-ui') => {
     ui,
   );
   const page = await run.browser(cloudUi, 'Laptop');
-  const computer = await run.start('connect/launcher');
+  const computer = await run.start(launcher);
   await run.step('Sign in, and connect a Computer', async () => {
     await signIn(page, person, { auth, cloudUi });
     await approve(page, computer);
@@ -62,6 +66,9 @@ export const connected = async (run: Run, ui = 'connect/cloud-ui') => {
   });
   return { person, auth, cloud, cloudUi, page, computer };
 };
+
+export const withPretendAgents = (run: Run) =>
+  connected(run, 'connect/cloud-ui', 'connect/launcher-with-pretend-agents');
 
 export const onPhone = async (
   run: Run,
