@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core';
+import type { Started } from '@kestack/workbench/scenario';
 
 const DOWNLOAD = /^https?:.*\/[0-9a-f]{64}/;
 
@@ -8,6 +9,22 @@ export const downloadsOf = (page: Page) => {
     if (DOWNLOAD.test(request.url())) files.push(request.url());
   });
   return files;
+};
+
+export const cutOff = async (page: Page, { address }: Started) => {
+  const refused: Array<string> = [];
+  const isCloud = (url: URL) =>
+    url.host === new URL(address ?? '').host ||
+    url.pathname.startsWith('/cloud/');
+  await page.route(isCloud, (route) => {
+    refused.push(route.request().url());
+    return route.abort('internetdisconnected');
+  });
+  await page.routeWebSocket(isCloud, (socket) => {
+    refused.push(socket.url());
+    return socket.close();
+  });
+  return refused;
 };
 
 export const keptFor = (page: Page, account: string) =>

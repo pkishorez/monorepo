@@ -6,7 +6,6 @@ export type {
   CommandInput,
   PortReference,
   Reference,
-  ScenarioGroup,
   Secret,
   StaticSiteInput,
   UrlReference,

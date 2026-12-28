@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Effect } from 'effect';
+import { Effect, Redacted } from 'effect';
 import { expect, it } from 'vitest';
 import { Instances } from '../../instances/contract/index.js';
 import { inShop } from '../../instances/tests/shop.js';
+import { Secrets } from '../../secrets/contract/index.js';
 import { Scenarios } from '../contract/index.js';
 
 const API = import.meta.resolve('@kestack/workbench/scenario');
@@ -26,7 +27,6 @@ const written = (
 
 const FILLS = `
 const api = await run.step('Start the api', () => run.start('shop/api'));
-await run.step('Change the code', () => run.edit('kept.txt', 'one', 'two'));
 const agent = await run.start('shop/agent');
 const { writeFileSync, readdirSync } = await import('node:fs');
 const data = await run.data(agent);
@@ -39,7 +39,8 @@ if (!(await api.log()).includes('DEVTOOLS=')) throw new Error('no log');
 `;
 
 const FAILS = `
-await run.start('shop/api');
+const [, web] = await run.start('shop/agent', 'shop/web');
+await run.browser(web).catch(() => undefined);
 await run.step('Look for it', async () => { throw new Error('not there'); });
 `;
 
@@ -56,34 +57,36 @@ const upIn = (worktree: string) =>
   Effect.gen(function* () {
     return (yield* (yield* Instances).list)
       .filter((one) => one.worktree === worktree && one.status === 'Running')
-      .map(({ name }) => name);
+      .map(({ name }) => name)
+      .toSorted();
   });
 
 it(
-  'plays the code as it is now on a clean copy, whatever was left there, and leaves the worktree alone',
+  'plays on the apps that run here, and leaves nothing of its own once it passes',
   () =>
-    inShop(({ main, dataFolder }) =>
+    inShop(({ main }) =>
       Effect.gen(function* () {
-        writeFileSync(join(main, 'kept.txt'), 'one');
         written(main, { fills: FILLS });
         expect(yield* (yield* Scenarios).list(MAIN)).toEqual([
           { id: 'fills', name: 'fills', group: 'shop' },
         ]);
+        const instances = yield* Instances;
+        yield* instances.start({
+          ...MAIN,
+          what: { _tag: 'App', app: 'shop/agent', way: 'default' },
+          takeOver: false,
+          rebuild: false,
+        });
         for (const _ of [1, 2]) {
           const [run] = yield* played(['fills']);
           expect(run).toMatchObject({ status: 'Passed', problem: null });
           expect(run?.steps.map(({ name, status }) => [name, status])).toEqual([
             ['Start the api', 'Passed'],
-            ['Change the code', 'Passed'],
             ['Find nothing from before', 'Passed'],
           ]);
-          expect(yield* upIn(run?.copy ?? '')).toEqual([]);
-          writeFileSync(
-            join(dataFolder, 'scenarios/shop/scenarios-main/workbench.ts'),
-            'export default { old: true };',
-          );
+          expect(yield* upIn('main')).toEqual(['shop-agent-1', 'shop-api']);
+          expect(yield* instances.browsers).toEqual([]);
         }
-        expect(readFileSync(join(main, 'kept.txt'), 'utf8')).toBe('one');
         const kept = join(main, '.workbench/scenarios/fills/run.json');
         expect(existsSync(kept)).toBe(true);
       }),
@@ -92,30 +95,69 @@ it(
 );
 
 it(
-  'stops at the first that fails, and leaves its apps running',
+  'leaves what one that fails opened until it plays again, and goes on with the next group',
   () =>
     inShop(({ main }) =>
       Effect.gen(function* () {
-        written(main, { fails: FAILS, next: '' });
-        const [fails, next] = yield* played(['fails', 'next']);
-        expect(fails).toMatchObject({
-          status: 'Failed',
-          problem: 'not there',
-          steps: [{ name: 'Look for it', status: 'Failed' }],
-        });
-        expect(next).toMatchObject({
-          status: 'Stopped',
-          problem: 'Not played: the one before it did not pass.',
-        });
-        expect(yield* upIn(fails?.copy ?? '')).toEqual(['shop-api']);
-        expect(yield* upIn('main')).toEqual([]);
+        written(main, { fails: FAILS });
+        written(main, { next: '' }, 'more-scenarios');
+        for (const _ of [1, 2]) {
+          const [fails, next] = yield* played(['fails', 'next']);
+          expect(fails).toMatchObject({
+            status: 'Failed',
+            problem: 'not there',
+            steps: [{ name: 'Look for it', status: 'Failed' }],
+          });
+          expect(next).toMatchObject({ status: 'Passed' });
+          const { list, browsers } = yield* Instances;
+          expect(
+            (yield* list).map(({ name, scenario }) => [name, scenario]),
+          ).toEqual([
+            ['shop-agent-1', 'shop/main/fails'],
+            ['shop-web', null],
+          ]);
+          expect(yield* browsers).toMatchObject([
+            { instance: 'shop-web', scenario: 'shop/main/fails' },
+          ]);
+        }
       }),
     ),
   30_000,
 );
 
 it(
-  'stops one that never ends, and has none in a copy or by another name',
+  'never stops an app of the user, nor the way it runs',
+  () =>
+    inShop(({ main }) =>
+      Effect.gen(function* () {
+        written(main, {
+          stops: "await run.start('shop/api'); await run.stop('shop/api');",
+          signs: "await run.start('auth');",
+        });
+        yield* (yield* Secrets).keep('shop', {
+          GOOGLE_KEY: Redacted.make('key'),
+        });
+        yield* (yield* Instances).start({
+          ...MAIN,
+          what: { _tag: 'App', app: 'auth', way: 'google' },
+          takeOver: false,
+          rebuild: false,
+        });
+        const [stops, signs] = yield* played(['stops', 'signs']);
+        expect(stops?.problem).toBe(
+          'shop-api is not this Scenario’s own, so it can’t stop it.',
+        );
+        expect(signs?.problem).toBe(
+          'auth runs the google way here, and Scenarios need fake. Stop it, and play again.',
+        );
+        expect(yield* upIn('main')).toEqual(['auth-google', 'shop-api']);
+      }),
+    ),
+  30_000,
+);
+
+it(
+  'stops one that never ends, and has none by another name',
   () =>
     inShop(({ main }) =>
       Effect.gen(function* () {
@@ -124,9 +166,6 @@ it(
         yield* service.play({ ...MAIN, scenarios: ['waits'], rebuild: false });
         const [stopped] = yield* service.stop;
         expect(stopped).toMatchObject({ scenario: 'waits', status: 'Stopped' });
-        expect(
-          yield* service.list({ project: 'shop', worktree: 'scenarios-main' }),
-        ).toEqual([]);
         const refused = yield* Effect.flip(
           service.play({ ...MAIN, scenarios: ['gone'], rebuild: false }),
         );
@@ -180,7 +219,7 @@ while (!existsSync(FILE + '.' + OTHER)) await new Promise((done) => setTimeout(d
 `;
 
 it(
-  'plays a group together on the same apps, which stay up until its code changes',
+  'plays a group together, and starts an app again only when code changed',
   () =>
     inShop(({ main, dataFolder }) =>
       Effect.gen(function* () {
@@ -207,7 +246,7 @@ it(
               'Passed',
               'Passed',
             ]);
-            expect(yield* upIn(runs[0]?.copy ?? '')).toContain('tools-log');
+            expect(yield* upIn('main')).toContain('tools-log');
             return yield* startedAt;
           });
         const first = yield* passes();

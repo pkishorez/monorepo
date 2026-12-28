@@ -7,7 +7,6 @@ import { addressesLayer } from './services/addresses/real/index.js';
 import { browsersLayer } from './services/browsers/real/index.js';
 import { buildsLayer } from './services/builds/real/index.js';
 import { chromiumLayer } from './services/chromium/real/index.js';
-import { copiesLayer } from './services/copies/real/index.js';
 import { foldersLayer } from './services/folders/real/index.js';
 import { instancesLayer } from './services/instances/real/index.js';
 import { playerLayer } from './services/player/real/index.js';
@@ -39,7 +38,6 @@ export const workbenchRoutes = ({
         addressesLayer,
         buildsLayer,
         chromiumLayer,
-        copiesLayer({ dataFolder }),
         foldersLayer,
         playerLayer({ conditions }),
         processesLayer,

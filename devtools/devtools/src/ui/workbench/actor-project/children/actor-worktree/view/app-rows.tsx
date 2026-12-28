@@ -63,13 +63,16 @@ function RowButton({
   );
 }
 
+const OPENED_BY_A_TEST = 'Opened by a test';
+
 function BrowserRow({
   shown,
   browser,
   send,
 }: Pick<Shared, 'shown' | 'send'> & { readonly browser: WorkbenchBrowser }) {
-  const { id, project, worktree, instance, number, status } = browser;
-  const { tone, text } = browserStatus(browser);
+  const { id, project, worktree, instance, number, status, scenario } = browser;
+  const { tone, text: now } = browserStatus(browser);
+  const text = scenario === null ? now : `${now} · ${OPENED_BY_A_TEST}`;
   const title = browserTitle(browser);
   const isShown =
     shown?._tag === 'Browser' &&
@@ -122,7 +125,12 @@ function InstanceRow({
   const { isWebApp = false, hasBuild = false } =
     app.ways.find((one) => one.name === way) ?? {};
   const browsers = browsersIn(place, instance);
-  const caption = [text, app.ways.length > 1 ? way : null, needed]
+  const caption = [
+    text,
+    app.ways.length > 1 ? way : null,
+    instance.scenario === null ? null : 'Added by a test',
+    needed,
+  ]
     .filter((part) => part !== null)
     .join(' · ');
   const what = { _tag: 'Instance', name } as const;

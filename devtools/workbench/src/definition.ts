@@ -159,16 +159,7 @@ const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
     issue === null ? [] : [{ path: ['apps', key, ...path], issue }],
   );
 
-const Scenarios = Schema.Struct({
-  groups: Schema.Record(
-    Schema.String,
-    Schema.Struct({
-      folder: Schema.String,
-      together: Schema.optionalKey(Schema.Boolean),
-    }),
-  ),
-  prepare: Schema.optionalKey(Schema.String),
-});
+const Scenarios = Schema.Record(Schema.String, Schema.String);
 
 export const Definition = Schema.Struct({
   apps: Schema.Record(Schema.String, App),
@@ -178,12 +169,12 @@ export const Definition = Schema.Struct({
     ...Object.entries(apps).flatMap(([key, app]) =>
       problemsInApp(apps, key, app),
     ),
-    ...Object.keys(scenarios?.groups ?? {})
+    ...Object.keys(scenarios ?? {})
       .filter(
         (name) => !Object.values(apps).some(({ group }) => group === name),
       )
       .map((name) => ({
-        path: ['scenarios', 'groups', name],
+        path: ['scenarios', name],
         issue: `"${name}" is not a group of this workbench: its Scenarios show beside its apps`,
       })),
   ]),

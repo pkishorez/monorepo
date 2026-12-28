@@ -1,7 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import { Clock, Effect, Layer, Result, Semaphore, Struct } from 'effect';
+import {
+  Clock,
+  Effect,
+  Layer,
+  Option,
+  Result,
+  Semaphore,
+  Struct,
+} from 'effect';
 import type { Definition } from '@kestack/workbench';
 import { Runtime } from '@kestack/kabuki';
 import {
@@ -26,13 +34,14 @@ import { Projects } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
 import { Secrets } from '../../secrets/contract/index.js';
 import { Instances } from '../contract/index.js';
-import type { InstancesCalls } from '../contract/index.js';
+import type { InstancesCalls, PlayedBy } from '../contract/index.js';
+import { Worktrees } from '../../worktrees/contract/index.js';
 import { Workbench } from './actor-workbench/index.js';
 import { appsIn, missingSecrets } from './apps.js';
 import { dataIn, erase, instanceFolder, keep, keptIn, logIn } from './kept.js';
 import type { Kept } from './kept.js';
 import { hostFor } from './naming.js';
-import type { Place } from './naming.js';
+import type { App, Place } from './naming.js';
 import { planFor, urlFor, wayNamed } from './plan.js';
 import { toStart } from './to-start.js';
 import type { ToStart } from './to-start.js';
@@ -69,6 +78,18 @@ const browserRow = (
   instance: name,
 });
 
+const addedBy = (
+  { instances }: App,
+  before: Kept | undefined,
+  playedBy: PlayedBy | undefined,
+) => {
+  const scenario =
+    before === undefined && instances === 'many-per-worktree'
+      ? playedBy?.scenario
+      : before?.scenario;
+  return scenario === undefined ? {} : { scenario };
+};
+
 const make = ({ devtools, token }: InstancesOptions) =>
   Effect.gen(function* () {
     const services = yield* Effect.context<
@@ -79,6 +100,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
     const secrets = yield* Secrets;
     const addresses = yield* Addresses;
     const browsers = yield* Browsers;
+    const worktrees = yield* Worktrees;
     const { root } = yield* Runtime.scoped(Workbench, {
       layer: Layer.succeedContext(services),
     });
@@ -87,7 +109,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
 
     const row = (place: Place, kept: Kept): InstanceRow => {
       const held = live(kept.folder);
-      const { name, app, way, startedAt } = kept;
+      const { name, app, way, startedAt, scenario = null } = kept;
       const at = {
         id: rowId(place, name),
         project: place.project,
@@ -96,6 +118,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
         app,
         way,
         startedAt,
+        scenario,
       };
       if (held === undefined)
         return {
@@ -194,17 +217,22 @@ const make = ({ devtools, token }: InstancesOptions) =>
       {
         takeOver,
         rebuild,
-        leaveRunning = false,
+        tree,
+        playedBy,
       }: Pick<StartAsked, 'takeOver' | 'rebuild'> & {
-        readonly leaveRunning?: boolean;
+        readonly tree: string | null;
+        readonly playedBy?: PlayedBy;
       },
     ) =>
       Effect.gen(function* () {
-        if (
-          leaveRunning &&
-          rowsIn(place).some((one) => one.name === name && isUp(one))
-        )
-          return name;
+        const before = keptIn(place.path).find((one) => one.name === name);
+        const isAsPlayed =
+          playedBy !== undefined &&
+          before !== undefined &&
+          isUp(row(place, before)) &&
+          (before.startedAt >= playedBy.since ||
+            (!rebuild && tree !== null && before.tree === tree));
+        if (isAsPlayed) return name;
         const way = wayNamed(app, wayName);
         const missing = missingSecrets(way, yield* secrets.read(place.project));
         if (missing.length > 0)
@@ -239,6 +267,8 @@ const make = ({ devtools, token }: InstancesOptions) =>
           app: id,
           way: way.name,
           startedAt: yield* Clock.currentTimeMillis,
+          ...(tree === null ? {} : { tree }),
+          ...addedBy(app, before, playedBy),
         });
         const rows = rowsIn(place);
         const plan = planFor({
@@ -358,9 +388,14 @@ const make = ({ devtools, token }: InstancesOptions) =>
           const place = yield* placeAt({ project, worktree });
           const definition = yield* definitionIn(place);
           const asked = yield* toStart(definition, place, rowsIn(place), what);
+          const tree = Option.getOrNull(
+            yield* Effect.option(worktrees.tree(place.path)),
+          );
           const started = yield* Effect.forEach(asked, (one) =>
             Effect.result(
-              oneStart.withPermit(startOne(definition, place, one, how)),
+              oneStart.withPermit(
+                startOne(definition, place, one, { ...how, tree }),
+              ),
             ),
           );
           const refused = started.find(Result.isFailure);
@@ -412,9 +447,9 @@ const make = ({ devtools, token }: InstancesOptions) =>
                     return yield* refuse(
                       `Its data is outside this worktree, in ${data}, so it was not deleted.`,
                     );
-                  yield* Effect.sync(() => erase(data));
+                  yield* Effect.promise(() => erase(data));
                 }
-                yield* Effect.sync(() => erase(folder));
+                yield* Effect.promise(() => erase(folder));
                 return undefined;
               }),
             { discard: true },
@@ -449,7 +484,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
             name: placeName,
             address: urlFor(address.host),
             port: address.port,
-            isNew: asked.isNew ?? false,
+            scenario: asked.scenario ?? null,
           });
           return browserRow(place, kept, opened);
         }),

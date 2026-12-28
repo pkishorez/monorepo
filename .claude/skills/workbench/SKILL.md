@@ -63,15 +63,17 @@ says.
 
 ## Scenarios
 
-A Scenario walks through the real apps by itself, in a copy of the code.
-`workbench_scenarios` lists them by group and how each last went, with its
-pictures. `workbench_scenario_play` plays some, or a whole group by its name:
-`samples` takes under a minute, `connect` several.
+A Scenario walks through the real apps by itself, on the ones that run in this
+worktree. `workbench_scenarios` lists them by group and how each last went, with
+its pictures. `workbench_scenario_play` plays some, or a whole group by its name.
+A group takes a minute or two after a change, and less when nothing changed.
 
 - Play the ones your change touches before you say it works, and all of them
   before a push.
-- One that fails leaves its apps and browsers open in the copy. Look there first,
-  with the same tools, giving the copy's folder.
+- It starts again each app they use whose code changed. The user may be using one,
+  so say so first.
+- One that fails leaves its browsers and Computers open, marked **by a test**. Look
+  there first. They go when it plays again, so never delete them yourself.
 - Never change a Scenario to make it pass, unless what a person should see has
   changed.
 

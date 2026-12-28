@@ -76,7 +76,7 @@ export const WorktreeShape = Actor.define('Worktree', {
     }).annotate({
       title: 'Play the tests of a group',
       description:
-        'Plays every Scenario of a group of apps, on a copy of this worktree’s code',
+        'Plays every Scenario of a group of apps, on the running apps of this worktree',
     }),
     TestsStopped: Schema.Struct({}).annotate({
       title: 'Stop the tests',

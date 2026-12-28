@@ -14,7 +14,6 @@ export interface BuildsCalls {
   ) => <E, R>(
     build: Effect.Effect<number, E, R>,
   ) => Effect.Effect<number | 'Unchanged', E, R>;
-  readonly forget: (worktree: string) => Effect.Effect<void>;
 }
 
 export interface BuildAsked {

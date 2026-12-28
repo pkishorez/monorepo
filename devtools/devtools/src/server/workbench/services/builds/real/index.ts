@@ -37,7 +37,6 @@ export const buildsLayer = Layer.effect(Builds)(
               );
             return code;
           }),
-      forget: (worktree) => Effect.sync(() => forgetBuilt(worktree)),
     });
   }),
 );

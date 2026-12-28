@@ -59,6 +59,11 @@ export const Instance = Schema.Struct({
   ),
   uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
   startedAt: Schema.Number,
+  scenario: Schema.NullOr(
+    Schema.String.annotate({
+      description: 'The run of the Scenario that added it, and removes it',
+    }),
+  ),
 });
 
 export const BROWSER_SIZE = { width: 1280, height: 800 };
@@ -72,6 +77,11 @@ export const Browser = Schema.Struct({
   worktree: Schema.String,
   instance: Schema.String,
   number: Schema.Number,
+  scenario: Schema.NullOr(
+    Schema.String.annotate({
+      description: 'The run of the Scenario that opened it, and closes it',
+    }),
+  ),
   status: Schema.Literals([
     'Downloading',
     'Opening',
@@ -178,7 +188,6 @@ export const ScenarioRun = Schema.Struct({
   name: Schema.String,
   status: Schema.Literals([
     'Waiting',
-    'Preparing',
     'Playing',
     'Passed',
     'Failed',
@@ -188,11 +197,6 @@ export const ScenarioRun = Schema.Struct({
   startedAt: Schema.NullOr(Schema.Number),
   endedAt: Schema.NullOr(Schema.Number),
   steps: Schema.Array(ScenarioStep),
-  copy: Schema.NullOr(
-    Schema.String.annotate({
-      description: 'The worktree it runs in, a copy of this one',
-    }),
-  ),
 });
 
 export const WorktreeAt = Schema.Struct({
@@ -207,7 +211,7 @@ export const PlayAsked = Schema.Struct({
   }),
   rebuild: Schema.Boolean.annotate({
     description:
-      'Builds and starts every app from nothing, even when no code changed',
+      'Builds and starts every app they use again, even when no code changed',
   }),
 });
 

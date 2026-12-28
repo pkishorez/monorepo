@@ -22,4 +22,4 @@ export const stepText = ({
       : status;
 
 export const leftRunning = (run: WorkbenchScenarioRun | null) =>
-  run?.status === 'Failed' ? run.copy : null;
+  run?.status === 'Failed';

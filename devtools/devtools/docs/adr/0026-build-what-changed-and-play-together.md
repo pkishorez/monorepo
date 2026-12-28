@@ -1,6 +1,8 @@
 # Build only what changed, and play together
 
-**Status:** accepted. Amends [ADR 0025](./0025-the-workbench-plays-scenarios.md)
+**Status:** accepted. Amends [ADR 0025](./0025-the-workbench-plays-scenarios.md).
+Amended by [ADR 0027](./0027-scenarios-play-in-the-worktree.md): every group plays
+together, on the worktree's own apps.
 
 The six Scenarios of the samples took more than three minutes. Nearly all of it
 was building the same code again, and starting the same apps from nothing, six

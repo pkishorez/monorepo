@@ -10,9 +10,11 @@ export const Chosen = Schema.Struct({
   number: Schema.Number,
   url: Schema.String,
   port: Schema.Number,
-  isNew: Schema.Boolean.annotate({
-    description: 'Forgets what the last browser of this number stored',
-  }),
+  scenario: Schema.NullOr(
+    Schema.String.annotate({
+      description: 'The run of the Scenario it is for: it starts with nothing',
+    }),
+  ),
   profile: Schema.String,
   log: Schema.String,
 });

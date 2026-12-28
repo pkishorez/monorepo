@@ -21,13 +21,12 @@ const answered = ({ id, answer, problem }) => {
   if (problem === undefined) resolve(answer);
   else reject(new Error(problem));
 };
-process.once('message', async ({ playwright, file, folder, pictures }) => {
+process.once('message', async ({ playwright, file, pictures }) => {
   process.on('message', answered);
   try {
     const { chromium } = await import(playwright);
     const { default: scenario } = await import(pathToFileURL(file).href);
     await scenario.playOn({
-      folder,
       pictures,
       ask,
       join: (browser) => joinPage(chromium, browser),

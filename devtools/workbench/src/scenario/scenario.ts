@@ -1,5 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative } from 'node:path';
+import { join } from 'node:path';
 import type { Page } from 'playwright-core';
 import type {
   Joined,
@@ -25,27 +24,27 @@ type StartedEach<W extends ReadonlyArray<What>> = W extends readonly [What]
 /** What a Scenario does with the Workbench; its pages are Playwright's own. */
 export interface Run {
   /**
-   * Builds and starts apps by the names of the workbench.ts, in this order, or
-   * an Instance again; waits until each answers.
+   * Starts apps by the names of the workbench.ts, in this order, or an Instance
+   * again; waits until each answers.
+   *
+   * An app that already runs this code is left as it is. Of one with many
+   * Instances it adds one of its own, which goes once the Scenario passes.
    */
   readonly start: <const W extends ReadonlyArray<What>>(
     ...what: W
   ) => Promise<StartedEach<W>>;
-  /** Stops an app or an Instance, and keeps its data. */
+  /** Stops an Instance this Scenario added, and keeps its data. */
   readonly stop: (what: What) => Promise<void>;
   /** Opens one more browser on a web app, with a sign-in of its own. */
   readonly browser: (on: What) => Promise<Page>;
   /** Names what is done next, and takes a picture of every browser after it. */
   readonly step: <A>(name: string, work: () => Promise<A>) => Promise<A>;
-  /** Changes code, by a path from the workbench.ts and the one text to replace. */
-  readonly edit: (file: string, from: string, to: string) => Promise<void>;
   /** The folder an Instance keeps its data in. */
   readonly data: (what: What) => Promise<string>;
 }
 
 /** What plays a Scenario: DevTools, or a test's pretend one. */
 export interface ScenarioHost {
-  readonly folder: string;
   readonly pictures: string;
   readonly ask: <C extends ScenarioCall>(
     call: C,
@@ -64,27 +63,7 @@ const nameOf = (what: What) => (typeof what === 'string' ? what : what.name);
 const saying = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-const editIn =
-  (folder: string): Run['edit'] =>
-  async (file, from, to) => {
-    const path = join(folder, file);
-    const inside = relative(folder, path);
-    if (inside.startsWith('..') || isAbsolute(inside))
-      throw new Error(`${file} is outside this worktree.`);
-    const [before, ...after] = (await readFile(path, 'utf8')).split(from);
-    if (before === undefined || after.length !== 1)
-      throw new Error(
-        `${file} has "${from}" ${after.length} times: name a text it has once.`,
-      );
-    await writeFile(path, `${before}${to}${after[0]}`);
-  };
-
-const runOn = ({
-  folder,
-  pictures,
-  ask,
-  join: joinPage,
-}: ScenarioHost): Run => {
+const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
   const pages: Array<Page> = [];
   let steps = 0;
   const photograph = async () => {
@@ -140,14 +119,13 @@ const runOn = ({
         throw error;
       }
     },
-    edit: editIn(folder),
     data: (what) => ask({ _tag: 'FindData', name: nameOf(what) }),
   };
 };
 
 /**
  * Describes one walkthrough of the real apps, the default export of a file in
- * the `scenarios` folder of the workbench.ts.
+ * a `scenarios` folder of the workbench.ts.
  */
 export const scenario = (
   name: string,

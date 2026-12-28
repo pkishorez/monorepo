@@ -81,12 +81,6 @@ where it runs, such as `browser-1.ui.connect.main.shop`, and is its Kabuki
 Session's name.
 _Avoid_: preview, tab, window.
 
-**Copy**:
-One more worktree of the code that DevTools keeps in its own folder, one for each
-Worktree whose [Scenarios](../workbench/CONTEXT.md) were played. They run there,
-with addresses and data of its own.
-_Avoid_: sandbox, clone.
-
 **Tests page**:
 The page of the Scenarios of one group of a Worktree's Apps: play them, and see
 how each went the last time, step by step.

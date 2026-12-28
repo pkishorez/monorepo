@@ -257,10 +257,10 @@ describe('Definition', () => {
     const scenariosOf = (group: string) =>
       workbench(
         { auth, connect: { cloud } },
-        { scenarios: { groups: { [group]: { folder: 'scenarios' } } } },
+        { scenarios: { [group]: 'scenarios' } },
       );
-    expect(decode(scenariosOf('connect')).scenarios?.groups).toEqual({
-      connect: { folder: 'scenarios' },
+    expect(decode(scenariosOf('connect')).scenarios).toEqual({
+      connect: 'scenarios',
     });
     expect(() => decode(scenariosOf('conect'))).toThrow(
       '"conect" is not a group of this workbench',

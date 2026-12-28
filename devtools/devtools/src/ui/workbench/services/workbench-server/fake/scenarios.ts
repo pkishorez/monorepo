@@ -45,7 +45,6 @@ const runIn = (
   startedAt: null,
   endedAt: null,
   steps: [],
-  copy: null,
   ...given,
 });
 
@@ -64,7 +63,6 @@ const playing = (run: ScenarioRun): ScenarioRun => ({
       pictures: [],
     }),
   ],
-  copy: 'main',
 });
 
 export const SCENARIO_RUNS: ReadonlyArray<ScenarioRun> = [
@@ -81,7 +79,6 @@ export const SCENARIO_RUNS: ReadonlyArray<ScenarioRun> = [
           pictures: [PICTURE, PICTURE],
         }),
       ],
-      copy: 'main',
     },
   ),
   runIn(
@@ -99,21 +96,21 @@ export const SCENARIO_RUNS: ReadonlyArray<ScenarioRun> = [
           problem: CLICK_FAILED,
         }),
       ],
-      copy: 'main',
     },
   ),
 ];
 
 const isLive = ({ status }: ScenarioRun) =>
-  status === 'Waiting' || status === 'Preparing' || status === 'Playing';
+  status === 'Waiting' || status === 'Playing';
 
 export const withPlayed = (
   all: ReadonlyArray<ScenarioRun>,
   at: WorktreeAt,
   chosen: ReadonlyArray<Scenario>,
 ) => {
-  const asked = chosen.map((one, index) =>
-    index === 0 && !all.some(isLive) ? playing(runIn(at, one)) : runIn(at, one),
+  const isBusy = all.some(isLive);
+  const asked = chosen.map((one) =>
+    isBusy ? runIn(at, one) : playing(runIn(at, one)),
   );
   return [
     ...all.filter(({ id }) => !asked.some((one) => one.id === id)),
@@ -126,9 +123,9 @@ export const withEnded = (
   problem: string | null,
 ) => {
   const status = problem === null ? 'Passed' : 'Failed';
-  const next = all.find((run) => run.status === 'Waiting');
+  const [first, ...others] = all.filter((run) => run.status === 'Playing');
   return all.map((run): ScenarioRun => {
-    if (run.status === 'Playing')
+    if (run === first)
       return {
         ...run,
         status,
@@ -142,14 +139,7 @@ export const withEnded = (
           pictures: [PICTURE],
         })),
       };
-    if (run.status !== 'Waiting') return run;
-    if (problem !== null)
-      return {
-        ...run,
-        status: 'Stopped',
-        problem: 'Not played: the one before it did not pass.',
-      };
-    return run === next ? playing(run) : run;
+    return run.status === 'Waiting' && others.length === 0 ? playing(run) : run;
   });
 };
 

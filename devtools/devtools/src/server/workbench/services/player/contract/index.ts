@@ -24,7 +24,6 @@ export interface PlayerCalls {
 
 export interface PlayAsked<R> {
   readonly file: string;
-  readonly folder: string;
   readonly pictures: string;
   readonly log: string;
   readonly certificate: string | null;

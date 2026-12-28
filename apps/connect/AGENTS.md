@@ -450,7 +450,7 @@ Before you write one, take the first that fits:
   them yet; it runs the Specs and the Scenes.
 - **An App has no Scenes and no fake world.** Its rules have Specs.
 - **What old and new parts may ask each other** is one table of Specs in
-  `contracts/`. What an update does to a real Computer is a Scenario.
+  `contracts/`. What an update does to a real Computer is the next one.
 - **An Actor's logic** is a Spec only for what no Scene shows: `Story.explore`
   for every order of events, and the States a person never sees.
 - **A Service with a `fake/`**: `tests/contract.test.ts`, the same checks run
@@ -458,8 +458,8 @@ Before you write one, take the first that fits:
   Service is fixed, with the check that shows it.
 - **An answer that guards something**, such as `Setup.Get`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
-- **An update** is played by two Scenarios, and in CI by the Launcher's
-  `src/tests/upgrade.test.ts`, which goes when CI plays the Scenarios.
+- **An update** is played by the Launcher's `src/tests/upgrade.test.ts`, in CI. It
+  becomes a Scenario once there are old releases to update from.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
   ship; its services have plain tests beside them.
 

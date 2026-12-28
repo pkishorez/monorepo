@@ -36,7 +36,7 @@ export const ScenarioShape = Actor.define('Scenario', {
     Played: Schema.Struct({ rebuild: Schema.Boolean }).annotate({
       title: 'Play it',
       description:
-        'Plays this Scenario on a copy of this worktree’s code. With rebuild, everything is built and started from nothing, even when no code changed',
+        'Plays this Scenario on the running apps of this worktree. With rebuild, each app it uses is built and started again, even when no code changed',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',

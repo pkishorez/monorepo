@@ -51,7 +51,7 @@ With DevTools running:
 pnpm -F @kestack/samples play samples
 ```
 
-- They play at the same time, in a copy of the code, on apps that stay up. A
-  second play with no change in between takes seconds.
+- They play at the same time, on the samples that run here. A second play with no
+  change in between takes seconds.
 - **Tests**, under `samples` in DevTools, plays the same, and shows a picture of
   every step.

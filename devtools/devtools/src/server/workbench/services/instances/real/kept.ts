@@ -4,9 +4,9 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Option, Schema } from 'effect';
 
@@ -14,16 +14,17 @@ const Record = Schema.Struct({
   app: Schema.String,
   way: Schema.String,
   startedAt: Schema.Number,
+  tree: Schema.optionalKey(Schema.String),
+  scenario: Schema.optionalKey(Schema.String),
 });
 
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Record));
 
-export interface Kept {
+type Record = typeof Record.Type;
+
+export interface Kept extends Record {
   readonly name: string;
   readonly folder: string;
-  readonly app: string;
-  readonly way: string;
-  readonly startedAt: number;
 }
 
 const root = (worktree: string) => join(worktree, '.workbench');
@@ -53,7 +54,7 @@ export const keptIn = (worktree: string): ReadonlyArray<Kept> =>
 export const keep = (
   worktree: string,
   name: string,
-  record: typeof Record.Type,
+  record: Record,
 ): string => {
   const folder = instanceFolder(worktree, name);
   mkdirSync(folder, { recursive: true });
@@ -91,4 +92,4 @@ export const dataIn = (folder: string) => {
 };
 
 export const erase = (folder: string) =>
-  rmSync(folder, { recursive: true, force: true });
+  rm(folder, { recursive: true, force: true });

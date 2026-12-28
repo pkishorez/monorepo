@@ -23,7 +23,7 @@ export const scenarioScenes = [
     steps: [scene.click(button('Play again'))],
     see: [button('Stop'), Locator.text('Playing…')],
     next: [
-      scene('it fails, and leaves its apps open to look at', {
+      scene('it fails, and leaves its browsers open to look at', {
         steps: [
           Scene.control('workbenchServer', 'FailScenario', {
             problem: 'Ada was not signed in.',

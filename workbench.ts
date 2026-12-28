@@ -126,11 +126,8 @@ export default workbench(
   },
   {
     scenarios: {
-      groups: {
-        connect: { folder: 'apps/connect/scenarios/src' },
-        samples: { folder: 'devtools/samples/scenarios', together: true },
-      },
-      prepare: 'pnpm install --frozen-lockfile --prefer-offline',
+      connect: 'apps/connect/scenarios/src',
+      samples: 'devtools/samples/scenarios',
     },
   },
 );
