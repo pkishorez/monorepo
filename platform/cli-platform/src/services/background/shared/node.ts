@@ -1,16 +1,16 @@
 import type { Wanted } from '../../downloads/contract/index.ts';
 
-const VERSION = 'v24.18.0';
+const VERSION = 'v24.24.0';
 
 const SHA256: { readonly [computer: string]: string } = {
   'darwin-arm64':
-    'e1a97e14c99c803e96c7339403282ea05a499c32f8d83defe9ef5ec66f979ed1',
+    'a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14',
   'darwin-x64':
-    'dfd0dbd3e721503434df7b7205e719f61b3a3a31b2bcf9729b8b91fea240f080',
+    '584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272',
   'linux-arm64':
-    '6b4484c2190274175df9aa8f28e2d758a819cb1c1fe6ab481e2f95b463ab8508',
+    'b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8',
   'linux-x64':
-    '783130984963db7ba9cbd01089eaf2c2efb055c7c1693c943174b967b3050cb8',
+    'dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937',
 };
 
 export const nodeFor = (
