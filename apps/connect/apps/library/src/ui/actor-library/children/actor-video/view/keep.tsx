@@ -27,7 +27,8 @@ export function Keep(self: ViewPropsOf<typeof VideoShape>) {
   if (kept?._tag === 'Kept')
     return (
       <Button variant="secondary" onClick={() => send({ _tag: 'ForgetAsked' })}>
-        <CheckIcon aria-hidden /> Remove from this device
+        <CheckIcon aria-hidden className="text-success" /> Remove from this
+        device
       </Button>
     );
   if (kept?._tag === 'Waiting' || kept?._tag === 'Downloading')

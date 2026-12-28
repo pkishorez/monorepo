@@ -11,3 +11,5 @@ Todos asks before it deletes a todo, and a todo that could not be added opens th
 An AI can list, add, change and delete todos. A todo without a title is refused.
 
 Todos says under its title when an update changes it. About says whether it is up to date and when it was released, with a button to check for an update or to start it.
+
+Todos has the same column as Library and Connect, with its title, its button and its list on the same edges. Adding a todo has its button at the top, as in Library, an empty list offers to add the first one, and a page with no Computer says how to get one.

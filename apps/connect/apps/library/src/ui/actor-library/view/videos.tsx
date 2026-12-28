@@ -61,10 +61,10 @@ export function Videos({
         <EmptyIcon>
           <MonitorIcon />
         </EmptyIcon>
-        <EmptyTitle>No Computer runs the Library</EmptyTitle>
+        <EmptyTitle>No Computer runs Library</EmptyTitle>
         <EmptyDescription>
-          In the Computers tab, open Library and turn it on for a Computer. Your
-          videos are kept there.
+          In the Computers tab, add Library to a Computer. Your videos are kept
+          there.
         </EmptyDescription>
       </Empty>
     );
@@ -128,9 +128,9 @@ export function Videos({
         const files = self.data.files.value ?? [];
         const line = videoLine(computer, row, tools, files);
         const canPlay = reachable || playsOffline(files, computer, row);
-        const hasStopped =
-          reachable &&
-          (row.status._tag === 'Failed' || toolMissing(row, tools) !== null);
+        const waitsForTool = reachable && toolMissing(row, tools) !== null;
+        const hasFailed =
+          reachable && !waitsForTool && row.status._tag === 'Failed';
         const isDeleting = row.status._tag === 'Deleting';
         const progress = reachable ? shownProgress(row.status) : null;
         return (
@@ -210,7 +210,8 @@ export function Videos({
                     <span
                       className={cn(
                         'truncate text-caption text-muted-foreground tabular-nums',
-                        hasStopped && 'text-destructive',
+                        waitsForTool && 'text-warning',
+                        hasFailed && 'text-destructive',
                       )}
                     >
                       {line}

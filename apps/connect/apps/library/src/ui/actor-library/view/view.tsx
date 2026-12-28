@@ -42,7 +42,7 @@ export function Body({
                       content: (
                         <p
                           role="alert"
-                          className="pt-3 text-label font-normal text-destructive"
+                          className="pt-3 text-label text-pretty text-destructive"
                         >
                           That didn’t work: {model.problem}.
                         </p>

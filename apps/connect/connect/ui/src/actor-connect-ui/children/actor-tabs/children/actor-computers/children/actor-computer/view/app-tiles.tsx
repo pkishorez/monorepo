@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { List } from '@kestack/web-platform/ui/blocks/list';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -65,17 +64,7 @@ export function AppTiles({
                   ? one.state?.line
                   : 'Update available'
               }
-              icon={
-                <>
-                  <AppIcon icon={one.icon} />
-                  {one.release.update !== null && (
-                    <StatusDot
-                      tone="ready"
-                      className="absolute top-2 right-2"
-                    />
-                  )}
-                </>
-              }
+              icon={<AppIcon icon={one.icon} />}
               name={one.name}
               tone={isAway ? 'away' : 'app'}
               line={
@@ -158,12 +147,7 @@ function OneApp({
         <DrawerClose render={<Button variant="quiet" />} onClick={onRemove}>
           Remove from {computer}
         </DrawerClose>
-        <DrawerClose
-          render={
-            <Button variant={update === null ? 'primary' : 'secondary'} />
-          }
-          onClick={onOpen}
-        >
+        <DrawerClose render={<Button />} onClick={onOpen}>
           Open
         </DrawerClose>
       </DrawerActions>

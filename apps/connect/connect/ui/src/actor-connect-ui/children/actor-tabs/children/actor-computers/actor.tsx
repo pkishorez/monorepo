@@ -128,8 +128,8 @@ export const Computers = ComputersShape.build({
         computers: computers.flatMap(({ at }) => at ?? []),
       }),
     }),
-    ChangeRefused: ({ why }, { props: { account, at } }) => ({
-      model: { refused: why, removed: null, changed: [], saidAt: at },
+    ChangeRefused: ({ why }, { props: { account } }) => ({
+      model: { ...UNCHANGED, refused: why },
       command: [
         KnownComputers.refresh({ account: account.id }),
         KnownApps.refresh({ account: account.id }),

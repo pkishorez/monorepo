@@ -62,6 +62,14 @@ describe('Computers', () => {
     expect(s.model.refused).toBe('No answer');
   });
 
+  it('says why an App was not added on the page it leads back to', () => {
+    const s = Story.start(Computers, {
+      props: { ...props, at: { _tag: 'OpenApp', app: 'todos' } },
+    });
+    s.send({ _tag: 'ChangeRefused', why: 'No answer' });
+    expect(s.model.saidAt).toEqual({ _tag: 'Computers' });
+  });
+
   it('reloads only when asked, in random Stories', () =>
     Effect.runPromise(
       Story.check(

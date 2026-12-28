@@ -3,8 +3,7 @@ import { reachableComputers } from '@kestack/connect-sdk/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
-  DialogActions,
-  DialogClose,
+  DialogBar,
   DialogContent,
   DialogTitle,
 } from '@kestack/web-platform/ui/components/dialog';
@@ -15,9 +14,12 @@ import {
 } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
-  Radio,
-  RadioGroup,
-} from '@kestack/web-platform/ui/components/radio-group';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
 import { isBlank, placeForNew } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 
@@ -45,7 +47,12 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
               send({ _tag: 'AddConfirmed', computerId: place });
           }}
         >
-          <DialogTitle>Add a todo</DialogTitle>
+          <DialogBar>
+            <DialogTitle>Add a todo</DialogTitle>
+            <Button type="submit" disabled={isBlank(title) || place === null}>
+              Add todo
+            </Button>
+          </DialogBar>
           <Field invalid={problem !== null}>
             <FieldLabel>What to do</FieldLabel>
             <Input
@@ -60,36 +67,40 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
             )}
           </Field>
           {open.length === 0 && (
-            <p role="alert" className="text-caption text-muted-foreground">
+            <p
+              role="alert"
+              className="text-label font-normal text-muted-foreground"
+            >
               No Computer can be reached to keep it.
             </p>
           )}
           {open.length > 1 && (
-            <RadioGroup
-              aria-label="Computer"
-              value={place ?? ''}
-              onValueChange={(computerId) => {
-                if (computerId !== null)
-                  send({ _tag: 'PlacePicked', computerId });
-              }}
-            >
-              {open.map(({ computerId, name }) => (
-                <label
-                  key={computerId}
-                  className="flex min-h-11 items-center gap-3 text-control"
-                >
-                  <Radio value={computerId} aria-label={name} />
-                  {name}
-                </label>
-              ))}
-            </RadioGroup>
+            <Field>
+              <FieldLabel>Computer</FieldLabel>
+              <Select
+                items={open.map(({ computerId, name }) => ({
+                  value: computerId,
+                  label: name,
+                }))}
+                value={place}
+                onValueChange={(computerId) => {
+                  if (computerId !== null)
+                    send({ _tag: 'PlacePicked', computerId });
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {open.map(({ computerId, name }) => (
+                    <SelectItem key={computerId} value={computerId}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
           )}
-          <DialogActions>
-            <DialogClose render={<Button variant="secondary">Cancel</Button>} />
-            <Button type="submit" disabled={isBlank(title) || place === null}>
-              Add todo
-            </Button>
-          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

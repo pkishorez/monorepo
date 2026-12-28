@@ -60,7 +60,7 @@ const restartLine = ({ restarts }: AppUpdate) =>
 const updateStatus = ({ isUpdating }: AppUpdate) =>
   isUpdating
     ? ({ tone: 'busy', line: 'Updating…' } as const)
-    : ({ tone: 'ready', line: 'Update available' } as const);
+    : ({ tone: 'waiting', line: 'Update available' } as const);
 
 /**
  * An App's title, first in its header, with the Computers it shows under it.

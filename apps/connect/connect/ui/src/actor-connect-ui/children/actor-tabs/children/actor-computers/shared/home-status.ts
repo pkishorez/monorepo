@@ -41,5 +41,5 @@ export const homeStatus = (
   if (update === null) return connected(known, connections);
   return update.isUpdating
     ? ({ tone: 'busy', line: 'Updating…' } as const)
-    : ({ tone: 'ready', line: 'Update available' } as const);
+    : ({ tone: 'waiting', line: 'Update available' } as const);
 };

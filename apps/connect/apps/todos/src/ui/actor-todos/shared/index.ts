@@ -1,1 +1,7 @@
-export { isBlank, placeForNew, todoRows, todoToDelete } from './selectors.ts';
+export {
+  hasNoComputer,
+  isBlank,
+  placeForNew,
+  todoRows,
+  todoToDelete,
+} from './selectors.ts';

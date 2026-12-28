@@ -1,3 +1,4 @@
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import type { ToolSeen } from '../../../../server/rpc/library/contract/index.ts';
@@ -17,7 +18,8 @@ export function ToolNotice({
       className="flex flex-col gap-3 rounded-card bg-muted p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-control font-medium">
+        <h2 className="flex items-center gap-2 text-control font-medium">
+          <StatusDot tone="waiting" />
           {state === 'SignedOut'
             ? `${tool} is signed out on ${name}`
             : `${name} needs ${tool}`}
