@@ -1,4 +1,10 @@
-import { createContext, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  Children,
+  createContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { ReactNode, RefObject } from 'react';
 
 export const Opened = createContext<{
@@ -9,7 +15,7 @@ export const Opened = createContext<{
 export const IsOpen = createContext(true);
 
 export const isFilled = (screen: ReactNode) =>
-  screen !== undefined && screen !== null && screen !== false;
+  Children.toArray(screen).length > 0;
 
 const OVERLAYS =
   '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';

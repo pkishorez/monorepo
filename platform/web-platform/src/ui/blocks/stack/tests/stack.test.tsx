@@ -90,6 +90,27 @@ describe('Stack', () => {
     expect(get('#deeper')!.closest('[inert]')).toBeNull();
   });
 
+  it('opens nothing for several screens that are all absent', () => {
+    act(() =>
+      root.render(
+        <GestureProvider>
+          <Stack>
+            <StackScreen>
+              <button id="open" />
+            </StackScreen>
+            <StackNext onOpenChange={() => {}}>
+              {false}
+              {null}
+              {[]}
+            </StackNext>
+          </Stack>
+        </GestureProvider>,
+      ),
+    );
+    expect(get('#open')!.closest('[inert]')).toBeNull();
+    expect(get('[data-slot=stack-over]')).toBeNull();
+  });
+
   it('goes back with its button, and gives focus back to what opened it', async () => {
     await press('#open');
     expect(document.activeElement).toBe(get('[data-slot=stack-over]'));

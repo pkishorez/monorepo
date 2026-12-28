@@ -11,7 +11,7 @@ import {
 const PARTS =
   '[&>[data-slot=dialog-actions]]:mt-2 [&>[data-slot=dialog-description]]:-mt-3';
 
-export const LAYER_CLASS = 'contents';
+export const LAYER_CLASS = 'pointer-events-auto contents';
 
 export const BACKDROP_CLASS = cn(
   'fixed inset-0 touch-none',
