@@ -10,7 +10,7 @@ let package = Package(
             targets: ["DownloadsPlugin"])
     ],
     dependencies: [
-        .package(name: "capacitor-ios", path: "../../@capacitor/ios")
+        .package(name: "capacitor-ios", path: "../../../ios/App/CapApp-SPM/symlinks/capacitor-ios")
     ],
     targets: [
         .target(

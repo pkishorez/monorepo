@@ -63,7 +63,7 @@
     "tsx": "catalog:"
   },
   "peerDependencies": {
-    "@capacitor/cli": "^9.1.0",
+    "@capacitor/cli": "^9.2.1",
     "@kestack/web-platform": "workspace:*"
   },
   "devDependencies": {

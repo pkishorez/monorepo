@@ -8,3 +8,6 @@ DerivedData/
 .swiftpm/config/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
+
+# The link `cap sync` makes to @capacitor/ios
+/symlinks

@@ -50,9 +50,9 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@capacitor/core": "^9.1.0",
+    "@capacitor/core": "^9.2.1",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.5"
+    "effect": "^4.1.7"
   },
   "devDependencies": {
     "@capacitor/core": "catalog:",

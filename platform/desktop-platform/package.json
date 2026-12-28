@@ -67,7 +67,7 @@
   },
   "peerDependencies": {
     "@kestack/web-platform": "workspace:*",
-    "electron": ">=45.6.1",
+    "electron": ">=45.8.2",
     "vite": "^8.0.0"
   },
   "devDependencies": {

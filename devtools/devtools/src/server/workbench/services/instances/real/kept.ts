@@ -72,9 +72,11 @@ export const claimNumber = (worktree: string, base: string): string => {
       mkdirSync(instanceFolder(worktree, name));
       return name;
     } catch (cause) {
-      if (
-        !(cause instanceof Error && 'code' in cause && cause.code === 'EEXIST')
-      )
+      if (!(
+        cause instanceof Error &&
+        'code' in cause &&
+        cause.code === 'EEXIST'
+      ))
         throw cause;
     }
   }

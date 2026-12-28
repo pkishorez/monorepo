@@ -73,7 +73,7 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
-    "effect": "^4.1.5",
+    "effect": "^4.1.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
