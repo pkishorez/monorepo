@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -126,7 +127,17 @@ const appAt = (at: string, text: string) => {
   return join(folder, at);
 };
 
-describe('real', () => {
+const SHELL_AND_BUILD = 30_000;
+
+const isRunning = (app: string) => {
+  try {
+    return process.kill(Number(readFileSync(join(app, 'pid'), 'utf8')), 0);
+  } catch {
+    return false;
+  }
+};
+
+describe('real', { timeout: SHELL_AND_BUILD }, () => {
   const layer = nodeAppFoldersLayer;
   const into = join(folder, 'kept/habits');
   mkdirSync(join(folder, 'apps/drafts'), { recursive: true });
@@ -243,6 +254,27 @@ describe('real', () => {
     expect(await at('gone')).toContain('There is no App in');
   });
 
+  it('ends with the build what it left running', async () => {
+    const leaves = appAt(
+      'leaves',
+      packageOf('leaves', {}, { build: '(sleep 60 & echo $! > pid); exit 3' }),
+    );
+    expect(await whyNot(layer, { folder: leaves, into })).toContain(
+      'failed (3)',
+    );
+    await expect.poll(() => isRunning(leaves)).toBe(false);
+  });
+
+  it('lists a folder that is a link to one', async () => {
+    mkdirSync(join(folder, 'linked'));
+    symlinkSync(habits, join(folder, 'linked/habits'));
+    symlinkSync('/gone', join(folder, 'linked/lost'));
+    const { folders } = await using(layer, ({ list }) =>
+      list(join(folder, 'linked')),
+    );
+    expect(folders).toMatchObject([{ name: 'habits', kind: { _tag: 'App' } }]);
+  });
+
   it('ends everything a build started when it is stopped', async () => {
     const slow = appAt(
       'slow',
@@ -266,16 +298,7 @@ describe('real', () => {
         ),
       ),
     );
-    const pid = Number(readFileSync(join(slow, 'pid'), 'utf8'));
-    await expect
-      .poll(() => {
-        try {
-          return process.kill(pid, 0);
-        } catch {
-          return false;
-        }
-      })
-      .toBe(false);
+    await expect.poll(() => isRunning(slow)).toBe(false);
   });
 });
 

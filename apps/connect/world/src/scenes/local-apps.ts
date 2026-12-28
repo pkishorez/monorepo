@@ -18,13 +18,13 @@ const addsHabits = [
   press('Add and build'),
 ];
 
-const reloads = [press('Daily habits'), press('Reload')];
+const reloads = [press('See its builds'), press('Reload')];
 
 const FIRST = text('Screens 9106ab24');
 const SECOND = text('Screens 8508c7dd');
 
 const whileItRuns = [
-  scene('changes its code, and reloads it from its title', {
+  scene('changes its code, and reloads it', {
     steps: [computers.changeCode(ADA), ...reloads],
     see: [SECOND],
   }),
@@ -47,7 +47,7 @@ const whileItRuns = [
     about: 'The last build that worked goes on, and the title says why.',
     steps: [computers.breakBuilds(ADA), ...reloads],
     see: [
-      text('pnpm run build failed (1). The last good build is still running.'),
+      text('pnpm run build failed (1). The last good build is still in use.'),
       button('Copy error'),
       FIRST,
     ],

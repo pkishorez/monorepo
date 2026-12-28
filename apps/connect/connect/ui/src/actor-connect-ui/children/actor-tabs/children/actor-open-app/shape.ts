@@ -55,6 +55,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
     isShown: Schema.Boolean,
     release: AppRelease,
   },
+  model: { notBuilt: Schema.NullOr(Why) },
   state: {
     Opening: {},
     Shown: { sha256: Sha256, isFullScreen: Schema.Boolean },
@@ -78,7 +79,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       title: 'Stop the build',
       description: 'Ends the build of a Local App that is under way.',
     }),
-    BuildAnswered: {},
+    BuildAnswered: { why: Schema.NullOr(Why) },
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',
       description: 'Opens the App again after its screens could not be shown.',

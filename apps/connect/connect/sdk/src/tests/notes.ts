@@ -24,7 +24,11 @@ export const NotesContract = defineAppContract({
     output: Schema.Struct({ text: Schema.String }),
     mcp: 'The longest note, of those with this many letters.',
   }),
-  Count: single({ output: Schema.Struct({ notes: Schema.Int }), live: true }),
+  Count: single({
+    output: Schema.Struct({ notes: Schema.Int }),
+    live: true,
+    mcp: 'How many notes there are.',
+  }),
   AddNote: mutation({
     input: {
       noteId: Schema.String.pipe(
@@ -40,7 +44,9 @@ export const NotesContract = defineAppContract({
     changes: Note,
     mcp: { does: 'delete', description: 'Tears a note out.' },
   }),
-  WaitForEver: mutation({}),
+  WaitForEver: mutation({
+    mcp: { does: 'change', description: 'Never answers.' },
+  }),
 });
 
 const { notes } = notesTable.entities;

@@ -1,6 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
   AppComputer,
+  AppRelease,
   KeptFile,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { uiPath } from '@kestack/connect-contracts/connect-server/for-connect-ui';
@@ -9,6 +10,7 @@ import {
   appServer,
   keptFiles,
   linkTo,
+  reachOf,
 } from '../../../../../shared/index.ts';
 import { runningOn } from '../../../shared/index.ts';
 import type { OpenAppShape } from '../shape.ts';
@@ -56,22 +58,31 @@ export const appUi = (seen: Seen) =>
   seen.props.app.released?.ui ?? localUi(seen);
 
 export const buildAt = (seen: Seen) => {
-  for (const { status } of choices(seen))
-    if (status._tag === 'Online')
-      return {
-        address: status.address,
-        key: status.key,
-        app: seen.props.app.id,
-      };
+  const { app, connections } = seen.props;
+  for (const computer of choices(seen)) {
+    const at = reachOf({ connections, computer });
+    if (at !== null) return { ...at, app: app.id };
+  }
   return null;
 };
 
-export const isUnbuilt = (seen: Seen) => appUi(seen) === null;
+export const releaseSeen = ({
+  model: { notBuilt },
+  props: { release },
+}: Pick<Instance, 'model' | 'props'>): AppRelease =>
+  notBuilt === null || release.local === undefined
+    ? release
+    : {
+        ...release,
+        local: { ...release.local, problem: { why: notBuilt, lines: [] } },
+      };
 
-export const isAway = (seen: Seen) =>
-  choices(seen).every((computer) =>
-    ['Unreached', 'Stopped'].includes(linkTo(seen.props.connections, computer)),
+export const isConnecting = (seen: Seen) =>
+  choices(seen).some(
+    (computer) => linkTo(seen.props.connections, computer) === 'Connecting',
   );
+
+export const isUnbuilt = (seen: Seen) => appUi(seen) === null;
 
 export const failure = (seen: Seen) =>
   seen.state._tag === 'Failed' && seen.state.sha256 === appUi(seen)?.sha256

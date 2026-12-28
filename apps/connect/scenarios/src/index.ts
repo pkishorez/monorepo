@@ -7,6 +7,7 @@ import scenes from './failures/scenes.ts';
 import appsEverywhere from './live/apps-everywhere.ts';
 import twoComputers from './live/two-computers.ts';
 import twoDevices from './live/two-devices.ts';
+import buildYourOwn from './local-apps/build-your-own.ts';
 import cloudGoesAway from './offline/cloud-goes-away.ts';
 import computerGoesAway from './offline/computer-goes-away.ts';
 import crashes from './offline/crashes.ts';
@@ -36,6 +37,12 @@ export default {
     about:
       'An AI you use, such as Claude, works in your Apps once you allow it.',
     scenarios: { 'use-your-apps': useYourApps },
+  },
+  'local-apps': {
+    name: 'Local Apps',
+    about:
+      'An App in a folder on your Computer, built there and reloaded as you change it.',
+    scenarios: { 'build-your-own': buildYourOwn },
   },
   offline: {
     name: 'Offline, and back',

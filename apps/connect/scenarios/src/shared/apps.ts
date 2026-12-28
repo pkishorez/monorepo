@@ -9,13 +9,14 @@ const tab = (page: Page, name: string) =>
     .getByRole('navigation', { name: 'Connect' })
     .getByRole('button', { name, exact: true });
 
-export const todos = (page: Page) => page.frameLocator('iframe[title=Todos]');
+export const todos = (page: Page, app = 'Todos') =>
+  page.frameLocator(`iframe[title="${app}"]`);
 
-export const todo = (page: Page, title: string) =>
-  todos(page).getByRole('checkbox', { name: title, exact: true });
+export const todo = (page: Page, title: string, app?: string) =>
+  todos(page, app).getByRole('checkbox', { name: title, exact: true });
 
-export const addTodo = (page: Page) =>
-  todos(page).getByRole('button', { name: 'Add', exact: true });
+export const addTodo = (page: Page, app?: string) =>
+  todos(page, app).getByRole('button', { name: 'Add', exact: true });
 
 export const openTab = (page: Page, name: string) => tab(page, name).click();
 
@@ -40,11 +41,11 @@ export const removeTodos = async (page: Page) => {
   await page.getByRole('button', { name: /^Remove from / }).click();
 };
 
-export const writeTodo = async (page: Page, title: string) => {
-  await addTodo(page).click();
-  await todos(page).getByRole('textbox').fill(title);
-  await todos(page).getByRole('textbox').press('Enter');
-  await see(todo(page, title));
+export const writeTodo = async (page: Page, title: string, app?: string) => {
+  await addTodo(page, app).click();
+  await todos(page, app).getByRole('textbox').fill(title);
+  await todos(page, app).getByRole('textbox').press('Enter');
+  await see(todo(page, title, app));
 };
 
 export const seeAtOnce = (page: Page, title: string) =>

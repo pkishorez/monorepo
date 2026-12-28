@@ -11,6 +11,7 @@ import {
   yourApps,
 } from '../shared/index.ts';
 import type { Apps } from '../../../../replica/index.ts';
+import type { Connections } from '../../../shared/index.ts';
 
 const app = (id: string, name: string) => ({
   id,
@@ -177,6 +178,121 @@ describe('how an App stands', () => {
         CONNECT,
       ),
     ).toMatchObject({ update: null, releasedAt: RELEASED });
+  });
+});
+
+const online = {
+  ...macbook,
+  status: {
+    _tag: 'Online' as const,
+    address: 'https://ada-macbook.test',
+    key: 'k',
+  },
+  serverSha256: 'connect-1',
+  apps: [
+    {
+      id: 'habits-local-1',
+      state: 'Running' as const,
+      local: {
+        id: 'habits-local-1',
+        name: 'Habits',
+        icon: 'sprout',
+        description: 'One good thing a day',
+        folder: '/Users/ada/habits',
+      },
+    },
+  ],
+};
+const crashed: Connections = {
+  connectServer: 'connect-1',
+  computers: {
+    'ada-macbook': {
+      link: 'Online',
+      seen: {
+        apps: [
+          {
+            id: 'habits-local-1',
+            serverSha256: 'server-1',
+            status: { _tag: 'Crashed', why: 'Error: no table' },
+            local: {
+              folder: '/Users/ada/habits',
+              current: null,
+              buildsWith: null,
+              building: null,
+              problem: null,
+              history: [],
+            },
+          },
+        ],
+        leftBehind: [],
+      },
+    },
+  },
+};
+const AWAY: Connections = {
+  connectServer: 'connect-1',
+  computers: { 'ada-macbook': { link: 'Unreached', seen: null } },
+};
+const standing = (connections: Connections) =>
+  releaseOf(
+    { data: { ...known.data, computers: read({ computers: [online] }) } },
+    connections,
+    [],
+    'habits-local-1',
+  ).local;
+
+describe('how a Local App stands', () => {
+  it('says why it crashed, on a Computer that is here', () => {
+    expect(standing(crashed)).toMatchObject({
+      name: 'Habits',
+      computer: 'Ada-MacBook',
+      away: null,
+      crash: 'Error: no table',
+    });
+  });
+
+  it('says its Computer is away once nothing reaches it', () => {
+    expect(standing(AWAY)).toMatchObject({
+      away: 'Ada-MacBook is away',
+      crash: null,
+    });
+  });
+});
+
+describe('a Local App on a Computer that can’t be asked now', () => {
+  const building = (connectServer: string, link: 'Connecting' | 'Unreached') =>
+    standing({
+      connectServer,
+      computers: {
+        'ada-macbook': {
+          link,
+          seen: {
+            apps: crashed.computers['ada-macbook']!.seen!.apps.map((app) => ({
+              ...app,
+              local: app.local && {
+                ...app.local,
+                building: { startedAt: 1, lines: [] },
+              },
+            })),
+            leftBehind: [],
+          },
+        },
+      },
+    });
+
+  it('says so, and no longer says that it builds', () => {
+    expect(building('connect-1', 'Unreached')).toMatchObject({
+      away: 'Ada-MacBook is away',
+      building: null,
+    });
+    expect(building('connect-1', 'Connecting')).toMatchObject({
+      away: 'Connecting to Ada-MacBook',
+      building: null,
+    });
+    expect(building('connect-2', 'Connecting')).toMatchObject({
+      away: 'Ada-MacBook is waiting to update',
+      building: null,
+    });
   });
 });
 

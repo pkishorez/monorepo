@@ -52,9 +52,7 @@ export function NameApp({
       </Field>
       <div>
         <List aria-label="How it builds">
-          <TitleDrawerFact name="Folder">
-            <span className="wrap-anywhere">{folder}</span>
-          </TitleDrawerFact>
+          <TitleDrawerFact name="Folder">{folder}</TitleDrawerFact>
           <TitleDrawerFact name="Builds with">{buildsWith}</TitleDrawerFact>
           <TitleDrawerFact name="Files from">{output}</TitleDrawerFact>
         </List>

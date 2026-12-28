@@ -38,7 +38,6 @@ interface AppHere {
 export function AppTiles({
   computer,
   isAway,
-  isHere,
   apps,
   end,
   onOpen,
@@ -50,7 +49,6 @@ export function AppTiles({
 }: {
   readonly computer: string;
   readonly isAway: boolean;
-  readonly isHere: boolean;
   readonly apps: ReadonlyArray<AppHere>;
   readonly end: ReactNode;
   readonly onOpen: (app: string) => void;
@@ -115,7 +113,6 @@ export function AppTiles({
           <OneApp
             app={app}
             computer={computer}
-            isHere={isHere}
             onOpen={() => onOpen(app.id)}
             onRemove={() => onRemove(app.id)}
             onCheck={onCheck}
@@ -132,7 +129,6 @@ export function AppTiles({
 function OneApp({
   app: { name, description, state, release, isBuilt },
   computer,
-  isHere,
   onOpen,
   onRemove,
   onCheck,
@@ -142,7 +138,6 @@ function OneApp({
 }: {
   readonly app: AppHere;
   readonly computer: string;
-  readonly isHere: boolean;
   readonly onOpen: () => void;
   readonly onRemove: () => void;
   readonly onCheck: () => void;
@@ -155,10 +150,10 @@ function OneApp({
     <DrawerContent>
       <DrawerTitle>{name}</DrawerTitle>
       <DrawerDescription>{description}</DrawerDescription>
-      {typeof state?.crash === 'string' && (
+      {local === undefined && typeof state?.crash === 'string' && (
         <p
           role="alert"
-          className="pt-2 text-label text-pretty text-destructive"
+          className="pt-2 text-label text-pretty wrap-anywhere text-destructive"
         >
           It crashed: {state.crash}
         </p>
@@ -167,9 +162,10 @@ function OneApp({
         <BuildReport
           building={local.building}
           problem={local.problem}
+          crash={local.crash}
           history={local.history}
           isBuilt={isBuilt}
-          away={isHere ? null : `${computer} is away`}
+          away={local.away}
           onReload={onReload}
           onStop={onStopBuild}
         />

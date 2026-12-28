@@ -24,8 +24,10 @@ it('offers what a contract describes, says what each does, and keeps the rest pr
       ).toEqual([
         ['list_notes', 'reads', []],
         ['read_longest', 'reads', ['atLeast']],
+        ['read_count', 'reads', []],
         ['add_note', 'changes', ['text']],
         ['delete_note', 'deletes', ['noteId']],
+        ['wait_for_ever', 'changes', []],
       ]);
     }),
   ));
@@ -43,6 +45,9 @@ it('answers with the handlers of the UI, and says why it refuses', () =>
       expect(
         (yield* askTool('read_longest', { atLeast: 2 })).structuredContent,
       ).toEqual({ text: 'Buy milk' });
+      expect((yield* askTool('read_count')).structuredContent).toEqual({
+        notes: 1,
+      });
       const refused = yield* askTool('read_longest', { atLeast: 20 });
       expect(refused).toMatchObject({
         isError: true,

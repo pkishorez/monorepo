@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Effect } from 'effect';
@@ -34,6 +35,14 @@ const kindOf = (folder: string, path: string): Kind => {
   }
 };
 
+const isFolder = (path: string, entry: Dirent) =>
+  entry.isSymbolicLink()
+    ? Effect.tryPromise(() => stat(join(path, entry.name))).pipe(
+        Effect.map((there) => there.isDirectory()),
+        Effect.orElseSucceed(() => false),
+      )
+    : Effect.succeed(entry.isDirectory());
+
 const why = (path: string, cause: unknown) =>
   cause instanceof Error && 'code' in cause && cause.code === 'ENOENT'
     ? `${path} is not there any more.`
@@ -47,16 +56,17 @@ export const listFolders = (asked: string | null, searchPath: string) =>
       try: () => readdir(path, { withFileTypes: true }),
       catch: (cause) => new FolderUnreadable({ message: why(path, cause) }),
     });
+    const folders = yield* Effect.filter(
+      entries.filter(
+        ({ name }) => !name.startsWith('.') && !LEFT_OUT.has(name),
+      ),
+      (entry) => isFolder(path, entry),
+      { concurrency: 16 },
+    );
     return {
       path,
       home,
-      folders: entries
-        .filter(
-          (entry) =>
-            entry.isDirectory() &&
-            !entry.name.startsWith('.') &&
-            !LEFT_OUT.has(entry.name),
-        )
+      folders: folders
         .map(({ name }) => name)
         .toSorted((one, other) => one.localeCompare(other))
         .map((name) => ({

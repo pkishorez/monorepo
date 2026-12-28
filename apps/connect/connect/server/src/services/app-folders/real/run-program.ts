@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { stripVTControlCharacters } from 'node:util';
@@ -22,6 +23,15 @@ const environment = (path: string) => ({
   npm_config_verify_deps_before_run: 'false',
   pnpm_config_verify_deps_before_run: 'false',
 });
+
+const endAll = ({ pid }: ChildProcess) => {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    return;
+  }
+};
 
 export const runProgram = (
   { program, args, said }: HowToBuild,
@@ -50,20 +60,13 @@ export const runProgram = (
         follow(child.stdout);
         follow(child.stderr);
         child.on('error', ({ message }) => fail(message));
+        child.on('exit', () => endAll(child));
         child.on('close', (code, signal) => {
           if (code === 0) Queue.endUnsafe(queue);
           else fail(`${said} failed (${signal ?? code})`);
         });
         return child;
       }),
-      (child) =>
-        Effect.sync(() => {
-          if (child.pid === undefined || child.exitCode !== null) return;
-          try {
-            process.kill(-child.pid, 'SIGKILL');
-          } catch {
-            child.kill('SIGKILL');
-          }
-        }),
+      (child) => Effect.sync(() => endAll(child)),
     ),
   );

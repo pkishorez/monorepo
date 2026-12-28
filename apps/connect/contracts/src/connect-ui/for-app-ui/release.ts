@@ -19,13 +19,16 @@ const Build = Schema.Struct({
 });
 
 export const LocalBuild = Schema.Struct({
+  name: Schema.String,
   computer: Schema.String,
+  away: Schema.NullOr(Schema.String),
   folder: Schema.String,
   buildsWith: Schema.NullOr(Schema.String),
   building: Schema.NullOr(
     Schema.Struct({ startedAt: Schema.Finite, lines: Lines }),
   ),
   problem: Schema.NullOr(Schema.Struct({ why: Schema.String, lines: Lines })),
+  crash: Schema.NullOr(Schema.String),
   history: Schema.Array(Build),
 });
 

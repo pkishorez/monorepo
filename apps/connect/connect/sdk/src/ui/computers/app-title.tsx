@@ -75,8 +75,10 @@ const titleStatus = (
     return { tone: 'busy', line: 'Building…' } as const;
   if (local.problem !== null)
     return { tone: 'failed', line: 'Build failed' } as const;
-  const { tone, line } = status(computers);
-  return { tone, line: `Local · ${line}` };
+  if (local.away !== null)
+    return { tone: 'idle', line: `Local · ${local.computer} · Away` } as const;
+  if (local.crash !== null) return { tone: 'failed', line: 'Crashed' } as const;
+  return { tone: 'ready', line: `Local · ${local.computer}` } as const;
 };
 
 /**
@@ -85,7 +87,8 @@ const titleStatus = (
  * It opens a drawer to change those, to read about the App, and to check
  * for updates.
  * While an update waits the title says so, and the drawer opens on it.
- * A Local App has its build there, with Reload, in place of its Computers.
+ * A Local App has the name it was added with, and its build there, with
+ * Reload, in place of its Computers.
  */
 export function AppTitle({
   about,
@@ -125,7 +128,7 @@ export function AppTitle({
   const { update, local } = release;
   return (
     <TitleDrawer
-      title={about.name}
+      title={local?.name ?? about.name}
       {...titleStatus(computers, release)}
       opensOn={
         local !== undefined ? 'Build' : update === null ? 'Computers' : 'About'
@@ -150,9 +153,10 @@ export function AppTitle({
                 <BuildReport
                   building={local.building}
                   problem={local.problem}
+                  crash={local.crash}
                   history={local.history}
                   isBuilt
-                  away={all.some(isHere) ? null : `${local.computer} is away`}
+                  away={local.away}
                   onReload={onUpdate}
                   onStop={onStop}
                 />

@@ -5,11 +5,14 @@ import { fullScreenApp, OpenApp } from '../index.ts';
 import {
   appComputers,
   appUi,
+  buildAt,
   failure,
   filesKept,
   frameFiles,
+  isConnecting,
   isFrameShown,
   isUnbuilt,
+  releaseSeen,
 } from '../shared/index.ts';
 
 const online = (serverSha256: string): Connection => ({
@@ -299,15 +302,48 @@ describe('OpenApp', () => {
   });
 
   it('builds a Local App again, instead of asking for an update', () => {
-    const s = Story.start(OpenApp, {
-      props: {
-        ...props,
-        release: { update: null, local: { ...LOCAL, computer: 'Ada-MacBook' } },
+    const local = {
+      ...props,
+      release: {
+        update: null,
+        local: {
+          ...LOCAL,
+          name: 'Habits',
+          computer: 'Ada-MacBook',
+          away: null,
+          crash: null,
+        },
       },
-    });
+    };
+    const s = Story.start(OpenApp, { props: local });
+    const problem = () =>
+      releaseSeen({ model: s.model, props: local }).local?.problem;
     s.send({ _tag: 'UpdateAsked' });
-    s.send({ _tag: 'BuildAnswered' });
-    expect(s.state).toEqual({ _tag: 'Opening' });
+    s.send({ _tag: 'BuildAnswered', why: 'Connect didn’t answer' });
+    expect(problem()).toEqual({
+      why: 'Connect didn’t answer',
+      lines: [],
+    });
+    s.send({ _tag: 'BuildAnswered', why: null });
+    expect(problem()).toBeNull();
+  });
+
+  it('asks only a Computer on this Connect to build', () => {
+    const here = localOn('ui-9', online('server-9'));
+    expect(buildAt(here)).toMatchObject({ app: 'todos', key: 'one' });
+    expect(buildAt(localOn('ui-9', away))).toBeNull();
+    const { connections } = here.props;
+    const other = { ...connections, connectServer: 'connect-2' };
+    expect(
+      buildAt({ ...here, props: { ...here.props, connections: other } }),
+    ).toBeNull();
+  });
+
+  it('waits for a Computer it is still connecting to', () => {
+    expect(isConnecting(seenWith({}))).toBe(true);
+    expect(
+      isConnecting(seenWith({ 'ada-macbook': away, 'ada-mini': away })),
+    ).toBe(false);
   });
 
   const hasNoFrameYet = ({

@@ -20,7 +20,6 @@ export const withBuild = (
   size: number | null,
 ): ReadonlyArray<Built> =>
   [
-    ...history,
     {
       at,
       tookMillis: at - startedAt,
@@ -28,21 +27,22 @@ export const withBuild = (
       size,
       hasFailed: size === null,
     },
-  ].slice(-REMEMBERED_BUILDS);
+    ...history,
+  ].slice(0, REMEMBERED_BUILDS);
 
 export const isBack = ({ model, props }: Pick<LocalApp, 'model' | 'props'>) =>
   model.builds.current !== null &&
   model.builds.current.serverSha256 === props.running &&
-  model.builds.history.findLast(({ hasFailed }) => !hasFailed)
-    ?.restartMillis === null;
+  model.builds.history.find(({ hasFailed }) => !hasFailed)?.restartMillis ===
+    null;
 
 export const cameBack = (builds: Builds, at: number): Builds => {
-  const last = builds.history.findLastIndex(({ hasFailed }) => !hasFailed);
+  const newest = builds.history.findIndex(({ hasFailed }) => !hasFailed);
   const builtAt = builds.current?.builtAt ?? at;
   return {
     ...builds,
     history: builds.history.map((build, index) =>
-      index === last ? { ...build, restartMillis: at - builtAt } : build,
+      index === newest ? { ...build, restartMillis: at - builtAt } : build,
     ),
   };
 };

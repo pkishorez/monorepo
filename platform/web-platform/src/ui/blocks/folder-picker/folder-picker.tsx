@@ -11,18 +11,20 @@ import {
 } from '../../components/command/index.ts';
 import { Skeleton } from '../../components/skeleton/index.ts';
 import { cn } from '../../foundations/index.ts';
-import { crumbs } from './crumbs.ts';
+import { crumbs, shortCrumbs } from './crumbs.ts';
 import {
   BESIDE_CLASS,
   CRUMB_CLASS,
   CRUMBS_CLASS,
   END_CLASS,
+  GAP_CLASS,
   HERE_CLASS,
   LOADING_CLASS,
   PICKER_CLASS,
   PROBLEM_CLASS,
   ROOM_CLASS,
   SAID_CLASS,
+  STEP_CLASS,
   TALL_CLASS,
   TEXT_CLASS,
   TILE_CLASS,
@@ -93,14 +95,15 @@ export function FolderPicker({
 }: FolderPickerProps) {
   const all = crumbs({ top, path, home });
   const up = all.at(-2);
+  const shown = shortCrumbs(all);
   const picks = rows !== null && 'picks' in rows ? rows.picks : [];
   return (
     <div className={PICKER_CLASS}>
       <nav aria-label="Folder" className={CRUMBS_CLASS}>
-        {all.map(({ label, path }, at) => (
-          <span key={path} className="flex min-w-0 items-center">
+        {shown.map(({ label, path, isGap }, at) => (
+          <span key={path} className={isGap ? GAP_CLASS : STEP_CLASS}>
             {at > 0 && <span aria-hidden>/</span>}
-            {at === all.length - 1 ? (
+            {at === shown.length - 1 ? (
               <span aria-current="page" className={HERE_CLASS}>
                 {label}
               </span>
@@ -108,9 +111,10 @@ export function FolderPicker({
               <button
                 type="button"
                 className={CRUMB_CLASS}
+                aria-label={label}
                 onClick={() => onEnter(path)}
               >
-                {label}
+                {isGap ? '…' : label}
               </button>
             )}
           </span>
