@@ -28,14 +28,14 @@ export function Body({
   return (
     <section {...root} aria-label={name} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <h2 className="truncate text-lede font-semibold">{name}</h2>
           <p
             role="status"
-            className="flex items-center gap-1.5 text-caption text-muted-foreground"
+            className="flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground"
           >
             <StatusDot tone={tone} />
-            {line}
+            {tone === 'ready' ? <span className="sr-only">{line}</span> : line}
           </p>
         </div>
         {isStopped && (

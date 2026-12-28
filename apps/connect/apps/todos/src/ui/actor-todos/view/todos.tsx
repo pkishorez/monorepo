@@ -1,6 +1,15 @@
-import { CheckIcon, MonitorOffIcon, Trash2Icon } from 'lucide-react';
+import {
+  CheckIcon,
+  MonitorIcon,
+  MonitorOffIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { awayLine, hasManyComputers } from '@kestack/connect-sdk/ui';
+import {
+  awayLine,
+  hasManyComputers,
+  reachableComputers,
+} from '@kestack/connect-sdk/ui';
 import {
   List,
   ListCaption,
@@ -15,6 +24,7 @@ import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
   Empty,
+  EmptyActions,
   EmptyDescription,
   EmptyIcon,
   EmptyTitle,
@@ -22,13 +32,26 @@ import {
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { todoRows } from '../shared/index.ts';
+import { hasNoComputer, todoRows } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 
 export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const { send } = self;
   const computers = self.data.computers.value;
   const { rows, status } = todoRows(self);
+  if (hasNoComputer(self))
+    return (
+      <Empty>
+        <EmptyIcon>
+          <MonitorIcon />
+        </EmptyIcon>
+        <EmptyTitle>No Computer runs Todos</EmptyTitle>
+        <EmptyDescription>
+          In the Computers tab, add Todos to a Computer. Your todos are kept
+          there.
+        </EmptyDescription>
+      </Empty>
+    );
   if (status === 'loading')
     return (
       <div aria-label="Loading">
@@ -47,7 +70,9 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
           <MonitorOffIcon />
         </EmptyIcon>
         <EmptyTitle>{awayLine(computers)}</EmptyTitle>
-        <EmptyDescription>Todos show here once it is back.</EmptyDescription>
+        <EmptyDescription>
+          Your todos show here once it is back.
+        </EmptyDescription>
       </Empty>
     );
   if (rows.length === 0)
@@ -60,6 +85,16 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
         <EmptyDescription>
           Add what comes up, and tick it off here.
         </EmptyDescription>
+        {reachableComputers(computers).length > 0 && (
+          <EmptyActions>
+            <Button
+              variant="secondary"
+              onClick={() => send({ _tag: 'AddOpened' })}
+            >
+              Add a todo
+            </Button>
+          </EmptyActions>
+        )}
       </Empty>
     );
   const namesComputers = hasManyComputers(computers);

@@ -112,7 +112,7 @@ export function Body({
                 aria-label={name}
                 aria-description={hasNews ? 'Update available' : undefined}
                 current={isCurrent}
-                badge={hasNews && <StatusDot tone="ready" />}
+                badge={hasNews && <StatusDot tone="waiting" />}
                 onClick={onPress}
               >
                 {icon}

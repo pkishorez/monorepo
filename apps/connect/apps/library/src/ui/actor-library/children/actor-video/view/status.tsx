@@ -1,4 +1,5 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Progress } from '@kestack/web-platform/ui/components/progress';
 import {
@@ -49,7 +50,10 @@ export function Status({
           className="flex flex-col gap-3 rounded-card bg-muted p-4"
         >
           <div className="flex flex-col gap-1">
-            <h2 className="text-control font-medium">{FAILED[status.step]}</h2>
+            <h2 className="flex items-center gap-2 text-control font-medium">
+              <StatusDot tone="failed" />
+              {FAILED[status.step]}
+            </h2>
             <p className="text-label font-normal text-pretty wrap-anywhere text-muted-foreground">
               {status.why}
             </p>

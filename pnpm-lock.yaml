@@ -525,6 +525,9 @@ importers:
       '@kestack/std-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/std-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../../../platform/web-platform
@@ -653,6 +656,9 @@ importers:
       '@kestack/rpc-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/rpc-toolkit
+      '@kestack/use-gesture':
+        specifier: workspace:*
+        version: link:../../../../foundation/web/use-gesture
       '@kestack/web-platform':
         specifier: workspace:*
         version: link:../../../../platform/web-platform

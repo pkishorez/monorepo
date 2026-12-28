@@ -39,7 +39,7 @@ export function RailTab({
       <span className="relative">
         {icon}
         {hasNews && (
-          <StatusDot tone="ready" className="absolute -top-0.5 -right-1" />
+          <StatusDot tone="waiting" className="absolute -top-0.5 -right-1" />
         )}
       </span>
       <span className="max-w-full truncate text-[11px] leading-3.5 font-medium">

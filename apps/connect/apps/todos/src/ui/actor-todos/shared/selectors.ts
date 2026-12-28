@@ -6,6 +6,9 @@ type Seen = Pick<InstanceOf<typeof TodosShape>, 'data' | 'state'>;
 
 export const isBlank = (title: string) => title.trim() === '';
 
+export const hasNoComputer = ({ data }: Pick<Seen, 'data'>) =>
+  data.computers.value?.all.length === 0;
+
 export const todoRows = ({ data }: Pick<Seen, 'data'>) => {
   const { rows, status } = rowsTogether(data.todos.value);
   return {

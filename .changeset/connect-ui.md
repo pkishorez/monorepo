@@ -35,3 +35,9 @@ The About of Connect and of every App says whether it is up to date and when it 
 An App removed on one device leaves the others at once, with everything it kept there. A device whose network comes back is connected again at once, not after 5 seconds.
 
 A reload brings the newest version of the page once it is downloaded. Before, an older one stayed until every tab was closed.
+
+Connect is calmer. A Computer that is online has a small green dot beside its name, and only what is not well says so in words. An update is one amber dot on its tab and a small button in its drawer, where "Open" stays the main one. Red is kept for what failed.
+
+An App that could not be added or removed is explained on the Computers tab, also when another tab was open by then.
+
+Where Cloud waits for a first Computer, the title and the page share one column.

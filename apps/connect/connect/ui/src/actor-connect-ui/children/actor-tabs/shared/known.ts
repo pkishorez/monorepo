@@ -40,7 +40,7 @@ export const computerStatus = (
   const link = linkTo(connections, computer);
   if (link === 'Stopped') return { tone: 'idle', line: 'Stopped' } as const;
   if (computer.problem !== null)
-    return { tone: 'failed', line: 'Needs you' } as const;
+    return { tone: 'waiting', line: 'Needs you' } as const;
   switch (link) {
     case 'Waiting':
       return { tone: 'busy', line: 'Waiting to update' } as const;

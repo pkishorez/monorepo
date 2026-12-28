@@ -45,10 +45,7 @@ export function Broken({
           : 'Reset gets the newest Connect and starts it fresh, here and on your Computers.'}
       </PageMessage>
       <p className="mx-6 flex max-w-sm items-start gap-3 rounded-surface bg-muted px-4 py-3 text-label text-pretty">
-        <ShieldCheckIcon
-          aria-hidden
-          className="size-5 shrink-0 text-muted-foreground"
-        />
+        <ShieldCheckIcon aria-hidden className="size-5 shrink-0 text-success" />
         <span>
           You won’t lose any App data.{' '}
           <span className="font-normal text-muted-foreground">
