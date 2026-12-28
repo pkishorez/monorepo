@@ -40,3 +40,5 @@ A package whose RPCs use `Authz.required` builds its type declarations: `@kestac
 `server/rpc/websocket/long-running` guards the WebSockets of a program that keeps running, with the same checks as a Durable Object's: `serve(guard, group, handlers, { path })`.
 
 Every tab opens its live connections again as soon as the Active Account changes. Before, a tab could stay on the socket of the person before, and the first save there by the next person was refused with `AccountChanged`.
+
+An MCP server also answers clients that speak an older MCP, from 2025-03-26 on, such as Codex. `serveTools` in `server/mcp` answers tools that are only known when someone asks, each with its permission.

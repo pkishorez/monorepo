@@ -116,7 +116,7 @@ TodosObject.make(Effect.succeed(serve(guard, TodosServer, Handlers)));
 | `server/rpc/websocket/long-running`   | RPC over a WebSocket, from a program that keeps running |
 | `server/rpc/websocket/durable-object` | RPC over a WebSocket, from a Durable Object that sleeps |
 | `server/http-api`                     | An Effect HttpApi                                       |
-| `server/mcp`                          | MCP tools                                               |
+| `server/mcp`                          | MCP tools; `serveTools` when they are only known then   |
 
 Each is a door of its own, so a Worker bundles only the server it runs. In fake
 mode and in tests, `fakeGuard({ callers })` takes the place of `Guard.make`.

@@ -1,12 +1,15 @@
-import { Context, Effect, Layer, Option } from 'effect';
-import { McpProtocol, McpServer, type Tool, type Toolkit } from 'effect/ai';
-import { HttpRouter } from 'effect/http';
+import { Cause, Context, Effect, Layer, Option, Scope } from 'effect';
+import { McpServer } from 'effect/ai';
+import type { McpSchema, Tool, Toolkit } from 'effect/ai';
+import type { HttpRouter } from 'effect/http';
 
 import { ToolPermission, User } from '../../guard/index.js';
+import type { Permission, Principal } from '../../guard/index.js';
 import { sharedNames } from '../callers/index.js';
 import type { Guard, Resolution } from '../contract/index.js';
 import { challengeOf, fronted, type Answer } from '../front/index.js';
 import { callerOf, identify, permissionRefusal } from '../guard-layer/index.js';
+import { answerMcp } from './transport.js';
 
 type Tools = Record<string, Tool.Any>;
 
@@ -53,49 +56,36 @@ const withoutOrigin = (request: Request) => {
   return passed;
 };
 
-/**
- * Answers `toolkit` as an MCP server at the Guard's `address`, to the callers
- * it lists.
- *
- * Every tool needs `Authz.shared(permission)`, and a caller sees only the
- * tools it has the permission for. It keeps no sessions: each request stands
- * alone, as on Cloudflare Workers.
- */
-export const serve = <T extends Tools>(
+/** One tool of a list that changes, the permission it is shared under, and what it does. */
+export interface SharedTool {
+  readonly tool: McpSchema.Tool;
+  readonly permission: Permission;
+  readonly call: (
+    args: Readonly<Record<string, unknown>>,
+  ) => Effect.Effect<McpSchema.CallToolResult, never, User>;
+}
+
+const maySee = (
+  known: ReadonlySet<string>,
+  principal: Principal,
+  permission: Permission,
+) =>
+  permissionRefusal(known, principal, { kind: 'shared', permission }) === null;
+
+const answering = (
   guard: Guard,
-  toolkit: Toolkit.Toolkit<T> & EveryToolShared<T>,
-  handlers: Layer.Layer<Tool.HandlersFor<T>, unknown>,
+  registrations: () => Layer.Layer<never, unknown>,
   { version, instructions }: ServeOptions,
 ): Answer => {
-  const permissions = permissionsOf(guard, toolkit.tools);
   const known = sharedNames(guard);
-
-  const allowed = McpServer.visibility(({ target }) =>
-    Effect.map(User, (principal) => {
-      const permission = permissions.get(target);
-      return (
-        permission !== undefined &&
-        permissionRefusal(known, principal, { kind: 'shared', permission }) ===
-          null
-      );
-    }),
-  );
-
-  const { handler } = HttpRouter.toWebHandler(
-    McpServer.layerHttpRequestScoped({
+  const handler = answerMcp(
+    {
       name: guard.name,
       version,
       ...(instructions !== undefined && { instructions }),
       path: (new URL(guard.address).pathname || '/') as HttpRouter.PathInput,
-      protocols: [McpProtocol.v2026_07_28],
-      registrations: McpServer.toolkit(
-        toolkit as unknown as Toolkit.Toolkit<Tools>,
-      ).pipe(
-        Layer.provide(allowed.layer),
-        Layer.provide(handlers as Layer.Layer<never, unknown>),
-      ) as Layer.Layer<never, unknown>,
-    }) as unknown as Layer.Layer<never, unknown, HttpRouter.HttpRouter>,
-    { disableLogger: true },
+    },
+    registrations,
   );
 
   const refused = (status: 401 | 403 | 409 | 503, reason: string) =>
@@ -143,4 +133,85 @@ export const serve = <T extends Tools>(
       response.headers.append('set-cookie', cookie);
     return response;
   });
+};
+
+/**
+ * Answers `toolkit` as an MCP server at the Guard's `address`, to the callers
+ * it lists.
+ *
+ * Every tool needs `Authz.shared(permission)`, and a caller sees only the
+ * tools it has the permission for. It keeps no sessions: each request stands
+ * alone, as on Cloudflare Workers, also for a client that speaks an older
+ * version of MCP.
+ */
+export const serve = <T extends Tools>(
+  guard: Guard,
+  toolkit: Toolkit.Toolkit<T> & EveryToolShared<T>,
+  handlers: Layer.Layer<Tool.HandlersFor<T>, unknown>,
+  options: ServeOptions,
+): Answer => {
+  const permissions = permissionsOf(guard, toolkit.tools);
+  const known = sharedNames(guard);
+
+  const allowed = McpServer.visibility(({ target }) =>
+    Effect.map(User, (principal) => {
+      const permission = permissions.get(target);
+      return permission !== undefined && maySee(known, principal, permission);
+    }),
+  );
+
+  const built = Effect.runPromise(
+    Layer.buildWithScope(
+      handlers as Layer.Layer<never, unknown>,
+      Scope.makeUnsafe(),
+    ),
+  );
+
+  return answering(
+    guard,
+    () =>
+      McpServer.toolkit(toolkit as unknown as Toolkit.Toolkit<Tools>).pipe(
+        Layer.provide(allowed.layer),
+        Layer.provide(Layer.effectContext(Effect.promise(() => built))),
+      ) as unknown as Layer.Layer<never, unknown>,
+    options,
+  );
+};
+
+/**
+ * As `serve`, for tools that are not known when the server is written, such as
+ * those of the programs a person runs now.
+ *
+ * `tools` is asked on every request, with the caller as `Authz.User`. The
+ * caller sees and calls only those it has the permission for.
+ */
+export const serveTools = (
+  guard: Guard,
+  tools: Effect.Effect<ReadonlyArray<SharedTool>, never, User>,
+  options: ServeOptions,
+): Answer => {
+  const known = sharedNames(guard);
+
+  const allowed = Effect.gen(function* () {
+    const principal = yield* User;
+    return (yield* tools).filter(({ permission }) =>
+      maySee(known, principal, permission),
+    );
+  });
+
+  return answering(
+    guard,
+    () =>
+      McpServer.toolSource({
+        list: Effect.map(allowed, (list) => list.map(({ tool }) => tool)),
+        call: (name, args) =>
+          Effect.flatMap(allowed, (list) => {
+            const found = list.find(({ tool }) => tool.name === name);
+            return found === undefined
+              ? Effect.fail(new Cause.NoSuchElementError(name))
+              : found.call(args);
+          }),
+      }) as unknown as Layer.Layer<never, unknown>,
+    options,
+  );
 };
