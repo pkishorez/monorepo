@@ -164,7 +164,7 @@ browsers are listed under it: click one to watch it beside the apps.
 A [Scenario](../workbench/README.md#write-a-scenario) walks through the real
 apps as a person would. A worktree whose `workbench.ts` names a folder of them
 has **Tests** in its list: play one or all, and see each step with its time and
-a picture.
+a picture. Press a picture to go through them all, each with its step's name.
 
 ```sh
 devtools scenarios               # all of this worktree's, in a terminal

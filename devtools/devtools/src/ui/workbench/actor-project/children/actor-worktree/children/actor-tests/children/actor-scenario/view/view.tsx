@@ -1,5 +1,6 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
+import { Gallery, GalleryItem } from '@kestack/web-platform/ui/blocks/gallery';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
@@ -47,13 +48,12 @@ function Step({
       {pictures.length > 0 && (
         <div className="flex flex-wrap gap-3 ps-5">
           {pictures.map((picture, at) => (
-            <a
+            <GalleryItem
               key={picture + at}
-              href={picture}
-              target="_blank"
-              rel="noreferrer"
               aria-label={`Open picture ${at + 1} of step ${number}`}
-              className="min-w-64 flex-1 rounded-surface outline-none focus-visible:outline-2 focus-visible:outline-ring"
+              view={<img src={picture} alt={name} />}
+              caption={`${number}. ${name}`}
+              className="min-w-64 flex-1 rounded-surface"
             >
               <img
                 src={picture}
@@ -61,7 +61,7 @@ function Step({
                 loading="lazy"
                 className="aspect-8/5 w-full rounded-surface bg-muted object-contain ring-(length:--hairline) ring-border"
               />
-            </a>
+            </GalleryItem>
           ))}
         </div>
       )}
@@ -153,11 +153,13 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                   </EmptyDescription>
                 </Empty>
               ) : (
-                <ol className="flex flex-col gap-6">
-                  {steps.map((step, at) => (
-                    <Step key={at} number={at + 1} step={step} />
-                  ))}
-                </ol>
+                <Gallery>
+                  <ol className="flex flex-col gap-6">
+                    {steps.map((step, at) => (
+                      <Step key={at} number={at + 1} step={step} />
+                    ))}
+                  </ol>
+                </Gallery>
               )}
             </div>
           </Page>
