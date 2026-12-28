@@ -104,12 +104,6 @@ export type GestureZoneProps = ComponentProps<'div'> & {
   readonly trapped?: boolean;
 };
 
-const ZONE_STYLE: CSSProperties = {
-  userSelect: 'none',
-  WebkitUserSelect: 'none',
-  WebkitTouchCallout: 'none',
-};
-
 /**
  * An area where the app can own touch, read with `useGesture` by any component
  * inside it, shown or hidden.
@@ -158,7 +152,13 @@ export function GestureZone({
         ref={attach}
         data-slot="gesture-zone"
         data-trapped={trapped ? '' : undefined}
-        style={{ ...ZONE_STYLE, ...style }}
+        style={{
+          userSelect: 'none',
+          WebkitUserSelect: (style?.userSelect ??
+            'none') as CSSProperties['WebkitUserSelect'],
+          WebkitTouchCallout: 'none',
+          ...style,
+        }}
       >
         {children}
       </div>
