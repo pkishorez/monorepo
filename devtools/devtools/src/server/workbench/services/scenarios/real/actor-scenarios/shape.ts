@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
+  ScenarioPicture,
   ScenarioRun,
   ScenarioStep,
 } from '../../../../rpc/workbench/contract/index.js';
@@ -37,7 +38,7 @@ const id = Schema.String.annotate({
 
 export const ScenariosShape = Actor.define('Scenarios', {
   description:
-    'Plays Scenarios on the running apps of their worktree, a Batch at a time: those of one group, all together',
+    'Plays Scenarios on the running apps of their worktree, a Batch at a time: those of one Section, all together',
   requires: [Addresses, Browsers, Instances, Player],
   model: { waiting: Schema.Array(Batch), ended: Schema.Array(Run) },
   state: {
@@ -50,7 +51,7 @@ export const ScenariosShape = Actor.define('Scenarios', {
     StepEnded: {
       id,
       problem: Schema.NullOr(Schema.String),
-      pictures: Schema.Array(Schema.String),
+      pictures: Schema.Array(ScenarioPicture),
       now,
     },
     Ended: { id, problem: Schema.NullOr(Schema.String), now },

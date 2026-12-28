@@ -63,7 +63,7 @@ it('plays the next Batch once one ends', () =>
       _tag: 'StepEnded',
       id: A.id,
       problem: null,
-      pictures: ['1-1.png'],
+      pictures: [{ file: '1-1.png', browser: 'Laptop' }],
       now: 3,
     });
     s.send(passed);

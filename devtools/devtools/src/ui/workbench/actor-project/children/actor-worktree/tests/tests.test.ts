@@ -3,7 +3,7 @@ import type {
   WorkbenchScenarioRun,
   WorkbenchScenarioStep,
 } from '../../../../replica/index.js';
-import { runTitle, testsSummary, took } from '../shared/index.js';
+import { runTitle, testSections, testsSummary, took } from '../shared/index.js';
 import type { Test } from '../shared/index.js';
 
 const step = (
@@ -25,6 +25,7 @@ const test = (
   id: name,
   name,
   group: 'shop',
+  section: { id: 'paying', name: 'Paying', about: 'Money goes one way.' },
   run:
     given === null
       ? null
@@ -80,4 +81,18 @@ it.each([
   ],
 ] as const)('sums up all of them %#', (tests, tone, text) => {
   expect(testsSummary(tests)).toEqual({ tone, text });
+});
+
+it('puts the tests in their sections, in the order they come', () => {
+  const leaving = { id: 'leaving', name: 'Leaving', about: 'Nothing is left.' };
+  const last = { ...NEVER, section: leaving };
+  expect(
+    testSections([PASSED, FAILED, last]).map(({ name, tests }) => [
+      name,
+      tests.map(({ id }) => id),
+    ]),
+  ).toEqual([
+    ['Paying', ['one', 'two']],
+    ['Leaving', ['three']],
+  ]);
 });

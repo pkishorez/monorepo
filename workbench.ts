@@ -58,6 +58,17 @@ const world = app({
   staticSite: { files: 'dist' },
 });
 
+const uiToUpdate = app({
+  folder: 'apps/connect/scenarios',
+  build: 'pnpm build:ui-to-update',
+  staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
+  env: {
+    VITE_AUTH_URL: auth.url,
+    VITE_CLOUD_URL: '/cloud',
+    VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+  },
+});
+
 const samplesAuth = app({
   folder: 'devtools/samples',
   build: 'pnpm -F "@kestack/auth-toolkit..." build',
@@ -114,6 +125,7 @@ export default workbench(
       'cloud-ui': cloudUi,
       launcher,
       world,
+      'ui-to-update': uiToUpdate,
     },
     samples: {
       auth: samplesAuth,
@@ -126,8 +138,8 @@ export default workbench(
   },
   {
     scenarios: {
-      connect: 'apps/connect/scenarios/src',
-      samples: 'devtools/samples/scenarios',
+      connect: 'apps/connect/scenarios/src/index.ts',
+      samples: 'devtools/samples/scenarios/index.ts',
     },
   },
 );

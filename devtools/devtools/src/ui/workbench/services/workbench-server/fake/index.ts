@@ -383,8 +383,10 @@ export const workbenchServer = Fake.make({
         Effect.gen(function* () {
           const { runs } = yield* answered;
           const chosen = (SCENARIOS[project] ?? []).filter(
-            ({ id, group }) =>
-              scenarios.includes(id) || scenarios.includes(group),
+            ({ id, group, section }) =>
+              [id, group, `${group}/${section.id}`].some((name) =>
+                scenarios.includes(name),
+              ),
           );
           if (chosen.length === 0)
             return yield* refuse(

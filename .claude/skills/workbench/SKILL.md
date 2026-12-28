@@ -64,8 +64,9 @@ says.
 ## Scenarios
 
 A Scenario walks through the real apps by itself, on the ones that run in this
-worktree. `workbench_scenarios` lists them by group and how each last went, with
-its pictures. `workbench_scenario_play` plays some, or a whole group by its name.
+worktree. `workbench_scenarios` lists them by group and Section, and how each last
+went, with its pictures. `workbench_scenario_play` plays some by their names, a
+Section such as `connect/live`, or a whole group.
 A group takes a minute or two after a change, and less when nothing changed.
 
 - Play the ones your change touches before you say it works, and all of them

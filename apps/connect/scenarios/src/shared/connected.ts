@@ -5,12 +5,20 @@ import { button, see, until } from './page.ts';
 
 export interface Person {
   readonly as: string;
+  readonly email: string;
   readonly account: string;
 }
 
+interface Apps {
+  readonly auth: Started;
+  readonly cloudUi: Started;
+}
+
+const PHONE = { width: 390, height: 844 };
+
 export const newPerson = (): Person => {
   const as = `agent-${randomUUID().slice(0, 8)}`;
-  return { as, account: `fake-${as}` };
+  return { as, email: `${as}@kestack.test`, account: `fake-${as}` };
 };
 
 const LINK = /To sign in, open (\S+)/g;
@@ -21,7 +29,7 @@ const lastLink = async (computer: Started) =>
 export const signIn = async (
   page: Page,
   { as }: Person,
-  { auth, cloudUi }: { readonly auth: Started; readonly cloudUi: Started },
+  { auth, cloudUi }: Apps,
 ) => {
   const asked = new URL('/api/auth/fake/sign-in', auth.address ?? '');
   asked.searchParams.set('as', as);
@@ -38,19 +46,31 @@ export const approve = async (page: Page, computer: Started) => {
   await page.goto(back);
 };
 
-export const connected = async (run: Run) => {
+export const connected = async (run: Run, ui = 'connect/cloud-ui') => {
   const person = newPerson();
   const [auth, cloud, cloudUi] = await run.start(
     'auth',
     'connect/cloud-server',
-    'connect/cloud-ui',
+    ui,
   );
-  const page = await run.browser(cloudUi);
+  const page = await run.browser(cloudUi, 'Laptop');
   const computer = await run.start('connect/launcher');
   await run.step('Sign in, and connect a Computer', async () => {
     await signIn(page, person, { auth, cloudUi });
     await approve(page, computer);
     await see(page.getByText('Your Apps go here'));
   });
-  return { person, cloud, page, computer };
+  return { person, auth, cloud, cloudUi, page, computer };
+};
+
+export const onPhone = async (
+  run: Run,
+  { person, ...apps }: Apps & { readonly person: Person },
+  prepare: (phone: Page) => Promise<void> = async () => {},
+) => {
+  const phone = await run.browser(apps.cloudUi, 'Phone');
+  await phone.setViewportSize(PHONE);
+  await prepare(phone);
+  await signIn(phone, person, apps);
+  return phone;
 };

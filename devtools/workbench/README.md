@@ -39,14 +39,15 @@ pnpm add -D @kestack/workbench effect
 | `secret`     | A value the Workbench keeps for the project, given to a program in its `env` by name.                                                              |
 | `Definition` | The Schema DevTools decodes a `workbench.ts` with; it refuses what could not run, such as a Reference no App can answer.                           |
 
-`workbench` takes a second argument, `{ scenarios }`: the folder of the Scenarios
-of each group of apps, by the group's name.
+`workbench` takes a second argument, `{ scenarios }`: the file that lists the
+Scenarios of each group of apps, by the group's name.
 
 ### `@kestack/workbench/scenario`
 
 | Export         | What it does                                                                                             |
 | -------------- | -------------------------------------------------------------------------------------------------------- |
 | `scenario`     | Describes one walkthrough of the real apps, by its name and what it does with the Workbench it is given. |
+| `Sections`     | The type of the file that lists a group's Scenarios, in Sections a person reads one after another.       |
 | `ScenarioCall` | The Schema of what a Scenario may ask of whoever plays it.                                               |
 
 ## Usage
@@ -124,15 +125,28 @@ export default workbench({ auth, connect: { cloud, launcher, ui } });
 
 ### Write a Scenario
 
-A file in the folder of a group's Scenarios whose default export is one. No two
-may share a file name. DevTools plays it on the running apps of the worktree and
+A file whose default export is one, listed in the group's file in the Section it
+belongs to. No two in a group may share an id. DevTools plays it on the running apps of the worktree and
 keeps a picture of every browser after each step.
 
 ```ts
 export default workbench(
   { auth, connect: { cloud, launcher, ui } },
-  { scenarios: { connect: 'scenarios' } },
+  { scenarios: { connect: 'scenarios/index.ts' } },
 );
+```
+
+```ts
+import type { Sections } from '@kestack/workbench/scenario';
+import writeANote from './write-a-note.ts';
+
+export default {
+  starting: {
+    name: 'Getting started',
+    about: 'From nothing to a first note.',
+    scenarios: { 'write-a-note': writeANote },
+  },
+} satisfies Sections;
 ```
 
 ```ts
@@ -161,10 +175,10 @@ export default scenario('Write a note', async (run) => {
 - `run.stop` stops an Instance the Scenario added, and refuses any other.
   `run.data` is the folder one keeps its data in.
 - `run.browser` opens a browser with nothing stored and a sign-in of its own, and
-  gives Playwright's `Page`. Open two to be two people.
+  gives Playwright's `Page`. Open two to be two people, and name each, such as
+  `run.browser(ui, 'Phone')`: its pictures say whose they are.
 - `run.step` names what is done next. A step that throws fails the Scenario.
-- Files directly in a folder are Scenarios; what they share goes in a folder.
 
-All of a group play at the same time, on the apps a person may be using too. So
+Those of one Section play at the same time, and the Sections one after another, on the apps a person may be using too. So
 each one signs in as people made up for that play, never as a fixed Ada, and
 counts only what it made.

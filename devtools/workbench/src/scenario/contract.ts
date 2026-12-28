@@ -11,6 +11,11 @@ const Joined = Schema.Struct({
   target: Schema.String,
 });
 
+const Picture = Schema.Struct({
+  file: Schema.String,
+  browser: Schema.NullOr(Schema.String),
+});
+
 export const ScenarioCall = Schema.Union([
   Schema.TaggedStruct('Start', { what: Schema.Array(Schema.String) }),
   Schema.TaggedStruct('Stop', { what: Schema.String }),
@@ -20,7 +25,7 @@ export const ScenarioCall = Schema.Union([
   Schema.TaggedStruct('BeginStep', { name: Schema.String }),
   Schema.TaggedStruct('EndStep', {
     problem: Schema.NullOr(Schema.String),
-    pictures: Schema.Array(Schema.String),
+    pictures: Schema.Array(Picture),
   }),
 ]);
 

@@ -12,8 +12,9 @@ export const testsScenes = [
   scene('plays them all', {
     steps: [scene.click(button('Play all'))],
     see: [
-      link('Open Add an App, Sign in as Ada…'),
       link('Open First time, Sign in as Ada…'),
+      link('Open Add an App, Sign in as Ada…'),
+      link('Open Sign out, Waiting…'),
       button('Stop'),
     ],
     next: [
@@ -28,8 +29,8 @@ export const testsScenes = [
           }),
         ],
         see: [
-          link('Open Add an App, Failed at “Sign in as Ada”'),
-          link('Open First time, Sign in as Ada…'),
+          link('Open First time, Failed at “Sign in as Ada”'),
+          link('Open Add an App, Sign in as Ada…'),
         ],
       }),
       scene('stops them', {
@@ -44,6 +45,14 @@ export const testsScenes = [
       scene.click(Locator.role('menuitem', { name: 'Build and play all' })),
     ],
     see: [link('Open First time, Sign in as Ada…'), button('Stop')],
+  }),
+  scene('plays one part alone', {
+    steps: [scene.click(button('Play all of Cleaning up'))],
+    see: [
+      link('Open Sign out, Sign in as Ada…'),
+      link('Open First time, Passed · 32 s'),
+      button('Stop'),
+    ],
   }),
   scene('opens one that passed', {
     steps: [scene.click(link('Open First time, Passed · 32 s'))],

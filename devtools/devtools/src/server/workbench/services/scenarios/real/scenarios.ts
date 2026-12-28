@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Effect, Layer, Option, Schema } from 'effect';
+import { Effect, Layer, Option, Schema, Struct } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import { stepPicturePath } from '../../../http/scenarios/contract/index.js';
 import {
@@ -8,7 +8,10 @@ import {
   ScenarioRun,
   WorkbenchUnreadable,
 } from '../../../rpc/workbench/contract/index.js';
-import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
+import type {
+  Scenario,
+  WorktreeAt,
+} from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
 import type { Instances } from '../../instances/contract/index.js';
@@ -42,6 +45,10 @@ const runId = ({ project, worktree }: WorktreeAt, scenario: string) =>
 
 const root = (path: string) => join(path, '.workbench', 'scenarios');
 
+const sectionName = ({ group, section }: Scenario) => `${group}/${section.id}`;
+
+const namesToAsk = (one: Scenario) => [one.group, sectionName(one), one.id];
+
 const waitingRun = ({
   id,
   project,
@@ -65,9 +72,10 @@ const withAddresses = (run: ScenarioRun): ScenarioRun => ({
   ...run,
   steps: run.steps.map((step) => ({
     ...step,
-    pictures: step.pictures.map((file) =>
-      stepPicturePath(run.id, file, run.startedAt ?? 0),
-    ),
+    pictures: step.pictures.map(({ file, browser }) => ({
+      file: stepPicturePath(run.id, file, run.startedAt ?? 0),
+      browser,
+    })),
   })),
 });
 
@@ -115,21 +123,21 @@ const make = Effect.gen(function* () {
     Effect.gen(function* () {
       const all = yield* Effect.forEach(
         Object.entries((yield* describedIn(place)) ?? {}),
-        ([group, folder]) =>
-          Effect.map(player.list(join(place.path, folder)), (listed) =>
-            listed.map((one) => ({ ...one, group, folder })),
+        ([group, file]) =>
+          Effect.map(player.list(join(place.path, file)), (listed) =>
+            listed.map((one) => ({ ...one, group, file })),
           ),
         { concurrency: 'unbounded' },
       );
       const byId = new Map<string, string>();
-      for (const { id, folder } of all.flat()) {
+      for (const { id, file } of all.flat()) {
         const other = byId.get(id);
         if (other !== undefined)
           return yield* new WorkbenchUnreadable({
             file: join(place.path, 'workbench.ts'),
-            message: `Two Scenarios are named ${id}: in ${other} and in ${folder}.`,
+            message: `Two Scenarios are named ${id}: in ${other} and in ${file}.`,
           });
-        byId.set(id, folder);
+        byId.set(id, file);
       }
       return all.flat();
     });
@@ -195,7 +203,7 @@ const make = Effect.gen(function* () {
         place === undefined
           ? Effect.succeed([])
           : Effect.map(scenariosIn(place), (all) =>
-              all.map(({ id, name, group }) => ({ id, name, group })),
+              all.map(Struct.omit(['file'])),
             ),
       ),
     runs,
@@ -209,16 +217,16 @@ const make = Effect.gen(function* () {
           );
         const all = yield* scenariosIn(place);
         const unknown = wanted.filter(
-          (what) => !all.some(({ id, group }) => id === what || group === what),
+          (what) => !all.some((one) => namesToAsk(one).includes(what)),
         );
         if (unknown.length > 0)
           return yield* refuse(
-            `There is no Scenario ${unknown.join(', ')}. There are: ${[...new Set(all.map(({ group }) => group)), ...all.map(({ id }) => id)].join(', ')}.`,
+            `There is no Scenario ${unknown.join(', ')}. There are: ${[...new Set(all.flatMap(namesToAsk))].join(', ')}.`,
           );
-        const asked = all.filter(
-          ({ id, group }) => wanted.includes(id) || wanted.includes(group),
+        const asked = all.filter((one) =>
+          namesToAsk(one).some((name) => wanted.includes(name)),
         );
-        const chosenFor = ({ id, name, folder }: (typeof asked)[number]) =>
+        const chosenFor = ({ id, name, file }: (typeof asked)[number]) =>
           ({
             id: runId(place, id),
             project,
@@ -226,13 +234,13 @@ const make = Effect.gen(function* () {
             scenario: id,
             name,
             path: place.path,
-            file: join(folder, `${id}.ts`),
+            file,
             folder: join(root(place.path), id),
           }) satisfies Chosen;
-        const batches = Object.keys(described).flatMap(
+        const batches = [...new Set(asked.map(sectionName))].flatMap(
           (name): ReadonlyArray<Batch> => {
             const [first, ...rest] = asked
-              .filter(({ group }) => group === name)
+              .filter((one) => sectionName(one) === name)
               .map(chosenFor);
             return first === undefined
               ? []

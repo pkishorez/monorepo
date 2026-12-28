@@ -9,7 +9,7 @@ import {
   see,
   todos,
   writeTodo,
-} from './shared/index.ts';
+} from '../shared/index.ts';
 
 const AWAY = 'Can’t reach it';
 

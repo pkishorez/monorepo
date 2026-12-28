@@ -15,11 +15,12 @@ export {
   isLive,
   runStatus,
   runTitle,
+  testSections,
   testsSummary,
   testsUnreadable,
   testsIn,
   took,
 } from './tests.js';
 export { startAsked, stopAsked } from './expected.js';
-export type { Test } from './tests.js';
+export type { Test, TestSection } from './tests.js';
 export type { AppCard, AppGroup, GroupState, Place, Shown } from './place.js';

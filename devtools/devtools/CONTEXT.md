@@ -82,8 +82,8 @@ Session's name.
 _Avoid_: preview, tab, window.
 
 **Tests page**:
-The page of the Scenarios of one group of a Worktree's Apps: play them, and see
-how each went the last time, step by step.
+The page of the Scenarios of one group of a Worktree's Apps, in their Sections:
+play them, and see how each went the last time, step by step.
 _Avoid_: test runner, report.
 
 **Process**:

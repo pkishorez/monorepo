@@ -12,9 +12,9 @@ export class Player extends Context.Service<Player, PlayerCalls>()(
 
 export interface PlayerCalls {
   readonly list: (
-    folder: string,
+    file: string,
   ) => Effect.Effect<
-    ReadonlyArray<Pick<Scenario, 'id' | 'name'>>,
+    ReadonlyArray<Omit<Scenario, 'group'>>,
     WorkbenchUnreadable
   >;
   readonly play: <R>(
@@ -24,6 +24,7 @@ export interface PlayerCalls {
 
 export interface PlayAsked<R> {
   readonly file: string;
+  readonly scenario: string;
   readonly pictures: string;
   readonly log: string;
   readonly certificate: string | null;

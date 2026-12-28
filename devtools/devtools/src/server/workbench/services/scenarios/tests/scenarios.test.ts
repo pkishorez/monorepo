@@ -11,18 +11,32 @@ const API = import.meta.resolve('@kestack/workbench/scenario');
 
 const MAIN = { project: 'shop', worktree: 'main' };
 
+const ALL = { id: 'all', name: 'All', about: 'Every one.' };
+
 const written = (
   main: string,
   files: Readonly<Record<string, string>>,
   folder = 'scenarios',
 ) => {
-  for (const each of ['scenarios', 'more-scenarios'])
+  for (const each of ['scenarios', 'more-scenarios']) {
     mkdirSync(join(main, each), { recursive: true });
+    if (!existsSync(join(main, each, 'index.ts')))
+      writeFileSync(join(main, each, 'index.ts'), 'export default {};');
+  }
   for (const [name, body] of Object.entries(files))
     writeFileSync(
       join(main, folder, `${name}.ts`),
       `import { scenario } from ${JSON.stringify(API)};\nexport default scenario('${name}', async (run) => {\n${body}\n});\n`,
     );
+  const names = Object.keys(files);
+  writeFileSync(
+    join(main, folder, 'index.ts'),
+    `${names.map((name) => `import ${name} from './${name}.ts';`).join('\n')}
+export default {
+  all: { name: 'All', about: 'Every one.', scenarios: { ${names.join(', ')} } },
+};
+`,
+  );
 };
 
 const FILLS = `
@@ -68,7 +82,7 @@ it(
       Effect.gen(function* () {
         written(main, { fills: FILLS });
         expect(yield* (yield* Scenarios).list(MAIN)).toEqual([
-          { id: 'fills', name: 'fills', group: 'shop' },
+          { id: 'fills', name: 'fills', group: 'shop', section: ALL },
         ]);
         const instances = yield* Instances;
         yield* instances.start({
@@ -170,7 +184,7 @@ it(
           service.play({ ...MAIN, scenarios: ['gone'], rebuild: false }),
         );
         expect(refused.message).toBe(
-          'There is no Scenario gone. There are: shop, waits.',
+          'There is no Scenario gone. There are: shop, shop/all, waits.',
         );
         const picture = yield* Effect.flip(
           service.picture({ run: 'shop/main/waits', file: '../../../secret' }),
@@ -190,15 +204,15 @@ it(
         written(main, { second: '' }, 'more-scenarios');
         const service = yield* Scenarios;
         expect(yield* service.list(MAIN)).toEqual([
-          { id: 'first', name: 'first', group: 'shop' },
-          { id: 'second', name: 'second', group: 'tools' },
+          { id: 'first', name: 'first', group: 'shop', section: ALL },
+          { id: 'second', name: 'second', group: 'tools', section: ALL },
         ]);
         const [second] = yield* played(['second']);
         expect(second).toMatchObject({ status: 'Passed' });
         written(main, { first: '' }, 'more-scenarios');
         const refused = yield* Effect.flip(service.list(MAIN));
         expect(refused.message).toBe(
-          'Two Scenarios are named first: in scenarios and in more-scenarios.',
+          'Two Scenarios are named first: in scenarios/index.ts and in more-scenarios/index.ts.',
         );
       }),
     ),

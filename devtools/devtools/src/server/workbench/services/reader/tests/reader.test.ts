@@ -102,6 +102,7 @@ describe('Reader', () => {
       'connect/cloud-ui',
       'connect/launcher',
       'connect/world',
+      'connect/ui-to-update',
       'samples/auth',
       'samples/todos',
       'samples/notes',

@@ -3,6 +3,7 @@ import { rowsIn } from '../../../../replica/index.js';
 import type {
   WorkbenchScenario,
   WorkbenchScenarioRun,
+  WorkbenchScenarioSection,
 } from '../../../../replica/index.js';
 import type { Summary } from '../../../shared/index.js';
 
@@ -25,6 +26,7 @@ export interface Test {
   readonly id: string;
   readonly name: string;
   readonly group: string;
+  readonly section: WorkbenchScenarioSection;
   readonly run: WorkbenchScenarioRun | null;
 }
 
@@ -48,6 +50,20 @@ export const testsIn = (
           run: runs.find(({ scenario }) => scenario === one.id) ?? null,
         }));
 };
+
+export interface TestSection extends WorkbenchScenarioSection {
+  readonly tests: ReadonlyArray<Test>;
+}
+
+export const testSections = (
+  tests: ReadonlyArray<Test>,
+): ReadonlyArray<TestSection> =>
+  [...new Map(tests.map(({ section }) => [section.id, section])).values()].map(
+    (section) => ({
+      ...section,
+      tests: tests.filter((test) => test.section.id === section.id),
+    }),
+  );
 
 export const testsUnreadable = ({ data }: Seen) =>
   data.scenarios.value._tag === 'Failure'

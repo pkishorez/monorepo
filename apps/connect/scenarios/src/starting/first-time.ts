@@ -1,5 +1,5 @@
 import { scenario } from '@kestack/workbench/scenario';
-import { approve, button, newPerson, see, signIn } from './shared/index.ts';
+import { approve, button, newPerson, see, signIn } from '../shared/index.ts';
 
 export default scenario('First time', async (run) => {
   const [auth, , cloudUi] = await run.start(
