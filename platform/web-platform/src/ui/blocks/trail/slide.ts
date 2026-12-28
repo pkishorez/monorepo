@@ -17,12 +17,19 @@ export function useDrawn() {
   return isDrawn;
 }
 
-export function useSlide(to: number | undefined, isMeasured: boolean) {
-  const value = useMotionValue(to ?? 0);
+export function useSlide(
+  to: number | undefined,
+  isMeasured: boolean,
+  before = 0,
+) {
+  const value = useMotionValue(to ?? before);
   const isDrawn = useDrawn();
+  const isPlaced = useRef(false);
   useLayoutEffect(() => {
     if (!isMeasured || to === undefined) return;
-    if (!isDrawn.current || still()) {
+    const isFirst = !isPlaced.current;
+    isPlaced.current = true;
+    if (isFirst || !isDrawn.current || still()) {
       value.jump(to);
       return;
     }

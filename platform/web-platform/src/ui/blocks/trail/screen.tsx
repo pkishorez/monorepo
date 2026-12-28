@@ -62,7 +62,7 @@ function Lying({
 
   const away = Math.abs(level - front);
   const scaled = lies.places[level]?.scale;
-  const scale = useSlide(scaled, isMeasured);
+  const scale = useSlide(scaled, isMeasured, 1);
   const fade = useSlide(FADES[Math.min(away, FADES.length - 1)], isMeasured);
   const seen = lies.places[level]?.seen ?? 0;
   const isStrip = isMeasured && away > 0 && seen > 0 && seen <= NAMED_UNDER;

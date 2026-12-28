@@ -88,12 +88,18 @@ const Row = memo(function Row({ id, first, item, draw }: RowProps) {
   );
 });
 
+const scaleOf = (element: HTMLElement) =>
+  element.offsetHeight === 0
+    ? 1
+    : element.getBoundingClientRect().height / element.offsetHeight || 1;
+
 const messageIn = (row: HTMLElement) =>
   (row.firstElementChild as HTMLElement | null) ?? row;
 
 type Live = {
   anchor: Anchor;
   seen: number;
+  size: string;
   heights: Map<string, number>;
   guess: number;
   guessed: boolean;
@@ -130,6 +136,7 @@ export function Transcript<T>({
   const live = useRef<Live>({
     anchor: END,
     seen: 0,
+    size: '',
     heights: new Map(),
     guess: GUESSED_HEIGHT_PX,
     guessed: false,
@@ -171,20 +178,29 @@ export function Transcript<T>({
     const outer = scroller.current;
     const inner = list.current;
     if (!outer || !inner || outer.clientHeight === 0) return;
+    const scale = scaleOf(outer);
+    const boxOf = (element: HTMLElement) => {
+      const { top, bottom, height } = element.getBoundingClientRect();
+      return {
+        top: top / scale,
+        bottom: bottom / scale,
+        height: height / scale,
+      };
+    };
     const mounted = new Map<string, HTMLElement>();
     for (const child of inner.children) {
       const element = child as HTMLElement;
       const key = element.dataset.key;
       if (key === undefined) continue;
       mounted.set(key, element);
-      live.heights.set(key, element.getBoundingClientRect().height);
+      live.heights.set(key, boxOf(element).height);
     }
-    const viewTop = () => outer.getBoundingClientRect().top;
+    const viewTop = () => boxOf(outer).top;
 
     const record = () => {
       const top = viewTop();
       for (const element of mounted.values()) {
-        const box = element.getBoundingClientRect();
+        const box = boxOf(element);
         if (box.bottom <= top) continue;
         live.anchor = {
           at: 'item',
@@ -201,11 +217,8 @@ export function Transcript<T>({
       const content = column.current;
       if (!pinnedElement || !spacer || !content) return;
       const message = messageIn(pinnedElement);
-      const now = spacer.getBoundingClientRect().height;
-      const under =
-        content.getBoundingClientRect().bottom -
-        now -
-        message.getBoundingClientRect().top;
+      const now = boxOf(spacer).height;
+      const under = boxOf(content).bottom - now - boxOf(message).top;
       const wanted = Math.max(0, outer.clientHeight - PINNED_TOP_PX - under);
       if (Math.abs(wanted - now) >= 0.5) spacer.style.height = `${wanted}px`;
     };
@@ -219,10 +232,7 @@ export function Transcript<T>({
         const element = mounted.get(live.anchor.key);
         if (!element) return record();
         target =
-          outer.scrollTop +
-          element.getBoundingClientRect().top -
-          viewTop() -
-          live.anchor.offset;
+          outer.scrollTop + boxOf(element).top - viewTop() - live.anchor.offset;
       }
       target = Math.min(Math.max(target, 0), most);
       if (Math.abs(target - outer.scrollTop) >= 0.5) outer.scrollTop = target;
@@ -243,9 +253,7 @@ export function Transcript<T>({
         at: 'item',
         key,
         offset:
-          PINNED_TOP_PX -
-          (messageIn(element).getBoundingClientRect().top -
-            element.getBoundingClientRect().top),
+          PINNED_TOP_PX - (boxOf(messageIn(element)).top - boxOf(element).top),
       };
       return true;
     };
@@ -253,8 +261,13 @@ export function Transcript<T>({
     const most = outer.scrollHeight - outer.clientHeight;
     const browserCutToEnd =
       live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
+    const size = `${outer.clientWidth} ${outer.clientHeight}`;
+    const isResized = size !== live.size;
+    live.size = size;
     const moved =
-      !browserCutToEnd && Math.abs(outer.scrollTop - live.seen) >= 1;
+      !browserCutToEnd &&
+      !isResized &&
+      Math.abs(outer.scrollTop - live.seen) >= 1;
     if (why === 'scrolled') {
       if (moved) record();
     } else {
@@ -265,8 +278,7 @@ export function Transcript<T>({
     }
     live.seen = outer.scrollTop;
 
-    const listTop =
-      inner.getBoundingClientRect().top - viewTop() + outer.scrollTop;
+    const listTop = boxOf(inner).top - viewTop() + outer.scrollTop;
     const view = {
       top: outer.scrollTop - listTop,
       bottom: outer.scrollTop - listTop + outer.clientHeight,
