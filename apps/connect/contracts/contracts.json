@@ -569,6 +569,24 @@
                           }
                         ]
                       }
+                    },
+                    {
+                      "name": "update",
+                      "optional": true,
+                      "type": {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "restarts",
+                            "type": {
+                              "type": "array",
+                              "element": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
+                      }
                     }
                   ]
                 }
@@ -686,6 +704,39 @@
             },
             {
               "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Apps.Update": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "appId",
               "type": {
                 "type": "string"
               }

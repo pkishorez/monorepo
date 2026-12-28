@@ -14,4 +14,11 @@ export const UserRecord = EntityESchema.make('User', 'userId', {
     { versions: null, release: Schema.NullOr(Schema.String) },
     ({ userId }) => ({ userId, release: null }),
   )
+  .evolve(
+    'v3',
+    { apps: Schema.Record(Schema.String, Schema.String) },
+    (user) => ({ ...user, apps: {} }),
+  )
   .build();
+
+export type UserRecord = typeof UserRecord.Type;

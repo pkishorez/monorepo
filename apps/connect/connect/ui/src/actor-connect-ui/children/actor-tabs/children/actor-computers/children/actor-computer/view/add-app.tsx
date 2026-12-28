@@ -73,7 +73,7 @@ export function AddApp({
           {coming.map((app) => (
             <OneApp key={app.id} app={app}>
               <span className="shrink-0 text-caption text-muted-foreground">
-                After the update
+                Update Connect first
               </span>
             </OneApp>
           ))}

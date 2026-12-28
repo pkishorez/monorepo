@@ -31,11 +31,9 @@ import {
   PANELS_CLASS,
   SECTIONS_CLASS,
   TABS_CLASS,
-  UPDATE_CLASS,
   UPDATE_LINE_CLASS,
   UPDATE_PROBLEM_CLASS,
   UPDATE_SPINNER_CLASS,
-  UPDATE_TEXT_CLASS,
 } from './styles.ts';
 
 /** One tab of the drawer, and what it shows. */
@@ -178,7 +176,7 @@ export type TitleDrawerUpdateProps = {
   readonly onUpdate: () => void;
 };
 
-/** An update that waits for the place, first in a section, with the button that starts it. */
+/** An update that waits for the place: the first row of a `List` about it, with the button that starts it. */
 export function TitleDrawerUpdate({
   line,
   isUpdating,
@@ -186,24 +184,30 @@ export function TitleDrawerUpdate({
   onUpdate,
 }: TitleDrawerUpdateProps) {
   return (
-    <section aria-label="Update" className={UPDATE_CLASS}>
-      <p role={isUpdating ? 'status' : undefined} className={UPDATE_TEXT_CLASS}>
-        <span className="text-label">
-          {isUpdating ? 'Updating…' : 'Update available'}
-        </span>
-        {problem === null ? (
-          <span className={UPDATE_LINE_CLASS}>{line}</span>
+    <ListItem>
+      <div className={rowClass({ lines: 2, press: false })}>
+        <ListText>
+          <ListTitle>
+            <span role={isUpdating ? 'status' : undefined}>
+              {isUpdating ? 'Updating…' : 'Update available'}
+            </span>
+          </ListTitle>
+          {problem === null ? (
+            <span className={UPDATE_LINE_CLASS}>{line}</span>
+          ) : (
+            <span role="alert" className={UPDATE_PROBLEM_CLASS}>
+              {problem}
+            </span>
+          )}
+        </ListText>
+        {isUpdating ? (
+          <Spinner aria-hidden className={UPDATE_SPINNER_CLASS} />
         ) : (
-          <span role="alert" className={UPDATE_PROBLEM_CLASS}>
-            {problem}
-          </span>
+          <Button size="sm" onClick={onUpdate}>
+            Update
+          </Button>
         )}
-      </p>
-      {isUpdating ? (
-        <Spinner aria-hidden className={UPDATE_SPINNER_CLASS} />
-      ) : (
-        <Button onClick={onUpdate}>Update</Button>
-      )}
-    </section>
+      </div>
+    </ListItem>
   );
 }

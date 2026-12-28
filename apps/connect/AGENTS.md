@@ -106,17 +106,17 @@ Each sits as deep as its users allow, as in
 
 ## Who may ask whom
 
-| Contract                          | Answers                                                                                                                   | Asks           |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                        |
-| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                        |
-| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                           |
-| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
-| `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                              | the Connect UI |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                 |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                            |
-| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                             |
-| `connect-ui/for-app-ui`           | the Connect UI                                                                                                            | every App UI   |
+| Contract                          | Answers                                                                                                                              | Asks           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                   |
+| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                   |
+| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                      |
+| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
+| `cloud-ui/for-connect-ui`         | the Cloud UI                                                                                                                         | the Connect UI |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                            |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
+| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
+| `connect-ui/for-app-ui`           | the Connect UI                                                                                                                       | every App UI   |
 
 - **The Cloud UI knows nothing of what Connect can do.** What it asks
   Cloud is only what release a User is on, and `Update` for when a Connect UI
@@ -149,17 +149,17 @@ once, and any other verb does something and answers once. An answer that carries
 something is an object. More is in the
 [contracts' README](contracts/README.md#how-a-call-is-named).
 
-| Contract                          | Calls                                                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                        |
-| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                        |
-| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                           |
-| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
-| `cloud-ui/for-connect-ui`         | below                                                                                                                     |
-| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                 |
-| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                            |
-| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                             |
-| `connect-ui/for-app-ui`           | below                                                                                                                     |
+| Contract                          | Calls                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `cloud-server/for-launcher`       | `Computer.CheckIn`                                                                                                                   |
+| `cloud-server/for-connect-server` | `Computer.CheckIn`                                                                                                                   |
+| `cloud-server/for-cloud-ui`       | `Release.Get`, `Release.Update`                                                                                                      |
+| `cloud-server/for-connect-ui`     | `Computers.Get`, `.Start`, `.Stop`, `.Remove`; `Apps.Get`, `.Add`, `.Update`, `.Start`, `.Stop`, `.Remove`; `Release.Get`, `.Update` |
+| `cloud-ui/for-connect-ui`         | below                                                                                                                                |
+| `launcher/for-connect-server`     | `Setup.Get`, `Cloud.Check`, `Tools.Offer`                                                                                            |
+| `connect-server/for-connect-ui`   | `Apps.Watch`, `Apps.DeleteData`, `Cloud.Check`                                                                                       |
+| `connect-server/for-app-server`   | `Setup.Watch`, `Crash.Report`                                                                                                        |
+| `connect-ui/for-app-ui`           | below                                                                                                                                |
 
 `cloud-ui/for-connect-ui` is what only the page can do: `Release.Get`, which
 Connect server file it goes with; `Cloud.Ask`, which signs a call;
@@ -173,14 +173,14 @@ haptics are no calls.
 `connect-ui/for-app-ui` is what the Connect UI does for an App, whose frame can do
 none of it, by category: `Computers.*`, the ones that run it and how to reach
 each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
-`Haptics.*`; `Release.*`, whether an update changes it, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
+`Haptics.*`; `Release.*`, whether it has an update, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `Cloud.Check`. A Connect
   server has no call that adds, stops or removes an App, so there is one source
   of truth. A Computer that is offline takes the change up when it is back.
-- **One release per User**, for every Computer: an App's screen may show several
-  Computers at once. Which Apps a Computer has, and whether each runs, is for
+- **One Connect and one build of each App per User**, for every Computer: an App's
+  screen may show several Computers at once. Which Apps a Computer has, and whether each runs, is for
   that Computer alone.
 - **Nobody keeps a line open to Cloud.** The Launcher checks in when it starts,
   once an hour, when its problem changes, and when Connect tells it to. The
@@ -298,12 +298,18 @@ Connecting. **Outdated** is a Connect that needs a newer Launcher or Cloud, and
   has the newest. The Cloud UI stays small: what is not signing in, accounts or
   opening the Connect UI belongs in the Connect UI.
 - **A release is Connect, its server and its UI, and every official App**, all
-  built from one commit. The User is on one, and **Update** moves them to the
-  latest, on every Computer. A deploy moves nobody and restarts nothing.
+  built from one commit. A deploy moves nobody and restarts nothing.
+- **Connect and each App are updated on their own**, on every Computer: an App from
+  that App, Connect from Connect. Neither moves the other. Cloud keeps which
+  release Connect is from, and which one each App is from.
+- **An App is offered only to a Connect that can run it**: one made for a newer
+  Connect number waits until Connect is updated. An older App runs on every
+  newer Connect.
+- **An App added to a first Computer is the newest.** On another Computer it is
+  the build the User already has. One that a release drops keeps running.
 - **Only what changed restarts.** Each file is named by its SHA-256, so a
-  Computer sees which are the same. The User reads what is new and what will
-  restart before they press **Update**.
-- **The first Computer to sign in gives the User a release**: the latest. Before
+  Computer sees which are the same. The User reads what will restart before they press **Update**.
+- **The first Computer to sign in gives the User a Connect**: the latest. Before
   that the User is on none.
 - **Screens change only on Update too**, as the Connect UI is in the release. The
   page then reloads, on every device of the User's, and only if Connect itself
@@ -487,8 +493,8 @@ first: some of what the UI shows is said by the Connect server.
 | the Launcher       | your Launcher, by its name                     |
 | Connect, or an App | `connect/cloud-server`, which offers a release |
 
-After the last one, press the title **Connect** in the UI, **Check for
-updates**, then **Update**.
+After the last one, press the title **Connect** in the UI and **Check for
+updates**. Connect is updated right there, and an App from its own tab or tile.
 
 - Every Computer has this Mac's name, so they look alike. One whose Launcher was
   deleted stays in the list as "Can’t reach it". Both are normal, and so are

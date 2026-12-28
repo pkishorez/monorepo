@@ -10,7 +10,11 @@ import type {
   AppOnComputer,
   Status,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
-import { changesBetween } from '@kestack/connect-releases';
+import {
+  appsFor,
+  hasNewConnect,
+  restartsOfConnect,
+} from '@kestack/connect-releases';
 import type { ReleasedApp } from '@kestack/connect-releases';
 import { server } from '@kestack/rpc-toolkit/rpc/http';
 import { Computers } from '../../../services/computers/contract/index.ts';
@@ -46,6 +50,20 @@ const onRelease = (user: string) =>
     ),
   );
 
+const appsAdded = (user: string) =>
+  Effect.gen(function* () {
+    const computers = yield* (yield* Computers).list(user);
+    const apps = computers.flatMap((computer) => computer.apps);
+    return {
+      added: [...new Set(apps.map(({ id }) => id))],
+      running: [
+        ...new Set(
+          apps.filter(({ state }) => state === 'Running').map(({ id }) => id),
+        ),
+      ],
+    };
+  });
+
 const setApp = (
   state: AppOnComputer['state'],
   {
@@ -80,58 +98,66 @@ const handlers = CloudServerForConnectUiAnswers.toLayer({
     Effect.gen(function* () {
       const user = yield* userId;
       const releases = yield* Releases;
-      const { apps } = yield* onRelease(user);
-      const newer = yield* releases.newer(user);
+      const yours = yield* onRelease(user);
+      const { added, running } = yield* appsAdded(user);
+      const { now, afterUpdate } = appsFor({
+        yours,
+        latest: yield* releases.latest,
+        added: yield* releases.appsOf(user, added),
+        running,
+      });
       return {
-        now: apps.map((app) => ({
+        now: now.map((app) => ({
           ...appInfo(app),
           serverSha256: app.server,
           ui: releases.download(app.ui),
+          ...(app.update === null ? {} : { update: app.update }),
         })),
-        afterUpdate: (newer?.apps ?? [])
-          .filter(({ id }) => !apps.some((app) => app.id === id))
-          .map(appInfo),
+        afterUpdate: afterUpdate.map(appInfo),
       };
     }),
   'Release.Get': () =>
     Effect.gen(function* () {
       const user = yield* userId;
-      const current = yield* onRelease(user);
-      const newer = yield* (yield* Releases).newer(user);
-      if (newer === null) return { update: null };
-      const apps = (yield* (yield* Computers).list(user)).flatMap(
-        (computer) => computer.apps,
-      );
+      const yours = yield* onRelease(user);
+      const releases = yield* Releases;
+      const latest = yield* releases.latest;
+      if (!hasNewConnect(yours, latest)) return { update: null };
+      const { running } = yield* appsAdded(user);
       return {
-        update: changesBetween(
-          current,
-          newer,
-          apps.map(({ id }) => id),
-          apps.filter(({ state }) => state === 'Running').map(({ id }) => id),
-        ),
+        update: {
+          changed: ['Connect'],
+          restarts: restartsOfConnect(
+            yours,
+            latest,
+            yield* releases.appsOf(user, running),
+          ),
+        },
       };
     }),
   'Release.Update': () =>
     Effect.gen(function* () {
-      yield* (yield* Releases).update(yield* userId);
+      yield* (yield* Releases).updateConnect(yield* userId);
     }),
   'Apps.Add': ({ computerId, appId }) =>
     Effect.gen(function* () {
       const user = yield* userId;
-      const releases = yield* Releases;
-      const isIn = (release: { readonly apps: ReadonlyArray<ReleasedApp> }) =>
-        release.apps.some(({ id }) => id === appId);
-      if (!isIn(yield* onRelease(user))) {
-        const newer = yield* releases.newer(user);
-        return yield* new Refused({
-          why:
-            newer !== null && isIn(newer)
-              ? 'Update to add this App.'
-              : `There is no App called ${appId}.`,
-        });
-      }
+      yield* onRelease(user);
+      const { added } = yield* appsAdded(user);
+      if (!added.includes(appId))
+        yield* (yield* Releases)
+          .pickApp(user, appId)
+          .pipe(Effect.mapError(refused));
       yield* (yield* Computers)
         .addApp({ userId: user, computerId, app: appId })
+        .pipe(Effect.mapError(refused));
+    }),
+  'Apps.Update': ({ appId }) =>
+    Effect.gen(function* () {
+      const user = yield* userId;
+      yield* onRelease(user);
+      yield* (yield* Releases)
+        .updateApp(user, appId)
         .pipe(Effect.mapError(refused));
     }),
   'Apps.Start': (which) => setApp('Running', which),

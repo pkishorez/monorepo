@@ -10,7 +10,13 @@ import {
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { AccountAsk } from '../../../../../shared/index.ts';
-import { failureMessage, isLoading, isUnknown } from '../../../shared/index.ts';
+import {
+  CONNECT,
+  failureMessage,
+  isLoading,
+  isUnknown,
+  updateOf,
+} from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
 import { pageOutcome } from '../shared/index.ts';
 import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
@@ -27,8 +33,15 @@ export function Body(
   },
 ) {
   const { root, state, data, send, computers } = self;
-  const { account, accounts, switchingTo, accountProblem, at, update } =
-    self.props;
+  const {
+    account,
+    accounts,
+    switchingTo,
+    accountProblem,
+    at,
+    updates,
+    connections,
+  } = self.props;
   const known = { data };
   const failure = failureMessage(known);
   const isReloading = state._tag === 'Reloading';
@@ -59,11 +72,12 @@ export function Body(
               <Header>
                 <HomeTitle
                   known={known}
-                  update={update}
+                  connections={connections}
+                  update={updateOf(updates, CONNECT)}
                   email={account.email}
                   isReloading={isReloading}
                   onReload={reload}
-                  onUpdate={() => send({ _tag: 'UpdateAsked' })}
+                  onUpdate={() => send({ _tag: 'UpdateAsked', which: CONNECT })}
                 />
                 <HeaderActions className="my-3 h-[1lh] self-start pr-2 text-screen md:my-1">
                   {computers.length > 0 && (

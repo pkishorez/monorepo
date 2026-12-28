@@ -7,6 +7,7 @@ import {
   appsOn,
   comingApps,
   computerStatus,
+  updateOf,
 } from '../../../../../shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
 import { appState, leftData } from '../shared/index.ts';
@@ -16,7 +17,7 @@ import { ComputerMenu } from './computer-menu.tsx';
 
 export function Body({
   root,
-  props: { connections, computer, update },
+  props: { connections, computer, updates },
   data,
   send,
 }: ViewPropsOf<typeof ComputerShape>) {
@@ -62,8 +63,8 @@ export function Body({
         apps={appsOn({ data }, computer).map((app) => ({
           ...app,
           state: appState(connections, computer, app.id),
+          update: updateOf(updates, app.id),
         }))}
-        update={update}
         end={
           <AddApp
             computer={name}
@@ -74,7 +75,7 @@ export function Body({
         }
         onOpen={(app) => send({ _tag: 'OpenAsked', app })}
         onRemove={(app) => send({ _tag: 'AppRemoved', app })}
-        onUpdate={() => send({ _tag: 'UpdateAsked' })}
+        onUpdate={(app) => send({ _tag: 'UpdateAsked', app })}
       />
     </section>
   );

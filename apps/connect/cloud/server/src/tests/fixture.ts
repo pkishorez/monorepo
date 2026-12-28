@@ -18,15 +18,22 @@ export const app = (id: string, version = '1'): Built['apps'][number] => ({
   ui: `${id} ${version}, in the UI`,
 });
 
-export const built = (connect: string, ...apps: Built['apps']): Built => ({
+export const builtFor = (
+  number: number,
+  connect: string,
+  ...apps: Built['apps']
+): Built => ({
   connect: {
-    number: 1,
+    number,
     launcher: 1,
     server: `Connect ${connect}, on a computer`,
     ui: `Connect ${connect}, in the UI`,
   },
-  apps,
+  apps: apps.map((app) => ({ ...app, connect: number })),
 });
+
+export const built = (connect: string, ...apps: Built['apps']) =>
+  builtFor(1, connect, ...apps);
 
 export const freshCloud = (production: Bucket | null = null) => {
   const bucket = memoryBucket();

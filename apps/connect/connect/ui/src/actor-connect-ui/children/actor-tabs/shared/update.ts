@@ -1,45 +1,82 @@
 import { Schema } from 'effect';
 import { AppUpdate } from '@kestack/connect-contracts/connect-ui/for-app-ui';
-import type { Release } from '../../../../replica/index.ts';
 import { updateSeen } from '../../../shared/index.ts';
 import type { Known } from '../../../shared/index.ts';
 import { yourApps } from './known.ts';
 
+export const CONNECT = 'Connect';
+
+export const Which = Schema.String.annotate({
+  description: '“Connect”, or the id of an App',
+  examples: [CONNECT, 'todos'],
+});
+
+export const Started = Schema.Struct({
+  which: Which,
+  restarts: AppUpdate.fields.restarts,
+});
+
 export const WaitingUpdate = Schema.Struct({
-  changed: Schema.Array(Schema.String),
+  which: Which,
   ...AppUpdate.fields,
 });
 
 interface Tabs extends Known {
-  readonly model: { readonly notUpdated: string | null };
+  readonly model: {
+    readonly notUpdated: {
+      readonly which: string;
+      readonly why: string;
+    } | null;
+  };
   readonly state:
     | { readonly _tag: 'Still' }
-    | { readonly _tag: 'Updating'; readonly update: Release['update'] };
+    | {
+        readonly _tag: 'Updating';
+        readonly started: ReadonlyArray<typeof Started.Type>;
+      };
 }
 
 const names = new Intl.ListFormat('en');
 
-export const waitingUpdate = (tabs: Tabs): WaitingUpdate | null => {
-  const { state, model } = tabs;
-  const isUpdating = state._tag === 'Updating';
-  const update = isUpdating ? state.update : updateSeen(tabs);
-  return update === null
-    ? null
-    : { ...update, isUpdating, problem: model.notUpdated };
+const offered = (known: Known) => {
+  const connect = updateSeen(known);
+  return [
+    ...(connect === null
+      ? []
+      : [{ which: CONNECT, restarts: connect.restarts }]),
+    ...yourApps(known).flatMap(({ id, update }) =>
+      update === undefined ? [] : [{ which: id, restarts: update.restarts }],
+    ),
+  ];
 };
 
-export const appUpdate = (
-  update: WaitingUpdate | null,
-  { name }: { readonly name: string },
+export const startedUpdate = (known: Known, which: string) =>
+  offered(known).find((one) => one.which === which) ?? { which, restarts: [] };
+
+export const waitingUpdates = (tabs: Tabs): ReadonlyArray<WaitingUpdate> => {
+  const { state, model } = tabs;
+  const started = state._tag === 'Updating' ? state.started : [];
+  return [
+    ...started.map((one) => ({ ...one, isUpdating: true, problem: null })),
+    ...offered(tabs)
+      .filter(({ which }) => !started.some((one) => one.which === which))
+      .map((one) => ({
+        ...one,
+        isUpdating: false,
+        problem:
+          model.notUpdated?.which === one.which ? model.notUpdated.why : null,
+      })),
+  ];
+};
+
+export const updateOf = (
+  updates: ReadonlyArray<WaitingUpdate>,
+  which: string,
 ): AppUpdate | null => {
-  if (update === null || !update.changed.includes(name)) return null;
+  const update = updates.find((one) => one.which === which);
+  if (update === undefined) return null;
   const { restarts, isUpdating, problem } = update;
   return { restarts, isUpdating, problem };
-};
-
-export const isConnectNew = (known: Known, update: WaitingUpdate | null) => {
-  const tabs = yourApps(known).map(({ name }) => name);
-  return update !== null && update.changed.some((name) => !tabs.includes(name));
 };
 
 export const restartsLine = ({ restarts }: AppUpdate) =>
@@ -47,7 +84,5 @@ export const restartsLine = ({ restarts }: AppUpdate) =>
     ? 'Nothing restarts.'
     : `${names.format(restarts)} will restart.`;
 
-export const updateLine = (update: WaitingUpdate) =>
-  `New: ${names.format(update.changed)}. ${restartsLine(update)}`;
-
+export type { AppUpdate };
 export type WaitingUpdate = typeof WaitingUpdate.Type;

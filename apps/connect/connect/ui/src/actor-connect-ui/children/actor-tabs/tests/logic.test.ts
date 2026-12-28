@@ -50,13 +50,31 @@ describe('Tabs', () => {
 
   it('says why it did not update, until it is asked again', () => {
     const s = Story.start(Tabs, { props });
-    s.send({ _tag: 'UpdateAsked' });
-    s.resolve('update', { _tag: 'NotUpdated', why: 'No answer' });
+    s.send({ _tag: 'UpdateAsked', which: 'todos' });
+    s.resolve('update', 'todos', {
+      _tag: 'NotUpdated',
+      which: 'todos',
+      why: 'No answer',
+    });
     expect(s.state).toEqual({ _tag: 'Still' });
-    expect(s.model.notUpdated).toBe('No answer');
-    s.send({ _tag: 'UpdateAsked' });
+    expect(s.model.notUpdated).toEqual({ which: 'todos', why: 'No answer' });
+    s.send({ _tag: 'UpdateAsked', which: 'todos' });
     expect(s.model.notUpdated).toBeNull();
-    s.resolve('update', { _tag: 'Updated' });
+    s.resolve('update', 'todos', { _tag: 'Updated', which: 'todos' });
+    expect(s.state).toEqual({ _tag: 'Still' });
+  });
+
+  it('updates two at once, each on its own', () => {
+    const s = Story.start(Tabs, { props });
+    s.send({ _tag: 'UpdateAsked', which: 'todos' });
+    s.send({ _tag: 'UpdateAsked', which: 'Connect' });
+    s.send({ _tag: 'UpdateAsked', which: 'todos' });
+    s.resolve('update', 'todos', { _tag: 'Updated', which: 'todos' });
+    expect(s.state).toEqual({
+      _tag: 'Updating',
+      started: [{ which: 'Connect', restarts: [] }],
+    });
+    s.resolve('update', 'Connect', { _tag: 'Updated', which: 'Connect' });
     expect(s.state).toEqual({ _tag: 'Still' });
   });
 

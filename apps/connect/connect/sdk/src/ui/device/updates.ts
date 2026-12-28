@@ -10,7 +10,7 @@ export class Updates extends Context.Service<
   {
     /** The update that waits for this App, or `null` for none, now and after each change. */
     readonly changes: Stream.Stream<AppUpdate | null>;
-    /** Updates Connect and every App, on every Computer. */
+    /** Updates this App alone, on every Computer. */
     readonly start: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/Updates') {

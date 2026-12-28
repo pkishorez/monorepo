@@ -11,11 +11,11 @@ import {
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { TabsShape } from '../shape.ts';
 import {
-  appUpdate,
-  isConnectNew,
+  CONNECT,
   isLoading,
   shownApp,
-  waitingUpdate,
+  updateOf,
+  waitingUpdates,
   yourApps,
 } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
@@ -56,7 +56,7 @@ export function Body({
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
   const isEmpty = apps.length === 0 && !isLoading({ data });
-  const update = waitingUpdate(self);
+  const updates = waitingUpdates(self);
   const go = (to: Place) => () => send({ _tag: 'Went', to });
   const tabs = [
     {
@@ -64,7 +64,7 @@ export function Body({
       name: 'Computers',
       icon: <MonitorSmartphoneIcon aria-hidden />,
       isCurrent: shown === undefined,
-      hasNews: isConnectNew({ data }, update),
+      hasNews: updateOf(updates, CONNECT) !== null,
       onPress: go({ _tag: 'Computers' }),
     },
     ...apps.map((app) => ({
@@ -72,7 +72,7 @@ export function Body({
       name: app.name,
       icon: <AppIcon icon={app.icon} />,
       isCurrent: app.id === shown?.id,
-      hasNews: appUpdate(update, app) !== null,
+      hasNews: updateOf(updates, app.id) !== null,
       onPress: go({ _tag: 'OpenApp', app: app.id }),
     })),
   ];

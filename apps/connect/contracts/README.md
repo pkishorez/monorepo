@@ -86,15 +86,15 @@ Every contract with revisions exports these five beside its own group:
 
 ### `@kestack/connect-contracts/cloud-server/for-cloud-ui`
 
-| Export                  | What it does                                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `Release.Get`, the Connect this User is on, or none before a first Computer signs in, and whether there is a newer one; and `Release.Update`. |
+| Export                  | What it does                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForCloudUi` | What the Cloud UI may ask Cloud: `Release.Get`, the Connect this User is on, or none before a first Computer signs in, and whether there is a newer one; and `Release.Update`, for Connect alone. |
 
 ### `@kestack/connect-contracts/cloud-server/for-connect-ui`
 
-| Export                    | What it does                                                                                                                                                                                                                                                                              |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CloudServerForConnectUi` | What the Connect UI may ask Cloud: `Computers.Get`, `Apps.Get`, `Release.Get`, what an update would change and restart, and one call for each button: `Release.Update`, `Apps.Add`, `Apps.Start`, `Apps.Stop`, `Apps.Remove`, `Computers.Start`, `Computers.Stop` and `Computers.Remove`. |
+| Export                    | What it does                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CloudServerForConnectUi` | What the Connect UI may ask Cloud: `Computers.Get`, `Apps.Get`, `Release.Get`, whether Connect has an update and what it restarts, and one call for each button: `Release.Update` for Connect alone, `Apps.Update` for one App alone, `Apps.Add`, `Apps.Start`, `Apps.Stop`, `Apps.Remove`, `Computers.Start`, `Computers.Stop` and `Computers.Remove`. |
 
 ### `@kestack/connect-contracts/cloud-ui/for-connect-ui`
 
@@ -149,8 +149,8 @@ Any call but `About` may fail with `Refused`, saying why.
 | `Files.Forget`         | Takes a file off this device.                                                                                                                                                                           |
 | `Files.Open`           | `{ file }`: the bytes of a kept file.                                                                                                                                                                   |
 | `Haptics.Play`         | Plays a haptic.                                                                                                                                                                                         |
-| `Release.Watch`        | `{ update }`: `null` unless a new release changes this App; else what restarts, whether it is updating, and why the last try failed.                                                                    |
-| `Release.Update`       | Moves the User to the newest release: Connect and every App, on every Computer.                                                                                                                         |
+| `Release.Watch`        | `{ update }`: `null` unless this App has an update; else what restarts, whether it is updating, and why the last try failed.                                                                            |
+| `Release.Update`       | Moves this App alone to its newest, on every Computer.                                                                                                                                                  |
 | `Replica.*`            | The App's own storage on this device, from `@kestack/replica-toolkit/rpc`.                                                                                                                              |
 
 A file is named by its Computer and its path, never by an address, because

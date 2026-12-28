@@ -45,6 +45,9 @@ const App = Schema.Struct({
   ...AppInfo.fields,
   serverSha256: Schema.String,
   ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
+  update: Schema.optionalKey(
+    Schema.Struct({ restarts: Schema.Array(Schema.String) }),
+  ),
 });
 
 export const Apps = Schema.Struct({
@@ -84,6 +87,10 @@ const ComputersCalls = RpcGroup.make(
 const AppsCalls = RpcGroup.make(
   Rpc.make('Get', { success: Apps, error: Refused }).pipe(Authz.required),
   Rpc.make('Add', { payload: OneApp, error: Refused }).pipe(Authz.required),
+  Rpc.make('Update', {
+    payload: { appId: Schema.String },
+    error: Refused,
+  }).pipe(Authz.required),
   Rpc.make('Start', { payload: OneApp, error: Refused }).pipe(Authz.required),
   Rpc.make('Stop', { payload: OneApp, error: Refused }).pipe(Authz.required),
   Rpc.make('Remove', { payload: OneApp, error: Refused }).pipe(Authz.required),

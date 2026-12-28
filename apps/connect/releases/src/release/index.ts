@@ -1,3 +1,8 @@
-export { changesBetween, Release } from './release.ts';
-
-export type { Changes, ReleasedApp } from './release.ts';
+export {
+  appsFor,
+  canRunAppsOf,
+  hasNewConnect,
+  Release,
+  restartsOfConnect,
+} from './release.ts';
+export type { AppsFor, ReleasedApp } from './release.ts';

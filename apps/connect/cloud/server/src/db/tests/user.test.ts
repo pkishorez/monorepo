@@ -14,3 +14,12 @@ it('an account kept before releases had one hash joins a release again', async (
     ),
   ).toMatchObject({ userId: 'ada', release: null });
 });
+
+it('an account kept before Apps were updated one by one stays on its release', async () => {
+  const kept = { _v: 'v2', userId: 'ada', release: 'abc' };
+  expect(
+    await Effect.runPromise(
+      Schema.decodeUnknownEffect(UserRecord.schema)(kept),
+    ),
+  ).toMatchObject({ userId: 'ada', release: 'abc', apps: {} });
+});

@@ -14,7 +14,7 @@ import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { AccountAsked, Connections, Who } from '../../../../shared/index.ts';
-import { Place, WaitingUpdate, Went } from '../../shared/index.ts';
+import { Place, WaitingUpdate, Went, Which } from '../../shared/index.ts';
 import { RemovedApp } from './shared/index.ts';
 
 const Why = Schema.String.annotate({
@@ -68,7 +68,7 @@ export const ComputersShape = Actor.define('Computers', {
     accountProblem: Who.fields.problem,
     connections: Connections,
     at: Place,
-    update: Schema.NullOr(WaitingUpdate),
+    updates: Schema.Array(WaitingUpdate),
   },
   state: {
     Still: {},
@@ -87,7 +87,7 @@ export const ComputersShape = Actor.define('Computers', {
       description: 'Asks Cloud again for the Computers, the Apps and updates.',
     }),
     Reloaded: {},
-    UpdateAsked: {},
+    UpdateAsked: { which: Which },
     AppAdded: { computerId: ComputerId, app: AppId },
     AppRemoved: { computerId: ComputerId, app: AppId },
     ComputerChanged: Schema.Struct({
@@ -106,7 +106,7 @@ export const ComputersShape = Actor.define('Computers', {
     ChangeRefused: { why: Why },
     AccountAsked,
   },
-  emits: { Went, UpdateAsked: {} },
+  emits: { Went, UpdateAsked: { which: Which } },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,

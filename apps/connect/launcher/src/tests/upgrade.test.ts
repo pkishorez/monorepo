@@ -257,7 +257,12 @@ it(
 
         const update = Effect.gen(function* () {
           const { update } = yield* ask['Release.Get']();
-          yield* ask['Release.Update']();
+          if (update !== null) yield* ask['Release.Update']();
+          const changed = (yield* ask['Apps.Get']()).now.filter(
+            (app) => app.update !== undefined,
+          );
+          for (const { id } of changed)
+            yield* ask['Apps.Update']({ appId: id });
           yield* before.checkWithCloud;
           const { release } = yield* releaseBuilt(latest);
           const after = yield* settled(ask).pipe(
@@ -273,7 +278,12 @@ it(
           expect(listed.map(({ value }) => value.title)).toEqual([
             'Water the plants',
           ]);
-          const restarts = update?.restarts ?? [];
+          const restarts = [
+            ...new Set([
+              ...(update?.restarts ?? []),
+              ...changed.flatMap((app) => app.update?.restarts ?? []),
+            ]),
+          ];
           expect(after.connectKey === before.connectKey).toBe(
             !restarts.includes('Connect'),
           );

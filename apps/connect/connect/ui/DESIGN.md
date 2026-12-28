@@ -6,7 +6,7 @@ What the User agreed to, and why. The words for UI are in the
 ```
 bottom tabs: ( Computers | Todos | …one for each App on any Computer )
 the avatar   tap → Menu · accounts, Settings → Trail
-the title    tap → Drawer · About, with Update; in an App, its Computers too
+the title    tap → Drawer · About, with its own Update; in an App, its Computers too
 Computers    one page, a section for each Computer · + connects another
   Computer   its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
     App      tap → Drawer · Update, Remove, Open
@@ -42,13 +42,17 @@ an App       the App itself, on the whole screen
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
   Once an App is on no Computer and Cloud agreed, the files it kept on this
   device go.
-- **Update** moves Connect and every App, on every Computer. It says first what
-  is new and what will restart, and nothing moves before it is pressed, these
-  screens included.
+- **Update moves one thing**, on every Computer: an App from that App, Connect from
+  Connect. It says first what will restart, and nothing moves before it is
+  pressed, these screens included. Several may be on their way at once.
 - An update shows where it matters: a dot on the tab of each App that changed,
-  "Update available" under its title, and **Update** in its About. The Computers
-  tab has a dot only when Connect itself changed, or an App with no tab. Connect's
-  own About offers any update there is.
+  "Update available" under its title, and **Update** in its About and its tile's
+  Drawer. The Computers tab has a dot only for Connect's own, which is in the
+  About of **Connect** and nowhere else.
+- An update is a row like the others in About, in the place of "Check for
+  updates", so nothing moves when there is one.
+- Every title has a line under it. Under **Connect** it is how many Computers are
+  connected: "2 Computers connected", "1 of 2 Computers connected".
 - A Computer on another Connect server is **Waiting to update**: it was away when
   the User updated, and catches up by itself.
 - After an update the page reloads into the new screens, on the User's other
@@ -106,6 +110,9 @@ an App       the App itself, on the whole screen
   Computer makes a new key each time Connect starts on it.
 
 ## What was tried and left
+
+- **One Update for Connect and every App**: pressing it in one App restarted the
+  others, and each place offered what belonged to another.
 
 - **A bare list of the Computers' names**, each opening a page with its Apps:
   it said nothing, and everything was one page further away.

@@ -108,7 +108,7 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to update it.                       |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
-| `Updates`                                                                              | The Service that says whether an update changes this App, and starts it; `data`, `read` and `start` are ready for an Actor.                                           |
+| `Updates`                                                                              | The Service that says whether this App has an update, and starts it; `data`, `read` and `start` are ready for an Actor.                                               |
 | `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
 | `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                       |
 
@@ -271,9 +271,9 @@ UpdateAsked: () => ({ command: Updates.start({}) }),
 - `Computers.data` is `null` until Connect answers, then
   `{ all: [{ computerId, name, reachable }], chosen }`, where `chosen` is a
   `computerId` or `null` for all. `choose` is remembered for this App.
-- `Updates.data` is `null` unless an update changes this App, then
+- `Updates.data` is `null` unless this App has an update, then
   `{ restarts, isUpdating, problem }`. `AppTitle` says so under the title and
-  offers **Update** in its About. An update moves Connect and every App.
+  offers **Update** in its About. An update moves this App alone.
 - `Computers.readEach(query)` reads a Query on every Computer shown:
   `[{ computerId, name, reachable, read }]`, where `read` is its
   `ReplicaResult`. `rowsTogether(value)` makes them one list of

@@ -6,8 +6,9 @@ What a Connect release is, the bucket that keeps every one, and publishing what 
 
 A release is one Connect, its server and its UI, and every official App, all
 built from one commit. It has no version: it is named by the SHA-256 of what it
-says, and so is each file in it. Cloud keeps one release for each User, and
-**Update** moves them to the latest.
+says, and so is each file in it. Cloud keeps, for each User,
+which release Connect is from and which one each App is from, and **Update** moves
+one of them to the latest.
 
 Each stage has a bucket of its own, always laid out like this:
 
@@ -45,19 +46,21 @@ Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
 
 ### `@kestack/connect-releases`
 
-| Export                         | What it does                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `releaseBuilt`                 | Makes the release, its hash and its files from what was built.                                 |
-| `publish`                      | Uploads a release and its files, and answers its hash. It is not offered yet.                  |
-| `writeLatest`, `readLatest`    | Offers a release, and reads which one is offered.                                              |
-| `readRelease`                  | Reads one release by its hash.                                                                 |
-| `changesBetween`               | Says what is new for a User between two releases and what will restart, or `null` for nothing. |
-| `publicBucket`                 | Reads another stage's bucket through its public address.                                       |
-| `withFilesFrom`                | A bucket that reads what it lacks from another one, but never that one's `latest.json`.        |
-| `memoryBucket`                 | A bucket in memory, for tests and the fake world.                                              |
-| `fileKey`, `contentType`       | Where a file is kept, and what it is served as.                                                |
-| `isNamedByContent`, `isPublic` | Whether a key names a file that never changes, and whether anyone may read it.                 |
-| `CannotPublish`                | Why nothing was published.                                                                     |
+| Export                               | What it does                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `releaseBuilt`                       | Makes the release, its hash and its files from what was built.                                             |
+| `publish`                            | Uploads a release and its files, and answers its hash. It is not offered yet.                              |
+| `writeLatest`, `readLatest`          | Offers a release, and reads which one is offered.                                                          |
+| `readRelease`                        | Reads one release by its hash.                                                                             |
+| `appsFor`                            | Every App a User has or can add, with the update that waits for each, and those that need a newer Connect. |
+| `hasNewConnect`, `restartsOfConnect` | Whether a release has another Connect, and what updating to it restarts.                                   |
+| `canRunAppsOf`                       | Whether a User's Connect can run the Apps of a release.                                                    |
+| `publicBucket`                       | Reads another stage's bucket through its public address.                                                   |
+| `withFilesFrom`                      | A bucket that reads what it lacks from another one, but never that one's `latest.json`.                    |
+| `memoryBucket`                       | A bucket in memory, for tests and the fake world.                                                          |
+| `fileKey`, `contentType`             | Where a file is kept, and what it is served as.                                                            |
+| `isNamedByContent`, `isPublic`       | Whether a key names a file that never changes, and whether anyone may read it.                             |
+| `CannotPublish`                      | Why nothing was published.                                                                                 |
 
 ### `@kestack/connect-releases/built`
 

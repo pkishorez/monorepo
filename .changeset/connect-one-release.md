@@ -17,7 +17,7 @@
 
 **Breaking:** Connect and its Apps are one release, so the Launcher, the Connect server, the screens and every App must be updated together once. What an older Connect saved in Cloud is ignored.
 
-One **Update** moves Connect and every App to the newest release on all your Computers. It says first what is new and what will restart, and only what changed restarts. A deploy restarts nothing by itself.
+Connect and each App are updated on their own, on all your Computers: an App from that App, and Connect from Connect. **Update** says first what will restart, and only what changed restarts. An App made for a newer Connect waits until Connect is updated, and an App you add is the newest. A deploy restarts nothing by itself.
 
 Connect's screens are a package of their own, `@kestack/connect-ui`, released with the Connect server they talk to. The Cloud UI signs you in, keeps your accounts, downloads those screens, checks them and shows them, offline too.
 

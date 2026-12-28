@@ -16,13 +16,14 @@ src/
 │   ├── rpc/
 │   │   ├── for-launcher/         CheckIn: run this Connect, stop, or sign out
 │   │   ├── for-connect-server/   CheckIn: run these Apps, update, or stop
-│   │   ├── for-cloud-ui/         the release you are on, and Update for when it does not open
+│   │   ├── for-cloud-ui/         the Connect you are on, and Update for when it does not open
 │   │   ├── for-connect-ui/       your computers, the Apps, what an update holds, and every button
 │   │   └── shared/               what all four need: what Cloud is, and who is asking
 │   └── downloads/            the released files, for computers and browsers
 ├── services/                 the decisions, which api/ only asks for
 │   ├── computers/            checking in, Apps running or stopped, stop, start, remove
-│   └── releases/             which release you are on, and Update
+│   └── releases/             which Connect and which build of each App you are on, and Update
+
 ├── db/                       one table with two records: User and Computer
 └── index.ts                  the parts without Cloudflare, for the fake world
 ```
@@ -36,10 +37,10 @@ bucket.
   and Apps from it, and a browser downloads the Connect UI and each App's
   UI. It answers `/releases/<key>` for the three kinds of file in the bucket, and
   nothing else.
-- **One release for each User**, by its hash. A User starts on one
-  when their first Computer signs in: the latest, or on a preview or staging, the
-  one production offers. `Update` moves them to
-  the latest, for Connect and every App; nothing else does.
+- **One Connect for each User, and one build of each App**, each by the hash of
+  the release it is from. A User starts on a Connect when their first Computer signs in: the latest, or on a preview or staging, the
+  one production offers. `Release.Update` moves Connect
+  alone to the latest, and `Apps.Update` one App alone; nothing else does.
 - **Which Apps run is kept for each Computer**, and changed one at a time.
 - **How the bucket keeps releases** is in
   [`@kestack/connect-releases`](../../releases/README.md).
