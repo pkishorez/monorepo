@@ -70,29 +70,3 @@ export const listedFolders = (seen: Pick<Seen, 'data'>) => {
     ),
   };
 };
-
-export const crumbs = (seen: Seen) => {
-  const list = listRead(seen);
-  const path = list?.path ?? seen.model.path;
-  if (path === null) return [];
-  const home = list?.home ?? null;
-  const isInHome =
-    home !== null && (path === home || path.startsWith(`${home}/`));
-  const top = isInHome ? home : '';
-  const names = path
-    .slice(top.length)
-    .split('/')
-    .filter((name) => name !== '');
-  return [
-    ...(isInHome
-      ? [
-          { label: 'Computer', path: '/' },
-          { label: 'Home', path: home },
-        ]
-      : [{ label: 'Computer', path: '/' }]),
-    ...names.map((label, at) => ({
-      label,
-      path: `${top}/${names.slice(0, at + 1).join('/')}`,
-    })),
-  ];
-};
