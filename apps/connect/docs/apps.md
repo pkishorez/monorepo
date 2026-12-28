@@ -83,7 +83,8 @@ commit. How the bucket keeps them is in
    published.
 2. The files that are not in the bucket yet are uploaded, each under its
    SHA-256, and then the release, which only names them.
-3. Cloud is deployed, and then the release is offered: `latest.json` names it.
+3. Cloud is deployed, and then the release is offered: `latest.json` names it,
+   and `history.json` keeps it with the commit it was built from.
 
 [`alchemy.run.ts`](../alchemy.run.ts) does this on every stage. A preview or
 staging holds only what it built itself, and reads anything else from production.

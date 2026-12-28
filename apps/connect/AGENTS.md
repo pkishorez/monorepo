@@ -401,8 +401,8 @@ an App, or runs `npx` again, because Connect changed.
 
 How they are kept is in [releases/README.md](releases/README.md).
 
-- **Nothing but `latest.json` is ever written twice or deleted**, so whoever is
-  on an old release keeps it, for as long as they like.
+- **Nothing but `latest.json` and `history.json` is ever written twice or
+  deleted**, so whoever is on an old release keeps it, for as long as they like.
 - **There are no versions.** A release and each file is named by its SHA-256. The
   version in a private package's `package.json` means nothing to anyone.
 - **Previews and staging read what they lack from production's public address**,
