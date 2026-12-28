@@ -16,15 +16,18 @@ src/
 │   └── children/
 │       └── actor-apps/  Recovering → Watching: which Apps Cloud wants, and the data left behind
 │           └── children/
-│               └── actor-app/   one App: Downloading → Starting → Running → Crashed
+│               ├── actor-app/        one App: Downloading → Starting → Running → Crashed
+│               └── actor-local-app/  one App from a folder: Recovering → Resting → Building; actor-app runs what it built
 ├── rpc/
-│   ├── for-connect-ui/  Apps.Watch, AppData.Delete, Cloud.Check
+│   ├── for-connect-ui/  a file for each: Apps, LocalApps, Folders, AppData, Cloud
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
 │   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
+│   ├── for-connect-ui/  /local-apps/<id>/<sha256>.mjs: a Local App's screens, by the SHA-256 of the build in use
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
+│   ├── app-folders/     lists folders and says which hold an App, and builds one
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
 │   ├── app-tools/       lists an App's tools, and calls one
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
@@ -48,7 +51,9 @@ is kept in `apps/<id>/<sha256>/`, its `server.mjs` downloaded beside a
 temporary name and renamed only once its SHA-256 is checked. A build no
 longer wanted is deleted at once, an updated App's old one once the new one
 runs; `apps/<id>/data/` stays until `AppData.Delete`. A stopped App keeps its files
-and has no program. An App's next start, and `AppData.Delete`, wait until its last
+and has no program. A Local App is built into the same place instead of
+downloaded, with `builds.json` beside it; how is in
+[docs/apps.md](../../docs/apps.md#9-an-app-from-a-folder). An App's next start, and `AppData.Delete`, wait until its last
 program has ended, so two never use the same data. Each App is started through
 cli-platform's `Processes` with `node` and only two variables: `CONNECT_URL`, this server's own address, and `APP_PASS`, which
 names that one start. The App's server subscribes to `Setup.Watch` with its pass,

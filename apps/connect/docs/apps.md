@@ -2,8 +2,8 @@
 
 An App is something the User adds to a Computer, such as Todos. This page tells
 its story from one end to the other: what an App is, how it is made, how it is
-released, how the User chooses it, how it runs on a Computer, and how it is
-shown. What is not done yet is gathered at the end. The words are in
+released, how the User chooses it, how it runs on a Computer, how it is shown,
+and how one is built from a folder instead. What is not done yet is gathered at the end. The words are in
 [CONTEXT.md](../CONTEXT.md), and the rules in [AGENTS.md](../AGENTS.md#apps).
 
 ## 1. What an App is
@@ -22,7 +22,7 @@ contract the Connect server asks by each refuse any other.
 
 ## 2. How an App is made
 
-Every App is a private package in `apps/connect/apps/<id>/`, named
+Every official App is a private package in `apps/connect/apps/<id>/`, named
 `@kestack/connect-app-<id>`, built only on the
 [Connect SDK](../connect/sdk/README.md). There are two:
 [Todos](../apps/todos/README.md), the smallest one, and
@@ -213,6 +213,76 @@ In the [fake world](../world/README.md), each Computer is a Kabuki Machine runni
 own Launcher and Connect server, and each App server runs in the page on the
 fake net.
 
+## 9. An App from a folder
+
+A **Local App** is one the User, or their agent, writes in a folder of their own.
+It is made as in part 2, with the SDK from npm, and it is never released: the
+Computer that has the folder builds it. Everything else about it is as told
+above.
+
+```
+Add → From a folder → pick it → its name → Add and build
+        change its code → Reload → the new one runs
+```
+
+### What the folder says
+
+```json
+{
+  "scripts": { "build": "connect-app build" },
+  "dependencies": { "@kestack/connect-sdk": "…" },
+  "connect": {
+    "id": "pulse",
+    "name": "Pulse",
+    "icon": "activity",
+    "description": "How this Computer is doing"
+  }
+}
+```
+
+The picker shows a folder as an App when its `package.json` names the SDK, has a
+whole `connect` block, and what it needs is installed. One that has only some
+of that is listed with what is missing. An App that is built another way adds
+`"local": { "build": "make app", "output": "out" }` to `connect`: its command, and
+where the three files land, `dist` unless said. `icon` is one of `activity`, `check`, `library`, `notebook` and `sprout`;
+any other shows as a box.
+
+### How it is built
+
+The first of these that fits, and only that one:
+
+1. `connect.local.build`, run by `/bin/sh`.
+2. The `build` script, by the folder's package manager: the one `packageManager`
+   names, else the one whose lockfile is nearest, else npm. It has to be on the `PATH` a
+   terminal of the User's has.
+3. The SDK in the folder's `node_modules`, run by the Node that Connect runs on. So
+   a Computer with no package manager can still build.
+
+It has five minutes, and what it left running ends with it. What it printed is shown while it builds, and kept when it fails. The three files are then
+checked and copied to the App's own folder, so the folder may change, or go,
+while the App runs.
+
+### Who keeps what
+
+| Cloud                                                               | The Computer                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------- |
+| its id, name, icon, description, folder, and `Running` or `Stopped` | its last good build, its data, how its builds went |
+
+- **`LocalApps.Add` gives it an id of its own**, such as `pulse-local-zt4s`,
+  worked out from the Computer and the folder. The same folder added again is the
+  same App, with its data.
+- **The Computer's record is `builds.json`**, beside the build in `apps/<id>/`: the
+  build in use, the last failure, and the last few builds with how long each took,
+  how long the restart took and how large it was. With no build that works it is built
+  when it is added, and when Connect starts; otherwise only when asked.
+- **Its screens come from its Computer**, at `/local-apps/<id>/<sha256>.mjs`, and
+  are kept on the device. That address asks for no key: it answers only to the SHA-256
+  of the build in use, which only whoever has the Computer's key hears.
+- **`LocalApps.Reload` and `.Stop` go straight to the Computer**, and
+  `Apps.Watch` says how the build goes. The App hears the same in
+  `Release.Watch`, as `local`, and asks with `Release.Update` and `Release.StopBuild`.
+- **Every Reload that builds restarts the App's server**, even when no code changed.
+
 ## Known gaps
 
 What is left out or done another way than planned, by part. Each is a choice
@@ -307,6 +377,22 @@ made on purpose, to come back to.
   list equal to the last one is held back.
 - **The handlers' tests are in `src/tests/`, not beside each group.** They
   share one Connect on the fake net.
+
+### Apps from a folder
+
+- **Nothing watches the folder.** A change shows after **Reload**.
+- **A build that works but crashes at start does not go back** to the one before.
+  The App says why it crashed, and **Reload** is there once the code is mended.
+- **Its name, icon and description are read once**, when it is added. To change
+  them, remove it and add it again; its data is still there.
+- **The data of one that was removed is listed by its id**, as only Cloud knew its
+  name.
+- **It opens only once its Computer was heard.** Which build is in use is not kept
+  on the device, so after the page reloads with the Computer away, it says so
+  instead of opening.
+- **It is one Computer's.** The same folder on another Computer is another App there.
+- **The build runs as the User**, with their files within reach, as anything they
+  build themselves does. One under way when Connect is killed outright goes on to its end.
 
 ### The Connect UI
 

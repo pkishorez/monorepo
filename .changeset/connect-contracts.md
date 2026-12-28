@@ -30,3 +30,9 @@ What an App's UI may ask Connect is grouped by category: `Computers.Watch`, `Scr
 **Breaking:** every call between two parts of Connect but `About` is now named `Category.Verb`, so an account on an older Connect cannot open it until its release is updated once with `Release.Update`, and each of its Computers must then run `npx @kestack/connect` again. `Get` reads once, what every call answers is an object, an App's id is always `appId`, and `serverSha256` says which server file something is. `Apps.Start` and `Apps.Stop` replace `SetApp`, and `Accounts.Add`, `Accounts.SwitchTo`, `Accounts.SignOut` and `Accounts.SignOutAll` replace `ChangeAccounts`.
 
 An App may ask Connect whether it is up to date and when it was released, with `Release.Watch`, have it look again with `Release.Check`, and start an update with `Release.Update`, which moves that App alone. The Connect UI may update one App with `Apps.Update`; its `Release.Update` moves Connect alone.
+
+Local Apps: an App of your own, in a folder on one of your Computers. **Add**, then **From a folder**, builds it there and runs it beside the others, with an id, data, a tab and tools of its own. **Reload** builds it again and restarts it, in the App and in its tile, while the last good build keeps running, also when a build fails. It shows what went wrong, how long each build and restart took, and how large it is.
+
+New calls: `LocalApps.Add` on Cloud; `LocalApps.Reload`, `LocalApps.Stop` and `Folders.Get` on the Connect server; `Release.StopBuild` for an App, whose `Release.Watch` gains `local`. An App's `package.json` may say how it is built, in `connect.local`.
+
+**Breaking:** `Apps.DeleteData` of the Connect server is now `AppData.Delete`. Each contract with three Things or more has one file for each.

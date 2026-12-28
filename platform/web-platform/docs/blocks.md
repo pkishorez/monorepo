@@ -55,6 +55,26 @@ own: [chat.md](./chat.md), [code.md](./code.md),
 - `TitleDrawerUpdate` stays quiet: two short lines and one small button. An
   update that waits adds an amber dot, and nothing else gets louder.
 
+## Build Report
+
+- For something its reader builds and uses at once. It answers in this order:
+  what happened, what to do, why, then the numbers.
+- What worked is said to be still in use after a build that failed, so nobody
+  wonders.
+- The error is the build tool's own words, never put another way, with **Copy
+  error** for whoever mends it.
+- Its button is quiet: nothing waits for it. While it builds, the same button
+  stops it, and what is said comes in below.
+- The bars of the last builds share one scale, so a slower one shows.
+- It holds nothing. Give it the builds, newest first, and what to do.
+
+## Folder Picker
+
+- The way to the open folder is on one line: the first, "…", and the last two.
+  Each goes back to it.
+- A folder that can't be picked yet is shown with why, not hidden.
+- It holds nothing but the search: the app reads the folders and says what each is.
+
 ## Theme Picker
 
 - A button that opens the themes, each a row with a small window of the app

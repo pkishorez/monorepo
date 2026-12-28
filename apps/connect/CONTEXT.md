@@ -41,8 +41,20 @@ The button that moves one thing to its newest, on every Computer: an App from th
 Of a Computer: it still runs another Connect server than the User chose, such as one that was asleep. It catches up by itself.
 
 **App**:
-Something the User adds to a Computer: `app.json`, `server.mjs` and `ui.mjs`. Only official Apps, from this repo, for now.
+Something the User adds to a Computer: `app.json`, `server.mjs` and `ui.mjs`. An official App is from this repo and comes with a release; any other is a Local App.
 _Avoid_: plug-in, plugin, extension
+
+**Local App**:
+An App built from a folder on one Computer, for that Computer alone. It has an id, data, a tab and tools of its own, even when its name is another App's.
+_Avoid_: dev App, custom App, sideloaded
+
+**Build**:
+Making a Local App's three files from its folder, on its Computer. Its last good build is the one in use.
+_Avoid_: compile, deploy
+
+**Reload**:
+The button that builds a Local App again, then restarts its server and its screens. An official App has **Update** instead.
+_Avoid_: rebuild, refresh, restart
 
 **App server** and **App UI**:
 An App's two halves. The App server is a program the Connect server starts on each Computer the App runs on, and the App UI shows in a sandboxed frame inside the Connect UI. They talk directly, through the Computer's address, at `/apps/<id>`.

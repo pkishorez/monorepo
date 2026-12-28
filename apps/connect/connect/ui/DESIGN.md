@@ -8,8 +8,9 @@ bottom tabs: ( Computers | Todos | …one for each App on any Computer )
 the avatar   tap → Menu · accounts, Settings → Trail
 the title    tap → Drawer · About, with its own Update; in an App, its Computers too
 Computers    one page, a section for each Computer · + connects another
-  Computer   its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
-    App      tap → Drawer · Update, Remove, Open
+  Computer     its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
+                   Add  tap → Drawer · the Apps it lacks, and From a folder → Dialog · pick, name, Add and build
+    App  tap → Drawer · Update, or Reload and how its build went; Remove, Open
 an App       the App itself, on the whole screen
 ```
 
@@ -31,6 +32,20 @@ an App       the App itself, on the whole screen
 7. **Computers answers at a glance.** Each Computer shows its name, one or two
    words on how it is, and its Apps. A sentence is there only when the User has
    something to do, and nothing has to be opened to add, open or update an App.
+
+## An App from a folder
+
+- **Add is always there**, on every Computer, with every App already on it, as the last row of
+  its Drawer is **From a folder**.
+- **Folders that are not ready are shown, not hidden**, each with what is missing.
+  One that is ready says how it will be built.
+- **A Local App says so**: "Local" under its tile, and "Local · Computer" under its title.
+- **Reload stands where Update does**, in the App's own Drawer and in its tile's.
+  It is quiet, since nothing waits for it.
+- **What works stays on the screen** while it builds, and when the build fails.
+  Under the title it says "Building…" or "Build failed".
+- **The Drawer answers in this order**: what happened, what to do, the tool's own words with
+  **Copy error**, then how long it took and the last few builds.
 
 ## What happens without asking
 

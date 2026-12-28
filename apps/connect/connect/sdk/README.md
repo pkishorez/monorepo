@@ -95,22 +95,22 @@ pnpm add @kestack/connect-sdk effect react react-dom
 
 ### `@kestack/connect-sdk/ui`
 
-| Export                                                                                 | What it does                                                                                                                                                          |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defineAppUi`                                                                          | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                   |
-| `appReplica`                                                                           | The App's contract on every Computer, as replica-toolkit definitions: `collection`, `single` and `mutation` by name, and `ask` for a call of your own.                |
-| `onComputer`                                                                           | The `group` and `gate` that keep a replica-toolkit definition of your own for each Computer.                                                                          |
-| `AppServers`                                                                           | The Service behind `appReplica`, for an Actor's `requires`.                                                                                                           |
-| `Computers`                                                                            | The Service with the App's Computers and the one the User chose; `data`, `read`, `eachData`, `readEach` and `choose` are ready for an Actor.                          |
-| `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                    |
-| `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                         |
-| `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed. |
-| `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to check for updates.               |
-| `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                    |
-| `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                 |
-| `Updates`                                                                              | The Service that says whether this App has an update, and starts it; `data`, `read` and `start` are ready for an Actor.                                               |
-| `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                      |
-| `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                       |
+| Export                                                                                 | What it does                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defineAppUi`                                                                          | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                                                                                  |
+| `appReplica`                                                                           | The App's contract on every Computer, as replica-toolkit definitions: `collection`, `single` and `mutation` by name, and `ask` for a call of your own.                                                                               |
+| `onComputer`                                                                           | The `group` and `gate` that keep a replica-toolkit definition of your own for each Computer.                                                                                                                                         |
+| `AppServers`                                                                           | The Service behind `appReplica`, for an Actor's `requires`.                                                                                                                                                                          |
+| `Computers`                                                                            | The Service with the App's Computers and the one the User chose; `data`, `read`, `eachData`, `readEach` and `choose` are ready for an Actor.                                                                                         |
+| `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                                                                                   |
+| `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                                                                                        |
+| `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed.                                                                |
+| `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to check for updates. For an App built from a folder it shows its builds instead, with **Reload**. |
+| `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                                                                                   |
+| `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                                                                                |
+| `Updates`                                                                              | The Service that says whether this App has an update, and starts it, or how its builds went and builds it again; `data`, `read`, `check`, `start` and `stop` are ready for an Actor.                                                 |
+| `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                                                                                     |
+| `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                                                                                      |
 
 ### `@kestack/connect-sdk/ui/browser`
 
@@ -256,6 +256,7 @@ data: {
 ComputerChosen: ({ computerId }) => ({ command: Computers.choose({ computerId }) }),
 CheckAsked: () => ({ command: Updates.check({}) }),
 UpdateAsked: () => ({ command: Updates.start({}) }),
+StopAsked: () => ({ command: Updates.stop({}) }),
 
 // its View, first in the header; `about` is from the App's package.json
 <AppTitle
@@ -267,6 +268,7 @@ UpdateAsked: () => ({ command: Updates.start({}) }),
   release={data.release.value}
   onCheck={() => send({ _tag: 'CheckAsked' })}
   onUpdate={() => send({ _tag: 'UpdateAsked' })}
+  onStop={() => send({ _tag: 'StopAsked' })}
 />
 ```
 
@@ -276,7 +278,9 @@ UpdateAsked: () => ({ command: Updates.start({}) }),
 - `Updates.data` says how this App stands: `releasedAt`, the `update` that
   waits, `null` for none, and how the last `check` went. The About of
   `AppTitle` always shows it, with **Check for updates** or **Update**, and an
-  update is said under the title too. An update moves this App alone.
+  update is said under the title too. An update moves this App
+  alone. Added from a folder, the App has `local` there too: how its builds went.
+  `start` then builds it again, and `stop`, for `onStop`, stops that.
 - `Computers.readEach(query)` reads a Query on every Computer shown:
   `[{ computerId, name, reachable, read }]`, where `read` is its
   `ReplicaResult`. `rowsTogether(value)` makes them one list of
@@ -334,7 +338,10 @@ world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 ### Build it
 
 An App keeps `connect` in its `package.json`: `id`, `name`, `icon` and
-`description`.
+`description`. In Connect, **Add** and **From a folder** build it on your own Computer
+and run it, with nothing published. An App built another way than below says how, in
+`local`; the rest is in
+[docs/apps.md](../../docs/apps.md#9-an-app-from-a-folder).
 
 ```sh
 connect-app build

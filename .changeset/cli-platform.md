@@ -11,3 +11,5 @@ The Connect server runs the Apps Cloud wants: it downloads each one, starts its 
 Published to npm, as `@kestack/cli-platform`.
 
 A background program runs on Node 24.24.0, with its fixes since 24.18.0.
+
+The Fake of `Processes` takes `otherwise`: what runs for a program whose name it was not given.

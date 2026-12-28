@@ -11,3 +11,5 @@ A video that is closed is kept as it was, paused where it stopped. On a phone a 
 Library says under its title when an update changes it. About says whether it is up to date and when it was released, with a button to check for an update or to start it.
 
 Library marks what waits for you in amber, such as a tool to install or sign in to, and keeps red for what failed.
+
+Added from a folder, it can stop a build of its own.
