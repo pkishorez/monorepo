@@ -19,6 +19,7 @@
   "devDependencies": {
     "@kestack/monoverse": "workspace:*",
     "@kestack/workbench": "workspace:*",
+    "@modelcontextprotocol/client": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
     "playwright": "catalog:",

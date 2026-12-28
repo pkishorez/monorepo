@@ -25,6 +25,6 @@ An App download that keeps failing keeps trying at the longest wait, instead of 
 
 The Connect server shows its Kabuki tree in DevTools when DevTools' Workbench started its Launcher, and does nothing otherwise.
 
-One address, `/mcp`, gives an AI the tools of every App that runs on the Computer, and passes each call on to its App.
+One address, `/mcp`, gives the tools of every App that runs on the Computer to whoever has its key, and passes each call on to its App.
 
 Apps remembered twice no longer stop Connect from starting.

@@ -49,7 +49,6 @@ import { Tunnel } from '../services/tunnel/contract/index.ts';
 export const COMPUTER = '10.0.0.3';
 export const CONNECT = `http://${COMPUTER}`;
 export const KEY = 'the-connect-ui-key';
-export const TOOLS_KEY = 'the-tools-key';
 
 export const wanted = (
   id: string,
@@ -247,10 +246,9 @@ export const connectOnFakeNet = <A, E>(
       },
     });
     yield* Layer.build(
-      HttpRouter.serve(
-        routesFor({ key: KEY, toolsKey: TOOLS_KEY, server: runtime.root }),
-        { disableListenLog: true },
-      ).pipe(
+      HttpRouter.serve(routesFor({ key: KEY, server: runtime.root }), {
+        disableListenLog: true,
+      }).pipe(
         Layer.provide(Layer.succeedContext(services)),
         Layer.provide(netHttpServerLayer(COMPUTER)),
       ),

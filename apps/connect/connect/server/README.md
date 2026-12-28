@@ -21,7 +21,7 @@ src/
 │   ├── for-connect-ui/  Apps.Watch, Apps.DeleteData, Cloud.Check
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
-│   ├── for-ai/          /mcp: the tools of every App that runs, each call passed on
+│   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
@@ -29,7 +29,7 @@ src/
 │   ├── app-tools/       lists an App's tools, and calls one
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
 │   ├── forwarding/      an App's HTTP and WebSockets: raw bytes on Node, message by message on the fake net
-│   ├── launcher/        gets the setup, says where the tools are, and asks the Launcher to check with Cloud
+│   ├── launcher/        gets the setup, and asks the Launcher to check with Cloud
 │   └── tunnel/          the free Cloudflare tunnel, through cloudflared
 ├── tests/               the server's handlers and one App, end to end
 └── main.ts              gets its setup from the Launcher, then runs the Actor

@@ -3359,59 +3359,6 @@
             }
           ]
         }
-      },
-      "Tools.Offer": {
-        "kind": "unary",
-        "payload": {
-          "type": "struct",
-          "fields": [
-            {
-              "name": "key",
-              "type": {
-                "type": "string"
-              }
-            },
-            {
-              "name": "tools",
-              "type": {
-                "type": "struct",
-                "fields": [
-                  {
-                    "name": "key",
-                    "type": {
-                      "type": "string"
-                    }
-                  },
-                  {
-                    "name": "url",
-                    "type": {
-                      "type": "string"
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "success": null,
-        "error": {
-          "type": "struct",
-          "fields": [
-            {
-              "name": "_tag",
-              "type": {
-                "type": "literal",
-                "value": "Refused"
-              }
-            },
-            {
-              "name": "why",
-              "type": {
-                "type": "string"
-              }
-            }
-          ]
-        }
       }
     },
     "deprecated": {}

@@ -31,11 +31,11 @@ export default {
     return cloudHandler({
       site,
       services,
-      guardFor: (callers) =>
+      guardFor: (callers, address) =>
         Guard.make({
           name: 'Connect',
           authWorker: env.AUTH_URL,
-          address: site,
+          address,
           callers,
         }),
     })(request);

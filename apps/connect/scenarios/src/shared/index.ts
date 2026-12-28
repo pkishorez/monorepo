@@ -1,3 +1,4 @@
+export { connectAi } from './ai.ts';
 export {
   addButtons,
   addTodo,
@@ -18,4 +19,5 @@ export { deploy } from './deploy.ts';
 export { downloadsOf, keptIn } from './device.ts';
 export { breakableNetwork, cutOff } from './network.ts';
 export { button, see, until } from './page.ts';
+export type { Ai } from './ai.ts';
 export type { Network } from './network.ts';

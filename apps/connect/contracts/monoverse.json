@@ -59,9 +59,9 @@
       "for": [
         "@kestack/connect-sdk",
         "@kestack/connect-server",
-        "@kestack/connect"
+        "@kestack/connect-cloud-server"
       ],
-      "why": "An App server offers its tools, the Connect server passes them on, and the Launcher gives them to a coding agent."
+      "why": "An App server offers its tools, the Connect server passes them on, and Cloud gives them to an AI its User let in."
     },
     "./compatibility": {
       "for": ["@kestack/connect", "@kestack/connect-*"],

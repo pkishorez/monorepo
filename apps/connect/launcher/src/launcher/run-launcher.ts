@@ -94,8 +94,6 @@ export const runLauncher = ({
           key,
           setup,
           checkWithCloud: Effect.ignore(root.operations.checkWithCloud()),
-          offerTools: (tools) =>
-            Effect.ignore(root.operations.offerTools(tools)),
         }),
         { disableLogger: true, disableListenLog: true },
       ),

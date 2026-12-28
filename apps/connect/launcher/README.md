@@ -17,7 +17,6 @@ src/
 │   ├── connect/              signs in, then runs the Launcher here or in the background
 │   ├── status/               says how Connect is doing
 │   ├── stop/                 turns it off
-│   ├── mcp/                  gives an AI the tools of the Apps
 │   ├── background/           hidden: what the system itself runs
 │   └── shared/
 │       ├── which-launcher/   --env and --folder: its addresses, files and sign-in
@@ -37,7 +36,6 @@ What it keeps on a Computer, a folder for each User who signed in:
 <folder>/
 ├── sign-in.db
 ├── status.json               what `status` tells
-├── tools.json                where Connect answers an AI now, for `mcp`
 ├── downloads/                each Connect
 └── users/<account ID>/
     ├── computer.json         this Computer's ID, for this User
@@ -76,16 +74,6 @@ npx @kestack/connect stop
 - `--env` picks another Connect, such as `staging`.
 - `--folder <path>` runs one more Launcher, wholly separate, with its files in
   `<path>/<environment>/`. The other commands take it too.
-
-### Let an AI use your Apps
-
-```sh
-claude mcp add connect -- npx @kestack/connect mcp
-```
-
-- Claude Code, or any AI that speaks MCP, then has the tools of every App that
-  runs on this computer. It keeps them when Connect starts again.
-- It takes `--env` and `--folder`, as the others do.
 
 ### Run it alone
 

@@ -146,7 +146,12 @@ export const CloudWorker = Cloudflare.Worker(
             assets: {
               directory: './cloud/ui/dist',
               notFoundHandling: 'single-page-application' as const,
-              runWorkerFirst: ['/rpc/*', '/releases/*'],
+              runWorkerFirst: [
+                '/rpc/*',
+                '/releases/*',
+                '/mcp',
+                '/.well-known/*',
+              ],
             },
           }),
       compatibility: { date: '2025-07-04', flags: ['nodejs_compat'] },

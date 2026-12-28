@@ -88,7 +88,7 @@ const signedIn = async (
   const handler = cloudHandler({
     site: SITE,
     services: cloud.services,
-    guardFor: (callers) => fakeGuard({ callers, as: ada }),
+    guardFor: (callers, address) => fakeGuard({ callers, address, as: ada }),
   });
   await Effect.flatMap(askCloud, (ask) =>
     work(ask, (files) => Effect.promise(() => cloud.offer(files))),

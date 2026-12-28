@@ -63,28 +63,13 @@ const connectsOf = (s: Launching) =>
 
 const namesOf = (s: Launching) => s.running.map(({ name }) => name);
 
-describe('in every State', () => {
-  it('keeps where Connect offers its tools, until this computer signs out', () =>
-    story((s) => {
-      const tools = { url: 'http://127.0.0.1:4000/mcp', key: 'tools' };
-      recovered(s);
-      s.expectRunning('saveTools', 'null').send({
-        _tag: 'ToolsOffered',
-        tools,
-      });
-      s.expectRunning('saveTools', JSON.stringify(tools));
-      s.send({ _tag: 'SignOutAsked', why: REMOVED });
-      s.expectRunning('saveTools', 'null');
-    }));
-});
-
 describe('Recovering', () => {
   it('starts signed out when nobody signed in on the computer', () =>
     story((s) => {
       expect(s.state).toEqual({ _tag: 'Recovering', why: null });
       recovered(s, { signedIn: false });
       expect(s.state).toEqual({ _tag: 'SignedOut', why: null });
-      expect(namesOf(s)).toEqual(['save', 'saveTools', 'look']);
+      expect(namesOf(s)).toEqual(['save', 'look']);
       expect(connectsOf(s)).toEqual([]);
     }));
 
@@ -103,7 +88,6 @@ describe('Recovering', () => {
         'keep',
         'look',
         'save',
-        'saveTools',
       ]);
     }));
 });

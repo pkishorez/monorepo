@@ -28,6 +28,10 @@ cookie's domain (`COOKIE_DOMAIN`) is trusted, and no other is. The Hybrid and
 Connect apps sign their web views in through the system's sheet, so the Worker
 lists their schemes.
 
+Someone else's app, such as Claude, may ask for one API: Connect's `/mcp`
+(`CONNECT_API`), the one on the same domain. A preview's Connect is on none, so
+no AI signs in to it.
+
 `alchemy.run.ts` says what is deployed and with which
 settings, `src/config.ts` holds what the real and the fake Worker share, `src/worker.ts` hands every path to auth-toolkit, Better Auth under
 `/api/auth` and the pages' JSON under `/pages/api`, and `vite.config.ts` is for local
