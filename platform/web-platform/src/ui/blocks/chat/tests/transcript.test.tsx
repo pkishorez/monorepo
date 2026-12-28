@@ -16,6 +16,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const VIEW = 500;
 let view = VIEW;
+let drawnAt = 1;
 const FOOT = 32;
 const OLDER_ROW = 48;
 
@@ -91,7 +92,8 @@ beforeAll(() => {
       value(this: Element) {
         const scroller = scrollerOf(this);
         const box = scroller ? layout(scroller).get(this) : undefined;
-        const { top, height } = box ?? { top: 0, height: 0 };
+        const top = (box?.top ?? 0) * drawnAt;
+        const height = (box?.height ?? 0) * drawnAt;
         return {
           top,
           bottom: top + height,
@@ -131,7 +133,16 @@ beforeAll(() => {
   });
 });
 
+beforeAll(() => {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+    function (this: HTMLElement) {
+      return this.clientHeight;
+    },
+  );
+});
+
 afterAll(() => {
+  vi.restoreAllMocks();
   Object.defineProperties(Element.prototype, descriptors);
 });
 
@@ -141,6 +152,7 @@ let root: Root;
 beforeEach(() => {
   heights.clear();
   view = VIEW;
+  drawnAt = 1;
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -317,6 +329,30 @@ describe('Transcript', () => {
     scrollTo(scroller().scrollTop);
     show(sent, { pinned: 'sent' });
     expect(topOf('sent')).toBe(16);
+  });
+
+  it('keeps a sent message near the top when the view grows as the reply comes', () => {
+    view = 300;
+    show(itemsOf(0, 1), { pinned: null });
+    const sent = [...itemsOf(0, 1), { id: 'sent', text: 'Hello' }];
+    show(sent, { pinned: 'sent' });
+    expect(topOf('sent')).toBe(16);
+    view = VIEW;
+    heights.set('reply', 400);
+    scroller().scrollTop = 0;
+    show([...sent, { id: 'reply', text: 'Hi' }], { pinned: 'sent' });
+    expect(topOf('sent')).toBe(16);
+  });
+
+  it('puts it at the same place while the screen it is on is drawn smaller', () => {
+    const items = itemsOf(0, 50);
+    drawnAt = 0.5;
+    show(items, { pinned: null });
+    heights.set('sent', 60);
+    show([...items, { id: 'sent', text: 'Hello' }], { pinned: 'sent' });
+    drawnAt = 1;
+    expect(topOf('sent')).toBe(16);
+    expect(atEnd()).toBe(true);
   });
 
   it('does not move to what is pinned on its first draw', () => {

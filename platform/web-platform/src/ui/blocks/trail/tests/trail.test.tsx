@@ -219,6 +219,20 @@ describe('Trail', () => {
     expect(get('[data-level="1"]')!.style.transform).toBe('none');
   });
 
+  it('draws a screen at its full size from the moment it opens', async () => {
+    await show(1200, { first: false });
+    await wait(SETTLED_MS);
+    const drawn: Array<string> = [];
+    const seen = new MutationObserver(() => {
+      drawn.push(get('[data-level="1"]')?.style.transform ?? 'none');
+    });
+    seen.observe(host, { subtree: true, childList: true, attributes: true });
+    await click('#first');
+    await wait(SETTLED_MS);
+    seen.disconnect();
+    expect(new Set(drawn)).toEqual(new Set(['none']));
+  });
+
   it('brings a screen to the front only for a cursor that rests on it', async () => {
     await show(1000);
     await move('#second', 700);

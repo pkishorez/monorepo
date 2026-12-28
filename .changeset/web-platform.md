@@ -91,3 +91,9 @@ A long fact in a `TitleDrawer`, such as a path, wraps and leaves its label room.
 A `Dialog` or `Drawer` opened beside a `Trail`’s screens can be clicked. The clicks went to the page behind it.
 
 A `Stack` or `Trail` given several screens of which none is there opens nothing. It covered the page with an empty one.
+
+A message just sent goes to the top of a `Transcript` also in a screen that is still sliding in, and the view keeps its place when its size changes.
+
+A `TrailScreen` never grows from nothing as it opens.
+
+`TitleDrawer` takes a `label`, for a title that needs more words read out than shown.

@@ -47,6 +47,8 @@ export type TitleDrawerSection = {
 export type TitleDrawerProps = {
   /** The name of the place: the screen's `h1`, and the drawer's title. */
   readonly title: string;
+  /** What the button is called, when the title alone isn't its own on the screen: "Assistant, on Ada-Mac". */
+  readonly label?: string;
   /**
    * What the dot before the line says.
    *
@@ -71,6 +73,7 @@ export type TitleDrawerProps = {
  */
 export function TitleDrawer({
   title,
+  label,
   tone,
   line,
   sections,
@@ -83,7 +86,13 @@ export function TitleDrawer({
       <div className={FRAME_CLASS}>
         <h1 className={HEADING_CLASS}>
           <DrawerTrigger
-            render={<button type="button" className={BUTTON_CLASS} />}
+            render={
+              <button
+                type="button"
+                aria-label={label}
+                className={BUTTON_CLASS}
+              />
+            }
           >
             <span className="truncate">{title}</span>
             <ChevronDownIcon aria-hidden strokeWidth={2.25} />
