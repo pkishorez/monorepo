@@ -1,6 +1,6 @@
 import type { Builds } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { build, keep, operations, recover } from './effects.ts';
+import { build, cameBackNow, keep, operations, recover } from './effects.ts';
 import { LocalAppShape } from './shape.ts';
 import {
   cameBack,
@@ -38,18 +38,19 @@ export const LocalApp = LocalAppShape.build({
   states: {
     Recovering: {
       on: {
-        Recovered: ({ builds }, { at }) =>
-          builds.current === null && builds.problem === null
-            ? became(builds, building(at))
+        Recovered: ({ builds, now }) =>
+          builds.current === null
+            ? became(builds, building(now))
             : became(builds, { _tag: 'Resting' }),
       },
       workers: { recover: { run: recover } },
     },
     Resting: {
       on: {
-        ReloadAsked: (_, { model, at }) => became(model.builds, building(at)),
-        CameBack: (_, { model, state, at }) =>
-          became(cameBack(model.builds, at), state),
+        ReloadAsked: ({ now }, { model }) =>
+          became(model.builds, building(now)),
+        CameBack: ({ now }, { model, state }) =>
+          became(cameBack(model.builds, now), state),
       },
       workers: {
         keep: {
@@ -58,7 +59,7 @@ export const LocalApp = LocalAppShape.build({
         },
         cameBack: {
           each: (self) => (isBack(self) ? ['back'] : []),
-          run: (self) => self.send({ _tag: 'CameBack' }),
+          run: cameBackNow,
         },
       },
     },
@@ -72,23 +73,23 @@ export const LocalApp = LocalAppShape.build({
             lines: withLine(state.lines, line),
           }),
         Built: (
-          { serverSha256, uiSha256, size },
-          { model: { builds }, state, at },
+          { serverSha256, uiSha256, size, now },
+          { model: { builds }, state },
         ) =>
           became(
             {
-              current: { serverSha256, uiSha256, builtAt: at },
+              current: { serverSha256, uiSha256, builtAt: now },
               buildsWith: state.buildsWith,
               problem: null,
               history: withBuild(
                 builds.history,
-                { startedAt: state.startedAt, at },
+                { startedAt: state.startedAt, at: now },
                 size,
               ),
             },
             { _tag: 'Resting' },
           ),
-        BuildFailed: ({ why }, { model: { builds }, state, at }) =>
+        BuildFailed: ({ why, now }, { model: { builds }, state }) =>
           became(
             {
               ...builds,
@@ -96,7 +97,7 @@ export const LocalApp = LocalAppShape.build({
               problem: { why, lines: state.lines },
               history: withBuild(
                 builds.history,
-                { startedAt: state.startedAt, at },
+                { startedAt: state.startedAt, at: now },
                 null,
               ),
             },

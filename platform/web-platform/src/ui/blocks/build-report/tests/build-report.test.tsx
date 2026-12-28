@@ -48,7 +48,7 @@ const button = (host: HTMLElement, name: string) =>
 it('says how the last build went, in time and size', () => {
   const reload = vi.fn();
   const host = drawn({ onReload: reload });
-  expect(host.textContent).toContain('Built just now in 5.8s.');
+  expect(host.textContent).toContain('Built just now');
   expect(
     [...host.querySelectorAll('dl > div')].map(
       ({ textContent }) => textContent,
@@ -83,11 +83,31 @@ it('never counts below zero when the clock of its Computer is ahead', () => {
 it('says why a build failed, and whether the last good one still runs', () => {
   const problem = { why: 'pnpm run build failed (1)', lines: ['Expected “}”'] };
   const running = drawn({ problem });
-  expect(running.textContent).toContain('The last good build is still running');
+  expect(running.textContent).toContain('The last good build is still in use');
   expect(running.querySelector('pre')?.textContent).toBe('Expected “}”');
   expect(button(running, 'Copy error')).toBeDefined();
   const never = drawn({ problem, isBuilt: false });
   expect(never.textContent).toContain('Fix it, then reload.');
+});
+
+it('says that it crashed, with what it printed', () => {
+  const crash = 'Error: no table\n  at start';
+  const host = drawn({ crash });
+  expect(host.textContent).toContain('CrashedFix it, then reload.');
+  expect(host.querySelector('pre')?.textContent).toBe(crash);
+  expect(button(host, 'Copy error')).toBeDefined();
+  const failed = drawn({ crash, problem: { why: 'It failed', lines: [] } });
+  expect(failed.textContent).toContain('The build before it crashed.');
+});
+
+it('says only that its Computer is away while nothing is known of it', () => {
+  const host = drawn({
+    away: 'Connecting to Ada-Mini',
+    isBuilt: false,
+    history: [],
+  });
+  expect(host.textContent).toContain('Connecting to Ada-Mini');
+  expect(host.textContent).not.toContain('Not built yet');
 });
 
 it('can’t be built while its Computer is away', () => {

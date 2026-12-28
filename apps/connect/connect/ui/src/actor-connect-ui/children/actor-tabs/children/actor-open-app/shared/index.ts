@@ -8,7 +8,8 @@ export {
   frameFiles,
   fullScreenApp,
   hasComputer,
-  isAway,
+  isConnecting,
   isFrameShown,
   isUnbuilt,
+  releaseSeen,
 } from './selectors.ts';

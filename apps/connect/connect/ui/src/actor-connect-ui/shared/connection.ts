@@ -68,6 +68,35 @@ export const linkTo = (
   }
 };
 
+export const reachOf = ({
+  connections,
+  computer,
+}: {
+  readonly connections: Connections;
+  readonly computer: Computer;
+}) => {
+  const { status } = computer;
+  return status._tag === 'Online' && linkTo(connections, computer) === 'Online'
+    ? { address: status.address, key: status.key }
+    : null;
+};
+
+export const awayLine = (connections: Connections, computer: Computer) => {
+  const { name } = computer;
+  switch (linkTo(connections, computer)) {
+    case 'Online':
+      return null;
+    case 'Connecting':
+      return `Connecting to ${name}`;
+    case 'Waiting':
+      return `${name} is waiting to update`;
+    case 'Stopped':
+      return `${name} is stopped`;
+    case 'Unreached':
+      return `${name} is away`;
+  }
+};
+
 export const appOn = (
   connections: Connections,
   computerId: string,
@@ -84,13 +113,12 @@ export const appServer = (
     serverSha256,
   }: { readonly id: string; readonly serverSha256: string | null },
 ) => {
-  const { computerId, status } = computer;
-  if (status._tag !== 'Online' || linkTo(connections, computer) !== 'Online')
-    return null;
-  const app = appOn(connections, computerId, id);
+  const at = reachOf({ connections, computer });
+  if (at === null) return null;
+  const app = appOn(connections, computer.computerId, id);
   if (app === null) return null;
   if (serverSha256 !== null && app.serverSha256 !== serverSha256) return null;
   return app.status._tag === 'Running' || app.status._tag === 'Updating'
-    ? { url: `${status.address}/apps/${id}`, key: app.status.key }
+    ? { url: `${at.address}/apps/${id}`, key: app.status.key }
     : null;
 };

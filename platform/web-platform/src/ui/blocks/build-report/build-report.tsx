@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Button } from '../../components/button/index.ts';
 import { CopyButton } from '../../components/copy-button/index.ts';
 import { Progress } from '../../components/progress/index.ts';
@@ -75,6 +75,8 @@ export type BuildReportProps = {
     readonly why: string;
     readonly lines: ReadonlyArray<string>;
   } | null;
+  /** What it printed when it stopped by itself, or `null` while it runs. */
+  readonly crash?: string | null;
   /** The builds that ended, newest first. */
   readonly history: ReadonlyArray<Build>;
   /** Whether a build that worked is there to use. */
@@ -94,26 +96,35 @@ const usualTime = (history: ReadonlyArray<Build>) => {
     : good.reduce((sum, { tookMillis }) => sum + tookMillis, 0) / good.length;
 };
 
+const lastBuildSaid = ({
+  crash,
+  isBuilt,
+}: Required<Pick<BuildReportProps, 'crash' | 'isBuilt'>>) => {
+  if (!isBuilt) return 'Fix it, then reload.';
+  return crash === null
+    ? 'The last good build is still in use.'
+    : 'The build before it crashed.';
+};
+
 const stateSaid = ({
   problem,
+  crash,
   history,
   isBuilt,
-}: Pick<BuildReportProps, 'problem' | 'history' | 'isBuilt'>) => {
+}: Required<
+  Pick<BuildReportProps, 'problem' | 'crash' | 'history' | 'isBuilt'>
+>) => {
   const [last] = history;
   if (problem !== null)
     return {
       title: 'Build failed',
-      line: isBuilt
-        ? `${problem.why}. The last good build is still running.`
-        : `${problem.why}. Fix it, then reload.`,
+      line: `${problem.why}. ${lastBuildSaid({ crash, isBuilt })}`,
     };
+  if (crash !== null) return { title: 'Crashed', line: 'Fix it, then reload.' };
   if (!isBuilt) return { title: 'Not built yet', line: 'Reload to build it.' };
   return {
-    title: 'Running your last build',
-    line:
-      last === undefined
-        ? 'Reload after you change its code.'
-        : `Built ${freshness(last.at)} in ${duration(last.tookMillis)}.`,
+    title: last === undefined ? 'Built' : `Built ${freshness(last.at)}`,
+    line: 'Reload after you change its code.',
   };
 };
 
@@ -124,6 +135,7 @@ const stateSaid = ({
 export function BuildReport({
   building,
   problem,
+  crash = null,
   history,
   isBuilt,
   away = null,
@@ -141,23 +153,45 @@ export function BuildReport({
         />
       </div>
     );
-  const { title, line } = stateSaid({ problem, history, isBuilt });
+  const isUnknown = !isBuilt && problem === null && crash === null;
+  const said = stateSaid({ problem, crash, history, isBuilt });
+  const error =
+    problem === null
+      ? crash
+      : problem.lines.length === 0
+        ? null
+        : [problem.why, ...problem.lines].join('\n');
   const good = history.filter(({ hasFailed }) => !hasFailed);
   return (
     <div className={REPORT_CLASS}>
       <State
-        title={title}
-        line={away === null ? line : `${away}, so it can’t be built now.`}
+        title={away !== null && isUnknown ? away : said.title}
+        line={
+          away === null
+            ? said.line
+            : isUnknown
+              ? 'It can’t be built now.'
+              : `${away}, so it can’t be built now.`
+        }
       >
-        <Button size="sm" disabled={away !== null} onClick={onReload}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={away !== null}
+          onClick={onReload}
+        >
           Reload
         </Button>
       </State>
-      {problem !== null && problem.lines.length > 0 && (
+      {error !== null && (
         <div className={PROBLEM_CLASS}>
-          <Log lines={problem.lines} />
+          {problem === null ? (
+            <Log text={error} label="What it printed" />
+          ) : (
+            <BuildLog lines={problem.lines} />
+          )}
           <CopyButton
-            text={[problem.why, ...problem.lines].join('\n')}
+            text={error}
             label="Copy the error"
             variant="secondary"
             size="sm"
@@ -166,7 +200,7 @@ export function BuildReport({
           </CopyButton>
         </div>
       )}
-      {problem === null && good[0] !== undefined && (
+      {error === null && good[0] !== undefined && (
         <Numbers last={good[0]} before={good[1]} />
       )}
       {history.length > 1 && <History builds={history} />}
@@ -234,23 +268,35 @@ function Building({
           usual === null ? null : 100 * Math.min(NEARLY_DONE, passed / usual)
         }
       />
-      <Log lines={lines} />
+      <BuildLog lines={lines} />
     </>
   );
 }
 
-function Log({ lines }: { readonly lines: ReadonlyArray<string> }) {
+function BuildLog({ lines }: { readonly lines: ReadonlyArray<string> }) {
   const box = useRef<HTMLPreElement>(null);
   const text = lines.join('\n');
   useLayoutEffect(() => {
     if (box.current !== null) box.current.scrollTop = box.current.scrollHeight;
   }, [text]);
+  return <Log ref={box} text={text} label="What the build printed" />;
+}
+
+function Log({
+  ref,
+  text,
+  label,
+}: {
+  readonly ref?: Ref<HTMLPreElement>;
+  readonly text: string;
+  readonly label: string;
+}) {
   return (
     <pre
-      ref={box}
+      ref={ref}
       data-log
       tabIndex={0}
-      aria-label="What the build printed"
+      aria-label={label}
       className={LOG_CLASS}
     >
       {text}

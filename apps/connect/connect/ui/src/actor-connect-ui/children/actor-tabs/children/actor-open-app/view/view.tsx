@@ -11,16 +11,20 @@ import type { OpenAppShape } from '../shape.ts';
 import {
   failure,
   frameElement,
-  isAway,
+  isConnecting,
   isFrameShown,
   isUnbuilt,
+  releaseSeen,
 } from '../shared/index.ts';
 
 export function Body(self: ViewPropsOf<typeof OpenAppShape>) {
   const { root, props, send } = self;
-  const { app, release } = props;
+  const { app } = props;
   const why = failure(self);
-  const unbuilt = isUnbuilt(self) ? release.local : undefined;
+  const unbuilt =
+    isUnbuilt(self) && !isConnecting(self)
+      ? releaseSeen(self).local
+      : undefined;
   return (
     <div {...root} className="relative flex h-full flex-col">
       {why === null && unbuilt === undefined && !isFrameShown(self) && (
@@ -35,7 +39,7 @@ export function Body(self: ViewPropsOf<typeof OpenAppShape>) {
         hidden={why !== null || unbuilt !== undefined}
         className="relative min-h-0 flex-1 [&[hidden]]:hidden"
       />
-      {unbuilt !== undefined && !isAway(self) && (
+      {unbuilt !== undefined && unbuilt.away === null && (
         <Trail align="center">
           <TrailScreen name={app.name}>
             <Page
@@ -53,6 +57,7 @@ export function Body(self: ViewPropsOf<typeof OpenAppShape>) {
               <BuildReport
                 building={unbuilt.building}
                 problem={unbuilt.problem}
+                crash={unbuilt.crash}
                 history={unbuilt.history}
                 isBuilt={false}
                 onReload={() => send({ _tag: 'UpdateAsked' })}
@@ -62,12 +67,9 @@ export function Body(self: ViewPropsOf<typeof OpenAppShape>) {
           </TrailScreen>
         </Trail>
       )}
-      {unbuilt !== undefined && isAway(self) && (
+      {unbuilt !== undefined && unbuilt.away !== null && (
         <div className="grid min-h-0 flex-1 place-items-center">
-          <PageMessage
-            icon={<AppIcon icon={app.icon} />}
-            title={`${unbuilt.computer} is away`}
-          >
+          <PageMessage icon={<AppIcon icon={app.icon} />} title={unbuilt.away}>
             {app.name} is a Local App, and its screens come from there.
           </PageMessage>
         </div>

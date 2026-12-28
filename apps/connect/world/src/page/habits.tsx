@@ -10,6 +10,7 @@ import { GestureProvider } from '@kestack/use-gesture';
 import { Header } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { connect, ConnectUi } from './connect-port.ts';
 
 const ABOUT = {
@@ -98,6 +99,9 @@ export function Habits({
               }
             >
               <p>Screens {builtAs(code)}</p>
+              <Button variant="secondary" onClick={() => setOpen(true)}>
+                See its builds
+              </Button>
             </Page>
           </TrailScreen>
         </Trail>

@@ -17,6 +17,7 @@ export { crash, savedOn } from './computer.ts';
 export { approve, connected, newPerson, onPhone, signIn } from './connected.ts';
 export { deploy } from './deploy.ts';
 export { downloadsOf, keptIn } from './device.ts';
+export { addFromFolder, todosInAFolder } from './local-app.ts';
 export { breakableNetwork, cutOff } from './network.ts';
 export { button, see, until } from './page.ts';
 export type { Ai } from './ai.ts';

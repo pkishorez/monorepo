@@ -4,6 +4,8 @@ export {
   appServer,
   Connection,
   Connections,
+  awayLine,
+  reachOf,
   linkTo,
   Seen,
   withConnection,

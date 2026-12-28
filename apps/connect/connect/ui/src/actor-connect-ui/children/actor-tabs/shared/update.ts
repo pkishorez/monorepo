@@ -7,6 +7,7 @@ import {
   appOn,
   appsRead,
   computersSeen,
+  awayLine,
   localAppsSeen,
   newsRead,
   newsSeen,
@@ -103,19 +104,28 @@ const localRelease = (
 ): AppRelease | null => {
   const local = localAppsSeen(known).find(({ id }) => id === which);
   if (local === undefined) return null;
-  const { computerId, folder } = local;
+  const { name, computerId, folder } = local;
+  const computer = computersSeen(known).find(
+    (one) => one.computerId === computerId,
+  );
+  const there = appOn(connections, computerId, which);
+  const away =
+    computer === undefined
+      ? `${computerId} is away`
+      : awayLine(connections, computer);
   const { buildsWith, building, problem, history } =
-    appOn(connections, computerId, which)?.local ?? NEVER_BUILT;
+    there?.local ?? NEVER_BUILT;
   return {
     update: null,
     local: {
-      computer:
-        computersSeen(known).find((one) => one.computerId === computerId)
-          ?.name ?? computerId,
+      name,
+      computer: computer?.name ?? computerId,
+      away,
       folder,
       buildsWith,
-      building,
+      building: away === null ? building : null,
       problem,
+      crash: there?.status._tag === 'Crashed' ? there.status.why : null,
       history,
     },
   };

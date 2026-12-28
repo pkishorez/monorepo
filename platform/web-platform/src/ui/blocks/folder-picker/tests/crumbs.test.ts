@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { crumbs } from '../crumbs.ts';
+import { crumbs, shortCrumbs } from '../crumbs.ts';
 
 const HOME = '/Users/ada';
 
@@ -25,4 +25,23 @@ it('names a folder outside the home folder from the top', () => {
 
 it('says nothing until the folder is known', () => {
   expect(labels(null)).toEqual([]);
+});
+
+it('leaves out the middle of a long way, and keeps the way back up it', () => {
+  const said = (path: string) =>
+    shortCrumbs(labels(path)).map(({ label, isGap }) =>
+      isGap ? `… (${label})` : label,
+    );
+  expect(said(`${HOME}/code/blog`)).toEqual([
+    'Ada-Mini',
+    'Home',
+    'code',
+    'blog',
+  ]);
+  expect(said(`${HOME}/code/mine/apps/blog`)).toEqual([
+    'Ada-Mini',
+    '… (mine)',
+    'apps',
+    'blog',
+  ]);
 });

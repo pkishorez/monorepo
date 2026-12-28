@@ -11,7 +11,7 @@ import {
   AddLocalAppView,
 } from './children/actor-add-local-app/index.ts';
 import { ComputerShape } from './shape.ts';
-import { reachOf } from './shared/index.ts';
+import { reachOf } from '../../../../../../shared/index.ts';
 import { Body } from './view/index.ts';
 
 const asksToBuild = (

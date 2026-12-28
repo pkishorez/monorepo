@@ -10,8 +10,6 @@ import { OpenAppShape } from './shape.ts';
 import { buildAt, frameFiles } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-const answered = () => ({ _tag: 'BuildAnswered' }) as const;
-
 const asksToBuild = (
   self: Parameters<typeof buildAt>[0],
   verb: 'Reload' | 'Stop',
@@ -20,15 +18,20 @@ const asksToBuild = (
   return at === null
     ? {}
     : {
+        model: { notBuilt: null },
         command: BuildLocalApp.run(
           { ...at, verb },
-          { done: answered, failed: answered },
+          {
+            done: () => ({ _tag: 'BuildAnswered', why: null }) as const,
+            failed: ({ message }) =>
+              ({ _tag: 'BuildAnswered', why: message }) as const,
+          },
         ),
       };
 };
 
 export const OpenApp = OpenAppShape.build({
-  init: () => ({ state: { _tag: 'Opening' } }),
+  init: () => ({ model: { notBuilt: null }, state: { _tag: 'Opening' } }),
   data: {
     computers: KnownComputers.read(({ props }) => ({
       account: props.account.id,
@@ -48,7 +51,7 @@ export const OpenApp = OpenAppShape.build({
         ? { emit: { _tag: 'UpdateAsked' } }
         : asksToBuild(self, 'Reload'),
     StopBuildAsked: (_, self) => asksToBuild(self, 'Stop'),
-    BuildAnswered: () => ({}),
+    BuildAnswered: ({ why }) => ({ model: { notBuilt: why } }),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },
     }),

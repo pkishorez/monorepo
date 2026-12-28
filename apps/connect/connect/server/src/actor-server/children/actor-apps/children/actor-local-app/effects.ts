@@ -1,4 +1,4 @@
-import { Effect, Stream } from 'effect';
+import { Clock, Effect, Stream } from 'effect';
 import type { Builds } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
@@ -25,13 +25,16 @@ export const recover = (self: Self) =>
       props.onDisk.includes(builds.current.serverSha256);
     yield* self.send({
       _tag: 'Recovered',
+      now: yield* Clock.currentTimeMillis,
       builds: isThere ? builds : { ...builds, current: null },
     });
   }).pipe(
     Effect.catchCause((cause) =>
       Effect.andThen(
         Effect.logWarning('The builds kept could not be read', cause),
-        self.send({ _tag: 'Recovered', builds: NEVER_BUILT }),
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          self.send({ _tag: 'Recovered', builds: NEVER_BUILT, now }),
+        ),
       ),
     ),
   );
@@ -41,6 +44,16 @@ export const keep = (self: Self) =>
     const { model } = yield* self.get;
     yield* (yield* AppFiles).keepBuilds(model.id, model.builds);
   }).pipe(Effect.ignoreCause({ log: true }));
+
+export const cameBackNow = (self: Self) =>
+  Effect.flatMap(Clock.currentTimeMillis, (now) =>
+    self.send({ _tag: 'CameBack', now }),
+  );
+
+const failed = (self: Self, why: string) =>
+  Effect.flatMap(Clock.currentTimeMillis, (now) =>
+    self.send({ _tag: 'BuildFailed', why, now }),
+  );
 
 export const build = (self: Self) =>
   Effect.gen(function* () {
@@ -52,8 +65,11 @@ export const build = (self: Self) =>
       (said) => {
         switch (said._tag) {
           case 'Chosen':
-          case 'Built':
             return self.send(said);
+          case 'Built':
+            return Effect.flatMap(Clock.currentTimeMillis, (now) =>
+              self.send({ ...said, now }),
+            );
           case 'Line':
             return self.send({ _tag: 'LineSaid', line: said.line });
         }
@@ -62,21 +78,16 @@ export const build = (self: Self) =>
   }).pipe(
     Effect.timeoutOrElse({
       duration: PATIENCE,
-      orElse: () =>
-        self.send({
-          _tag: 'BuildFailed',
-          why: `The build did not end in ${PATIENCE}`,
-        }),
+      orElse: () => failed(self, `The build did not end in ${PATIENCE}`),
     }),
-    Effect.catch(({ message }) =>
-      self.send({ _tag: 'BuildFailed', why: message }),
-    ),
-    Effect.catchDefect((defect) =>
-      self.send({ _tag: 'BuildFailed', why: String(defect) }),
-    ),
+    Effect.catch(({ message }) => failed(self, message)),
+    Effect.catchDefect((defect) => failed(self, String(defect))),
   );
 
 export const operations = {
-  reload: (self) => Effect.asVoid(self.send({ _tag: 'ReloadAsked' })),
+  reload: (self) =>
+    Effect.flatMap(Clock.currentTimeMillis, (now) =>
+      Effect.asVoid(self.send({ _tag: 'ReloadAsked', now })),
+    ),
   stop: (self) => Effect.asVoid(self.send({ _tag: 'StopAsked' })),
 } satisfies OperationsOf<typeof LocalAppShape>;

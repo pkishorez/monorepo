@@ -176,11 +176,14 @@ describe('AppTitle', () => {
 });
 
 const LOCAL: NonNullable<AppRelease['local']> = {
+  name: 'My todos',
   computer: 'Ada-MacBook',
+  away: null,
   folder: '~/local-apps/habits',
   buildsWith: 'pnpm run build',
   building: null,
   problem: null,
+  crash: null,
   history: [
     {
       at: Date.parse('2026-01-05T09:00:00.000Z'),
@@ -201,7 +204,7 @@ describe('AppTitle of a Local App', () => {
       local: LOCAL,
     });
     expect(line()).toBe('Local · Ada-MacBook');
-    await click('Todos');
+    await click('My todos');
     await click('Reload');
     expect(asked).toEqual(['update']);
     await click('About');
@@ -215,7 +218,7 @@ describe('AppTitle of a Local App', () => {
       local: { ...LOCAL, building: { startedAt: Date.now(), lines: [] } },
     });
     expect(line()).toBe('Building…');
-    await click('Todos');
+    await click('My todos');
     await click('Stop');
     expect(asked).toEqual(['stop']);
   });
@@ -226,16 +229,32 @@ describe('AppTitle of a Local App', () => {
       local: { ...LOCAL, problem: { why: 'Exit code 1', lines: ['Oh no'] } },
     });
     expect(line()).toBe('Build failed');
-    await click('Todos');
+    await click('My todos');
     expect(document.body.textContent).toContain('Exit code 1');
   });
 
-  it('can’t reload while its Computer is away', async () => {
-    const { click } = await drawn(
-      { all: [MINI], chosen: null },
-      { update: null, local: { ...LOCAL, computer: 'Ada-Mini' } },
+  it('reloads after it crashed, though its own server can’t be reached', async () => {
+    const { asked, click, line } = await drawn(
+      { all: [{ ...MACBOOK, reachable: false }], chosen: null },
+      { update: null, local: { ...LOCAL, crash: 'Error: no table' } },
     );
-    await click('Todos');
+    expect(line()).toBe('Crashed');
+    await click('My todos');
+    expect(document.body.textContent).toContain('Error: no table');
+    await click('Reload');
+    expect(asked).toEqual(['update']);
+  });
+
+  it('can’t reload while its Computer is away', async () => {
+    const { click, line } = await drawn(
+      { all: [MINI], chosen: null },
+      {
+        update: null,
+        local: { ...LOCAL, computer: 'Ada-Mini', away: 'Ada-Mini is away' },
+      },
+    );
+    expect(line()).toBe('Local · Ada-Mini · Away');
+    await click('My todos');
     expect(document.body.textContent).toContain('Ada-Mini is away');
   });
 });

@@ -2615,6 +2615,20 @@
                 "type": "struct",
                 "fields": [
                   {
+                    "name": "away",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  {
                     "name": "building",
                     "type": {
                       "type": "union",
@@ -2668,6 +2682,20 @@
                     "name": "computer",
                     "type": {
                       "type": "string"
+                    }
+                  },
+                  {
+                    "name": "crash",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   {
@@ -2751,6 +2779,12 @@
                           }
                         ]
                       }
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "type": {
+                      "type": "string"
                     }
                   },
                   {

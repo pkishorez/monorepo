@@ -13,6 +13,8 @@ const Why = Schema.String.annotate({ examples: ['pnpm run build failed (1)'] });
 
 const Lines = Schema.Array(Schema.String);
 
+const Now = Schema.Finite.annotate({ examples: [1_000, 2_000] });
+
 const Input = { id: Schema.String };
 
 export const LocalAppShape = Actor.define('LocalApp', {
@@ -36,8 +38,8 @@ export const LocalAppShape = Actor.define('LocalApp', {
     },
   },
   message: {
-    Recovered: { builds: Builds },
-    ReloadAsked: {},
+    Recovered: { builds: Builds, now: Now },
+    ReloadAsked: { now: Now },
     StopAsked: {},
     Chosen: { buildsWith: Schema.String },
     LineSaid: { line: Schema.String },
@@ -45,9 +47,10 @@ export const LocalAppShape = Actor.define('LocalApp', {
       serverSha256: Sha256,
       uiSha256: Sha256,
       size: Schema.Finite,
+      now: Now,
     },
-    BuildFailed: { why: Why },
-    CameBack: {},
+    BuildFailed: { why: Why, now: Now },
+    CameBack: { now: Now },
   },
   emits: { Changed: { status: LocalStatus } },
   operations: {

@@ -33,6 +33,7 @@ const BUILT = {
   serverSha256: 'bbbb',
   uiSha256: 'dddd',
   size: 5,
+  now: 9_000,
 };
 
 const story = (play: (s: Steps<typeof LocalApp>) => void) =>
@@ -44,13 +45,19 @@ const told = (s: Steps<typeof LocalApp>) =>
   s.emitted({ _tag: 'Changed', status: statusSeen(s.model.builds, s.state) });
 
 const recovered = (s: Steps<typeof LocalApp>, builds: Builds) =>
-  told(s.resolve('recover', { _tag: 'Recovered', builds }));
+  told(s.resolve('recover', { _tag: 'Recovered', builds, now: 5_000 }));
 
 const building = (s: Steps<typeof LocalApp>) => recovered(s, NEVER_BUILT);
 
 const ended = (
   s: Steps<typeof LocalApp>,
-  how: typeof BUILT | { readonly _tag: 'BuildFailed'; readonly why: string },
+  how:
+    | typeof BUILT
+    | {
+        readonly _tag: 'BuildFailed';
+        readonly why: string;
+        readonly now: number;
+      },
 ) => told(s.resolve('build', buildKey(s), how));
 
 const buildKey = (s: Steps<typeof LocalApp>) =>
@@ -72,9 +79,15 @@ describe('Recovering', () => {
       expect(s.model.builds).toEqual(KEPT);
     }));
 
-  it('waits to be reloaded when its last build failed', () =>
+  it('builds an App added again after its last build failed', () =>
     story((s) => {
       recovered(s, { ...NEVER_BUILT, problem: { why: WHY, lines: [] } });
+      expect(s.state._tag).toBe('Building');
+    }));
+
+  it('rests with a build that works, though the last one failed', () =>
+    story((s) => {
+      recovered(s, { ...KEPT, problem: { why: WHY, lines: [] } });
       expect(s.state._tag).toBe('Resting');
     }));
 });
@@ -95,27 +108,35 @@ describe('Building', () => {
         current: { serverSha256: 'bbbb', uiSha256: 'dddd' },
         buildsWith: 'pnpm run build',
         problem: null,
-        history: [{ size: 5, hasFailed: false, restartMillis: null }],
+        history: [
+          {
+            at: 9_000,
+            tookMillis: 4_000,
+            size: 5,
+            hasFailed: false,
+            restartMillis: null,
+          },
+        ],
       });
     }));
 
   it('keeps the last good build when a build fails, and what it printed', () =>
     story((s) => {
       recovered(s, KEPT);
-      told(s.send({ _tag: 'ReloadAsked' }));
+      told(s.send({ _tag: 'ReloadAsked', now: 5_000 }));
       told(s.send({ _tag: 'LineSaid', line: 'Expected “}”' }));
-      ended(s, { _tag: 'BuildFailed', why: WHY });
+      ended(s, { _tag: 'BuildFailed', why: WHY, now: 9_000 });
       expect(s.model.builds).toMatchObject({
         current: KEPT.current,
         problem: { why: WHY, lines: ['Expected “}”'] },
-        history: [{ hasFailed: false }, { hasFailed: true, size: null }],
+        history: [{ hasFailed: true, size: null }, { hasFailed: false }],
       });
     }));
 
   it('stops when asked, and changes nothing', () =>
     story((s) => {
       recovered(s, KEPT);
-      told(s.send({ _tag: 'ReloadAsked' }));
+      told(s.send({ _tag: 'ReloadAsked', now: 5_000 }));
       told(s.send({ _tag: 'StopAsked' }));
       expect(s.state._tag).toBe('Resting');
       expect(s.model.builds).toEqual(KEPT);
@@ -125,7 +146,7 @@ describe('Building', () => {
     story((s) => {
       building(s);
       const key = buildKey(s);
-      s.send({ _tag: 'ReloadAsked' });
+      s.send({ _tag: 'ReloadAsked', now: 5_000 });
       expect(buildKey(s)).toBe(key);
     }));
 
@@ -137,12 +158,25 @@ describe('Building', () => {
       expect(s.state).toMatchObject({ _tag: 'Building' });
       expect(s.state._tag === 'Building' && s.state.lines.length).toBe(60);
       for (let at = 0; at < 14; at++) {
-        ended(s, { _tag: 'BuildFailed', why: WHY });
-        told(s.send({ _tag: 'ReloadAsked' }));
+        ended(s, { _tag: 'BuildFailed', why: WHY, now: 9_000 });
+        told(s.send({ _tag: 'ReloadAsked', now: 5_000 }));
       }
       expect(s.model.builds.history).toHaveLength(10);
     }));
 });
+
+it('puts the newest build first, and measures that one', () =>
+  story((s) => {
+    recovered(s, KEPT);
+    told(s.send({ _tag: 'ReloadAsked', now: 5_000 }));
+    ended(s, BUILT);
+    s.props({ ...mounted.props, running: 'bbbb' });
+    told(s.resolve('cameBack', 'back', { _tag: 'CameBack', now: 9_500 }));
+    expect(s.model.builds.history).toMatchObject([
+      { at: 9_000, restartMillis: 500 },
+      { at: 0, restartMillis: 7 },
+    ]);
+  }));
 
 it('measures how long the App took to run again, once', () =>
   story((s) => {
@@ -151,8 +185,8 @@ it('measures how long the App took to run again, once', () =>
     s.props({ ...mounted.props, running: 'aaaa' });
     expect(s.running.map(({ name }) => name)).toEqual(['keep']);
     s.props({ ...mounted.props, running: 'bbbb' });
-    told(s.resolve('cameBack', 'back', { _tag: 'CameBack' }));
-    expect(s.model.builds.history[0]?.restartMillis).not.toBeNull();
+    told(s.resolve('cameBack', 'back', { _tag: 'CameBack', now: 9_500 }));
+    expect(s.model.builds.history[0]?.restartMillis).toBe(500);
     expect(s.running.map(({ name }) => name)).toEqual(['keep']);
   }));
 
@@ -161,12 +195,12 @@ describe('in any order', () => {
     props: [mounted.props, { ...mounted.props, running: 'bbbb' }],
     workers: {
       recover: [
-        { _tag: 'Recovered', builds: NEVER_BUILT },
-        { _tag: 'Recovered', builds: KEPT },
+        { _tag: 'Recovered', builds: NEVER_BUILT, now: 5_000 },
+        { _tag: 'Recovered', builds: KEPT, now: 5_000 },
       ],
-      build: [BUILT, { _tag: 'BuildFailed', why: WHY }],
+      build: [BUILT, { _tag: 'BuildFailed', why: WHY, now: 9_000 }],
       keep: [],
-      cameBack: [{ _tag: 'CameBack' }],
+      cameBack: [{ _tag: 'CameBack', now: 9_500 }],
     },
     invariant: ({ state, running }) => {
       expect(running.filter(({ name }) => name === 'build')).toHaveLength(
@@ -183,7 +217,7 @@ describe('in any order', () => {
     expect(
       Story.explore(LocalApp, mounted, {
         ...rules,
-        messages: [{ _tag: 'ReloadAsked' }, { _tag: 'StopAsked' }],
+        messages: [{ _tag: 'ReloadAsked', now: 5_000 }, { _tag: 'StopAsked' }],
         depth: 7,
       }).closed,
     ).toBe(false);

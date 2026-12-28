@@ -1,5 +1,5 @@
 import { Cause, Clock, Effect, Equal, Stream, SubscriptionRef } from 'effect';
-import type { SelfOf } from '@kestack/kabuki/types';
+import type { InstanceOf, SelfOf } from '@kestack/kabuki/types';
 import { Refused } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type { FileName } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Downloads } from '@kestack/plugin-downloads';
@@ -22,6 +22,7 @@ import {
   filesKept,
   frameElement,
   hasComputer,
+  releaseSeen,
 } from './shared/index.ts';
 
 type Self = SelfOf<typeof OpenAppShape>;
@@ -51,7 +52,7 @@ const channel = Effect.acquireRelease(
 
 const following = <A>(
   self: Self,
-  read: (now: Parameters<typeof appComputers>[0]) => A,
+  read: (now: InstanceOf<typeof OpenAppShape>) => A,
 ) =>
   Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
     Stream.map(read),
@@ -157,7 +158,7 @@ export const showFrame = (self: Self, sha256: string) =>
             Stream.fromEffectDrain(Effect.race(pressed, left)),
           ),
         ),
-        release: following(self, ({ props }) => props.release),
+        release: following(self, releaseSeen),
         checkRelease: self.send({ _tag: 'CheckAsked' }),
         startUpdate: self.send({ _tag: 'UpdateAsked' }),
         stopBuild: self.send({ _tag: 'StopBuildAsked' }),

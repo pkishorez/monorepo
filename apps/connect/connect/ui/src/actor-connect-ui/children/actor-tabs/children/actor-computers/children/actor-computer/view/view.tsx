@@ -6,7 +6,7 @@ import {
   Dialog,
   DialogContent,
 } from '@kestack/web-platform/ui/components/dialog';
-import { linkTo } from '../../../../../../../shared/index.ts';
+import { linkTo, reachOf } from '../../../../../../../shared/index.ts';
 import {
   addableApps,
   appsOn,
@@ -15,7 +15,7 @@ import {
   releaseOf,
 } from '../../../../../shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
-import { appState, isBuilt, leftData, reachOf } from '../shared/index.ts';
+import { appState, isBuilt, leftData } from '../shared/index.ts';
 import { AddApp } from './add-app.tsx';
 import { AppTiles } from './app-tiles.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
@@ -68,7 +68,6 @@ export function Body({
       <AppTiles
         computer={name}
         isAway={isStopped || link === 'Unreached'}
-        isHere={isHere}
         apps={appsOn({ data }, computer).map((app) => ({
           ...app,
           isBuilt: isBuilt(connections, computer, app.id),

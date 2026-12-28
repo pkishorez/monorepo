@@ -28,6 +28,9 @@ const pageOf = (saved: ReadonlyArray<Saved<object>>, skip: number) => {
   return { rows: rows.slice(skip, skip + PAGE), total: rows.length };
 };
 
+const objectOf = (fields: Schema.Struct.Fields): Tool.Any['parametersSchema'] =>
+  Object.keys(fields).length === 0 ? Tool.EmptyParams : Schema.Struct(fields);
+
 interface OwnTool {
   readonly tool: Tool.Any;
   readonly run: (
@@ -60,7 +63,7 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
       return {
         tool: Tool.make(`read_${inWords(name)}`, {
           description: part.mcp,
-          parameters: Schema.Struct(part.input),
+          parameters: objectOf(part.input),
           success: part.output,
           failure: Refused,
         }).annotate(Tool.Readonly, true),
@@ -80,8 +83,8 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
       return {
         tool: Tool.make(inWords(name), {
           description: part.mcp.description,
-          parameters: Schema.Struct(part.input),
-          success: Schema.Struct(changes === null ? {} : changes.fields),
+          parameters: objectOf(part.input),
+          success: objectOf(changes === null ? {} : changes.fields),
           failure: Refused,
         }).annotate(Tool.Destructive, part.mcp.does === 'delete'),
         run:
