@@ -28,3 +28,7 @@ The Connect server shows its Kabuki tree in DevTools when DevTools' Workbench st
 One address, `/mcp`, gives the tools of every App that runs on the Computer to whoever has its key, and passes each call on to its App.
 
 Apps remembered twice no longer stop Connect from starting.
+
+Local Apps: an App of your own, in a folder on one of your Computers. **Add**, then **From a folder**, builds it there and runs it beside the others, with an id, data, a tab and tools of its own. **Reload** builds it again and restarts it, in the App and in its tile, while the last good build keeps running, also when a build fails. It shows what went wrong, how long each build and restart took, and how large it is.
+
+It builds an App by its own command, else its `build` script with the folder's package manager, else the SDK with the Node Connect runs on. It never installs anything, and never changes the folder.

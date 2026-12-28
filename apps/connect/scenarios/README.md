@@ -16,23 +16,24 @@ where is in [AGENTS.md](../AGENTS.md#tests).
 They read as a story, one section after another. [src/index.ts](src/index.ts) lists
 them, and DevTools shows them in the same order.
 
-| Section                                  | Scenario                                                    | What it proves                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **[Getting started](src/starting)**      | [First time](src/starting/first-time.ts)                    | from signed out to a Computer connected                                            |
-|                                          | [Add an App](src/starting/add-an-app.ts)                    | an App runs, and its files and data are on the Computer                            |
-| **[Live](src/live)**                     | [Two devices](src/live/two-devices.ts)                      | what one writes shows on the other within a second                                 |
-|                                          | [Apps everywhere](src/live/apps-everywhere.ts)              | an App added or removed on one is added or removed on the other                    |
-|                                          | [Two Computers](src/live/two-computers.ts)                  | a second one joins, goes away without harm to the first, and comes back            |
-| **[Offline, and back](src/offline)**     | [Open again](src/offline/open-again.ts)                     | what was downloaded once is not downloaded again                                   |
-|                                          | [Lose the network](src/offline/lose-the-network.ts)         | a phone drops off, several times, and catches up by itself                         |
-|                                          | [The Computer goes away](src/offline/computer-goes-away.ts) | both devices keep what they show, and are live again when it is back               |
-|                                          | [Crashes](src/offline/crashes.ts)                           | the App and then Connect are killed, start again, and lose no todo                 |
-|                                          | [Cloud goes away](src/offline/cloud-goes-away.ts)           | devices still talk to the Computer, and a change that needs Cloud is undone        |
-| **[Updates](src/updates)**               | [New version](src/updates/new-version.ts)                   | the Service Worker brings a new page, refuses a broken one, and breaks no open tab |
-| **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)           | its storage and files leave every device at once                                   |
-|                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)   | only its own rows go                                                               |
-|                                          | [Two accounts](src/cleaning-up/two-accounts.ts)             | signing out deletes that account's data, and switching deletes nothing             |
-| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                            | every Scene of the fake world                                                      |
+| Section                                  | Scenario                                                    | What it proves                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **[Getting started](src/starting)**      | [First time](src/starting/first-time.ts)                    | from signed out to a Computer connected                                                     |
+|                                          | [Add an App](src/starting/add-an-app.ts)                    | an App runs, and its files and data are on the Computer                                     |
+| **[Live](src/live)**                     | [Two devices](src/live/two-devices.ts)                      | what one writes shows on the other within a second                                          |
+|                                          | [Apps everywhere](src/live/apps-everywhere.ts)              | an App added or removed on one is added or removed on the other                             |
+|                                          | [Two Computers](src/live/two-computers.ts)                  | a second one joins, goes away without harm to the first, and comes back                     |
+| **[Offline, and back](src/offline)**     | [Open again](src/offline/open-again.ts)                     | what was downloaded once is not downloaded again                                            |
+|                                          | [Lose the network](src/offline/lose-the-network.ts)         | a phone drops off, several times, and catches up by itself                                  |
+|                                          | [The Computer goes away](src/offline/computer-goes-away.ts) | both devices keep what they show, and are live again when it is back                        |
+|                                          | [Crashes](src/offline/crashes.ts)                           | the App and then Connect are killed, start again, and lose no todo                          |
+|                                          | [Cloud goes away](src/offline/cloud-goes-away.ts)           | devices still talk to the Computer, and a change that needs Cloud is undone                 |
+| **[Updates](src/updates)**               | [New version](src/updates/new-version.ts)                   | the Service Worker brings a new page, refuses a broken one, and breaks no open tab          |
+| **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)           | its storage and files leave every device at once                                            |
+|                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)   | only its own rows go                                                                        |
+|                                          | [Two accounts](src/cleaning-up/two-accounts.ts)             | signing out deletes that account's data, and switching deletes nothing                      |
+| **[Apps from a folder](src/local-apps)** | [Build your own](src/local-apps/build-your-own.ts)          | an App in a folder is built, reloaded, broken and mended, keeps its data, and an AI uses it |
+| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                            | every Scene of the fake world                                                               |
 
 They do not cover:
 

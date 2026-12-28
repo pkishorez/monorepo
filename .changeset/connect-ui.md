@@ -41,3 +41,7 @@ Connect is calmer. A Computer that is online has a small green dot beside its na
 An App that could not be added or removed is explained on the Computers tab, also when another tab was open by then.
 
 Where Cloud waits for a first Computer, the title and the page share one column.
+
+Local Apps: an App of your own, in a folder on one of your Computers. **Add**, then **From a folder**, builds it there and runs it beside the others, with an id, data, a tab and tools of its own. **Reload** builds it again and restarts it, in the App and in its tile, while the last good build keeps running, also when a build fails. It shows what went wrong, how long each build and restart took, and how large it is.
+
+The calls to Cloud and to a Computer read the same as their contracts, one file for each Thing.

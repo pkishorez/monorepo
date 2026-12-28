@@ -31,3 +31,7 @@ A list no longer misses a change saved in the instant an App opens it.
 **Breaking:** `AppTitle` needs `release`, `onCheck` and `onUpdate`: About says whether the App is up to date and when it was released, with **Check for updates** or **Update**, and an update is said under the title too. The new Service `Updates` gives all three.
 
 `AppTitle` has no dot when all is well, and an amber one while an update waits.
+
+An App can be used from its own folder: in Connect, **Add** and then **From a folder** builds it on your Computer and runs it, with nothing published. `AppTitle` then shows its builds and **Reload** in place of updates, and takes `onStop`, to stop a build; `Updates.stop` does it. `connect.local` in its `package.json` says how to build one that is built another way.
+
+A `single` or a `mutation` with no input no longer stops the App from starting when an AI may use it.

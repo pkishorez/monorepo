@@ -83,3 +83,7 @@ The themes have two more colors, `success` and `warning`, in every theme and rea
 `TitleDrawer` has no dot before its line when all is well. `TitleDrawerUpdate` is quieter: two short lines and one small button, with an amber dot while an update waits.
 
 A `Trail` in the centre stays there. Closing a dialog could scroll its screen to the left edge.
+
+`ui/blocks/build-report` gives `BuildReport`: how something's builds went, with the button to build again or stop, the error to copy, how long it took, how large it is, and the last few. `ui/blocks/folder-picker` gives `FolderPicker`: a computer's folders, with the way down to one and a search.
+
+A long fact in a `TitleDrawer`, such as a path, wraps and leaves its label room.
