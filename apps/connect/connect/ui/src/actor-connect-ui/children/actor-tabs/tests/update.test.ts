@@ -1,13 +1,16 @@
+import type { ReplicaResult } from '@kestack/replica-toolkit';
 import { describe, expect, it } from 'vitest';
 import {
   addableApps,
   appsOn,
   CONNECT,
+  releaseOf,
   restartsLine,
   updateOf,
   waitingUpdates,
   yourApps,
 } from '../shared/index.ts';
+import type { Apps } from '../../../../replica/index.ts';
 
 const app = (id: string, name: string) => ({
   id,
@@ -115,6 +118,57 @@ describe('an update that waits', () => {
       'Connect and Todos will restart.',
     );
     expect(restartsLine({ restarts: [], ...waits })).toBe('Nothing restarts.');
+  });
+});
+
+describe('how an App stands', () => {
+  const RELEASED = '2026-01-05T09:00:00.000Z';
+  const apps = read({
+    now: [{ ...todos, releasedAt: RELEASED }],
+    afterUpdate: [],
+  });
+  const standing = (value: ReplicaResult<Apps, { readonly message: string }>) =>
+    releaseOf({ data: { ...known.data, apps: { value } } }, [], 'todos');
+
+  it('is when it was released, with nothing to update', () => {
+    expect(standing(apps.value)).toEqual({
+      update: null,
+      releasedAt: RELEASED,
+      check: { isChecking: false, problem: null },
+    });
+  });
+
+  it('is being checked while Cloud is asked, and keeps what it knew', () => {
+    expect(standing({ ...apps.value, fetching: true })).toMatchObject({
+      releasedAt: RELEASED,
+      check: { isChecking: true },
+    });
+  });
+
+  it('is not known once Cloud could not be asked', () => {
+    expect(
+      standing({
+        ...apps.value,
+        _tag: 'Failure',
+        error: { message: 'Cloud can’t be reached' },
+        failures: 1,
+      }),
+    ).toMatchObject({ check: { problem: 'Cloud can’t be reached' } });
+  });
+
+  it('is Connect’s own for Connect', () => {
+    expect(
+      releaseOf(
+        {
+          data: {
+            ...known.data,
+            news: read({ update: null, releasedAt: RELEASED }),
+          },
+        },
+        [],
+        CONNECT,
+      ),
+    ).toMatchObject({ update: null, releasedAt: RELEASED });
   });
 });
 

@@ -27,7 +27,7 @@ export const FACT_VALUE_CLASS =
   'min-w-0 text-right text-label font-normal text-pretty text-muted-foreground tabular-nums';
 
 export const UPDATE_LINE_CLASS =
-  'text-caption text-pretty text-muted-foreground';
+  'flex flex-col text-caption text-pretty text-muted-foreground';
 
 export const UPDATE_PROBLEM_CLASS = 'text-caption text-pretty text-destructive';
 

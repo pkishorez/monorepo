@@ -5,16 +5,15 @@ import {
   TitleDrawerFact,
   TitleDrawerUpdate,
 } from '@kestack/web-platform/ui/blocks/title-drawer';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import type { Connections, Known } from '../../../../../shared/index.ts';
 import { restartsLine } from '../../../shared/index.ts';
-import type { AppUpdate } from '../../../shared/index.ts';
+import type { AppRelease } from '../../../shared/index.ts';
 import { homeStatus } from '../shared/index.ts';
 
 export function HomeTitle({
   known,
   connections,
-  update,
+  release: { update, releasedAt, check },
   email,
   isReloading,
   onReload,
@@ -22,7 +21,7 @@ export function HomeTitle({
 }: {
   readonly known: Known;
   readonly connections: Connections;
-  readonly update: AppUpdate | null;
+  readonly release: AppRelease;
   readonly email: string;
   readonly isReloading: boolean;
   readonly onReload: () => void;
@@ -44,25 +43,16 @@ export function HomeTitle({
                 Your own Computers and the Apps on them, from anywhere.
               </p>
               <List aria-label="About Connect">
-                {update === null ? (
-                  <TitleDrawerFact name="Updates">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={isReloading}
-                      onClick={onReload}
-                    >
-                      {isReloading ? 'Checking…' : 'Check for updates'}
-                    </Button>
-                  </TitleDrawerFact>
-                ) : (
-                  <TitleDrawerUpdate
-                    line={restartsLine(update)}
-                    isUpdating={update.isUpdating}
-                    problem={update.problem}
-                    onUpdate={onUpdate}
-                  />
-                )}
+                <TitleDrawerUpdate
+                  releasedAt={releasedAt}
+                  update={update && { ...update, line: restartsLine(update) }}
+                  check={{
+                    isChecking: isReloading || check?.isChecking === true,
+                    problem: check?.problem ?? null,
+                  }}
+                  onCheck={onReload}
+                  onUpdate={onUpdate}
+                />
                 <TitleDrawerFact name="Signed in as">{email}</TitleDrawerFact>
               </List>
             </>

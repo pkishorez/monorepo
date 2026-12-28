@@ -17,9 +17,9 @@ import {
   appFiles,
   goneApps,
   openedApps,
+  releaseOf,
   shownApp,
   startedUpdate,
-  updateOf,
   waitingUpdates,
 } from './shared/index.ts';
 import type { Started } from './shared/index.ts';
@@ -142,7 +142,7 @@ export const Tabs = TabsShape.build({
         downloads: self.props.downloads,
         app: self.row,
         isShown: shownApp(self.model) === self.row.id,
-        update: updateOf(waitingUpdates(self), self.row.id),
+        release: releaseOf(self, waitingUpdates(self), self.row.id),
       }),
       emits: {
         UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', which: app }),

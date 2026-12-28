@@ -16,7 +16,9 @@ export {
 export { goneApps, openedApps, shownApp } from './opened.ts';
 export { Place, Went } from './place.ts';
 export {
+  AppRelease,
   CONNECT,
+  releaseOf,
   restartsLine,
   Started,
   startedUpdate,

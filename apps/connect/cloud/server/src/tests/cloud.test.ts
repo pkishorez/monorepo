@@ -247,6 +247,29 @@ it('offers an App made for a newer Connect only once Connect is updated', () =>
     }),
   ));
 
+it('says when Connect and each App were released, or their update was', () =>
+  signedIn((ask, offer) =>
+    Effect.gen(function* () {
+      yield* ask.launcherChecksIn;
+      yield* ask['Apps.Add']({ computerId: MACBOOK, appId: 'todos' });
+      const released = Effect.gen(function* () {
+        const connect = yield* ask['Release.Get']();
+        const { now } = yield* ask['Apps.Get']();
+        return [connect, ...now].map(({ releasedAt }) =>
+          Date.parse(releasedAt ?? ''),
+        );
+      });
+      const before = yield* released;
+      yield* Effect.promise(
+        () => new Promise((resolve) => setTimeout(resolve, 5)),
+      );
+      yield* offer(built('1', app('todos', '2')));
+      const [connect, todos] = yield* released;
+      expect(connect).toBe(before[0]);
+      expect(todos).toBeGreaterThan(before[1]!);
+    }),
+  ));
+
 it('keeps running an App a release dropped', () =>
   signedIn((ask, offer) =>
     Effect.gen(function* () {

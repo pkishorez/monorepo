@@ -14,6 +14,7 @@ import { Body } from './view/index.ts';
 export const Todos = TodosShape.build({
   init: () => ({ model: { problem: null }, state: { _tag: 'Listing' } }),
   on: {
+    CheckAsked: () => ({ command: Updates.check({}) }),
     UpdateAsked: () => ({ command: Updates.start({}) }),
     ComputerChosen: ({ computerId }) => ({
       command: Computers.choose({ computerId }),
@@ -84,7 +85,7 @@ export const Todos = TodosShape.build({
   },
   data: {
     computers: Computers.read(),
-    update: Updates.read(),
+    release: Updates.read(),
     todos: Computers.readEach(TodoList),
   },
 });

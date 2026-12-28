@@ -49,8 +49,10 @@ an App       the App itself, on the whole screen
   "Update available" under its title, and **Update** in its About and its tile's
   Drawer. The Computers tab has a dot only for Connect's own, which is in the
   About of **Connect** and nowhere else.
-- An update is a row like the others in About, in the place of "Check for
-  updates", so nothing moves when there is one.
+- **Every About says how it stands**, Connect's and each App's, and so does a tile's
+  Drawer: "Up to date", when it was released, and **Check for updates**. When an
+  update waits the same row says so, with **Update**, so nothing moves. It never says
+  "Up to date" when Cloud could not be asked.
 - Every title has a line under it. Under **Connect** it is how many Computers are
   connected: "2 Computers connected", "1 of 2 Computers connected".
 - A Computer on another Connect server is **Waiting to update**: it was away when
@@ -59,7 +61,7 @@ an App       the App itself, on the whole screen
   devices too, and only if Connect itself changed. A newer build of the page
   around them comes along then, or the next time Connect is opened.
 - Cloud is read when the page opens, after a change, when the network comes
-  back, and when it is pulled down or on **Check for updates** in Connect's About. Whether there is an update is
+  back, and when it is pulled down or on **Check for updates**. Whether there is an update is
   read when the page is looked at again, too. It is
   also read while a Computer that should be online can't be reached and the
   page is in sight, 2 seconds after it went and then ever more slowly, down to

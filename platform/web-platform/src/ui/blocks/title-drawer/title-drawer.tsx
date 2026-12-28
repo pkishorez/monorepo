@@ -15,6 +15,7 @@ import {
 } from '../../components/tabs/index.ts';
 import { Button } from '../../components/button/index.ts';
 import { Spinner } from '../../components/spinner/index.ts';
+import { freshness } from '../freshness/index.ts';
 import { ListItem, ListText, ListTitle, rowClass } from '../list/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
@@ -168,39 +169,83 @@ export function TitleDrawerFact({ name, children }: TitleDrawerFactProps) {
 }
 
 export type TitleDrawerUpdateProps = {
-  /** What it does, such as "Todos will restart." */
-  readonly line: string;
-  readonly isUpdating: boolean;
-  /** Why the last try failed, said in place of the line. */
-  readonly problem: string | null;
+  /**
+   * When it was released, as an ISO date.
+   *
+   * The update while one waits, else what runs. Left out when nobody knows.
+   */
+  readonly releasedAt?: string | undefined;
+  /** The update that waits, or `null` for none. */
+  readonly update: {
+    /** What it does, such as "Todos will restart." */
+    readonly line: string;
+    readonly isUpdating: boolean;
+    /** Why the last try failed, said in place of the line. */
+    readonly problem: string | null;
+  } | null;
+  readonly check: {
+    readonly isChecking: boolean;
+    /** Why the last check failed, so nobody knows whether an update waits. */
+    readonly problem: string | null;
+  };
+  readonly onCheck: () => void;
   readonly onUpdate: () => void;
 };
 
-/** An update that waits for the place: the first row of a `List` about it, with the button that starts it. */
+const updateTitle = ({
+  update,
+  check,
+}: Pick<TitleDrawerUpdateProps, 'update' | 'check'>) => {
+  if (update !== null)
+    return update.isUpdating ? 'Updating…' : 'Update available';
+  if (check.isChecking) return 'Checking…';
+  return check.problem === null ? 'Up to date' : 'Couldn’t check';
+};
+
+/**
+ * Whether the place is up to date: the first row of a `List` about it.
+ *
+ * It says when it was released, and has the one button that fits: to check
+ * for an update, or to start the one that waits.
+ */
 export function TitleDrawerUpdate({
-  line,
-  isUpdating,
-  problem,
+  releasedAt,
+  update,
+  check,
+  onCheck,
   onUpdate,
 }: TitleDrawerUpdateProps) {
+  const problem = update === null ? check.problem : update.problem;
   return (
     <ListItem>
       <div className={rowClass({ lines: 2, press: false })}>
         <ListText>
           <ListTitle>
-            <span role={isUpdating ? 'status' : undefined}>
-              {isUpdating ? 'Updating…' : 'Update available'}
-            </span>
+            <span role="status">{updateTitle({ update, check })}</span>
           </ListTitle>
           {problem === null ? (
-            <span className={UPDATE_LINE_CLASS}>{line}</span>
+            <span className={UPDATE_LINE_CLASS}>
+              {releasedAt !== undefined && (
+                <span>Released {freshness(Date.parse(releasedAt))}</span>
+              )}
+              {update !== null && <span>{update.line}</span>}
+            </span>
           ) : (
             <span role="alert" className={UPDATE_PROBLEM_CLASS}>
               {problem}
             </span>
           )}
         </ListText>
-        {isUpdating ? (
+        {update === null ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={check.isChecking}
+            onClick={onCheck}
+          >
+            Check for updates
+          </Button>
+        ) : update.isUpdating ? (
           <Spinner aria-hidden className={UPDATE_SPINNER_CLASS} />
         ) : (
           <Button size="sm" onClick={onUpdate}>

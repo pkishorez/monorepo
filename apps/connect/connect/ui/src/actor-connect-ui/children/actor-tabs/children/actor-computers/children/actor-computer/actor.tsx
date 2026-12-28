@@ -19,6 +19,9 @@ export const Computer = ComputerShape.build({
   },
   on: {
     OpenAsked: ({ app }) => ({ emit: { _tag: 'AppOpened', app } }),
+    CheckAsked: (_, { props: { account } }) => ({
+      command: KnownApps.refresh({ account: account.id }),
+    }),
     UpdateAsked: ({ app }) => ({ emit: { _tag: 'UpdateAsked', app } }),
     AppAdded: ({ app }) => ({ emit: { _tag: 'AppAdded', app } }),
     AppRemoved: ({ app }) => ({ emit: { _tag: 'AppRemoved', app } }),

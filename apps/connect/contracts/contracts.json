@@ -545,6 +545,13 @@
                       }
                     },
                     {
+                      "name": "releasedAt",
+                      "optional": true,
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
                       "name": "serverSha256",
                       "type": {
                         "type": "string"
@@ -1047,6 +1054,13 @@
         "success": {
           "type": "struct",
           "fields": [
+            {
+              "name": "releasedAt",
+              "optional": true,
+              "type": {
+                "type": "string"
+              }
+            },
             {
               "name": "update",
               "type": {
@@ -2318,6 +2332,29 @@
           ]
         }
       },
+      "Release.Check": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
       "Release.Update": {
         "kind": "unary",
         "payload": null,
@@ -2347,6 +2384,42 @@
         "success": {
           "type": "struct",
           "fields": [
+            {
+              "name": "check",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "isChecking",
+                    "type": {
+                      "type": "boolean"
+                    }
+                  },
+                  {
+                    "name": "problem",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "releasedAt",
+              "optional": true,
+              "type": {
+                "type": "string"
+              }
+            },
             {
               "name": "update",
               "type": {

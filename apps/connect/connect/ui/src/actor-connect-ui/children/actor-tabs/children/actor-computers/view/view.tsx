@@ -15,7 +15,7 @@ import {
   failureMessage,
   isLoading,
   isUnknown,
-  updateOf,
+  releaseOf,
 } from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
 import { pageOutcome } from '../shared/index.ts';
@@ -73,7 +73,7 @@ export function Body(
                 <HomeTitle
                   known={known}
                   connections={connections}
-                  update={updateOf(updates, CONNECT)}
+                  release={releaseOf(known, updates, CONNECT)}
                   email={account.email}
                   isReloading={isReloading}
                   onReload={reload}

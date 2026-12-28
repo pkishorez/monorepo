@@ -8,4 +8,4 @@ An AI can add a video, list them, read a transcript or a summary, and change, re
 
 A video that is closed is kept as it was, paused where it stopped. On a phone a swipe left brings it back, and its transcript too.
 
-Library says under its title when an update changes it, and About has the button that starts it.
+Library says under its title when an update changes it. About says whether it is up to date and when it was released, with a button to check for an update or to start it.

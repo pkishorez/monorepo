@@ -7,7 +7,6 @@ import {
   KnownApps,
   WantedFiles,
 } from '../../../../../replica/index.ts';
-import { AppUpdate } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Downloads as DeviceDownloads } from '@kestack/plugin-downloads';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
@@ -16,6 +15,7 @@ import { Back } from '../../../../../services/back/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { Account, Connections, Downloads } from '../../../../shared/index.ts';
+import { AppRelease } from '../../shared/index.ts';
 
 const Sha256 = Schema.String.annotate({
   examples: ['todos-ui-1', 'todos-ui-2'],
@@ -50,7 +50,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       ui: Schema.Struct({ url: Schema.String, sha256: Schema.String }),
     }),
     isShown: Schema.Boolean,
-    update: Schema.NullOr(AppUpdate),
+    release: AppRelease,
   },
   state: {
     Opening: {},
@@ -61,6 +61,11 @@ export const OpenAppShape = Actor.define('OpenApp', {
     FrameShown: { sha256: Sha256 },
     FrameFailed: { sha256: Sha256, why: Why },
     FullScreenSaid: { isOn: Schema.Boolean },
+    CheckAsked: Schema.Struct({}).annotate({
+      title: 'Check for updates',
+      description:
+        'Asks Cloud again whether an update of an App waits, as asked in the App.',
+    }),
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
       description:

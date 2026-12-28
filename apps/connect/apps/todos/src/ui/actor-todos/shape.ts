@@ -34,7 +34,7 @@ export const TodosShape = Actor.define('Todos', {
   model: { problem: Schema.NullOr(Schema.String) },
   data: {
     computers: Computers.data,
-    update: Updates.data,
+    release: Updates.data,
     todos: Computers.eachData(TodoList),
   },
   state: {
@@ -62,10 +62,13 @@ export const TodosShape = Actor.define('Todos', {
       title: 'Choose a Computer',
       description: 'Shows the todos of one Computer, or of all for null',
     }),
+    CheckAsked: Schema.Struct({}).annotate({
+      title: 'Check for updates',
+      description: 'Asks Cloud again whether an update of this App waits',
+    }),
     UpdateAsked: Schema.Struct({}).annotate({
       title: 'Update',
-      description:
-        'Moves Connect and all its Apps to the newest release, on every Computer',
+      description: 'Moves this App alone to its newest, on every Computer',
     }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a todo',

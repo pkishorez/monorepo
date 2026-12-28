@@ -7,6 +7,7 @@ export {
   publicBucket,
   readLatest,
   readRelease,
+  readReleasedAt,
   withFilesFrom,
   writeLatest,
 } from './bucket/index.ts';

@@ -29,3 +29,5 @@ Updating is one step: Connect says “Updating…” until it is done, and the p
 Computers shows each Computer with how it is, a tile for each of its Apps, one more to add an App, and the rest behind “⋯”, all on one page. Removing an App happens at once, with Undo, and keeps its data. The page of an App, with its switches, is gone.
 
 An App's update shows on that App, with a dot on its tab and **Update** in its About, and Connect's only in Connect's About. Under **Connect** it says how many Computers are connected. Pressing the tab of the App you are in no longer leaves it.
+
+The About of Connect and of every App says whether it is up to date and when it was released, with **Check for updates**.

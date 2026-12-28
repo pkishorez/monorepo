@@ -83,7 +83,10 @@ describe('a preview', () => {
     ['has no release yet', freshCloud().bucket],
     [
       'does not answer',
-      { get: () => Promise.reject(new Error('No such address')) },
+      {
+        get: () => Promise.reject(new Error('No such address')),
+        head: () => Promise.reject(new Error('No such address')),
+      },
     ],
   ])('starts on its own when production %s', async (_, production) => {
     const { join } = await previewOf(production);
