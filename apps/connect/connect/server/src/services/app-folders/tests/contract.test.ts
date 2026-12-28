@@ -51,7 +51,9 @@ interface Subject {
 
 const keepsTheContract = ({ layer, apps, habits, into }: Subject) => {
   it('lists the folders in a folder, with the Apps, and what an unready one misses', async () => {
-    const { path, folders } = await using(layer, ({ list }) => list(apps));
+    const { path, folders } = await using(layer, ({ list }) =>
+      list(apps, { hidden: false }),
+    );
     expect(path).toBe(apps);
     expect(folders).toMatchObject([
       { name: 'drafts', kind: { _tag: 'Plain' } },
@@ -68,13 +70,15 @@ const keepsTheContract = ({ layer, apps, habits, into }: Subject) => {
   });
 
   it('starts at home', async () => {
-    const { path, home } = await using(layer, ({ list }) => list(null));
+    const { path, home } = await using(layer, ({ list }) =>
+      list(null, { hidden: false }),
+    );
     expect(path).toBe(home);
   });
 
   it('says why a folder cannot be listed', () =>
     expect(
-      using(layer, ({ list }) => Effect.flip(list('/gone'))),
+      using(layer, ({ list }) => Effect.flip(list('/gone', { hidden: false }))),
     ).resolves.toMatchObject({ message: '/gone is not there any more.' }));
 
   it('says how it builds, what the build prints, then what was built', async () => {
@@ -270,7 +274,7 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
     symlinkSync(habits, join(folder, 'linked/habits'));
     symlinkSync('/gone', join(folder, 'linked/lost'));
     const { folders } = await using(layer, ({ list }) =>
-      list(join(folder, 'linked')),
+      list(join(folder, 'linked'), { hidden: false }),
     );
     expect(folders).toMatchObject([
       { name: 'habits', path: habits, kind: { _tag: 'App' } },
@@ -287,7 +291,7 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
         join(folder, 'links', name),
       );
     const { folders } = await using(layer, ({ list }) =>
-      list(join(folder, 'links')),
+      list(join(folder, 'links'), { hidden: false }),
     );
     expect(folders).toMatchObject([{ kind: { _tag: 'App' } }]);
   });

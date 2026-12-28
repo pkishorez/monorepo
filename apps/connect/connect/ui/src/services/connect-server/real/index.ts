@@ -5,8 +5,10 @@ import {
   ConnectServerForConnectUi,
   PATH,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { Refused } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import {
+  AgentRefused,
   ConnectServer,
   ConnectServerUnreachable,
   DataNotDeleted,
@@ -17,13 +19,16 @@ import type { Reach } from '../contract/index.ts';
 
 const TO_CHECK = '10 seconds';
 const TO_READ = '20 seconds';
-const TO_DELETE = '70 seconds';
+const TO_FINISH = '70 seconds';
 
 const unreachable = (message: string) =>
   new ConnectServerUnreachable({ message });
 
 const notBuilding = ({ why }: { readonly why: string }) =>
   Effect.fail(new NotBuilding({ message: why }));
+
+const agentRefused = ({ why }: { readonly why: string }) =>
+  Effect.fail(new AgentRefused({ message: why }));
 
 const dropped = ({ address }: Reach) =>
   unreachable(`Lost the connection to ${address}`);
@@ -74,26 +79,56 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
             ),
         }),
       );
+    const watch = <A>(
+      at: Reach,
+      call: (
+        server: Asked['Service'],
+      ) => Stream.Stream<A, Refused | RpcClientError.RpcClientError>,
+    ) =>
+      Stream.unwrap(Effect.map(RcMap.get(connections, at), call)).pipe(
+        Stream.mapError((error) =>
+          error._tag === 'Refused' ? unreachable(error.why) : dropped(at),
+        ),
+        Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
+      );
     return {
-      apps: {
-        watch: (at) =>
-          Stream.unwrap(
-            Effect.map(RcMap.get(connections, at), (server) =>
-              server['Apps.Watch'](),
+      apps: { watch: (at) => watch(at, (server) => server['Apps.Watch']()) },
+      agents: {
+        watch: (at) => watch(at, (server) => server['Agents.Watch']()),
+        add: (at, agent) =>
+          ask(at, TO_READ, (server) =>
+            server['Agents.Add'](agent).pipe(
+              Effect.catchTag('Refused', agentRefused),
             ),
-          ).pipe(
-            Stream.catchTag('RpcClientError', () => Stream.fail(dropped(at))),
-            Stream.catchTag('Refused', ({ why }) =>
-              Stream.fail(unreachable(why)),
+          ),
+        change: (at, agentId, change) =>
+          ask(at, TO_READ, (server) =>
+            server['Agents.Change']({ agentId, change }).pipe(
+              Effect.catchTag('Refused', agentRefused),
             ),
-            Stream.catchDefect((defect) =>
-              Stream.fail(unreachable(`${defect}`)),
+          ),
+        check: (at, agentId) =>
+          ask(at, TO_FINISH, (server) =>
+            server['Agents.Check']({ agentId }).pipe(
+              Effect.catchTag('Refused', agentRefused),
+            ),
+          ),
+        remove: (at, agentId) =>
+          ask(at, TO_READ, (server) =>
+            server['Agents.Remove']({ agentId }).pipe(
+              Effect.catchTag('Refused', agentRefused),
+            ),
+          ),
+        restore: (at, agentId) =>
+          ask(at, TO_READ, (server) =>
+            server['Agents.Restore']({ agentId }).pipe(
+              Effect.catchTag('Refused', agentRefused),
             ),
           ),
       },
       appData: {
         delete: (at, appId) =>
-          ask(at, TO_DELETE, (server) =>
+          ask(at, TO_FINISH, (server) =>
             server['AppData.Delete']({ appId }).pipe(
               Effect.catchTag('Refused', ({ why }) =>
                 Effect.fail(new DataNotDeleted({ message: why })),
@@ -102,9 +137,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           ),
       },
       folders: {
-        get: (at, path) =>
+        get: (at, path, lookingFor) =>
           ask(at, TO_READ, (server) =>
-            server['Folders.Get']({ path }).pipe(
+            server['Folders.Get']({ path, lookingFor }).pipe(
               Effect.catchTag('Refused', ({ why }) =>
                 Effect.fail(new FolderUnreadable({ message: why })),
               ),

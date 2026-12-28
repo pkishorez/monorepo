@@ -5,6 +5,7 @@ import {
   AccountGroup,
   AppGroup,
   AppRowsGroup,
+  ComputerGroup,
   askedFile,
   WantedFiles,
 } from '../../../replica/index.ts';
@@ -116,6 +117,10 @@ const forgetApps = (account: string, computers: ReadonlyArray<Computer>) =>
           computers.map(({ computerId }) => computerId),
         ),
       { discard: true },
+    );
+    yield* ComputerGroup.effect.keep(
+      { account },
+      computers.map(({ computerId }) => computerId),
     );
     const { list, remove } = yield* Downloads;
     const everyApp = `${AccountGroup.path({ account })}/app/`;

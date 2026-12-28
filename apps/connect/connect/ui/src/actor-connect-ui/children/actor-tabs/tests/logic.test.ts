@@ -2,6 +2,7 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Tabs } from '../index.ts';
+import { placeAbove } from '../shared/index.ts';
 
 const ada = {
   id: 'ada',
@@ -46,6 +47,16 @@ describe('Tabs', () => {
     s.send({ _tag: 'AppGone', app: 'todos' });
     expect(s.model.at).toEqual(notes);
     expect(s.model.opened).toEqual(['notes']);
+  });
+
+  it('goes back from an agent to its Computer, and from there to Computers', () => {
+    const page = { _tag: 'Computer', computerId: 'ada-mini' } as const;
+    expect(placeAbove({ ...page, agent: 'claude' })).toEqual({
+      ...page,
+      agent: null,
+    });
+    expect(placeAbove({ ...page, agent: null })).toEqual({ _tag: 'Computers' });
+    expect(placeAbove(todos)).toEqual({ _tag: 'Computers' });
   });
 
   it('says why it did not update, until it is asked again', () => {

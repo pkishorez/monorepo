@@ -32,3 +32,5 @@ Apps remembered twice no longer stop Connect from starting.
 Local Apps: an App of your own, in a folder on one of your Computers. **Add**, then **From a folder**, builds it there and runs it beside the others, with an id, data, a tab and tools of its own. **Reload** builds it again and restarts it, in the App and in its tile, while the last good build keeps running, also when a build fails. It shows what went wrong, how long each build and restart took, and how large it is.
 
 It builds an App by its own command, else its `build` script with the folder's package manager, else the SDK with the Node Connect runs on. It never installs anything, and never changes the folder.
+
+The agents on a Computer: open a Computer to see its Claude and Codex accounts, who is signed in to each, and what to do when nobody is. Each has a name, a home folder, a model and how much it thinks, and one is used first. Another account is added by picking its home folder.

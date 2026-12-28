@@ -12,6 +12,7 @@ export const AddLocalApp = AddLocalAppShape.build({
     folders: FoldersThere.read(({ props, model }) => ({
       ...(props.reach ?? NOWHERE),
       path: model.path,
+      lookingFor: 'Apps' as const,
     })),
   },
   states: {

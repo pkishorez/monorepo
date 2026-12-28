@@ -1,4 +1,4 @@
-import { Effect, Exit, Ref } from 'effect';
+import { Effect, Exit, Fiber, Option, Ref, Stream } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 import { describe, expect, it } from 'vitest';
 import {
@@ -147,10 +147,14 @@ describe('a Local App', () => {
     Effect.runPromise(
       connectOnFakeNet({ apps: [] }, ({ ui }) =>
         Effect.gen(function* () {
-          const home = yield* ui['Folders.Get']({ path: null });
+          const home = yield* ui['Folders.Get']({
+            path: null,
+            lookingFor: 'Apps',
+          });
           expect(home.path).toBe(home.home);
           const { folders } = yield* ui['Folders.Get']({
             path: '/Users/ada/local-apps',
+            lookingFor: 'Apps',
           });
           expect(folders.map(({ kind }) => kind._tag)).toEqual([
             'Plain',
@@ -158,7 +162,9 @@ describe('a Local App', () => {
             'Unready',
           ]);
           expect(
-            yield* Effect.exit(ui['Folders.Get']({ path: '/gone' })),
+            yield* Effect.exit(
+              ui['Folders.Get']({ path: '/gone', lookingFor: 'Apps' }),
+            ),
           ).toMatchObject({ _tag: 'Failure' });
         }),
       ),
@@ -266,6 +272,141 @@ describe('AppData.Delete', () => {
               yield* Effect.exit(ui['AppData.Delete']({ appId: 'echo' })),
             ).toMatchObject(Exit.fail({ _tag: 'Refused' }));
           }),
+      ),
+    ));
+});
+
+describe('the agents', () => {
+  const WORK = '/Users/ada/.claude-work';
+
+  const USUAL = {
+    list: 'all',
+    name: 'Codex',
+    home: '/Users/ada/.codex',
+    model: null,
+    effort: null,
+    addedAt: 0,
+    firstSince: null,
+    removedAt: null,
+  } as const;
+
+  it('are the usual ones, each with how it is, and one more once its folder is chosen', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [] }, ({ ui }) =>
+        Effect.gen(function* () {
+          const seen = (agents: number) =>
+            ui['Agents.Watch']().pipe(
+              Stream.filter(
+                (now) =>
+                  now.agents.length === agents &&
+                  now.agents.every(({ isChecking }) => !isChecking),
+              ),
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+              Effect.timeout('5 seconds'),
+            );
+          expect((yield* seen(2)).agents).toMatchObject([
+            { name: 'Claude', isFirst: true, status: { _tag: 'Ready' } },
+            { name: 'Codex', status: { _tag: 'NotInstalled' } },
+          ]);
+          const home = yield* ui['Folders.Get']({
+            path: null,
+            lookingFor: 'Agents',
+          });
+          expect(
+            home.folders.filter(({ kind }) => kind._tag === 'Agent'),
+          ).toHaveLength(3);
+          yield* ui['Agents.Add']({
+            agentId: 'work',
+            name: 'Claude work',
+            home: WORK,
+          });
+          expect((yield* seen(3)).agents[2]).toMatchObject({
+            name: 'Claude work',
+            home: WORK,
+            status: { account: 'ada@work.kestack.dev' },
+          });
+          yield* ui['Agents.Change']({
+            agentId: 'work',
+            change: { isFirst: true, model: 'opus', effort: 'high' },
+          });
+          yield* ui['Agents.Remove']({ agentId: 'work' });
+          expect((yield* seen(2)).agents[0]).toMatchObject({ isFirst: true });
+          yield* ui['Agents.Restore']({ agentId: 'work' });
+          expect((yield* seen(3)).agents[2]).toMatchObject({
+            isFirst: true,
+            model: 'opus',
+            effort: 'high',
+          });
+        }),
+      ),
+    ));
+
+  it('are what the User made of them once Connect starts again, the usual ones too', () =>
+    Effect.runPromise(
+      connectOnFakeNet(
+        {
+          apps: [],
+          agents: [
+            { ...USUAL, agentId: 'claude', kind: 'Claude', name: 'Mine' },
+            { ...USUAL, agentId: 'codex', kind: 'Codex', removedAt: 5 },
+          ],
+        },
+        ({ ui }) =>
+          Effect.gen(function* () {
+            const { agents } = yield* ui['Agents.Watch']().pipe(
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+            );
+            expect(agents.map(({ name }) => name)).toEqual(['Mine']);
+          }),
+      ),
+    ));
+
+  it('end a check once its agent is removed', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [] }, ({ ui, pressAgents }) =>
+        Effect.gen(function* () {
+          yield* pressAgents('HoldChecks');
+          const checking = yield* Effect.forkChild(
+            ui['Agents.Check']({ agentId: 'claude' }),
+          );
+          yield* Effect.sleep('50 millis');
+          yield* ui['Agents.Remove']({ agentId: 'claude' });
+          yield* Fiber.join(checking).pipe(Effect.timeout('2 seconds'));
+        }),
+      ),
+    ));
+
+  it('say why a folder cannot be one, and why a change was not kept', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [] }, ({ ui, pressData }) =>
+        Effect.gen(function* () {
+          const why = (home: string) =>
+            Effect.flip(
+              ui['Agents.Add']({ agentId: 'new', name: 'New', home }),
+            );
+          expect(yield* why('/Users/ada/Music')).toMatchObject({
+            why: expect.stringContaining('never used this folder'),
+          });
+          expect(yield* why('/Users/ada/.claude')).toMatchObject({
+            why: 'Claude already uses this folder.',
+          });
+          expect(
+            yield* Effect.flip(
+              ui['Agents.Change']({
+                agentId: 'codex',
+                change: { home: WORK },
+              }),
+            ),
+          ).toMatchObject({
+            why: 'This folder is Claude, and this agent Codex.',
+          });
+          yield* pressData('StopKeeping');
+          expect(yield* why(WORK)).toMatchObject({
+            why: 'The disk of this Computer is full',
+          });
+        }),
       ),
     ));
 });

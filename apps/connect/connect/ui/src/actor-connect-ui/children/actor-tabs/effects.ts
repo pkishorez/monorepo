@@ -8,7 +8,7 @@ import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
 import { reachable } from '../../shared/index.ts';
 import type { TabsShape } from './shape.ts';
-import { appAt, CONNECT } from './shared/index.ts';
+import { appAt, CONNECT, placeAbove } from './shared/index.ts';
 
 type Self = SelfOf<typeof TabsShape>;
 
@@ -23,7 +23,8 @@ export const forget = (self: Self, app: string) =>
 export const goBack = (self: Self) =>
   Effect.gen(function* () {
     yield* (yield* Back).pressed;
-    yield* self.send({ _tag: 'Went', to: { _tag: 'Computers' } });
+    const { model } = yield* self.get;
+    yield* self.send({ _tag: 'Went', to: placeAbove(model.at) });
   }).pipe(Effect.ignoreCause({ log: true }));
 
 export const keepCode = (self: Self, which: string) =>

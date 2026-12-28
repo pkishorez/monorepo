@@ -41,6 +41,15 @@ const launcher = app({
   instances: 'many-per-worktree',
 });
 
+const launcherWithPretendAgents = app({
+  folder: 'apps/connect/scenarios',
+  build: 'pnpm -F @kestack/connect build',
+  command: 'pnpm start:launcher',
+  env: { AUTH_URL: auth.url, CLOUD_URL: cloudServer.url },
+  data: { env: 'KESTACK_HOME' },
+  instances: 'many-per-worktree',
+});
+
 const cloudUi = app({
   folder: 'apps/connect/cloud/ui',
   build: 'pnpm build',
@@ -124,6 +133,7 @@ export default workbench(
       'cloud-server': cloudServer,
       'cloud-ui': cloudUi,
       launcher,
+      'launcher-with-pretend-agents': launcherWithPretendAgents,
       world,
       'ui-to-update': uiToUpdate,
     },

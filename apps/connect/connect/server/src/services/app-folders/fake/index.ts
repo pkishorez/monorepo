@@ -22,7 +22,15 @@ const HABITS = {
 const PLAIN = { _tag: 'Plain' } as const;
 
 const FOLDERS: Record<string, Record<string, FolderKind>> = {
-  [HOME]: { Documents: PLAIN, 'local-apps': PLAIN, Music: PLAIN },
+  [HOME]: {
+    '.claude': PLAIN,
+    '.claude-work': PLAIN,
+    '.codex': PLAIN,
+    '.config': PLAIN,
+    Documents: PLAIN,
+    'local-apps': PLAIN,
+    Music: PLAIN,
+  },
   [`${HOME}/Documents`]: {},
   [`${HOME}/Music`]: {},
   [`${HOME}/local-apps`]: {
@@ -94,7 +102,7 @@ export const appFolders = Fake.make({
   },
   layer: (state) =>
     Layer.succeed(AppFolders)({
-      list: (asked) => {
+      list: (asked, { hidden }) => {
         const path = asked ?? HOME;
         const found = FOLDERS[path];
         return found === undefined
@@ -106,11 +114,13 @@ export const appFolders = Fake.make({
           : Effect.succeed({
               path,
               home: HOME,
-              folders: Object.entries(found).map(([name, kind]) => ({
-                name,
-                path: `${path}/${name}`,
-                kind,
-              })),
+              folders: Object.entries(found)
+                .filter(([name]) => hidden || !name.startsWith('.'))
+                .map(([name, kind]) => ({
+                  name,
+                  path: `${path}/${name}`,
+                  kind,
+                })),
             });
       },
       build: ({ folder }) => {

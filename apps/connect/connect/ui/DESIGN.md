@@ -10,6 +10,9 @@ the title    tap → Drawer · About, with its own Update; in an App, its Comput
 Computers    one page, a section for each Computer · + connects another
   Computer     its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
                    Add  tap → Drawer · the Apps it lacks, and From a folder → Dialog · pick, name, Add and build
+    its name  tap → Trail · the Computer's page, with its agents
+      agent   tap → Trail · its account; name, home folder, model, thinking, used first; Remove
+      Add an agent  tap → Dialog · pick its home folder
     App  tap → Drawer · Update, or Reload and how its build went; Remove, Open
 an App       the App itself, on the whole screen
 ```
@@ -46,6 +49,22 @@ an App       the App itself, on the whole screen
   Under the title it says "Building…" or "Build failed".
 - **The Drawer answers in this order**: what happened, what to do, the tool's own words with
   **Copy error**, then how long it took and the last few builds.
+
+## A Computer's agents
+
+- **Each account is an agent**, and an agent is a home folder. The usual folders
+  of Claude and Codex are there by themselves; another is added by picking its folder,
+  and named after it.
+- **The row says who is signed in**, or the one thing to do: "Sign in needed",
+  "Not installed". The agent's page then says what to run, ready to copy, and
+  **Check again**.
+- **Folders that can't be picked are shown**, with why: "Already added", "This is
+  Codex, not Claude".
+- **Every setting is there at once**, on one page: a choice opens a Drawer, a name a
+  Dialog. Model and Thinking are Automatic until the User chooses.
+- **Removing an agent happens at once**, with **Undo**. Its folder is never touched.
+- **While the Computer is away** the page shows what it said last, and nothing can
+  be changed.
 
 ## What happens without asking
 

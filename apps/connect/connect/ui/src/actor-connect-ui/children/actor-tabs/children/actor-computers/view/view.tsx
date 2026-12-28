@@ -30,9 +30,10 @@ const MAX_ACCOUNTS = 5;
 export function Body(
   self: ViewPropsOf<typeof ComputersShape> & {
     readonly computers: ReadonlyArray<ReactNode>;
+    readonly page: ReadonlyArray<ReactNode>;
   },
 ) {
-  const { root, state, data, send, computers } = self;
+  const { root, state, data, send, computers, page } = self;
   const {
     account,
     accounts,
@@ -156,6 +157,7 @@ export function Body(
               </TrailScreen>
             </Trail>
           )}
+          {page}
         </TrailNext>
       </Trail>
     </div>

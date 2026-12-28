@@ -26,11 +26,13 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
     "@kestack/cli-platform": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
+    "@kestack/std-toolkit": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

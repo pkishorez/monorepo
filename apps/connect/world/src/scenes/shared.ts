@@ -59,6 +59,9 @@ export const cloud = {
 const onComputer = (control: string) => (computer: Computer) =>
   Scene.control('Computers', control, { computer });
 
+const onAgent = (control: string) => (computer: Computer, home: string) =>
+  Scene.control('Computers', control, { computer, home });
+
 export const computers = {
   signIn: (computer: Computer) =>
     Scene.control('Computers', 'SignIn', { computer, email: ada.email }),
@@ -72,6 +75,20 @@ export const computers = {
   fixBuilds: onComputer('FixBuilds'),
   holdBuilds: onComputer('HoldBuilds'),
   letBuildsEnd: onComputer('LetBuildsEnd'),
+  holdAgents: onComputer('HoldAgents'),
+  letAgentsSay: onComputer('LetAgentsSay'),
+  fillDisk: onComputer('FillDisk'),
+  freeDisk: onComputer('FreeDisk'),
+  signOutOfAgent: onAgent('SignOutOfAgent'),
+  uninstallAgent: onAgent('UninstallAgent'),
+  breakAgent: onAgent('BreakAgent'),
+  signInToAgent: (computer: Computer, home: string, account: string) =>
+    Scene.control('Computers', 'SignInToAgent', {
+      computer,
+      home,
+      account,
+      plan: 'Max',
+    }),
   crash: (computer: Computer, app: 'todos' | 'notes') =>
     Scene.control('Computers', 'CrashApp', { computer, app }),
 };

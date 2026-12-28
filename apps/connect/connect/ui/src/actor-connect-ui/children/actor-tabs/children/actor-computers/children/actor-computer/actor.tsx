@@ -47,6 +47,7 @@ export const Computer = ComputerShape.build({
     deletions: DeleteData.transactions.read(),
   },
   on: {
+    PageAsked: () => ({ emit: { _tag: 'PageOpened' } }),
     OpenAsked: ({ app }) => ({ emit: { _tag: 'AppOpened', app } }),
     CheckAsked: (_, { props: { account } }) => ({
       command: KnownApps.refresh({ account: account.id }),

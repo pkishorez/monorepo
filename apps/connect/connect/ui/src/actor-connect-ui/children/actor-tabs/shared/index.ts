@@ -15,7 +15,7 @@ export {
   yourApps,
 } from './known.ts';
 export { goneApps, openedApps, shownApp } from './opened.ts';
-export { Place, Went } from './place.ts';
+export { Place, placeAbove, Went } from './place.ts';
 export {
   AppRelease,
   CONNECT,

@@ -15,6 +15,7 @@ export class AppFolders extends Context.Service<
   {
     readonly list: (
       path: string | null,
+      options: { readonly hidden: boolean },
     ) => Effect.Effect<FolderList, FolderUnreadable>;
     readonly build: (
       wanted: BuildWanted,

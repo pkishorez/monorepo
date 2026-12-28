@@ -32,6 +32,7 @@ them, and DevTools shows them in the same order.
 | **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)           | its storage and files leave every device at once                                            |
 |                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)   | only its own rows go                                                                        |
 |                                          | [Two accounts](src/cleaning-up/two-accounts.ts)             | signing out deletes that account's data, and switching deletes nothing                      |
+| **[Assistant](src/assistant)**           | [Set up agents](src/assistant/set-up-agents.ts)             | two Claude accounts on one Computer: signed out, added, used first, removed, uninstalled    |
 | **[Apps from a folder](src/local-apps)** | [Build your own](src/local-apps/build-your-own.ts)          | an App in a folder is built, reloaded, broken and mended, keeps its data, and an AI uses it |
 | **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                            | every Scene of the fake world                                                               |
 
@@ -63,6 +64,13 @@ pnpm -F @kestack/connect-scenarios play add-an-app       # one, by its name
   plays again.
 - What you have not committed is played too.
 - The pictures and the log are in `.workbench/scenarios/<name>/`.
+
+### Pretend agents
+
+Scenarios of the Assistant use nobody's real account. They run
+`connect/launcher-with-pretend-agents`: the same Launcher with a home folder of its own,
+and in it a [program named `claude`](src/pretend-agents/claude.ts) that speaks to
+Connect as the real one does. A Scenario signs it in with `signInToClaude`.
 
 ### Write one
 
