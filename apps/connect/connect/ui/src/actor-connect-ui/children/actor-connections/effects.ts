@@ -3,6 +3,7 @@ import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import type { ConnectionsShape } from './shape.ts';
+import { differences, networkBack } from './shared/index.ts';
 
 type Self = SelfOf<typeof ConnectionsShape>;
 
@@ -26,12 +27,6 @@ const whenVisible = Effect.callback<void>((resume) => {
   );
 });
 
-const networkBack = Effect.callback<void>((resume) => {
-  const back = () => resume(Effect.void);
-  addEventListener('online', back, { once: true });
-  return Effect.sync(() => removeEventListener('online', back));
-});
-
 export const readWhenNetworkIsBack = (self: Self) =>
   networkBack.pipe(
     Effect.andThen(self.send({ _tag: 'CloudOutdated' })),
@@ -42,6 +37,13 @@ export const readWhileMissing = (self: Self) =>
   Effect.andThen(whenVisible, self.send({ _tag: 'CloudOutdated' })).pipe(
     Effect.repeat(LATER),
     Effect.delay(SOON),
+  );
+
+export const readIfComputerDiffers = (self: Self) =>
+  Effect.flatMap(self.get, (now) =>
+    differences(now).length === 0
+      ? Effect.void
+      : self.send({ _tag: 'CloudOutdated' }),
   );
 
 export const readUnlessSettled = (self: Self) =>
