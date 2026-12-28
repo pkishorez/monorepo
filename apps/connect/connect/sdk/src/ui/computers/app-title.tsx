@@ -10,6 +10,7 @@ import {
   ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
+import { BuildReport } from '@kestack/web-platform/ui/blocks/build-report';
 import {
   TitleDrawer,
   TitleDrawerFact,
@@ -62,22 +63,40 @@ const updateStatus = ({ isUpdating }: AppUpdate) =>
     ? ({ tone: 'busy', line: 'Updating…' } as const)
     : ({ tone: 'waiting', line: 'Update available' } as const);
 
+type LocalBuild = NonNullable<AppRelease['local']>;
+
+const titleStatus = (
+  computers: AppComputers,
+  { update, local }: AppRelease,
+) => {
+  if (local === undefined)
+    return update === null ? status(computers) : updateStatus(update);
+  if (local.building !== null)
+    return { tone: 'busy', line: 'Building…' } as const;
+  if (local.problem !== null)
+    return { tone: 'failed', line: 'Build failed' } as const;
+  const { tone, line } = status(computers);
+  return { tone, line: `Local · ${line}` };
+};
+
 /**
  * An App's title, first in its header, with the Computers it shows under it.
  *
  * It opens a drawer to change those, to read about the App, and to check
  * for updates.
  * While an update waits the title says so, and the drawer opens on it.
+ * A Local App has its build there, with Reload, in place of its Computers.
  */
 export function AppTitle({
   about,
   computers,
-  release: { update, releasedAt, check },
+  release,
   open,
   onOpenChange,
   onChoose,
   onCheck,
   onUpdate,
+  onStop,
 }: {
   readonly about: AboutApp;
   /** What `Computers.read()` gives: `null` until Connect answers. */
@@ -91,8 +110,10 @@ export function AppTitle({
   readonly onChoose: (computerId: string | null) => void;
   /** Check for updates was pressed: run `Updates.check`. */
   readonly onCheck: () => void;
-  /** Update was pressed: run `Updates.start`. */
+  /** Update, or Reload of a Local App, was pressed: run `Updates.start`. */
   readonly onUpdate: () => void;
+  /** Stop was pressed while a Local App builds: run `Updates.stop`, or leave it out for no button. */
+  readonly onStop?: () => void;
 }) {
   if (computers === null)
     return <TitleDrawerLoading title={about.name} line="Connecting…" />;
@@ -101,47 +122,42 @@ export function AppTitle({
     onOpenChange(false);
     if (computerId !== chosen) onChoose(computerId);
   };
+  const { update, local } = release;
   return (
     <TitleDrawer
       title={about.name}
-      {...(update === null ? status(computers) : updateStatus(update))}
-      opensOn={update === null ? 'Computers' : 'About'}
+      {...titleStatus(computers, release)}
+      opensOn={
+        local !== undefined ? 'Build' : update === null ? 'Computers' : 'About'
+      }
       open={open}
       onOpenChange={onOpenChange}
       sections={[
-        {
-          name: 'Computers',
-          content:
-            all.length === 0 ? (
-              <p className="py-3 text-body text-pretty text-muted-foreground">
-                Add {about.name} to a Computer in the Computers tab.
-              </p>
-            ) : (
-              <List aria-label="Computers" navigable>
-                <Choice
-                  icon={<MonitorSmartphoneIcon aria-hidden />}
-                  name="All Computers"
-                  line="Everything in one list"
-                  isChosen={chosen === null}
-                  onPick={() => pick(null)}
+        local === undefined
+          ? {
+              name: 'Computers',
+              content: (
+                <Choices
+                  name={about.name}
+                  computers={computers}
+                  onPick={pick}
                 />
-                {all.map((computer) => (
-                  <Choice
-                    key={computer.computerId}
-                    icon={<MonitorIcon aria-hidden />}
-                    name={computer.name}
-                    line={
-                      isHere(computer)
-                        ? 'Online'
-                        : 'Can’t be reached. Shows what this device remembers.'
-                    }
-                    isChosen={chosen === computer.computerId}
-                    onPick={() => pick(computer.computerId)}
-                  />
-                ))}
-              </List>
-            ),
-        },
+              ),
+            }
+          : {
+              name: 'Build',
+              content: (
+                <BuildReport
+                  building={local.building}
+                  problem={local.problem}
+                  history={local.history}
+                  isBuilt
+                  away={all.some(isHere) ? null : `${local.computer} is away`}
+                  onReload={onUpdate}
+                  onStop={onStop}
+                />
+              ),
+            },
         {
           name: 'About',
           content: (
@@ -150,14 +166,22 @@ export function AppTitle({
                 {about.description}.
               </p>
               <List aria-label={`About ${about.name}`}>
-                {(update !== null || check !== undefined) && (
-                  <TitleDrawerUpdate
-                    releasedAt={releasedAt}
-                    update={update && { ...update, line: restartLine(update) }}
-                    check={check ?? { isChecking: false, problem: null }}
-                    onCheck={onCheck}
-                    onUpdate={onUpdate}
-                  />
+                {local === undefined ? (
+                  (update !== null || release.check !== undefined) && (
+                    <TitleDrawerUpdate
+                      releasedAt={release.releasedAt}
+                      update={
+                        update && { ...update, line: restartLine(update) }
+                      }
+                      check={
+                        release.check ?? { isChecking: false, problem: null }
+                      }
+                      onCheck={onCheck}
+                      onUpdate={onUpdate}
+                    />
+                  )
+                ) : (
+                  <LocalFacts local={local} />
                 )}
                 <TitleDrawerFact name="Runs on">
                   {all.length === 0
@@ -170,6 +194,63 @@ export function AppTitle({
         },
       ]}
     />
+  );
+}
+
+function LocalFacts({
+  local: { folder, buildsWith },
+}: {
+  readonly local: LocalBuild;
+}) {
+  return (
+    <>
+      <TitleDrawerFact name="Folder">{folder}</TitleDrawerFact>
+      {buildsWith !== null && (
+        <TitleDrawerFact name="Builds with">{buildsWith}</TitleDrawerFact>
+      )}
+    </>
+  );
+}
+
+function Choices({
+  name,
+  computers: { all, chosen },
+  onPick,
+}: {
+  readonly name: string;
+  readonly computers: AppComputers;
+  readonly onPick: (computerId: string | null) => void;
+}) {
+  if (all.length === 0)
+    return (
+      <p className="py-3 text-body text-pretty text-muted-foreground">
+        Add {name} to a Computer in the Computers tab.
+      </p>
+    );
+  return (
+    <List aria-label="Computers" navigable>
+      <Choice
+        icon={<MonitorSmartphoneIcon aria-hidden />}
+        name="All Computers"
+        line="Everything in one list"
+        isChosen={chosen === null}
+        onPick={() => onPick(null)}
+      />
+      {all.map((computer) => (
+        <Choice
+          key={computer.computerId}
+          icon={<MonitorIcon aria-hidden />}
+          name={computer.name}
+          line={
+            isHere(computer)
+              ? 'Online'
+              : 'Can’t be reached. Shows what this device remembers.'
+          }
+          isChosen={chosen === computer.computerId}
+          onPick={() => onPick(computer.computerId)}
+        />
+      ))}
+    </List>
   );
 }
 

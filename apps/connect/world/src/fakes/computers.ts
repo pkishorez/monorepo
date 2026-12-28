@@ -127,6 +127,33 @@ export const computers = Fake.group({
         Scene.control(`${machine}.downloads`, 'LetDownloadsArrive', {}),
       ],
     ),
+    ChangeCode: on(
+      'Changes the code of Habits, in its folder on this Computer.',
+      ({ machine }) => [
+        Scene.control(`${machine}.appFolders`, 'ChangeCode', {}),
+      ],
+    ),
+    BreakBuilds: on(
+      'Leaves a mistake in that code, so every build there fails.',
+      ({ machine }) => [
+        Scene.control(`${machine}.appFolders`, 'BreakBuilds', {}),
+      ],
+    ),
+    FixBuilds: on('Takes the mistake out of that code.', ({ machine }) => [
+      Scene.control(`${machine}.appFolders`, 'FixBuilds', {}),
+    ]),
+    HoldBuilds: on(
+      'Keeps every build on this Computer going, until it lets them end.',
+      ({ machine }) => [
+        Scene.control(`${machine}.appFolders`, 'HoldBuilds', {}),
+      ],
+    ),
+    LetBuildsEnd: on(
+      'Ends the builds held, and every later one at once.',
+      ({ machine }) => [
+        Scene.control(`${machine}.appFolders`, 'LetBuildsEnd', {}),
+      ],
+    ),
     CrashApp: Fake.steps(
       Schema.Struct({
         computer: Computer,

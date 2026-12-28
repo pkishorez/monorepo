@@ -49,7 +49,7 @@ const seenWith = (
           serverSha256,
           problem: null,
           lastHeardAt: '2026-01-01T00:00:00.000Z',
-          apps: [{ id: 'todos', state: 'Running' as const }],
+          apps: [{ id: 'todos', state: 'Running' as const, local: null }],
         },
       ],
     }),
@@ -73,6 +73,7 @@ const running = (id: string, serverSha256 = 'todos-1') => ({
   id,
   serverSha256,
   status: { _tag: 'Running' as const, key: 'one' },
+  local: null,
 });
 
 const connected = (...apps: ReadonlyArray<ReturnType<typeof running>>) => ({

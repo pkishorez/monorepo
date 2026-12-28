@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+  BuildReport,
+  BuildTime,
+} from '@kestack/web-platform/ui/blocks/build-report';
 import { List } from '@kestack/web-platform/ui/blocks/list';
-import { TitleDrawerUpdate } from '@kestack/web-platform/ui/blocks/title-drawer';
+import {
+  TitleDrawerFact,
+  TitleDrawerUpdate,
+} from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
@@ -23,6 +30,7 @@ interface AppHere {
   readonly name: string;
   readonly icon: string;
   readonly description: string;
+  readonly isBuilt: boolean;
   readonly state: AppState | null;
   readonly release: AppRelease;
 }
@@ -30,21 +38,27 @@ interface AppHere {
 export function AppTiles({
   computer,
   isAway,
+  isHere,
   apps,
   end,
   onOpen,
   onRemove,
   onCheck,
   onUpdate,
+  onReload,
+  onStopBuild,
 }: {
   readonly computer: string;
   readonly isAway: boolean;
+  readonly isHere: boolean;
   readonly apps: ReadonlyArray<AppHere>;
   readonly end: ReactNode;
   readonly onOpen: (app: string) => void;
   readonly onRemove: (app: string) => void;
   readonly onCheck: () => void;
   readonly onUpdate: (app: string) => void;
+  readonly onReload: (app: string) => void;
+  readonly onStopBuild: (app: string) => void;
 }) {
   const [pressed, setPressed] = useState<AppHere | null>(null);
   const [isOpen, setOpen] = useState(false);
@@ -72,12 +86,18 @@ export function AppTiles({
                   <span
                     className={cn(
                       'truncate',
-                      one.state.crash === null
-                        ? 'text-muted-foreground'
-                        : 'text-destructive',
+                      one.state.isWrong
+                        ? 'text-destructive'
+                        : 'text-muted-foreground',
                     )}
                   >
                     {one.state.line}
+                    {one.state.buildingSince !== null && (
+                      <>
+                        {' '}
+                        <BuildTime since={one.state.buildingSince} />
+                      </>
+                    )}
                   </span>
                 )
               }
@@ -95,10 +115,13 @@ export function AppTiles({
           <OneApp
             app={app}
             computer={computer}
+            isHere={isHere}
             onOpen={() => onOpen(app.id)}
             onRemove={() => onRemove(app.id)}
             onCheck={onCheck}
             onUpdate={() => onUpdate(app.id)}
+            onReload={() => onReload(app.id)}
+            onStopBuild={() => onStopBuild(app.id)}
           />
         )}
       </Drawer>
@@ -107,21 +130,27 @@ export function AppTiles({
 }
 
 function OneApp({
-  app: { name, description, state, release },
+  app: { name, description, state, release, isBuilt },
   computer,
+  isHere,
   onOpen,
   onRemove,
   onCheck,
   onUpdate,
+  onReload,
+  onStopBuild,
 }: {
   readonly app: AppHere;
   readonly computer: string;
+  readonly isHere: boolean;
   readonly onOpen: () => void;
   readonly onRemove: () => void;
   readonly onCheck: () => void;
   readonly onUpdate: () => void;
+  readonly onReload: () => void;
+  readonly onStopBuild: () => void;
 }) {
-  const { update, releasedAt, check } = release;
+  const { update, releasedAt, check, local } = release;
   return (
     <DrawerContent>
       <DrawerTitle>{name}</DrawerTitle>
@@ -134,14 +163,36 @@ function OneApp({
           It crashed: {state.crash}
         </p>
       )}
-      <List aria-label={`About ${name}`} className="mt-2">
-        <TitleDrawerUpdate
-          releasedAt={releasedAt}
-          update={update && { ...update, line: restartsLine(update) }}
-          check={check ?? { isChecking: false, problem: null }}
-          onCheck={onCheck}
-          onUpdate={onUpdate}
+      {local !== undefined && (
+        <BuildReport
+          building={local.building}
+          problem={local.problem}
+          history={local.history}
+          isBuilt={isBuilt}
+          away={isHere ? null : `${computer} is away`}
+          onReload={onReload}
+          onStop={onStopBuild}
         />
+      )}
+      <List aria-label={`About ${name}`} className="mt-2">
+        {local === undefined ? (
+          <TitleDrawerUpdate
+            releasedAt={releasedAt}
+            update={update && { ...update, line: restartsLine(update) }}
+            check={check ?? { isChecking: false, problem: null }}
+            onCheck={onCheck}
+            onUpdate={onUpdate}
+          />
+        ) : (
+          <>
+            <TitleDrawerFact name="Folder">{local.folder}</TitleDrawerFact>
+            {local.buildsWith !== null && (
+              <TitleDrawerFact name="Builds with">
+                {local.buildsWith}
+              </TitleDrawerFact>
+            )}
+          </>
+        )}
       </List>
       <DrawerActions>
         <DrawerClose render={<Button variant="quiet" />} onClick={onRemove}>

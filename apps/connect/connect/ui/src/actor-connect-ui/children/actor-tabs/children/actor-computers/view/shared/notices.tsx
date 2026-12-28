@@ -20,7 +20,7 @@ const laterLine = (later: ReadonlyArray<string>) =>
   `${names.format(later)} will get this when ${later.length === 1 ? 'it’s' : 'they’re'} back.`;
 
 const removedNotice = (
-  { name }: { readonly name: string },
+  { name, local }: NonNullable<Outcome['removed']>,
   later: ReadonlyArray<string>,
   onUndo: () => void,
 ): PageNotice => ({
@@ -28,7 +28,8 @@ const removedNotice = (
   content: (
     <div className="mt-3 flex min-h-14 items-center gap-3 rounded-card bg-muted py-2 pr-2 pl-4 text-label">
       <p role="status" className="flex-1 text-pretty">
-        {name} is removed. {later.length > 0 && laterLine(later)}
+        {name} is removed. {local !== null && 'Its data stays. '}
+        {later.length > 0 && laterLine(later)}
       </p>
       <Button variant="surface" size="sm" onClick={onUndo}>
         Undo
@@ -39,14 +40,12 @@ const removedNotice = (
 
 export const outcomeNotice = (
   { refused, later, removed }: Outcome,
-  onAdd: (added: { readonly computerId: string; readonly app: string }) => void,
+  onUndo: (removed: NonNullable<Outcome['removed']>) => void,
 ): PageNotice | null => {
   if (refused !== null)
     return problemNotice('refused', `That didn’t work: ${refused}`);
   if (removed !== null)
-    return removedNotice(removed, later, () =>
-      onAdd({ computerId: removed.computerId, app: removed.id }),
-    );
+    return removedNotice(removed, later, () => onUndo(removed));
   if (later.length === 0) return null;
   return {
     id: 'later',

@@ -142,7 +142,12 @@ export const Tabs = TabsShape.build({
         downloads: self.props.downloads,
         app: self.row,
         isShown: shownApp(self.model) === self.row.id,
-        release: releaseOf(self, waitingUpdates(self), self.row.id),
+        release: releaseOf(
+          self,
+          self.props.connections,
+          waitingUpdates(self),
+          self.row.id,
+        ),
       }),
       emits: {
         UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', which: app }),

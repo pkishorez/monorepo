@@ -3,6 +3,7 @@ export {
   installedKey,
   isToRun,
   leftBehind,
+  localApps,
   runnable,
   unkept,
 } from './selectors.ts';

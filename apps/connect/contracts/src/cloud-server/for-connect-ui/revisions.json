@@ -12,6 +12,7 @@
       "Computers.Remove",
       "Computers.Start",
       "Computers.Stop",
+      "LocalApps.Add",
       "Release.Get",
       "Release.Update"
     ],
@@ -28,6 +29,7 @@
         "Computers.Remove",
         "Computers.Start",
         "Computers.Stop",
+        "LocalApps.Add",
         "Release.Get",
         "Release.Update"
       ]

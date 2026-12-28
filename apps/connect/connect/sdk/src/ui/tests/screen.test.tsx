@@ -46,7 +46,7 @@ const drawn = async (
   release: AppRelease = UP_TO_DATE,
 ) => {
   const chosen: Array<string | null> = [];
-  const asked: Array<'check' | 'update'> = [];
+  const asked: Array<'check' | 'update' | 'stop'> = [];
   const Title = () => {
     const [isOpen, setOpen] = useState(false);
     return (
@@ -59,6 +59,7 @@ const drawn = async (
         release={release}
         onCheck={() => asked.push('check')}
         onUpdate={() => asked.push('update')}
+        onStop={() => asked.push('stop')}
       />
     );
   };
@@ -171,6 +172,71 @@ describe('AppTitle', () => {
     expect(document.body.textContent).toContain(
       'Runs onAda-MacBook and Ada-Mini',
     );
+  });
+});
+
+const LOCAL: NonNullable<AppRelease['local']> = {
+  computer: 'Ada-MacBook',
+  folder: '~/local-apps/habits',
+  buildsWith: 'pnpm run build',
+  building: null,
+  problem: null,
+  history: [
+    {
+      at: Date.parse('2026-01-05T09:00:00.000Z'),
+      tookMillis: 2100,
+      restartMillis: 300,
+      size: 400_000,
+      hasFailed: false,
+    },
+  ],
+};
+
+describe('AppTitle of a Local App', () => {
+  const ON_MACBOOK = { all: [MACBOOK], chosen: null };
+
+  it('says it is local, and reloads from its title', async () => {
+    const { asked, click, line } = await drawn(ON_MACBOOK, {
+      update: null,
+      local: LOCAL,
+    });
+    expect(line()).toBe('Local · Ada-MacBook');
+    await click('Todos');
+    await click('Reload');
+    expect(asked).toEqual(['update']);
+    await click('About');
+    expect(document.body.textContent).toContain('Folder~/local-apps/habits');
+    expect(document.body.textContent).toContain('Builds withpnpm run build');
+  });
+
+  it('says it builds, and stops the build', async () => {
+    const { asked, click, line } = await drawn(ON_MACBOOK, {
+      update: null,
+      local: { ...LOCAL, building: { startedAt: Date.now(), lines: [] } },
+    });
+    expect(line()).toBe('Building…');
+    await click('Todos');
+    await click('Stop');
+    expect(asked).toEqual(['stop']);
+  });
+
+  it('says the build failed, and why', async () => {
+    const { click, line } = await drawn(ON_MACBOOK, {
+      update: null,
+      local: { ...LOCAL, problem: { why: 'Exit code 1', lines: ['Oh no'] } },
+    });
+    expect(line()).toBe('Build failed');
+    await click('Todos');
+    expect(document.body.textContent).toContain('Exit code 1');
+  });
+
+  it('can’t reload while its Computer is away', async () => {
+    const { click } = await drawn(
+      { all: [MINI], chosen: null },
+      { update: null, local: { ...LOCAL, computer: 'Ada-Mini' } },
+    );
+    await click('Todos');
+    expect(document.body.textContent).toContain('Ada-Mini is away');
   });
 });
 

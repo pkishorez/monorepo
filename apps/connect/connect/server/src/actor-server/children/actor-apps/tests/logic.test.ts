@@ -1,8 +1,10 @@
+import type { LocalStatus } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
 import { Apps } from '../index.ts';
+import type { Wanted } from '../shape.ts';
 import { appsSeen, isToRun, runnable, unkept } from '../shared/index.ts';
 
 const mounted = {
@@ -16,7 +18,10 @@ const mounted = {
 const wanted = (id: string, sha256 = 'aaaa') => ({
   id,
   state: 'Running' as 'Running' | 'Stopped',
-  server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
+  from: {
+    _tag: 'Release' as const,
+    server: { url: `https://connect.test/files/${sha256}.mjs`, sha256 },
+  },
 });
 
 const TODOS = wanted('todos');
@@ -39,7 +44,7 @@ const running = (s: Steps<typeof Apps>, id: string, sha256: string) =>
     status: { _tag: 'Running', sha256, start: 1, tools: [] },
   });
 
-const heard = (s: Steps<typeof Apps>, ...apps: Array<typeof TODOS>) =>
+const heard = (s: Steps<typeof Apps>, ...apps: Array<Wanted>) =>
   s.send({ _tag: 'WantedHeard', wanted: apps });
 
 const placed = (children: Steps<typeof Apps>['children']) =>
@@ -152,7 +157,7 @@ describe('Watching', () => {
         {
           key: 'todos',
           input: { id: 'todos', connect: 'http://127.0.0.1:4000' },
-          props: { server: TODOS.server },
+          props: { server: TODOS.from.server },
         },
       ]);
     }));
@@ -213,7 +218,12 @@ describe('Watching', () => {
       });
       expect(appsSeen({ model: s.model, state: s.state })).toEqual({
         apps: [
-          { id: 'todos', serverSha256: 'aaaa', status: { _tag: 'Stopped' } },
+          {
+            id: 'todos',
+            serverSha256: 'aaaa',
+            status: { _tag: 'Stopped' },
+            local: null,
+          },
         ],
         leftBehind: [],
       });
@@ -289,6 +299,92 @@ describe('Watching', () => {
     }));
 });
 
+describe('a Local App', () => {
+  const HABITS = {
+    id: 'habits',
+    state: 'Running' as const,
+    from: { _tag: 'Folder' as const, folder: '/Users/ada/habits' },
+  };
+
+  const NEVER_BUILT = {
+    current: null,
+    buildsWith: null,
+    problem: null,
+    history: [],
+    building: null,
+  };
+
+  const BUILDING = { ...NEVER_BUILT, building: { startedAt: 1, lines: [] } };
+
+  const built = (serverSha256: string) => ({
+    ...NEVER_BUILT,
+    current: { serverSha256, uiSha256: 'ui', builtAt: 5 },
+  });
+
+  const told = (s: Steps<typeof Apps>, status: LocalStatus) =>
+    s.childEmit('localApps', 'habits', { _tag: 'Changed', status });
+
+  const shown = (s: Steps<typeof Apps>) =>
+    appsSeen({ model: s.model, state: s.state }).apps[0];
+
+  it('is built before it runs, and runs what was built, with nothing to download', () =>
+    story((s) => {
+      heard(waiting(s), HABITS);
+      expect(s.children.localApps).toMatchObject([
+        { key: 'habits', props: { folder: '/Users/ada/habits' } },
+      ]);
+      expect(placed(s.children)).toEqual([]);
+      expect(shown(s)?.status).toEqual({ _tag: 'Building' });
+      told(s, BUILDING);
+      expect(shown(s)?.status).toEqual({ _tag: 'Building' });
+      told(s, built('aaaa'));
+      expect(s.children.apps).toMatchObject([
+        { key: 'habits', props: { server: { url: null, sha256: 'aaaa' } } },
+      ]);
+    }));
+
+  it('says it is not built once its first build failed', () =>
+    story((s) => {
+      heard(waiting(s), HABITS);
+      told(s, NEVER_BUILT);
+      expect(shown(s)).toMatchObject({
+        serverSha256: null,
+        status: { _tag: 'NotBuilt' },
+      });
+    }));
+
+  it('keeps running while it builds again, then deletes the old build once the new one runs', () =>
+    story((s) => {
+      heard(waiting(s), HABITS);
+      told(s, built('aaaa'));
+      running(s, 'habits', 'aaaa');
+      told(s, { ...built('aaaa'), building: { startedAt: 9, lines: [] } });
+      expect(shown(s)).toMatchObject({
+        status: { _tag: 'Running' },
+        local: { building: { startedAt: 9 } },
+      });
+      told(s, built('bbbb'));
+      expect(shown(s)?.status._tag).toBe('Updating');
+      expect(runningWorkers(s)).toEqual([]);
+      running(s, 'habits', 'bbbb');
+      expect(runningWorkers(s)).toEqual(['removeServer habits/aaaa']);
+      expect(s.children.localApps).toMatchObject([
+        { props: { running: 'bbbb' } },
+      ]);
+    }));
+
+  it('leaves its data behind when it is removed, and forgets how it was built', () =>
+    story((s) => {
+      heard(waiting(s), HABITS);
+      told(s, built('aaaa'));
+      running(s, 'habits', 'aaaa');
+      heard(s);
+      expect(s.children.localApps ?? []).toEqual([]);
+      expect(s.model).toMatchObject({ withData: ['habits'], built: {} });
+      expect(runningWorkers(s)).toEqual(['removeServer habits/aaaa']);
+    }));
+});
+
 describe('in any order', () => {
   const rules = {
     workers: {
@@ -330,7 +426,10 @@ describe('in any order', () => {
         unkept(model).every(
           ({ id, sha256 }) =>
             !model.wanted.some(
-              (app) => app.id === id && app.server.sha256 === sha256,
+              ({ id: one, from }) =>
+                one === id &&
+                from._tag === 'Release' &&
+                from.server.sha256 === sha256,
             ),
         ),
       ).toBe(true);

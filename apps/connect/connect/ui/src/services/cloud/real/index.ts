@@ -118,6 +118,9 @@ export const cloudLayer = Layer.effect(Cloud)(
         update: (appId) => inOrder(ask(cloud['Apps.Update']({ appId }))),
         remove: (which) => inOrder(ask(cloud['Apps.Remove'](which))),
       },
+      localApps: {
+        add: (app) => Effect.asVoid(inOrder(ask(cloud['LocalApps.Add'](app)))),
+      },
       release: {
         get: ask(cloud['Release.Get']()),
         update: inOrder(ask(cloud['Release.Update']())),

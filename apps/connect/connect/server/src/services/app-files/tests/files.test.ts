@@ -156,7 +156,12 @@ describe('app files', () => {
   });
 
   it('remembers the Apps it was asked to run', async () => {
-    const stopped = { ...todos(OLD), state: 'Stopped' as const };
+    const { id, server } = todos(OLD);
+    const stopped = {
+      id,
+      state: 'Stopped' as const,
+      from: { _tag: 'Release' as const, server },
+    };
     const { before, after } = await withFiles(
       Effect.gen(function* () {
         const files = yield* AppFiles;
@@ -167,6 +172,36 @@ describe('app files', () => {
     );
     expect(before).toBeNull();
     expect(after).toEqual([stopped]);
+  });
+
+  it('keeps how a Local App was built until its data is deleted', async () => {
+    const builds = {
+      current: { serverSha256: OLD, uiSha256: NEW, builtAt: 5 },
+      buildsWith: 'pnpm run build',
+      problem: null,
+      history: [],
+    };
+    const { before, kept, file, after } = await withFiles(
+      Effect.gen(function* () {
+        const files = yield* AppFiles;
+        const before = yield* files.builds('habits');
+        yield* files.keepBuilds('habits', builds);
+        const kept = yield* files.builds('habits');
+        const file = yield* files.install({
+          id: 'habits',
+          server: { url: null, sha256: OLD },
+        });
+        yield* files.removeData('habits');
+        return { before, kept, file, after: yield* files.builds('habits') };
+      }),
+    );
+    expect(before.current).toBeNull();
+    expect(kept).toEqual(builds);
+    expect(file.endsWith(`/users/ada/apps/habits/${OLD}/server.mjs`)).toBe(
+      true,
+    );
+    expect(Ref.getUnsafe(asked)).toEqual([]);
+    expect(after).toEqual(before);
   });
 
   it('finds only plain ids and hashes on disk', async () => {

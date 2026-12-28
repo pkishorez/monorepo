@@ -1,6 +1,7 @@
 import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { App } from './children/actor-app/index.ts';
+import { LocalApp } from './children/actor-local-app/index.ts';
 import {
   adopt,
   deleteData,
@@ -14,6 +15,7 @@ import {
   installedKey,
   isToRun,
   leftBehind,
+  localApps,
   runnable,
   unkept,
 } from './shared/index.ts';
@@ -29,6 +31,11 @@ const wantedHeard = (heard: ReadonlyArray<Wanted>, model: Model) => {
     statuses: Object.fromEntries(
       Object.entries(model.statuses).filter(([id]) => isToRun(wanted, id)),
     ),
+    built: Object.fromEntries(
+      Object.entries(model.built).filter(([id]) =>
+        wanted.some((app) => app.id === id),
+      ),
+    ),
   };
 };
 
@@ -41,6 +48,7 @@ export const Apps = AppsShape.build({
       onDisk: [],
       deleting: [],
       statuses: {},
+      built: {},
       starts: {},
     },
     state: { _tag: 'Recovering' },
@@ -102,6 +110,21 @@ export const Apps = AppsShape.build({
                 },
               }
             : {},
+        LocalAppChanged: ({ id, status }, { model }) => {
+          const sha256 = status.current?.serverSha256;
+          return {
+            model: {
+              built: { ...model.built, [id]: status },
+              onDisk:
+                sha256 === undefined ||
+                model.onDisk.some(
+                  (one) => one.id === id && one.sha256 === sha256,
+                )
+                  ? model.onDisk
+                  : [...model.onDisk, { id, sha256 }],
+            },
+          };
+        },
         DeleteAsked: ({ id }, { model }) =>
           leftBehind(model).includes(id) && !model.deleting.includes(id)
             ? { model: { deleting: [...model.deleting, id] } }
@@ -131,6 +154,28 @@ export const Apps = AppsShape.build({
         },
       },
       children: {
+        localApps: Actor.child(LocalApp, {
+          each: ({ model }) => localApps(model),
+          key: (app) => app.id,
+          input: ({ row }) => ({ id: row.id }),
+          props: ({ model, row }) => {
+            const status = model.statuses[row.id];
+            return {
+              folder: row.folder,
+              onDisk: model.onDisk
+                .filter(({ id }) => id === row.id)
+                .map(({ sha256 }) => sha256),
+              running: status?._tag === 'Running' ? status.sha256 : null,
+            };
+          },
+          emits: {
+            Changed: ({ status }, id) => ({
+              _tag: 'LocalAppChanged',
+              id,
+              status,
+            }),
+          },
+        }),
         apps: Actor.child(App, {
           each: ({ model }) => runnable(model),
           key: (app) => app.id,

@@ -10,6 +10,7 @@ const APPS_SEEN: typeof AppsSeen.Type = {
       id: 'todos',
       serverSha256: 'todos-server-1',
       status: { _tag: 'Running', key: 'todos-key' },
+      local: null,
     },
   ],
   leftBehind: [],
@@ -67,18 +68,28 @@ export const linkTo = (
   }
 };
 
+export const appOn = (
+  connections: Connections,
+  computerId: string,
+  app: string,
+) =>
+  connections.computers[computerId]?.seen?.apps.find(({ id }) => id === app) ??
+  null;
+
 export const appServer = (
   connections: Connections,
   computer: Computer,
-  { id, serverSha256 }: { readonly id: string; readonly serverSha256: string },
+  {
+    id,
+    serverSha256,
+  }: { readonly id: string; readonly serverSha256: string | null },
 ) => {
   const { computerId, status } = computer;
   if (status._tag !== 'Online' || linkTo(connections, computer) !== 'Online')
     return null;
-  const app = connections.computers[computerId]?.seen?.apps.find(
-    (one) => one.id === id,
-  );
-  if (app === undefined || app.serverSha256 !== serverSha256) return null;
+  const app = appOn(connections, computerId, id);
+  if (app === null) return null;
+  if (serverSha256 !== null && app.serverSha256 !== serverSha256) return null;
   return app.status._tag === 'Running' || app.status._tag === 'Updating'
     ? { url: `${status.address}/apps/${id}`, key: app.status.key }
     : null;

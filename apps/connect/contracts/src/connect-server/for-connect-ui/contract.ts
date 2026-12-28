@@ -1,10 +1,19 @@
 import { AppDataCalls } from './app-data.ts';
 import { AppsCalls } from './apps.ts';
 import { CloudCalls } from './cloud.ts';
+import { FoldersCalls } from './folders.ts';
+import { LocalAppsCalls } from './local-apps.ts';
 
 export const PATH = '/rpc/for-connect-ui';
 
+export const UI_PREFIX = '/local-apps';
+
+export const uiPath = (appId: string, uiSha256: string) =>
+  `${UI_PREFIX}/${appId}/${uiSha256}.mjs`;
+
 export const ConnectServerForConnectUi = AppsCalls.merge(
+  LocalAppsCalls,
   AppDataCalls,
+  FoldersCalls,
   CloudCalls,
 );

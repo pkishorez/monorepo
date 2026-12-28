@@ -44,6 +44,10 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
       'Release.Update',
       () => host.startUpdate,
     ),
+    ConnectUiForAppUiAnswers.toLayerHandler(
+      'Release.StopBuild',
+      () => host.stopBuild,
+    ),
     ConnectUiForAppUiAnswers.toLayerHandler('Files.Watch', () =>
       Stream.map(host.keptFiles, (files) => ({ files })),
     ),
@@ -79,6 +83,7 @@ export interface AppHost<R> {
   readonly release: Stream.Stream<AppRelease>;
   readonly checkRelease: Effect.Effect<void>;
   readonly startUpdate: Effect.Effect<void>;
+  readonly stopBuild: Effect.Effect<void>;
   readonly untilBack: Stream.Stream<void>;
   readonly safeArea: Stream.Stream<SafeArea>;
 }

@@ -1,6 +1,19 @@
 import { Effect, Exit, Ref } from 'effect';
+import { FetchHttpClient, HttpClient } from 'effect/http';
 import { describe, expect, it } from 'vitest';
-import { connectOnFakeNet, echoApp, wanted } from './connect.ts';
+import {
+  COMPUTER,
+  connectOnFakeNet,
+  echoApp,
+  local,
+  wanted,
+} from './connect.ts';
+
+const fetchFrom = (path: string) =>
+  HttpClient.get(`http://${COMPUTER}${path}`).pipe(
+    Effect.flatMap(({ text }) => text),
+    Effect.provide(FetchHttpClient.layer),
+  );
 
 describe('Apps.Watch', () => {
   it('shows each wanted App as it starts, and the data left behind', () =>
@@ -125,6 +138,109 @@ describe('an App slow to end', () => {
       'opened',
     ]);
   });
+});
+
+describe('a Local App', () => {
+  const HABITS = '/Users/ada/local-apps/habits';
+
+  it('is found in its folder, and says what a folder misses', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [] }, ({ ui }) =>
+        Effect.gen(function* () {
+          const home = yield* ui['Folders.Get']({ path: null });
+          expect(home.path).toBe(home.home);
+          const { folders } = yield* ui['Folders.Get']({
+            path: '/Users/ada/local-apps',
+          });
+          expect(folders.map(({ kind }) => kind._tag)).toEqual([
+            'Plain',
+            'App',
+            'Unready',
+          ]);
+          expect(
+            yield* Effect.exit(ui['Folders.Get']({ path: '/gone' })),
+          ).toMatchObject({ _tag: 'Failure' });
+        }),
+      ),
+    ));
+
+  it('is built, runs, and is built again when reloaded, while the old one stays', () =>
+    Effect.runPromise(
+      connectOnFakeNet(
+        { apps: [local('echo', HABITS)] },
+        ({ ui, appsSeen, pressFolders }) =>
+          Effect.gen(function* () {
+            const first = yield* appsSeen(
+              ({ apps }) => apps[0]?.status._tag === 'Running',
+            );
+            const [app] = first.apps;
+            expect(app?.local).toMatchObject({
+              folder: HABITS,
+              buildsWith: 'pnpm run build',
+              problem: null,
+            });
+            const at = (sha256: string) =>
+              fetchFrom(`/local-apps/echo/${sha256}.mjs`);
+            expect(yield* at(app?.local?.current?.uiSha256 ?? '')).toBe(
+              'Habits 1, in the page',
+            );
+            expect(yield* at('abcd')).toBe('No such build here');
+
+            yield* pressFolders('ChangeCode');
+            yield* pressFolders('HoldBuilds');
+            yield* ui['LocalApps.Reload']({ appId: 'echo' });
+            const building = yield* appsSeen(
+              ({ apps }) => apps[0]?.local?.building?.lines.length === 1,
+            );
+            expect(building.apps[0]?.status._tag).toBe('Running');
+            yield* pressFolders('LetBuildsEnd');
+            const second = yield* appsSeen(
+              ({ apps }) =>
+                apps[0]?.status._tag === 'Running' &&
+                apps[0].serverSha256 !== app?.serverSha256,
+            );
+            expect(second.apps[0]?.local?.history).toHaveLength(2);
+          }),
+      ),
+    ));
+
+  it('keeps running when a build fails, and says why', () =>
+    Effect.runPromise(
+      connectOnFakeNet(
+        { apps: [local('echo', HABITS)] },
+        ({ ui, appsSeen, pressFolders }) =>
+          Effect.gen(function* () {
+            yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
+            yield* pressFolders('BreakBuilds');
+            yield* ui['LocalApps.Reload']({ appId: 'echo' });
+            const failed = yield* appsSeen(
+              ({ apps }) => (apps[0]?.local?.problem ?? null) !== null,
+            );
+            expect(failed.apps[0]).toMatchObject({
+              status: { _tag: 'Running' },
+              local: {
+                building: null,
+                problem: { why: 'pnpm run build failed (1)' },
+              },
+            });
+          }),
+      ),
+    ));
+
+  it('refuses to reload an App from a release', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [wanted('echo')] }, ({ ui, appsSeen }) =>
+        Effect.gen(function* () {
+          yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
+          const refused = yield* Effect.flip(
+            ui['LocalApps.Reload']({ appId: 'echo' }),
+          );
+          expect(refused).toMatchObject({
+            why: 'echo is not a Local App on this Computer',
+          });
+        }),
+      ),
+    ));
 });
 
 describe('AppData.Delete', () => {

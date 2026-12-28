@@ -1,5 +1,6 @@
 import { onApps } from './apps.ts';
 import { onComputers } from './computers.ts';
+import { onLocalApps } from './local-apps.ts';
 import { ada, computers, scene, signIn, text } from './shared.ts';
 import { accounts, signedOut } from './signing-in.ts';
 import { onUpdates } from './updates.ts';
@@ -14,6 +15,10 @@ export const scenes = [
   scene.opens('Opens Connect to use its Apps', {
     ...opensAsAda,
     next: onApps,
+  }),
+  scene.opens('Opens Connect to try an App being built', {
+    ...opensAsAda,
+    next: onLocalApps,
   }),
   scene.opens('Opens Connect to look after its Computers', {
     ...opensAsAda,

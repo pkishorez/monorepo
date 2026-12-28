@@ -3,11 +3,13 @@ import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   AddApp,
+  AddLocalApp,
   ChangeComputer,
   DeleteData,
   KnownComputers,
   KnownApps,
   KnownNews,
+  NewLocalApp,
   RemoveApp,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
@@ -56,6 +58,7 @@ export const ComputersShape = Actor.define('Computers', {
       KnownApps,
       KnownNews,
       AddApp,
+      AddLocalApp,
       RemoveApp,
       ChangeComputer,
       DeleteData,
@@ -89,6 +92,10 @@ export const ComputersShape = Actor.define('Computers', {
     Reloaded: {},
     UpdateAsked: { which: Which },
     AppAdded: { computerId: ComputerId, app: AppId },
+    LocalAppAdded: {
+      computerId: ComputerId,
+      ...NewLocalApp.fields,
+    },
     AppRemoved: { computerId: ComputerId, app: AppId },
     ComputerChanged: Schema.Struct({
       computerId: ComputerId,

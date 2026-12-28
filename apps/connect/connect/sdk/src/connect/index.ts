@@ -1,5 +1,13 @@
 export { askTool, askTools, mcpRoute } from '@kestack/connect-contracts/mcp';
-export { CONNECT } from '@kestack/connect-contracts/connect';
+export {
+  AppManifest,
+  appManifest,
+  AppPackage,
+  CONNECT,
+  MANIFEST_FILE,
+  SERVER_FILE,
+  UI_FILE,
+} from '@kestack/connect-contracts/connect';
 export {
   ConnectServerForAppServer,
   PATH as SETUP_PATH,

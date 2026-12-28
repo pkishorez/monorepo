@@ -284,6 +284,64 @@
                       "type": "struct",
                       "fields": [
                         {
+                          "name": "from",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Release"
+                                    }
+                                  },
+                                  {
+                                    "name": "server",
+                                    "type": {
+                                      "type": "struct",
+                                      "fields": [
+                                        {
+                                          "name": "sha256",
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        {
+                                          "name": "url",
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Folder"
+                                    }
+                                  },
+                                  {
+                                    "name": "folder",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
                           "name": "id",
                           "type": {
                             "type": "string",
@@ -292,26 +350,6 @@
                                 "check": "pattern",
                                 "source": "^[a-z][a-z0-9-]*$",
                                 "flags": ""
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "server",
-                          "type": {
-                            "type": "struct",
-                            "fields": [
-                              {
-                                "name": "sha256",
-                                "type": {
-                                  "type": "string"
-                                }
-                              },
-                              {
-                                "name": "url",
-                                "type": {
-                                  "type": "string"
-                                }
                               }
                             ]
                           }
@@ -797,6 +835,52 @@
                               }
                             },
                             {
+                              "name": "local",
+                              "type": {
+                                "type": "union",
+                                "members": [
+                                  {
+                                    "type": "struct",
+                                    "fields": [
+                                      {
+                                        "name": "description",
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "name": "folder",
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "name": "icon",
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "name": "id",
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      {
+                                        "name": "name",
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            {
                               "name": "state",
                               "type": {
                                 "type": "union",
@@ -1029,6 +1113,94 @@
           ]
         },
         "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "LocalApps.Add": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "app",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "description",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "icon",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "id",
+                    "type": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "pattern",
+                          "source": "^[a-z][a-z0-9-]*$",
+                          "flags": ""
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "folder",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "appId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
         "error": {
           "type": "struct",
           "fields": [
@@ -2355,6 +2527,29 @@
           ]
         }
       },
+      "Release.StopBuild": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
       "Release.Update": {
         "kind": "unary",
         "payload": null,
@@ -2403,6 +2598,185 @@
                       "members": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "local",
+              "optional": true,
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "building",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "lines",
+                              "type": {
+                                "type": "array",
+                                "element": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "name": "startedAt",
+                              "type": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "check": "finite"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "buildsWith",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "computer",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "folder",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "history",
+                    "type": {
+                      "type": "array",
+                      "element": {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "at",
+                            "type": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "check": "finite"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "hasFailed",
+                            "type": {
+                              "type": "boolean"
+                            }
+                          },
+                          {
+                            "name": "restartMillis",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "size",
+                            "type": {
+                              "type": "union",
+                              "members": [
+                                {
+                                  "type": "number",
+                                  "checks": [
+                                    {
+                                      "check": "finite"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "tookMillis",
+                            "type": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "check": "finite"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "problem",
+                    "type": {
+                      "type": "union",
+                      "members": [
+                        {
+                          "type": "struct",
+                          "fields": [
+                            {
+                              "name": "lines",
+                              "type": {
+                                "type": "array",
+                                "element": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "name": "why",
+                              "type": {
+                                "type": "string"
+                              }
+                            }
+                          ]
                         },
                         {
                           "type": "null"

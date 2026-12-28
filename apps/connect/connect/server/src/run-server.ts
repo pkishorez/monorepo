@@ -11,6 +11,7 @@ import { about } from './about.ts';
 import { metParts, Server } from './actor-server/index.ts';
 import { toolsForAi } from './http/for-ai/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
+import { uiOfLocalApps } from './http/for-connect-ui/index.ts';
 import { handlersForAppServer } from './rpc/for-app-server/index.ts';
 import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
 import { appFilesLayer } from './services/app-files/real/index.ts';
@@ -18,6 +19,7 @@ import { secretAppKeysLayer } from './services/app-keys/real/index.ts';
 import { appToolsLayer } from './services/app-tools/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { askSetup, launcherLayer } from './services/launcher/real/index.ts';
+import type { AppFolders } from './services/app-folders/contract/index.ts';
 import type { Forwarding } from './services/forwarding/contract/index.ts';
 import type { Tunnel } from './services/tunnel/contract/index.ts';
 
@@ -31,7 +33,7 @@ export interface Given {
   readonly tunnel: (local: string, setup: Setup) => Layer.Layer<Tunnel>;
   readonly computer: (
     setup: Setup,
-  ) => Layer.Layer<Folder | Downloads | Processes | Forwarding>;
+  ) => Layer.Layer<Folder | Downloads | Processes | Forwarding | AppFolders>;
 }
 
 export const routesFor = ({
@@ -45,6 +47,7 @@ export const routesFor = ({
     handlersForConnectUi({ key, server }),
     handlersForAppServer(server),
     forwardingForAppUi(server),
+    uiOfLocalApps(server),
     toolsForAi({ key, server }),
   );
 

@@ -64,8 +64,12 @@ export function Body(
             }}
             notices={[
               accountNotice(accountProblem),
-              outcomeNotice(pageOutcome(self), (added) =>
-                send({ _tag: 'AppAdded', ...added }),
+              outcomeNotice(pageOutcome(self), ({ computerId, id, local }) =>
+                send(
+                  local === null
+                    ? { _tag: 'AppAdded', computerId, app: id }
+                    : { _tag: 'LocalAppAdded', computerId, ...local },
+                ),
               ),
             ]}
             header={
@@ -73,7 +77,7 @@ export function Body(
                 <HomeTitle
                   known={known}
                   connections={connections}
-                  release={releaseOf(known, updates, CONNECT)}
+                  release={releaseOf(known, connections, updates, CONNECT)}
                   email={account.email}
                   isReloading={isReloading}
                   onReload={reload}

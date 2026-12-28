@@ -37,6 +37,7 @@ import {
   screenEdges,
 } from './fakes/parts/index.ts';
 import {
+  drawHabits,
   drawnInPage,
   drawNotes,
   inPageAppFramesLayer,
@@ -87,8 +88,8 @@ const running = (name: Computer) => {
 
 const deviceLayer = Layer.mergeAll(
   inPageAppFramesLayer({
-    todos: drawnInPage(todos.ui),
-    notes: drawNotes,
+    official: { todos: drawnInPage(todos.ui), notes: drawNotes },
+    local: drawHabits,
   }),
   Layer.succeed(Haptics)({ play: () => Effect.void }),
   ReplicaMemory.layer(),

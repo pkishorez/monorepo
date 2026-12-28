@@ -5,8 +5,8 @@ import { Computers } from '../contract/index.ts';
 
 const ADA = { userId: 'ada', signInId: 'first-sign-in' };
 const MACBOOK = { userId: 'ada', computerId: 'macbook' };
-const TODOS = { id: 'todos', state: 'Running' };
-const NOTES = { id: 'notes', state: 'Running' };
+const TODOS = { id: 'todos', state: 'Running', local: null };
+const NOTES = { id: 'notes', state: 'Running', local: null };
 const ONLINE = {
   _tag: 'Online',
   address: 'https://macbook.test',
@@ -41,7 +41,8 @@ const connectCheckIn = (computerId = 'macbook') =>
     }),
   );
 
-const add = (app: string) => asked(({ addApp }) => addApp({ ...MACBOOK, app }));
+const add = (app: string) =>
+  asked(({ addApp }) => addApp({ ...MACBOOK, app, local: null }));
 
 const listed = () => asked(({ list }) => list('ada'));
 
@@ -92,7 +93,7 @@ describe('a computer', () => {
       setApp({ ...MACBOOK, app: 'todos', state: 'Stopped' }),
     );
     expect((await connectCheckIn()).apps).toEqual([
-      { id: 'todos', state: 'Stopped' },
+      { ...TODOS, state: 'Stopped' },
       NOTES,
     ]);
     await add('todos');
@@ -121,7 +122,9 @@ describe('a computer', () => {
       ['macbook', 'notes'],
       ['mini', 'todos'],
     ] as const)
-      await asked(({ addApp }) => addApp({ userId: 'ada', computerId, app }));
+      await asked(({ addApp }) =>
+        addApp({ userId: 'ada', computerId, app, local: null }),
+      );
     await asked(({ removeApp }) => removeApp({ ...MACBOOK, app: 'todos' }));
     expect(
       Object.fromEntries(

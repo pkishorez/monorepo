@@ -53,6 +53,7 @@ export const Library = LibraryShape.build({
   on: {
     CheckAsked: () => ({ command: Updates.check({}) }),
     UpdateAsked: () => ({ command: Updates.start({}) }),
+    StopAsked: () => ({ command: Updates.stop({}) }),
     ComputerChosen: ({ computerId }) => ({
       command: Computers.choose({ computerId }),
     }),

@@ -14,8 +14,10 @@ export class Updates extends Context.Service<
     readonly changes: Stream.Stream<AppRelease>;
     /** Asks Cloud again whether an update waits. */
     readonly check: Effect.Effect<void>;
-    /** Updates this App alone, on every Computer. */
+    /** Updates this App alone, on every Computer, or builds a Local App again from its folder. */
     readonly start: Effect.Effect<void>;
+    /** Ends the build of a Local App that is under way. */
+    readonly stop: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/Updates') {
   /** The Shape's `data` entry. */
@@ -42,6 +44,12 @@ export class Updates extends Context.Service<
     args: {},
     run: () => Effect.flatMap(Updates, ({ start }) => start),
   });
+
+  /** The Command an Update asks for when the User pressed Stop on a build. */
+  static readonly stop = Command.make('Updates.stop', {
+    args: {},
+    run: () => Effect.flatMap(Updates, ({ stop }) => stop),
+  });
 }
 
 export const updatesLayer = Layer.effect(
@@ -63,6 +71,12 @@ export const updatesLayer = Layer.effect(
         Effect.mapError(refused),
         Effect.catch(({ why }) =>
           Effect.logWarning('Connect did not start the update', why),
+        ),
+      ),
+      stop: connectUi['Release.StopBuild']().pipe(
+        Effect.mapError(refused),
+        Effect.catch(({ why }) =>
+          Effect.logWarning('Connect did not stop the build', why),
         ),
       ),
     };

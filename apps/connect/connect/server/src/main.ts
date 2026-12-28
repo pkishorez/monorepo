@@ -5,6 +5,7 @@ import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { runServer } from './run-server.ts';
+import { nodeAppFoldersLayer } from './services/app-folders/real/index.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
 import { cloudflareTunnelLayer } from './services/tunnel/real/index.ts';
@@ -28,7 +29,8 @@ const program = Effect.gen(function* () {
       setup.environment === 'local'
         ? localTunnelLayer(local)
         : cloudflareTunnelLayer(local).pipe(Layer.provide(platform(setup))),
-    computer: (setup) => Layer.merge(platform(setup), nodeForwardingLayer),
+    computer: (setup) =>
+      Layer.mergeAll(platform(setup), nodeForwardingLayer, nodeAppFoldersLayer),
   }).pipe(
     Effect.scoped,
     Effect.provide(

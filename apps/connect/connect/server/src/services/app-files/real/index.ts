@@ -4,9 +4,16 @@ import {
   AppId,
   WantedApp,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import { Builds } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { AppFiles, AppFilesFailed } from '../contract/index.ts';
 
 const DATA = 'data';
+const BUILDS = 'builds.json';
+
+const KeptBuilds = {
+  schema: Builds,
+  default: { current: null, buildsWith: null, problem: null, history: [] },
+};
 
 const RememberedApps = {
   schema: Schema.Struct({ apps: Schema.NullOr(Schema.Array(WantedApp)) }),
@@ -52,13 +59,28 @@ export const appFilesLayer = (userFolder: string) =>
       return {
         remembered: Effect.map(failed(remembered.get), ({ apps }) => apps),
         remember: (apps) => Effect.asVoid(failed(remembered.set({ apps }))),
-        install: ({ id, server }) =>
+        install: ({ id, server: { url, sha256 } }) => {
+          const file = `${serverFolder(id, sha256)}/server.mjs`;
+          return plain(
+            { id, sha256 },
+            url === null
+              ? failed(folder.path(file))
+              : failed(downloads.getAt({ name: id, url, sha256 }, file)),
+          );
+        },
+        folderFor: (id) =>
+          plain({ id }, failed(folder.directory(`${apps}/${id}`))),
+        builds: (id) =>
           plain(
-            { id, sha256: server.sha256 },
-            failed(
-              downloads.getAt(
-                { name: id, ...server },
-                `${serverFolder(id, server.sha256)}/server.mjs`,
+            { id },
+            failed(folder.json(`${apps}/${id}/${BUILDS}`, KeptBuilds).get),
+          ),
+        keepBuilds: (id, builds) =>
+          plain(
+            { id },
+            Effect.asVoid(
+              failed(
+                folder.json(`${apps}/${id}/${BUILDS}`, KeptBuilds).set(builds),
               ),
             ),
           ),
@@ -86,7 +108,12 @@ export const appFilesLayer = (userFolder: string) =>
             Effect.scoped(
               Effect.andThen(
                 holdData(id),
-                failed(folder.remove(`${apps}/${id}/${DATA}`)),
+                failed(
+                  Effect.andThen(
+                    folder.remove(`${apps}/${id}/${DATA}`),
+                    folder.remove(`${apps}/${id}/${BUILDS}`),
+                  ),
+                ),
               ),
             ),
           ),

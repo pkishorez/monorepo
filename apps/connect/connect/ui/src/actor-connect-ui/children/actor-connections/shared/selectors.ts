@@ -18,6 +18,8 @@ export const missing = (seen: Seen) => {
   return ids.length === 0 ? [] : [ids.join(' ')];
 };
 
+const LOCAL = 'local';
+
 const lines = (
   apps: ReadonlyArray<{
     readonly id: string;
@@ -34,9 +36,9 @@ const lines = (
 
 const said = ({ apps }: NonNullable<Connection['seen']>) =>
   lines(
-    apps.map(({ id, serverSha256, status }) => ({
+    apps.map(({ id, serverSha256, status, local }) => ({
       id,
-      serverSha256,
+      serverSha256: local === null ? (serverSha256 ?? undefined) : LOCAL,
       isStopped: status._tag === 'Stopped',
     })),
   );
@@ -54,9 +56,12 @@ export const differences = (seen: Seen) =>
     if (link !== 'Online' || there === null) return [];
     const now = appsSeen(seen)?.now ?? [];
     const inCloud = lines(
-      computer.apps.map(({ id, state }) => ({
+      computer.apps.map(({ id, state, local }) => ({
         id,
-        serverSha256: now.find((app) => app.id === id)?.serverSha256,
+        serverSha256:
+          local === null
+            ? now.find((app) => app.id === id)?.serverSha256
+            : LOCAL,
         isStopped: state === 'Stopped',
       })),
     );

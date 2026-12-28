@@ -70,6 +70,10 @@ export const TodosShape = Actor.define('Todos', {
       title: 'Update',
       description: 'Moves this App alone to its newest, on every Computer',
     }),
+    StopAsked: Schema.Struct({}).annotate({
+      title: 'Stop the build',
+      description: 'Ends the build of this App while it runs from a folder',
+    }),
     AddOpened: Schema.Struct({}).annotate({
       title: 'Add a todo',
       description: 'Opens the dialog to write a new todo',

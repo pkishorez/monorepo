@@ -47,6 +47,7 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
                     release={data.release.value}
                     onCheck={() => send({ _tag: 'CheckAsked' })}
                     onUpdate={() => send({ _tag: 'UpdateAsked' })}
+                    onStop={() => send({ _tag: 'StopAsked' })}
                     onChoose={(computerId) =>
                       send({ _tag: 'ComputerChosen', computerId })
                     }

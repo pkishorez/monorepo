@@ -25,7 +25,9 @@ export const onRelease = (user: string) =>
 export const appsAdded = (user: string) =>
   Effect.gen(function* () {
     const computers = yield* (yield* Computers).list(user);
-    const apps = computers.flatMap((computer) => computer.apps);
+    const apps = computers
+      .flatMap((computer) => computer.apps)
+      .filter(({ local }) => local === null);
     return {
       added: [...new Set(apps.map(({ id }) => id))],
       running: [

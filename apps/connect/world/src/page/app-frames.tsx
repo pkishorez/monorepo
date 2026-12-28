@@ -5,12 +5,14 @@ import { createRoot } from 'react-dom/client';
 import { AppUi } from '@kestack/connect-sdk/ui';
 import type { AppUiDefinition } from '@kestack/connect-sdk/ui';
 import { AppFrames } from '@kestack/connect-ui';
+import { Habits } from './habits.tsx';
 import { Notes } from './notes.tsx';
 
 type Drawn = (
   port: MessagePort,
   world: Layer.Layer<Socket.WebSocketConstructor>,
   page: HTMLElement,
+  code: string,
 ) => ReactNode;
 
 export const drawnInPage =
@@ -23,7 +25,17 @@ export const drawNotes: Drawn = (port, world) => (
   <Notes port={port} world={world} />
 );
 
-export const inPageAppFramesLayer = (uis: { readonly [id: string]: Drawn }) =>
+export const drawHabits: Drawn = (port, world, _, code) => (
+  <Habits code={code} port={port} world={world} />
+);
+
+export const inPageAppFramesLayer = ({
+  official,
+  local,
+}: {
+  readonly official: { readonly [id: string]: Drawn };
+  readonly local: Drawn;
+}) =>
   Layer.effect(AppFrames)(
     Effect.gen(function* () {
       const world = Layer.mergeAll(
@@ -33,19 +45,16 @@ export const inPageAppFramesLayer = (uis: { readonly [id: string]: Drawn }) =>
         Layer.succeed(Scheduler.Scheduler)(yield* Scheduler.Scheduler),
       );
       return {
-        show: ({ id }, into, port) =>
+        show: ({ id, code }, into, port) =>
           Effect.gen(function* () {
-            const drawn = uis[id];
-            if (drawn === undefined)
-              return yield* Effect.die(
-                new Error(`No UI for ${id} in this page`),
-              );
+            const drawn = official[id] ?? local;
+            const text = yield* Effect.promise(() => code.text());
             yield* Effect.acquireRelease(
               Effect.sync(() => {
                 const root = createRoot(into, { identifierPrefix: `${id}-` });
                 root.render(
                   <div className="h-full bg-background">
-                    {drawn(port, world, into)}
+                    {drawn(port, world, into, text)}
                   </div>,
                 );
                 return root;

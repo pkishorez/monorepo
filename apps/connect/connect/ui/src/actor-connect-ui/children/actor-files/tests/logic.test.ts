@@ -56,7 +56,7 @@ const ada = (...apps: ReadonlyArray<string>): Computer => ({
   serverSha256: 'connect-1',
   problem: null,
   lastHeardAt: '2026-01-01T00:00:00.000Z',
-  apps: apps.map((id) => ({ id, state: 'Running' })),
+  apps: apps.map((id) => ({ id, state: 'Running', local: null })),
 });
 
 const seenWith = ({
@@ -79,6 +79,7 @@ const seenWith = ({
                 id: 'todos',
                 serverSha256: 'todos-1',
                 status: { _tag: 'Running', key },
+                local: null,
               },
             ],
             leftBehind: [],
@@ -289,6 +290,7 @@ describe('Files', () => {
                 update: () => Effect.die('not asked here'),
                 remove: () => Effect.die('not asked here'),
               },
+              localApps: { add: () => Effect.die('not asked here') },
               release: {
                 get: Effect.die('not asked here'),
                 update: Effect.die('not asked here'),

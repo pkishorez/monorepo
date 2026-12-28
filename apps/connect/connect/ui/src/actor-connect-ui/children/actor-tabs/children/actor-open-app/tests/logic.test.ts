@@ -4,17 +4,24 @@ import type { Connection } from '../../../../../shared/index.ts';
 import { fullScreenApp, OpenApp } from '../index.ts';
 import {
   appComputers,
+  appUi,
   failure,
   filesKept,
   frameFiles,
   isFrameShown,
+  isUnbuilt,
 } from '../shared/index.ts';
 
 const online = (serverSha256: string): Connection => ({
   link: 'Online',
   seen: {
     apps: [
-      { id: 'todos', serverSha256, status: { _tag: 'Running', key: 'k 1' } },
+      {
+        id: 'todos',
+        serverSha256,
+        status: { _tag: 'Running', key: 'k 1' },
+        local: null,
+      },
     ],
     leftBehind: [],
   },
@@ -33,7 +40,7 @@ const computer = (computerId: string) => ({
   serverSha256: 'connect-1',
   problem: null,
   lastHeardAt: '2026-01-01T00:00:00.000Z',
-  apps: [{ id: 'todos', state: 'Running' as const }],
+  apps: [{ id: 'todos', state: 'Running' as const, local: null }],
 });
 
 const read = <A>(value: A) => ({
@@ -64,6 +71,7 @@ const todos = {
   id: 'todos',
   name: 'Todos',
   icon: 'list-checks',
+  description: 'A list',
   serverSha256: 'server-1',
   ui: { url: 'https://cloud.test/ui-1', sha256: 'ui-1' },
 };
@@ -80,7 +88,13 @@ const seenWith = (
     account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada', image: null },
     connections: { connectServer: 'connect-1', computers },
     downloads,
-    app: todos,
+    app: {
+      id: todos.id,
+      name: todos.name,
+      icon: todos.icon,
+      description: todos.description,
+      released: { serverSha256: todos.serverSha256, ui: todos.ui },
+    },
     isShown: true,
     release: { update: null },
   },
@@ -88,7 +102,7 @@ const seenWith = (
     computers: read({
       computers: [computer('ada-macbook'), computer('ada-mini')],
     }),
-    apps: read({ now: [{ ...todos, description: 'A list' }], afterUpdate: [] }),
+    apps: read({ now: [todos], afterUpdate: [] }),
     files: read([wanted]),
   },
 });
@@ -223,6 +237,77 @@ describe('OpenApp', () => {
     expect(isFrameShown(seenWith({}))).toBe(false);
     expect(isFrameShown(seenWith({}, shown('ui-0')))).toBe(false);
     expect(isFrameShown(seenWith({}, shown('ui-1')))).toBe(true);
+  });
+
+  const LOCAL = {
+    folder: '/Users/ada/local-apps/habits',
+    buildsWith: null,
+    building: null,
+    problem: null,
+    history: [],
+  };
+
+  const localOn = (uiSha256: string | null, link: Connection) => {
+    const seen = seenWith({
+      'ada-macbook': {
+        link: link.link,
+        seen: {
+          apps: [
+            {
+              id: 'todos',
+              serverSha256: 'server-9',
+              status: { _tag: 'Running', key: 'k 1' },
+              local: {
+                ...LOCAL,
+                current:
+                  uiSha256 === null
+                    ? null
+                    : { serverSha256: 'server-9', uiSha256, builtAt: 1 },
+              },
+            },
+          ],
+          leftBehind: [],
+        },
+      },
+    });
+    return {
+      ...seen,
+      props: { ...seen.props, app: { ...seen.props.app, released: null } },
+    };
+  };
+
+  it('has the screens of a Local App from its Computer, for whatever build runs', () => {
+    const seen = localOn('ui-9', online('server-9'));
+    expect(frameFiles(seen)).toEqual(['ui-9']);
+    expect(appUi(seen)?.url).toBe(
+      'https://ada-macbook.test/local-apps/todos/ui-9.mjs',
+    );
+    expect(appComputers(seen)[0]?.server).toEqual({
+      url: 'https://ada-macbook.test/apps/todos',
+      key: 'k 1',
+    });
+  });
+
+  it('has no frame for a Local App that was never built', () => {
+    const seen = localOn(null, online('server-9'));
+    expect(frameFiles(seen)).toEqual([]);
+    expect(isUnbuilt(seen)).toBe(true);
+  });
+
+  it('keeps the frame of a Local App whose Computer is away', () => {
+    expect(frameFiles(localOn('ui-9', away))).toEqual(['ui-9']);
+  });
+
+  it('builds a Local App again, instead of asking for an update', () => {
+    const s = Story.start(OpenApp, {
+      props: {
+        ...props,
+        release: { update: null, local: { ...LOCAL, computer: 'Ada-MacBook' } },
+      },
+    });
+    s.send({ _tag: 'UpdateAsked' });
+    s.send({ _tag: 'BuildAnswered' });
+    expect(s.state).toEqual({ _tag: 'Opening' });
   });
 
   const hasNoFrameYet = ({

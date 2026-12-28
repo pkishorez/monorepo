@@ -188,7 +188,12 @@ describe('Library', () => {
       Story.explore(
         Library,
         {},
-        { depth: 4, commands: COMMANDS, invariant: addsOnlyVideos },
+        {
+          depth: 4,
+          states: 20_000,
+          commands: COMMANDS,
+          invariant: addsOnlyVideos,
+        },
       ).closed,
     ).toBe(false);
   });
