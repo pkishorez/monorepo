@@ -2,10 +2,12 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer } from 'effect';
 import { makeOpenCode } from '../../harness/opencode/real/index.ts';
-import { Agent, makeAgent, type Entry, type RunInput } from '../index.ts';
+import { Agent, makeAgent, type StartInput } from '../index.ts';
 import { startModel } from './fixtures/model.ts';
+import { ending, lastText, listen, only } from './kit.ts';
+import { describeReal } from './real.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 120_000;
@@ -41,12 +43,12 @@ const content = JSON.stringify({
   skills: [join(FIXTURES, 'skills', 'skills')],
 });
 
-const base: Omit<RunInput<'opencode'>, 'prompt'> = {
+const base: Omit<StartInput<'opencode'>, 'prompt'> = {
   cwd,
   model: { id: 'mock/mock-1' },
 };
 
-const clean: Omit<RunInput<'opencode'>, 'prompt'> = {
+const clean: Omit<StartInput<'opencode'>, 'prompt'> = {
   ...base,
   setup: {
     defaults: 'none',
@@ -73,22 +75,20 @@ const agentLayer = Layer.effect(
   ),
 );
 
-const tags = (entries: ReadonlyArray<Entry>) =>
-  entries.map((entry) => entry.event._tag);
+afterAll(() => {
+  model?.close();
+  if (!e2e) return;
+  rmSync(cwd, { recursive: true, force: true });
+  rmSync(settings, { recursive: true, force: true });
+});
 
-const ended = (entries: ReadonlyArray<Entry>) => {
-  const last = entries.at(-1)?.event;
-  if (last?._tag !== 'Ended') throw new Error('No Ended last');
-  return last;
-};
+describeReal('the Agent against the real OpenCode', agentLayer, {
+  base: { cwd, model: { id: 'mock/mock-1' }, policy: { level: 'ask' } },
+  wakes: true,
+  nests: true,
+});
 
-describe.runIf(e2e)('the Agent against the real OpenCode', () => {
-  afterAll(() => {
-    model?.close();
-    rmSync(cwd, { recursive: true, force: true });
-    rmSync(settings, { recursive: true, force: true });
-  });
-
+describe.runIf(e2e)('the setup of the real OpenCode', () => {
   layer(agentLayer, { timeout: TIMEOUT, excludeTestServices: true })((it) => {
     it.effect(
       'a clean Run sees only the given skill and its instructions',
@@ -125,24 +125,22 @@ describe.runIf(e2e)('the Agent against the real OpenCode', () => {
           expect(answer.status).toBe('completed');
           expect(answer.text).toContain('blue');
           const asked: Array<string> = [];
-          const again = yield* service
-            .send({ ...clean, session: answer.session, prompt: 'COLOUR' })
-            .pipe(
-              Stream.tap((entry) =>
-                entry.event._tag === 'Requested'
-                  ? Effect.andThen(
-                      Effect.sync(() => asked.push('asked')),
-                      service.respond(entry.session, entry.event.request.id, {
-                        colour: { choices: ['red'] },
-                      }),
-                    )
-                  : Effect.void,
-              ),
-              Stream.runCollect,
-            );
+          const log = yield* listen(service, () =>
+            Effect.sync(() => {
+              asked.push('asked');
+              return { colour: { choices: ['red'] } };
+            }),
+          );
+          const again = yield* log.play(
+            service.send({
+              ...clean,
+              session: answer.session,
+              prompt: 'COLOUR',
+            }),
+          );
           expect(asked).toEqual(['asked']);
-          expect(ended([...again]).text).toContain('red');
-        }),
+          expect(lastText(again)).toContain('red');
+        }).pipe(Effect.scoped),
       TIMEOUT,
     );
 
@@ -163,38 +161,15 @@ describe.runIf(e2e)('the Agent against the real OpenCode', () => {
           };
           const first = yield* service.ask({ ...always, prompt: 'SHELL' });
           expect(asked).toHaveLength(1);
-          const again = yield* service
-            .send({ ...base, session: first.session, prompt: 'SHELL' })
-            .pipe(Stream.runCollect);
-          expect(tags([...again])).not.toContain('Requested');
-          expect(ended([...again]).status).toBe('completed');
+          const log = yield* listen(service);
+          const again = yield* log.play(
+            service.send({ ...base, session: first.session, prompt: 'SHELL' }),
+          );
+          expect(only(again, 'asked')).toEqual([]);
+          expect(ending(again).status).toBe('completed');
           yield* service.ask({ ...always, prompt: 'SHELL' });
           expect(asked).toHaveLength(2);
-        }),
-      TIMEOUT,
-    );
-
-    it.effect(
-      'batches add up to the answer',
-      () =>
-        Effect.gen(function* () {
-          const service = yield* Agent;
-          const entries = [
-            ...(yield* service
-              .run({
-                ...base,
-                prompt: 'STREAM',
-                stream: { words: 4, every: '2 seconds' },
-              })
-              .pipe(Stream.runCollect)),
-          ];
-          expect(tags(entries)).not.toContain('Drift');
-          const texts = entries.flatMap((entry) =>
-            entry.event._tag === 'Text' ? [entry.event.text] : [],
-          );
-          expect(texts.length).toBeGreaterThan(1);
-          expect(texts.join('')).toBe(ended(entries).text);
-        }),
+        }).pipe(Effect.scoped),
       TIMEOUT,
     );
   });

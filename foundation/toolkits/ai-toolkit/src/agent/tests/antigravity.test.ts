@@ -1,22 +1,26 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Layer, Stream } from 'effect';
+import { Effect } from 'effect';
 import type {
   AntigravityService,
-  RunInput as AntigravityRunInput,
+  RunInput,
+  SendInput,
 } from '../../harness/antigravity/contract/index.ts';
 import {
   makeAntigravity,
   recordings,
   type Recording,
 } from '../../harness/antigravity/fake/index.ts';
+import { makeAgent, type StartInput } from '../index.ts';
 import {
-  Agent,
-  makeAgent,
-  type Entry,
-  type Event,
-  type RunInput,
-} from '../index.ts';
+  ending,
+  firstAsked,
+  lastText,
+  listen,
+  only,
+  types,
+  type OnAsked,
+} from './kit.ts';
 
 const cwd = '/tmp/agent-antigravity-fake';
 
@@ -62,284 +66,181 @@ const chunks: Recording = {
   response: { stopReason: 'end_turn' },
 };
 
-const fake = makeAntigravity({
-  linger: '1 second',
-  pace: '5 millis',
-  recordings: { ...recordings, chunks },
-});
-
-const provided = Effect.provide(
-  Layer.effect(Agent, Effect.flatMap(fake, makeAgent)),
-);
-
-const spied = (created: Array<AntigravityRunInput>) =>
+const setup = (onAsked?: OnAsked) =>
   Effect.gen(function* () {
-    const agy = yield* fake;
+    const agy = yield* makeAntigravity({
+      linger: '1 minute',
+      pace: '5 millis',
+      recordings: { ...recordings, chunks },
+    });
+    const created: Array<RunInput> = [];
+    const sent: Array<SendInput> = [];
     const watched: AntigravityService = {
       ...agy,
-      run: (input) => {
-        created.push(input);
-        return agy.run(input);
+      run: (given) => {
+        created.push(given);
+        return agy.run(given);
+      },
+      send: (given) => {
+        sent.push(given);
+        return agy.send(given);
       },
     };
-    return yield* makeAgent(watched);
+    const service = yield* makeAgent(watched);
+    return { created, sent, service, log: yield* listen(service, onAsked) };
   });
 
 const input = (
   prompt: string,
-  extra: Partial<RunInput<'antigravity'>> = {},
-): RunInput<'antigravity'> => ({
+  extra: Partial<StartInput<'antigravity'>> = {},
+): StartInput<'antigravity'> => ({
   cwd,
   prompt,
   ...extra,
 });
 
-const collect = <E>(stream: Stream.Stream<Entry, E>) =>
-  Effect.map(Stream.runCollect(stream), (entries) => [...entries]);
+const texts = (played: Parameters<typeof only>[0]) =>
+  only(played, 'text').map(({ block, channel, offset, text }) => ({
+    block,
+    channel,
+    offset,
+    text,
+  }));
 
-const events = (entries: ReadonlyArray<Entry>): ReadonlyArray<Event> =>
-  entries.map((entry) => entry.event);
-
-const tags = (entries: ReadonlyArray<Entry>) =>
-  events(entries)
-    .map((event) => event._tag)
-    .filter((tag) => tag !== 'Record');
-
-const texts = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Text'
-      ? [
-          {
-            block: event.block,
-            channel: event.channel,
-            offset: event.offset,
-            text: event.text,
-          },
-        ]
-      : [],
-  );
-
-const ended = (entries: ReadonlyArray<Entry>) => {
-  const last = entries.at(-1)?.event;
-  if (last?._tag !== 'Ended') throw new Error('No Ended last');
-  return last;
-};
-
-const allow = (service: Agent['Service']) => (entry: Entry) =>
-  entry.event._tag === 'Requested'
-    ? service.respond(entry.session, entry.event.request.id, {
-        decision: { choices: ['allow'] },
-      })
-    : Effect.void;
+const allow = () => Effect.succeed({ decision: { choices: ['allow'] } });
 
 describe('the Agent over the fake Antigravity', () => {
-  it.effect('a Run is Started, Prompted, its Text, then Ended', () =>
+  it.live('a run is started, prompted, its text, then ended', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('create')));
-      expect(tags(entries)).toEqual(['Started', 'Prompted', 'Text', 'Ended']);
-      expect(entries.every((entry) => entry.harness === 'antigravity')).toBe(
-        true,
-      );
-      expect(ended(entries).status).toBe('completed');
-      expect(ended(entries).text).toBe('hi');
-    }).pipe(provided),
+      const { service, log } = yield* setup();
+      const played = yield* log.play(service.start(input('create')));
+      expect(types(played)).toEqual(['started', 'prompted', 'text', 'ended']);
+      expect(played.records[0]).toMatchObject({
+        harness: 'antigravity',
+        version: '1.6.0',
+      });
+      expect(ending(played).status).toBe('completed');
+      expect(lastText(played)).toBe('hi');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('chunks get block ids per channel and tool call, in batches', () =>
+  it.live('chunks are blocks per channel and tool call', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(
-          input('chunks', { stream: { words: 100, every: '1 minute' } }),
-        ),
-      );
-      const batches = texts(entries);
-      const run = batches[0]?.block.split(':')[0];
-      expect(batches).toEqual([
+      const { service, log } = yield* setup();
+      const first = yield* log.play(service.start(input('chunks')));
+      const blocks = texts(first);
+      const prefix = blocks[0]?.block.split(':')[0];
+      expect(blocks).toEqual([
         {
-          block: `${run}:1`,
+          block: `${prefix}:1`,
           channel: 'reasoning',
           offset: 0,
           text: 'Thinking hard',
         },
-        { block: `${run}:2`, channel: 'text', offset: 0, text: 'one two ' },
+        { block: `${prefix}:2`, channel: 'text', offset: 0, text: 'one two ' },
         {
-          block: `${run}:2`,
+          block: `${prefix}:2`,
           channel: 'text',
           offset: 8,
           text: 'three four',
         },
         {
-          block: `${run}:3`,
+          block: `${prefix}:3`,
           channel: 'text',
           offset: 0,
           text: '\n\nfive six',
         },
       ]);
-      expect(ended(entries).text).toBe('\n\nfive six');
-      expect(
-        events(entries).some(
-          (event) =>
-            event._tag === 'Record' &&
-            (event.record as { update: SessionUpdate }).update.sessionUpdate ===
-              'agent_message_chunk',
-        ),
-      ).toBe(false);
-    }).pipe(provided),
+      expect(JSON.stringify(only(first, 'raw'))).not.toContain(
+        'agent_message_chunk',
+      );
+      const { session } = first;
+      const next = yield* log.play(
+        service.send({ ...input('chunks'), session }),
+      );
+      const ids = new Set(blocks.map(({ block }) => block));
+      expect(texts(next).some(({ block }) => ids.has(block))).toBe(false);
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a block keeps its id across batches, a new Run gets new ids', () =>
+  it.live('a permission waits for respond, then is answered', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const first = yield* collect(
-        service.run(
-          input('chunks', { stream: { words: 2, every: '1 minute' } }),
-        ),
-      );
-      const second = yield* collect(service.run(input('chunks')));
-      const blocks = texts(first)
-        .filter((text) => text.channel === 'text')
-        .map(({ block, offset, text }) => ({ block, offset, text }));
-      const run = blocks[0]?.block.split(':')[0];
-      expect(blocks).toEqual([
-        { block: `${run}:2`, offset: 0, text: 'one two ' },
-        { block: `${run}:2`, offset: 8, text: 'three four' },
-        { block: `${run}:3`, offset: 0, text: '\n\nfive six' },
-      ]);
-      const ids = new Set(texts(first).map((text) => text.block));
-      expect(texts(second).some((text) => ids.has(text.block))).toBe(false);
-    }).pipe(provided),
-  );
-
-  it.effect('raw keeps every chunk as a record and adds no Text', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('chunks', { stream: 'raw' })),
-      );
-      expect(texts(entries)).toEqual([]);
-      expect(ended(entries).text).toBe('\n\nfive six');
-    }).pipe(provided),
-  );
-
-  it.effect('a permission waits for respond, then is Answered', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('permission')).pipe(Stream.tap(allow(service))),
-      );
-      const requested = events(entries).find(
-        (event) => event._tag === 'Requested',
-      );
-      if (requested?._tag !== 'Requested') throw new Error('No request');
-      expect(requested.request.kind).toBe('approval');
-      expect(requested.request.items[0]?.choices.map((one) => one.id)).toEqual([
+      const { service, log } = yield* setup(allow);
+      const played = yield* log.play(service.start(input('permission')));
+      const question = yield* firstAsked(log);
+      expect(question.kind).toBe('approval');
+      expect(question.items[0]?.choices.map((one) => one.id)).toEqual([
         'allow',
         'deny',
       ]);
-      const order = tags(entries);
-      expect(order.indexOf('Requested')).toBeLessThan(
-        order.indexOf('Answered'),
-      );
-      expect(order).not.toContain('Expired');
-      expect(ended(entries).status).toBe('completed');
-    }).pipe(provided),
+      const order = types(played);
+      expect(order.indexOf('asked')).toBeLessThan(order.indexOf('answered'));
+      expect(order).not.toContain('expired');
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('an agy question is answered with the chosen value', () =>
+  it.live('an agy question is answered with the chosen value', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('question')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.respond(entry.session, entry.event.request.id, {
-                  q1: { choices: ['2'] },
-                })
-              : Effect.void,
-          ),
-        ),
+      const { service, log } = yield* setup(() =>
+        Effect.succeed({ q1: { choices: ['2'] } }),
       );
-      const requested = events(entries).find(
-        (event) => event._tag === 'Requested',
-      );
-      if (requested?._tag !== 'Requested') throw new Error('No request');
-      expect(requested.request.kind).toBe('question');
-      expect(tags(entries)).toContain('Answered');
-      expect(ended(entries).status).toBe('completed');
-    }).pipe(provided),
+      const played = yield* log.play(service.start(input('question')));
+      expect((yield* firstAsked(log)).kind).toBe('question');
+      expect(only(played, 'answered')).toHaveLength(1);
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('cancel expires the open request and ends cancelled', () =>
+  it.live('cancel expires the open question and ends cancelled', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service
-          .run(input('cancel'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? service.cancel(entry.session)
-                : Effect.void,
-            ),
-          ),
-      );
-      const order = tags(entries);
-      expect(order).toContain('Expired');
-      expect(order.indexOf('Expired')).toBeLessThan(order.indexOf('Ended'));
-      expect(order).not.toContain('Answered');
-      expect(ended(entries).status).toBe('cancelled');
-    }).pipe(provided),
+      const { service, log } = yield* setup();
+      const started = yield* service.start(input('cancel'));
+      yield* firstAsked(log);
+      yield* service.cancel(started.session);
+      const played = yield* log.played(started);
+      const order = types(played);
+      expect(order.indexOf('expired')).toBeLessThan(order.indexOf('ended'));
+      expect(order).not.toContain('answered');
+      expect(ending(played).status).toBe('cancelled');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a steer joins the Run in progress', () =>
+  it.live('a steer joins the run in progress', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('steer')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? allow(service)(entry).pipe(
-                  Effect.andThen(
-                    service
-                      .send({
-                        ...input('steered'),
-                        session: entry.session,
-                        mode: 'steer',
-                      })
-                      .pipe(Stream.runDrain, Effect.forkChild),
-                  ),
-                )
-              : Effect.void,
-          ),
-        ),
-      );
-      expect(tags(entries)).toContain('Steered');
-      expect(ended(entries).status).toBe('completed');
-      expect(ended(entries).text).toBe('steered');
-    }).pipe(provided),
+      const { service, log } = yield* setup();
+      const first = yield* service.start(input('steer'));
+      const { request } = yield* firstAsked(log);
+      const steered = yield* service.send({
+        ...input('steered'),
+        session: first.session,
+        mode: 'steer',
+      });
+      expect(steered).toEqual(first);
+      yield* service.respond(first.session, request, {
+        decision: { choices: ['allow'] },
+      });
+      const played = yield* log.played(first);
+      expect(only(played, 'steered')).toHaveLength(1);
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('setup, model, effort and policy reach session/new', () =>
+  it.live('setup, model, effort and policy reach session/new', () =>
     Effect.gen(function* () {
-      const created: Array<AntigravityRunInput> = [];
-      const service = yield* spied(created);
-      yield* collect(
-        service.run(
-          input('create', {
-            model: { id: 'gemini-4-hydrogen', effort: 'max' },
-            policy: { level: 'full' },
-            setup: {
-              defaults: 'none',
-              instructions: 'Be brief.',
-              mcp: {
-                local: { command: 'node', args: ['mcp.mjs'], env: { A: '1' } },
-                remote: { url: 'http://x/mcp', headers: { B: '2' } },
-              },
+      const { created, service } = yield* setup();
+      yield* service.start(
+        input('create', {
+          model: { id: 'gemini-4-hydrogen', effort: 'max' },
+          policy: { level: 'full' },
+          setup: {
+            instructions: 'Be brief.',
+            mcp: {
+              local: { command: 'node', args: ['mcp.mjs'], env: { A: '1' } },
+              remote: { url: 'http://x/mcp', headers: { B: '2' } },
             },
-          }),
-        ),
+          },
+        }),
       );
       expect(created[0]).toMatchObject({
         systemPrompt: 'Be brief.',
@@ -370,38 +271,58 @@ describe('the Agent over the fake Antigravity', () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect('plan wins over the level', () =>
+  it.live('a send names every setting, so what is left out resets', () =>
     Effect.gen(function* () {
-      const created: Array<AntigravityRunInput> = [];
-      const service = yield* spied(created);
-      yield* collect(
-        service.run(input('create', { policy: { level: 'full', plan: true } })),
+      const { created, sent, service, log } = yield* setup();
+      const { session } = yield* log.play(
+        service.start(
+          input('create', { policy: { level: 'full', plan: true } }),
+        ),
       );
-      expect(created[0]?.config).toEqual([{ configId: 'mode', value: 'plan' }]);
-      expect(created[0]?.flags).toEqual({});
+      expect(created[0]).toMatchObject({
+        config: [{ configId: 'mode', value: 'plan' }],
+        flags: {},
+      });
+      yield* log.play(service.send({ ...input('send'), session }));
+      expect(sent[0]).toMatchObject({
+        config: [
+          { configId: 'model', value: 'gemini-3.8-flash' },
+          { configId: 'thought_level', value: expect.any(String) },
+          { configId: 'mode', value: 'default' },
+        ],
+        flags: {},
+        session: { mcpServers: [] },
+      });
     }).pipe(Effect.scoped),
   );
 
-  it.effect('fork is Unsupported', () =>
+  it.live('it forks from the last reply only, and has no jobs', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const error = yield* collect(
-        service.fork({ ...input('create'), session: 'any' }),
-      ).pipe(Effect.flip);
-      expect(error).toMatchObject({ _tag: 'Unsupported', feature: 'fork' });
+      const { service, log } = yield* setup();
+      const { session } = yield* log.play(service.start(input('create')));
+      const forked = yield* log.play(
+        service.fork({ ...input('send'), session }),
+      );
+      expect(forked.session).not.toBe(session);
+      expect(
+        yield* Effect.flip(
+          service.fork({ ...input('send'), session, at: 'earlier' }),
+        ),
+      ).toMatchObject({ _tag: 'Unsupported' });
       expect(service.capabilities).toMatchObject({
         steer: true,
-        fork: false,
+        fork: 'last',
+        jobs: false,
         always: false,
         elicitation: false,
         clean: { settings: false, skills: false, mcp: false },
       });
-    }).pipe(provided),
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('status shows Antigravity installed with its tier', () =>
+  it.live('status shows Antigravity installed with its tier', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { service } = yield* setup();
       const status = yield* service.status;
       expect(status).toMatchObject({
         installed: true,
@@ -412,6 +333,6 @@ describe('the Agent over the fake Antigravity', () => {
       expect(status.models.find((model) => model.default)?.id).toBe(
         'gemini-3.8-flash',
       );
-    }).pipe(provided),
+    }).pipe(Effect.scoped),
   );
 });

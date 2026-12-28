@@ -8,6 +8,7 @@ import type {
   McpInput,
   Methods,
   Out,
+  Own,
   RunInput,
   SendInput,
   SessionID,
@@ -27,6 +28,12 @@ export interface OpenCodeService extends Methods {
   readonly cancel: (
     session: SessionID,
   ) => Effect.Effect<void, NotLive | OpenCodeError>;
+  readonly stopJob: (
+    session: SessionID,
+    job: string,
+  ) => Effect.Effect<void, NotLive | OpenCodeError>;
+  readonly close: (session: SessionID) => Effect.Effect<void, NotLive>;
+  readonly listen: Effect.Effect<Stream.Stream<Own>, never, Scope.Scope>;
   readonly watch: (session: SessionID) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
   readonly addMcp: (

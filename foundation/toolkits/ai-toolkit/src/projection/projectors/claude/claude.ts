@@ -1,21 +1,21 @@
 import type {
   PermissionResult,
   PermissionUpdate,
+  SDKMessage,
+  SDKUserMessageReplay,
 } from '@anthropic-ai/claude-agent-sdk';
 import type {
   ClaudeAnswer,
   ClaudeRequest,
   ElicitationAsk,
-  Out,
   ToolRequest,
 } from '../../../harness/claude/contract/index.ts';
 import {
   contentOfReply,
-  make,
   type Projector,
   type Reply,
 } from '../../shared/index.ts';
-import { project, questionOf } from './project.ts';
+import { promptOf, questionOf, raw } from './project.ts';
 import { itemsOf } from './tools.ts';
 
 const DECLINED = 'The user declined.';
@@ -81,13 +81,16 @@ const answer = (request: ClaudeRequest, reply: Reply): ClaudeAnswer =>
     ? elicitationAnswer(request, reply)
     : toolAnswer(request, reply);
 
-export const claude: Projector<Out, ClaudeRequest, ClaudeAnswer> = make(
-  project,
-  {
-    answer,
-    question: questionOf,
-    requestId: (request) => request.options.requestId,
-    isDelta: (out) =>
-      out._tag === 'Record' && out.record.type === 'stream_event',
-  },
-);
+export const claude: Projector<
+  SDKMessage,
+  SDKUserMessageReplay,
+  unknown,
+  ClaudeRequest,
+  ClaudeAnswer
+> = {
+  raw,
+  steered: (message) => promptOf(message.message, true),
+  ended: () => [],
+  question: questionOf,
+  answer,
+};

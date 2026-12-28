@@ -1,15 +1,14 @@
 import type {
   ItemCompleted,
-  Out,
   ServerNotification,
   ServerRequest,
 } from '../../../harness/codex/contract/index.ts';
 import {
   itemsOfForm,
   oneLine,
+  optional,
   type Choice,
   type Context,
-  type Entry,
   type Image,
   type Item,
   type Part,
@@ -37,7 +36,7 @@ const PLAN: Readonly<Record<string, Todo['status']>> = {
   completed: 'done',
 };
 
-const promptOf = (item: UserMessage, steered: boolean): Part => ({
+export const promptOf = (item: UserMessage, steered: boolean): Part => ({
   type: 'prompt',
   text: item.content
     .flatMap((input) => (input.type === 'text' ? [input.text] : []))
@@ -58,49 +57,40 @@ const completedOf = (
   if (isTool(item))
     return {
       agent,
-      role: 'tool',
       parts: [resultOf(item, limit)],
     };
   switch (item.type) {
-    case 'agentMessage':
-    case 'plan':
-      return item.text.trim() === ''
-        ? undefined
-        : {
-            agent,
-            role: 'assistant',
-            parts: [{ type: 'text', text: item.text, stream: item.id }],
-          };
-    case 'reasoning': {
-      const text = [...item.summary, ...item.content].join('\n\n').trim();
-      return text === ''
-        ? undefined
-        : {
-            agent,
-            role: 'assistant',
-            parts: [{ type: 'reasoning', text, stream: item.id }],
-          };
-    }
     case 'userMessage':
       return agent === null
         ? undefined
-        : { agent, role: 'user', parts: [promptOf(item, false)] };
+        : { agent, parts: [promptOf(item, false)] };
+    case 'subAgentActivity':
+      return {
+        agent,
+        parts: [
+          item.kind === 'started'
+            ? {
+                type: 'agent',
+                id: item.agentThreadId,
+                title: item.agentPath,
+                ...optional('model', item.model ?? undefined),
+              }
+            : { type: 'agent', id: item.agentThreadId },
+        ],
+      };
     case 'contextCompaction':
       return {
         agent,
-        role: 'system',
         parts: [{ type: 'notice', text: 'Context compacted' }],
       };
     case 'enteredReviewMode':
       return {
         agent,
-        role: 'system',
         parts: [{ type: 'notice', text: 'Review started' }],
       };
     case 'exitedReviewMode':
       return {
         agent,
-        role: 'system',
         parts: [{ type: 'notice', text: 'Review finished' }],
       };
     default:
@@ -108,21 +98,9 @@ const completedOf = (
   }
 };
 
-const chunk = (
-  agent: string | null,
-  channel: 'text' | 'reasoning',
-  stream: string,
-  text: string,
-): Projected => ({
-  agent,
-  role: 'assistant',
-  parts: [{ type: 'chunk', channel, text, stream }],
-});
-
-const notificationOf = (
+export const raw = (
   record: ServerNotification,
-  session: string,
-  limit: number,
+  { session, limit }: Context,
 ): Projected | undefined => {
   const thread =
     'threadId' in record.params && typeof record.params.threadId === 'string'
@@ -132,26 +110,13 @@ const notificationOf = (
   switch (record.method) {
     case 'item/started': {
       const { item } = record.params;
-      return isTool(item)
-        ? { agent, role: 'assistant', parts: [toolOf(item)] }
-        : undefined;
+      return isTool(item) ? { agent, parts: [toolOf(item)] } : undefined;
     }
     case 'item/completed':
       return completedOf(record.params.item, agent, limit);
-    case 'item/agentMessage/delta':
-      return chunk(agent, 'text', record.params.itemId, record.params.delta);
-    case 'item/reasoning/summaryTextDelta':
-    case 'item/reasoning/textDelta':
-      return chunk(
-        agent,
-        'reasoning',
-        record.params.itemId,
-        record.params.delta,
-      );
     case 'turn/plan/updated':
       return {
         agent,
-        role: 'assistant',
         parts: [
           {
             type: 'plan',
@@ -166,7 +131,6 @@ const notificationOf = (
       const { last, modelContextWindow } = record.params.tokenUsage;
       return {
         agent,
-        role: 'system',
         parts: [
           {
             type: 'context',
@@ -178,12 +142,15 @@ const notificationOf = (
         ],
       };
     }
+    case 'turn/started':
+      return agent === null
+        ? undefined
+        : { agent, parts: [{ type: 'start', by: 'agent' }] };
     case 'turn/completed': {
       const { turn } = record.params;
       if (agent === null) return undefined;
       return {
         agent,
-        role: 'system',
         parts: [
           {
             type: 'end',
@@ -202,7 +169,6 @@ const notificationOf = (
       const { error, willRetry } = record.params;
       return {
         agent,
-        role: 'system',
         parts: [
           {
             type: 'error',
@@ -391,56 +357,6 @@ export const questionOf = (request: ServerRequest): Question | undefined => {
         items: itemsOfForm(params.requestedSchema),
       };
     }
-    default:
-      return undefined;
-  }
-};
-
-const threadOf = (request: ServerRequest): string | undefined =>
-  'threadId' in request.params && typeof request.params.threadId === 'string'
-    ? request.params.threadId
-    : undefined;
-
-export const project = (
-  entry: Entry<Out>,
-  context: Required<Context>,
-): Projected | undefined => {
-  const out = entry.record;
-  switch (out._tag) {
-    case 'Record':
-      return notificationOf(out.record, context.session, context.limit);
-    case 'Requested': {
-      const question = questionOf(out.request);
-      const thread = threadOf(out.request);
-      return question === undefined
-        ? undefined
-        : {
-            agent:
-              thread === undefined || thread === context.session
-                ? null
-                : thread,
-            role: 'assistant',
-            parts: [question],
-          };
-    }
-    case 'Steered': {
-      const { item } = out.message.params;
-      return item.type === 'userMessage'
-        ? { agent: null, role: 'user', parts: [promptOf(item, true)] }
-        : undefined;
-    }
-    case 'Ended':
-      return {
-        agent: null,
-        role: 'system',
-        parts: [
-          {
-            type: 'end',
-            status: out.status,
-            ...(out.error === undefined ? {} : { error: out.error.message }),
-          },
-        ],
-      };
     default:
       return undefined;
   }

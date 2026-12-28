@@ -1,0 +1,103 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "permission",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000012",
+   "run": "run-1",
+   "at": 12,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_12486859764443691958",
+    "name": "shell",
+    "kind": "command",
+    "title": "echo hi",
+    "command": "echo hi"
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "call_12486859764443691958",
+    "output": "hi\n",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000013",
+   "run": "run-1",
+   "at": 13,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "approval",
+    "title": "Run echo hi?",
+    "items": [
+     {
+      "id": "decision",
+      "text": "Allow this?",
+      "choices": [
+       {
+        "id": "allow",
+        "label": "Allow"
+       },
+       {
+        "id": "always",
+        "label": "Allow for this session"
+       },
+       {
+        "id": "deny",
+        "label": "Deny"
+       }
+      ],
+      "multiple": false,
+      "other": false,
+      "secret": false
+     }
+    ],
+    "request": "per_fake00000003",
+    "call": "call_12486859764443691958",
+    "detail": "For this session: shell echo *"
+   },
+   "status": "answered",
+   "reply": {
+    "decision": {
+     "choices": [
+      "allow"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000024",
+   "run": "run-1",
+   "at": 24,
+   "type": "text",
+   "channel": "text",
+   "text": "done steered"
+  },
+  {
+   "id": "000030",
+   "run": "run-1",
+   "at": 30,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2606abe22001Kss9ZqrT7iBkwa"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 15995
+ }
+}

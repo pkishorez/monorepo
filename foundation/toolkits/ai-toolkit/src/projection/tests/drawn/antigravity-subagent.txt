@@ -1,0 +1,86 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "subagent",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000005",
+   "run": "run-1",
+   "at": 5,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_13284783874661982053",
+    "name": "invoke_subagent",
+    "title": "Shell Command Runner",
+    "kind": "agent",
+    "prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+    "agent": "call_13284783874661982053",
+    "agentType": "self"
+   },
+   "status": "completed",
+   "agent": "call_13284783874661982053",
+   "result": {
+    "type": "result",
+    "call": "call_13284783874661982053",
+    "output": "",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000007",
+   "run": "run-1",
+   "at": 7,
+   "type": "text",
+   "channel": "text",
+   "text": "Invoked the subagent (`fcefd36d-06d6-4cf7-a6b1-594ee7b219ed`). Waiting for its reply."
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "text",
+   "channel": "text",
+   "text": "\n\nThe subagent replied: `banana`"
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "end",
+   "status": "completed",
+   "usage": {
+    "input": 24528,
+    "output": 272,
+    "cacheRead": 35409,
+    "cacheWrite": 0
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {
+  "call_13284783874661982053": {
+   "id": "call_13284783874661982053",
+   "parent": null,
+   "status": "completed",
+   "items": [],
+   "call": "call_13284783874661982053",
+   "prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+   "title": "Shell Command Runner",
+   "agentType": "self"
+  }
+ },
+ "jobs": [],
+ "context": {
+  "used": 20283,
+  "size": 1048576
+ }
+}

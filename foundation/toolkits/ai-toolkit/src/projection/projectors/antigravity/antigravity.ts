@@ -1,16 +1,19 @@
 import type {
+  ContentBlock,
+  SessionNotification,
+} from '@agentclientprotocol/sdk/unstable';
+import type {
   Answer,
-  Out,
+  Answered,
   Request,
 } from '../../../harness/antigravity/contract/index.ts';
 import {
   contentOfReply,
   isObject,
-  make,
   type Projector,
   type Reply,
 } from '../../shared/index.ts';
-import { project, questionOf } from './project.ts';
+import { promptOf, questionOf, raw, usageOf } from './project.ts';
 
 const answer = (request: Request, reply: Reply): Answer => {
   const chosen = reply?.['decision']?.choices[0];
@@ -26,9 +29,10 @@ const answer = (request: Request, reply: Reply): Answer => {
   return { action: 'accept', content: contentOfReply(schema, reply) };
 };
 
-export const antigravity: Projector<Out, Request, Answer> = make(project, {
-  answer,
-  question: questionOf,
-  requestId: (request) => String(request.id),
-  isDelta: () => false,
-});
+export const antigravity: Projector<
+  SessionNotification,
+  ReadonlyArray<ContentBlock>,
+  Answered | undefined,
+  Request,
+  Answer
+> = { raw, steered: promptOf, ended: usageOf, question: questionOf, answer };

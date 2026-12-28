@@ -1,22 +1,16 @@
 import type {
   Answer,
+  Event,
   FormCreated,
-  Out,
   Request,
+  UserMessage,
 } from '../../../harness/opencode/contract/index.ts';
-import { make, type Projector, type Reply } from '../../shared/index.ts';
-import { project, questionOf } from './project.ts';
+import { type Projector, type Reply } from '../../shared/index.ts';
+import { promptOf, questionOf, raw } from './project.ts';
 
 type Field = FormCreated['data']['form']['fields'][number];
 
 type Value = string | number | boolean | ReadonlyArray<string>;
-
-const DELTAS = new Set([
-  'session.text.delta',
-  'session.reasoning.delta',
-  'session.tool.input.delta',
-  'session.compaction.delta',
-]);
 
 const valueOf = (
   field: Field,
@@ -67,12 +61,11 @@ const answer = (request: Request, reply: Reply): Answer | undefined => {
   };
 };
 
-export const opencode: Projector<Out, Request, Answer> = make(project, {
-  answer,
-  question: questionOf,
-  requestId: (request) =>
-    request.type === 'permission.asked'
-      ? request.data.id
-      : request.data.form.id,
-  isDelta: (out) => out._tag === 'Record' && DELTAS.has(out.record.type),
-});
+export const opencode: Projector<Event, UserMessage, unknown, Request, Answer> =
+  {
+    raw,
+    steered: promptOf,
+    ended: () => [],
+    question: questionOf,
+    answer,
+  };

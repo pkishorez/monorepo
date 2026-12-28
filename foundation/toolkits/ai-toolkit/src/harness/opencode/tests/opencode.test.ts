@@ -6,6 +6,7 @@ import {
   OpenCode,
   type OpenCodeError,
   type Out,
+  type Own,
   type SessionID,
 } from '../contract/index.js';
 import { layer, type Options, recordings } from '../fake/index.js';
@@ -70,6 +71,27 @@ const joinedTo = (outs: ReadonlyArray<Out>): ReadonlyArray<Out> =>
 
 const permission = { text: 'permission' };
 
+const listening = Effect.gen(function* () {
+  const opencode = yield* OpenCode;
+  const own: Array<Own> = [];
+  const heard = yield* opencode.listen;
+  yield* heard.pipe(
+    Stream.runForEach((one) => Effect.sync(() => own.push(one))),
+    Effect.forkScoped,
+  );
+  return own;
+});
+
+const jobsOf = (own: ReadonlyArray<Own>) =>
+  own.flatMap((one) => (one._tag === 'Job' ? [one.job] : []));
+
+const settled = (test: () => boolean) =>
+  Effect.gen(function* () {
+    for (let turn = 0; turn < 1_000 && !test(); turn += 1)
+      yield* Effect.yieldNow;
+    expect(test()).toBe(true);
+  });
+
 describe('OpenCode on the fake', () => {
   it.effect('create starts with Started and ends completed', () =>
     run(
@@ -87,7 +109,9 @@ describe('OpenCode on the fake', () => {
         const id = first?._tag === 'Started' ? first.session : undefined;
         const original = recordings['create']?.[0];
         expect(id).not.toBe(
-          original?.type === 'session.inbox.enqueued'
+          original !== undefined &&
+            'type' in original &&
+            original.type === 'session.inbox.enqueued'
             ? original.data.sessionID
             : undefined,
         );
@@ -519,6 +543,93 @@ describe('OpenCode on the fake', () => {
         );
         expect(last(next)).toMatchObject({ status: 'completed' });
       }),
+    ),
+  );
+
+  it.effect.each([
+    { name: 'background', kind: 'command', title: 'sleep 4; echo finished' },
+    { name: 'subagent', kind: 'agent', title: 'child' },
+  ])('a $name job outlives its Run and starts another one', (one) =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        const own = yield* listening;
+        const outs = yield* opencode
+          .run({ prompt: { text: one.name } })
+          .pipe(Stream.runCollect);
+        expect(last(outs)).toMatchObject({ status: 'completed' });
+        yield* TestClock.adjust('3 seconds');
+        expect(yield* opencode.live).toHaveLength(1);
+        expect(jobsOf(own)).toEqual([
+          {
+            id: expect.any(String),
+            kind: one.kind,
+            title: one.title,
+            call: 'call_2',
+            status: 'running',
+          },
+        ]);
+        yield* TestClock.adjust('1 second');
+        yield* settled(() => own.at(-1)?._tag === 'Gone');
+        expect(jobsOf(own).at(-1)?.status).toBe('completed');
+        const again = own.find((heard) => heard._tag === 'Run');
+        if (again?._tag !== 'Run') throw new Error('No own Run');
+        const more = yield* Stream.runCollect(again.run);
+        expect(tags(more)[0]).toBe('Started');
+        expect(last(more)).toMatchObject({ status: 'completed' });
+        expect(yield* opencode.live).toEqual([]);
+      }).pipe(Effect.scoped),
+      { linger: 0 },
+    ),
+  );
+
+  it.effect('stopJob stops a background command', () =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        const own = yield* listening;
+        const { id, fiber } = yield* start(
+          opencode.run({ prompt: { text: 'background' } }),
+        );
+        yield* Fiber.join(fiber);
+        yield* settled(() => jobsOf(own).length === 1);
+        const failure = yield* opencode.stopJob(id, 'other').pipe(Effect.flip);
+        expect(failure.message).toContain('other');
+        yield* opencode.stopJob(id, jobsOf(own)[0]?.id ?? '');
+        yield* settled(() => own.at(-1)?._tag === 'Gone');
+        expect(jobsOf(own).at(-1)?.status).toBe('stopped');
+      }).pipe(Effect.scoped),
+      { linger: 0 },
+    ),
+  );
+
+  it.effect('close ends the Run, what waits and the jobs', () =>
+    run(
+      Effect.gen(function* () {
+        const opencode = yield* OpenCode;
+        const own = yield* listening;
+        const first = yield* start(
+          opencode.run({ prompt: { text: 'background' } }),
+        );
+        yield* Fiber.join(first.fiber);
+        yield* settled(() => jobsOf(own).length === 1);
+        const second = yield* start(
+          opencode.send({ session: first.id, prompt: permission }),
+        );
+        yield* asked(first.id);
+        const third = yield* start(
+          opencode.send({ session: first.id, prompt: permission }),
+        );
+        yield* opencode.close(first.id);
+        for (const { fiber } of [second, third])
+          expect(last(yield* Fiber.join(fiber))).toMatchObject({
+            status: 'cancelled',
+          });
+        yield* settled(() => own.at(-1)?._tag === 'Gone');
+        expect(own.at(-1)).toEqual({ _tag: 'Gone', session: first.id });
+        expect(jobsOf(own).at(-1)?.status).toBe('stopped');
+        expect(yield* opencode.live).toEqual([]);
+      }).pipe(Effect.scoped),
     ),
   );
 });

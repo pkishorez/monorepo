@@ -6,12 +6,15 @@ import {
   type Params,
   type RequestId,
   type Result,
+  type ThreadItem,
   type ThreadStartResponse,
   type Turn,
   type TurnStartParams,
 } from '../contract/index.ts';
 import { Driver, type Connection, type Message } from '../shared/index.ts';
 import type { Answers, Recording, Step } from './recordings/index.ts';
+
+type Terminal = Extract<ThreadItem, { readonly type: 'commandExecution' }>;
 
 export interface Options {
   readonly recordings: Readonly<Record<string, Recording>>;
@@ -20,6 +23,7 @@ export interface Options {
 
 const turnOf = (id: string, status: Turn['status']): Turn => ({
   id,
+  clientTurnId: null,
   rootTurnId: id,
   items: [],
   itemsView: 'notLoaded',
@@ -65,8 +69,24 @@ const start = (options: Options) => () =>
       | { readonly id: string; readonly replay: Fiber.Fiber<void> }
       | undefined;
     let exited: CodexError | undefined;
+    let playing: Fiber.Fiber<void> | undefined;
+    const terminals = new Map<string, Terminal>();
 
-    const offer = (message: Message) => Queue.offer(messages, message);
+    const offer = (message: Message) => {
+      if (
+        message.method === 'item/started' &&
+        message.params.item.type === 'commandExecution'
+      )
+        terminals.set(message.params.item.id, message.params.item);
+      if (message.method === 'item/completed')
+        terminals.delete(message.params.item.id);
+      if (
+        message.method === 'turn/completed' &&
+        message.params.threadId === threadId
+      )
+        turn = undefined;
+      return Queue.offer(messages, message);
+    };
 
     const thread = (id: string) =>
       Effect.gen(function* () {
@@ -97,6 +117,10 @@ const start = (options: Options) => () =>
             yield* Queue.fail(messages, exited);
             return;
           }
+          if ('wait' in step) {
+            yield* Effect.sleep(step.wait);
+            continue;
+          }
           if (isSteerEcho(step)) continue;
           if ('id' in step) {
             const answered = yield* Deferred.make<void>();
@@ -109,7 +133,6 @@ const start = (options: Options) => () =>
             yield* Deferred.await(answered);
           yield* offer(step);
         }
-        turn = undefined;
       });
 
     const request = <M extends Method>(
@@ -130,10 +153,9 @@ const start = (options: Options) => () =>
               params as Params<'turn/start'>,
             );
             const id = crypto.randomUUID();
-            turn = {
-              id,
-              replay: yield* Effect.forkDetach(replay(recording, id)),
-            };
+            if (playing !== undefined) yield* Fiber.interrupt(playing);
+            playing = yield* Effect.forkDetach(replay(recording, id));
+            turn = { id, replay: playing };
             return { turn: turnOf(id, 'inProgress') };
           }
           case 'turn/steer': {
@@ -176,6 +198,38 @@ const start = (options: Options) => () =>
             });
             return {};
           }
+          case 'thread/backgroundTerminals/list':
+            return {
+              data: [...terminals.values()].map((item) => ({
+                itemId: item.id,
+                processId: item.processId ?? '',
+                command: item.command,
+                cwd: item.cwd,
+                osPid: null,
+                cpuPercent: null,
+                rssKb: null,
+              })),
+              nextCursor: null,
+            };
+          case 'thread/backgroundTerminals/terminate': {
+            const { processId } =
+              params as Params<'thread/backgroundTerminals/terminate'>;
+            const terminal = [...terminals.values()].find(
+              (item) => item.processId === processId,
+            );
+            if (terminal === undefined) return { terminated: false };
+            if (playing !== undefined) yield* Fiber.interrupt(playing);
+            yield* offer({
+              method: 'item/completed',
+              params: {
+                item: { ...terminal, status: 'failed', exitCode: null },
+                threadId,
+                turnId: '',
+                completedAtMs: Date.now(),
+              },
+            });
+            return { terminated: true };
+          }
           default: {
             const answer = options.answers[method];
             if (answer === undefined)
@@ -188,7 +242,7 @@ const start = (options: Options) => () =>
       }) as Effect.Effect<Result<M>, CodexError>;
 
     yield* Effect.addFinalizer(() =>
-      turn === undefined ? Effect.void : Fiber.interrupt(turn.replay),
+      playing === undefined ? Effect.void : Fiber.interrupt(playing),
     );
 
     return {

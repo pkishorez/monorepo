@@ -18,17 +18,21 @@ import {
   type ServerNotification,
   type ServerRequest,
   type ThreadStartParams,
+  type Turn,
   type TurnInput,
   type TurnStatus,
 } from '../contract/index.ts';
 import type { Connection, Message } from './driver.ts';
-import { Out } from './out.ts';
+import { makeJobs } from './jobs.ts';
+import { Out, Own } from './out.ts';
 
 export interface Opened {
   readonly id: string;
   readonly cwd: string;
   readonly model: string;
   readonly settings: Settings;
+  readonly tell: (own: Own) => Effect.Effect<void>;
+  readonly hold: Effect.Effect<Effect.Effect<void>>;
 }
 
 export type Settings = Pick<
@@ -40,7 +44,9 @@ export interface Instance {
   readonly id: string;
   readonly settings: Settings;
   readonly busy: Effect.Effect<boolean>;
+  readonly reopen: Effect.Effect<void>;
   readonly close: Effect.Effect<void>;
+  readonly stopJob: (job: string) => Effect.Effect<void, CodexError>;
   readonly state: SubscriptionRef.SubscriptionRef<Live>;
   readonly gone: Deferred.Deferred<void>;
   readonly queue: (
@@ -70,6 +76,7 @@ interface Run {
   readonly started: Deferred.Deferred<string, CodexError>;
   readonly steers: Set<string>;
   turnId?: string;
+  early?: Turn;
   cancelled: boolean;
   finished: boolean;
   result?: string;
@@ -84,6 +91,9 @@ const statuses: Record<TurnStatus, 'completed' | 'cancelled' | 'failed'> = {
   inProgress: 'failed',
 };
 
+const versionOf = (userAgent: string): string | undefined =>
+  /^[^/]+\/(\S+)/.exec(userAgent)?.[1];
+
 const isRequest = (message: Message): message is ServerRequest =>
   'id' in message;
 
@@ -92,7 +102,8 @@ export const make = (
   opened: Opened,
 ): Effect.Effect<Instance, never, Scope.Scope> =>
   Effect.gen(function* () {
-    const { id } = opened;
+    const { id, tell } = opened;
+    const version = versionOf(connection.about.userAgent);
     const state = yield* SubscriptionRef.make<Live>({
       session: id,
       status: 'ready',
@@ -107,6 +118,23 @@ export const make = (
     let current: Run | undefined;
     let requests: ReadonlyArray<ServerRequest> = [];
     let dead: CodexError | undefined;
+    let closing = false;
+    let releaseJobs: Effect.Effect<void> | undefined;
+
+    const jobs = makeJobs(
+      id,
+      connection,
+      () => current !== undefined,
+      (job) =>
+        Effect.gen(function* () {
+          if (job.status === 'running' && releaseJobs === undefined)
+            releaseJobs = yield* opened.hold;
+          yield* tell(Own.Job({ session: id, job }));
+          if (jobs.running() || releaseJobs === undefined) return;
+          yield* Effect.forkDetach(releaseJobs);
+          releaseJobs = undefined;
+        }),
+    );
 
     const show = Effect.suspend(() => {
       const turnId = current?.turnId;
@@ -136,6 +164,7 @@ export const make = (
         pending.delete(run);
         if (current === run) current = undefined;
         yield* show;
+        if (dead === undefined) yield* jobs.startAgents;
         yield* publish(run, ended);
         yield* Deferred.succeed(run.ended, undefined);
         yield* Deferred.fail(
@@ -144,17 +173,78 @@ export const make = (
             message: 'The Codex Run ended before its turn started',
           }),
         );
-        yield* Effect.forkDetach(run.release);
+        yield* (dead === undefined ? jobs.startCommands : Effect.void).pipe(
+          Effect.ensuring(run.release),
+          Effect.forkDetach,
+        );
       });
 
-    const die = (error: CodexError) =>
+    const end = (run: Run, turn: Turn) =>
+      finish(
+        run,
+        Out.Ended({
+          status: statuses[turn.status],
+          at: turn.id,
+          ...(run.result === undefined ? {} : { result: run.result }),
+          ...(turn.error === null ? {} : { error: turn.error }),
+        }),
+      );
+
+    const makeRun = (input: TurnInput, release: Effect.Effect<void>) =>
+      Effect.gen(function* () {
+        const run: Run = {
+          input,
+          release,
+          out: yield* PubSub.unbounded<Out>({
+            replay: Number.MAX_SAFE_INTEGER,
+          }),
+          ended: yield* Deferred.make<void>(),
+          started: yield* Deferred.make<string, CodexError>(),
+          steers: new Set(),
+          cancelled: false,
+          finished: false,
+        };
+        yield* publish(
+          run,
+          Out.Started({
+            session: id,
+            ...(version === undefined ? {} : { version }),
+          }),
+        );
+        return run;
+      });
+
+    const wake = (turnId: string) =>
+      Effect.gen(function* () {
+        const run = yield* makeRun({ input: [] }, yield* opened.hold);
+        run.turnId = turnId;
+        yield* Deferred.succeed(run.started, turnId);
+        pending.add(run);
+        current = run;
+        yield* show;
+        yield* tell(Own.Run({ session: id, run: streamOf(run) }));
+      });
+
+    const die = (error: CodexError, expected = false) =>
       Effect.gen(function* () {
         if (dead !== undefined) return;
         dead = error;
         requests = [];
         yield* show;
         for (const run of pending)
-          yield* finish(run, Out.Ended({ status: 'failed', error }));
+          yield* finish(
+            run,
+            closing
+              ? Out.Ended({ status: 'cancelled' })
+              : Out.Ended({ status: 'failed', error }),
+          );
+        yield* jobs.stopAll;
+        yield* tell(
+          Own.Gone({
+            session: id,
+            ...(expected ? {} : { error: error.message }),
+          }),
+        );
         yield* Deferred.succeed(gone, undefined);
       });
 
@@ -163,8 +253,10 @@ export const make = (
         if (isRequest(message)) {
           requests = [...requests, message];
           yield* show;
-          if (current !== undefined)
-            yield* publish(current, Out.Requested({ request: message }));
+          const out = Out.Requested({ request: message });
+          yield* current === undefined
+            ? tell(Own.Out({ session: id, out }))
+            : publish(current, out);
           return;
         }
         if (message.method === 'serverRequest/resolved') {
@@ -173,8 +265,18 @@ export const make = (
           );
           yield* show;
         }
+        yield* jobs.hear(message);
+        if (
+          current === undefined &&
+          message.method === 'turn/started' &&
+          message.params.threadId === id
+        )
+          yield* wake(message.params.turn.id);
         const run = current;
-        if (run === undefined) return;
+        if (run === undefined)
+          return yield* tell(
+            Own.Out({ session: id, out: Out.Record({ record: message }) }),
+          );
         yield* publish(run, outOf(run, message));
         if (
           message.method === 'item/completed' &&
@@ -185,19 +287,11 @@ export const make = (
         }
         if (
           message.method === 'turn/completed' &&
-          message.params.threadId === id &&
-          (run.turnId === undefined || run.turnId === message.params.turn.id)
+          message.params.threadId === id
         ) {
           const { turn } = message.params;
-          yield* finish(
-            run,
-            Out.Ended({
-              status: statuses[turn.status],
-              at: turn.id,
-              ...(run.result === undefined ? {} : { result: run.result }),
-              ...(turn.error === null ? {} : { error: turn.error }),
-            }),
-          );
+          if (run.turnId === undefined) run.early = turn;
+          else if (run.turnId === turn.id) yield* end(run, turn);
         }
       });
 
@@ -231,6 +325,8 @@ export const make = (
         if (run.finished) return;
         if (run.cancelled)
           return yield* finish(run, Out.Ended({ status: 'cancelled' }));
+        while (current !== undefined) yield* Deferred.await(current.ended);
+        if (run.finished) return;
         current = run;
         yield* show;
         const answer = yield* connection
@@ -246,6 +342,7 @@ export const make = (
         run.turnId = answer.success.turn.id;
         yield* Deferred.succeed(run.started, run.turnId);
         yield* show;
+        if (run.early?.id === run.turnId) return yield* end(run, run.early);
         if (run.cancelled) yield* interrupt(run, run.turnId);
         yield* Deferred.await(run.ended);
       });
@@ -264,7 +361,7 @@ export const make = (
       Effect.forkScoped,
     );
     yield* Effect.addFinalizer(() =>
-      die(new CodexError({ message: 'The Codex instance stopped' })),
+      die(new CodexError({ message: 'The Codex instance stopped' }), true),
     );
 
     const streamOf = (run: Run) =>
@@ -274,20 +371,8 @@ export const make = (
 
     const queue = (turn: TurnInput, release: Effect.Effect<void>) =>
       Effect.gen(function* () {
-        const run: Run = {
-          input: turn,
-          release,
-          out: yield* PubSub.unbounded<Out>({
-            replay: Number.MAX_SAFE_INTEGER,
-          }),
-          ended: yield* Deferred.make<void>(),
-          started: yield* Deferred.make<string, CodexError>(),
-          steers: new Set(),
-          cancelled: false,
-          finished: false,
-        };
+        const run = yield* makeRun(turn, release);
         const stream = streamOf(run);
-        yield* publish(run, Out.Started({ session: id }));
         if (dead !== undefined) {
           yield* finish(run, Out.Ended({ status: 'failed', error: dead }));
           return stream;
@@ -342,9 +427,7 @@ export const make = (
           Effect.forkDetach,
         );
         return Stream.map(streamOf(run), (out) =>
-          out._tag === 'Started'
-            ? Out.Started({ session: out.session, joined: true })
-            : out,
+          out._tag === 'Started' ? Out.Started({ ...out, joined: true }) : out,
         );
       });
 
@@ -371,10 +454,25 @@ export const make = (
       state,
       gone,
       settings: opened.settings,
-      busy: Effect.sync(() => [...pending].some((run) => !run.finished)),
-      close: die(
-        new CodexError({ message: 'Codex reopens with other settings' }),
+      busy: Effect.sync(
+        () => jobs.running() || [...pending].some((run) => !run.finished),
       ),
+      reopen: die(
+        new CodexError({ message: 'Codex reopens with other settings' }),
+        true,
+      ),
+      close: Effect.suspend(() => {
+        closing = true;
+        return die(new CodexError({ message: 'The session was closed' }), true);
+      }),
+      stopJob: (job) =>
+        Effect.flatMap(jobs.stop(job), (stopped) =>
+          stopped
+            ? Effect.void
+            : Effect.fail(
+                new CodexError({ message: `Codex did not stop job ${job}` }),
+              ),
+        ),
       queue,
       join,
       respond,

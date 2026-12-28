@@ -9,6 +9,7 @@ import {
   Deferred,
   Effect,
   Equal,
+  PubSub,
   Stream,
   SubscriptionRef,
   SynchronizedRef,
@@ -21,6 +22,7 @@ import {
   type Flags,
   NotLive,
   type Out,
+  type ForkInput,
   type RunInput,
   type SendInput,
 } from '../contract/index.ts';
@@ -32,7 +34,7 @@ import {
   read,
   type Settings,
 } from './instance.ts';
-import { Out as Outs } from './out.ts';
+import { Out as Outs, type Own } from './out.ts';
 
 export interface Options {
   readonly linger?: Duration.Input;
@@ -49,7 +51,7 @@ const withSystemPrompt = (input: RunInput): NewSessionRequest =>
         },
       };
 
-const settingsOf = (input: RunInput | SendInput): Settings => ({
+const settingsOf = (input: RunInput | SendInput | ForkInput): Settings => ({
   cwd: input.session.cwd,
   flags: input.flags ?? {},
   mcpServers: input.session.mcpServers ?? [],
@@ -73,6 +75,8 @@ export const make = (
     const linger = options.linger ?? '30 seconds';
     const instances = yield* SynchronizedRef.make(new Map<string, Instance>());
 
+    const own = yield* PubSub.unbounded<Own>();
+
     const forget = (instance: Instance) =>
       SynchronizedRef.update(instances, (map) => {
         if (map.get(instance.session) !== instance) return map;
@@ -82,9 +86,14 @@ export const make = (
       });
 
     const start = (settings: Settings, open: InstanceOptions['open']) =>
-      makeInstance({ settings, linger, parent, open, onGone: forget }).pipe(
-        Effect.provideService(Driver, driver),
-      );
+      makeInstance({
+        settings,
+        linger,
+        parent,
+        open,
+        onGone: forget,
+        tell: (one) => Effect.asVoid(PubSub.publish(own, one)),
+      }).pipe(Effect.provideService(Driver, driver));
 
     const find = (session: string) =>
       SynchronizedRef.get(instances).pipe(
@@ -98,6 +107,23 @@ export const make = (
             ? Effect.succeed(instance)
             : Effect.fail(new NotLive({ id: session })),
         ),
+      );
+
+    const fresh = (
+      input: RunInput | ForkInput,
+      open: InstanceOptions['open'],
+    ) =>
+      Stream.unwrap(
+        Effect.gen(function* () {
+          const instance = yield* start(settingsOf(input), open);
+          yield* SynchronizedRef.update(instances, (map) =>
+            new Map(map).set(instance.session, instance),
+          );
+          const run = yield* instance.submit(input);
+          return run
+            ? read(run)
+            : Stream.fail(new AntigravityError({ message: 'agy exited' }));
+        }),
       );
 
     const resume = (input: SendInput) =>
@@ -132,7 +158,7 @@ export const make = (
           if (joined)
             return Stream.map(read(joined), (out) =>
               out._tag === 'Started'
-                ? Outs.Started({ session: out.session, joined: true })
+                ? Outs.Started({ ...out, joined: true })
                 : out,
             );
         }
@@ -194,24 +220,14 @@ export const make = (
     return {
       harness: 'antigravity',
       run: (input) =>
-        Stream.unwrap(
-          Effect.gen(function* () {
-            const instance = yield* start(settingsOf(input), (agent) =>
-              call(() =>
-                agent.request(
-                  methods.agent.session.new,
-                  withSystemPrompt(input),
-                ),
-              ),
-            );
-            yield* SynchronizedRef.update(instances, (map) =>
-              new Map(map).set(instance.session, instance),
-            );
-            const run = yield* instance.submit(input);
-            return run
-              ? read(run)
-              : Stream.fail(new AntigravityError({ message: 'agy exited' }));
-          }),
+        fresh(input, (agent) =>
+          call(() =>
+            agent.request(methods.agent.session.new, withSystemPrompt(input)),
+          ),
+        ),
+      fork: (input) =>
+        fresh(input, (agent) =>
+          call(() => agent.request(methods.agent.session.fork, input.session)),
         ),
       send: (input) => Stream.unwrap(send(input)),
       respond: (session, requestId, answer) =>
@@ -251,15 +267,8 @@ export const make = (
           call(() => agent.request(methods.agent.session.list, request)),
         ),
       closeSession: (session) =>
-        found(session).pipe(
-          Effect.flatMap((instance) =>
-            call(() =>
-              instance.agent.request(methods.agent.session.close, {
-                sessionId: session,
-              }),
-            ).pipe(Effect.andThen(instance.stop)),
-          ),
-        ),
+        found(session).pipe(Effect.flatMap((instance) => instance.close)),
+      listen: Effect.map(PubSub.subscribe(own), Stream.fromSubscription),
       setConfigOption: (request) =>
         found(request.sessionId).pipe(
           Effect.flatMap((instance) => instance.setConfigOption(request)),

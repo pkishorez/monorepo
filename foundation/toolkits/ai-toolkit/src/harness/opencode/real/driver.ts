@@ -23,7 +23,7 @@ import {
   type SessionID,
   type UserMessage,
 } from '../contract/index.js';
-import { Driver, sessionOf } from '../shared/index.js';
+import { Driver, GLOBAL, sessionOf } from '../shared/index.js';
 import { type HostInput, hostOptions } from './host.js';
 
 const messageOf = (cause: unknown): string =>
@@ -35,8 +35,6 @@ const messageOf = (cause: unknown): string =>
 
 export const toError = (cause: unknown) =>
   new OpenCodeError({ message: messageOf(cause), cause });
-
-const GLOBAL = 'global';
 
 const CONNECTS_WITHIN = '15 seconds';
 
@@ -59,8 +57,15 @@ const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
       .get({ sessionID: id })
       .pipe(Effect.mapError(toError));
     const directory: string = info.location.directory;
+    const family = new Set<unknown>([id]);
     const mine = (event: Event): boolean => {
-      if (sessionOf(event) === id) return true;
+      if (event.type === 'session.created' && family.has(event.data.parentID))
+        family.add(event.data.sessionID);
+      if (family.has(sessionOf(event))) {
+        if (event.type === 'session.tool.progress')
+          family.add(event.data.metadata['sessionID'] ?? id);
+        return true;
+      }
       const form = globalFormOf(event);
       if (form === undefined || directoryOf(event) !== directory) return false;
       if (event.type === 'form.created') globals.set(form, directory);
@@ -236,6 +241,10 @@ export const layerReal = (options: HostInput) =>
                 requestID: requestId as PermissionAsked['data']['id'],
               })
             : replyForm(id, requestId, answer),
+        stopJob: (id, job) =>
+          via((made) => made.experimental.job.cancel)({
+            id: job,
+          }).pipe(Effect.asVoid),
         methods: {
           sessions: via((made) => made.session.list),
           session: via((made) => made.session.get),

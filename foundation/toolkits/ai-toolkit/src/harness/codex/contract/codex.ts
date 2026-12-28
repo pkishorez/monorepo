@@ -1,4 +1,10 @@
-import { Context, type Data, type Effect, type Stream } from 'effect';
+import {
+  Context,
+  type Data,
+  type Effect,
+  type Scope,
+  type Stream,
+} from 'effect';
 import type { CodexError, NotLive } from './errors.ts';
 import type {
   ClientRequests,
@@ -64,7 +70,11 @@ export type ItemCompleted = Extract<
 >;
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: string; readonly joined?: true };
+  Started: {
+    readonly session: string;
+    readonly joined?: true;
+    readonly version?: string;
+  };
   Queued: { readonly position: number };
   Record: { readonly record: ServerNotification };
   Requested: { readonly request: ServerRequest };
@@ -75,6 +85,21 @@ export type Out = Data.TaggedEnum<{
     readonly result?: string;
     readonly error?: TurnError | CodexError;
   };
+}>;
+
+export interface Job {
+  readonly id: string;
+  readonly kind: 'command' | 'agent' | 'other';
+  readonly title: string;
+  readonly call?: string;
+  readonly status: 'running' | 'completed' | 'failed' | 'stopped';
+}
+
+export type Own = Data.TaggedEnum<{
+  Run: { readonly session: string; readonly run: Stream.Stream<Out> };
+  Out: { readonly session: string; readonly out: Out };
+  Job: { readonly session: string; readonly job: Job };
+  Gone: { readonly session: string; readonly error?: string };
 }>;
 
 export interface Live {
@@ -98,6 +123,12 @@ export interface CodexService {
     answer: Answer,
   ) => Effect.Effect<void, NotLive | CodexError>;
   readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  readonly stopJob: (
+    session: string,
+    job: string,
+  ) => Effect.Effect<void, NotLive | CodexError>;
+  readonly close: (session: string) => Effect.Effect<void, NotLive>;
+  readonly listen: Effect.Effect<Stream.Stream<Own>, never, Scope.Scope>;
   readonly watch: (session: string) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
   readonly request: <M extends Method>(

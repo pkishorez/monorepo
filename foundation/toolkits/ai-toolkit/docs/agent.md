@@ -10,7 +10,8 @@ give the answer. The caller decides what the agent sees (only these skills, only
 these MCP servers, none of the user's own setup, where the harness allows
 it), and nothing the agent asks for happens until the person says so: a tool
 permission, a question, a plan, an MCP elicitation. Queue, steer, fork and
-cancel work the same on every harness. Every harness record is kept as it
+cancel work the same on every harness, and what is stored replays exactly as it
+happened. Every harness record is kept as it
 came, so a better projection later can read all of the history again.
 
 ## The layers
@@ -18,7 +19,7 @@ came, so a better projection later can read all of the history again.
 ```
 src/harness/<name>/   one Service per harness, in its own words
 src/agent/            the Agent: one interface over one harness Service
-src/projection/       records and stored entries in, Messages out
+src/projection/       records in, Messages and a chat out
 ```
 
 ```ts
@@ -38,11 +39,12 @@ const agent = yield * makeAgent(claude); // the common interface over it
   the agent wraps, applied last. It adds to what `setup` and `policy` made
   (MCP servers, plugins, config, permission rules), and wins where both name
   the same thing.
-- A `send` or `fork` applies the `setup`, `policy` and `model` it is given.
-  What it leaves out is the harness's to decide: Codex and OpenCode keep the
-  session's, Claude takes its defaults, so an app gives Claude the same input
-  on every `send`.
-- An `ask` that is interrupted, or fails, cancels its Run.
+- Every `start`, `send` and `fork` carries the full settings. What it leaves
+  out is the same default every time (`level: 'ask'`, no plan, the harness's
+  default model), never what the session had before, so an app stores its
+  settings itself.
+- An `ask` that is interrupted, or fails, cancels its Run and closes the
+  session it made.
 - The Agent imports each harness's `contract/` and the projection; the
   projection imports only harness contracts. Each harness's projector is the
   one place that knows how to show that harness's requests (`question`) and
@@ -53,17 +55,25 @@ const agent = yield * makeAgent(claude); // the common interface over it
 ## API
 
 ```ts
-agent.run(input); // Stream<Entry>: a new session and its first Run
+agent.events; // Stream<Event>: all that happens, in every session
+
+agent.start(input); // Effect<{ session, run }>: a new session and its first Run
 agent.send({ ...input, session, mode }); // 'queue' (default) or 'steer'
 agent.fork({ ...input, session, at });
-agent.respond(session, requestId, reply);
-agent.cancel(session);
-agent.watch(session); // Stream<Live>: running, open requests
+agent.respond(session, request, reply);
+agent.cancel(session); // stops the reply; its jobs go on
+agent.stopJob(session, job);
+agent.close(session); // ends the process and its jobs; a send opens it again
+
 agent.ask({ ...input, onRequest }); // Effect<Answer>; every request through onRequest
 agent.status; // Effect<Status>: installed, version, signed in, models
 agent.capabilities; // what this harness can do
 agent.harness; // 'claude' | 'codex' | 'opencode' | 'antigravity'
 ```
+
+A command says only that it was taken. What comes of it is in `events`, which
+has one reader for the life of the agent: the app, which stores each event and
+sends it on. A steer that joins gives back the Run it joined.
 
 Every method fails with one of four errors: `NoSession` (not live, or not
 known to the harness), `NoRequest` (answered or expired), `Unsupported` (the
@@ -77,8 +87,8 @@ refusing without a sign-in. Antigravity gives no account, only a tier.
 The input: `cwd`, `prompt`, `images?`, `setup?` (`defaults:
 'user' | 'none'`, `skills` roots, `mcp`, `instructions`), `policy?` (`level:
 'ask' | 'edits' | 'auto' | 'full'`, `plan`), `model?` (`id`, `effort`),
-`stream?` (`{ words, every }` or `'raw'`), `native?` (the harness's own
-options, applied last). A skill root is a folder holding
+`native?` (the harness's own options, applied last). The app's own tools are
+MCP servers. A skill root is a folder holding
 `skills/<name>/SKILL.md`; Claude loads it as a local plugin, Codex as a
 capability root of the thread.
 
@@ -90,10 +100,10 @@ it for the session.
 
 ## Requests: nothing happens unasked
 
-A request is `Requested` and waits. It closes as `Answered` when `respond`
-reached the harness, or as `Expired` when the Run ended without an answer
+A request is `asked` and waits. It closes as `answered` when `respond`
+reached the harness, or as `expired` when the Run ended without an answer
 (cancelled, or the harness went). A reply sent just as the Run ends still
-counts as `Answered`. Per harness:
+counts as `answered`. Per harness:
 
 - **Claude.** The harness owns `onElicitation` beside `canUseTool`; without
   it Claude Code declines every MCP elicitation by itself. `ExitPlanMode` is
@@ -110,71 +120,110 @@ counts as `Answered`. Per harness:
 - **Antigravity.** Permissions offer only allow and deny. agy cancels MCP
   forms itself, so they never reach the person.
 
-## Stored entries
+## Events: records to append, a session to overwrite
 
-A Run is a stream of `{ v: 1, harness, session, at, event }`:
+```
+{ type: 'record',  session, run, at, harness, version, data }   append
+{ type: 'session', session, harness, status, queued, questions, jobs, error? }   overwrite
+```
 
-| Event       | When                                                                 |
-| ----------- | -------------------------------------------------------------------- |
-| `Started`   | first, with the native session id                                    |
-| `Prompted`  | the prompt and images of this Run                                    |
-| `Queued`    | a `send` waits behind a Run                                          |
-| `Record`    | one harness record, unchanged                                        |
-| `Text`      | a batch of streamed text                                             |
-| `Requested` | the agent asks; the request's `native` field is the harness's own    |
-| `Answered`  | the reply reached the harness                                        |
-| `Expired`   | the request closed without an answer                                 |
-| `Steered`   | a steer was taken, where the agent took it                           |
-| `Drift`     | a block's whole text does not start with its batches                 |
-| `Ended`     | always last: status, error, the answer's text, the harness's own end |
+The app keeps two tables: records, appended forever and never changed, and one
+row per session, replaced by each `session` event, always the whole of it.
 
-The entry's shape only grows: fields are added, never renamed or removed.
+| Status     | Means                                                            |
+| ---------- | ---------------------------------------------------------------- |
+| `starting` | the harness is starting                                          |
+| `working`  | a reply is being written                                         |
+| `waiting`  | a question is open, in `questions`                               |
+| `idle`     | nothing is being written; `jobs` may still run in the background |
+| `stopped`  | no process; `error` says why when it was not asked for           |
 
-## Streaming text
+`data` of a record is one of:
 
-Each adapter names every piece of text by `block`, the harness's own id of
-the text being written (Claude: message id and index; Codex: item id;
-OpenCode: assistant message and ordinal; Antigravity has none, so its blocks
-are numbered per Run, a new one after any other update). The core gathers
-pieces per block and sends one `Text { block, channel, agent, offset, text }`
-when the words are reached, the time is up, the block changes, or any other
-event comes, so text never moves past the tool call it came before. Pieces
-are not stored, unless `stream: 'raw'` keeps each as a `Record`.
+| Type                     | When                                                     |
+| ------------------------ | -------------------------------------------------------- |
+| `started`                | first of a Run, `by` the `user` or by the `agent` itself |
+| `prompted`               | the prompt and images of the Run                         |
+| `queued`, `began`        | the Run waits behind another; its turn came              |
+| `raw`                    | one harness record, unchanged                            |
+| `text`                   | streamed text, joined                                    |
+| `asked`                  | the agent asks; `native` is the harness's own request    |
+| `answered`, `expired`    | the question closed, with the reply or without one       |
+| `steered`                | a steer, at the place the agent took it                  |
+| `jobStarted`, `jobEnded` | a background command or subagent                         |
+| `ended`                  | last of a Run: status, error, `at` (where to fork)       |
+| `interrupted`            | the app stopped while the session was busy               |
 
-When a harness gives a block's whole text, the rest goes out as one last
-batch, so the batches always add up to the whole text; a block that never
-streamed gets all of it this way. A whole text that does not start with its
-batches is a `Drift`, a bug for the tests to catch. `Ended.text` is the main
-agent's last text block.
+The states and jobs live in memory only. After a restart nothing runs, so the
+app gives each stored session row to `interrupted(session, at)` and stores what
+it gives back: one `interrupted` record and a `stopped` row, or nothing for a
+session at rest.
 
-## Projection: one entry, one Message, never changed
+## Text
 
-`projection.agent.project({ id, entry })` makes at most one Message from one
-stored entry, with the id the store gave it. Text comes only from `Text`
-entries; a whole record keeps its other parts but not its text. What links
-Messages is an id matched where they are drawn: batches by `block` in
-`offset` order, a call and its result by `call`, a request and its answer by
-`request`. So a device asks for the Messages after its last cursor and only
-appends.
+A harness streams a few letters at a time. The Agent joins them per agent and
+`block`, the harness's own id of the text being written, and saves one `text`
+at 200 characters, after a second, or before that agent's next record, so text
+never moves past the tool call it came before. All else is saved as it came.
+Live and replay are the same: the app stores a record, then sends that record.
+
+When a harness gives a block's whole text, the rest goes out as one last piece,
+so the pieces add up to it. `offset` says where a piece goes; one that starts
+over at 0 replaces the text.
+
+## Jobs
+
+A command or subagent may outlive its reply. It is a job: the session is
+`idle` with `jobs`, its process stays up, and `jobEnded` tells the end.
+`cancel` leaves jobs alone, `stopJob` stops one, `close` stops all. Claude and
+OpenCode wake up when a job ends and write a reply nobody asked for: a Run of
+its own, `started` by the `agent`.
+
+## Projection: records to Messages to a chat
+
+```
+record ── project ──▶ Message ── view ──▶ Chat
+stored forever        a cache            drawn
+```
+
+- `project({ id, record })` is pure and looks at that one record. It makes at
+  most one Message, with the record's id and a `parts` list.
+- `view(messages)` is pure and links them: text grows from its pieces, a tool
+  gets its result, a question its answer, a subagent its own thread. It works
+  on any part of a session, such as the last page.
+- The server stores records only and projects as it reads. A device may keep
+  Messages, as a cache.
 
 ## Staying compatible
 
-| Table    | Where   | Mode         | Promise                                                    |
-| -------- | ------- | ------------ | ---------------------------------------------------------- |
-| Entries  | backend | `persistent` | Read forever; its snapshot test refuses a breaking change. |
-| Messages | device  | `disposable` | A cache of the entries; a breaking change wipes and syncs. |
+| Shape    | Where   | Kind       | Promise                                                                |
+| -------- | ------- | ---------- | ---------------------------------------------------------------------- |
+| Records  | server  | persistent | Read forever: only new optional fields and new types.                  |
+| Messages | device  | disposable | May break. `PROJECTION` goes up, and the device wipes and syncs again. |
+| Chat     | nowhere | drawn      | Made anew each time.                                                   |
 
-A projector that makes different Messages with the same schema does not
-break the schema, so the Message table's contract carries a projector
-version, bumped when projection changes, and that bump wipes it the same way.
+`MessageSchema` holds `PROJECTION` as a literal, so raising it changes the
+schema, which is what makes replica-toolkit drop a disposable table.
 
-1. Raw in, raw stored. No harness record is changed before it is stored.
-2. Shapes only grow. A UI ignores a part it does not know.
-3. Projectors read loosely; an entry they do not know is an `unknown` part.
-4. Recordings stay and are replayed by the tests: entries project one at a
-   time, the batches of every block add up to its whole text.
-5. Each harness's e2e test records from the installed harness and fails when
-   its shape drifts.
+The tests hold these promises:
+
+1. `projection/tests/stored/` keeps records as an earlier version stored them.
+   They must always read, project and draw. Never edit one; add new ones.
+2. `projection/tests/record.shape.txt` is the record's schema. A change to it
+   in review must only add.
+3. `projection/tests/projected/` keeps the Messages those records make. When
+   they change, the tests fail until `PROJECTION` is raised.
+4. `projection/tests/drawn/` keeps the chat they draw, to read in review.
+5. Every recording of every fake is played through the Agent, and
+   `checkRecords` checks what came: it survives JSON, every part of it draws,
+   and cut off anywhere then `interrupted`, nothing is left running.
+6. `pnpm test:e2e` runs one list of tests (`agent/tests/real.ts`) on all four
+   real agents, and the same `checkRecords` on what they send. OpenCode runs
+   for real over a scripted model.
+
+After a change to the projection: raise `PROJECTION`, then run
+`AI_TOOLKIT_FREEZE=1 pnpm test -u` and read the diff. The same command stores
+the records of a new recording.
 
 ## Clean setup: each harness's own switches only
 
@@ -193,13 +242,20 @@ and `capabilities.clean` says so.
 
 ## Known limits
 
-- Claude Code restarts to take a new `setup`, `policy` or `model`, so what was
-  allowed "always" in the session is asked again. A session it does not keep
+- Claude Code restarts to take a new `setup`, so what was allowed "always" in
+  the session is asked again. While a job runs, such a `send` fails; the model,
+  effort and policy still change. A session it does not keep
   (`persistSession: false`) cannot restart.
 - Codex and Antigravity refuse a new `setup` (and Antigravity a move to or from
   `full`) while a Run is in progress.
-- Antigravity takes `instructions` only on `run`.
+- Codex at `ask` runs in a read-only sandbox, and a small model sometimes says
+  so instead of asking.
+- Codex tells a subagent's name, not its prompt.
+- Antigravity at `ask` asks before commands, but writes files in the folder
+  without asking.
+- Antigravity takes `instructions` only on `start`, forks from the last reply
+  only, reports no jobs, and mixes a subagent's work into the main thread.
 - OpenCode's tool call event has no tool name; its projector guesses the
-  kind from the input.
+  kind from the input until the name comes.
 - On a machine where agy's own hooks deny tool calls, Antigravity asks for
-  nothing; its requests are tested on the fake only.
+  nothing.

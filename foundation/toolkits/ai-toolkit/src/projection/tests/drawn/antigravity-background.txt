@@ -1,0 +1,73 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "background",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000005",
+   "run": "run-1",
+   "at": 5,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_11366243773312486008",
+    "name": "run_command",
+    "title": "sleep 15 && echo finished",
+    "kind": "command",
+    "command": "sleep 15 && echo finished",
+    "description": "Background sleep command"
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "call_11366243773312486008",
+    "output": "Duration: 15s\nCommand exited with code 0.\n\nCommand output:\nfinished\r\n",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000006",
+   "run": "run-1",
+   "at": 6,
+   "type": "text",
+   "channel": "text",
+   "text": "started"
+  },
+  {
+   "id": "000009",
+   "run": "run-1",
+   "at": 9,
+   "type": "text",
+   "channel": "text",
+   "text": "\n\ndone"
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "end",
+   "status": "completed",
+   "usage": {
+    "input": 24559,
+    "output": 207,
+    "cacheRead": 35335,
+    "cacheWrite": 0
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 20303,
+  "size": 1048576
+ }
+}

@@ -1,0 +1,131 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "elicitation",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000005",
+   "run": "run-1",
+   "at": 5,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_01D6zqu7XfxsGNUZ2nz2Ff7L",
+    "name": "ToolSearch",
+    "kind": "other",
+    "title": "ToolSearch",
+    "input": {
+     "query": "select:mcp__poc__poc_confirm"
+    }
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "toolu_01D6zqu7XfxsGNUZ2nz2Ff7L",
+    "output": "{\"type\":\"tool_reference\",\"tool_name\":\"mcp__poc__poc_confirm\"}",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000007",
+   "run": "run-1",
+   "at": 7,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_01SrTSSRYcww6DtuftFwmM1W",
+    "name": "mcp__poc__poc_confirm",
+    "kind": "mcp",
+    "title": "poc: poc_confirm",
+    "server": "poc",
+    "tool": "poc_confirm",
+    "input": {}
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "toolu_01SrTSSRYcww6DtuftFwmM1W",
+    "output": "elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15013",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "question",
+    "title": "poc asks",
+    "items": [
+     {
+      "id": "colour",
+      "text": "colour",
+      "choices": [
+       {
+        "id": "red",
+        "label": "red"
+       },
+       {
+        "id": "blue",
+        "label": "blue"
+       }
+      ],
+      "multiple": false,
+      "other": false,
+      "secret": false
+     }
+    ],
+    "request": "1ed5e98a-c5fb-404e-9899-741cef2baf90",
+    "detail": "Pick a colour"
+   },
+   "status": "answered",
+   "reply": {
+    "colour": {
+     "choices": [
+      "red"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "text",
+   "channel": "text",
+   "text": "The poc_confirm tool returned this exact output:\n\n`elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15013`"
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "end",
+   "status": "completed",
+   "fork": "79c7b62c-1d5b-4290-bcd6-dfc04158e410",
+   "usage": {
+    "input": 6,
+    "output": 198,
+    "cacheRead": 85788,
+    "cacheWrite": 6396
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 30926,
+  "size": 1000000
+ }
+}

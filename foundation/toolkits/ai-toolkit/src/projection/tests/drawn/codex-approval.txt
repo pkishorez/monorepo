@@ -1,0 +1,120 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "approval",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000020",
+   "run": "run-1",
+   "at": 20,
+   "type": "text",
+   "channel": "text",
+   "text": "I’ll create the file in the current workspace."
+  },
+  {
+   "id": "000028",
+   "run": "run-1",
+   "at": 28,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "exec-8092506c-fd33-4918-bb30-777feff5919a",
+    "name": "commandExecution",
+    "kind": "command",
+    "title": "touch made.txt",
+    "command": "touch made.txt",
+    "cwd": "/tmp/codex-e2e"
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "exec-8092506c-fd33-4918-bb30-777feff5919a",
+    "output": "",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000029",
+   "run": "run-1",
+   "at": 29,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "approval",
+    "title": "Run touch made.txt?",
+    "items": [
+     {
+      "id": "decision",
+      "text": "Allow this?",
+      "choices": [
+       {
+        "id": "accept",
+        "label": "Allow"
+       },
+       {
+        "id": "acceptForSession",
+        "label": "Allow for this session"
+       },
+       {
+        "id": "acceptWithExecpolicyAmendment",
+        "label": "Always allow this command"
+       },
+       {
+        "id": "decline",
+        "label": "Deny"
+       },
+       {
+        "id": "cancel",
+        "label": "Deny and stop"
+       }
+      ],
+      "multiple": false,
+      "other": false,
+      "secret": false
+     }
+    ],
+    "request": "0",
+    "call": "exec-8092506c-fd33-4918-bb30-777feff5919a"
+   },
+   "status": "answered",
+   "reply": {
+    "decision": {
+     "choices": [
+      "accept"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000039",
+   "run": "run-1",
+   "at": 39,
+   "type": "text",
+   "channel": "text",
+   "text": "done"
+  },
+  {
+   "id": "000049",
+   "run": "run-1",
+   "at": 49,
+   "type": "end",
+   "status": "completed",
+   "fork": "5a342a93-3f5b-4a87-b431-5e497fe35732"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 18776,
+  "size": 258400
+ }
+}

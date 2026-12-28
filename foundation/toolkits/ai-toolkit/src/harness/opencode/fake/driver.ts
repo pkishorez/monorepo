@@ -22,6 +22,7 @@ import {
   methods,
   type Recording,
   recordings,
+  type Step,
   session,
 } from './recordings/index.js';
 
@@ -38,6 +39,7 @@ interface Fake {
   readonly bus: PubSub.PubSub<Take.Take<Event, OpenCodeError>>;
   readonly waiting: Map<string, Deferred.Deferred<void>>;
   replay: Fiber.Fiber<void> | undefined;
+  readonly jobs: Map<string, Info>;
   running: boolean;
 }
 
@@ -53,6 +55,20 @@ const requestOf = (event: Event): string | undefined =>
     : event.type === 'form.created'
       ? event.data.form.id
       : undefined;
+
+const isEvent = (step: Step): step is Event => !('wait' in step);
+
+type Info = Extract<
+  Event,
+  { readonly type: 'experimental.job.updated' }
+>['data']['info'];
+
+const steerOf = (event: Event, session: unknown): string | undefined =>
+  event.type === 'session.inbox.enqueued' &&
+  event.data.item.type === 'user' &&
+  sessionOf(event) === session
+    ? event.data.inboxID
+    : undefined;
 
 const inboxOf = (event: Event): string | undefined =>
   event.type === 'session.inbox.enqueued' ||
@@ -90,6 +106,7 @@ export const layerFake = (options: FakeOptions = {}) =>
         fakes.set(id, {
           bus,
           waiting: new Map(),
+          jobs: new Map(),
           replay: undefined,
           running: false,
         });
@@ -112,16 +129,23 @@ export const layerFake = (options: FakeOptions = {}) =>
       ) =>
         Effect.gen(function* () {
           const first = events[0];
-          const original = first === undefined ? undefined : sessionOf(first);
-          const own = events.map(inboxOf).find((inbox) => inbox !== undefined);
+          const original =
+            first === undefined || !isEvent(first)
+              ? undefined
+              : sessionOf(first);
+          const [own, ...steers] = events
+            .filter(isEvent)
+            .map((one) => steerOf(one, original))
+            .filter((inbox) => inbox !== undefined);
           const kept = events.filter((one) => {
-            const inbox = inboxOf(one);
-            return inbox === undefined || inbox === own;
+            const inbox = isEvent(one) ? inboxOf(one) : undefined;
+            return inbox === undefined || !steers.includes(inbox);
           });
           const renamed = [
             ...(typeof original === 'string' ? [[original, id]] : []),
             ...(own === undefined ? [] : [[own, user.id]]),
             ...kept
+              .filter(isEvent)
               .map(requestOf)
               .flatMap((request) =>
                 request === undefined ? [] : [[request, fresh('per')]],
@@ -132,6 +156,17 @@ export const layerFake = (options: FakeOptions = {}) =>
           );
           const replayed = recording(JSON.parse(renamed));
           for (const one of replayed) {
+            if (!isEvent(one)) {
+              yield* Effect.sleep(one.wait);
+              continue;
+            }
+            if (terminal.has(one.type) && sessionOf(one) === id)
+              fake.running = false;
+            if (one.type === 'experimental.job.updated') {
+              const { info } = one.data;
+              if (info.status === 'running') fake.jobs.set(info.id, info);
+              else fake.jobs.delete(info.id);
+            }
             yield* PubSub.publish(fake.bus, [one]);
             const request = requestOf(one);
             if (request !== undefined) {
@@ -141,7 +176,7 @@ export const layerFake = (options: FakeOptions = {}) =>
               yield* Effect.yieldNow;
             }
           }
-          if (!replayed.some((one) => terminal.has(one.type))) {
+          if (!replayed.some((one) => isEvent(one) && terminal.has(one.type))) {
             yield* PubSub.publish(fake.bus, Exit.void);
           }
         }).pipe(
@@ -179,6 +214,7 @@ export const layerFake = (options: FakeOptions = {}) =>
             return user;
           }
           const events = played[input.text] ?? Object.values(played)[0] ?? [];
+          if (fake.replay !== undefined) yield* Fiber.interrupt(fake.replay);
           fake.running = true;
           fake.replay = yield* replay(id, fake, events, user).pipe(
             Effect.forkIn(scope),
@@ -229,6 +265,21 @@ export const layerFake = (options: FakeOptions = {}) =>
             }
             fake.waiting.delete(requestId);
             yield* Deferred.succeed(waiting, undefined);
+          }),
+        stopJob: (id, job) =>
+          Effect.gen(function* () {
+            const fake = yield* find(id);
+            const info = fake.jobs.get(job);
+            if (info === undefined)
+              return yield* new OpenCodeError({ message: `No job ${job}` });
+            fake.jobs.delete(job);
+            if (!fake.running && fake.replay !== undefined)
+              yield* Fiber.interrupt(fake.replay);
+            yield* publish(fake, [
+              event('experimental.job.updated', {
+                info: { ...info, status: 'cancelled' },
+              }),
+            ]);
           }),
         methods: {
           sessions: answer('sessions'),

@@ -12,7 +12,7 @@ import type {
   SessionMessage,
   SessionMutationOptions,
 } from '@anthropic-ai/claude-agent-sdk';
-import { Context, type Effect, type Stream } from 'effect';
+import { Context, type Effect, type Scope, type Stream } from 'effect';
 import type { About, Limits } from './about.js';
 import type { ClaudeError, NotLive } from './errors.js';
 import type {
@@ -20,6 +20,7 @@ import type {
   ForkInput,
   Live,
   Out,
+  Own,
   RunInput,
   SendInput,
   StartInput,
@@ -38,6 +39,12 @@ export interface ClaudeService {
     answer: ClaudeAnswer,
   ) => Effect.Effect<void, NotLive | ClaudeError>;
   readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  readonly stopJob: (
+    session: string,
+    job: string,
+  ) => Effect.Effect<void, NotLive | ClaudeError>;
+  readonly close: (session: string) => Effect.Effect<void, NotLive>;
+  readonly listen: Effect.Effect<Stream.Stream<Own>, never, Scope.Scope>;
   readonly watch: (session: string) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
 

@@ -9,6 +9,7 @@ import {
   type Flags,
   type Live,
   type Out,
+  type Own,
 } from '../contract/index.ts';
 import { layer as driverLayer } from '../fake/driver.ts';
 import {
@@ -43,6 +44,24 @@ const layer = antigravityFakeLayer({
     },
   },
 });
+
+const listening = Effect.gen(function* () {
+  const service = yield* Antigravity;
+  const own: Array<Own> = [];
+  const heard = yield* service.listen;
+  yield* heard.pipe(
+    Stream.runForEach((one) => Effect.sync(() => own.push(one))),
+    Effect.forkScoped,
+  );
+  return own;
+});
+
+const settled = (test: () => boolean) =>
+  Effect.promise(async () => {
+    for (let turn = 0; turn < 200 && !test(); turn += 1)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(test()).toBe(true);
+  });
 
 const cwd = '/tmp';
 const text = (value: string): Array<ContentBlock> => [
@@ -567,6 +586,65 @@ describe('Antigravity on the fake agy', () => {
       );
       expect(ended(outs)?.status).toBe('cancelled');
       expect(tags(outs)).not.toContain('Requested');
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.live('fork opens another session with what this one said', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      const id = idOf(yield* created);
+      const outs = yield* collect(
+        service.fork({
+          session: { sessionId: id, cwd, mcpServers: [] },
+          prompt: text('send'),
+        }),
+      );
+      expect(idOf(outs)).not.toBe(id);
+      expect(ended(outs)?.status).toBe('completed');
+      expect(yield* service.live).toHaveLength(2);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.live('what agy sends outside a Run goes to listen, and so does Gone', () =>
+    Effect.gen(function* () {
+      const own = yield* listening;
+      const id = idOf(yield* created);
+      yield* send(id, 'wake');
+      const woke = () =>
+        own.some(
+          (one) =>
+            one._tag === 'Out' &&
+            one.out._tag === 'Record' &&
+            one.out.record.update.sessionUpdate === 'agent_message_chunk',
+        );
+      yield* settled(woke);
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(own.at(-1)).toEqual({ _tag: 'Gone', session: id });
+    }).pipe(Effect.scoped, Effect.provide(layer)),
+  );
+
+  it.live('an agy that exits says why it is gone', () =>
+    Effect.gen(function* () {
+      const own = yield* listening;
+      const id = idOf(yield* created);
+      expect(ended(yield* send(id, 'dies'))?.status).toBe('failed');
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(own.at(-1)).toMatchObject({ error: 'agy exited' });
+    }).pipe(Effect.scoped, Effect.provide(layer)),
+  );
+
+  it.live('closeSession ends the Run and what waits as cancelled', () =>
+    Effect.gen(function* () {
+      const service = yield* Antigravity;
+      const id = idOf(yield* created);
+      const running = yield* send(id, 'permission').pipe(Effect.forkChild);
+      yield* waitFor(id, (live) => live.requests.length > 0);
+      const waiting = yield* send(id, 'send').pipe(Effect.forkChild);
+      yield* waitFor(id, (live) => live.queue === 1);
+      yield* service.closeSession(id);
+      expect(ended(yield* Fiber.join(running))?.status).toBe('cancelled');
+      expect(ended(yield* Fiber.join(waiting))?.status).toBe('cancelled');
+      expect(yield* service.live).toEqual([]);
     }).pipe(Effect.provide(layer)),
   );
 });

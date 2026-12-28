@@ -1,0 +1,60 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "steer",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000025",
+   "run": "run-1",
+   "at": 25,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "exec-376fef66-ec21-47ab-8859-3c987a77d123",
+    "name": "commandExecution",
+    "kind": "command",
+    "title": "sleep 5 && echo slept",
+    "command": "sleep 5 && echo slept",
+    "cwd": "/tmp/codex-e2e"
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "exec-376fef66-ec21-47ab-8859-3c987a77d123",
+    "output": "slept\n",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000032",
+   "run": "run-1",
+   "at": 32,
+   "type": "text",
+   "channel": "text",
+   "text": "slept STEERED"
+  },
+  {
+   "id": "000043",
+   "run": "run-1",
+   "at": 43,
+   "type": "end",
+   "status": "completed",
+   "fork": "e99cdf83-6a47-4660-a134-ba67b81aad89"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 18812,
+  "size": 258400
+ }
+}

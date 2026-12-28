@@ -10,7 +10,7 @@ The protocol types in `contract/protocol.gen.ts` are generated from the installe
 
 Limits set by Codex 0.164.0:
 
-- No working switch for background terminals. `--disable unified_exec`, `-c features.unified_exec=false` and `-c experimental_use_unified_exec_tool=false` were each tried, on the command line and as thread `config`: a command the agent leaves running still shows in `thread/backgroundTerminals/list` after its turn ends. None is set; such commands stop with the process, after `linger`.
+- Codex has no working switch for background terminals, so a command left running is always a job, found in `thread/backgroundTerminals/list` after its turn ends, as is a subagent still working. A job keeps the process alive; `listen` tells its start and end, and `stopJob` stops it. Codex does not wake up when one ends.
 - A steer comes back as a `userMessage` item, at the point the agent took it, with `clientId` set to the steer's `clientUserMessageId`. A steer send sets one when the caller does not, and that item's `item/completed` is the `Steered` element; its `item/started` stays a `Record`.
 - `Ended.result` is the text of the Run's last `agentMessage`. With `outputSchema` it is the JSON text.
 - A Run that Codex does not end within 5 seconds of `turn/interrupt` ends `cancelled` anyway.

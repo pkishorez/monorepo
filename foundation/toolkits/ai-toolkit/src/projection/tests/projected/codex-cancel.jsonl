@@ -1,0 +1,9 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"cancel","images":[],"steered":false}]}
+{"projection":1,"id":"000020","session":"session-1","run":"run-1","at":20,"agent":null,"parts":[{"type":"tool","id":"exec-d382506f-0c07-4c6b-b19b-fd2aae6da634","name":"commandExecution","kind":"command","title":"sleep 30","command":"sleep 30","cwd":"/tmp/codex-e2e"}]}
+{"projection":1,"id":"000021","session":"session-1","run":"run-1","at":21,"agent":null,"parts":[{"type":"context","used":18754,"size":258400}]}
+{"projection":1,"id":"000025","session":"session-1","run":"run-1","at":25,"agent":null,"parts":[{"type":"end","status":"cancelled","at":"ad3a691e-edad-4367-a509-f32b0fb8fe36"}]}
+{"projection":1,"id":"000026","session":"session-1","run":null,"at":26,"agent":null,"parts":[{"type":"job","job":{"id":"exec-d382506f-0c07-4c6b-b19b-fd2aae6da634","kind":"command","title":"/bin/zsh -lc 'sleep 30'","call":"exec-d382506f-0c07-4c6b-b19b-fd2aae6da634"}}]}
+{"projection":1,"id":"000027","session":"session-1","run":null,"at":27,"agent":null,"parts":[{"type":"jobEnd","job":"exec-d382506f-0c07-4c6b-b19b-fd2aae6da634","status":"stopped"}]}
+{"projection":1,"id":"000028","session":"session-1","run":null,"at":28,"agent":null,"parts":[{"type":"result","call":"exec-d382506f-0c07-4c6b-b19b-fd2aae6da634","output":"","truncated":false,"error":true}]}

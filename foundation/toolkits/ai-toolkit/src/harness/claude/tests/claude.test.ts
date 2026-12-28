@@ -5,8 +5,10 @@ import {
   Claude,
   ClaudeError,
   type ClaudeOptions,
+  type ClaudeService,
   NotLive,
   type Live,
+  type Own,
 } from '../contract/index.js';
 import { fakeDriver } from '../fake/driver.js';
 import {
@@ -99,18 +101,74 @@ const spied = (
 ) =>
   Effect.gen(function* () {
     const opened: Array<ClaudeOptions & { readonly resume?: string }> = [];
+    const changes: Array<readonly [string, unknown]> = [];
+    const noted = (connection: Connection): Connection => ({
+      ...connection,
+      control: {
+        ...connection.control,
+        setModel: async (model) => void changes.push(['model', model]),
+        setPermissionMode: async (mode) => void changes.push(['mode', mode]),
+        applyFlagSettings: async ({ effortLevel }) =>
+          void changes.push(['effort', effortLevel]),
+      },
+    });
     const driver = fakeDriver([...recordings, ...more], answers);
     const claude = yield* makeRouter({ env: {}, executable: undefined }).pipe(
       Effect.provideService(ClaudeDriver, {
         ...driver,
         open: (options) => {
           opened.push(options);
-          return Effect.map(driver.open(options), change);
+          return driver
+            .open(options)
+            .pipe(Effect.map(change), Effect.map(noted));
         },
       }),
     );
-    return { claude, opened };
+    return { claude, opened, changes };
   });
+
+const listening = (claude: ClaudeService) =>
+  Effect.gen(function* () {
+    const own: Array<Own> = [];
+    const heard = yield* claude.listen;
+    yield* heard.pipe(
+      Stream.runForEach((one) => Effect.sync(() => own.push(one))),
+      Effect.forkScoped,
+    );
+    return { own };
+  });
+
+const heard = Effect.flatMap(Claude, listening);
+
+const settled = (test: () => boolean) =>
+  Effect.gen(function* () {
+    for (let turn = 0; turn < 1_000 && !test(); turn += 1)
+      yield* Effect.yieldNow;
+    expect(test()).toBe(true);
+  });
+
+const paused: Recording = {
+  name: 'paused',
+  entries: recording('background').entries.flatMap((entry) =>
+    'message' in entry &&
+    entry.message.type === 'system' &&
+    entry.message.subtype === 'task_updated'
+      ? [{ wait: 3_600_000 }, entry]
+      : [entry],
+  ),
+};
+
+const slowToWake: Recording = {
+  name: 'slowToWake',
+  entries: recording('background').entries.flatMap((entry) =>
+    'message' in entry &&
+    entry.message.type === 'system' &&
+    entry.message.subtype === 'background_tasks_changed' &&
+    entry.message.tasks.length === 0
+      ? [entry, { wait: 5000 }]
+      : [entry],
+  ),
+};
 
 const fake = (options?: Options) => Effect.provide(layer(options));
 
@@ -609,33 +667,67 @@ describe('Claude on the fake driver', () => {
     ),
   );
 
-  it.effect('a send with other options reopens the process with them', () =>
+  it.effect('model, effort and permissions change in the live process', () =>
     Effect.gen(function* () {
-      const { claude, opened } = yield* spied();
+      const { claude, opened, changes } = yield* spied();
       const free = {
         permissionMode: 'bypassPermissions',
+        allowDangerouslySkipPermissions: true,
         model: 'haiku',
+        effort: 'low',
       } as const;
-      const asking = { permissionMode: 'default', model: 'opus' } as const;
+      const asking = {
+        permissionMode: 'default',
+        model: 'opus',
+        effort: 'high',
+      } as const;
       const id = idOf(
         yield* collect(claude.run({ cwd, prompt: 'create', options: free })),
       );
       const send = (options: ClaudeOptions) =>
         collect(claude.send({ session: id, cwd, prompt: 'send', options }));
       yield* send({ ...free });
-      expect(opened).toHaveLength(1);
+      expect(changes).toEqual([]);
       expect(ended(yield* send(asking)).status).toBe('completed');
-      expect(opened).toHaveLength(2);
-      expect(opened[1]).toMatchObject({ ...asking, resume: id });
+      expect(changes).toEqual([
+        ['model', 'opus'],
+        ['effort', 'high'],
+        ['mode', 'default'],
+      ]);
       yield* send({ ...asking });
+      expect(changes).toHaveLength(3);
+      yield* send(free);
+      expect(changes).toHaveLength(6);
+      expect(opened).toHaveLength(1);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a send with other options reopens the process with them', () =>
+    Effect.gen(function* () {
+      const { claude, opened } = yield* spied();
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'create' })));
+      const send = (options: ClaudeOptions) =>
+        collect(claude.send({ session: id, cwd, prompt: 'send', options }));
+      const max: ClaudeOptions = { effort: 'max', settingSources: [] };
+      expect(ended(yield* send(max)).status).toBe('completed');
       expect(opened).toHaveLength(2);
+      expect(opened[1]).toMatchObject({ ...max, resume: id });
+      yield* send({ ...max });
+      expect(opened).toHaveLength(2);
+      const free: ClaudeOptions = {
+        ...max,
+        permissionMode: 'bypassPermissions',
+        allowDangerouslySkipPermissions: true,
+      };
+      yield* send(free);
+      expect(opened).toHaveLength(3);
       expect(yield* claude.live).toHaveLength(1);
     }).pipe(Effect.scoped),
   );
 
   it.effect('a queued send takes its options when its Run starts', () =>
     Effect.gen(function* () {
-      const { claude, opened } = yield* spied();
+      const { claude, changes } = yield* spied();
       const first = yield* startedId(claude.run({ cwd, prompt: 'permission' }));
       while ((yield* claude.live)[0]?.requests.length !== 1)
         yield* Effect.yieldNow;
@@ -647,14 +739,11 @@ describe('Claude on the fake driver', () => {
           options: { permissionMode: 'plan' },
         }),
       );
-      expect(opened).toHaveLength(1);
+      expect(changes).toEqual([]);
       yield* claude.cancel(first.id);
       yield* Fiber.join(first.fiber);
       yield* Fiber.join(next.fiber);
-      expect(opened.map((one) => one.permissionMode)).toEqual([
-        undefined,
-        'plan',
-      ]);
+      expect(changes).toEqual([['mode', 'plan']]);
       expect(tags(next.outs)).toEqual(['Started', 'Queued', 'Ended']);
       expect(ended(next.outs).status).toBe('completed');
     }).pipe(Effect.scoped),
@@ -683,7 +772,7 @@ describe('Claude on the fake driver', () => {
             : [entry],
         ),
       };
-      const { claude, opened } = yield* spied(undefined, [leaves]);
+      const { claude, changes } = yield* spied(undefined, [leaves]);
       const options = { permissionMode: 'plan' } as const;
       const id = idOf(
         yield* collect(claude.run({ cwd, prompt: 'leaves', options })),
@@ -691,7 +780,7 @@ describe('Claude on the fake driver', () => {
       yield* collect(
         claude.send({ session: id, cwd, prompt: 'send', options }),
       );
-      expect(opened).toHaveLength(2);
+      expect(changes).toEqual([['mode', 'plan']]);
     }).pipe(Effect.scoped),
   );
 
@@ -711,6 +800,121 @@ describe('Claude on the fake driver', () => {
       yield* TestClock.adjust('10 seconds');
       yield* Fiber.join(run.fiber);
       expect(ended(run.outs).status).toBe('cancelled');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('after an ignored cancel the next send starts a new process', () =>
+    Effect.gen(function* () {
+      let ignores = true;
+      const { claude, opened } = yield* spied((connection) => ({
+        ...connection,
+        control: {
+          ...connection.control,
+          interrupt: () =>
+            ignores ? new Promise(() => {}) : connection.control.interrupt(),
+        },
+      }));
+      const run = yield* startedId(claude.run({ cwd, prompt: 'permission' }));
+      yield* claude.cancel(run.id).pipe(Effect.forkChild);
+      yield* TestClock.adjust('10 seconds');
+      yield* TestClock.adjust('10 seconds');
+      yield* Fiber.join(run.fiber);
+      ignores = false;
+      const sent = yield* collect(
+        claude.send({ session: run.id, cwd, prompt: 'send' }),
+      );
+      expect(ended(sent).status).toBe('completed');
+      expect(opened).toHaveLength(2);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect.each([
+    { name: 'background', kind: 'command' },
+    { name: 'subagent', kind: 'agent' },
+  ])('a $name job outlives its Run and starts another one', ({ name, kind }) =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const { own } = yield* heard;
+      const outs = yield* collect(claude.run({ cwd, prompt: name }));
+      expect(ended(outs).status).toBe('completed');
+      yield* settled(() => own.some((one) => one._tag === 'Run'));
+      const jobs = own.flatMap((one) => (one._tag === 'Job' ? [one.job] : []));
+      expect(jobs.map((job) => [job.kind, job.status])).toEqual([
+        [kind, 'running'],
+        [kind, 'completed'],
+      ]);
+      expect(jobs[0]?.call).toMatch(/^toolu_/);
+      const run = own.find((one) => one._tag === 'Run');
+      if (run?._tag !== 'Run') throw new Error('No own Run');
+      const again = yield* collect(run.run);
+      expect(tags(again)).toEqual(['Started', 'Ended']);
+      expect(ended(again).status).toBe('completed');
+      expect(ended(again).at).toBeDefined();
+    }).pipe(fake()),
+  );
+
+  it.effect('a job that ended leaves the time to start another Run', () =>
+    Effect.gen(function* () {
+      const claude = yield* Claude;
+      const { own } = yield* heard;
+      yield* collect(claude.run({ cwd, prompt: 'slowToWake' }));
+      for (let second = 0; second < 8; second += 1)
+        yield* TestClock.adjust('1 second');
+      yield* settled(() => own.some((one) => one._tag === 'Run'));
+      const run = own.find((one) => one._tag === 'Run');
+      if (run?._tag !== 'Run') throw new Error('No own Run');
+      expect(ended(yield* collect(run.run)).status).toBe('completed');
+      yield* TestClock.adjust('1 minute');
+      expect(yield* claude.live).toEqual([]);
+    }).pipe(
+      fake({ linger: '10 seconds', recordings: [...recordings, slowToWake] }),
+    ),
+  );
+
+  it.effect('a running job keeps the process, and refuses to reopen it', () =>
+    Effect.gen(function* () {
+      const { claude, opened } = yield* spied(undefined, [paused]);
+      const { own } = yield* listening(claude);
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'paused' })));
+      yield* TestClock.adjust('5 minutes');
+      expect(yield* claude.live).toHaveLength(1);
+      const refused = yield* collect(
+        claude.send({
+          session: id,
+          cwd,
+          prompt: 'send',
+          options: { settingSources: [] },
+        }),
+      ).pipe(Effect.flip);
+      expect(refused.message).toContain('background job');
+      expect(opened).toHaveLength(1);
+      const job = own.find((one) => one._tag === 'Job');
+      if (job?._tag !== 'Job') throw new Error('No job');
+      yield* claude.stopJob(id, job.job.id);
+      yield* settled(() =>
+        own.some((one) => one._tag === 'Job' && one.job.status === 'stopped'),
+      );
+      yield* TestClock.adjust('1 minute');
+      expect(yield* claude.live).toEqual([]);
+      expect(own.at(-1)).toEqual({ _tag: 'Gone', session: id });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('close ends the Run cancelled and stops its jobs', () =>
+    Effect.gen(function* () {
+      const { claude } = yield* spied(undefined, [paused]);
+      const { own } = yield* listening(claude);
+      const id = idOf(yield* collect(claude.run({ cwd, prompt: 'paused' })));
+      const run = yield* startedId(
+        claude.send({ session: id, cwd, prompt: 'permission' }),
+      );
+      yield* claude.close(id);
+      yield* Fiber.join(run.fiber);
+      expect(ended(run.outs).status).toBe('cancelled');
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(own.at(-1)).toEqual({ _tag: 'Gone', session: id });
+      expect(own.at(-2)).toMatchObject({ job: { status: 'stopped' } });
+      expect(yield* claude.live).toEqual([]);
     }).pipe(Effect.scoped),
   );
 });

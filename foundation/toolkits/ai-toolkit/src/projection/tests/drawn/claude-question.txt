@@ -1,0 +1,129 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "question",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000007",
+   "run": "run-1",
+   "at": 7,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_018Cu4qMRpuLMLYUZ8ez2jQB",
+    "name": "AskUserQuestion",
+    "kind": "question",
+    "title": "Pick a color: red or blue?",
+    "items": [
+     {
+      "id": "Pick a color: red or blue?",
+      "header": "Color pick",
+      "text": "Pick a color: red or blue?",
+      "choices": [
+       {
+        "id": "Red",
+        "label": "Red",
+        "description": "Choose red"
+       },
+       {
+        "id": "Blue",
+        "label": "Blue",
+        "description": "Choose blue"
+       }
+      ],
+      "multiple": false,
+      "other": true,
+      "secret": false
+     }
+    ]
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "toolu_018Cu4qMRpuLMLYUZ8ez2jQB",
+    "output": "The user answered: \"Pick a color: red or blue?\"=\"blue\". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "question",
+    "title": "Pick a color: red or blue?",
+    "items": [
+     {
+      "id": "Pick a color: red or blue?",
+      "header": "Color pick",
+      "text": "Pick a color: red or blue?",
+      "choices": [
+       {
+        "id": "Red",
+        "label": "Red",
+        "description": "Choose red"
+       },
+       {
+        "id": "Blue",
+        "label": "Blue",
+        "description": "Choose blue"
+       }
+      ],
+      "multiple": false,
+      "other": true,
+      "secret": false
+     }
+    ],
+    "request": "2c867e01-4ba3-46bc-9d17-236ca7534d8b",
+    "call": "toolu_018Cu4qMRpuLMLYUZ8ez2jQB"
+   },
+   "status": "answered",
+   "reply": {
+    "Pick a color: red or blue?": {
+     "choices": [
+      "Red"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "text",
+   "channel": "text",
+   "text": "Blue"
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "end",
+   "status": "completed",
+   "fork": "4c978511-d847-48d3-85ba-53524289516a",
+   "usage": {
+    "input": 4,
+    "output": 139,
+    "cacheRead": 30515,
+    "cacheWrite": 4760
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 17755,
+  "size": 1000000
+ }
+}

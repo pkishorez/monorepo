@@ -24,6 +24,7 @@ export type Control = Pick<
   | 'setModel'
   | 'setPermissionMode'
   | 'applyFlagSettings'
+  | 'stopTask'
 > & {
   readonly interrupt: () => Promise<unknown>;
   readonly usage: () => Promise<SDKControlGetUsageResponse>;

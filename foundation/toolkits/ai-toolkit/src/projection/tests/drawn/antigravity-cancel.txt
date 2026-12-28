@@ -1,0 +1,77 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "cancel",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000004",
+   "run": "run-1",
+   "at": 4,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_18284208479453688421",
+    "name": "run_command",
+    "title": "sleep 20",
+    "kind": "command",
+    "command": "sleep 20",
+    "description": "Sleep 20 seconds"
+   },
+   "status": "stopped"
+  },
+  {
+   "id": "000006",
+   "run": "run-1",
+   "at": 6,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "approval",
+    "title": "sleep 20",
+    "items": [
+     {
+      "id": "decision",
+      "text": "sleep 20",
+      "choices": [
+       {
+        "id": "allow",
+        "label": "Allow"
+       },
+       {
+        "id": "deny",
+        "label": "Deny"
+       }
+      ],
+      "multiple": false,
+      "other": false,
+      "secret": false
+     }
+    ],
+    "request": "0",
+    "call": "call_18284208479453688421"
+   },
+   "status": "expired"
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "end",
+   "status": "cancelled"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 16687,
+  "size": 1048576
+ }
+}

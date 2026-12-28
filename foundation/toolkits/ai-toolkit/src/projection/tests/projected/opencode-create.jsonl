@@ -1,0 +1,6 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"create","images":[],"steered":false}]}
+{"projection":1,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"text","block":"msg_2606aac8b001ajjtJSTuTv24Sg:0","channel":"text","offset":0,"text":"hi"}]}
+{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"context","used":15945}]}
+{"projection":1,"id":"000017","session":"session-1","run":"run-1","at":17,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2606aac8b001ajjtJSTuTv24Sg"}]}

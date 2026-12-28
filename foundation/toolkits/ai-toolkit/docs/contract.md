@@ -45,6 +45,9 @@ for a Layer of that tag. Session verbs, where the harness can do them:
 | `send(input)`                         | `Stream<Out, Error>`             | A Run on an existing session: routed to the live one, or resumed. |
 | `respond(session, requestId, answer)` | `Effect<void, NotLive \| Error>` | Answer a pending request (permission, question, elicitation).     |
 | `cancel(session)`                     | `Effect<void, NotLive>`          | Stop the Run in progress.                                         |
+| `stopJob(session, job)`               | `Effect<void, NotLive \| Error>` | Stop one background job, where the harness has jobs.              |
+| `close(session)`                      | `Effect<void, NotLive>`          | End the process and its jobs (`closeSession` on Antigravity).     |
+| `listen`                              | `Effect<Stream<Own>>`            | What happens outside the Runs the caller started, see below.      |
 | `watch(session)`                      | `Stream<Live>`                   | The live instance as it changes; ends when it goes.               |
 | `live`                                | `Effect<ReadonlyArray<Live>>`    | Every live instance now.                                          |
 
@@ -117,8 +120,8 @@ live.
    that resumes the id. `respond` and `cancel` fail `NotLive` when there is
    none.
 2. **The router keeps instances alive while used.** A Run, or a `watch`
-   reader, holds its instance; after the last lets go it lingers for
-   `linger` (`layer` option, default 30 seconds), then its process stops.
+   reader, holds its instance, and so does a job; after the last lets go it
+   lingers for `linger` (`layer` option, default 30 seconds), then its process stops.
    Effect's `RcMap` if it fits, else a small map in a `SynchronizedRef`.
 3. **`send` during a Run queues** (`Queued`), in order, unless it steers.
 4. **A Run belongs to its instance, not its reader.** A reader that stops
@@ -134,9 +137,17 @@ live.
 
 ## Background work
 
-The harness's own background jobs are switched off where a switch exists
-(they would die when the instance stops). Record in your README which
-switch you used, or that none exists.
+A command or subagent that outlives its Run is a job. It keeps the instance
+alive, and `Live` shows it. `listen` gives, for every session:
+
+- `Job`: one started, or ended as `completed`, `failed` or `stopped`.
+- `Run`: a Run the harness began by itself, as Claude Code and OpenCode do when
+  a job ends.
+- `Out`: a record that belongs to no Run.
+- `Gone`: the process is gone, with `error` when it was not asked for.
+
+Claude Code runs jobs only with `background: true` on the input. Antigravity
+does not say what it runs in the background, so it has no jobs.
 
 ## Escape hatch
 

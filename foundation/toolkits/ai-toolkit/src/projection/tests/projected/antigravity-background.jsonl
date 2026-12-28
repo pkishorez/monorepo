@@ -1,0 +1,11 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"background","images":[],"steered":false}]}
+{"projection":1,"id":"000004","session":"session-1","run":"run-1","at":4,"agent":null,"parts":[{"type":"context","used":19786,"size":1048576}]}
+{"projection":1,"id":"000005","session":"session-1","run":"run-1","at":5,"agent":null,"parts":[{"type":"tool","id":"call_11366243773312486008","name":"run_command","title":"sleep 15 && echo finished","kind":"command","command":"sleep 15 && echo finished","description":"Background sleep command"}]}
+{"projection":1,"id":"000006","session":"session-1","run":"run-1","at":6,"agent":null,"parts":[{"type":"text","block":"c397c6c3-8034-43e2-96b2-e3117baae3ce:1","channel":"text","offset":0,"text":"started"}]}
+{"projection":1,"id":"000007","session":"session-1","run":"run-1","at":7,"agent":null,"parts":[{"type":"context","used":20012,"size":1048576}]}
+{"projection":1,"id":"000008","session":"session-1","run":"run-1","at":8,"agent":null,"parts":[{"type":"result","call":"call_11366243773312486008","output":"Duration: 15s\nCommand exited with code 0.\n\nCommand output:\nfinished\r\n","truncated":false,"error":false}]}
+{"projection":1,"id":"000009","session":"session-1","run":"run-1","at":9,"agent":null,"parts":[{"type":"text","block":"c397c6c3-8034-43e2-96b2-e3117baae3ce:2","channel":"text","offset":0,"text":"\n\ndone"}]}
+{"projection":1,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"context","used":20303,"size":1048576}]}
+{"projection":1,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"end","status":"completed"},{"type":"usage","usage":{"input":24559,"output":207,"cacheRead":35335,"cacheWrite":0}}]}

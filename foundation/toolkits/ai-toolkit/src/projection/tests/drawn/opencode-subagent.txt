@@ -1,0 +1,138 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "subagent",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000012",
+   "run": "run-1",
+   "at": 12,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_2",
+    "name": "subagent",
+    "kind": "agent",
+    "title": "child",
+    "prompt": "CHILDTASK",
+    "description": "child",
+    "agentType": "general"
+   },
+   "status": "completed",
+   "agent": "ses_d4264588fffewZBkrCRhReWVxr",
+   "job": "ses_d4264588fffewZBkrCRhReWVxr",
+   "result": {
+    "type": "result",
+    "call": "call_2",
+    "output": "The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000028",
+   "run": "run-1",
+   "at": 28,
+   "type": "text",
+   "channel": "text",
+   "text": "RESULT The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later roun"
+  },
+  {
+   "id": "000034",
+   "run": "run-1",
+   "at": 34,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2bd9ba784001Yf95375DPGR2eH"
+  },
+  {
+   "id": "000064",
+   "run": "run-2",
+   "at": 64,
+   "type": "text",
+   "channel": "text",
+   "text": "ok <background-result kind=\"subagent\" sessionID=\"ses_d4264588fffewZBkrCRhReWVxr\" state=\"completed\" description=\"child\">\nRESULT child\n\n</background-result>"
+  },
+  {
+   "id": "000070",
+   "run": "run-2",
+   "at": 70,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2bd9ba80e001rXnuS6LTmpnNb6"
+  }
+ ],
+ "queued": [],
+ "agents": {
+  "ses_d4264588fffewZBkrCRhReWVxr": {
+   "id": "ses_d4264588fffewZBkrCRhReWVxr",
+   "parent": null,
+   "status": "completed",
+   "items": [
+    {
+     "id": "000016",
+     "run": "run-1",
+     "at": 16,
+     "type": "prompt",
+     "text": "You are a subagent spawned by another session.\nCHILDTASK",
+     "images": [],
+     "steered": false
+    },
+    {
+     "id": "000039",
+     "run": null,
+     "at": 39,
+     "type": "tool",
+     "tool": {
+      "type": "tool",
+      "id": "call_4",
+      "name": "shell",
+      "kind": "command",
+      "title": "echo child",
+      "command": "echo child",
+      "description": "c"
+     },
+     "status": "completed",
+     "result": {
+      "type": "result",
+      "call": "call_4",
+      "output": "child\n",
+      "truncated": false,
+      "error": false
+     }
+    },
+    {
+     "id": "000049",
+     "run": null,
+     "at": 49,
+     "type": "text",
+     "channel": "text",
+     "text": "RESULT child\n"
+    }
+   ],
+   "title": "child",
+   "agentType": "general",
+   "call": "call_2",
+   "prompt": "CHILDTASK"
+  }
+ },
+ "jobs": [
+  {
+   "id": "ses_d4264588fffewZBkrCRhReWVxr",
+   "kind": "agent",
+   "title": "child",
+   "call": "call_2",
+   "status": "completed"
+  }
+ ],
+ "context": {
+  "used": 10
+ }
+}

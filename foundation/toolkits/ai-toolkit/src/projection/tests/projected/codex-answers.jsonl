@@ -1,0 +1,6 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"answers","images":[],"steered":false}]}
+{"projection":1,"id":"000020","session":"session-1","run":"run-1","at":20,"agent":null,"parts":[{"type":"text","block":"msg_096ac4c319f867ff016b1abb1008a487d0ac814818a7bcbce2","channel":"text","offset":0,"text":"one"}]}
+{"projection":1,"id":"000023","session":"session-1","run":"run-1","at":23,"agent":null,"parts":[{"type":"context","used":18717,"size":258400}]}
+{"projection":1,"id":"000030","session":"session-1","run":"run-1","at":30,"agent":null,"parts":[{"type":"end","status":"completed","at":"7eb9bf9e-4f06-4894-8b3f-83ce0c268f59"}]}

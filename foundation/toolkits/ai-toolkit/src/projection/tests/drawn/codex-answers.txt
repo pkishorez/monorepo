@@ -1,0 +1,37 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "answers",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000020",
+   "run": "run-1",
+   "at": 20,
+   "type": "text",
+   "channel": "text",
+   "text": "one"
+  },
+  {
+   "id": "000030",
+   "run": "run-1",
+   "at": 30,
+   "type": "end",
+   "status": "completed",
+   "fork": "7eb9bf9e-4f06-4894-8b3f-83ce0c268f59"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 18717,
+  "size": 258400
+ }
+}

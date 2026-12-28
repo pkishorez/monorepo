@@ -1,0 +1,27 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"subagent","images":[],"steered":false}]}
+{"projection":1,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"named","call":"call_2","name":"subagent"}]}
+{"projection":1,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"tool","id":"call_2","name":"subagent","kind":"agent","title":"child","prompt":"CHILDTASK","description":"child","agentType":"general"}]}
+{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"agent","id":"ses_d4264588fffewZBkrCRhReWVxr","title":"child","agentType":"general"}]}
+{"projection":1,"id":"000015","session":"session-1","run":"run-1","at":15,"agent":null,"parts":[{"type":"agent","id":"ses_d4264588fffewZBkrCRhReWVxr","call":"call_2"}]}
+{"projection":1,"id":"000016","session":"session-1","run":"run-1","at":16,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"prompt","text":"You are a subagent spawned by another session.\nCHILDTASK","images":[],"steered":false}]}
+{"projection":1,"id":"000017","session":"session-1","run":null,"at":17,"agent":null,"parts":[{"type":"job","job":{"id":"ses_d4264588fffewZBkrCRhReWVxr","kind":"agent","title":"child","call":"call_2"}}]}
+{"projection":1,"id":"000019","session":"session-1","run":"run-1","at":19,"agent":null,"parts":[{"type":"result","call":"call_2","output":"The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.","truncated":false,"error":false}]}
+{"projection":1,"id":"000020","session":"session-1","run":"run-1","at":20,"agent":null,"parts":[{"type":"context","used":10}]}
+{"projection":1,"id":"000022","session":"session-1","run":"run-1","at":22,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"start","by":"agent"}]}
+{"projection":1,"id":"000028","session":"session-1","run":"run-1","at":28,"agent":null,"parts":[{"type":"text","block":"msg_2bd9ba784001Yf95375DPGR2eH:0","channel":"text","offset":0,"text":"RESULT The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later roun"}]}
+{"projection":1,"id":"000031","session":"session-1","run":"run-1","at":31,"agent":null,"parts":[{"type":"context","used":10}]}
+{"projection":1,"id":"000034","session":"session-1","run":"run-1","at":34,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2bd9ba784001Yf95375DPGR2eH"}]}
+{"projection":1,"id":"000037","session":"session-1","run":null,"at":37,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"named","call":"call_4","name":"shell"}]}
+{"projection":1,"id":"000039","session":"session-1","run":null,"at":39,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"tool","id":"call_4","name":"shell","kind":"command","title":"echo child","command":"echo child","description":"c"}]}
+{"projection":1,"id":"000042","session":"session-1","run":null,"at":42,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"result","call":"call_4","output":"child\n","truncated":false,"error":false}]}
+{"projection":1,"id":"000043","session":"session-1","run":null,"at":43,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"context","used":10}]}
+{"projection":1,"id":"000049","session":"session-1","run":null,"at":49,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"text","block":"msg_2bd9ba7ef001Ue47xITmRzprcf:0","channel":"text","offset":0,"text":"RESULT child\n"}]}
+{"projection":1,"id":"000052","session":"session-1","run":null,"at":52,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"context","used":10}]}
+{"projection":1,"id":"000054","session":"session-1","run":null,"at":54,"agent":"ses_d4264588fffewZBkrCRhReWVxr","parts":[{"type":"end","status":"completed"}]}
+{"projection":1,"id":"000056","session":"session-1","run":null,"at":56,"agent":null,"parts":[{"type":"jobEnd","job":"ses_d4264588fffewZBkrCRhReWVxr","status":"completed"}]}
+{"projection":1,"id":"000058","session":"session-1","run":"run-2","at":58,"agent":null,"parts":[{"type":"start","by":"agent"}]}
+{"projection":1,"id":"000064","session":"session-1","run":"run-2","at":64,"agent":null,"parts":[{"type":"text","block":"msg_2bd9ba80e001rXnuS6LTmpnNb6:0","channel":"text","offset":0,"text":"ok <background-result kind=\"subagent\" sessionID=\"ses_d4264588fffewZBkrCRhReWVxr\" state=\"completed\" description=\"child\">\nRESULT child\n\n</background-result>"}]}
+{"projection":1,"id":"000067","session":"session-1","run":"run-2","at":67,"agent":null,"parts":[{"type":"context","used":10}]}
+{"projection":1,"id":"000070","session":"session-1","run":"run-2","at":70,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2bd9ba80e001rXnuS6LTmpnNb6"}]}

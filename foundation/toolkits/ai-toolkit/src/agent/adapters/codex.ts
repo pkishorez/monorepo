@@ -3,9 +3,11 @@ import {
   type ApprovalsReviewer,
   type AskForApproval,
   type Codex,
-  type CodexError,
+  CodexError,
   type NotLive as CodexNotLive,
   type Out,
+  type Params,
+  type Result,
   type SandboxMode,
   type SandboxPolicy,
   type ServerNotification,
@@ -21,13 +23,14 @@ import {
   type Capabilities,
   type McpServer,
   type Policy,
-  type RunInput,
+  type AgentError,
+  type StartInput,
   type Setup,
   type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
-import { requestOf } from './request.ts';
 import { effortsOf } from './status.ts';
+import { makeTranslation } from './translate.ts';
 
 type CodexService = Codex['Service'];
 
@@ -64,7 +67,8 @@ interface Native {
 
 const capabilities: Capabilities = {
   steer: true,
-  fork: true,
+  fork: 'any',
+  jobs: true,
   always: true,
   elicitation: true,
   plan: true,
@@ -148,7 +152,7 @@ const cleanOf = (service: CodexService, cwd: string) =>
     return config;
   });
 
-const configOf = (service: CodexService, input: RunInput<'codex'>) =>
+const configOf = (service: CodexService, input: StartInput<'codex'>) =>
   Effect.gen(function* () {
     const setup: Setup = input.setup ?? {};
     const clean =
@@ -164,42 +168,70 @@ const configOf = (service: CodexService, input: RunInput<'codex'>) =>
     } satisfies Config;
   });
 
-const defaultModel = (service: CodexService, cwd: string) =>
-  Effect.map(service.config({ cwd }), (read) => read.config.model ?? '');
-
-const threadModel = (service: CodexService, threadId: string) =>
-  service.request(threadId, 'thread/read', { threadId }).pipe(
-    Effect.catchTag('NotLive', () => service.read({ threadId })),
-    Effect.map(({ thread }) => thread),
-  );
-
-const modeOf = (
+const chosenModel = (
   service: CodexService,
-  input: RunInput<'codex'>,
+  { model: wanted = {}, cwd }: StartInput<'codex'>,
   session: string | undefined,
 ) =>
   Effect.gen(function* () {
-    if (input.policy === undefined) return {};
-    const plan = input.policy.plan === true;
-    if (!plan && session === undefined) return {};
-    const { id, effort } = input.model ?? {};
-    const now =
-      session === undefined || id !== undefined
-        ? undefined
-        : yield* threadModel(service, session);
-    return {
-      collaborationMode: {
-        mode: plan ? ('plan' as const) : ('default' as const),
-        settings: {
-          model: id ?? now?.model ?? (yield* defaultModel(service, input.cwd)),
-          reasoning_effort: effort ?? now?.reasoningEffort ?? null,
-          developer_instructions: null,
-        },
-      },
-    };
+    const ask = <M extends 'config/read' | 'model/list'>(
+      method: M,
+      params: Params<M>,
+      cold: Effect.Effect<Result<M>, CodexError>,
+    ) =>
+      session === undefined
+        ? cold
+        : service
+            .request(session, method, params)
+            .pipe(Effect.catchTag('NotLive', () => cold));
+    const { id, effort } = wanted;
+    if (id !== undefined && effort !== undefined) return { model: id, effort };
+    const { config } = yield* ask(
+      'config/read',
+      { cwd },
+      service.config({ cwd }),
+    );
+    const named = id ?? config.model ?? undefined;
+    const level = effort ?? config.model_reasoning_effort ?? undefined;
+    if (named !== undefined && level !== undefined)
+      return { model: named, effort: level };
+    const models = yield* ask('model/list', {}, service.models());
+    const found = models.data.find((model) =>
+      named === undefined ? model.isDefault : model.model === named,
+    );
+    const model = named ?? found?.model;
+    if (model === undefined)
+      return yield* new CodexError({ message: 'Codex names no default model' });
+    return { model, effort: level ?? found?.defaultReasoningEffort };
   });
 
-const inputOf = (input: RunInput<'codex'>): Array<UserInput> => [
+const settingsOf = (
+  service: CodexService,
+  input: StartInput<'codex'>,
+  session: string | undefined,
+): Effect.Effect<Partial<TurnInput>, CodexError> => {
+  const { id, effort } = input.model ?? {};
+  const plan = input.policy?.plan === true;
+  if (session === undefined && !plan)
+    return Effect.succeed({
+      ...(id === undefined ? {} : { model: id }),
+      ...(effort === undefined ? {} : { effort }),
+    });
+  return Effect.map(chosenModel(service, input, session), (chosen) => ({
+    model: chosen.model,
+    ...(chosen.effort === undefined ? {} : { effort: chosen.effort }),
+    collaborationMode: {
+      mode: plan ? 'plan' : 'default',
+      settings: {
+        model: chosen.model,
+        reasoning_effort: chosen.effort ?? null,
+        developer_instructions: null,
+      },
+    },
+  }));
+};
+
+const inputOf = (input: StartInput<'codex'>): Array<UserInput> => [
   { type: 'text', text: input.prompt, text_elements: [] },
   ...(input.images ?? []).map((image): UserInput => ({
     type: 'image',
@@ -207,12 +239,9 @@ const inputOf = (input: RunInput<'codex'>): Array<UserInput> => [
   })),
 ];
 
-const rulesOf = (input: RunInput<'codex'>) =>
-  input.policy === undefined ? undefined : RULES[input.policy.level];
-
 const prepare = (
   service: CodexService,
-  input: RunInput<'codex'>,
+  input: StartInput<'codex'>,
   session: string | undefined,
 ) =>
   Effect.gen(function* () {
@@ -221,18 +250,14 @@ const prepare = (
       ...(yield* configOf(service, input)),
       ...native.thread?.config,
     };
-    const mode = yield* modeOf(service, input, session);
-    const rules = rulesOf(input);
+    const settings = yield* settingsOf(service, input, session);
+    const { sandboxPolicy, sandbox, ...approvals } =
+      RULES[input.policy?.level ?? 'ask'];
     const roots = input.setup?.skills ?? [];
     const thread: Shared = {
       cwd: input.cwd,
-      ...(rules === undefined
-        ? {}
-        : {
-            sandbox: rules.sandbox,
-            approvalPolicy: rules.approvalPolicy,
-            approvalsReviewer: rules.approvalsReviewer,
-          }),
+      sandbox,
+      ...approvals,
       ...(input.model?.id === undefined ? {} : { model: input.model.id }),
       ...(input.setup?.instructions === undefined
         ? {}
@@ -243,18 +268,9 @@ const prepare = (
     const turn: TurnInput = {
       input: inputOf(input),
       cwd: input.cwd,
-      ...(rules === undefined
-        ? {}
-        : {
-            sandboxPolicy: rules.sandboxPolicy,
-            approvalPolicy: rules.approvalPolicy,
-            approvalsReviewer: rules.approvalsReviewer,
-          }),
-      ...(input.model?.id === undefined ? {} : { model: input.model.id }),
-      ...(input.model?.effort === undefined
-        ? {}
-        : { effort: input.model.effort }),
-      ...mode,
+      sandboxPolicy,
+      ...approvals,
+      ...settings,
       ...native.turn,
     };
     return {
@@ -276,7 +292,9 @@ const prepare = (
     } satisfies Prepared;
   }).pipe(Effect.mapError(failed));
 
-const threadOf = (record: ServerNotification): string | undefined =>
+const threadOf = (
+  record: ServerNotification | ServerRequest,
+): string | undefined =>
   'threadId' in record.params && typeof record.params.threadId === 'string'
     ? record.params.threadId
     : undefined;
@@ -284,10 +302,8 @@ const threadOf = (record: ServerNotification): string | undefined =>
 const isDelta = (record: ServerNotification) =>
   record.method.endsWith('/delta') || record.method.endsWith('Delta');
 
-const translator = () => {
-  let session = '';
-
-  const agentOf = (record: ServerNotification) => {
+const translator = (session: string) => {
+  const agentOf = (record: ServerNotification | ServerRequest) => {
     const thread = threadOf(record);
     return thread === undefined || thread === session ? null : thread;
   };
@@ -351,83 +367,55 @@ const translator = () => {
   };
 
   const recordOf = (record: ServerNotification): Step => {
+    const agent = agentOf(record);
     if (isDelta(record)) {
       const delta = deltaOf(record);
       return Step.Record({
         record,
+        agent,
         transient: true,
-        whole: [],
         ...(delta === undefined ? {} : { delta }),
       });
     }
-    return Step.Record({ record, transient: false, whole: wholeOf(record) });
-  };
-
-  const endedOf = (out: Extract<Out, { _tag: 'Ended' }>): Step => {
-    const error =
-      out.error === undefined
-        ? undefined
-        : '_tag' in out.error
-          ? { message: out.error.message }
-          : out.error;
-    return Step.Ended({
-      status: out.status,
-      ...(out.at === undefined ? {} : { at: out.at }),
-      ...(error === undefined ? {} : { error: error.message }),
-      native: {
-        status: out.status,
-        ...(out.at === undefined ? {} : { at: out.at }),
-        ...(out.result === undefined ? {} : { result: out.result }),
-        ...(error === undefined ? {} : { error }),
-      },
+    return Step.Record({
+      record,
+      agent,
+      whole: wholeOf(record),
+      ...(record.method === 'serverRequest/resolved'
+        ? { settles: String(record.params.requestId) }
+        : {}),
     });
   };
 
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        session = out.session;
-        return Step.Started({
-          session: out.session,
-          ...(out.joined === true ? { joined: true } : {}),
-        });
       case 'Queued':
-        return Step.Queued({ position: out.position });
+        return out;
       case 'Record':
         return recordOf(out.record);
       case 'Requested':
         return Step.Requested({
-          request: requestOf(
-            codex.question(out.request),
-            String(out.request.id),
-            out.request,
-          ),
+          id: String(out.request.id),
+          agent: agentOf(out.request),
+          native: out.request,
         });
       case 'Steered':
-        return Step.Steered({ message: out.message });
-      case 'Ended':
-        return endedOf(out);
+        return Step.Steered({ native: out.message });
+      case 'Ended': {
+        const { status, at, error } = out;
+        return Step.Ended({
+          status,
+          ...(at === undefined ? {} : { at }),
+          ...(error === undefined ? {} : { error: error.message }),
+        });
+      }
     }
   };
 };
 
-const steps = (outs: Stream.Stream<Out, CodexError>) =>
-  Stream.suspend(() => {
-    const step = translator();
-    return outs.pipe(Stream.map(step), Stream.mapError(failed));
-  });
-
-const prepared = (
-  service: CodexService,
-  input: RunInput<'codex'>,
-  start: (ready: Prepared) => Stream.Stream<Out, CodexError>,
-  session?: string,
-) =>
-  Stream.unwrap(
-    Effect.map(prepare(service, input, session), (ready) =>
-      steps(start(ready)),
-    ),
-  );
+const asAgentError = (error: CodexError | AgentError): AgentError =>
+  error._tag === 'CodexError' ? failed(error) : error;
 
 const notLive =
   (session: string) =>
@@ -470,31 +458,34 @@ const statusOf = (service: CodexService): Effect.Effect<Status, Failed> =>
     }),
   );
 
-export const codexAdapter = (service: CodexService): Adapter<'codex'> => ({
-  harness: 'codex',
-  capabilities,
-  run: (input) =>
-    prepared(service, input, ({ thread, roots, turn }) =>
-      service.run({ thread: { ...thread, ...roots }, turn }),
-    ),
-  send: (input) =>
-    prepared(
-      service,
-      input,
-      ({ thread, turn }) =>
+export const codexAdapter = (service: CodexService): Adapter<'codex'> => {
+  const { steps, listen } = makeTranslation(translator, asAgentError);
+
+  const prepared = (
+    input: StartInput<'codex'>,
+    session: string | undefined,
+    run: (ready: Prepared) => Stream.Stream<Out, CodexError>,
+  ) => steps(Stream.unwrap(Effect.map(prepare(service, input, session), run)));
+
+  return {
+    harness: 'codex',
+    capabilities,
+    status: statusOf(service),
+    start: (input) =>
+      prepared(input, undefined, ({ thread, roots, turn }) =>
+        service.run({ thread: { ...thread, ...roots }, turn }),
+      ),
+    send: (input) =>
+      prepared(input, input.session, ({ thread, turn }) =>
         service.send({
           session: input.session,
           thread,
           turn,
           ...(input.mode === undefined ? {} : { mode: input.mode }),
         }),
-      input.session,
-    ),
-  fork: (input) =>
-    prepared(
-      service,
-      input,
-      ({ thread, turn }) =>
+      ),
+    fork: (input) =>
+      prepared(input, input.session, ({ thread, turn }) =>
         service.fork({
           session: input.session,
           thread: {
@@ -503,25 +494,29 @@ export const codexAdapter = (service: CodexService): Adapter<'codex'> => ({
           },
           turn,
         }),
-      input.session,
-    ),
-  respond: (session, request, reply) =>
-    Effect.suspend(() => {
-      const native = request.native as ServerRequest;
-      const answer = codex.answer(native, reply);
-      if (answer === undefined)
-        return Effect.fail(
-          new Failed({
-            message: `Codex cannot be answered on ${native.method}`,
-          }),
-        );
-      return service
-        .respond(session, native.id, answer)
-        .pipe(Effect.mapError(notLive(session)));
-    }),
-  cancel: (session) =>
-    service
-      .cancel(session)
-      .pipe(Effect.mapError(() => new NoSession({ session }))),
-  status: statusOf(service),
-});
+      ),
+    respond: (session, native, reply) =>
+      Effect.suspend(() => {
+        const request = native as ServerRequest;
+        const answer = codex.answer(request, reply);
+        if (answer === undefined)
+          return Effect.fail(
+            new Failed({
+              message: `Codex cannot be answered on ${request.method}`,
+            }),
+          );
+        return service
+          .respond(session, request.id, answer)
+          .pipe(Effect.mapError(notLive(session)));
+      }),
+    cancel: (session) =>
+      service.cancel(session).pipe(Effect.mapError(notLive(session))),
+    stopJob: (session, job) =>
+      service.stopJob(session, job).pipe(Effect.mapError(notLive(session))),
+    close: (session) =>
+      service
+        .close(session)
+        .pipe(Effect.mapError(() => new NoSession({ session }))),
+    listen: listen(service.listen),
+  };
+};
