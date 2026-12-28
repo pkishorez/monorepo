@@ -1,0 +1,115 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "permission",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000007",
+   "run": "run-1",
+   "at": 7,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_011PXTPFE8nrqxiQYctzGKnc",
+    "name": "Write",
+    "kind": "edit",
+    "title": "/tmp/ai-toolkit-claude/note.txt",
+    "files": [
+     {
+      "path": "/tmp/ai-toolkit-claude/note.txt",
+      "op": "write",
+      "after": "hi"
+     }
+    ]
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "toolu_011PXTPFE8nrqxiQYctzGKnc",
+    "output": "File created successfully at: /tmp/ai-toolkit-claude/note.txt (file state is current in your context — no need to Read it back)",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "approval",
+    "title": "Allow Write: note.txt?",
+    "items": [
+     {
+      "id": "decision",
+      "text": "Allow this?",
+      "choices": [
+       {
+        "id": "allow",
+        "label": "Allow"
+       },
+       {
+        "id": "always",
+        "label": "Always allow"
+       },
+       {
+        "id": "deny",
+        "label": "Deny"
+       }
+      ],
+      "multiple": false,
+      "other": false,
+      "secret": false
+     }
+    ],
+    "request": "35ac3b10-149c-4486-bfc4-a97a730426c4",
+    "call": "toolu_011PXTPFE8nrqxiQYctzGKnc"
+   },
+   "status": "answered",
+   "reply": {
+    "decision": {
+     "choices": [
+      "allow"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "text",
+   "channel": "text",
+   "text": "done"
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "end",
+   "status": "completed",
+   "fork": "7788749e-b77f-4a36-8b48-4412091adce7",
+   "usage": {
+    "input": 4,
+    "output": 131,
+    "cacheRead": 57310,
+    "cacheWrite": 6332
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 31946,
+  "size": 1000000
+ }
+}

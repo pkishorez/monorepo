@@ -25,12 +25,13 @@ import {
   type Capabilities,
   type McpServer,
   type Policy,
-  type RunInput,
+  type AgentError,
+  type StartInput,
   type Status,
 } from '../contract/index.ts';
-import { Step, type Adapter, type Piece } from './adapter.ts';
-import { requestOf } from './request.ts';
+import { Step, type Adapter, type Piece, type Steps } from './adapter.ts';
 import { effortsOf } from './status.ts';
+import { makeTranslation } from './translate.ts';
 
 interface Rule {
   readonly action: string;
@@ -70,9 +71,24 @@ const LEVELS: Readonly<Record<Policy['level'], ReadonlyArray<Rule>>> = {
   full: [{ action: '*', resource: '*', effect: 'allow' }],
 };
 
+const PLAN: ReadonlyArray<Rule> = [
+  { action: 'external_directory', resource: '*', effect: 'ask' },
+  { action: 'shell', resource: '*', effect: 'ask' },
+];
+
+const DELTAS: ReadonlySet<string> = new Set([
+  'session.text.delta',
+  'session.reasoning.delta',
+  'session.tool.input.delta',
+  'session.compaction.delta',
+]);
+
+const PAGE = 100;
+
 const capabilitiesOf = (clean: boolean): Capabilities => ({
   steer: true,
-  fork: true,
+  fork: 'any',
+  jobs: true,
   always: true,
   elicitation: true,
   plan: true,
@@ -152,7 +168,7 @@ const serverOf = (server: McpServer): McpInput['server'] =>
 
 const withServers = <A, E>(
   service: OpenCodeService,
-  input: RunInput<'opencode'>,
+  input: StartInput<'opencode'>,
   folder: Effect.Effect<string, Failed>,
   run: Stream.Stream<A, E>,
 ): Stream.Stream<A, E | Failed> => {
@@ -177,44 +193,54 @@ const folderOf = (service: OpenCodeService, session: string) =>
   );
 
 interface ModelRef {
-  readonly model?: {
-    readonly providerID: string;
-    readonly id: string;
-    readonly variant?: string;
-  };
+  readonly providerID: string;
+  readonly id: string;
+  readonly variant?: string | undefined;
 }
 
+const defaultModel = (service: OpenCodeService, directory: string) =>
+  service.defaultModel({ location: { directory } }).pipe(
+    Effect.map(({ data }): ModelRef | undefined =>
+      data === undefined
+        ? undefined
+        : { providerID: data.providerID, id: data.id },
+    ),
+    Effect.mapError(failed),
+  );
+
 const modelOf = (
-  input: RunInput<'opencode'>,
-): Effect.Effect<ModelRef, Failed> => {
-  const model = input.model;
-  if (model?.id === undefined)
-    return model?.effort === undefined
-      ? Effect.succeed({})
-      : Effect.fail(refuse('OpenCode takes an effort only with a model id'));
-  const slash = model.id.indexOf('/');
-  if (slash <= 0)
-    return Effect.fail(
-      refuse(`OpenCode names a model provider/model, not ${model.id}`),
-    );
-  return Effect.succeed({
-    model: {
-      providerID: model.id.slice(0, slash),
-      id: model.id.slice(slash + 1),
-      ...(model.effort === undefined ? {} : { variant: model.effort }),
-    },
+  service: OpenCodeService,
+  { cwd, model }: StartInput<'opencode'>,
+  fresh: boolean,
+): Effect.Effect<ModelRef | undefined, Failed> =>
+  Effect.gen(function* () {
+    const { id, effort } = model ?? {};
+    if (id === undefined && effort === undefined && fresh) return undefined;
+    const slash = id?.indexOf('/') ?? 0;
+    if (id !== undefined && slash <= 0)
+      return yield* refuse(`OpenCode names a model provider/model, not ${id}`);
+    const chosen =
+      id === undefined
+        ? yield* defaultModel(service, cwd)
+        : { providerID: id.slice(0, slash), id: id.slice(slash + 1) };
+    if (chosen === undefined || effort === undefined) return chosen;
+    return { ...chosen, variant: effort };
   });
+
+const rulesOf = ({ level, plan }: Policy): ReadonlyArray<Rule> => {
+  if (plan !== true) return LEVELS[level];
+  return level === 'full' ? [] : PLAN;
 };
 
 const prepare = (
   service: OpenCodeService,
-  clean: boolean,
-  input: RunInput<'opencode'>,
+  input: StartInput<'opencode'>,
+  fresh: boolean,
 ): Effect.Effect<Prepared, Failed> =>
   Effect.gen(function* () {
     const setup = input.setup ?? {};
     const none = setup.defaults === 'none';
-    if (none && !clean)
+    if (none && !service.clean)
       return yield* refuse(
         "OpenCode leaves out the user's settings and MCP servers only for its whole host: make it with makeOpenCode({ defaults: 'none' })",
       );
@@ -228,7 +254,7 @@ const prepare = (
         );
     }
     const rules: ReadonlyArray<Rule> = [
-      ...(input.policy === undefined ? [] : LEVELS[input.policy.level]),
+      ...rulesOf(input.policy ?? { level: 'ask' }),
       ...(none
         ? [
             { action: 'skill', resource: '*', effect: 'deny' as const },
@@ -242,19 +268,20 @@ const prepare = (
     ];
     const native = (input.native ?? {}) as SessionOptions;
     const permissions = [...rules, ...(native.permissions ?? [])];
+    const model = yield* modelOf(service, input, fresh);
     return {
       session: {
         location,
         ...(input.policy?.plan === true ? { agent: 'plan' } : {}),
-        ...(yield* modelOf(input)),
+        ...(model === undefined ? {} : { model }),
         ...native,
-        ...(permissions.length === 0 ? {} : { permissions }),
+        permissions,
       } as SessionOptions,
       instructions: setup.instructions,
     };
   });
 
-const promptOf = (input: RunInput<'opencode'>): Prompt =>
+const promptOf = (input: StartInput<'opencode'>): Prompt =>
   input.images === undefined || input.images.length === 0
     ? { text: input.prompt }
     : {
@@ -264,92 +291,118 @@ const promptOf = (input: RunInput<'opencode'>): Prompt =>
         })),
       };
 
-const pieceOf = (record: OpenCodeEvent): Piece | undefined => {
-  if (record.type === 'session.text.delta')
-    return {
-      block: `${record.data.assistantMessageID}:${record.data.ordinal}`,
-      channel: 'text',
-      agent: null,
-      text: record.data.delta,
-    };
-  if (record.type === 'session.reasoning.delta')
-    return {
-      block: `${record.data.assistantMessageID}:reasoning:${record.data.ordinal}`,
-      channel: 'reasoning',
-      agent: null,
-      text: record.data.delta,
-    };
-  return undefined;
+const isDelta = (record: OpenCodeEvent): boolean => DELTAS.has(record.type);
+
+const field = (value: unknown, key: string): string | undefined => {
+  const found =
+    typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>)[key]
+      : undefined;
+  return typeof found === 'string' ? found : undefined;
 };
 
-const wholeOf = (record: OpenCodeEvent): ReadonlyArray<Piece> => {
-  if (record.type === 'session.text.ended')
-    return [
-      {
-        block: `${record.data.assistantMessageID}:${record.data.ordinal}`,
-        channel: 'text',
-        agent: null,
-        text: record.data.text,
-      },
-    ];
-  if (record.type === 'session.reasoning.ended')
-    return [
-      {
-        block: `${record.data.assistantMessageID}:reasoning:${record.data.ordinal}`,
-        channel: 'reasoning',
-        agent: null,
-        text: record.data.text,
-      },
-    ];
-  return [];
+const sessionOf = (record: OpenCodeEvent): string | undefined => {
+  if (record.type === 'form.created') return record.data.form.sessionID;
+  if (record.type === 'experimental.job.updated')
+    return record.data.info.sessionID;
+  return field(record.data, 'sessionID');
 };
 
-const stepOf = (out: Out): Step => {
-  switch (out._tag) {
-    case 'Started':
-      return Step.Started({
-        session: out.session,
-        ...(out.joined === true ? { joined: true } : {}),
-      });
-    case 'Queued':
-      return Step.Queued({ position: out.position });
-    case 'Record': {
-      const record = out.record;
-      if (opencode.isDelta(out)) {
-        const delta = pieceOf(record);
-        return Step.Record({
-          record,
-          transient: true,
-          whole: [],
-          ...(delta === undefined ? {} : { delta }),
-        });
-      }
-      return Step.Record({ record, transient: false, whole: wholeOf(record) });
+const settledBy = (record: OpenCodeEvent): string | undefined => {
+  if (record.type === 'permission.replied') return record.data.requestID;
+  return record.type === 'form.replied' || record.type === 'form.cancelled'
+    ? record.data.id
+    : undefined;
+};
+
+const idOf = (request: OpenCodeRequest): string =>
+  request.type === 'permission.asked' ? request.data.id : request.data.form.id;
+
+const translator = (session: string) => {
+  let at: string | undefined;
+
+  const agentOf = (record: OpenCodeEvent): string | null => {
+    const found = sessionOf(record);
+    return found === undefined || found === session || found === GLOBAL
+      ? null
+      : found;
+  };
+
+  const pieceOf = (record: OpenCodeEvent): Piece | undefined => {
+    const agent = agentOf(record);
+    switch (record.type) {
+      case 'session.text.delta':
+      case 'session.text.ended':
+        return {
+          block: `${record.data.assistantMessageID}:${record.data.ordinal}`,
+          channel: 'text',
+          agent,
+          text: 'delta' in record.data ? record.data.delta : record.data.text,
+        };
+      case 'session.reasoning.delta':
+      case 'session.reasoning.ended':
+        return {
+          block: `${record.data.assistantMessageID}:reasoning:${record.data.ordinal}`,
+          channel: 'reasoning',
+          agent,
+          text: 'delta' in record.data ? record.data.delta : record.data.text,
+        };
+      default:
+        return undefined;
     }
-    case 'Requested':
-      return Step.Requested({
-        request: requestOf(
-          opencode.question(out.request),
-          opencode.requestId(out.request),
-          out.request,
-        ),
+  };
+
+  const recordOf = (record: OpenCodeEvent): Step => {
+    const agent = agentOf(record);
+    const piece = pieceOf(record);
+    if (isDelta(record))
+      return Step.Record({
+        record,
+        agent,
+        transient: true,
+        ...(piece === undefined ? {} : { delta: piece }),
       });
-    case 'Steered':
-      return Step.Steered({ message: out.message });
-    case 'Ended':
-      return Step.Ended({
-        status: out.status,
-        ...(out.error === undefined ? {} : { error: out.error }),
-        native: {
-          status: out.status,
-          ...(out.error === undefined ? {} : { error: out.error }),
-        },
-      });
-  }
+    if (agent === null) at = field(record.data, 'assistantMessageID') ?? at;
+    const settles = settledBy(record);
+    return Step.Record({
+      record,
+      agent,
+      ...(piece === undefined ? {} : { whole: [piece] }),
+      ...(settles === undefined ? {} : { settles }),
+    });
+  };
+
+  return (out: Out): Step => {
+    switch (out._tag) {
+      case 'Started':
+      case 'Queued':
+        return out;
+      case 'Record':
+        return recordOf(out.record);
+      case 'Requested':
+        return Step.Requested({
+          id: idOf(out.request),
+          agent: agentOf(out.request),
+          native: out.request,
+        });
+      case 'Steered':
+        return Step.Steered({ native: { payload: out.message.payload } });
+      case 'Ended': {
+        const { status, error } = out;
+        const ended = Step.Ended({
+          status,
+          ...(at === undefined ? {} : { at }),
+          ...(error === undefined ? {} : { error }),
+        });
+        at = undefined;
+        return ended;
+      }
+    }
+  };
 };
 
-const steps = (outs: Stream.Stream<Out, OpenCodeError>) =>
-  outs.pipe(Stream.map(stepOf), Stream.mapError(failed));
+const asAgentError = (error: OpenCodeError | AgentError): AgentError =>
+  error._tag === 'OpenCodeError' ? failed(error) : error;
 
 const withInstructions = (
   service: OpenCodeService,
@@ -400,15 +453,25 @@ const created = (
   );
 };
 
-const startsWith = (
-  rules: ReadonlyArray<Rule>,
-  first: ReadonlyArray<Rule>,
-): boolean => Equal.equals(rules.slice(0, first.length), first);
+const hasRules = (
+  now: ReadonlyArray<Rule>,
+  wanted: ReadonlyArray<Rule>,
+): boolean =>
+  wanted.length === 0
+    ? now.length === 0
+    : Equal.equals(now.slice(0, wanted.length), wanted);
+
+const isModel = (
+  now: ModelRef | undefined,
+  { providerID, id, variant = 'default' }: ModelRef,
+): boolean =>
+  now?.providerID === providerID &&
+  now.id === id &&
+  (now.variant ?? 'default') === variant;
 
 const applied =
   (
     service: OpenCodeService,
-    input: RunInput<'opencode'>,
     { session: wanted, instructions }: Prepared,
   ): Prepare =>
   (sessionID) =>
@@ -417,13 +480,12 @@ const applied =
       const { permissions, model } = wanted;
       if (
         permissions !== undefined &&
-        !startsWith(now.permissions ?? [], permissions)
+        !hasRules(now.permissions ?? [], permissions)
       )
         yield* service.update({ sessionID, permissions });
-      if (model !== undefined && !Equal.equals(now.model, model))
+      if (model !== undefined && !isModel(now.model, model))
         yield* service.switchModel({ sessionID, model });
-      const leavesPlan = input.policy !== undefined && now.agent === 'plan';
-      const agent = wanted.agent ?? (leavesPlan ? BUILD : undefined);
+      const agent = wanted.agent ?? (now.agent === 'plan' ? BUILD : undefined);
       if (agent !== undefined && agent !== now.agent)
         yield* service.switchAgent({ sessionID, agent });
       yield* withInstructions(service, sessionID, instructions);
@@ -431,21 +493,40 @@ const applied =
 
 const prepareOf = (
   service: OpenCodeService,
-  clean: boolean,
-  input: RunInput<'opencode'>,
-): Effect.Effect<{ readonly prepare?: Prepare }, Failed> =>
-  input.setup === undefined &&
-  input.policy === undefined &&
-  input.model === undefined &&
-  input.native === undefined
-    ? Effect.succeed({})
-    : Effect.map(prepare(service, clean, input), (prepared) => ({
-        prepare: applied(service, input, prepared),
-      }));
+  input: StartInput<'opencode'>,
+): Effect.Effect<Prepare, Failed> =>
+  Effect.map(prepare(service, input, false), (prepared) =>
+    applied(service, prepared),
+  );
+
+const messageAfter = (
+  service: OpenCodeService,
+  sessionID: SessionID,
+  at: string,
+): Effect.Effect<ForkOptions['before'], Failed> =>
+  Effect.gen(function* () {
+    let after: ForkOptions['before'];
+    let cursor: string | undefined;
+    do {
+      const page = yield* service
+        .messages({
+          sessionID,
+          limit: PAGE,
+          ...(cursor === undefined ? { order: 'desc' } : { cursor }),
+        })
+        .pipe(Effect.mapError(failed));
+      for (const message of page.data) {
+        if (message.id === at) return after;
+        after = message.id;
+      }
+      cursor = page.data.length === 0 ? undefined : page.cursor.next;
+    } while (cursor !== undefined);
+    return yield* refuse(`OpenCode has no reply ${at} in this session`);
+  });
 
 const rulesFor = (asked: PermissionAsked['data']): ReadonlyArray<Rule> => {
   const save = asked.save ?? [];
-  return (save.length === 0 ? ['*'] : save).map((resource) => ({
+  return (save.length === 0 ? asked.resources : save).map((resource) => ({
     action: asked.action,
     resource,
     effect: 'allow' as const,
@@ -459,29 +540,27 @@ const allowForSession = (
 ) =>
   Effect.gen(function* () {
     yield* service.respond(session, asked.id, { decision: 'once' });
-    const info = yield* service.session({ sessionID: session });
-    const existing: ReadonlyArray<Rule> = info.permissions ?? [];
-    yield* service.update({
-      sessionID: session,
-      permissions: [...existing, ...rulesFor(asked)],
-    });
+    for (const sessionID of new Set([session, asked.sessionID])) {
+      const info = yield* service.session({ sessionID });
+      const existing: ReadonlyArray<Rule> = info.permissions ?? [];
+      yield* service.update({
+        sessionID,
+        permissions: [...existing, ...rulesFor(asked)],
+      });
+    }
   });
 
 const cancelForm = (
   service: OpenCodeService,
-  session: SessionID,
   form: Extract<OpenCodeRequest, { readonly type: 'form.created' }>,
 ): Effect.Effect<void, Failed> =>
   Effect.gen(function* () {
     const client = yield* service.client.pipe(Effect.mapError(failed));
-    const global = form.data.form.sessionID === GLOBAL;
+    const { sessionID, id: formID } = form.data.form;
     const directory = form.location?.directory;
-    const cancel = client.session.form.cancel({
-      sessionID: global ? GLOBAL : session,
-      formID: form.data.form.id,
-    });
+    const cancel = client.session.form.cancel({ sessionID, formID });
     yield* (
-      global && directory !== undefined
+      sessionID === GLOBAL && directory !== undefined
         ? cancel.pipe(
             Effect.provideService(FetchHttpClient.RequestInit, {
               headers: {
@@ -534,87 +613,120 @@ const statusOf = (service: OpenCodeService): Effect.Effect<Status, Failed> =>
 export const opencodeAdapter = (
   service: OpenCodeService,
 ): Adapter<'opencode'> => {
-  const clean = service.clean;
+  const { steps, listen } = makeTranslation(translator, asAgentError);
+  let version: string | undefined;
+
+  const versioned = (
+    outs: Stream.Stream<Out, OpenCodeError | AgentError>,
+  ): Steps =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        version ??= yield* service.info().pipe(
+          Effect.map((info) => info.version),
+          Effect.orElseSucceed(() => undefined),
+        );
+        const known = version;
+        return steps(outs).pipe(
+          Stream.map((step) =>
+            step._tag === 'Started' && known !== undefined
+              ? Step.Started({ ...step, version: known })
+              : step,
+          ),
+        );
+      }),
+    );
+
   return {
     harness: 'opencode',
-    capabilities: capabilitiesOf(clean),
-    run: (input) =>
-      withServers(
-        service,
-        input,
-        Effect.succeed(input.cwd),
-        Stream.unwrap(
-          Effect.map(prepare(service, clean, input), (prepared) =>
-            created(service, prepared, promptOf(input)).pipe(
-              Stream.map(stepOf),
-              Stream.mapError((error) =>
-                error._tag === 'Failed' ? error : failed(error),
-              ),
+    capabilities: capabilitiesOf(service.clean),
+    status: statusOf(service),
+    start: (input) =>
+      versioned(
+        withServers(
+          service,
+          input,
+          Effect.succeed(input.cwd),
+          Stream.unwrap(
+            Effect.map(prepare(service, input, true), (prepared) =>
+              created(service, prepared, promptOf(input)),
             ),
           ),
         ),
       ),
     send: (input) => {
       const sent = Stream.unwrap(
-        Effect.map(prepareOf(service, clean, input), (prepared) =>
-          steps(
-            service.send({
-              session: input.session as SessionID,
-              prompt: promptOf(input),
-              ...prepared,
-              ...(input.mode === undefined ? {} : { mode: input.mode }),
+        Effect.map(prepareOf(service, input), (prepare) =>
+          service.send({
+            session: input.session as SessionID,
+            prompt: promptOf(input),
+            prepare,
+            ...(input.mode === undefined ? {} : { mode: input.mode }),
+          }),
+        ),
+      );
+      return versioned(
+        input.mode === 'steer'
+          ? sent
+          : withServers(service, input, folderOf(service, input.session), sent),
+      );
+    },
+    fork: (input) => {
+      const session = input.session as SessionID;
+      return versioned(
+        withServers(
+          service,
+          input,
+          folderOf(service, input.session),
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const prepare = yield* prepareOf(service, input);
+              const before =
+                input.at === undefined
+                  ? undefined
+                  : yield* messageAfter(service, session, input.at);
+              return service.fork({
+                session,
+                prompt: promptOf(input),
+                prepare,
+                ...(before === undefined ? {} : { before }),
+              });
             }),
           ),
         ),
       );
-      return input.mode === 'steer'
-        ? sent
-        : withServers(service, input, folderOf(service, input.session), sent);
     },
-    fork: (input) =>
-      withServers(
-        service,
-        input,
-        folderOf(service, input.session),
-        Stream.unwrap(
-          Effect.map(prepareOf(service, clean, input), (prepared) =>
-            steps(
-              service.fork({
-                session: input.session as SessionID,
-                ...(input.at === undefined
-                  ? {}
-                  : { before: input.at as NonNullable<ForkOptions['before']> }),
-                prompt: promptOf(input),
-                ...prepared,
-              }),
-            ),
-          ),
-        ),
-      ),
-    respond: (session, request, reply) =>
+    respond: (session, native, reply) =>
       Effect.suspend(() => {
         const id = session as SessionID;
-        const native = request.native as OpenCodeRequest;
+        const request = native as OpenCodeRequest;
         if (
-          native.type === 'permission.asked' &&
+          request.type === 'permission.asked' &&
           reply?.['decision']?.choices[0] === 'always'
         )
-          return allowForSession(service, id, native.data).pipe(
+          return allowForSession(service, id, request.data).pipe(
             Effect.mapError(notLive(session)),
           );
-        const answer: Answer | undefined = opencode.answer(native, reply);
+        const answer: Answer | undefined = opencode.answer(request, reply);
         if (answer === undefined)
-          return native.type === 'form.created'
-            ? cancelForm(service, id, native)
+          return request.type === 'form.created'
+            ? cancelForm(service, request)
             : Effect.void;
         return service
-          .respond(id, request.id, answer)
+          .respond(id, idOf(request), answer)
           .pipe(Effect.mapError(notLive(session)));
       }),
     cancel: (session) =>
       service
         .cancel(session as SessionID)
+        .pipe(Effect.mapError(notLive(session))),
+    stopJob: (session, job) =>
+      service
+        .stopJob(session as SessionID, job)
+        .pipe(Effect.mapError(notLive(session))),
+    close: (session) =>
+      service
+        .close(session as SessionID)
         .pipe(Effect.mapError(() => new NoSession({ session }))),
-    status: statusOf(service),
+    listen: listen(service.listen),
   };
 };

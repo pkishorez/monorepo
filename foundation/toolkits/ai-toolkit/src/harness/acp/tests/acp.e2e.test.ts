@@ -155,7 +155,7 @@ describe.skipIf(!e2e)('Acp e2e', () => {
           .send({
             session,
             prompt: text(
-              'Create a file named hi.txt containing hi. Do nothing else.',
+              'Run the shell command `touch hi.txt`. Do nothing else.',
             ),
           })
           .pipe(Stream.tap(answering(id, 'allow')), Stream.runCollect);
@@ -194,7 +194,7 @@ describe.skipIf(!e2e)('Acp e2e', () => {
           .send({
             session,
             prompt: text(
-              'Create a file named bye.txt containing bye. Do nothing else.',
+              'Run the shell command `touch bye.txt`. Do nothing else.',
             ),
           })
           .pipe(Stream.tap(answering(id, 'cancel')), Stream.runCollect);

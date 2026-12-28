@@ -1,15 +1,16 @@
 import type {
   Answer,
-  Out,
+  ItemCompleted,
+  ServerNotification,
   ServerRequest,
 } from '../../../harness/codex/contract/index.ts';
 import {
   contentOfReply,
-  make,
+  type Part,
   type Projector,
   type Reply,
 } from '../../shared/index.ts';
-import { isToolApproval, project, questionOf } from './project.ts';
+import { isToolApproval, promptOf, questionOf, raw } from './project.ts';
 
 const chosen = (reply: Reply): string | undefined =>
   reply?.['decision']?.choices[0];
@@ -99,12 +100,17 @@ const answer = (request: ServerRequest, reply: Reply): Answer | undefined => {
   }
 };
 
-export const codex: Projector<Out, ServerRequest, Answer> = make(project, {
-  answer,
-  question: questionOf,
-  requestId: (request) => String(request.id),
-  isDelta: (out) =>
-    out._tag === 'Record' &&
-    (out.record.method.endsWith('/delta') ||
-      out.record.method.endsWith('Delta')),
-});
+const steered = (message: ItemCompleted): Part => {
+  const { item } = message.params;
+  return item.type === 'userMessage'
+    ? promptOf(item, true)
+    : { type: 'prompt', text: '', images: [], steered: true };
+};
+
+export const codex: Projector<
+  ServerNotification,
+  ItemCompleted,
+  unknown,
+  ServerRequest,
+  Answer
+> = { raw, steered, ended: () => [], question: questionOf, answer };

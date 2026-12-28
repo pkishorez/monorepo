@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Deferred, Effect, Fiber, Layer, Stream } from 'effect';
-import {
-  type CodexService,
-  type ForkInput,
-  type RunInput as CodexRunInput,
-  type ServerNotification,
-  type TurnInput,
+import { Effect } from 'effect';
+import type {
+  CodexService,
+  ForkInput,
+  RunInput,
+  ServerNotification,
+  TurnInput,
 } from '../../harness/codex/contract/index.ts';
 import {
   answers as recorded,
@@ -15,14 +15,18 @@ import {
   type Recording,
   type Step,
 } from '../../harness/codex/fake/index.ts';
+import type { Reply } from '../../projection/index.ts';
+import { makeAgent, type StartInput } from '../index.ts';
 import {
-  Agent,
-  makeAgent,
-  type Entry,
-  type Event,
-  type Request,
-  type RunInput,
-} from '../index.ts';
+  ending,
+  firstAsked,
+  lastText,
+  listen,
+  only,
+  rest,
+  types,
+  type OnAsked,
+} from './kit.ts';
 
 const cwd = '/tmp/agent-codex-fake';
 const THREAD = 'thread-recorded';
@@ -33,8 +37,8 @@ const where = { threadId: THREAD, turnId: TURN };
 const note = (method: string, params: object): Step =>
   ({ method, params: { ...where, ...params } }) as unknown as Step;
 
-const completed = (item: object): Step =>
-  note('item/completed', { item, completedAtMs: 0 });
+const completed = (item: object, threadId = THREAD): Step =>
+  note('item/completed', { item, threadId, completedAtMs: 0 });
 
 const ended: Step = {
   method: 'turn/completed',
@@ -113,15 +117,18 @@ const recordings: Readonly<Record<string, Recording>> = {
       itemId: 'm2',
       delta: 'sub',
     }),
-    completed({
-      type: 'agentMessage',
-      id: 'm2',
-      text: 'sub',
-      phase: null,
-      memoryCitation: null,
-      delivery: null,
-      questions: null,
-    }),
+    completed(
+      {
+        type: 'agentMessage',
+        id: 'm2',
+        text: 'sub',
+        phase: null,
+        memoryCitation: null,
+        delivery: null,
+        questions: null,
+      },
+      'sub-thread',
+    ),
     ended,
   ]),
   elicitation: recording([
@@ -152,166 +159,132 @@ const answers: Answers = {
   } as never,
 };
 
-const calls = {
-  run: [] as Array<CodexRunInput>,
-  fork: [] as Array<ForkInput>,
-};
+interface Calls {
+  readonly run: Array<RunInput>;
+  readonly fork: Array<ForkInput>;
+  readonly turns: Array<TurnInput>;
+}
 
-const spied = Layer.effect(
-  Agent,
+const setup = (onAsked?: OnAsked) =>
   Effect.gen(function* () {
-    const service = yield* makeCodex({
+    const codex = yield* makeCodex({
       recordings,
       answers,
       linger: '1 minute',
     });
+    const calls: Calls = { run: [], fork: [], turns: [] };
     const watched: CodexService = {
-      ...service,
-      run: (input) => {
-        calls.run.push(input);
-        return service.run(input);
+      ...codex,
+      run: (given) => {
+        calls.run.push(given);
+        return codex.run(given);
       },
-      fork: (input) => {
-        calls.fork.push(input);
-        return service.fork(input);
+      fork: (given) => {
+        calls.fork.push(given);
+        return codex.fork(given);
+      },
+      send: (given) => {
+        calls.turns.push(given.turn);
+        return codex.send(given);
       },
     };
-    return yield* makeAgent(watched);
-  }),
-);
-
-const agent = Effect.provide(spied);
+    const service = yield* makeAgent(watched);
+    return { codex, calls, service, log: yield* listen(service, onAsked) };
+  });
 
 const input = (
   prompt: string,
-  extra: Partial<RunInput<'codex'>> = {},
-): RunInput<'codex'> => ({
+  extra: Partial<StartInput<'codex'>> = {},
+): StartInput<'codex'> => ({
   cwd,
   prompt,
   ...extra,
 });
 
-const collect = <E>(stream: Stream.Stream<Entry, E>) =>
-  Effect.map(Stream.runCollect(stream), (entries) => [...entries]);
+const texts = (played: Parameters<typeof only>[0]) =>
+  only(played, 'text').map(({ agent, channel, text }) => ({
+    agent,
+    channel,
+    text,
+  }));
 
-const events = (entries: ReadonlyArray<Entry>): ReadonlyArray<Event> =>
-  entries.map((entry) => entry.event);
+const choose = (choice: string): Reply => ({
+  decision: { choices: [choice] },
+});
 
-const tags = (entries: ReadonlyArray<Entry>) =>
-  events(entries)
-    .map((event) => event._tag)
-    .filter((tag) => tag !== 'Record');
+const threadOf = ({ run }: Calls) => run.at(-1)?.thread;
 
-const texts = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Text'
-      ? [{ channel: event.channel, agent: event.agent, text: event.text }]
-      : [],
-  );
-
-const endOf = (entries: ReadonlyArray<Entry>) => {
-  const last = entries.at(-1)?.event;
-  if (last?._tag !== 'Ended') throw new Error('No Ended last');
-  return last;
-};
-
-const records = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Record' ? [event.record as ServerNotification] : [],
-  );
-
-const requests = (entries: ReadonlyArray<Entry>): ReadonlyArray<Request> =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Requested' ? [event.request] : [],
-  );
-
-const lastRun = () => {
-  const found = calls.run.at(-1);
-  if (found === undefined) throw new Error('No run');
-  return found;
-};
+const turnOf = ({ run }: Calls) => run.at(-1)?.turn;
 
 describe('the Agent over the fake Codex', () => {
-  it.effect('a Run is Started, Prompted, its Text, then Ended', () =>
+  it.effect('a run is started, prompted, its text, then ended', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('create')));
-      expect(tags(entries)).toEqual(['Started', 'Prompted', 'Text', 'Ended']);
-      expect(entries.every((entry) => entry.harness === 'codex')).toBe(true);
-      expect(texts(entries)).toEqual([
+      const { service, log } = yield* setup();
+      const played = yield* log.play(service.start(input('create')));
+      expect(types(played)).toEqual(['started', 'prompted', 'text', 'ended']);
+      expect(played.records[0]).toMatchObject({
+        harness: 'codex',
+        version: '0.164.0',
+      });
+      expect(texts(played)).toEqual([
         { channel: 'text', agent: null, text: 'one' },
       ]);
-      const end = endOf(entries);
-      expect(end.status).toBe('completed');
-      expect(end.text).toBe('one');
-      expect(end.at).toBeDefined();
-      expect(end.native).toEqual({
+      expect(ending(played)).toEqual({
+        type: 'ended',
         status: 'completed',
-        at: end.at,
-        result: 'one',
+        at: expect.any(String),
       });
       expect(
-        records(entries).some((record) => record.method.endsWith('Delta')),
+        only(played, 'raw').some(({ record }) =>
+          (record as ServerNotification).method.endsWith('elta'),
+        ),
       ).toBe(false);
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('deltas batch per block, by channel and agent', () =>
+  it.effect('text is joined per block, by channel and agent', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('reasoning')));
-      expect(texts(entries)).toEqual([
+      const { service, log } = yield* setup();
+      const played = yield* log.play(service.start(input('reasoning')));
+      expect(texts(played)).toEqual([
         { channel: 'reasoning', agent: null, text: 'thinking' },
         { channel: 'text', agent: null, text: 'apple' },
         { channel: 'text', agent: 'sub-thread', text: 'sub' },
       ]);
-      expect(tags(entries)).not.toContain('Drift');
-      expect(endOf(entries).text).toBe('apple');
-    }).pipe(agent),
+      expect(lastText(played)).toBe('apple');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('raw keeps every delta as a record and adds no Text', () =>
+  it.effect('a prompt, images, model and effort become the turn', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('reasoning', { stream: 'raw' })),
+      const { calls, service } = yield* setup();
+      yield* service.start(
+        input('create', {
+          images: [{ mediaType: 'image/png', data: 'AAAA' }],
+          model: { id: 'gpt-6-luna', effort: 'low' },
+        }),
       );
-      expect(texts(entries)).toEqual([]);
-      expect(
-        records(entries).filter((record) => record.method.endsWith('elta')),
-      ).toHaveLength(6);
-      expect(endOf(entries).text).toBe('apple');
-    }).pipe(agent),
-  );
-
-  it.effect('a prompt and images become the turn input', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      yield* collect(
-        service.run(
-          input('create', {
-            images: [{ mediaType: 'image/png', data: 'AAAA' }],
-            model: { id: 'gpt-6-luna', effort: 'low' },
-          }),
-        ),
-      );
-      const { turn } = lastRun();
-      expect(turn.input).toEqual([
-        { type: 'text', text: 'create', text_elements: [] },
-        { type: 'image', url: 'data:image/png;base64,AAAA' },
-      ]);
-      expect(turn.model).toBe('gpt-6-luna');
-      expect(turn.effort).toBe('low');
-    }).pipe(agent),
+      expect(turnOf(calls)).toMatchObject({
+        input: [
+          { type: 'text', text: 'create', text_elements: [] },
+          { type: 'image', url: 'data:image/png;base64,AAAA' },
+        ],
+        model: 'gpt-6-luna',
+        effort: 'low',
+      });
+    }).pipe(Effect.scoped),
   );
 
   it.effect('each level sets the sandbox, approvals and reviewer', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { calls, service } = yield* setup();
       const seen: Array<unknown> = [];
-      for (const level of ['ask', 'edits', 'auto', 'full'] as const) {
-        yield* collect(service.run(input('create', { policy: { level } })));
-        const { thread } = lastRun();
+      const levels = [undefined, 'ask', 'edits', 'auto', 'full'] as const;
+      for (const level of levels) {
+        yield* service.start(
+          input('create', level === undefined ? {} : { policy: { level } }),
+        );
+        const thread = threadOf(calls);
         seen.push([
           thread?.sandbox,
           thread?.approvalPolicy,
@@ -320,25 +293,24 @@ describe('the Agent over the fake Codex', () => {
       }
       expect(seen).toEqual([
         ['read-only', 'untrusted', 'user'],
+        ['read-only', 'untrusted', 'user'],
         ['workspace-write', 'on-request', 'user'],
         ['workspace-write', 'on-request', 'auto_review'],
         ['danger-full-access', 'never', 'user'],
       ]);
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
   );
 
   it.effect('plan is a plan collaboration mode on the turn', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      yield* collect(
-        service.run(
-          input('create', {
-            policy: { level: 'ask', plan: true },
-            model: { effort: 'high' },
-          }),
-        ),
+      const { calls, service } = yield* setup();
+      yield* service.start(
+        input('create', {
+          policy: { level: 'ask', plan: true },
+          model: { effort: 'high' },
+        }),
       );
-      expect(lastRun().turn.collaborationMode).toEqual({
+      expect(turnOf(calls)?.collaborationMode).toEqual({
         mode: 'plan',
         settings: {
           model: 'gpt-recorded',
@@ -346,28 +318,67 @@ describe('the Agent over the fake Codex', () => {
           developer_instructions: null,
         },
       });
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a send names every setting, so what is left out resets', () =>
+    Effect.gen(function* () {
+      const { calls, service, log } = yield* setup();
+      const { session } = yield* log.play(
+        service.start(
+          input('create', { policy: { level: 'full', plan: true } }),
+        ),
+      );
+      yield* log.play(
+        service.send({
+          ...input('create', {
+            policy: { level: 'edits' },
+            model: { id: 'gpt-6-luna', effort: 'low' },
+          }),
+          session,
+        }),
+      );
+      yield* log.play(service.send({ ...input('create'), session }));
+      expect(calls.turns).toMatchObject([
+        {
+          model: 'gpt-6-luna',
+          effort: 'low',
+          approvalPolicy: 'on-request',
+          collaborationMode: {
+            mode: 'default',
+            settings: { model: 'gpt-6-luna', reasoning_effort: 'low' },
+          },
+        },
+        {
+          model: 'gpt-recorded',
+          approvalPolicy: 'untrusted',
+          sandboxPolicy: { type: 'readOnly' },
+          collaborationMode: {
+            mode: 'default',
+            settings: { model: 'gpt-recorded' },
+          },
+        },
+      ]);
+    }).pipe(Effect.scoped),
   );
 
   it.effect('a clean setup turns off the user MCP servers and skills', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      yield* collect(
-        service.run(
-          input('create', {
-            setup: {
-              defaults: 'none',
-              skills: ['/skills/root'],
-              mcp: {
-                fixture: { command: 'node', args: ['mcp.mjs'] },
-                remote: { url: 'https://mcp.test', headers: { a: 'b' } },
-              },
-              instructions: 'Be brief.',
+      const { calls, service } = yield* setup();
+      yield* service.start(
+        input('create', {
+          setup: {
+            defaults: 'none',
+            skills: ['/skills/root'],
+            mcp: {
+              fixture: { command: 'node', args: ['mcp.mjs'] },
+              remote: { url: 'https://mcp.test', headers: { a: 'b' } },
             },
-          }),
-        ),
+            instructions: 'Be brief.',
+          },
+        }),
       );
-      const { thread } = lastRun();
+      const thread = threadOf(calls);
       const config = thread?.config ?? {};
       expect(config).toMatchObject({
         'features.apps': false,
@@ -396,171 +407,221 @@ describe('the Agent over the fake Codex', () => {
           },
         },
       ]);
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a command approval waits for respond, then is Answered', () =>
+  it.effect('native config adds to the config of setup', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('approval')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.respond(entry.session, entry.event.request.id, {
-                  decision: { choices: ['accept'] },
-                })
-              : Effect.void,
-          ),
-        ),
+      const { calls, service } = yield* setup();
+      yield* service.start(
+        input('create', {
+          setup: { mcp: { fixture: { command: 'node' } } },
+          native: { thread: { config: { 'features.apps': false } } },
+        }),
       );
-      const [request] = requests(entries);
-      expect(request?.kind).toBe('approval');
-      expect(request?.id).toBe('0');
-      expect(request?.items[0]?.choices.map((choice) => choice.id)).toEqual([
+      expect(threadOf(calls)?.config).toEqual({
+        'mcp_servers.fixture': { command: 'node' },
+        'features.apps': false,
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a command approval waits for respond, then is answered', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* setup(() =>
+        Effect.succeed(choose('accept')),
+      );
+      const played = yield* log.play(service.start(input('approval')));
+      const question = yield* firstAsked(log);
+      expect(question).toMatchObject({ kind: 'approval', request: '0' });
+      expect(question.items[0]?.choices.map((choice) => choice.id)).toEqual([
         'accept',
         'acceptForSession',
         'acceptWithExecpolicyAmendment',
         'decline',
         'cancel',
       ]);
-      expect(tags(entries)).toContain('Answered');
-      expect(tags(entries)).not.toContain('Expired');
-      expect(endOf(entries).status).toBe('completed');
-    }).pipe(agent),
+      expect(only(played, 'answered')).toHaveLength(1);
+      expect(only(played, 'expired')).toEqual([]);
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
   );
 
   it.effect('an MCP tool call is an approval, then the server question', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { service } = yield* setup();
+      const choices: Array<ReadonlyArray<string>> = [];
       const answer = yield* service.ask({
         ...input('elicitation'),
-        onRequest: (request) =>
-          Effect.succeed(
-            request.kind === 'approval'
-              ? { decision: { choices: ['acceptForSession'] } }
+        onRequest: (question) => {
+          choices.push(
+            question.items[0]?.choices.map((choice) => choice.id) ?? [],
+          );
+          return Effect.succeed(
+            question.kind === 'approval'
+              ? choose('acceptForSession')
               : { colour: { choices: ['blue'] } },
-          ),
+          );
+        },
       });
       expect(answer).toMatchObject({ status: 'completed', text: 'blue' });
-    }).pipe(agent),
-  );
-
-  it.effect('the tool approval offers this session, never always', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service
-          .run(input('elicitation'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? service.respond(
-                    entry.session,
-                    entry.event.request.id,
-                    entry.event.request.kind === 'approval'
-                      ? { decision: { choices: ['accept'] } }
-                      : { colour: { choices: ['red'] } },
-                  )
-                : Effect.void,
-            ),
-          ),
-      );
-      const [approval, question] = requests(entries);
-      expect(approval?.items[0]?.choices.map((choice) => choice.id)).toEqual([
-        'accept',
-        'acceptForSession',
-        'decline',
+      expect(choices).toEqual([
+        ['accept', 'acceptForSession', 'decline'],
+        ['red', 'blue'],
       ]);
-      expect(question?.kind).toBe('question');
-      expect(question?.items[0]?.choices.map((choice) => choice.id)).toEqual([
-        'red',
-        'blue',
-      ]);
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a request still open when the Run is cancelled is Expired', () =>
+  it.effect('a question still open when the run is cancelled expires', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const fiber = yield* collect(
-        service
-          .run(input('approval'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? service.cancel(entry.session)
-                : Effect.void,
-            ),
-          ),
-      ).pipe(Effect.forkChild);
-      const entries = yield* Fiber.join(fiber);
-      const order = tags(entries);
-      expect(order.indexOf('Expired')).toBeLessThan(order.indexOf('Ended'));
-      expect(endOf(entries).status).toBe('cancelled');
-    }).pipe(agent),
+      const { service, log } = yield* setup();
+      const started = yield* service.start(input('approval'));
+      yield* firstAsked(log);
+      yield* service.cancel(started.session);
+      const played = yield* log.played(started);
+      const order = types(played);
+      expect(order.indexOf('expired')).toBeLessThan(order.indexOf('ended'));
+      expect(ending(played).status).toBe('cancelled');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('send goes on the same session, fork from where it ended', () =>
+  it.effect('send goes on in the session, fork from where a reply ended', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const first = yield* collect(service.run(input('create')));
-      const session = first[0]?.session ?? '';
-      const sent = yield* collect(
+      const { calls, service, log } = yield* setup();
+      const first = yield* log.play(service.start(input('create')));
+      const { session } = first;
+      const sent = yield* log.play(
         service.send({ ...input('create'), session }),
       );
-      expect(sent[0]?.session).toBe(session);
-      expect(endOf(sent).text).toBe('one');
-      const at = endOf(first).at;
-      const forked = yield* collect(
-        service.fork({ ...input('create'), session, ...(at ? { at } : {}) }),
+      expect(sent.session).toBe(session);
+      expect(lastText(sent)).toBe('one');
+      const { at = '' } = ending(first);
+      const forked = yield* log.play(
+        service.fork({ ...input('create'), session, at }),
       );
-      expect(forked[0]?.session).not.toBe(session);
-      expect(calls.fork.at(-1)?.thread?.lastTurnId).toBe(at);
-    }).pipe(agent),
+      expect(forked.session).not.toBe(session);
+      expect(calls.fork[0]?.thread?.lastTurnId).toBe(at);
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a steer joins the Run and is Steered', () =>
+  it.effect('a steer joins the run and is steered', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('steer')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Started'
-              ? service
-                  .send({
-                    ...input('Also say STEERED.'),
-                    session: entry.session,
-                    mode: 'steer',
-                  })
-                  .pipe(Stream.runDrain, Effect.forkChild, Effect.asVoid)
-              : Effect.void,
-          ),
-        ),
+      const { service, log } = yield* setup();
+      const first = yield* service.start(input('approval'));
+      const { request } = yield* firstAsked(log);
+      const steered = yield* service.send({
+        ...input('Also say STEERED.'),
+        session: first.session,
+        mode: 'steer',
+      });
+      expect(steered).toEqual(first);
+      yield* service.respond(first.session, request, choose('accept'));
+      const played = yield* log.played(first);
+      expect(only(played, 'steered')).toHaveLength(1);
+      expect(only(played, 'prompted')).toHaveLength(1);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a steer Codex refuses is a run of its own', () =>
+    Effect.gen(function* () {
+      const codex = yield* makeCodex({ recordings, answers });
+      const refusing: CodexService = {
+        ...codex,
+        send: (given) => codex.send({ ...given, mode: 'queue' }),
+      };
+      const service = yield* makeAgent(refusing);
+      const log = yield* listen(service);
+      const first = yield* service.start(input('approval'));
+      yield* firstAsked(log);
+      const second = yield* service.send({
+        ...input('create'),
+        session: first.session,
+        mode: 'steer',
+      });
+      expect(second.run).not.toBe(first.run);
+      yield* service.cancel(first.session);
+      expect(ending(yield* log.played(first)).status).toBe('cancelled');
+      expect(types(yield* log.played(second))).toEqual([
+        'started',
+        'prompted',
+        'queued',
+        'began',
+        'text',
+        'ended',
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a background command outlives its run, until it is stopped', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* setup();
+      const { session } = yield* log.play(service.start(input('background')));
+      const job = yield* log.until((event) =>
+        event.type === 'session' && event.status === 'idle'
+          ? event.jobs[0]
+          : undefined,
       );
-      expect(tags(entries)).toContain('Steered');
-      expect(endOf(entries).status).toBe('completed');
-    }).pipe(agent),
+      expect(job).toMatchObject({ kind: 'command', call: job.id });
+      yield* service.stopJob(session, job.id);
+      yield* rest(log);
+      expect(only({ records: log.records() }, 'jobEnded')).toEqual([
+        { type: 'jobEnded', job: job.id, status: 'stopped' },
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a crash ends the run failed and stops the session', () =>
+    Effect.gen(function* () {
+      const approval = recordedRuns['approval'];
+      if (approval === undefined) throw new Error('No approval recording');
+      const upTo = approval.messages.findIndex((step) => 'id' in step);
+      const dying: Recording = {
+        ...approval,
+        messages: [...approval.messages.slice(0, upTo + 1), { exit: 'boom' }],
+      };
+      const service = yield* Effect.flatMap(
+        makeCodex({ recordings: { dying }, answers }),
+        makeAgent,
+      );
+      const log = yield* listen(service);
+      const played = yield* log.play(service.start(input('dying')));
+      expect(only(played, 'expired')).toHaveLength(1);
+      expect(ending(played)).toMatchObject({
+        status: 'failed',
+        error: expect.stringContaining('boom'),
+      });
+      const stopped = yield* log.until((event) =>
+        event.type === 'session' && event.status === 'stopped'
+          ? event
+          : undefined,
+      );
+      expect(stopped).toMatchObject({
+        questions: [],
+        error: expect.stringContaining('boom'),
+      });
+    }).pipe(Effect.scoped),
   );
 
   it.effect('Codex can do everything the Agent asks of it', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { service } = yield* setup();
       expect(service.harness).toBe('codex');
       expect(service.capabilities).toEqual({
         steer: true,
-        fork: true,
+        fork: 'any',
+        jobs: true,
         always: true,
         elicitation: true,
         plan: true,
         levels: ['ask', 'edits', 'auto', 'full'],
         clean: { settings: false, skills: true, mcp: true },
       });
-    }).pipe(agent),
+    }).pipe(Effect.scoped),
   );
 
   it.effect('status shows Codex installed with its models', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { service } = yield* setup();
       const status = yield* service.status;
       expect(status).toMatchObject({
         installed: true,
@@ -572,112 +633,6 @@ describe('the Agent over the fake Codex', () => {
       expect(status.models.find((model) => model.default)?.id).toBe(
         'gpt-6.1-terra',
       );
-    }).pipe(agent),
-  );
-
-  it.effect('a steer Codex refuses is a Run of its own', () =>
-    Effect.gen(function* () {
-      const codex = yield* makeCodex({ recordings, answers });
-      const refusing: CodexService = {
-        ...codex,
-        send: (given) => codex.send({ ...given, mode: 'queue' }),
-      };
-      const service = yield* makeAgent(refusing);
-      const asked = yield* Deferred.make<string>();
-      const first = yield* collect(
-        service
-          .run(input('approval'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? Deferred.succeed(asked, entry.session)
-                : Effect.void,
-            ),
-          ),
-      ).pipe(Effect.forkChild);
-      const session = yield* Deferred.await(asked);
-      const steered = yield* collect(
-        service
-          .send({ ...input('approval'), session, mode: 'steer' })
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Queued' || entry.event._tag === 'Requested'
-                ? service.cancel(session)
-                : Effect.void,
-            ),
-          ),
-      );
-      expect(tags(yield* Fiber.join(first)).at(-1)).toBe('Ended');
-      expect(tags(steered)).toEqual([
-        'Started',
-        'Prompted',
-        'Queued',
-        'Text',
-        'Requested',
-        'Expired',
-        'Ended',
-      ]);
     }).pipe(Effect.scoped),
-  );
-
-  it.effect('a send without plan leaves plan mode, model and effort kept', () =>
-    Effect.gen(function* () {
-      const codex = yield* makeCodex({ recordings, answers });
-      const turns: Array<TurnInput> = [];
-      const start = answers['thread/start'];
-      if (start === undefined) throw new Error('No thread/start answer');
-      const thread = {
-        ...start.thread,
-        model: 'gpt-thread',
-        reasoningEffort: 'high',
-      } as const;
-      const watched: CodexService = {
-        ...codex,
-        read: () => Effect.succeed({ thread, readState: null }),
-        send: (given) => {
-          turns.push(given.turn);
-          return codex.send(given);
-        },
-      };
-      const service = yield* makeAgent(watched);
-      const send = (extra: Partial<RunInput<'codex'>>) =>
-        collect(
-          service.send({
-            ...input('create', extra),
-            session: crypto.randomUUID(),
-          }),
-        );
-      yield* send({ policy: { level: 'edits' } });
-      yield* send({});
-      expect(turns.map((turn) => turn.collaborationMode)).toEqual([
-        {
-          mode: 'default',
-          settings: {
-            model: 'gpt-thread',
-            reasoning_effort: 'high',
-            developer_instructions: null,
-          },
-        },
-        undefined,
-      ]);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect('native config adds to the config of setup', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      yield* collect(
-        service.run(
-          input('create', {
-            setup: { mcp: { fixture: { command: 'node' } } },
-            native: { thread: { config: { 'features.apps': false } } },
-          }),
-        ),
-      );
-      expect(lastRun().thread?.config).toEqual({
-        'mcp_servers.fixture': { command: 'node' },
-        'features.apps': false,
-      });
-    }).pipe(agent),
   );
 });

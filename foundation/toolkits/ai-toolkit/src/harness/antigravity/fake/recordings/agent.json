@@ -14,7 +14,8 @@
         "close": {},
         "load": {},
         "list": {},
-        "additionalDirectories": {}
+        "additionalDirectories": {},
+        "fork": {}
       },
       "session_capabilities": {
         "resume": {},
@@ -37,7 +38,7 @@
     },
     "agentInfo": {
       "name": "Antigravity ACP Server",
-      "version": "1.5.17"
+      "version": "1.6.0"
     },
     "authMethods": [
       {

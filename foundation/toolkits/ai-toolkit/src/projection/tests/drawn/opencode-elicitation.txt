@@ -1,0 +1,100 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "elicitation",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_2",
+    "name": "execute",
+    "kind": "other",
+    "title": "return await tools.poc.poc_confirm({})",
+    "input": {
+     "code": "return await tools.poc.poc_confirm({})"
+    }
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "call_2",
+    "output": "elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "question",
+    "title": "Pick a colour",
+    "items": [
+     {
+      "id": "colour",
+      "text": "colour",
+      "secret": false,
+      "choices": [
+       {
+        "id": "red",
+        "label": "red"
+       },
+       {
+        "id": "blue",
+        "label": "blue"
+       }
+      ],
+      "multiple": false,
+      "other": false
+     }
+    ],
+    "request": "per_fake00000003",
+    "detail": "poc is requesting input"
+   },
+   "status": "answered",
+   "reply": {
+    "colour": {
+     "choices": [
+      "red"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000024",
+   "run": "run-1",
+   "at": 24,
+   "type": "text",
+   "channel": "text",
+   "text": "TOOL RESULT: elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"
+  },
+  {
+   "id": "000030",
+   "run": "run-1",
+   "at": 30,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2600e2f90001g1cYo6RJEcrz2A"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 10
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "answers",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000007",
+   "run": "run-1",
+   "at": 7,
+   "type": "text",
+   "channel": "text",
+   "text": "apple"
+  },
+  {
+   "id": "000011",
+   "run": "run-1",
+   "at": 11,
+   "type": "end",
+   "status": "completed",
+   "fork": "b465fbd6-1e4b-4264-a79f-62138b7cbafc",
+   "usage": {
+    "input": 2,
+    "output": 4,
+    "cacheRead": 0,
+    "cacheWrite": 31683
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 31689,
+  "size": 1000000
+ }
+}

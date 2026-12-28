@@ -2,10 +2,11 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer } from 'effect';
 import { makeClaude } from '../../harness/claude/real/index.js';
-import { agent as projector } from '../../projection/index.ts';
-import { Agent, makeAgent, type Entry, type RunInput } from '../index.ts';
+import { Agent, makeAgent, type StartInput } from '../index.ts';
+import { ending, lastText, listen, only } from './kit.ts';
+import { describeReal } from './real.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 180_000;
@@ -14,7 +15,7 @@ const cwd = e2e
   ? realpathSync(mkdtempSync(join(tmpdir(), 'ai-toolkit-agent-')))
   : '';
 
-const clean: Omit<RunInput<'claude'>, 'prompt'> = {
+const clean: Omit<StartInput<'claude'>, 'prompt'> = {
   cwd,
   model: { id: 'haiku' },
   policy: { level: 'ask' },
@@ -27,52 +28,51 @@ const clean: Omit<RunInput<'claude'>, 'prompt'> = {
   },
 };
 
-const tags = (entries: ReadonlyArray<Entry>) =>
-  entries.map((entry) => entry.event._tag);
+const agent = Layer.effect(
+  Agent,
+  Effect.flatMap(makeClaude({ linger: '5 seconds' }), makeAgent),
+);
 
-describe.runIf(e2e)('the Agent against the real claude', () => {
-  afterAll(() => rmSync(cwd, { recursive: true, force: true }));
+afterAll(() => {
+  if (e2e) rmSync(cwd, { recursive: true, force: true });
+});
 
-  layer(
-    Layer.effect(
-      Agent,
-      Effect.flatMap(makeClaude({ linger: '5 seconds' }), makeAgent),
-    ),
-    { timeout: TIMEOUT },
-  )((it) => {
+describeReal('the Agent against the real claude', agent, {
+  base: { cwd, model: { id: 'haiku' }, policy: { level: 'ask' } },
+  wakes: true,
+  nests: true,
+});
+
+describe.runIf(e2e)('the setup of the real claude', () => {
+  layer(agent, { timeout: TIMEOUT, excludeTestServices: true })((it) => {
     it.effect(
       'with a clean setup it sees only the given skill and MCP server',
       () =>
         Effect.gen(function* () {
           const service = yield* Agent;
-          const entries = yield* service
-            .run({
+          const log = yield* listen(service);
+          const played = yield* log.play(
+            service.start({
               ...clean,
               prompt:
                 'List the names of your skills and of your MCP tools, comma separated, nothing else.',
-            })
-            .pipe(Stream.runCollect);
-          const init = [...entries].flatMap((entry) => {
-            const event = entry.event;
-            if (event._tag !== 'Record') return [];
-            const record = event.record as {
+            }),
+          );
+          const init = only(played, 'raw').flatMap(({ record }) => {
+            const one = record as {
               type?: string;
               subtype?: string;
               mcp_servers?: ReadonlyArray<{ name: string }>;
             };
-            return record.type === 'system' && record.subtype === 'init'
-              ? [record]
-              : [];
+            return one.type === 'system' && one.subtype === 'init' ? [one] : [];
           })[0];
           expect(init?.mcp_servers?.map((server) => server.name)).toEqual([
             'fixture',
           ]);
-          const ended = entries.at(-1)?.event;
-          if (ended?._tag !== 'Ended') throw new Error('No Ended');
-          expect(ended.status).toBe('completed');
-          expect(ended.text?.toLowerCase()).toContain('pelican');
-          expect(ended.text).toContain('pick_colour');
-        }),
+          expect(ending(played).status).toBe('completed');
+          expect(lastText(played).toLowerCase()).toContain('pelican');
+          expect(lastText(played)).toContain('pick_colour');
+        }).pipe(Effect.scoped),
       TIMEOUT,
     );
 
@@ -120,51 +120,6 @@ describe.runIf(e2e)('the Agent against the real claude', () => {
           expect(answer.text).toContain('blue');
           const waited = Number(/waited_ms=(\d+)/.exec(answer.text)?.[1]);
           expect(waited).toBeGreaterThanOrEqual(3000);
-        }),
-      TIMEOUT,
-    );
-
-    it.effect(
-      'batches add up to the answer and project on their own',
-      () =>
-        Effect.gen(function* () {
-          const service = yield* Agent;
-          const entries = [
-            ...(yield* service
-              .run({
-                ...clean,
-                prompt: 'Write three short sentences about the sea. No tools.',
-                stream: { words: 8, every: '2 seconds' },
-              })
-              .pipe(Stream.runCollect)),
-          ];
-          const ended = entries.at(-1)?.event;
-          if (ended?._tag !== 'Ended') throw new Error('No Ended');
-          expect(tags(entries)).not.toContain('Drift');
-          const main = entries.flatMap((entry) =>
-            entry.event._tag === 'Text' &&
-            entry.event.channel === 'text' &&
-            entry.event.agent === null
-              ? [entry.event]
-              : [],
-          );
-          expect(main.length).toBeGreaterThan(1);
-          const last = main.at(-1)?.block;
-          expect(
-            main
-              .filter((text) => text.block === last)
-              .map((text) => text.text)
-              .join(''),
-          ).toBe(ended.text);
-          const messages = entries.flatMap((entry, index) => {
-            const message = projector.project({ id: String(index), entry });
-            return message === undefined ? [] : [message];
-          });
-          expect(
-            messages.some((message) =>
-              message.parts.some((part) => part.type === 'text'),
-            ),
-          ).toBe(false);
         }),
       TIMEOUT,
     );

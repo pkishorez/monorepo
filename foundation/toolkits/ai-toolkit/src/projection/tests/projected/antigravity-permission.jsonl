@@ -1,0 +1,11 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"permission","images":[],"steered":false}]}
+{"projection":1,"id":"000003","session":"session-1","run":"run-1","at":3,"agent":null,"parts":[{"type":"context","used":15838,"size":1048576}]}
+{"projection":1,"id":"000004","session":"session-1","run":"run-1","at":4,"agent":null,"parts":[{"type":"tool","id":"call_13724537466547543441","name":"run_command","title":"touch made.txt","kind":"command","command":"touch made.txt","description":"Touch made.txt"}]}
+{"projection":1,"id":"000006","session":"session-1","run":"run-1","at":6,"agent":null,"parts":[{"type":"question","kind":"approval","title":"touch made.txt","items":[{"id":"decision","text":"touch made.txt","choices":[{"id":"allow","label":"Allow"},{"id":"deny","label":"Deny"}],"multiple":false,"other":false,"secret":false}],"request":"0","call":"call_13724537466547543441"}]}
+{"projection":1,"id":"000007","session":"session-1","run":"run-1","at":7,"agent":null,"parts":[{"type":"answered","request":"0","reply":{"decision":{"choices":["allow"]}}}]}
+{"projection":1,"id":"000009","session":"session-1","run":"run-1","at":9,"agent":null,"parts":[{"type":"result","call":"call_13724537466547543441","output":"Created At: 2026-11-26T13:49:10+05:30\nCompleted At: 2026-11-26T13:49:10+05:30\nCommand exited with code 0.\n\nNo output from the command.","truncated":false,"error":false}]}
+{"projection":1,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"text","block":"9fdc4735-2ef2-42aa-87ef-559ebae641ed:1","channel":"text","offset":0,"text":"ok"}]}
+{"projection":1,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"context","used":15926,"size":1048576}]}
+{"projection":1,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"end","status":"completed"},{"type":"usage","usage":{"input":4302,"output":40,"cacheRead":27422,"cacheWrite":0}}]}

@@ -1,0 +1,123 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "subagent",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+    "name": "Agent",
+    "kind": "agent",
+    "title": "Haiku subagent echo test",
+    "prompt": "Run the shell command: echo hello-sub. Then reply with the single word banana.",
+    "agent": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+    "description": "Haiku subagent echo test",
+    "agentType": "general-purpose",
+    "model": "haiku"
+   },
+   "status": "completed",
+   "agent": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+   "job": "a8e30b947ac78900a",
+   "result": {
+    "type": "result",
+    "call": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+    "output": "Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)\nagentId: a8e30b947ac78900a (internal ID - do not mention to user. Use SendMessage with to: 'a8e30b947ac78900a', summary: '<5-10 word recap>' to continue this agent.)\nThe agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.\nDo not duplicate this agent's work — avoid working with the same files or topics it is using.\noutput_file: /tmp/ai-toolkit-claude/output\nDo NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "text",
+   "channel": "text",
+   "text": "I've started the Haiku subagent with the echo command and the \"banana\" instruction. It's running in the background, so I don't have its reply yet. I'll tell you what it says when the completion notification arrives."
+  },
+  {
+   "id": "000019",
+   "run": "run-1",
+   "at": 19,
+   "type": "end",
+   "status": "completed",
+   "fork": "01d6d9b7-2ac0-4837-9549-d0b28b6aae1d",
+   "usage": {
+    "input": 4,
+    "output": 221,
+    "cacheRead": 34948,
+    "cacheWrite": 35603
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {
+  "toolu_01WE7KBQbQ23Gg24DgPMS3B2": {
+   "id": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+   "parent": null,
+   "status": "completed",
+   "items": [
+    {
+     "id": "000021",
+     "run": null,
+     "at": 21,
+     "type": "tool",
+     "tool": {
+      "type": "tool",
+      "id": "toolu_01UBYYDNf1UG76oMfyJ4Ryaz",
+      "name": "Bash",
+      "kind": "command",
+      "title": "echo hello-sub",
+      "command": "echo hello-sub",
+      "description": "Print hello-sub"
+     },
+     "status": "completed",
+     "result": {
+      "type": "result",
+      "call": "toolu_01UBYYDNf1UG76oMfyJ4Ryaz",
+      "output": "hello-sub",
+      "truncated": false,
+      "error": false
+     }
+    },
+    {
+     "id": "000024",
+     "run": null,
+     "at": 24,
+     "type": "text",
+     "channel": "text",
+     "text": "banana"
+    }
+   ],
+   "call": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+   "prompt": "Run the shell command: echo hello-sub. Then reply with the single word banana.",
+   "title": "Haiku subagent echo test",
+   "agentType": "general-purpose",
+   "model": "haiku"
+  }
+ },
+ "jobs": [
+  {
+   "id": "a8e30b947ac78900a",
+   "kind": "agent",
+   "title": "Haiku subagent echo test",
+   "call": "toolu_01WE7KBQbQ23Gg24DgPMS3B2",
+   "status": "completed"
+  }
+ ],
+ "context": {
+  "used": 35670,
+  "size": 1000000
+ }
+}

@@ -36,6 +36,10 @@ const responses: Readonly<Record<string, string>> = {
   'config/value/write': 'ConfigWriteResponse',
   'config/batchWrite': 'ConfigWriteResponse',
   'configRequirements/read': 'ConfigRequirementsReadResponse',
+  'modelProvider/default/set': 'ConfigWriteResponse',
+  'accountSession/list': 'AccountSessionsResponse',
+  'item/tool/call': 'DynamicToolCallResult',
+  'account/securitySetup/read': 'GetAccountSecuritySetupResponse',
 };
 
 const files = (dir: string) =>

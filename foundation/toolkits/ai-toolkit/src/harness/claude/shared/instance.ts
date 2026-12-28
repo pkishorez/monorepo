@@ -31,13 +31,15 @@ import {
 } from '../contract/index.js';
 import { ClaudeDriver, type Connection, type Control } from './driver.js';
 import { makeFeed, type Feed } from './feed.js';
-import { Out } from './out.js';
+import { Out, Own } from './out.js';
+import { makeTasks } from './tasks.js';
 
 const CANCEL_GRACE = Duration.seconds(10);
 
 type Uuid = ReturnType<typeof crypto.randomUUID>;
 
 interface Run {
+  readonly own: boolean;
   readonly uuid: Uuid;
   readonly prompt: Prompt;
   readonly settings: Options;
@@ -71,6 +73,8 @@ export interface Instance {
     answer: ClaudeAnswer,
   ) => Effect.Effect<void, ClaudeError>;
   readonly cancel: Effect.Effect<void>;
+  readonly close: Effect.Effect<void>;
+  readonly idle: () => boolean;
   readonly watch: Stream.Stream<Live>;
   readonly live: () => Live;
   readonly control: Control;
@@ -81,6 +85,7 @@ export interface InstanceConfig {
   readonly session: string;
   readonly settings: Options;
   readonly start: Start;
+  readonly tell: (own: Own) => void;
 }
 
 export type Start = Pick<
@@ -99,6 +104,7 @@ const answeredBy = (
 ): ReadonlyArray<string> => {
   if (result.user_message_uuids !== undefined) return result.user_message_uuids;
   if (result.user_message_uuid !== undefined) return [result.user_message_uuid];
+  if (result.origin !== undefined && result.origin.kind !== 'human') return [];
   return [...pending].slice(0, 1);
 };
 
@@ -115,6 +121,34 @@ const endingOf = (run: Run): Ending => {
       result.subtype === 'success' ? result.result : result.errors.join('\n'),
   };
 };
+
+const LIVE_EFFORTS = ['low', 'medium', 'high', 'xhigh'] as const;
+
+const liveEffort = (options: Options) =>
+  LIVE_EFFORTS.find((effort) => effort === options.effort);
+
+const restOf = (options: Options): Options => {
+  const {
+    effort: _effort,
+    model: _model,
+    permissionMode: _mode,
+    allowDangerouslySkipPermissions: _allow,
+    ...rest
+  } = options;
+  return rest;
+};
+
+const JOB_RUNS =
+  'A background job is running: other settings than the model, effort and permissions need Claude Code to start again, so stop the job or wait for it';
+
+const wakes = (message: SDKMessage): boolean =>
+  message.type === 'system'
+    ? message.subtype === 'init'
+    : (message.type === 'assistant' || message.type === 'stream_event') &&
+      message.parent_tool_use_id === null;
+
+const isAgents = (request: ClaudeRequest): boolean =>
+  'toolName' in request && request.options.agentID !== undefined;
 
 const cancelledCommand = (message: object): string | undefined =>
   'command_uuid' in message &&
@@ -140,11 +174,12 @@ export const makeInstance = (
     const goneSignal = Deferred.makeUnsafe<void>();
     const requests = new Map<string, Asked>();
     const queue: Array<Run> = [];
-    const reopens = yield* Queue.unbounded<Run>();
+    const changes = yield* Queue.unbounded<Run>();
     let settings = config.settings;
-    let reopening = false;
+    let changing = false;
+    let closing = false;
+    let stuck = false;
     let current: Run | undefined;
-    const stale = new Set<string>();
     let started = false;
     let isGone = false;
     let model: string | undefined;
@@ -167,8 +202,19 @@ export const makeInstance = (
     });
     const changed = () => watchers.publish(live());
 
-    const dropRequests = (message: string) => {
-      for (const asked of requests.values()) asked.drop(message);
+    const tell = (out: Out) =>
+      config.tell(Own.Out({ session: config.session, out }));
+
+    const tasks = makeTasks((job) =>
+      config.tell(Own.Job({ session: config.session, job })),
+    );
+
+    const dropRequests = (
+      message: string,
+      which: (request: ClaudeRequest) => boolean = () => true,
+    ) => {
+      for (const asked of requests.values())
+        if (which(asked.request)) asked.drop(message);
     };
 
     const ask = <A extends ClaudeAnswer>(
@@ -198,7 +244,9 @@ export const makeInstance = (
           () => drop('Claude Code stopped asking'),
           { once: true },
         );
-        current?.log.publish(Out.Requested({ request }));
+        const out = Out.Requested({ request });
+        if (current === undefined) tell(out);
+        else current.log.publish(out);
         changed();
       });
 
@@ -243,34 +291,83 @@ export const makeInstance = (
       run.log.end();
     };
 
-    const fits = (run: Run) =>
-      Equal.equals(run.settings, settings) &&
-      (run.settings.permissionMode !== 'plan' ||
-        permissionMode === undefined ||
-        permissionMode === 'plan');
+    const reopens = (wanted: Options): boolean =>
+      stuck ||
+      !Equal.equals(restOf(wanted), restOf(settings)) ||
+      (wanted.effort !== settings.effort &&
+        (liveEffort(wanted) === undefined ||
+          liveEffort(settings) === undefined)) ||
+      (wanted.permissionMode === undefined &&
+        settings.permissionMode !== undefined) ||
+      (wanted.allowDangerouslySkipPermissions === true &&
+        settings.allowDangerouslySkipPermissions !== true);
+
+    const refused = (wanted: Options): boolean =>
+      !stuck && tasks.running() && reopens(wanted);
+
+    const planning = () =>
+      (permissionMode ?? settings.permissionMode) === 'plan';
+
+    const changesMode = (wanted: Options): boolean =>
+      wanted.permissionMode !== settings.permissionMode ||
+      (wanted.permissionMode !== undefined &&
+        (wanted.permissionMode === 'plan') !== planning());
+
+    const fits = (wanted: Options): boolean =>
+      !reopens(wanted) &&
+      wanted.model === settings.model &&
+      wanted.effort === settings.effort &&
+      !changesMode(wanted);
 
     const begin = (run: Run) => {
       current = run;
       run.pending.add(run.uuid);
-      if (fits(run)) write(run.uuid, run.prompt, false);
+      if (refused(run.settings))
+        return end(run, { status: 'failed', error: JOB_RUNS });
+      if (fits(run.settings)) write(run.uuid, run.prompt, false);
       else {
-        reopening = true;
-        Queue.offerUnsafe(reopens, run);
+        changing = true;
+        Queue.offerUnsafe(changes, run);
       }
       changed();
+    };
+
+    const makeRun = (prompt: Prompt, wanted: Options, own: boolean): Run => {
+      const run: Run = {
+        own,
+        uuid: crypto.randomUUID(),
+        prompt,
+        settings: wanted,
+        log: makeFeed<Out, ClaudeError>('all'),
+        pending: new Set(),
+        steers: new Set(),
+        at: undefined,
+        result: undefined,
+        cancelling: false,
+      };
+      run.log.publish(Out.Started({ session: config.session }));
+      return run;
+    };
+
+    const wake = (): Run => {
+      const run = makeRun('', settings, true);
+      current = run;
+      config.tell(Own.Run({ session: config.session, run: run.log.read }));
+      changed();
+      return run;
     };
 
     const end = (run: Run, ending: Ending) => {
       if (current !== run) return;
       current = undefined;
-      dropRequests('The Run ended');
+      dropRequests('The Run ended', (request) => stuck || !isAgents(request));
       finish(run, ending);
       const next = queue.shift();
       if (next === undefined) changed();
       else begin(next);
     };
 
-    const gone = (error: ClaudeError) => {
+    const gone = (error: ClaudeError, expected = false) => {
       if (isGone) return;
       isGone = true;
       const runs = [...(current === undefined ? [] : [current]), ...queue];
@@ -278,14 +375,24 @@ export const makeInstance = (
       queue.length = 0;
       dropRequests(error.message);
       for (const run of runs) {
-        if (started) finish(run, { status: 'failed', error: error.message });
+        if (closing) finish(run, { status: 'cancelled' });
+        else if (started)
+          finish(run, { status: 'failed', error: error.message });
         else run.log.fail(error);
       }
+      tasks.stopAll();
+      config.tell(
+        Own.Gone({
+          session: config.session,
+          ...(expected ? {} : { error: error.message }),
+        }),
+      );
       watchers.end();
       Deferred.doneUnsafe(goneSignal, Exit.void);
     };
 
     const onMessage = (message: SDKMessage) => {
+      if (stuck) return;
       const wasStarted = started;
       started = true;
       if (message.type === 'rate_limit_event')
@@ -308,25 +415,13 @@ export const makeInstance = (
         message.type === 'rate_limit_event'
       )
         changed();
-      if (stale.size > 0) {
-        if (message.type === 'result') {
-          const uuids = answeredBy(message, stale);
-          const old = uuids.some((uuid) => stale.has(uuid));
-          if (old) {
-            for (const uuid of uuids) stale.delete(uuid);
-            return;
-          }
-          stale.clear();
-        } else if (
-          message.type === 'user' &&
-          'isReplay' in message &&
-          current?.pending.has(message.uuid) === true
-        )
-          stale.clear();
-        else return;
-      }
+      tasks.hear(message);
+      if (current === undefined && wakes(message)) wake();
       const run = current;
-      if (run === undefined) return;
+      if (run === undefined) {
+        tell(Out.Record({ record: message }));
+        return;
+      }
       if (
         message.type === 'user' &&
         'isReplay' in message &&
@@ -342,16 +437,17 @@ export const makeInstance = (
         for (const uuid of answeredBy(message, run.pending))
           run.pending.delete(uuid);
       }
+      const answered = message.type === 'result';
       if (
-        run.pending.size === 0 ||
-        (run.cancelling && message.type === 'result')
+        (run.pending.size === 0 && (answered || !run.own)) ||
+        (run.cancelling && answered)
       )
         end(run, endingOf(run));
     };
 
     yield* Effect.addFinalizer(() =>
       Effect.sync(() =>
-        gone(new ClaudeError({ message: 'Claude Code stopped' })),
+        gone(new ClaudeError({ message: 'Claude Code stopped' }), true),
       ),
     );
 
@@ -401,20 +497,67 @@ export const makeInstance = (
       Effect.gen(function* () {
         yield* Scope.close(link.scope, Exit.void);
         if (current !== run) return;
-        stale.clear();
+        tasks.stopAll();
+        stuck = false;
         settings = run.settings;
         model = undefined;
         permissionMode = undefined;
         link = yield* connect({ resume: config.session });
-        reopening = false;
+      });
+
+    const control = (what: string, call: () => Promise<unknown>) =>
+      Effect.tryPromise({
+        try: call,
+        catch: (cause) =>
+          new ClaudeError({ message: `Claude Code did not ${what}`, cause }),
+      });
+
+    const adjust = (wanted: Options) =>
+      Effect.gen(function* () {
+        if (wanted.model !== settings.model)
+          yield* control('change model', () =>
+            link.connection.control.setModel(wanted.model),
+          );
+        const effortLevel = liveEffort(wanted);
+        if (effortLevel !== undefined && wanted.effort !== settings.effort)
+          yield* control('change effort', () =>
+            link.connection.control.applyFlagSettings({ effortLevel }),
+          );
+        const mode = wanted.permissionMode;
+        if (mode !== undefined && changesMode(wanted)) {
+          yield* control('change permission mode', () =>
+            link.connection.control.setPermissionMode(mode),
+          );
+          permissionMode = mode;
+        }
+        settings = {
+          ...settings,
+          model: wanted.model,
+          effort: wanted.effort,
+          permissionMode: mode,
+        } as Options;
+      });
+
+    const change = (run: Run) =>
+      Effect.gen(function* () {
+        if (reopens(run.settings)) yield* reopen(run);
+        else
+          yield* adjust(run.settings).pipe(
+            Effect.catch((error) =>
+              Effect.sync(() =>
+                end(run, { status: 'failed', error: error.message }),
+              ),
+            ),
+          );
+        changing = false;
         if (current !== run) return;
         if (run.cancelling) end(run, { status: 'cancelled' });
         else write(run.uuid, run.prompt, false);
         changed();
       }).pipe(Effect.catch((error) => Effect.sync(() => gone(error))));
 
-    yield* Queue.take(reopens).pipe(
-      Effect.flatMap(reopen),
+    yield* Queue.take(changes).pipe(
+      Effect.flatMap(change),
       Effect.forever,
       Effect.forkScoped,
     );
@@ -434,18 +577,9 @@ export const makeInstance = (
               : out,
           );
         }
-        const run: Run = {
-          uuid: crypto.randomUUID(),
-          prompt,
-          settings: wanted,
-          log: makeFeed<Out, ClaudeError>('all'),
-          pending: new Set(),
-          steers: new Set(),
-          at: undefined,
-          result: undefined,
-          cancelling: false,
-        };
-        run.log.publish(Out.Started({ session: config.session }));
+        if (!isGone && joined === undefined && refused(wanted))
+          return Stream.fail(new ClaudeError({ message: JOB_RUNS }));
+        const run = makeRun(prompt, wanted, false);
         if (isGone)
           run.log.fail(new ClaudeError({ message: 'Claude Code exited' }));
         else if (current === undefined) begin(run);
@@ -479,7 +613,7 @@ export const makeInstance = (
         const run = current;
         if (run === undefined || run.cancelling) return Effect.void;
         run.cancelling = true;
-        if (reopening) return Effect.void;
+        if (changing) return Effect.void;
         return Effect.tryPromise(() =>
           link.connection.control.interrupt(),
         ).pipe(
@@ -490,7 +624,7 @@ export const makeInstance = (
               Effect.andThen(
                 Effect.sync(() => {
                   if (current !== run) return;
-                  for (const uuid of run.pending) stale.add(uuid);
+                  stuck = true;
                   end(run, { status: 'cancelled' });
                 }),
               ),
@@ -500,6 +634,11 @@ export const makeInstance = (
           Effect.asVoid,
         );
       }),
+      close: Effect.sync(() => {
+        closing = true;
+        gone(new ClaudeError({ message: 'The session was closed' }), true);
+      }),
+      idle: () => current === undefined && (stuck || !tasks.running()),
       watch: watchers.read,
       live,
       get control() {

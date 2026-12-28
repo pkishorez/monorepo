@@ -1,0 +1,168 @@
+{
+  "steps": [
+    {
+      "update": {
+        "sessionUpdate": "session_info_update",
+        "title": "Subagent Shell Command Execution"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 19792,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 19606,
+              "outputTokens": 186,
+              "cachedReadTokens": 0,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 136,
+              "totalTokens": 19792
+            }
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_13284783874661982053",
+        "name": "invoke_subagent",
+        "args": {
+          "Prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+          "Role": "Shell Command Runner",
+          "TypeName": "self"
+        },
+        "status": "in_progress",
+        "kind": "other",
+        "title": "Run invoke_subagent",
+        "rawInput": {
+          "Prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+          "Role": "Shell Command Runner",
+          "TypeName": "self"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_13284783874661982053",
+        "name": "invoke_subagent",
+        "args": {
+          "Prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+          "Role": "Shell Command Runner",
+          "TypeName": "self"
+        },
+        "status": "completed",
+        "kind": "other",
+        "title": "Run invoke_subagent",
+        "rawInput": {
+          "Prompt": "Run the shell command echo hello-sub, then reply with the single word banana",
+          "Role": "Shell Command Runner",
+          "TypeName": "self"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "Inv"
+        },
+        "messageId": "step-3"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "oked the subagent (`fcefd36d-06d6-4cf7-a6b1"
+        },
+        "messageId": "step-3"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "-594ee7b219ed`). Waiting for its reply."
+        },
+        "messageId": "step-3"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 20134,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 22296,
+              "outputTokens": 246,
+              "cachedReadTokens": 17384,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 153,
+              "totalTokens": 39926
+            }
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "\n\nThe subagent replied: `banana"
+        },
+        "messageId": "step-5"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "`"
+        },
+        "messageId": "step-5"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 20283,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 24528,
+              "outputTokens": 272,
+              "cachedReadTokens": 35409,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 170,
+              "totalTokens": 60209
+            }
+          }
+        }
+      }
+    }
+  ],
+  "response": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 24528,
+      "outputTokens": 272,
+      "cachedReadTokens": 35409,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 170,
+      "totalTokens": 60209
+    }
+  }
+}

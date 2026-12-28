@@ -125,6 +125,10 @@ const makeAgent = (options: Options, exit: () => void) => {
       const sessionId = crypto.randomUUID();
       return { sessionId, ...opened(sessionId, client) };
     })
+    .onRequest(methods.agent.session.fork, ({ client }) => {
+      const sessionId = crypto.randomUUID();
+      return { sessionId, ...opened(sessionId, client) };
+    })
     .onRequest(methods.agent.session.resume, ({ params, client }) =>
       opened(params.sessionId, client),
     )

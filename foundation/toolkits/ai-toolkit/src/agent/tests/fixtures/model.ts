@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { ESSAY, RECALL, STOP_ESSAY } from './prompts.ts';
 
 interface Message {
   readonly role?: string;
@@ -20,7 +21,11 @@ export interface Model {
 }
 
 const SEA =
-  'The sea is wide and grey. Waves roll in from far away. Gulls ride the wind above the foam.';
+  'The sea is wide and grey. Waves roll in from far away. Gulls ride the wind above the foam. ';
+
+const PIECES = 40;
+
+const commandIn = (text: string) => /`([^`]+)`/.exec(text)?.[1] ?? 'true';
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -32,11 +37,13 @@ const replyOf = (
   tools: ReadonlyArray<Tool>,
 ): Reply => {
   const last = messages.at(-1);
+  const prompts = messages
+    .filter((message) => message.role === 'user')
+    .map((message) => textOf(message.content));
+  const asked = prompts.at(-1) ?? '';
+  if (asked.includes(STOP_ESSAY)) return { text: 'steered' };
   if (last?.role === 'tool')
     return { text: `RESULT: ${textOf(last.content).slice(0, 300)}` };
-  const asked = textOf(
-    [...messages].reverse().find((message) => message.role === 'user')?.content,
-  );
   const system = messages
     .filter((message) => message.role !== 'user')
     .map((message) => textOf(message.content))
@@ -61,7 +68,31 @@ const replyOf = (
     const marked = system.includes('ZEBRA-42') ? 'yes' : 'no';
     return { text: `skills=${skills.join(',')} instructions=${marked}` };
   }
-  if (asked.includes('STREAM')) return { text: SEA, pieces: 9 };
+  if (asked.includes(ESSAY))
+    return { text: SEA.repeat(8).trim(), pieces: PIECES };
+  if (asked.includes(RECALL)) {
+    const numbers = [...prompts.join('\n').matchAll(/number is (\d+)/g)];
+    return { text: numbers.at(-1)?.[1] ?? 'none' };
+  }
+  if (tools.length === 0) return { text: 'ok' };
+  if (asked.startsWith('Start one subagent'))
+    return {
+      tool: 'subagent',
+      input: {
+        agent: 'general',
+        description: 'Echo a line',
+        prompt: 'Run the shell command `echo from-below`',
+      },
+    };
+  if (asked.startsWith('Run the shell command'))
+    return {
+      tool: 'shell',
+      input: {
+        command: commandIn(asked),
+        description: 'Run it',
+        ...(asked.includes('background task') ? { background: true } : {}),
+      },
+    };
   return { text: 'ok' };
 };
 
@@ -95,7 +126,7 @@ export const startModel = (): Promise<Model> =>
         const size = Math.ceil(reply.text.length / (reply.pieces ?? 1));
         for (let at = 0; at < reply.text.length; at += size) {
           send({ content: reply.text.slice(at, at + size) });
-          await pause(20);
+          await pause(40);
         }
         send({}, 'stop');
       } else {

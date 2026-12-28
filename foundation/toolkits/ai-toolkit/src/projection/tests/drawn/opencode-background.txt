@@ -1,0 +1,84 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "background",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000012",
+   "run": "run-1",
+   "at": 12,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_2",
+    "name": "shell",
+    "kind": "command",
+    "title": "sleep 4; echo finished",
+    "command": "sleep 4; echo finished",
+    "description": "bg"
+   },
+   "status": "completed",
+   "job": "sh_2bd9ba780001ECWswNng4KC7h0",
+   "result": {
+    "type": "result",
+    "call": "call_2",
+    "output": "Command moved to the background (shell ID: sh_2bd9ba780001ECWswNng4KC7h0).\nPID: 71510\nOutput is streaming to: /home/person/local/share/opencode/shell/1d1afa4fbe1f70b86c476f83b3e0777d677b272c/sh_2bd9ba780001ECWswNng4KC7h0.out\nYou will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000023",
+   "run": "run-1",
+   "at": 23,
+   "type": "text",
+   "channel": "text",
+   "text": "RESULT Command moved to the background (shell ID: sh_2bd9ba780001ECWswNng4KC7h0).\nPID: 71510\nOutput is streaming to: /home/person/local/share/opencode/shell/1d1afa4fbe1f70b86c476f83b3e0777d677"
+  },
+  {
+   "id": "000029",
+   "run": "run-1",
+   "at": 29,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2bd9ba798001fAi6Tj1mcb2OR7"
+  },
+  {
+   "id": "000039",
+   "run": "run-2",
+   "at": 39,
+   "type": "text",
+   "channel": "text",
+   "text": "ok <background-result kind=\"shell\" id=\"sh_2bd9ba780001ECWswNng4KC7h0\" state=\"completed\" command=\"sleep 4; echo finished\">\nfinished\n\n</background-result>"
+  },
+  {
+   "id": "000045",
+   "run": "run-2",
+   "at": 45,
+   "type": "end",
+   "status": "completed",
+   "fork": "msg_2bd9bb766001BCofF0Ea67Wdm9"
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [
+  {
+   "id": "sh_2bd9ba780001ECWswNng4KC7h0",
+   "kind": "command",
+   "title": "sleep 4; echo finished",
+   "call": "call_2",
+   "status": "completed"
+  }
+ ],
+ "context": {
+  "used": 10
+ }
+}

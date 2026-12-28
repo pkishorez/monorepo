@@ -14,6 +14,11 @@ import {
 } from '../shared/index.js';
 import type { Answers, Recording } from './recordings/index.js';
 
+type Tasks = Extract<
+  SDKMessage,
+  { readonly subtype: 'background_tasks_changed' }
+>['tasks'];
+
 const textOf = (message: SDKUserMessage): string => {
   const content = message.message.content;
   return typeof content === 'string'
@@ -67,6 +72,16 @@ export const fakeDriver = (
       const writes = yield* Queue.unbounded<SDKUserMessage>();
       let abort: AbortController | undefined;
       let interrupted = false;
+      let tasks: Tasks = [];
+
+      const emit = (message: SDKMessage) => {
+        if (
+          message.type === 'system' &&
+          message.subtype === 'background_tasks_changed'
+        )
+          tasks = message.tasks;
+        Queue.offerUnsafe(out, message);
+      };
 
       const fresh = <M extends SDKMessage>(message: M): M => ({
         ...message,
@@ -83,9 +98,10 @@ export const fakeDriver = (
           const recording = pick(prompt);
           const first = prompt.uuid ?? crypto.randomUUID();
           const uuids: Array<string> = [first];
+          let answered = false;
           interrupted = false;
           for (const entry of recording?.entries ?? []) {
-            for (const steer of yield* Queue.clear(writes)) {
+            for (const steer of answered ? [] : yield* Queue.clear(writes)) {
               uuids.push(steer.uuid ?? crypto.randomUUID());
               Queue.offerUnsafe(out, {
                 ...steer,
@@ -135,7 +151,8 @@ export const fakeDriver = (
               continue;
             }
             const message = entry.message;
-            if (message.type === 'result') {
+            if (message.type === 'result' && !answered) {
+              answered = true;
               Queue.offerUnsafe(out, {
                 ...fresh(message),
                 user_message_uuids: [...uuids],
@@ -143,12 +160,12 @@ export const fakeDriver = (
               });
             } else if (message.type === 'user' && 'isReplay' in message)
               Queue.offerUnsafe(out, { ...fresh(message), uuid: first });
-            else Queue.offerUnsafe(out, fresh(message));
+            else emit(fresh(message));
             yield* Effect.yieldNow;
           }
           const result =
             recording === undefined ? undefined : resultOf(recording);
-          if (interrupted && result !== undefined)
+          if (interrupted && !answered && result !== undefined)
             Queue.offerUnsafe(out, fresh(cancelledResult(result, uuids)));
         });
 
@@ -173,6 +190,31 @@ export const fakeDriver = (
             abort?.abort();
           },
           usage: async () => answers.usage,
+          stopTask: async (id) => {
+            if (!tasks.some((task) => task.task_id === id)) return;
+            interrupted = true;
+            emit(
+              fresh({
+                type: 'system',
+                subtype: 'task_notification',
+                task_id: id,
+                status: 'stopped',
+                output_file: '',
+                summary: 'Stopped',
+                uuid: crypto.randomUUID(),
+                session_id: sessionId,
+              }),
+            );
+            emit(
+              fresh({
+                type: 'system',
+                subtype: 'background_tasks_changed',
+                tasks: tasks.filter((task) => task.task_id !== id),
+                uuid: crypto.randomUUID(),
+                session_id: sessionId,
+              }),
+            );
+          },
         },
       };
       return connection;

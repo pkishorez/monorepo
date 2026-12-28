@@ -9,16 +9,13 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, layer } from '@effect/vitest';
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Codex } from '../../harness/codex/contract/index.ts';
 import { layer as codexReal } from '../../harness/codex/real/index.ts';
-import {
-  Agent,
-  makeAgent,
-  type Entry,
-  type Request,
-  type RunInput,
-} from '../index.ts';
+import type { Question } from '../../projection/index.ts';
+import { Agent, makeAgent, type StartInput } from '../index.ts';
+import { ending, listen } from './kit.ts';
+import { describeReal } from './real.ts';
 
 const e2e = process.env['AI_TOOLKIT_E2E'] === '1';
 const TIMEOUT = 240_000;
@@ -35,7 +32,7 @@ const hash = () =>
 
 const before = e2e ? hash() : '';
 
-const clean: Omit<RunInput<'codex'>, 'prompt'> = {
+const clean: Omit<StartInput<'codex'>, 'prompt'> = {
   cwd,
   model: { id: 'gpt-6-luna', effort: 'low' },
   policy: { level: 'ask' },
@@ -51,7 +48,7 @@ const clean: Omit<RunInput<'codex'>, 'prompt'> = {
 const wait = (ms: number) =>
   Effect.promise(() => new Promise((done) => setTimeout(done, ms)));
 
-const allow = (request: Request) => ({
+const allow = (request: Question) => ({
   decision: { choices: [request.items[0]?.choices[0]?.id ?? 'accept'] },
 });
 
@@ -62,23 +59,38 @@ const agentLayer = Layer.effect(
   }),
 ).pipe(Layer.provideMerge(codexReal({ linger: '20 seconds' })));
 
-describe.runIf(e2e)('the Agent against the real codex', () => {
-  afterAll(() => {
-    rmSync(cwd, { recursive: true, force: true });
-    expect(hash()).toBe(before);
-  });
+afterAll(() => {
+  if (!e2e) return;
+  rmSync(cwd, { recursive: true, force: true });
+  expect(hash()).toBe(before);
+});
 
-  layer(agentLayer, { timeout: TIMEOUT })((it) => {
+describeReal('the Agent against the real codex', agentLayer, {
+  base: {
+    cwd,
+    model: { id: 'gpt-6-luna', effort: 'low' },
+    policy: { level: 'ask' },
+  },
+  wakes: false,
+  nests: true,
+});
+
+describe.runIf(e2e)('the setup of the real codex', () => {
+  layer(agentLayer, { timeout: TIMEOUT, excludeTestServices: true })((it) => {
     it.effect(
       'with a clean setup only the given MCP server has tools',
       () =>
         Effect.gen(function* () {
           const service = yield* Agent;
           const codex = yield* Codex;
-          const entries = yield* service
-            .run({ ...clean, prompt: 'Reply with the single word: ready' })
-            .pipe(Stream.runCollect);
-          const session = entries[0]?.session ?? '';
+          const log = yield* listen(service);
+          const played = yield* log.play(
+            service.start({
+              ...clean,
+              prompt: 'Reply with the single word: ready',
+            }),
+          );
+          const { session } = played;
           const status = yield* codex.request(session, 'mcpServerStatus/list', {
             threadId: session,
             detail: 'toolsAndAuthOnly',
@@ -93,10 +105,8 @@ describe.runIf(e2e)('the Agent against the real codex', () => {
                 {},
             ),
           ).toEqual(['pick_colour']);
-          const ended = entries.at(-1)?.event;
-          if (ended?._tag !== 'Ended') throw new Error('No Ended');
-          expect(ended.status).toBe('completed');
-        }),
+          expect(ending(played).status).toBe('completed');
+        }).pipe(Effect.scoped),
       TIMEOUT,
     );
 
@@ -142,68 +152,6 @@ describe.runIf(e2e)('the Agent against the real codex', () => {
           expect(answer.text).toContain('blue');
           const waited = Number(/waited_ms=(\d+)/.exec(answer.text)?.[1]);
           expect(waited).toBeGreaterThanOrEqual(2000);
-        }),
-      TIMEOUT,
-    );
-
-    it.effect(
-      'a command approval answered with allow runs the command',
-      () =>
-        Effect.gen(function* () {
-          const service = yield* Agent;
-          const asked: Array<string> = [];
-          const answer = yield* service.ask({
-            ...clean,
-            prompt:
-              'Run the shell command `touch made.txt` in the current folder, then reply done.',
-            onRequest: (request) =>
-              Effect.sync(() => {
-                asked.push(request.title);
-                return { decision: { choices: ['accept'] } };
-              }),
-          });
-          expect(asked.some((title) => title.includes('touch'))).toBe(true);
-          expect(answer.status).toBe('completed');
-          expect(existsSync(join(cwd, 'made.txt'))).toBe(true);
-        }),
-      TIMEOUT,
-    );
-
-    it.effect(
-      'batches add up to the answer',
-      () =>
-        Effect.gen(function* () {
-          const service = yield* Agent;
-          const entries: ReadonlyArray<Entry> = [
-            ...(yield* service
-              .run({
-                ...clean,
-                prompt: 'Write three short sentences about the sea. No tools.',
-                stream: { words: 8, every: '2 seconds' },
-              })
-              .pipe(Stream.runCollect)),
-          ];
-          const ended = entries.at(-1)?.event;
-          if (ended?._tag !== 'Ended') throw new Error('No Ended');
-          expect(ended.status).toBe('completed');
-          expect(entries.map((entry) => entry.event._tag)).not.toContain(
-            'Drift',
-          );
-          const main = entries.flatMap((entry) =>
-            entry.event._tag === 'Text' &&
-            entry.event.channel === 'text' &&
-            entry.event.agent === null
-              ? [entry.event]
-              : [],
-          );
-          expect(main.length).toBeGreaterThan(1);
-          const last = main.at(-1)?.block;
-          expect(
-            main
-              .filter((text) => text.block === last)
-              .map((text) => text.text)
-              .join(''),
-          ).toBe(ended.text);
         }),
       TIMEOUT,
     );

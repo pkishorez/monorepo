@@ -1,4 +1,4 @@
-export { Driver, sessionOf } from './driver.js';
+export { Driver, GLOBAL, sessionOf } from './driver.js';
 export { Out } from './out.js';
 export { makeRouter } from './router.js';
 

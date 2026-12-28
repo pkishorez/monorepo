@@ -42,7 +42,6 @@ export const UsageSchema = Schema.Struct({
   output: Schema.Finite,
   cacheRead: Schema.optionalKey(Schema.Finite),
   cacheWrite: Schema.optionalKey(Schema.Finite),
-  cost: Schema.optionalKey(Schema.Finite),
 });
 
 const tool = {
@@ -140,93 +139,6 @@ export const QuestionSchema = Schema.Struct({
   items: Schema.Array(ItemSchema),
 });
 
-export const PartSchema = Schema.Union([
-  Schema.Struct({
-    type: Schema.Literal('prompt'),
-    text: Schema.String,
-    images: Schema.Array(ImageSchema),
-    steered: Schema.Boolean,
-  }),
-  Schema.Struct({
-    type: Schema.Literal('text'),
-    text: Schema.String,
-    stream: Schema.optionalKey(Schema.String),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('reasoning'),
-    text: Schema.String,
-    stream: Schema.optionalKey(Schema.String),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('chunk'),
-    channel: Schema.Literals(['text', 'reasoning']),
-    text: Schema.String,
-    stream: Schema.optionalKey(Schema.String),
-    offset: Schema.optionalKey(Schema.Finite),
-  }),
-  ToolSchema,
-  ResultSchema,
-  QuestionSchema,
-  Schema.Struct({
-    type: Schema.Literal('plan'),
-    todos: Schema.Array(TodoSchema),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('context'),
-    used: Schema.Finite,
-    size: Schema.optionalKey(Schema.Finite),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('end'),
-    status: Schema.Literals(['completed', 'cancelled', 'failed']),
-    error: Schema.optionalKey(Schema.String),
-    usage: Schema.optionalKey(UsageSchema),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('error'),
-    message: Schema.String,
-  }),
-  Schema.Struct({
-    type: Schema.Literal('notice'),
-    text: Schema.String,
-  }),
-  Schema.Struct({
-    type: Schema.Literal('answered'),
-    request: Schema.String,
-    reply: Schema.NullOr(
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          choices: Schema.Array(Schema.String),
-          text: Schema.optionalKey(Schema.String),
-        }),
-      ),
-    ),
-  }),
-  Schema.Struct({
-    type: Schema.Literal('expired'),
-    request: Schema.String,
-  }),
-  Schema.Struct({
-    type: Schema.Literal('unknown'),
-    data: Schema.Json,
-  }),
-  Schema.Struct({
-    type: Schema.Literal('aside'),
-    question: Schema.String,
-    answer: Schema.String,
-    error: Schema.optionalKey(Schema.String),
-  }),
-]);
-
-export const MessageSchema = Schema.Struct({
-  id: Schema.String,
-  at: Schema.Finite,
-  agent: Schema.NullOr(Schema.String),
-  role: Schema.Literals(['user', 'assistant', 'tool', 'system']),
-  parts: Schema.Array(PartSchema),
-});
-
 export const ReplySchema = Schema.NullOr(
   Schema.Record(
     Schema.String,
@@ -236,6 +148,120 @@ export const ReplySchema = Schema.NullOr(
     }),
   ),
 );
+
+export const JobSchema = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.Literals(['command', 'agent', 'other']),
+  title: Schema.String,
+  call: Schema.optionalKey(Schema.String),
+});
+
+export const JobStatusSchema = Schema.Literals([
+  'completed',
+  'failed',
+  'stopped',
+]);
+
+export const OutcomeSchema = Schema.Literals([
+  'completed',
+  'cancelled',
+  'failed',
+]);
+
+export const ChannelSchema = Schema.Literals(['text', 'reasoning']);
+
+export const StarterSchema = Schema.Literals(['user', 'agent']);
+
+export const PartSchema = Schema.Union([
+  Schema.Struct({ type: Schema.Literal('start'), by: StarterSchema }),
+  Schema.Struct({
+    type: Schema.Literal('prompt'),
+    text: Schema.String,
+    images: Schema.Array(ImageSchema),
+    steered: Schema.Boolean,
+  }),
+  Schema.Struct({ type: Schema.Literal('queued'), position: Schema.Finite }),
+  Schema.Struct({ type: Schema.Literal('began') }),
+  Schema.Struct({
+    type: Schema.Literal('text'),
+    channel: ChannelSchema,
+    block: Schema.String,
+    offset: Schema.Finite,
+    text: Schema.String,
+  }),
+  ToolSchema,
+  Schema.Struct({
+    type: Schema.Literal('named'),
+    call: Schema.String,
+    name: Schema.String,
+  }),
+  ResultSchema,
+  Schema.Struct({
+    type: Schema.Literal('agent'),
+    id: Schema.String,
+    call: Schema.optionalKey(Schema.String),
+    title: Schema.optionalKey(Schema.String),
+    agentType: Schema.optionalKey(Schema.String),
+    model: Schema.optionalKey(Schema.String),
+  }),
+  QuestionSchema,
+  Schema.Struct({
+    type: Schema.Literal('answered'),
+    request: Schema.String,
+    reply: ReplySchema,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('expired'),
+    request: Schema.String,
+  }),
+  Schema.Struct({ type: Schema.Literal('job'), job: JobSchema }),
+  Schema.Struct({
+    type: Schema.Literal('jobEnd'),
+    job: Schema.String,
+    status: JobStatusSchema,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('plan'),
+    todos: Schema.Array(TodoSchema),
+  }),
+  Schema.Struct({
+    type: Schema.Literal('context'),
+    used: Schema.Finite,
+    size: Schema.optionalKey(Schema.Finite),
+  }),
+  Schema.Struct({ type: Schema.Literal('usage'), usage: UsageSchema }),
+  Schema.Struct({
+    type: Schema.Literal('end'),
+    status: OutcomeSchema,
+    at: Schema.optionalKey(Schema.String),
+    error: Schema.optionalKey(Schema.String),
+  }),
+  Schema.Struct({ type: Schema.Literal('interrupted') }),
+  Schema.Struct({
+    type: Schema.Literal('error'),
+    message: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('notice'),
+    text: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal('unknown'),
+    data: Schema.Json,
+  }),
+]);
+
+export const PROJECTION = 1;
+
+export const MessageSchema = Schema.Struct({
+  projection: Schema.Literal(PROJECTION),
+  id: Schema.String,
+  session: Schema.String,
+  run: Schema.NullOr(Schema.String),
+  at: Schema.Finite,
+  agent: Schema.NullOr(Schema.String),
+  parts: Schema.Array(PartSchema),
+});
 
 export type Image = typeof ImageSchema.Type;
 export type Choice = typeof ChoiceSchema.Type;
@@ -249,5 +275,9 @@ export type Result = typeof ResultSchema.Type;
 export type Question = typeof QuestionSchema.Type;
 export type Part = typeof PartSchema.Type;
 export type Message = typeof MessageSchema.Type;
-export type Role = Message['role'];
 export type Reply = typeof ReplySchema.Type;
+export type Job = typeof JobSchema.Type;
+export type JobStatus = typeof JobStatusSchema.Type;
+export type Outcome = typeof OutcomeSchema.Type;
+export type Channel = typeof ChannelSchema.Type;
+export type Starter = typeof StarterSchema.Type;

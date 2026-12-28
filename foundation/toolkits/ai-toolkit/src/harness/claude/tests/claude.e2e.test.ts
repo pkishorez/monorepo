@@ -363,7 +363,11 @@ describe.runIf(e2e)('Claude against the real claude', () => {
               ),
           );
           expect(steer).toBeGreaterThan(toolResult);
-          expect(joined).toEqual(outs);
+          expect(joined).toEqual(
+            outs.map((out) =>
+              out._tag === 'Started' ? { ...out, joined: true } : out,
+            ),
+          );
           expect(ended(outs).status).toBe('completed');
           expect(resultText(outs)).toContain('BANANA');
           expect(ended(outs).result?.user_message_uuids).toHaveLength(2);
@@ -549,7 +553,7 @@ describe.runIf(e2e)('Claude against the real claude', () => {
     );
 
     it.effect(
-      'Bash has no background mode',
+      'Bash starts no job without background',
       () =>
         Effect.gen(function* () {
           const claude = yield* Claude;
@@ -562,8 +566,8 @@ describe.runIf(e2e)('Claude against the real claude', () => {
             }),
           );
           startedId(outs);
-          expect(JSON.stringify(outs)).toContain(
-            'An unexpected parameter `run_in_background` was provided',
+          expect(JSON.stringify(outs)).not.toMatch(
+            /background_tasks_changed[^[]*\[\{/,
           );
         }),
       TIMEOUT,

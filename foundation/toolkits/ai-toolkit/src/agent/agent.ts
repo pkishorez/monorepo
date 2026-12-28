@@ -1,13 +1,28 @@
 import type { Scope } from 'effect';
 import {
+  type Cause,
   Deferred,
-  Duration,
   Effect,
-  Exit,
   Fiber,
-  Option,
+  FiberSet,
+  Queue,
   Stream,
+  Struct,
 } from 'effect';
+import {
+  project,
+  type Data,
+  type Event,
+  type Question,
+  type Reply,
+} from '../projection/index.ts';
+import {
+  Step,
+  type Adapter,
+  type OwnStep,
+  type Piece,
+  type Steps,
+} from './adapters/index.ts';
 import {
   Failed,
   NoRequest,
@@ -15,459 +30,585 @@ import {
   type AgentError,
   type AgentService,
   type Answer,
-  type Batching,
-  type Entry,
   type Harness,
-  type Live,
-  type Request,
-  type RunInput,
+  type Started,
 } from './contract/index.ts';
-import type { Reply } from '../projection/index.ts';
-import { Event, Step, type Adapter, type Piece } from './adapters/index.ts';
-import { makeFeed, type Feed } from './feed.ts';
+import {
+  forgetTexts,
+  isOpen,
+  makeState,
+  snapshot,
+  type Asked,
+  type Asking,
+  type Buffer,
+  type Ending,
+  type Run,
+  type State,
+} from './state.ts';
 
-export const BATCHING: Batching = { words: 200, every: Duration.seconds(5) };
+const SAVED_AT = 200;
 
-const START_WAIT = Duration.seconds(30);
+const SAVED_AFTER = '1 second';
 
-interface Buffer {
-  readonly block: string;
-  readonly channel: Piece['channel'];
-  readonly agent: string | null;
-  readonly offset: number;
-  text: string;
-  generation: number;
-}
+const START_WAIT = '30 seconds';
 
-interface Run {
-  readonly input: RunInput;
-  readonly feed: Feed<Entry, AgentError>;
-  readonly begun: Deferred.Deferred<Feed<Entry, AgentError>>;
-  readonly host: Run | undefined;
-  readonly open: Map<string, Request>;
-  readonly answering: Map<string, Reply>;
-  readonly texts: Map<string, string>;
-  session: string | undefined;
-  last: string | undefined;
-  buffer: Buffer | undefined;
-  generation: number;
-  timer:
-    | { readonly generation: number; readonly every: Duration.Input }
-    | undefined;
-  ended: boolean;
-}
-
-const messageOf = (error: AgentError): string =>
-  error._tag === 'Failed'
-    ? error.message
-    : error._tag === 'Unsupported'
-      ? `${error.feature} is not supported`
-      : error._tag === 'NoSession'
-        ? `No session ${error.session}`
-        : `No request ${error.request}`;
-
-const wordsOf = (text: string): number => {
-  const trimmed = text.trim();
-  return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+const messageOf = (error: AgentError): string => {
+  switch (error._tag) {
+    case 'Failed':
+      return error.message;
+    case 'Unsupported':
+      return `${error.feature} is not supported`;
+    case 'NoSession':
+      return `No session ${error.session}`;
+    case 'NoRequest':
+      return `No request ${error.request}`;
+  }
 };
+
+const makeRun = (by: Run['by'], input: Run['input'], asking?: Asking): Run => ({
+  id: crypto.randomUUID(),
+  by,
+  input,
+  asking,
+  started: Deferred.makeUnsafe<Started, AgentError>(),
+  state: undefined,
+  queued: false,
+  begun: false,
+  ended: false,
+  last: undefined,
+});
 
 export const makeCore = <H extends Harness>(
   adapter: Adapter<H>,
 ): Effect.Effect<AgentService<H>, never, Scope.Scope> =>
   Effect.gen(function* () {
+    const { harness } = adapter;
     const scope = yield* Effect.scope;
-    const active = new Map<string, Array<Run>>();
-    const watchers = new Map<string, Feed<Live, never>>();
+    const fork = yield* FiberSet.makeRuntime();
+    const events = yield* Queue.unbounded<Event, Cause.Done>();
+    const states = new Map<string, State>();
+    let version: string | null = null;
 
-    const watcher = (session: string) => {
-      const found = watchers.get(session);
+    const emit = (state: State, run: Run | undefined, data: Data) => {
+      if (state.quiet) return;
+      Queue.offerUnsafe(events, {
+        type: 'record',
+        session: state.id,
+        run: run?.id ?? null,
+        at: Date.now(),
+        harness,
+        version,
+        data,
+      });
+    };
+
+    const show = (state: State) => {
+      const session = snapshot(harness, state);
+      const shown = JSON.stringify(session);
+      if (!state.quiet && shown !== state.shown)
+        Queue.offerUnsafe(events, session);
+      state.shown = shown;
+      if (state.gone && state.runs.length === 0) states.delete(state.id);
+    };
+
+    const stateFor = (session: string, quiet: boolean): State => {
+      const found = states.get(session);
       if (found !== undefined) return found;
-      const made = makeFeed<Live>('last');
-      watchers.set(session, made);
+      const made = makeState(session, quiet);
+      states.set(session, made);
       return made;
     };
 
-    const liveOf = (session: string): Live => {
-      const runs = active.get(session) ?? [];
-      return {
-        session,
-        harness: adapter.harness,
-        running: runs.length > 0,
-        requests: runs.flatMap((run) => [...run.open.values()]),
-      };
+    const enter = (run: Run, state: State) => {
+      run.state = state;
+      state.runs.push(run);
+      state.latest = run.id;
+      state.gone = false;
+      state.stopped = undefined;
     };
 
-    const changed = (session: string | undefined) => {
-      if (session !== undefined) watcher(session).publish(liveOf(session));
+    const leave = (run: Run) => {
+      const runs = run.state?.runs ?? [];
+      const index = runs.indexOf(run);
+      if (index !== -1) runs.splice(index, 1);
     };
 
-    const publish = (run: Run, event: Event) => {
-      if (run.session === undefined) return;
-      run.feed.publish({
-        v: 1,
-        harness: adapter.harness,
-        session: run.session,
-        at: Date.now(),
-        event,
+    const save = (
+      state: State,
+      { run, agent, block, channel, text }: Buffer,
+    ) => {
+      const saved = state.texts.get(block)?.text ?? '';
+      state.texts.set(block, { agent, text: saved + text });
+      if (run !== undefined && agent === null && channel === 'text')
+        run.last = block;
+      emit(state, run, {
+        type: 'text',
+        block,
+        channel,
+        agent,
+        offset: saved.length,
+        text,
       });
     };
 
-    const sendText = (run: Run, piece: Piece, offset: number) => {
-      run.texts.set(
-        piece.block,
-        (run.texts.get(piece.block) ?? '') + piece.text,
-      );
-      if (piece.agent === null && piece.channel === 'text')
-        run.last = piece.block;
-      publish(
-        run,
-        Event.Text({
-          block: piece.block,
-          channel: piece.channel,
-          agent: piece.agent,
-          offset,
-          text: piece.text,
-        }),
-      );
+    const flush = (state: State, agent: string | null) => {
+      const buffer = state.buffers.get(agent);
+      state.buffers.delete(agent);
+      if (buffer !== undefined && buffer.text !== '') save(state, buffer);
     };
 
-    const flush = (run: Run) => {
-      const buffer = run.buffer;
-      run.buffer = undefined;
-      if (buffer === undefined || buffer.text === '') return;
-      sendText(run, buffer, buffer.offset);
+    const flushAll = (state: State) => {
+      for (const agent of state.buffers.keys()) flush(state, agent);
     };
 
-    const batchingOf = (run: Run): Batching | 'raw' =>
-      run.input.stream ?? BATCHING;
-
-    const add = (run: Run, piece: Piece) => {
-      const batching = batchingOf(run);
-      if (batching === 'raw') {
-        run.texts.set(
-          piece.block,
-          (run.texts.get(piece.block) ?? '') + piece.text,
-        );
-        if (piece.agent === null && piece.channel === 'text')
-          run.last = piece.block;
-        return;
-      }
-      if (run.buffer !== undefined && run.buffer.block !== piece.block)
-        flush(run);
-      if (run.buffer === undefined) {
-        run.generation += 1;
-        const generation = run.generation;
-        run.buffer = {
-          block: piece.block,
-          channel: piece.channel,
-          agent: piece.agent,
-          offset: (run.texts.get(piece.block) ?? '').length,
-          text: '',
-          generation,
-        };
-        run.timer = { generation, every: batching.every };
-      }
-      run.buffer.text += piece.text;
-      if (wordsOf(run.buffer.text) >= batching.words) flush(run);
-    };
-
-    const startTimer = (run: Run) =>
-      Effect.suspend(() => {
-        const timer = run.timer;
-        run.timer = undefined;
-        if (timer === undefined) return Effect.void;
-        return Effect.sleep(timer.every).pipe(
+    const add = (state: State, run: Run | undefined, piece: Piece) => {
+      const open = state.buffers.get(piece.agent);
+      if (open?.block === piece.block && open.run === run)
+        open.text += piece.text;
+      else {
+        flush(state, piece.agent);
+        const buffer: Buffer = { ...piece, run };
+        state.buffers.set(piece.agent, buffer);
+        fork(
           Effect.andThen(
+            Effect.sleep(SAVED_AFTER),
             Effect.sync(() => {
-              if (run.buffer?.generation === timer.generation) flush(run);
+              if (state.buffers.get(piece.agent) === buffer)
+                flush(state, piece.agent);
             }),
           ),
-          Effect.forkIn(scope),
-          Effect.asVoid,
         );
-      });
-
-    const complete = (run: Run, piece: Piece) => {
-      if (run.buffer?.block === piece.block) flush(run);
-      const sent = run.texts.get(piece.block) ?? '';
-      if (!piece.text.startsWith(sent)) {
-        publish(run, Event.Drift({ block: piece.block, text: piece.text }));
-        return;
       }
-      const rest = piece.text.slice(sent.length);
-      if (rest !== '') sendText(run, { ...piece, text: rest }, sent.length);
+      const { text } = state.buffers.get(piece.agent) ?? piece;
+      if (text.length >= SAVED_AT) flush(state, piece.agent);
     };
 
-    const finish = (run: Run, ended: Extract<Step, { _tag: 'Ended' }>) => {
-      if (run.ended) return;
-      flush(run);
-      for (const [id, reply] of run.answering)
-        publish(run, Event.Answered({ request: id, reply }));
-      run.answering.clear();
-      for (const id of run.open.keys())
-        publish(run, Event.Expired({ request: id }));
-      run.open.clear();
-      const last = run.last === undefined ? undefined : run.texts.get(run.last);
-      publish(
-        run,
-        Event.Ended({
-          status: ended.status,
-          native: ended.native,
-          ...(ended.at === undefined ? {} : { at: ended.at }),
-          ...(ended.error === undefined ? {} : { error: ended.error }),
-          ...(last === undefined ? {} : { text: last }),
-        }),
+    const complete = (state: State, run: Run | undefined, piece: Piece) => {
+      const saved = state.texts.get(piece.block)?.text ?? '';
+      if (piece.text === saved) return;
+      if (piece.text.startsWith(saved))
+        return save(state, {
+          ...piece,
+          run,
+          text: piece.text.slice(saved.length),
+        });
+      state.texts.delete(piece.block);
+      save(state, { ...piece, run });
+    };
+
+    const settle = (state: State, id: string, asked: Asked) => {
+      state.questions.delete(id);
+      emit(
+        state,
+        asked.run,
+        asked.reply === undefined
+          ? { type: 'expired', request: id }
+          : { type: 'answered', request: id, reply: asked.reply.value },
       );
+    };
+
+    const settleClosed = (state: State) => {
+      for (const [id, asked] of state.questions)
+        if (!isOpen(state, asked)) settle(state, id, asked);
+    };
+
+    const begin = (state: State, run: Run | undefined) => {
+      if (run === undefined || run.begun) return;
+      run.begun = true;
+      state.gone = false;
+      state.stopped = undefined;
+      if (run.queued) emit(state, run, { type: 'began' });
+      show(state);
+    };
+
+    const finish = (
+      state: State,
+      run: Run,
+      ended: Extract<Step, { _tag: 'Ended' }>,
+    ) => {
+      if (run.ended) return;
       run.ended = true;
-      run.feed.end();
-      if (run.session !== undefined) {
-        const runs = (active.get(run.session) ?? []).filter(
+      flush(state, null);
+      for (const [agent, buffer] of state.buffers)
+        if (buffer.run === run) flush(state, agent);
+      const last =
+        run.last === undefined ? undefined : state.texts.get(run.last);
+      settleClosed(state);
+      emit(state, run, { type: 'ended', ...Struct.omit(ended, ['_tag']) });
+      leave(run);
+      forgetTexts(state);
+      show(state);
+      if (run.asking !== undefined)
+        Deferred.doneUnsafe(
+          run.asking.ended,
+          Effect.succeed({
+            status: ended.status,
+            text: last?.text ?? '',
+            ...(ended.error === undefined ? {} : { error: ended.error }),
+          }),
+        );
+    };
+
+    const start = (run: Run, step: Extract<Step, { _tag: 'Started' }>) => {
+      const { session } = step;
+      if (step.version !== undefined) version = step.version;
+      if (step.joined === true) {
+        const others = (states.get(session)?.runs ?? []).filter(
           (one) => one !== run,
         );
-        if (runs.length === 0) active.delete(run.session);
-        else active.set(run.session, runs);
-        changed(run.session);
+        const host = others.find((one) => one.begun) ?? others[0];
+        leave(run);
+        run.ended = true;
+        if (run.state !== undefined) {
+          run.state.latest = host?.id ?? run.state.latest;
+          show(run.state);
+        }
+        const id = host?.id ?? run.state?.latest ?? run.id;
+        return Deferred.doneUnsafe(
+          run.started,
+          Effect.succeed({ session, run: id }),
+        );
       }
+      const state = stateFor(session, run.asking !== undefined);
+      if (run.state === undefined) enter(run, state);
+      emit(state, run, { type: 'started', by: run.by });
+      if (run.input !== undefined)
+        emit(state, run, {
+          type: 'prompted',
+          prompt: run.input.prompt,
+          images: run.input.images ?? [],
+        });
+      show(state);
+      Deferred.doneUnsafe(
+        run.started,
+        Effect.succeed({ session, run: run.id }),
+      );
     };
 
-    const oldest = (session: string): Run | undefined =>
-      active.get(session)?.[0];
+    const openQuestion = (
+      state: State,
+      run: Run | undefined,
+      { id, agent, native }: Extract<Step, { _tag: 'Requested' }>,
+    ) => {
+      const data: Data = { type: 'asked', request: id, agent, native };
+      const message = project({
+        id,
+        record: {
+          type: 'record',
+          session: state.id,
+          run: null,
+          at: 0,
+          harness,
+          version,
+          data,
+        },
+      });
+      const question = message?.parts.find((part) => part.type === 'question');
+      if (question === undefined) return;
+      state.questions.set(id, {
+        question,
+        native,
+        run,
+        agent,
+        reply: undefined,
+      });
+      emit(state, run, data);
+      show(state);
+      const { asking } = run ?? {};
+      if (asking !== undefined) Queue.offerUnsafe(asking.questions, question);
+    };
 
-    const begin = (run: Run, feed: Feed<Entry, AgentError>) =>
-      Deferred.doneUnsafe(run.begun, Exit.succeed(feed));
-
-    const handle = (run: Run, step: Step) => {
-      if (run.ended) return;
+    const handle = (state: State, run: Run | undefined, step: Step) => {
       switch (step._tag) {
-        case 'Started': {
-          const host =
-            step.joined === true
-              ? (oldest(step.session) ?? run.host)
-              : undefined;
-          if (host !== undefined) {
-            run.ended = true;
-            begin(run, host.feed);
-            return;
-          }
-          run.session = step.session;
-          active.set(step.session, [...(active.get(step.session) ?? []), run]);
-          publish(run, Event.Started({ session: step.session }));
-          publish(
-            run,
-            Event.Prompted({
-              prompt: run.input.prompt,
-              images: run.input.images ?? [],
-            }),
-          );
-          changed(run.session);
-          begin(run, run.feed);
+        case 'Started':
           return;
-        }
         case 'Queued':
-          publish(run, Event.Queued({ position: step.position }));
-          return;
+          if (run !== undefined) run.queued = true;
+          emit(state, run, { type: 'queued', position: step.position });
+          return show(state);
         case 'Record': {
-          const raw = batchingOf(run) === 'raw';
-          if (step.delta !== undefined) add(run, step.delta);
-          if (step.transient || step.delta !== undefined) {
-            if (raw) publish(run, Event.Record({ record: step.record }));
-            return;
-          }
-          flush(run);
-          for (const piece of step.whole) complete(run, piece);
-          publish(run, Event.Record({ record: step.record }));
-          return;
+          const { agent, record, settles } = step;
+          if (step.version !== undefined) version = step.version;
+          begin(state, run);
+          if (step.delta !== undefined) add(state, run, step.delta);
+          if (step.transient === true) return;
+          flush(state, agent);
+          for (const piece of step.whole ?? []) complete(state, run, piece);
+          emit(state, run, { type: 'raw', record });
+          const asked =
+            settles === undefined ? undefined : state.questions.get(settles);
+          if (settles === undefined || asked === undefined) return;
+          if (asked.reply !== undefined) return;
+          settle(state, settles, asked);
+          return show(state);
         }
         case 'Requested':
-          flush(run);
-          run.open.set(step.request.id, step.request);
-          publish(run, Event.Requested({ request: step.request }));
-          changed(run.session);
-          return;
+          begin(state, run);
+          flush(state, step.agent);
+          return openQuestion(state, run, step);
         case 'Steered':
-          flush(run);
-          publish(run, Event.Steered({ message: step.message }));
-          return;
+          flush(state, null);
+          return emit(state, run, { type: 'steered', native: step.native });
         case 'Ended':
-          finish(run, step);
-          return;
+          return run === undefined ? undefined : finish(state, run, step);
       }
     };
 
-    const drive = (
-      input: RunInput,
-      steps: Stream.Stream<Step, AgentError>,
-      host?: Run,
-    ) =>
-      Effect.gen(function* () {
-        const run: Run = {
-          input,
-          feed: makeFeed<Entry, AgentError>('all'),
-          begun: yield* Deferred.make<Feed<Entry, AgentError>>(),
-          host,
-          open: new Map(),
-          answering: new Map(),
-          texts: new Map(),
-          session: undefined,
-          last: undefined,
-          buffer: undefined,
-          generation: 0,
-          timer: undefined,
-          ended: false,
-        };
-        const fiber = yield* Stream.runForEach(steps, (step) =>
-          Effect.sync(() => handle(run, step)).pipe(
-            Effect.andThen(startTimer(run)),
-          ),
-        ).pipe(
-          Effect.matchEffect({
-            onSuccess: () =>
-              Effect.sync(() =>
-                finish(
-                  run,
-                  Step.Ended({
-                    status: 'failed',
-                    error: `${adapter.harness} ended the Run without an end`,
-                    native: null,
-                  }),
-                ),
-              ),
-            onFailure: (error) =>
-              Effect.sync(() => {
-                if (run.session === undefined) run.feed.fail(error);
-                else
-                  finish(
-                    run,
-                    Step.Ended({
-                      status: 'failed',
-                      error: messageOf(error),
-                      native: null,
-                    }),
-                  );
-              }),
-          }),
-          Effect.ensuring(Effect.sync(() => begin(run, run.feed))),
-          Effect.forkIn(scope),
-        );
-        return { run, fiber };
-      });
-
-    const read = ({ run }: { readonly run: Run }) =>
-      Stream.unwrap(Effect.map(Deferred.await(run.begun), (feed) => feed.read));
-
-    const stop = ({
-      run,
-      fiber,
-    }: {
-      readonly run: Run;
-      readonly fiber: Fiber.Fiber<void>;
-    }) =>
-      Deferred.await(run.begun).pipe(
-        Effect.timeoutOption(START_WAIT),
-        Effect.flatMap((begun) => {
-          if (Option.isNone(begun)) return Fiber.interrupt(fiber);
-          if (run.ended || run.session === undefined) return Effect.void;
-          return Effect.ignore(adapter.cancel(run.session));
+    const follow = (run: Run, steps: Steps): Effect.Effect<void> =>
+      Stream.runForEach(steps, (step) =>
+        Effect.sync(() => {
+          if (step._tag === 'Started') start(run, step);
+          else if (run.state !== undefined && !run.ended)
+            handle(run.state, run, step);
+        }),
+      ).pipe(
+        Effect.matchEffect({
+          onSuccess: () => Effect.succeed(undefined),
+          onFailure: (error) => Effect.succeed(error),
+        }),
+        Effect.map((error) => {
+          if (run.ended) return;
+          const failure =
+            error ??
+            new Failed({ message: `${harness} ended the Run without an end` });
+          const { state } = run;
+          if (state !== undefined && Deferred.isDoneUnsafe(run.started)) {
+            const message = messageOf(failure);
+            if (state.runs.length === 1 && state.jobs.size === 0)
+              state.stopped = { error: message };
+            return finish(
+              state,
+              run,
+              Step.Ended({ status: 'failed', error: message }),
+            );
+          }
+          abandon(run);
+          Deferred.doneUnsafe(run.started, Effect.fail(failure));
         }),
       );
 
-    const service: AgentService<H> = {
-      harness: adapter.harness,
-      capabilities: adapter.capabilities,
-      status: adapter.status,
-      run: (input) =>
-        Stream.unwrap(Effect.map(drive(input, adapter.run(input)), read)),
-      fork: (input) =>
-        Stream.unwrap(Effect.map(drive(input, adapter.fork(input)), read)),
-      send: (input) =>
-        Stream.unwrap(
-          Effect.suspend(() =>
-            Effect.map(
-              drive(input, adapter.send(input), oldest(input.session)),
-              read,
-            ),
-          ),
-        ),
-      respond: (session, id, reply) =>
-        Effect.suspend(() => {
-          const runs = active.get(session);
-          if (runs === undefined)
-            return Effect.fail(new NoSession({ session }));
-          const run = runs.find((one) => one.open.has(id));
-          const request = run?.open.get(id);
-          if (run === undefined || request === undefined)
-            return Effect.fail(new NoRequest({ session, request: id }));
-          run.open.delete(id);
-          run.answering.set(id, reply);
-          return adapter.respond(session, request, reply).pipe(
-            Effect.matchEffect({
-              onSuccess: () =>
-                Effect.sync(() => {
-                  if (!run.answering.delete(id)) return;
-                  publish(run, Event.Answered({ request: id, reply }));
-                  changed(session);
-                }),
-              onFailure: (error) =>
-                Effect.suspend(() => {
-                  if (run.answering.delete(id) && !run.ended)
-                    run.open.set(id, request);
-                  return Effect.fail(error);
-                }),
-            }),
-          );
-        }),
-      cancel: (session) =>
-        Effect.suspend(() =>
-          active.has(session)
-            ? adapter.cancel(session)
-            : Effect.fail(new NoSession({ session })),
-        ),
-      watch: (session) =>
-        Stream.unwrap(
-          Effect.sync(() => {
-            const feed = watcher(session);
-            feed.publish(liveOf(session));
-            return feed.read;
-          }),
-        ),
-      ask: ({ onRequest, ...input }) =>
-        Effect.acquireUseRelease(
-          drive(input, adapter.run(input)),
-          (driven) =>
-            Effect.gen(function* () {
-              let answer: Answer | undefined;
-              yield* read(driven).pipe(
-                Stream.runForEach((entry) => {
-                  const event = entry.event;
-                  if (event._tag === 'Requested')
-                    return Effect.flatMap(onRequest(event.request), (reply) =>
-                      service.respond(entry.session, event.request.id, reply),
-                    ).pipe(
-                      Effect.catchTags({
-                        NoSession: () => Effect.void,
-                        NoRequest: () => Effect.void,
-                      }),
-                    );
-                  if (event._tag === 'Ended')
-                    answer = {
-                      session: entry.session,
-                      status: event.status,
-                      text: event.text ?? '',
-                      ...(event.error === undefined
-                        ? {}
-                        : { error: event.error }),
-                    };
-                  return Effect.void;
-                }),
-              );
-              if (answer === undefined)
-                return yield* new Failed({ message: 'The Run gave no end' });
-              return answer;
-            }),
-          (driven) =>
-            driven.run.ended ? Effect.void : Effect.forkIn(stop(driven), scope),
-        ),
+    const abandon = (run: Run) => {
+      leave(run);
+      run.ended = true;
+      if (run.state !== undefined) show(run.state);
     };
 
+    const drive = (run: Run, steps: Steps) =>
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkIn(follow(run, steps), scope);
+        return yield* Deferred.await(run.started).pipe(
+          Effect.onInterrupt(() =>
+            Deferred.isDoneUnsafe(run.started)
+              ? Effect.void
+              : Effect.andThen(
+                  Fiber.interrupt(fiber),
+                  Effect.sync(() => abandon(run)),
+                ),
+          ),
+        );
+      });
+
+    const own = (step: OwnStep): Effect.Effect<void> =>
+      Effect.suspend(() => {
+        const state = states.get(step.session);
+        if (state === undefined) return Effect.void;
+        switch (step._tag) {
+          case 'Run': {
+            const run = makeRun('agent', undefined);
+            enter(run, state);
+            return Effect.asVoid(Effect.forkIn(follow(run, step.run), scope));
+          }
+          case 'Step':
+            handle(state, undefined, step.step);
+            return Effect.void;
+          case 'Job':
+            if (step.status === 'running') {
+              state.jobs.set(step.job.id, step.job);
+              emit(state, undefined, { type: 'jobStarted', job: step.job });
+            } else endJob(state, step.job.id, step.job.call, step.status);
+            show(state);
+            return Effect.void;
+          case 'Gone':
+            flushAll(state);
+            state.gone = true;
+            if (step.error !== undefined) state.stopped = { error: step.error };
+            if (state.runs.length === 0)
+              for (const [id, asked] of state.questions)
+                settle(state, id, asked);
+            show(state);
+            return Effect.void;
+        }
+      });
+
+    const endJob = (
+      state: State,
+      id: string,
+      call: string | undefined,
+      status: Extract<Data, { type: 'jobEnded' }>['status'],
+    ) => {
+      const agents = [id, ...(call === undefined ? [] : [call])];
+      for (const agent of agents) flush(state, agent);
+      state.jobs.delete(id);
+      for (const [request, asked] of state.questions)
+        if (asked.agent !== null && agents.includes(asked.agent))
+          settle(state, request, asked);
+      settleClosed(state);
+      emit(state, undefined, { type: 'jobEnded', job: id, status });
+    };
+
+    const respond = (session: string, id: string, reply: Reply) =>
+      Effect.suspend(() => {
+        const state = states.get(session);
+        if (state === undefined) return Effect.fail(new NoSession({ session }));
+        const asked = state.questions.get(id);
+        if (asked === undefined || asked.reply !== undefined)
+          return Effect.fail(new NoRequest({ session, request: id }));
+        asked.reply = { value: reply };
+        return adapter.respond(session, asked.native, reply).pipe(
+          Effect.tapError(() =>
+            Effect.sync(() => {
+              asked.reply = undefined;
+            }),
+          ),
+          Effect.andThen(
+            Effect.sync(() => {
+              if (state.questions.get(id) !== asked) return;
+              settle(state, id, asked);
+              show(state);
+            }),
+          ),
+        );
+      });
+
+    const opened = (session: string) =>
+      Effect.suspend(() => {
+        const run = states.get(session)?.runs[0];
+        return run === undefined
+          ? Effect.void
+          : Effect.ignore(Deferred.await(run.started));
+      });
+
+    const close = (session: string) =>
+      Effect.andThen(
+        Effect.andThen(opened(session), Effect.ignore(adapter.close(session))),
+        Effect.sync(() => {
+          const state = stateFor(session, false);
+          state.stopped = {};
+          state.gone = true;
+          show(state);
+        }),
+      );
+
+    const answerAll = (
+      session: string,
+      asking: Asking,
+      onRequest: (question: Question) => Effect.Effect<Reply>,
+    ) =>
+      Queue.take(asking.questions).pipe(
+        Effect.flatMap((question) =>
+          Effect.flatMap(onRequest(question), (reply) =>
+            respond(session, question.request, reply),
+          ),
+        ),
+        Effect.catchTags({
+          NoSession: () => Effect.void,
+          NoRequest: () => Effect.void,
+        }),
+        Effect.forever,
+      );
+
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        for (const state of states.values()) flushAll(state);
+        Queue.endUnsafe(events);
+      }),
+    );
+    const owns = yield* adapter.listen;
+    yield* Effect.forkScoped(Stream.runForEach(owns, own));
+
+    const service: AgentService<H> = {
+      harness,
+      capabilities: adapter.capabilities,
+      status: adapter.status,
+      events: Stream.fromQueue(events),
+      start: (input) =>
+        Effect.suspend(() =>
+          drive(makeRun('user', input), adapter.start(input, true)),
+        ),
+      send: (input) =>
+        Effect.suspend(() => {
+          const run = makeRun('user', input);
+          const state = stateFor(input.session, false);
+          enter(run, state);
+          show(state);
+          return drive(run, adapter.send(input));
+        }),
+      fork: (input) =>
+        Effect.suspend(() =>
+          drive(makeRun('user', input), adapter.fork(input)),
+        ),
+      respond,
+      cancel: (session) =>
+        Effect.suspend(() => {
+          const run = states.get(session)?.runs[0];
+          if (run === undefined) return Effect.fail(new NoSession({ session }));
+          return Effect.andThen(
+            opened(session),
+            Effect.suspend(() =>
+              run.ended ? Effect.void : adapter.cancel(session),
+            ),
+          );
+        }),
+      stopJob: (session, job) =>
+        Effect.suspend(() =>
+          states.get(session)?.jobs.has(job) === true
+            ? adapter.stopJob(session, job)
+            : Effect.fail(new Failed({ message: `No job ${job} is running` })),
+        ),
+      close,
+      ask: ({ onRequest, ...input }) =>
+        Effect.acquireUseRelease(
+          Effect.gen(function* () {
+            const asking: Asking = {
+              questions: yield* Queue.unbounded<Question>(),
+              ended: yield* Deferred.make<Ending>(),
+            };
+            const run = makeRun('user', input, asking);
+            const fiber = yield* Effect.forkIn(
+              follow(run, adapter.start(input, false)),
+              scope,
+            );
+            return { asking, run, fiber };
+          }),
+          ({ asking, run }) =>
+            Effect.gen(function* () {
+              const { session } = yield* Deferred.await(run.started);
+              const ending = yield* Effect.raceFirst(
+                Deferred.await(asking.ended),
+                answerAll(session, asking, onRequest),
+              );
+              return { session, ...ending } satisfies Answer;
+            }),
+          ({ run, fiber }) =>
+            Deferred.await(run.started).pipe(
+              Effect.timeout(START_WAIT),
+              Effect.matchEffect({
+                onFailure: () => Fiber.interrupt(fiber),
+                onSuccess: ({ session }) =>
+                  Effect.andThen(
+                    Effect.ignore(adapter.close(session)),
+                    Effect.sync(() => states.delete(session)),
+                  ),
+              }),
+              Effect.forkIn(scope),
+              Effect.flatMap((closing) =>
+                Deferred.isDoneUnsafe(run.started)
+                  ? Fiber.join(closing)
+                  : Effect.void,
+              ),
+              Effect.asVoid,
+            ),
+        ),
+    };
     return service;
   });

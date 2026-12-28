@@ -1,0 +1,75 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "background",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000008",
+   "run": "run-1",
+   "at": 8,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "toolu_01ScBqpX5MV4QtxqCZY1qKtd",
+    "name": "Bash",
+    "kind": "command",
+    "title": "sleep 12 && echo finished",
+    "command": "sleep 12 && echo finished",
+    "description": "Sleep 12 seconds then echo finished"
+   },
+   "status": "completed",
+   "job": "ba9n8fnug",
+   "result": {
+    "type": "result",
+    "call": "toolu_01ScBqpX5MV4QtxqCZY1qKtd",
+    "output": "Command running in background with ID: ba9n8fnug. Output is being written to: /tmp/ai-toolkit-claude/output You will be notified when it completes. To check interim output, use Read on that file path.",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "text",
+   "channel": "text",
+   "text": "started"
+  },
+  {
+   "id": "000017",
+   "run": "run-1",
+   "at": 17,
+   "type": "end",
+   "status": "completed",
+   "fork": "46abb8e9-997f-4dbb-a962-56221601ddf2",
+   "usage": {
+    "input": 4,
+    "output": 120,
+    "cacheRead": 34923,
+    "cacheWrite": 35283
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [
+  {
+   "id": "ba9n8fnug",
+   "kind": "command",
+   "title": "Sleep 12 seconds then echo finished",
+   "call": "toolu_01ScBqpX5MV4QtxqCZY1qKtd",
+   "status": "completed"
+  }
+ ],
+ "context": {
+  "used": 35288,
+  "size": 1000000
+ }
+}

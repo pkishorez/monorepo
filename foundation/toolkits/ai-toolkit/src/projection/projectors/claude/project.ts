@@ -2,10 +2,7 @@ import type {
   SDKMessage,
   SDKResultMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import type {
-  ClaudeRequest,
-  Out,
-} from '../../../harness/claude/contract/index.ts';
+import type { ClaudeRequest } from '../../../harness/claude/contract/index.ts';
 import {
   cut,
   field,
@@ -13,9 +10,9 @@ import {
   itemsOfForm,
   num,
   oneLine,
+  optional,
   str,
   type Context,
-  type Entry,
   type Image,
   type Part,
   type Projected,
@@ -77,14 +74,6 @@ const textOf = (content: unknown): string => {
 const assistantParts = (message: unknown): ReadonlyArray<Part> =>
   blocksOf(message).flatMap((block): ReadonlyArray<Part> => {
     switch (block['type']) {
-      case 'text': {
-        const text = str(block['text']);
-        return text === undefined ? [] : [{ type: 'text', text }];
-      }
-      case 'thinking': {
-        const text = str(block['thinking']);
-        return text === undefined ? [] : [{ type: 'reasoning', text }];
-      }
       case 'tool_use':
       case 'server_tool_use':
       case 'mcp_tool_use':
@@ -117,7 +106,7 @@ const resultParts = (message: unknown, limit: number): ReadonlyArray<Part> =>
     ];
   });
 
-const promptOf = (message: unknown, steered: boolean): Part => {
+export const promptOf = (message: unknown, steered: boolean): Part => {
   const content = isObject(message) ? message['content'] : undefined;
   return {
     type: 'prompt',
@@ -133,54 +122,60 @@ const userParts = (
 ): Projected | undefined => {
   const agent = record.parent_tool_use_id;
   const results = resultParts(record.message, limit);
-  if (results.length > 0) return { agent, role: 'tool', parts: results };
+  if (results.length > 0) return { agent, parts: results };
   if (agent === null || record.isSynthetic === true) return undefined;
-  return { agent, role: 'user', parts: [promptOf(record.message, false)] };
+  return { agent, parts: [promptOf(record.message, false)] };
 };
 
-const deltaOf = (event: unknown): Part | undefined => {
-  if (!isObject(event) || event['type'] !== 'content_block_delta')
-    return undefined;
-  const delta = event['delta'];
-  if (!isObject(delta)) return undefined;
-  if (delta['type'] === 'text_delta' && typeof delta['text'] === 'string')
-    return { type: 'chunk', channel: 'text', text: delta['text'] };
+const taskParts = (
+  record: Extract<SDKMessage, { readonly type: 'system' }>,
+): ReadonlyArray<Part> => {
   if (
-    delta['type'] === 'thinking_delta' &&
-    typeof delta['thinking'] === 'string'
+    record.subtype !== 'task_started' ||
+    record.task_type !== 'local_agent' ||
+    record.tool_use_id === undefined
   )
-    return { type: 'chunk', channel: 'reasoning', text: delta['thinking'] };
-  return undefined;
+    return [];
+  return [
+    {
+      type: 'agent',
+      id: record.tool_use_id,
+      call: record.tool_use_id,
+      ...(record.description === '' ? {} : { title: record.description }),
+      ...optional('agentType', record.subagent_type),
+    },
+  ];
 };
 
-const recordOf = (record: SDKMessage, limit: number): Projected | undefined => {
+export const raw = (
+  record: SDKMessage,
+  { limit }: Context,
+): Projected | undefined => {
   switch (record.type) {
     case 'assistant':
       return {
         agent: record.parent_tool_use_id,
-        role: 'assistant',
         parts: assistantParts(record.message),
       };
     case 'user':
       return userParts(record, limit);
-    case 'stream_event': {
-      const chunk = deltaOf(record.event);
-      return chunk === undefined
-        ? undefined
-        : {
-            agent: record.parent_tool_use_id,
-            role: 'assistant',
-            parts: [chunk],
-          };
-    }
     case 'system':
       return record.subtype === 'compact_boundary'
         ? {
             agent: null,
-            role: 'system',
             parts: [{ type: 'notice', text: 'Context compacted' }],
           }
-        : undefined;
+        : { agent: null, parts: taskParts(record) };
+    case 'result': {
+      const context = contextOf(record);
+      return {
+        agent: null,
+        parts: [
+          { type: 'usage', usage: usageOf(record) },
+          ...(context === undefined ? [] : [context]),
+        ],
+      };
+    }
     default:
       return undefined;
   }
@@ -308,7 +303,6 @@ const usageOf = (result: SDKResultMessage): Usage => {
     output: (isObject(usage) ? num(usage['output_tokens']) : undefined) ?? 0,
     ...(cacheRead === undefined ? {} : { cacheRead }),
     ...(cacheWrite === undefined ? {} : { cacheWrite }),
-    cost: result.total_cost_usd,
   };
 };
 
@@ -331,60 +325,4 @@ const contextOf = (result: SDKResultMessage): Part | undefined => {
   });
   const size = sizes.length === 0 ? undefined : Math.max(...sizes);
   return { type: 'context', used, ...(size === undefined ? {} : { size }) };
-};
-
-const errorOf = (
-  out: Extract<Out, { readonly _tag: 'Ended' }>,
-): string | undefined => {
-  if (out.error !== undefined) return out.error;
-  if (out.status !== 'failed' || out.result === undefined) return undefined;
-  const result = out.result;
-  if (result.subtype !== 'success')
-    return result.errors.join('\n') || result.subtype;
-  return result.result;
-};
-
-const endOf = (out: Extract<Out, { readonly _tag: 'Ended' }>): Projected => {
-  const error = errorOf(out);
-  const context = out.result === undefined ? undefined : contextOf(out.result);
-  return {
-    agent: null,
-    role: 'system',
-    parts: [
-      {
-        type: 'end',
-        status: out.status,
-        ...(error === undefined ? {} : { error }),
-        ...(out.result === undefined ? {} : { usage: usageOf(out.result) }),
-      },
-      ...(context === undefined ? [] : [context]),
-    ],
-  };
-};
-
-export const project = (
-  entry: Entry<Out>,
-  context: Required<Context>,
-): Projected | undefined => {
-  const out = entry.record;
-  switch (out._tag) {
-    case 'Record':
-      return recordOf(out.record, context.limit);
-    case 'Requested':
-      return {
-        agent: null,
-        role: 'assistant',
-        parts: [questionOf(out.request)],
-      };
-    case 'Steered':
-      return {
-        agent: null,
-        role: 'user',
-        parts: [promptOf(out.message.message, true)],
-      };
-    case 'Ended':
-      return endOf(out);
-    default:
-      return undefined;
-  }
 };

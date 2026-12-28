@@ -1,10 +1,11 @@
 import type {
   ContentBlock,
+  SessionNotification,
   SessionUpdate,
   ToolCall,
 } from '@agentclientprotocol/sdk/unstable';
 import type {
-  Out,
+  Answered,
   Request,
 } from '../../../harness/antigravity/contract/index.ts';
 import {
@@ -23,7 +24,6 @@ import {
   type Projected,
   type Question,
   type Context,
-  type Entry,
   type Todo,
   type Tool,
 } from '../../shared/index.ts';
@@ -109,6 +109,15 @@ const toolOf = (call: ToolCall): Tool => {
   const input = call.rawInput;
   if (name === 'ask_question')
     return { ...base, kind: 'question', items: itemsOfAsk(input) };
+  if (name === 'invoke_subagent')
+    return {
+      ...base,
+      kind: 'agent',
+      title: oneLine(field(input, 'Role') ?? title),
+      prompt: field(input, 'Prompt') ?? '',
+      agent: call.toolCallId,
+      ...optional('agentType', field(input, 'TypeName')),
+    };
   switch (call.kind) {
     case 'execute':
       return {
@@ -162,33 +171,17 @@ const outputOf = (content: ToolCall['content']): string =>
     )
     .join('\n');
 
+const exitOf = (output: string): number =>
+  Number(/^Command exited with code (\d+)/m.exec(output)?.[1] ?? 0);
+
 const updateOf = (
   update: SessionUpdate,
   agent: string | null,
   limit: number,
 ): Projected | undefined => {
   switch (update.sessionUpdate) {
-    case 'agent_message_chunk':
-    case 'agent_thought_chunk': {
-      if (update.content.type !== 'text') return undefined;
-      return {
-        agent,
-        role: 'assistant',
-        parts: [
-          {
-            type: 'chunk',
-            channel:
-              update.sessionUpdate === 'agent_message_chunk'
-                ? 'text'
-                : 'reasoning',
-            text: update.content.text,
-            ...optional('stream', update.messageId ?? undefined),
-          },
-        ],
-      };
-    }
     case 'tool_call':
-      return { agent, role: 'assistant', parts: [toolOf(update)] };
+      return { agent, parts: [toolOf(update)] };
     case 'tool_call_update': {
       if (update.status !== 'completed' && update.status !== 'failed')
         return undefined;
@@ -198,14 +191,13 @@ const updateOf = (
         : [];
       return {
         agent,
-        role: 'tool',
         parts: [
           {
             type: 'result',
             call: update.toolCallId,
             output: text,
             truncated,
-            error: update.status === 'failed',
+            error: update.status === 'failed' || exitOf(text) > 0,
             ...(files.length === 0 ? {} : { files }),
           },
         ],
@@ -214,7 +206,6 @@ const updateOf = (
     case 'plan':
       return {
         agent,
-        role: 'assistant',
         parts: [
           {
             type: 'plan',
@@ -228,13 +219,11 @@ const updateOf = (
     case 'usage_update':
       return {
         agent,
-        role: 'system',
         parts: [{ type: 'context', used: update.used, size: update.size }],
       };
     case 'notice':
       return {
         agent,
-        role: 'system',
         parts: [{ type: 'notice', text: update.title }],
       };
     default:
@@ -318,62 +307,39 @@ export const questionOf = (request: Request): Question | undefined => {
   };
 };
 
-export const project = (
-  entry: Entry<Out>,
-  context: Required<Context>,
-): Projected | undefined => {
-  const out = entry.record;
-  switch (out._tag) {
-    case 'Record': {
-      const agent =
-        out.record.sessionId === context.session ? null : out.record.sessionId;
-      return updateOf(out.record.update, agent, context.limit);
-    }
-    case 'Requested': {
-      const question = questionOf(out.request);
-      return question === undefined
-        ? undefined
-        : { agent: null, role: 'assistant', parts: [question] };
-    }
-    case 'Steered':
-      return {
-        agent: null,
-        role: 'user',
-        parts: [
-          {
-            type: 'prompt',
-            text: textOf(out.message),
-            images: imagesOf(out.message),
-            steered: true,
-          },
-        ],
-      };
-    case 'Ended': {
-      const usage = out.result?.usage;
-      const parts: Array<Part> = [
-        {
-          type: 'end',
-          status: out.status,
-          ...optional('error', out.error?.message),
-          ...(usage === undefined || usage === null
-            ? {}
-            : {
-                usage: {
-                  input: usage.inputTokens,
-                  output: usage.outputTokens,
-                  ...(usage.cachedReadTokens == null
-                    ? {}
-                    : { cacheRead: usage.cachedReadTokens }),
-                  ...(usage.cachedWriteTokens == null
-                    ? {}
-                    : { cacheWrite: usage.cachedWriteTokens }),
-                },
-              }),
-        },
-      ];
-      return { agent: null, role: 'system', parts };
-    }
-    default:
-      return undefined;
-  }
+export const raw = (
+  record: SessionNotification,
+  { session, limit }: Context,
+): Projected | undefined =>
+  updateOf(
+    record.update,
+    record.sessionId === session ? null : record.sessionId,
+    limit,
+  );
+
+export const promptOf = (blocks: ReadonlyArray<ContentBlock>): Part => ({
+  type: 'prompt',
+  text: textOf(blocks),
+  images: imagesOf(blocks),
+  steered: true,
+});
+
+export const usageOf = (end: Answered | undefined): ReadonlyArray<Part> => {
+  const usage = end?.usage;
+  if (usage === undefined || usage === null) return [];
+  return [
+    {
+      type: 'usage',
+      usage: {
+        input: usage.inputTokens,
+        output: usage.outputTokens,
+        ...(usage.cachedReadTokens == null
+          ? {}
+          : { cacheRead: usage.cachedReadTokens }),
+        ...(usage.cachedWriteTokens == null
+          ? {}
+          : { cacheWrite: usage.cachedWriteTokens }),
+      },
+    },
+  ];
 };

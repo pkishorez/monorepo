@@ -5,7 +5,7 @@ export {
   NoSession,
   Unsupported,
 } from './contract/index.ts';
-export { BATCHING } from './agent.ts';
+export { interrupted } from './interrupted.ts';
 export { makeAgent } from './make.ts';
 
 export type {
@@ -13,29 +13,23 @@ export type {
   AgentService,
   Answer,
   AskInput,
-  Batching,
   Capabilities,
-  Channel,
   Client,
   Clients,
   Effort,
-  Entry,
-  Event,
   ForkInput,
   Harness,
   Image,
   Level,
-  Live,
   McpServer,
   Mode,
   Model,
   ModelInfo,
   Natives,
-  Outcome,
   Policy,
-  Request,
-  RunInput,
   SendInput,
   Setup,
+  Started,
+  StartInput,
   Status,
 } from './contract/index.ts';

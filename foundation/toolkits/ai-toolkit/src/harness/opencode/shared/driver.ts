@@ -41,6 +41,10 @@ export interface DriverShape {
     requestId: string,
     answer: Answer,
   ) => Effect.Effect<void, OpenCodeError>;
+  readonly stopJob: (
+    id: SessionID,
+    job: string,
+  ) => Effect.Effect<void, OpenCodeError>;
   readonly methods: Methods;
   readonly addMcp: OpenCodeService['addMcp'];
   readonly client: Effect.Effect<Client, OpenCodeError>;
@@ -55,7 +59,11 @@ const field = (value: unknown, key: string): unknown =>
     ? Reflect.get(value, key)
     : undefined;
 
+export const GLOBAL = 'global';
+
 export const sessionOf = (event: Event): unknown =>
   event.type === 'form.created'
     ? field(field(event.data, 'form'), 'sessionID')
-    : field(field(event, 'data'), 'sessionID');
+    : event.type === 'experimental.job.updated'
+      ? event.data.info.sessionID
+      : field(field(event, 'data'), 'sessionID');

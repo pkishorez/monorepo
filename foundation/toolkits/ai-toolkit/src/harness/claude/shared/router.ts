@@ -4,6 +4,7 @@ import {
   Effect,
   Exit,
   Fiber,
+  PubSub,
   Scope,
   Semaphore,
   Stream,
@@ -20,6 +21,7 @@ import {
 import { checkedAbout, checkedLimits } from './about.js';
 import { ClaudeDriver, type Control } from './driver.js';
 import { makeInstance, type Instance, type Start } from './instance.js';
+import type { Own } from './out.js';
 
 export interface RouterConfig {
   readonly linger?: Duration.Input;
@@ -34,6 +36,8 @@ interface Entry {
   refs: number;
   linger: Fiber.Fiber<void> | undefined;
 }
+
+const BUSY_CHECK = Duration.seconds(1);
 
 const INIT_TIMEOUT = Duration.seconds(30);
 
@@ -53,10 +57,12 @@ export const makeRouter = (
     const lock = yield* Semaphore.make(1);
     const linger = Duration.fromInputUnsafe(config.linger ?? '30 seconds');
     const entries = new Map<string, Entry>();
+    const own = yield* PubSub.unbounded<Own>();
 
     const settingsOf = (
       cwd: string,
       options: ClaudeOptions | undefined,
+      background = false,
     ): Options => {
       const executable =
         options?.pathToClaudeCodeExecutable ?? config.executable;
@@ -71,7 +77,7 @@ export const makeRouter = (
           ...(config.home === undefined
             ? {}
             : { CLAUDE_CONFIG_DIR: config.home }),
-          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
+          ...(background ? {} : { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' }),
         },
         extraArgs: { ...options?.extraArgs, 'replay-user-messages': null },
       };
@@ -89,13 +95,21 @@ export const makeRouter = (
       Effect.suspend(() => {
         entry.refs -= 1;
         if (entry.refs > 0) return Effect.void;
-        if (Duration.isZero(linger)) return drop(session, entry.instance);
-        return Effect.sleep(linger).pipe(
-          Effect.andThen(
-            Effect.suspend(() =>
-              entry.refs === 0 ? drop(session, entry.instance) : Effect.void,
-            ),
-          ),
+        if (Duration.isZero(linger) && entry.instance.idle())
+          return drop(session, entry.instance);
+        const rest: Effect.Effect<void> = Effect.suspend(() => {
+          const wasIdle = entry.instance.idle();
+          return Effect.andThen(
+            Effect.sleep(wasIdle ? linger : BUSY_CHECK),
+            Effect.suspend(() => {
+              if (entry.refs > 0) return Effect.void;
+              return wasIdle && entry.instance.idle()
+                ? drop(session, entry.instance)
+                : rest;
+            }),
+          );
+        });
+        return rest.pipe(
           Effect.forkIn(scope),
           Effect.map((fiber) => {
             entry.linger = fiber;
@@ -121,6 +135,7 @@ export const makeRouter = (
           session,
           settings,
           start,
+          tell: (one) => PubSub.publishUnsafe(own, one),
         }).pipe(
           Scope.provide(instanceScope),
           Effect.provideService(ClaudeDriver, driver),
@@ -235,7 +250,7 @@ export const makeRouter = (
         const session = crypto.randomUUID();
         return runOn(
           session,
-          settingsOf(input.cwd, input.options),
+          settingsOf(input.cwd, input.options, input.background),
           { sessionId: session },
           input.prompt,
         );
@@ -244,7 +259,7 @@ export const makeRouter = (
         const session = crypto.randomUUID();
         return runOn(
           session,
-          settingsOf(input.cwd, input.options),
+          settingsOf(input.cwd, input.options, input.background),
           {
             resume: input.session,
             forkSession: true,
@@ -257,7 +272,7 @@ export const makeRouter = (
       send: (input) =>
         runOn(
           input.session,
-          settingsOf(input.cwd, input.options),
+          settingsOf(input.cwd, input.options, input.background),
           { resume: input.session },
           input.prompt,
           input.mode,
@@ -268,6 +283,15 @@ export const makeRouter = (
         ),
       cancel: (session) =>
         Effect.flatMap(liveOne(session), (instance) => instance.cancel),
+      stopJob: (session, job) =>
+        ask(session, 'stop the job', (instance) =>
+          instance.control.stopTask(job),
+        ),
+      close: (session) =>
+        Effect.flatMap(liveOne(session), (instance) =>
+          Effect.andThen(instance.close, drop(session, instance)),
+        ),
+      listen: Effect.map(PubSub.subscribe(own), Stream.fromSubscription),
       watch: (session) =>
         Stream.unwrap(
           Effect.suspend(() => {

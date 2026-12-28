@@ -14,13 +14,19 @@ import type {
   Recording,
   RecordingEntry,
 } from '../../harness/claude/fake/index.js';
+import type { Reply, Session } from '../../projection/index.ts';
+import { Agent, interrupted, makeAgent, type StartInput } from '../index.ts';
 import {
-  Agent,
-  makeAgent,
-  type Entry,
-  type Event,
-  type RunInput,
-} from '../index.ts';
+  ending,
+  firstAsked,
+  lastText,
+  listen,
+  only,
+  rest,
+  statuses,
+  still,
+  types,
+} from './kit.ts';
 
 const cwd = '/tmp/agent-fake';
 
@@ -83,16 +89,14 @@ const streamed = (
   };
 };
 
+const words = (count: number) => 'word '.repeat(count);
+
 const recordings: ReadonlyArray<Recording> = [
   ...claudeRecordings,
   streamed('streamed', ['ap', 'ple'], 'apple'),
-  streamed(
-    'many',
-    ['one two ', 'three four ', 'five six ', 'seven'],
-    'one two three four five six seven',
-  ),
+  streamed('many', [words(20), words(20), words(20)], words(60)),
   streamed('drift', ['ab'], 'apple'),
-  streamed('slow', ['first ', 'second'], 'first second', { 1: 300 }),
+  streamed('slow', ['first ', 'second'], 'first second', { 1: 2500 }),
 ];
 
 const agent = Effect.provide(
@@ -101,295 +105,297 @@ const agent = Effect.provide(
 
 const input = (
   prompt: string,
-  extra: Partial<RunInput<'claude'>> = {},
-): RunInput<'claude'> => ({
+  extra: Partial<StartInput<'claude'>> = {},
+): StartInput<'claude'> => ({
   cwd,
   prompt,
   ...extra,
 });
 
-const collect = <E>(stream: Stream.Stream<Entry, E>) =>
-  Effect.map(Stream.runCollect(stream), (entries) => [...entries]);
+const allow: Reply = { decision: { choices: ['allow'] } };
 
-const events = (entries: ReadonlyArray<Entry>): ReadonlyArray<Event> =>
-  entries.map((entry) => entry.event);
+const batches = (played: Parameters<typeof only>[0]) =>
+  only(played, 'text').map(({ offset, text }) => ({ offset, text }));
 
-const tags = (entries: ReadonlyArray<Entry>) =>
-  events(entries)
-    .map((event) => event._tag)
-    .filter((tag) => tag !== 'Record');
+const listening = Effect.gen(function* () {
+  const service = yield* Agent;
+  return { service, log: yield* listen(service) };
+});
 
-const texts = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Text' ? [{ offset: event.offset, text: event.text }] : [],
-  );
+const allowing = Effect.gen(function* () {
+  const service = yield* Agent;
+  return {
+    service,
+    log: yield* listen(service, () => Effect.succeed(allow)),
+  };
+});
 
-const ended = (entries: ReadonlyArray<Entry>) => {
-  const last = entries.at(-1)?.event;
-  if (last?._tag !== 'Ended') throw new Error('No Ended last');
-  return last;
-};
-
-const records = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Record' ? [event.record as SDKMessage] : [],
-  );
+const asked = (session: Session) => session.questions[0]?.request;
 
 describe('the Agent over the fake Claude', () => {
-  it.effect('a Run is Started, Prompted, its Text, then Ended', () =>
+  it.effect('a run is started, prompted, its text, then ended', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('create')));
-      expect(tags(entries)).toEqual(['Started', 'Prompted', 'Text', 'Ended']);
-      expect(entries.every((entry) => entry.v === 1)).toBe(true);
-      expect(entries.every((entry) => entry.harness === 'claude')).toBe(true);
-      const session = entries[0]?.session;
-      expect(entries.every((entry) => entry.session === session)).toBe(true);
-      expect(texts(entries)).toEqual([{ offset: 0, text: 'apple' }]);
-      expect(ended(entries).status).toBe('completed');
-      expect(ended(entries).text).toBe('apple');
+      const { service, log } = yield* listening;
+      const played = yield* log.play(service.start(input('create')));
+      expect(types(played)).toEqual(['started', 'prompted', 'text', 'ended']);
+      for (const record of played.records)
+        expect(record).toMatchObject({
+          harness: 'claude',
+          session: played.session,
+          run: played.run,
+          version: expect.toSatisfy(
+            (version) => version === null || version === '2.1.340',
+          ),
+        });
+      expect(batches(played)).toEqual([{ offset: 0, text: 'apple' }]);
+      expect(ending(played)).toMatchObject({
+        status: 'completed',
+        at: expect.any(String),
+      });
+      yield* rest(log);
+      expect(statuses(log.sessions())).toEqual(['starting', 'working', 'idle']);
     }).pipe(agent),
   );
 
   it.effect('the text of a whole record comes before the record', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('create')));
-      const kinds = events(entries).map((event) =>
-        event._tag === 'Record'
-          ? `Record:${(event.record as SDKMessage).type}`
-          : event._tag,
+      const { service, log } = yield* listening;
+      const { records } = yield* log.play(service.start(input('create')));
+      const kinds = records.map(({ data }) =>
+        data.type === 'raw' ? (data.record as SDKMessage).type : data.type,
       );
-      expect(kinds.indexOf('Text')).toBeLessThan(
-        kinds.indexOf('Record:assistant'),
-      );
+      expect(kinds.indexOf('text')).toBeLessThan(kinds.indexOf('assistant'));
     }).pipe(agent),
   );
 
-  it.effect('streamed pieces are one batch, never stored as records', () =>
+  it.effect('streamed pieces are one text, never stored as raw', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('streamed')));
-      expect(texts(entries)).toEqual([{ offset: 0, text: 'apple' }]);
+      const { service, log } = yield* listening;
+      const played = yield* log.play(service.start(input('streamed')));
+      expect(batches(played)).toEqual([{ offset: 0, text: 'apple' }]);
       expect(
-        records(entries).some((record) => record.type === 'stream_event'),
-      ).toBe(false);
-      expect(ended(entries).text).toBe('apple');
+        only(played, 'raw').map(({ record }) => (record as SDKMessage).type),
+      ).not.toContain('stream_event');
     }).pipe(agent),
   );
 
-  it.effect('a batch goes out when its words are reached', () =>
+  it.effect('text is saved once it has 200 characters', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('many', { stream: { words: 4, every: '1 minute' } })),
-      );
-      const batches = texts(entries);
-      expect(batches).toEqual([
-        { offset: 0, text: 'one two three four ' },
-        { offset: 19, text: 'five six seven' },
+      const { service, log } = yield* listening;
+      const played = yield* log.play(service.start(input('many')));
+      expect(batches(played)).toEqual([
+        { offset: 0, text: words(40) },
+        { offset: 200, text: words(20) },
       ]);
-      expect(batches.map((batch) => batch.text).join('')).toBe(
-        'one two three four five six seven',
-      );
+      expect(lastText(played)).toBe(words(60));
     }).pipe(agent),
   );
 
-  it.live('a batch goes out when its time is up', () =>
+  it.effect('text is saved after a second', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('slow', { stream: { words: 100, every: 50 } })),
-      );
-      expect(texts(entries)).toEqual([
+      const { service, log } = yield* listening;
+      const started = yield* service.start(input('slow'));
+      yield* rest(log);
+      expect(batches(yield* log.played(started))).toEqual([
         { offset: 0, text: 'first ' },
         { offset: 6, text: 'second' },
       ]);
     }).pipe(agent),
   );
 
-  it.effect('raw keeps every piece as a record and adds no Text', () =>
+  it.effect('a whole text that differs from its pieces replaces them', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('streamed', { stream: 'raw' })),
-      );
-      expect(texts(entries)).toEqual([]);
-      expect(
-        records(entries).filter((record) => record.type === 'stream_event'),
-      ).toHaveLength(3);
-      expect(ended(entries).text).toBe('apple');
+      const { service, log } = yield* listening;
+      const played = yield* log.play(service.start(input('drift')));
+      expect(batches(played)).toEqual([
+        { offset: 0, text: 'ab' },
+        { offset: 0, text: 'apple' },
+      ]);
     }).pipe(agent),
   );
 
-  it.effect('a whole text that does not start with its batches drifts', () =>
+  it.effect('a permission waits for respond, then is answered', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('drift')));
-      expect(tags(entries)).toContain('Drift');
-      expect(texts(entries)).toEqual([{ offset: 0, text: 'ab' }]);
-    }).pipe(agent),
-  );
-
-  it.effect('a permission waits for respond, then is Answered', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('permission')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.respond(entry.session, entry.event.request.id, {
-                  decision: { choices: ['allow'] },
-                })
-              : Effect.void,
-          ),
-        ),
-      );
-      const requested = events(entries).find(
-        (event) => event._tag === 'Requested',
-      );
-      expect(requested?._tag === 'Requested' && requested.request.kind).toBe(
-        'approval',
-      );
-      expect(tags(entries)).toContain('Answered');
-      expect(tags(entries)).not.toContain('Expired');
-      expect(ended(entries).status).toBe('completed');
+      const { service, log } = yield* allowing;
+      const played = yield* log.play(service.start(input('permission')));
+      const order = types(played);
+      expect(order.indexOf('asked')).toBeLessThan(order.indexOf('answered'));
+      expect(order).not.toContain('expired');
+      expect(ending(played).status).toBe('completed');
+      yield* rest(log);
+      expect(statuses(log.sessions())).toEqual([
+        'starting',
+        'working',
+        'waiting',
+        'working',
+        'idle',
+      ]);
+      const waiting = log.sessions().find(asked);
+      expect(waiting?.questions).toMatchObject([
+        { type: 'question', kind: 'approval', request: expect.any(String) },
+      ]);
     }).pipe(agent),
   );
 
   it.effect('an MCP elicitation is a question answered in its own words', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('elicitation')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.respond(entry.session, entry.event.request.id, {
-                  colour: { choices: ['blue'] },
-                })
-              : Effect.void,
-          ),
-        ),
+      const log = yield* listen(service, () =>
+        Effect.succeed({ colour: { choices: ['blue'] } }),
       );
-      const requested = events(entries).find(
-        (event) => event._tag === 'Requested',
-      );
-      if (requested?._tag !== 'Requested') throw new Error('No request');
-      expect(requested.request.kind).toBe('question');
-      expect(requested.request.items[0]?.choices.map((one) => one.id)).toEqual([
+      const played = yield* log.play(service.start(input('elicitation')));
+      const [question] = log.sessions().find(asked)?.questions ?? [];
+      expect(question?.kind).toBe('question');
+      expect(question?.items[0]?.choices.map((one) => one.id)).toEqual([
         'red',
         'blue',
       ]);
-      expect(tags(entries)).toContain('Answered');
-      expect(ended(entries).status).toBe('completed');
+      expect(only(played, 'answered')).toHaveLength(1);
+      expect(ending(played).status).toBe('completed');
     }).pipe(agent),
   );
 
-  it.effect('a request still open when the Run is cancelled is Expired', () =>
+  it.effect('a question still open when the run is cancelled expires', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const fiber = yield* collect(
-        service
-          .run(input('permission'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? service.cancel(entry.session)
-                : Effect.void,
-            ),
-          ),
-      ).pipe(Effect.forkChild);
-      const entries = yield* Fiber.join(fiber);
-      const order = tags(entries);
-      expect(order.indexOf('Expired')).toBeLessThan(order.indexOf('Ended'));
-      expect(order).not.toContain('Answered');
+      const { service, log } = yield* listening;
+      const started = yield* service.start(input('permission'));
+      yield* firstAsked(log);
+      yield* service.cancel(started.session);
+      const played = yield* log.played(started);
+      const order = types(played);
+      expect(order.indexOf('expired')).toBeLessThan(order.indexOf('ended'));
+      expect(order).not.toContain('answered');
+      expect(ending(played).status).toBe('cancelled');
     }).pipe(agent),
   );
 
-  it.effect('ask answers every request through onRequest', () =>
+  it.effect('a queued message waits, then begins on its own run', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const asked: Array<string> = [];
+      const { service, log } = yield* listening;
+      const first = yield* service.start(input('permission'));
+      const { request } = yield* firstAsked(log);
+      const second = yield* service.send({
+        ...input('send'),
+        session: first.session,
+      });
+      expect(second.run).not.toBe(first.run);
+      yield* log.until((event) =>
+        event.type === 'session' && event.queued === 1 ? true : undefined,
+      );
+      yield* service.respond(first.session, request, allow);
+      expect(types(yield* log.played(second))).toEqual([
+        'started',
+        'prompted',
+        'queued',
+        'began',
+        'text',
+        'ended',
+      ]);
+      expect((yield* rest(log)).queued).toBe(0);
+    }).pipe(agent),
+  );
+
+  it.effect('a steer joins the run and gives back its id', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const first = yield* service.start(input('permission'));
+      const { request } = yield* firstAsked(log);
+      const steered = yield* service.send({
+        ...input('Also say STEERED.'),
+        session: first.session,
+        mode: 'steer',
+      });
+      expect(steered).toEqual(first);
+      yield* service.respond(first.session, request, allow);
+      yield* log.played(first);
+      const runs = new Set(log.records().map((record) => record.run));
+      expect([...runs].filter((run) => run !== null)).toEqual([first.run]);
+      expect(yield* rest(log)).toMatchObject({ status: 'idle', queued: 0 });
+    }).pipe(agent),
+  );
+
+  it.effect('a background command outlives its run as a job', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const played = yield* log.play(service.start(input('background')));
+      const job = yield* log.until((event) =>
+        event.type === 'session' && event.status === 'idle'
+          ? event.jobs[0]
+          : undefined,
+      );
+      expect(job).toMatchObject({ kind: 'command', call: expect.any(String) });
+      yield* service.stopJob(played.session, job.id);
+      yield* rest(log);
+      expect(only({ records: log.records() }, 'jobEnded')).toEqual([
+        { type: 'jobEnded', job: job.id, status: 'stopped' },
+      ]);
+    }).pipe(agent),
+  );
+
+  it.effect('close ends the run and its questions, and stops the session', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const started = yield* service.start(input('permission'));
+      yield* firstAsked(log);
+      yield* service.close(started.session);
+      expect(ending(yield* log.played(started)).status).toBe('cancelled');
+      expect(yield* still(log)).toMatchObject({
+        status: 'stopped',
+        questions: [],
+      });
+      const again = yield* service.send({
+        ...input('send'),
+        session: started.session,
+      });
+      expect(ending(yield* log.played(again)).status).toBe('completed');
+      expect((yield* rest(log)).status).toBe('idle');
+    }).pipe(agent),
+  );
+
+  it.effect('ask answers every question and stays out of events', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const titles: Array<string> = [];
       const answer = yield* service.ask({
         ...input('permission'),
-        onRequest: (request) =>
+        onRequest: (question) =>
           Effect.sync(() => {
-            asked.push(request.title);
-            return { decision: { choices: ['allow'] } };
+            titles.push(question.title);
+            return allow;
           }),
       });
-      expect(asked).toHaveLength(1);
-      expect(answer.status).toBe('completed');
-      expect(answer.text).not.toBe('');
+      expect(titles).toHaveLength(1);
+      expect(answer).toMatchObject({ status: 'completed', text: 'done' });
+      yield* still(log);
+      expect(log.events).toEqual([]);
     }).pipe(agent),
   );
 
-  it.effect('watch shows the open requests of a live session', () =>
+  it.effect('respond to a question it does not hold fails NoRequest', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const { session } = yield* service.start(input('permission'));
+      const { request } = yield* firstAsked(log);
+      expect(
+        yield* Effect.flip(service.respond(session, 'missing', allow)),
+      ).toMatchObject({ _tag: 'NoRequest' });
+      yield* service.respond(session, request, allow);
+      expect(
+        yield* Effect.flip(service.respond(session, request, allow)),
+      ).toMatchObject({ _tag: 'NoRequest' });
+    }).pipe(agent),
+  );
+
+  it.effect('a session that is not live has nothing to answer or cancel', () =>
     Effect.gen(function* () {
       const service = yield* Agent;
-      const seen: Array<number> = [];
-      yield* collect(
-        service.run(input('permission')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.watch(entry.session).pipe(
-                  Stream.take(1),
-                  Stream.runForEach((live) =>
-                    Effect.sync(() => seen.push(live.requests.length)),
-                  ),
-                  Effect.andThen(
-                    service.respond(entry.session, entry.event.request.id, {
-                      decision: { choices: ['allow'] },
-                    }),
-                  ),
-                )
-              : Effect.void,
-          ),
-        ),
+      const nobody = { _tag: 'NoSession', session: 'nobody' };
+      expect(
+        yield* Effect.flip(service.respond('nobody', 'request', allow)),
+      ).toMatchObject(nobody);
+      expect(yield* Effect.flip(service.cancel('nobody'))).toMatchObject(
+        nobody,
       );
-      expect(seen).toEqual([1]);
-    }).pipe(agent),
-  );
-
-  it.effect('respond to a request it does not hold fails NoRequest', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('permission')).pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service
-                  .respond(entry.session, 'missing', {
-                    decision: { choices: ['allow'] },
-                  })
-                  .pipe(
-                    Effect.flip,
-                    Effect.tap((error) =>
-                      Effect.sync(() => expect(error._tag).toBe('NoRequest')),
-                    ),
-                    Effect.andThen(
-                      service.respond(entry.session, entry.event.request.id, {
-                        decision: { choices: ['allow'] },
-                      }),
-                    ),
-                  )
-              : Effect.void,
-          ),
-        ),
-      );
-      expect(ended(entries).status).toBe('completed');
-    }).pipe(agent),
-  );
-
-  it.effect('respond or cancel on a session that is not live fails', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const responded = yield* service
-        .respond('nobody', 'request', { decision: { choices: ['allow'] } })
-        .pipe(Effect.flip);
-      expect(responded).toMatchObject({ _tag: 'NoSession', session: 'nobody' });
-      const cancelled = yield* service.cancel('nobody').pipe(Effect.flip);
-      expect(cancelled).toMatchObject({ _tag: 'NoSession', session: 'nobody' });
     }).pipe(agent),
   );
 
@@ -397,7 +403,11 @@ describe('the Agent over the fake Claude', () => {
     Effect.gen(function* () {
       const service = yield* Agent;
       expect(service.harness).toBe('claude');
-      expect(service.capabilities.elicitation).toBe(true);
+      expect(service.capabilities).toMatchObject({
+        elicitation: true,
+        fork: 'any',
+        jobs: true,
+      });
     }).pipe(agent),
   );
 
@@ -417,37 +427,21 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(agent),
   );
 
-  it.effect('an Agent made straight from a harness needs no layer', () =>
-    Effect.gen(function* () {
-      const service = yield* makeAgent(yield* makeClaude());
-      const answer = yield* service.ask({
-        cwd,
-        prompt: 'create',
-        onRequest: () => Effect.succeed({}),
-      });
-      expect(answer).toMatchObject({ status: 'completed', text: 'apple' });
-    }).pipe(Effect.scoped),
-  );
-
   it.effect('an interrupted ask stops the agent', () =>
     Effect.gen(function* () {
       const claude = yield* makeClaude({ recordings });
       const service = yield* makeAgent(claude);
-      const asked = yield* Deferred.make<void>();
+      const waiting = yield* Deferred.make<void>();
       const asking = yield* service
         .ask({
           ...input('permission'),
           onRequest: () =>
-            Deferred.succeed(asked, undefined).pipe(
-              Effect.andThen(Effect.never),
-            ),
+            Effect.andThen(Deferred.succeed(waiting, undefined), Effect.never),
         })
         .pipe(Effect.forkChild);
-      yield* Deferred.await(asked);
+      yield* Deferred.await(waiting);
       yield* Fiber.interrupt(asking);
-      while ((yield* claude.live)[0]?.status !== 'ready')
-        yield* Effect.yieldNow;
-      expect((yield* claude.live)[0]?.requests).toEqual([]);
+      expect(yield* claude.live).toEqual([]);
     }).pipe(Effect.scoped),
   );
 
@@ -471,9 +465,9 @@ describe('the Agent over the fake Claude', () => {
         .pipe(Effect.forkChild);
       yield* Deferred.await(starting);
       yield* Fiber.interrupt(asking);
-      yield* TestClock.adjust('1 second');
-      while ((yield* claude.live)[0]?.status !== 'ready')
-        yield* TestClock.adjust('10 seconds');
+      for (let round = 0; round < 5; round += 1)
+        yield* TestClock.adjust('1 second');
+      expect(yield* claude.live).toEqual([]);
     }).pipe(Effect.scoped),
   );
 
@@ -489,20 +483,19 @@ describe('the Agent over the fake Claude', () => {
         },
       };
       const service = yield* makeAgent(watched);
-      yield* collect(
-        service.run(
-          input('create', {
-            setup: {
-              skills: ['/skills/root'],
-              mcp: { kept: { command: 'kept' }, both: { command: 'setup' } },
-            },
-            native: {
-              plugins: [{ type: 'local', path: '/native' }],
-              mcpServers: { both: { command: 'native' } },
-            },
-          }),
-        ),
+      yield* service.start(
+        input('create', {
+          setup: {
+            skills: ['/skills/root'],
+            mcp: { kept: { command: 'kept' }, both: { command: 'setup' } },
+          },
+          native: {
+            plugins: [{ type: 'local', path: '/native' }],
+            mcpServers: { both: { command: 'native' } },
+          },
+        }),
       );
+      expect(options[0]?.permissionMode).toBe('default');
       expect(options[0]?.plugins?.map((plugin) => plugin.path)).toEqual([
         '/skills/root',
         '/native',
@@ -513,4 +506,35 @@ describe('the Agent over the fake Claude', () => {
       });
     }).pipe(Effect.scoped),
   );
+});
+
+describe('interrupted', () => {
+  const session: Session = {
+    type: 'session',
+    session: 's',
+    harness: 'claude',
+    status: 'working',
+    queued: 1,
+    questions: [],
+    jobs: [],
+  };
+  const job = { id: 'j', kind: 'command', title: 'sleep' } as const;
+
+  it('stops a session that was cut off, and says so once', () => {
+    const [record, stopped] = interrupted(session, 5);
+    expect(record).toMatchObject({
+      type: 'record',
+      run: null,
+      at: 5,
+      data: { type: 'interrupted' },
+    });
+    expect(stopped).toMatchObject({ status: 'stopped', queued: 0 });
+    expect(interrupted(stopped as Session, 6)).toEqual([]);
+  });
+
+  it('leaves a session at rest alone, unless a job ran in it', () => {
+    const idle: Session = { ...session, status: 'idle' };
+    expect(interrupted(idle, 5)).toEqual([]);
+    expect(interrupted({ ...idle, jobs: [job] }, 5)).toHaveLength(2);
+  });
 });

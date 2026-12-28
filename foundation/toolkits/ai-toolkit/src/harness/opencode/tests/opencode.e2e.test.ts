@@ -248,7 +248,11 @@ describe.skipIf(!enabled)('OpenCode e2e', () => {
           expect(outs.some((out) => out._tag === 'Steered')).toBe(true);
           expect(status(outs)).toBe('completed');
           const steered = yield* Fiber.joinAll(steers);
-          expect(steered).toEqual([outs]);
+          expect(steered).toEqual([
+            outs.map((out) =>
+              out._tag === 'Started' ? { ...out, joined: true } : out,
+            ),
+          ]);
           keep('permission', outs);
         }),
       120_000,

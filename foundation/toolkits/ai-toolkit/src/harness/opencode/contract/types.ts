@@ -91,6 +91,24 @@ export type Out = Data.TaggedEnum<{
   Ended: { readonly status: Status; readonly error?: string };
 }>;
 
+export interface Job {
+  readonly id: string;
+  readonly kind: 'command' | 'agent' | 'other';
+  readonly title: string;
+  readonly call?: string;
+  readonly status: 'running' | 'completed' | 'failed' | 'stopped';
+}
+
+export type Own = Data.TaggedEnum<{
+  Run: {
+    readonly session: SessionID;
+    readonly run: Stream.Stream<Out, OpenCodeError>;
+  };
+  Out: { readonly session: SessionID; readonly out: Out };
+  Job: { readonly session: SessionID; readonly job: Job };
+  Gone: { readonly session: SessionID; readonly error?: string };
+}>;
+
 export interface Live {
   readonly session: SessionID;
   readonly status: 'running' | 'ready';

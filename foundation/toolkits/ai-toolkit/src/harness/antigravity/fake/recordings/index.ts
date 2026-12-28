@@ -9,6 +9,7 @@ import type {
 } from '@agentclientprotocol/sdk/unstable';
 import type { Answered, Quota, Result } from '../../contract/index.ts';
 import agentJson from './agent.json' with { type: 'json' };
+import background from './background.json' with { type: 'json' };
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
 import permission from './permission.json' with { type: 'json' };
@@ -17,6 +18,7 @@ import resumed from './resumed.json' with { type: 'json' };
 import send from './send.json' with { type: 'json' };
 import steer from './steer.json' with { type: 'json' };
 import steered from './steered.json' with { type: 'json' };
+import subagent from './subagent.json' with { type: 'json' };
 
 export const agent = agentJson as unknown as Agent;
 
@@ -29,6 +31,8 @@ export const recordings = {
   steered,
   question,
   cancel,
+  background,
+  subagent,
 } as unknown as Readonly<Record<string, Recording>>;
 
 export type Step =

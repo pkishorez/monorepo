@@ -1,20 +1,22 @@
-import { Data, type Effect, type Stream } from 'effect';
+import { Data, type Effect, type Scope, type Stream } from 'effect';
+import type {
+  Channel,
+  Job,
+  JobStatus,
+  Outcome,
+  Reply,
+} from '../../projection/index.ts';
 import type {
   AgentError,
   Capabilities,
-  Channel,
-  Event as ContractEvent,
   Failed,
   ForkInput,
   Harness,
   NoSession,
-  Outcome,
-  Request,
-  RunInput,
   SendInput,
+  StartInput,
   Status,
 } from '../contract/index.ts';
-import type { Reply } from '../../projection/index.ts';
 
 export interface Piece {
   readonly block: string;
@@ -24,41 +26,69 @@ export interface Piece {
 }
 
 export type Step = Data.TaggedEnum<{
-  Started: { readonly session: string; readonly joined?: true };
+  Started: {
+    readonly session: string;
+    readonly joined?: true;
+    readonly version?: string;
+  };
   Queued: { readonly position: number };
   Record: {
     readonly record: unknown;
-    readonly transient: boolean;
+    readonly agent: string | null;
+    readonly transient?: true;
     readonly delta?: Piece;
-    readonly whole: ReadonlyArray<Piece>;
+    readonly whole?: ReadonlyArray<Piece>;
+    readonly settles?: string;
+    readonly version?: string;
   };
-  Requested: { readonly request: Request };
-  Steered: { readonly message: unknown };
+  Requested: {
+    readonly id: string;
+    readonly agent: string | null;
+    readonly native: unknown;
+  };
+  Steered: { readonly native: unknown };
   Ended: {
     readonly status: Outcome;
     readonly at?: string;
     readonly error?: string;
-    readonly native: unknown;
+    readonly native?: unknown;
   };
 }>;
 
 export const Step = Data.taggedEnum<Step>();
 
-export type Event = ContractEvent;
+export type Steps = Stream.Stream<Step, AgentError>;
 
-export const Event = Data.taggedEnum<Event>();
+export type OwnStep = Data.TaggedEnum<{
+  Run: { readonly session: string; readonly run: Steps };
+  Step: { readonly session: string; readonly step: Step };
+  Job: {
+    readonly session: string;
+    readonly job: Job;
+    readonly status: 'running' | JobStatus;
+  };
+  Gone: { readonly session: string; readonly error?: string };
+}>;
+
+export const OwnStep = Data.taggedEnum<OwnStep>();
 
 export interface Adapter<H extends Harness = Harness> {
   readonly harness: H;
   readonly capabilities: Capabilities;
-  readonly run: (input: RunInput<H>) => Stream.Stream<Step, AgentError>;
-  readonly send: (input: SendInput<H>) => Stream.Stream<Step, AgentError>;
-  readonly fork: (input: ForkInput<H>) => Stream.Stream<Step, AgentError>;
+  readonly status: Effect.Effect<Status, Failed>;
+  readonly start: (input: StartInput<H>, background: boolean) => Steps;
+  readonly send: (input: SendInput<H>) => Steps;
+  readonly fork: (input: ForkInput<H>) => Steps;
   readonly respond: (
     session: string,
-    request: Request,
+    native: unknown,
     reply: Reply,
   ) => Effect.Effect<void, AgentError>;
-  readonly cancel: (session: string) => Effect.Effect<void, NoSession>;
-  readonly status: Effect.Effect<Status, Failed>;
+  readonly cancel: (session: string) => Effect.Effect<void, NoSession | Failed>;
+  readonly stopJob: (
+    session: string,
+    job: string,
+  ) => Effect.Effect<void, AgentError>;
+  readonly close: (session: string) => Effect.Effect<void, NoSession>;
+  readonly listen: Effect.Effect<Stream.Stream<OwnStep>, never, Scope.Scope>;
 }

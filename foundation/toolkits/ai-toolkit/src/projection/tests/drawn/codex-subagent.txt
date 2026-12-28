@@ -1,0 +1,110 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "subagent",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000009",
+   "run": "run-1",
+   "at": 9,
+   "type": "agent",
+   "agent": "01a2bd96-7a8c-76d2-bf23-71bbbcca5618"
+  },
+  {
+   "id": "000014",
+   "run": "run-1",
+   "at": 14,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_4ffef1ac09644e58ac963bc3b3a08eae",
+    "name": "wait",
+    "kind": "other",
+    "title": "wait",
+    "input": {
+     "receiverThreadIds": [],
+     "prompt": null
+    }
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "call_4ffef1ac09644e58ac963bc3b3a08eae",
+    "output": "",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000029",
+   "run": "run-1",
+   "at": 29,
+   "type": "text",
+   "channel": "text",
+   "text": "banana"
+  },
+  {
+   "id": "000034",
+   "run": "run-1",
+   "at": 34,
+   "type": "end",
+   "status": "completed",
+   "fork": "dd447834-bf90-40b5-b584-04d8c3246a83"
+  }
+ ],
+ "queued": [],
+ "agents": {
+  "01a2bd96-7a8c-76d2-bf23-71bbbcca5618": {
+   "id": "01a2bd96-7a8c-76d2-bf23-71bbbcca5618",
+   "parent": null,
+   "status": "completed",
+   "items": [
+    {
+     "id": "000015",
+     "run": "run-1",
+     "at": 15,
+     "type": "tool",
+     "tool": {
+      "type": "tool",
+      "id": "exec-4024d12a-0764-4f46-97c2-5ec13dd63c8e",
+      "name": "commandExecution",
+      "kind": "command",
+      "title": "echo hello-sub",
+      "command": "echo hello-sub",
+      "cwd": "/tmp/codex-e2e"
+     },
+     "status": "completed",
+     "result": {
+      "type": "result",
+      "call": "exec-4024d12a-0764-4f46-97c2-5ec13dd63c8e",
+      "output": "hello-sub\n",
+      "truncated": false,
+      "error": false
+     }
+    },
+    {
+     "id": "000019",
+     "run": "run-1",
+     "at": 19,
+     "type": "text",
+     "channel": "text",
+     "text": "banana"
+    }
+   ],
+   "title": "/root/banana_task",
+   "model": "gpt-6-luna"
+  }
+ },
+ "jobs": [],
+ "context": {
+  "used": 15198,
+  "size": 258400
+ }
+}

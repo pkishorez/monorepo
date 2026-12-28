@@ -8,6 +8,7 @@ import type {
   SDKMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import answersJson from './answers.json' with { type: 'json' };
+import background from './background.json' with { type: 'json' };
 import cancel from './cancel.json' with { type: 'json' };
 import create from './create.json' with { type: 'json' };
 import elicitation from './elicitation.json' with { type: 'json' };
@@ -17,6 +18,7 @@ import question from './question.json' with { type: 'json' };
 import send from './send.json' with { type: 'json' };
 import steer from './steer.json' with { type: 'json' };
 import structured from './structured.json' with { type: 'json' };
+import subagent from './subagent.json' with { type: 'json' };
 
 const recordingOf = (json: object): Recording => json as Recording;
 
@@ -32,6 +34,8 @@ export const recordings: ReadonlyArray<Recording> = [
   cancel,
   structured,
   elicitation,
+  background,
+  subagent,
 ].map(recordingOf);
 
 export const answers: Answers = answersOf(answersJson);

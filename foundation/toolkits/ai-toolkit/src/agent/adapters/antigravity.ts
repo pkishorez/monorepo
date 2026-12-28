@@ -6,6 +6,7 @@ import type {
 } from '@agentclientprotocol/sdk/unstable';
 import { Effect, Stream } from 'effect';
 import type {
+  About,
   Antigravity,
   AntigravityError,
   ConfigValue,
@@ -14,22 +15,23 @@ import type {
   Out,
   Request as AntigravityRequest,
 } from '../../harness/antigravity/contract/index.ts';
-import { antigravity } from '../../projection/index.ts';
+import { antigravity, type Channel } from '../../projection/index.ts';
 import {
   Failed,
   NoSession,
   Unsupported,
   type Capabilities,
-  type Channel,
   type Effort,
   type McpServer,
+  type Mode,
   type Policy,
-  type RunInput,
+  type AgentError,
+  type StartInput,
   type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
-import { requestOf } from './request.ts';
 import { effortsOf } from './status.ts';
+import { makeTranslation } from './translate.ts';
 
 type AntigravityService = Antigravity['Service'];
 
@@ -40,7 +42,8 @@ interface AntigravityNative {
 
 const capabilities: Capabilities = {
   steer: true,
-  fork: false,
+  fork: 'last',
+  jobs: false,
   always: false,
   elicitation: false,
   plan: true,
@@ -86,7 +89,7 @@ const mcpOf = (name: string, server: McpServer): AcpMcpServer =>
         env: pairs(server.env),
       };
 
-const mcpServersOf = (input: RunInput<'antigravity'>): Array<AcpMcpServer> =>
+const mcpServersOf = (input: StartInput<'antigravity'>): Array<AcpMcpServer> =>
   Object.entries(input.setup?.mcp ?? {}).map(([name, server]) =>
     mcpOf(name, server),
   );
@@ -96,35 +99,39 @@ const select = (configId: string, value: string): ConfigValue => ({
   value,
 });
 
-const policyOf = (policy: Policy | undefined): ReadonlyArray<ConfigValue> => {
-  if (policy === undefined) return [];
-  return [select('mode', policy.plan === true ? 'plan' : MODES[policy.level])];
-};
+interface Defaults {
+  readonly model?: string;
+  readonly thought_level?: string;
+}
 
-const configOf = (input: RunInput<'antigravity'>): Array<ConfigValue> => {
+const configOf = (
+  input: StartInput<'antigravity'>,
+  defaults: Defaults,
+): Array<ConfigValue> => {
   const native = (input.native ?? {}) as AntigravityNative;
+  const { level, plan }: Policy = input.policy ?? { level: 'ask' };
+  const effort = input.model?.effort;
+  const model = input.model?.id ?? defaults.model;
+  const thought =
+    effort === undefined ? defaults.thought_level : EFFORTS[effort];
   return [
-    ...(input.model?.id === undefined ? [] : [select('model', input.model.id)]),
-    ...(input.model?.effort === undefined
-      ? []
-      : [select('thought_level', EFFORTS[input.model.effort])]),
-    ...policyOf(input.policy),
+    ...(model === undefined ? [] : [select('model', model)]),
+    ...(thought === undefined ? [] : [select('thought_level', thought)]),
+    select('mode', plan === true ? 'plan' : MODES[level]),
     ...(native.config ?? []),
   ];
 };
 
-const flagsOf = (input: RunInput<'antigravity'>): Flags | undefined => {
+const flagsOf = (input: StartInput<'antigravity'>): Flags => {
   const native = (input.native ?? {}) as AntigravityNative;
   const full = input.policy?.level === 'full' && input.policy.plan !== true;
-  if (input.policy === undefined && native.flags === undefined)
-    return undefined;
   return {
     ...(full ? { dangerouslySkipPermissions: true } : {}),
     ...native.flags,
   };
 };
 
-const promptOf = (input: RunInput<'antigravity'>): Array<ContentBlock> => [
+const promptOf = (input: StartInput<'antigravity'>): Array<ContentBlock> => [
   { type: 'text', text: input.prompt },
   ...(input.images ?? []).map((image): ContentBlock => ({
     type: 'image',
@@ -133,28 +140,35 @@ const promptOf = (input: RunInput<'antigravity'>): Array<ContentBlock> => [
   })),
 ];
 
-const runOf = (input: RunInput<'antigravity'>) => {
-  const flags = flagsOf(input);
-  return {
-    prompt: promptOf(input),
-    config: configOf(input),
-    ...(flags === undefined ? {} : { flags }),
-  };
-};
+const runOf = (input: StartInput<'antigravity'>, defaults: Defaults = {}) => ({
+  prompt: promptOf(input),
+  config: configOf(input, defaults),
+  flags: flagsOf(input),
+});
+
+const field = (value: unknown, key: string): unknown =>
+  typeof value === 'object' && value !== null
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
 
 interface Open {
   readonly key: string;
   readonly block: string;
 }
 
-const translator = (run: number) => {
-  let session: string | undefined;
+const translator = (session: string) => {
+  const prefix = crypto.randomUUID();
   let count = 0;
   const open = new Map<string | null, Open>();
 
+  const agentOf = (params: unknown): string | null => {
+    const asked = field(params, 'sessionId');
+    return typeof asked === 'string' && asked !== session ? asked : null;
+  };
+
   const deltaOf = (record: SessionNotification): Piece | undefined => {
     const update = record.update;
-    const agent = record.sessionId === session ? null : record.sessionId;
+    const agent = agentOf(record);
     if (
       update.sessionUpdate !== 'agent_message_chunk' &&
       update.sessionUpdate !== 'agent_thought_chunk'
@@ -168,7 +182,7 @@ const translator = (run: number) => {
     const key = `${channel}:${update.messageId ?? ''}`;
     const found = open.get(agent);
     const block =
-      found?.key === key ? found.block : `${run}:${(count += 1).toString()}`;
+      found?.key === key ? found.block : `${prefix}:${(count += 1).toString()}`;
     open.set(agent, { key, block });
     return { block, channel, agent, text: update.content.text };
   };
@@ -176,50 +190,45 @@ const translator = (run: number) => {
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        session = out.session;
-        return Step.Started({
-          session: out.session,
-          ...(out.joined === true ? { joined: true } : {}),
-        });
       case 'Queued':
-        return Step.Queued({ position: out.position });
+        return out;
       case 'Record': {
-        const delta = deltaOf(out.record);
+        const { record } = out;
+        const delta = deltaOf(record);
         return Step.Record({
-          record: out.record,
-          transient: delta !== undefined,
-          whole: [],
-          ...(delta === undefined ? {} : { delta }),
+          record,
+          agent: agentOf(record),
+          ...(delta === undefined ? {} : { transient: true, delta }),
         });
       }
       case 'Requested':
         open.clear();
         return Step.Requested({
-          request: requestOf(
-            antigravity.question(out.request),
-            String(out.request.id),
-            out.request,
-          ),
+          id: String(out.request.id),
+          agent: agentOf(out.request.params),
+          native: out.request,
         });
       case 'Steered':
         open.clear();
-        return Step.Steered({ message: out.message });
-      case 'Ended':
+        return Step.Steered({ native: out.message });
+      case 'Ended': {
+        const { status, result, error } = out;
+        open.clear();
         return Step.Ended({
-          status: out.status,
-          ...(out.error === undefined ? {} : { error: out.error.message }),
-          native: {
-            status: out.status,
-            ...(out.result === undefined ? {} : { result: out.result }),
-            ...(out.error === undefined ? {} : { error: out.error.message }),
-          },
+          status,
+          ...(result === undefined ? {} : { native: result }),
+          ...(error === undefined ? {} : { error: error.message }),
         });
+      }
     }
   };
 };
 
 const failed = (error: AntigravityError) =>
   new Failed({ message: error.message, cause: error });
+
+const asAgentError = (error: AntigravityError | AgentError): AgentError =>
+  error._tag === 'AntigravityError' ? failed(error) : error;
 
 const notLive =
   (session: string) =>
@@ -246,13 +255,26 @@ const valuesOf = (options: ReadonlyArray<SessionConfigOption>, id: string) =>
   choicesOf(options, id).map((choice) => choice.value);
 
 const tierOf = (meta: unknown): string | undefined => {
-  if (typeof meta !== 'object' || meta === null) return undefined;
-  const antigravity = (meta as Record<string, unknown>)['antigravity'];
-  if (typeof antigravity !== 'object' || antigravity === null) return undefined;
-  const tier = (antigravity as Record<string, unknown>)['tier'];
-  if (typeof tier !== 'object' || tier === null) return undefined;
-  const name = (tier as Record<string, unknown>)['name'];
+  const name = field(field(field(meta, 'antigravity'), 'tier'), 'name');
   return typeof name === 'string' ? name : undefined;
+};
+
+const currentOf = (
+  options: ReadonlyArray<SessionConfigOption>,
+  id: string,
+): string | undefined => {
+  const option = options.find((one) => one.id === id);
+  return option?.type === 'select' ? option.currentValue : undefined;
+};
+
+const defaultsOf = (about: About): Defaults => {
+  const options = about.session?.configOptions ?? [];
+  const model = currentOf(options, 'model');
+  const thought = currentOf(options, 'thought_level');
+  return {
+    ...(model === undefined ? {} : { model }),
+    ...(thought === undefined ? {} : { thought_level: thought }),
+  };
 };
 
 const missing = (error: AntigravityError): boolean => {
@@ -272,19 +294,25 @@ const missing = (error: AntigravityError): boolean => {
 export const antigravityAdapter = (
   service: AntigravityService,
 ): Adapter<'antigravity'> => {
-  let runs = 0;
+  const { steps, listen } = makeTranslation(translator, asAgentError);
+  let known: Defaults | undefined;
 
-  const steps = (outs: Stream.Stream<Out, AntigravityError>) =>
-    Stream.suspend(() => {
-      runs += 1;
-      const step = translator(runs);
-      return outs.pipe(Stream.map(step), Stream.mapError(failed));
+  const defaults = (input: StartInput<'antigravity'> & { mode?: Mode }) =>
+    Effect.suspend(() => {
+      if (input.mode === 'steer') return Effect.succeed({});
+      const { id, effort } = input.model ?? {};
+      if (id !== undefined && effort !== undefined) return Effect.succeed({});
+      if (known !== undefined) return Effect.succeed(known);
+      return Effect.map(service.about(), (about) => {
+        known = defaultsOf(about);
+        return known;
+      });
     });
 
   return {
     harness: 'antigravity',
     capabilities,
-    run: (input) =>
+    start: (input) =>
       steps(
         service.run({
           ...runOf(input),
@@ -296,42 +324,66 @@ export const antigravityAdapter = (
       ),
     send: (input) =>
       steps(
-        service.send({
-          ...runOf(input),
-          session: {
-            sessionId: input.session,
-            cwd: input.cwd,
-            ...(input.setup?.mcp === undefined
-              ? {}
-              : { mcpServers: mcpServersOf(input) }),
-          },
-          ...(input.mode === undefined ? {} : { mode: input.mode }),
-        }),
+        Stream.unwrap(
+          Effect.map(defaults(input), (now) =>
+            service.send({
+              ...runOf(input, now),
+              session: {
+                sessionId: input.session,
+                cwd: input.cwd,
+                mcpServers: mcpServersOf(input),
+              },
+              ...(input.mode === undefined ? {} : { mode: input.mode }),
+            }),
+          ),
+        ),
       ),
-    fork: () => Stream.fail(new Unsupported({ feature: 'fork' })),
-    respond: (session, request, reply) =>
+    fork: (input) =>
+      input.at !== undefined
+        ? Stream.fail(
+            new Unsupported({ feature: 'fork from an earlier reply' }),
+          )
+        : steps(
+            Stream.unwrap(
+              Effect.map(defaults(input), (now) =>
+                service.fork({
+                  ...runOf(input, now),
+                  session: {
+                    sessionId: input.session,
+                    cwd: input.cwd,
+                    mcpServers: mcpServersOf(input),
+                  },
+                }),
+              ),
+            ),
+          ),
+    respond: (session, native, reply) =>
       Effect.suspend(() => {
-        const native = request.native as AntigravityRequest;
+        const request = native as AntigravityRequest;
         return service
           .respond(
             session,
-            native.id,
-            antigravity.answer(native, reply) ?? {
+            request.id,
+            antigravity.answer(request, reply) ?? {
               outcome: { outcome: 'cancelled' },
             },
           )
           .pipe(Effect.mapError(notLive(session)));
       }),
     cancel: (session) =>
+      service.cancel(session).pipe(Effect.mapError(notLive(session))),
+    stopJob: () => Effect.fail(new Unsupported({ feature: 'stopJob' })),
+    close: (session) =>
       service
-        .cancel(session)
+        .closeSession(session)
         .pipe(Effect.mapError(() => new NoSession({ session }))),
+    listen: listen(service.listen),
     status: service.about().pipe(
       Effect.map((about): Status => {
         const version = about.initialize.agentInfo?.version;
         const options = about.session?.configOptions ?? [];
         const efforts = effortsOf(valuesOf(options, 'thought_level'));
-        const current = options.find((one) => one.id === 'model');
+        const current = currentOf(options, 'model');
         const tier = tierOf(about.session?._meta);
         return {
           installed: true,
@@ -342,9 +394,7 @@ export const antigravityAdapter = (
             id: choice.value,
             name: choice.name,
             efforts,
-            default:
-              current?.type === 'select' &&
-              current.currentValue === choice.value,
+            default: current === choice.value,
           })),
         };
       }),

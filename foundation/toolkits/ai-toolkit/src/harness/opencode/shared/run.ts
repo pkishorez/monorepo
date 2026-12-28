@@ -9,6 +9,9 @@ export interface Run {
   readonly prepare: Prepare | undefined;
   readonly elements: PubSub.PubSub<Take.Take<Out, OpenCodeError>>;
   readonly done: Deferred.Deferred<void>;
+  inbox: string | undefined;
+  delivered: boolean;
+  cancelled: boolean;
 }
 
 export const make = (
@@ -21,7 +24,16 @@ export const make = (
       replay: Number.MAX_SAFE_INTEGER,
     });
     const done = yield* Deferred.make<void>();
-    const run: Run = { id, prompt, prepare, elements, done };
+    const run: Run = {
+      id,
+      prompt,
+      prepare,
+      elements,
+      done,
+      inbox: undefined,
+      delivered: false,
+      cancelled: false,
+    };
     yield* emit(run, Out.Started({ session: id }));
     return run;
   });

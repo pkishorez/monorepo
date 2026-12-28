@@ -1,467 +1,420 @@
 import { describe, expect, it } from '@effect/vitest';
-import { Effect, Layer, Stream } from 'effect';
-import {
-  type Answer,
-  type OpenCodeService,
-  type RunInput as OpenCodeRunInput,
-  type SessionID,
+import { Effect } from 'effect';
+import type {
+  Answer,
+  Event,
+  ForkInput,
+  OpenCodeService,
+  RunInput,
+  SessionID,
 } from '../../harness/opencode/contract/index.ts';
 import { makeOpenCode } from '../../harness/opencode/fake/index.ts';
-import { agent as projector, type Reply } from '../../projection/index.ts';
+import type { Reply } from '../../projection/index.ts';
+import { makeAgent, type AgentError, type StartInput } from '../index.ts';
 import {
-  Agent,
-  makeAgent,
-  type AgentError,
-  type Entry,
-  type Event,
-  type Request,
-  type RunInput,
-} from '../index.ts';
+  ending,
+  firstAsked,
+  lastText,
+  listen,
+  only,
+  rest,
+  types,
+  type OnAsked,
+} from './kit.ts';
 
 const cwd = '/tmp/opencode-e2e';
 
-interface Calls {
-  readonly created: Array<OpenCodeRunInput>;
-  readonly answered: Array<Answer>;
-  readonly updated: Array<unknown>;
-  readonly served: Array<unknown>;
-}
-
-const spied = (service: OpenCodeService, calls: Calls): OpenCodeService => ({
-  ...service,
-  run: (input) => {
-    calls.created.push(input);
-    return service.run(input);
-  },
-  respond: (id, request, answer) => {
-    calls.answered.push(answer);
-    return service.respond(id, request, answer);
-  },
-  update: (input) => {
-    calls.updated.push(input);
-    return service.update(input);
-  },
-  addMcp: ({ server }) =>
-    Effect.acquireRelease(
-      Effect.sync(() => void calls.served.push(server)),
-      () => Effect.sync(() => void calls.served.push('removed')),
-    ),
-});
-
-const fresh = (): Calls => ({
-  created: [],
-  answered: [],
-  updated: [],
-  served: [],
-});
-
-const agent =
-  (calls: Calls = fresh(), clean = false) =>
-  <A, E>(effect: Effect.Effect<A, E, Agent>) =>
-    Effect.provide(
-      effect,
-      Layer.effect(
-        Agent,
-        Effect.gen(function* () {
-          const service = yield* makeOpenCode({
-            linger: '10 millis',
-            ...(clean ? { defaults: 'none' as const } : {}),
-          });
-          return yield* makeAgent(spied(service, calls));
-        }),
-      ),
-    );
+const setup = (onAsked?: OnAsked, clean = false) =>
+  Effect.gen(function* () {
+    const opencode = yield* makeOpenCode({
+      linger: '1 minute',
+      ...(clean ? { defaults: 'none' as const } : {}),
+    });
+    const calls = {
+      created: [] as Array<RunInput>,
+      forked: [] as Array<ForkInput>,
+      answered: [] as Array<Answer>,
+      changed: [] as Array<unknown>,
+      served: [] as Array<unknown>,
+    };
+    let now = yield* opencode.session({ sessionID: 'any' as SessionID });
+    const change = (next: Partial<typeof now>) =>
+      Effect.sync(() => {
+        calls.changed.push(next);
+        now = { ...now, ...next };
+      });
+    const watched: OpenCodeService = {
+      ...opencode,
+      run: (given) => {
+        calls.created.push(given);
+        now = { ...now, permissions: given.options?.permissions ?? [] };
+        return opencode.run(given);
+      },
+      fork: (given) => {
+        calls.forked.push(given);
+        return opencode.fork(given);
+      },
+      respond: (id, request, answer) => {
+        calls.answered.push(answer);
+        return opencode.respond(id, request, answer);
+      },
+      session: () => Effect.sync(() => now),
+      update: ({ permissions = [] }) => change({ permissions }),
+      switchModel: ({ model }) => change({ model }),
+      switchAgent: ({ agent }) => change({ agent }),
+      addMcp: ({ server }) =>
+        Effect.acquireRelease(
+          Effect.sync(() => void calls.served.push(server)),
+          () => Effect.sync(() => void calls.served.push('removed')),
+        ),
+    };
+    const service = yield* makeAgent(watched);
+    return {
+      calls,
+      service,
+      log: yield* listen(service, onAsked),
+      changes: () => calls.changed.splice(0),
+      add: (rule: NonNullable<typeof now.permissions>[number]) => {
+        now = { ...now, permissions: [...(now.permissions ?? []), rule] };
+      },
+    };
+  });
 
 const input = (
   prompt: string,
-  extra: Partial<RunInput<'opencode'>> = {},
-): RunInput<'opencode'> => ({
+  extra: Partial<StartInput<'opencode'>> = {},
+): StartInput<'opencode'> => ({
   cwd,
   prompt,
   ...extra,
 });
 
+const answering = (reply: Reply) => setup(() => Effect.succeed(reply));
+
+const choose = (choice: string, text?: string): Reply => ({
+  decision: { choices: [choice], ...(text === undefined ? {} : { text }) },
+});
+
 const messageOf = (error: AgentError): string =>
   error._tag === 'Failed' ? error.message : error._tag;
 
-const collect = <E>(stream: Stream.Stream<Entry, E>) =>
-  Effect.map(Stream.runCollect(stream), (entries) => [...entries]);
+const ASK = [
+  { action: 'shell', resource: '*', effect: 'ask' },
+  { action: 'edit', resource: '*', effect: 'ask' },
+  { action: 'external_directory', resource: '*', effect: 'ask' },
+];
 
-const events = (entries: ReadonlyArray<Entry>): ReadonlyArray<Event> =>
-  entries.map((entry) => entry.event);
-
-const tags = (entries: ReadonlyArray<Entry>) =>
-  events(entries)
-    .map((event) => event._tag)
-    .filter((tag) => tag !== 'Record');
-
-const ended = (entries: ReadonlyArray<Entry>) => {
-  const last = entries.at(-1)?.event;
-  if (last?._tag !== 'Ended') throw new Error('No Ended last');
-  return last;
-};
-
-const requested = (entries: ReadonlyArray<Entry>): Request => {
-  const found = events(entries).find((event) => event._tag === 'Requested');
-  if (found?._tag !== 'Requested') throw new Error('No Requested');
-  return found.request;
-};
-
-const answering = (prompt: string, reply: Reply) =>
-  Effect.gen(function* () {
-    const service = yield* Agent;
-    return yield* collect(
-      service
-        .run(input(prompt))
-        .pipe(
-          Stream.tap((entry) =>
-            entry.event._tag === 'Requested'
-              ? service.respond(entry.session, entry.event.request.id, reply)
-              : Effect.void,
-          ),
-        ),
-    );
-  });
-
-const recordTypes = (entries: ReadonlyArray<Entry>) =>
-  events(entries).flatMap((event) =>
-    event._tag === 'Record' ? [(event.record as { type: string }).type] : [],
-  );
+const FULL = [{ action: '*', resource: '*', effect: 'allow' }];
 
 describe('the Agent over the fake OpenCode', () => {
-  it.effect('a Run is Started, Prompted, its Text, then Ended', () =>
+  it.effect('a run is started, prompted, its text, then ended', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(service.run(input('create')));
-      expect(tags(entries)).toEqual(['Started', 'Prompted', 'Text', 'Ended']);
-      expect(entries.every((entry) => entry.harness === 'opencode')).toBe(true);
-      const text = events(entries).find((event) => event._tag === 'Text');
-      expect(text).toMatchObject({ offset: 0, text: 'hi', channel: 'text' });
-      expect(recordTypes(entries)).not.toContain('session.text.delta');
-      expect(recordTypes(entries)).toContain('session.text.ended');
-      expect(ended(entries)).toMatchObject({
-        status: 'completed',
-        text: 'hi',
+      const { service, log } = yield* setup();
+      const played = yield* log.play(service.start(input('create')));
+      expect(types(played)).toEqual(['started', 'prompted', 'text', 'ended']);
+      expect(played.records[0]).toMatchObject({
+        harness: 'opencode',
+        version: expect.any(String),
       });
-    }).pipe(agent()),
-  );
-
-  it.effect('raw keeps every piece as a record', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service.run(input('create', { stream: 'raw' })),
-      );
-      expect(recordTypes(entries)).toContain('session.text.delta');
-      expect(ended(entries).text).toBe('hi');
-    }).pipe(agent()),
-  );
-
-  it.effect('a permission is Requested, then Answered once', () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      const entries = yield* answering('permission', {
-        decision: { choices: ['allow'] },
-      });
-      const request = requested(entries);
-      expect(request.kind).toBe('approval');
-      expect(request.title).toBe('Run echo hi?');
-      expect(request.call).toEqual(expect.any(String));
-      expect(request.items[0]?.choices.map((choice) => choice.id)).toEqual([
-        'allow',
-        'always',
-        'deny',
+      expect(only(played, 'text')).toMatchObject([
+        { offset: 0, text: 'hi', channel: 'text', agent: null },
       ]);
-      expect(tags(entries)).toContain('Answered');
-      expect(tags(entries)).not.toContain('Expired');
-      expect(calls.answered).toEqual([{ decision: 'once' }]);
-      expect(calls.updated).toEqual([]);
-      expect(ended(entries).status).toBe('completed');
-    }).pipe(agent(calls));
-  });
+      const raw = only(played, 'raw').map(
+        ({ record }) => (record as Event).type,
+      );
+      expect(raw).not.toContain('session.text.delta');
+      expect(raw).toContain('session.text.ended');
+      const { at = '', status } = ending(played);
+      expect(status).toBe('completed');
+      expect(only(played, 'text')[0]?.block).toBe(`${at}:0`);
+    }).pipe(Effect.scoped),
+  );
 
-  it.effect('a deny rejects with the feedback', () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      yield* answering('permission', {
-        decision: { choices: ['deny'], text: 'not now' },
+  it.effect('a permission is asked, then answered once', () =>
+    Effect.gen(function* () {
+      const { calls, service, log } = yield* answering(choose('allow'));
+      const played = yield* log.play(service.start(input('permission')));
+      expect(yield* firstAsked(log)).toMatchObject({
+        kind: 'approval',
+        title: 'Run echo hi?',
+        call: expect.any(String),
+        items: [
+          { choices: [{ id: 'allow' }, { id: 'always' }, { id: 'deny' }] },
+        ],
       });
+      expect(only(played, 'answered')).toHaveLength(1);
+      expect(only(played, 'expired')).toEqual([]);
+      expect(calls.answered).toEqual([{ decision: 'once' }]);
+      expect(calls.changed).toEqual([]);
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a deny rejects with the feedback', () =>
+    Effect.gen(function* () {
+      const { calls, service, log } = yield* answering(
+        choose('deny', 'not now'),
+      );
+      yield* log.play(service.start(input('permission')));
       expect(calls.answered).toEqual([
         { decision: 'reject', message: 'not now' },
       ]);
-    }).pipe(agent(calls));
-  });
+    }).pipe(Effect.scoped),
+  );
 
-  it.effect('always is once, then a rule on the session', () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      const entries = yield* answering('permission', {
-        decision: { choices: ['always'] },
-      });
+  it.effect('always is once, then a rule on the session', () =>
+    Effect.gen(function* () {
+      const { calls, service, log } = yield* answering(choose('always'));
+      const played = yield* log.play(service.start(input('permission')));
       expect(calls.answered).toEqual([{ decision: 'once' }]);
-      expect(calls.updated).toEqual([
+      expect(calls.changed).toEqual([
         {
-          sessionID: entries[0]?.session,
           permissions: [
+            ...ASK,
             { action: 'shell', resource: 'echo *', effect: 'allow' },
           ],
         },
       ]);
-      expect(tags(entries)).toContain('Answered');
-      expect(ended(entries).status).toBe('completed');
-    }).pipe(agent(calls));
-  });
-
-  it.effect('cancel expires the open request and ends cancelled', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      const entries = yield* collect(
-        service
-          .run(input('permission'))
-          .pipe(
-            Stream.tap((entry) =>
-              entry.event._tag === 'Requested'
-                ? service.cancel(entry.session)
-                : Effect.void,
-            ),
-          ),
-      );
-      const order = tags(entries);
-      expect(order).toContain('Expired');
-      expect(order).not.toContain('Answered');
-      expect(order.indexOf('Expired')).toBeLessThan(order.indexOf('Ended'));
-      expect(ended(entries).status).toBe('cancelled');
-    }).pipe(agent()),
+      expect(only(played, 'answered')).toHaveLength(1);
+      expect(ending(played).status).toBe('completed');
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('an MCP form filed under global is the Run’s question', () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      const entries = yield* answering('elicitation', {
+  it.effect('cancel expires the open question and ends cancelled', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* setup();
+      const started = yield* service.start(input('permission'));
+      yield* firstAsked(log);
+      yield* service.cancel(started.session);
+      const played = yield* log.played(started);
+      const order = types(played);
+      expect(order.indexOf('expired')).toBeLessThan(order.indexOf('ended'));
+      expect(order).not.toContain('answered');
+      expect(ending(played).status).toBe('cancelled');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('an MCP form filed under global is a question of the run', () =>
+    Effect.gen(function* () {
+      const { calls, service, log } = yield* answering({
         colour: { choices: ['blue'] },
       });
-      const request = requested(entries);
-      expect(request.kind).toBe('question');
-      expect(request.title).toBe('Pick a colour');
-      expect(request.items).toEqual([
-        expect.objectContaining({
-          id: 'colour',
-          choices: [
-            { id: 'red', label: 'red' },
-            { id: 'blue', label: 'blue' },
-          ],
-        }),
-      ]);
-      expect(calls.answered).toEqual([{ answer: { colour: 'blue' } }]);
-      expect(tags(entries)).toContain('Answered');
-      expect(ended(entries).status).toBe('completed');
-      expect(ended(entries).text).toContain('blue');
-    }).pipe(agent(calls));
-  });
-
-  it.effect('policy, plan and model become the session options', () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      const service = yield* Agent;
-      yield* collect(
-        service.run(
-          input('create', {
-            policy: { level: 'edits', plan: true },
-            model: { id: 'openrouter/upstage/solar-mini-4-5', effort: 'low' },
-          }),
-        ),
-      );
-      expect(calls.created[0]?.options).toEqual({
-        location: { directory: cwd },
-        permissions: [
-          { action: 'shell', resource: '*', effect: 'ask' },
-          { action: 'external_directory', resource: '*', effect: 'ask' },
-          { action: 'edit', resource: '*', effect: 'allow' },
+      const played = yield* log.play(service.start(input('elicitation')));
+      expect(yield* firstAsked(log)).toMatchObject({
+        kind: 'question',
+        title: 'Pick a colour',
+        items: [
+          {
+            id: 'colour',
+            choices: [
+              { id: 'red', label: 'red' },
+              { id: 'blue', label: 'blue' },
+            ],
+          },
         ],
-        agent: 'plan',
-        model: {
-          providerID: 'openrouter',
-          id: 'upstage/solar-mini-4-5',
-          variant: 'low',
-        },
       });
-      yield* collect(
-        service.run(input('create', { policy: { level: 'full' } })),
-      );
-      expect(calls.created[1]?.options?.permissions).toEqual([
-        { action: '*', resource: '*', effect: 'allow' },
-      ]);
-    }).pipe(agent(calls));
-  });
+      expect(only(played, 'asked')[0]?.agent).toBe(null);
+      expect(calls.answered).toEqual([{ answer: { colour: 'blue' } }]);
+      expect(lastText(played)).toContain('blue');
+    }).pipe(Effect.scoped),
+  );
 
-  it.effect("a clean host hides the user's skills for the Run", () => {
-    const calls = fresh();
-    return Effect.gen(function* () {
-      const service = yield* Agent;
+  it.effect('policy, plan and model become the session options', () =>
+    Effect.gen(function* () {
+      const { calls, service } = yield* setup();
+      yield* service.start(input('create'));
+      yield* service.start(
+        input('create', {
+          policy: { level: 'edits', plan: true },
+          model: { id: 'openrouter/upstage/solar-mini-4-5', effort: 'low' },
+        }),
+      );
+      yield* service.start(input('create', { policy: { level: 'full' } }));
+      expect(calls.created.map(({ options }) => options)).toEqual([
+        { location: { directory: cwd }, permissions: ASK },
+        {
+          location: { directory: cwd },
+          permissions: [
+            { action: 'external_directory', resource: '*', effect: 'ask' },
+            { action: 'shell', resource: '*', effect: 'ask' },
+          ],
+          agent: 'plan',
+          model: {
+            providerID: 'openrouter',
+            id: 'upstage/solar-mini-4-5',
+            variant: 'low',
+          },
+        },
+        { location: { directory: cwd }, permissions: FULL },
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a clean host hides the user's skills for the run", () =>
+    Effect.gen(function* () {
+      const { calls, service } = yield* setup(undefined, true);
       expect(service.capabilities.clean).toEqual({
         settings: true,
         skills: true,
         mcp: true,
       });
-      yield* collect(
-        service.run(input('create', { setup: { defaults: 'none' } })),
-      );
+      yield* service.start(input('create', { setup: { defaults: 'none' } }));
       expect(calls.created[0]?.options?.permissions).toEqual([
+        ...ASK,
         { action: 'skill', resource: '*', effect: 'deny' },
       ]);
-    }).pipe(agent(calls, true));
-  });
+    }).pipe(Effect.scoped),
+  );
 
   it.effect('setup refuses what the host cannot give', () =>
     Effect.gen(function* () {
-      const service = yield* Agent;
+      const { service, log } = yield* setup();
       expect(service.capabilities.clean).toEqual({
         settings: false,
         skills: true,
         mcp: false,
       });
       const none = yield* Effect.flip(
-        collect(service.run(input('create', { setup: { defaults: 'none' } }))),
+        service.start(input('create', { setup: { defaults: 'none' } })),
       );
       expect(messageOf(none)).toContain('host');
       const model = yield* Effect.flip(
-        collect(service.run(input('create', { model: { id: 'haiku' } }))),
+        service.start(input('create', { model: { id: 'haiku' } })),
       );
       expect(messageOf(model)).toContain('provider/model');
-    }).pipe(agent()),
+      expect(log.events).toEqual([]);
+    }).pipe(Effect.scoped),
   );
 
-  it.effect(
-    'gives its MCP servers to each Run, and takes them back after',
-    () => {
-      const calls = fresh();
-      return Effect.gen(function* () {
-        const service = yield* Agent;
-        const door = (port: number) => ({
-          setup: {
-            mcp: {
-              door: {
-                url: `http://127.0.0.1:${port}/mcp`,
-                headers: { authorization: `Bearer ${port}` },
-              },
-            },
-          },
-        });
-        const first = yield* collect(service.run(input('create', door(1))));
-        yield* collect(
-          service.send({
-            ...input('send', door(2)),
-            session: first[0]!.session,
-          }),
-        );
-        const given = (port: number) => ({
-          type: 'remote',
-          url: `http://127.0.0.1:${port}/mcp`,
-          headers: { authorization: `Bearer ${port}` },
-        });
-        expect(calls.served).toEqual([
-          given(1),
-          'removed',
-          given(2),
-          'removed',
-        ]);
-      }).pipe(agent(calls));
-    },
-  );
-
-  it.effect('every stored event projects on its own', () =>
+  it.effect('a refused send leaves the session as it was', () =>
     Effect.gen(function* () {
-      const entries = yield* answering('permission', {
-        decision: { choices: ['allow'] },
-      });
-      const parts = entries.flatMap((entry, index) => {
-        const message = projector.project({ id: String(index), entry });
-        return message === undefined
-          ? []
-          : message.parts.map((part) =>
-              part.type === 'tool' || part.type === 'question'
-                ? `${part.type}:${part.kind}`
-                : part.type,
-            );
-      });
-      expect(parts).toEqual(
-        expect.arrayContaining([
-          'prompt',
-          'tool:command',
-          'question:approval',
-          'answered',
-          'result',
-          'chunk',
-          'end',
-        ]),
+      const { service, log } = yield* setup();
+      const { session } = yield* log.play(service.start(input('create')));
+      yield* Effect.flip(
+        service.send({ ...input('send', { model: { id: 'haiku' } }), session }),
       );
-      expect(parts).not.toContain('text');
-      expect(parts.at(-1)).toBe('end');
-    }).pipe(agent()),
+      expect((yield* rest(log)).status).toBe('idle');
+      expect(
+        log.records().filter(({ data }) => data.type === 'prompted'),
+      ).toHaveLength(1);
+    }).pipe(Effect.scoped),
   );
 
-  it.effect('a send applies policy, plan and model to the session', () =>
+  it.effect('gives its MCP servers to a run, and takes them back', () =>
     Effect.gen(function* () {
-      const inner = yield* makeOpenCode();
-      const changes: Array<unknown> = [];
-      const recorded = yield* inner.session({ sessionID: 'any' as SessionID });
-      let now: typeof recorded = recorded;
-      const change = (next: Partial<typeof recorded>) =>
-        Effect.sync(() => {
-          changes.push(next);
-          now = { ...now, ...next };
-        });
-      const service = yield* makeAgent({
-        ...inner,
-        session: () => Effect.sync(() => now),
-        update: ({ permissions = [] }) => change({ permissions }),
-        switchModel: ({ model }) => change({ model }),
-        switchAgent: ({ agent: next }) => change({ agent: next }),
+      const { calls, service, log } = yield* setup();
+      const door = (port: number) => ({
+        url: `http://127.0.0.1:${port}/mcp`,
+        headers: { authorization: `Bearer ${port}` },
       });
-      const [first] = yield* collect(service.run(input('create')));
-      const send = (extra: Partial<RunInput<'opencode'>>) =>
-        collect(
-          service.send({
-            ...input('create', extra),
-            session: first?.session ?? '',
-          }),
-        ).pipe(Effect.map(() => changes.splice(0)));
-      const full = [{ action: '*', resource: '*', effect: 'allow' }];
+      const given = (port: number) => ({ type: 'remote', ...door(port) });
+      const { session } = yield* log.play(
+        service.start(input('create', { setup: { mcp: { door: door(1) } } })),
+      );
+      yield* rest(log);
+      yield* log.play(
+        service.send({
+          ...input('send', { setup: { mcp: { door: door(2) } } }),
+          session,
+        }),
+      );
+      yield* rest(log);
+      expect(calls.served).toEqual([given(1), 'removed', given(2), 'removed']);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a send changes the session to its settings, and back', () =>
+    Effect.gen(function* () {
+      const { add, changes, service, log } = yield* setup();
+      const { session } = yield* log.play(service.start(input('create')));
+      const send = (extra: Partial<StartInput<'opencode'>>) =>
+        Effect.map(
+          log.play(service.send({ ...input('create', extra), session })),
+          changes,
+        );
+      yield* send({});
+      expect(yield* send({})).toEqual([]);
       expect(
         yield* send({
           policy: { level: 'full', plan: true },
           model: { id: 'openai/gpt' },
         }),
       ).toEqual([
-        { permissions: full },
+        { permissions: [] },
         { model: { providerID: 'openai', id: 'gpt' } },
         { agent: 'plan' },
       ]);
-      expect(yield* send({})).toEqual([]);
-      now = {
-        ...now,
-        permissions: [
-          ...(now.permissions ?? []),
-          { action: 'shell', resource: 'ls', effect: 'allow' },
-        ],
-      };
-      expect(yield* send({ policy: { level: 'full' } })).toEqual([
+      expect(yield* send({})).toEqual([
+        { permissions: ASK },
+        { model: expect.objectContaining({ id: expect.any(String) }) },
         { agent: 'build' },
       ]);
-      const [ask] = yield* send({
-        policy: { level: 'ask' },
-        native: {
-          permissions: [{ action: 'edit', resource: 'a.ts', effect: 'allow' }],
+      add({ action: 'shell', resource: 'ls', effect: 'allow' });
+      expect(yield* send({})).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a fork at a reply keeps it, and what comes after is left', () =>
+    Effect.gen(function* () {
+      const opencode = yield* makeOpenCode();
+      const forked: Array<ForkInput> = [];
+      const listed = yield* opencode.messages({
+        sessionID: 'any' as SessionID,
+      });
+      const [newest] = listed.data;
+      if (newest === undefined) throw new Error('No message recorded');
+      const message = (id: string) => ({
+        ...newest,
+        id: id as typeof newest.id,
+      });
+      const pages: Array<unknown> = [];
+      const watched: OpenCodeService = {
+        ...opencode,
+        messages: (given) => {
+          pages.push(given);
+          return Effect.succeed(
+            given.cursor === undefined
+              ? {
+                  data: [message('m4'), message('m3')],
+                  cursor: { next: 'more' },
+                }
+              : { data: [message('m2'), message('m1')], cursor: {} },
+          );
         },
-      });
-      expect(ask).toMatchObject({
-        permissions: [
-          { action: 'shell', effect: 'ask' },
-          { action: 'edit', effect: 'ask' },
-          { action: 'external_directory', effect: 'ask' },
-          { action: 'edit', resource: 'a.ts', effect: 'allow' },
-        ],
-      });
+        fork: (given) => {
+          forked.push(given);
+          return opencode.fork(given);
+        },
+      };
+      const service = yield* makeAgent(watched);
+      const { session } = yield* service.start(input('create'));
+      const fork = (at: string) =>
+        service.fork({ ...input('fork'), session, at });
+      yield* fork('m2');
+      yield* fork('m4');
+      expect(forked.map(({ before }) => before)).toEqual(['m3', undefined]);
+      expect(pages).toHaveLength(3);
+      expect(messageOf(yield* Effect.flip(fork('none')))).toContain('none');
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect('a subagent is a job, and its end wakes the agent', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* setup();
+      const first = yield* log.play(service.start(input('subagent')));
+      yield* rest(log);
+      const all = { records: log.records() };
+      expect(only(all, 'jobStarted')).toMatchObject([
+        { job: { kind: 'agent', call: expect.any(String) } },
+      ]);
+      expect(only(all, 'jobEnded')).toMatchObject([{ status: 'completed' }]);
+      expect(only(all, 'started')).toEqual([
+        { type: 'started', by: 'user' },
+        { type: 'started', by: 'agent' },
+      ]);
+      const runs = new Set(log.records().map((record) => record.run));
+      expect([...runs].filter((run) => run !== null)).toHaveLength(2);
+      expect(ending(first).status).toBe('completed');
     }).pipe(Effect.scoped),
   );
 });

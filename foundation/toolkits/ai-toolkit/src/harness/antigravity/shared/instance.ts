@@ -33,13 +33,14 @@ import {
   type RunOptions,
 } from '../contract/index.ts';
 import { call, connect } from './driver.ts';
-import { Out } from './out.ts';
+import { Out, Own } from './out.ts';
 
 export interface Run {
   readonly elements: Array<Out>;
   readonly size: SubscriptionRef.SubscriptionRef<number>;
   readonly prompts: Array<Array<ContentBlock>>;
   readonly end: Deferred.Deferred<Out>;
+  readonly sent: Deferred.Deferred<void>;
   closed: boolean;
   cancelled: boolean;
 }
@@ -80,6 +81,7 @@ export interface Instance {
     request: SetSessionConfigOptionRequest,
   ) => Effect.Effect<SetSessionConfigOptionResponse, AntigravityError>;
   readonly stop: Effect.Effect<void>;
+  readonly close: Effect.Effect<void>;
 }
 
 export interface Settings {
@@ -95,8 +97,11 @@ export interface Options {
   readonly open: (
     agent: ClientContext,
   ) => Effect.Effect<Opened, AntigravityError>;
+  readonly tell: (own: Own) => Effect.Effect<void>;
   readonly onGone: (instance: Instance) => Effect.Effect<void>;
 }
+
+const CLOSES_WITHIN = '2 seconds';
 
 const failed = (message: string) =>
   Out.Ended({ status: 'failed', error: new AntigravityError({ message }) });
@@ -157,6 +162,8 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     refs: number;
     timer: Fiber.Fiber<void> | undefined;
     live: SubscriptionRef.SubscriptionRef<Live> | undefined;
+    session: string | undefined;
+    closing: boolean;
   } = {
     current: undefined,
     tail: undefined,
@@ -164,7 +171,21 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     refs: 0,
     timer: undefined,
     live: undefined,
+    session: undefined,
+    closing: false,
   };
+
+  const lost = (message: string) =>
+    state.closing ? Out.Ended({ status: 'cancelled' }) : failed(message);
+
+  const publish = (out: Out) =>
+    Effect.suspend(() =>
+      state.current !== undefined
+        ? push(state.current, out)
+        : state.session === undefined
+          ? Effect.void
+          : options.tell(Own.Out({ session: state.session, out })),
+    );
 
   const update = (f: (live: Live) => Live) =>
     Effect.suspend(() =>
@@ -187,7 +208,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
         );
         if (next) yield* SubscriptionRef.set(state.live, next);
       }
-      if (run) yield* push(run, Out.Record({ record: notification }));
+      yield* publish(Out.Record({ record: notification }));
     });
 
   const ask = (request: Request) =>
@@ -195,7 +216,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
       const answer = yield* Deferred.make<Answer>();
       pending.set(request.id, { request, answer });
       yield* syncRequests;
-      if (state.current) yield* push(state.current, Out.Requested({ request }));
+      yield* publish(Out.Requested({ request }));
       return yield* Deferred.await(answer);
     }).pipe(
       Effect.ensuring(
@@ -250,6 +271,7 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     .open(agent)
     .pipe(Effect.onError(() => Scope.close(scope, Exit.void)));
   const session = opened.sessionId;
+  state.session = session;
   yield* SubscriptionRef.update(live, (now): Live => ({
     ...now,
     session,
@@ -259,18 +281,23 @@ export const make = Effect.fn('Antigravity.instance')(function* (
       ? {}
       : { configOptions: opened.configOptions }),
   }));
+  const version = initialize.agentInfo?.version;
   const gone = yield* Deferred.make<void>();
 
-  const leave = Effect.gen(function* () {
-    if (!(yield* Deferred.succeed(gone, undefined))) return;
-    for (const entry of pending.values()) {
-      yield* Deferred.interrupt(entry.answer);
-    }
-    yield* options.onGone(self);
-  });
+  const leaveWith = (error?: string) =>
+    Effect.gen(function* () {
+      if (!(yield* Deferred.succeed(gone, undefined))) return;
+      yield* options.tell(
+        Own.Gone({ session, ...(error === undefined ? {} : { error }) }),
+      );
+      for (const entry of pending.values()) {
+        yield* Deferred.interrupt(entry.answer);
+      }
+      yield* options.onGone(self);
+    });
 
   const stop = Effect.uninterruptible(
-    leave.pipe(Effect.andThen(Scope.close(scope, Exit.void))),
+    leaveWith().pipe(Effect.andThen(Scope.close(scope, Exit.void))),
   );
 
   const linger = Effect.gen(function* () {
@@ -307,12 +334,14 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     Effect.suspend(() =>
       run.cancelled && index === 0
         ? Effect.succeed(Out.Ended({ status: 'cancelled' }))
-        : call(() =>
-            agent.request(methods.agent.session.prompt, {
+        : call(() => {
+            const answer = agent.request(methods.agent.session.prompt, {
               sessionId: session,
               prompt: run.prompts[index] ?? [],
-            }),
-          ).pipe(
+            });
+            Deferred.doneUnsafe(run.sent, Exit.void);
+            return answer;
+          }).pipe(
             Effect.match({
               onSuccess: ended,
               onFailure: (error) => Out.Ended({ status: 'failed', error }),
@@ -345,10 +374,16 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     Effect.gen(function* () {
       if (yield* Deferred.isDone(gone)) return undefined;
       const run: Run = {
-        elements: [Out.Started({ session })],
+        elements: [
+          Out.Started({
+            session,
+            ...(version === undefined ? {} : { version }),
+          }),
+        ],
         size: yield* SubscriptionRef.make(1),
         prompts: [input.prompt],
         end: yield* Deferred.make<Out>(),
+        sent: yield* Deferred.make<void>(),
         closed: false,
         cancelled: false,
       };
@@ -369,8 +404,9 @@ export const make = Effect.fn('Antigravity.instance')(function* (
           state.active -= 1;
           yield* update((now) => ({ ...now, status: 'ready' }));
           const dead = connection.signal.aborted;
-          if (dead) yield* leave;
-          const told = push(run, dead ? failed('agy exited') : out).pipe(
+          if (dead) yield* leaveWith('agy exited');
+          yield* Deferred.succeed(run.sent, undefined);
+          const told = push(run, dead ? lost('agy exited') : out).pipe(
             Effect.andThen(Deferred.succeed(mine, undefined)),
           );
           if (endsWithItsRun && state.refs === 1) {
@@ -384,35 +420,48 @@ export const make = Effect.fn('Antigravity.instance')(function* (
           yield* told;
           yield* release;
         });
-      yield* Effect.gen(function* () {
+      const work = Effect.gen(function* () {
         if (previous) yield* Deferred.await(previous);
         if (ahead > 0) {
           yield* update((now) => ({ ...now, queue: now.queue - 1 }));
         }
         state.current = run;
         yield* update((now) => ({ ...now, status: 'running' }));
-        return yield* Effect.raceFirst(
-          turn(run, input),
-          Deferred.await(gone).pipe(Effect.map(() => failed('agy exited'))),
-        );
-      }).pipe(
+        return yield* turn(run, input);
+      });
+      yield* Effect.raceFirst(
+        work,
+        Deferred.await(gone).pipe(Effect.map(() => lost('agy exited'))),
+      ).pipe(
         Effect.onExit((exit) =>
           finish(
-            Exit.isSuccess(exit) ? exit.value : failed('the instance stopped'),
+            Exit.isSuccess(exit) ? exit.value : lost('the instance stopped'),
           ),
         ),
-        Effect.forkIn(scope),
+        Effect.forkIn(options.parent),
       );
       return run;
     });
 
   const join = (message: Array<ContentBlock>) =>
-    Effect.suspend(() => {
+    Effect.gen(function* () {
       const run = state.current;
-      if (run === undefined || run.closed) return Effect.succeed(undefined);
+      if (run === undefined) return undefined;
+      yield* Deferred.await(run.sent);
+      if (state.current !== run || run.closed || run.cancelled)
+        return undefined;
       run.prompts.push(message);
-      return prompt(run, run.prompts.length - 1).pipe(Effect.as(run));
+      yield* prompt(run, run.prompts.length - 1);
+      return run;
     });
+
+  const close = Effect.gen(function* () {
+    state.closing = true;
+    yield* call(() =>
+      agent.request(methods.agent.session.close, { sessionId: session }),
+    ).pipe(Effect.timeoutOption(CLOSES_WITHIN), Effect.ignore);
+    yield* stop;
+  });
 
   const respond = (requestId: JsonRpcId, answer: Answer) =>
     Effect.suspend(() => {
@@ -461,10 +510,11 @@ export const make = Effect.fn('Antigravity.instance')(function* (
     cancel,
     setConfigOption,
     stop,
+    close,
   };
 
   yield* Effect.promise(() => connection.closed.then(noop, noop)).pipe(
-    Effect.andThen(leave),
+    Effect.andThen(Effect.suspend(() => leaveWith('agy exited'))),
     Effect.forkIn(scope),
   );
   yield* linger;

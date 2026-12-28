@@ -2,7 +2,13 @@ import { describe, expect, it } from '@effect/vitest';
 import type { Duration } from 'effect';
 import { Effect, Fiber, Layer, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
-import { Codex, CodexError, type Live, type Out } from '../contract/index.ts';
+import {
+  Codex,
+  CodexError,
+  type Live,
+  type Out,
+  type Own,
+} from '../contract/index.ts';
 import { layer as fakeDriverLayer } from '../fake/driver.ts';
 import {
   answers,
@@ -97,6 +103,62 @@ const startBlocked = Effect.gen(function* () {
   if (requested?._tag !== 'Requested') throw new Error('No request');
   return { id, outs, first, request: requested.request };
 });
+
+const listening = Effect.gen(function* () {
+  const codex = yield* Codex;
+  const own: Array<Own> = [];
+  const heard = yield* codex.listen;
+  yield* heard.pipe(
+    Stream.runForEach((one) => Effect.sync(() => own.push(one))),
+    Effect.forkScoped,
+  );
+  return own;
+});
+
+const jobsOf = (own: ReadonlyArray<Own>) =>
+  own.flatMap((one) => (one._tag === 'Job' ? [one.job] : []));
+
+const settled = (test: () => boolean) =>
+  Effect.gen(function* () {
+    for (let turn = 0; turn < 1_000 && !test(); turn += 1)
+      yield* Effect.yieldNow;
+    expect(test()).toBe(true);
+  });
+
+const subagent = recordings['subagent'];
+const isMainTurn = (step: Recording['messages'][number]) =>
+  'method' in step &&
+  step.method === 'turn/completed' &&
+  step.params.threadId === subagent?.thread;
+const longSubagent: Recording = {
+  thread: subagent?.thread ?? '',
+  turn: subagent?.turn ?? '',
+  messages: (subagent?.messages ?? []).flatMap((step) =>
+    'method' in step &&
+    step.method === 'item/started' &&
+    step.params.item.type === 'collabAgentToolCall'
+      ? [...(subagent?.messages.filter(isMainTurn) ?? []), { wait: 20_000 }]
+      : isMainTurn(step)
+        ? []
+        : [step],
+  ),
+};
+
+const created = recordings['create'];
+const twice: Recording = {
+  thread: created?.thread ?? '',
+  turn: created?.turn ?? '',
+  messages: [
+    ...(created?.messages ?? []),
+    { wait: 1_000 },
+    ...(JSON.parse(
+      JSON.stringify(created?.messages ?? []).replaceAll(
+        created?.turn ?? '',
+        'own-turn',
+      ),
+    ) as Recording['messages']),
+  ],
+};
 
 const accept = { decision: 'accept' } as const;
 
@@ -206,7 +268,7 @@ describe('Codex on the fake driver', () => {
         yield* Fiber.join(third),
       ];
       expect(two.slice(0, 2)).toEqual([
-        { _tag: 'Started', session: id },
+        { _tag: 'Started', session: id, version: '0.164.0' },
         { _tag: 'Queued', position: 1 },
       ]);
       expect(three[1]).toEqual({ _tag: 'Queued', position: 2 });
@@ -327,7 +389,7 @@ describe('Codex on the fake driver', () => {
       const later = yield* Fiber.join(steer);
       expect(outs.some((out) => out._tag === 'Steered')).toBe(false);
       expect(later.slice(0, 2)).toEqual([
-        { _tag: 'Started', session: id },
+        { _tag: 'Started', session: id, version: '0.164.0' },
         { _tag: 'Queued', position: 1 },
       ]);
       expect(ended(later).status).toBe('completed');
@@ -630,5 +692,107 @@ describe('Codex on the real driver', () => {
         _tag: 'CodexError',
       });
     }),
+  );
+
+  it.effect('a background command is a job that outlives its Run', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const own = yield* listening;
+      const outs = yield* Stream.runCollect(
+        codex.run({ turn: turn('background') }),
+      );
+      expect(ended(outs).status).toBe('completed');
+      yield* settled(() => own.length === 1);
+      yield* TestClock.adjust('10 seconds');
+      expect(yield* codex.live).toHaveLength(1);
+      expect(jobsOf(own)).toEqual([
+        {
+          id: expect.stringMatching(/^exec-/),
+          kind: 'command',
+          title: expect.stringContaining('sleep 25'),
+          call: expect.stringMatching(/^exec-/),
+          status: 'running',
+        },
+      ]);
+      yield* TestClock.adjust('10 seconds');
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(jobsOf(own).at(-1)).toMatchObject({ status: 'completed' });
+      expect(own.some((one) => one._tag === 'Out')).toBe(true);
+      expect(yield* codex.live).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(setup().layer)),
+  );
+
+  it.effect('stopJob ends a background command, close ends all of it', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const own = yield* listening;
+      const start = Effect.gen(function* () {
+        const before = own.length;
+        const outs = yield* Stream.runCollect(
+          codex.run({ turn: turn('background') }),
+        );
+        yield* settled(() => own.length > before);
+        return startedId(outs);
+      });
+      const first = yield* start;
+      const id = jobsOf(own)[0]?.id ?? '';
+      expect(
+        (yield* codex.stopJob(first, 'other').pipe(Effect.flip)).message,
+      ).toContain('did not stop');
+      yield* codex.stopJob(first, id);
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(jobsOf(own).map((job) => job.status)).toEqual([
+        'running',
+        'stopped',
+      ]);
+      const second = yield* start;
+      yield* codex.close(second);
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(own.at(-1)).toEqual({ _tag: 'Gone', session: second });
+      expect(jobsOf(own).at(-1)?.status).toBe('stopped');
+      expect(yield* codex.live).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(setup().layer)),
+  );
+
+  it.effect('a subagent still working after the turn is a job', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const own = yield* listening;
+      yield* Stream.runCollect(codex.run({ turn: turn('long') }));
+      yield* settled(() => own.some((one) => one._tag === 'Job'));
+      expect(jobsOf(own)).toEqual([
+        {
+          id: expect.any(String),
+          kind: 'agent',
+          title: 'banana_task',
+          call: expect.stringMatching(/^call_/),
+          status: 'running',
+        },
+      ]);
+      yield* TestClock.adjust('20 seconds');
+      yield* settled(() => own.at(-1)?._tag === 'Gone');
+      expect(jobsOf(own).at(-1)?.status).toBe('completed');
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(setup({ recordings: { long: longSubagent } }).layer),
+    ),
+  );
+
+  it.effect('a turn Codex starts by itself is a Run of its own', () =>
+    Effect.gen(function* () {
+      const codex = yield* Codex;
+      const own = yield* listening;
+      yield* Stream.runCollect(codex.run({ turn: turn('twice') }));
+      yield* TestClock.adjust('1 second');
+      yield* settled(() => own.some((one) => one._tag === 'Run'));
+      const run = own.find((one) => one._tag === 'Run');
+      if (run?._tag !== 'Run') throw new Error('No own Run');
+      const outs = yield* Stream.runCollect(run.run);
+      expect(startedId(outs)).toBe(run.session);
+      expect(ended(outs).status).toBe('completed');
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(setup({ linger: 5_000, recordings: { twice } }).layer),
+    ),
   );
 });

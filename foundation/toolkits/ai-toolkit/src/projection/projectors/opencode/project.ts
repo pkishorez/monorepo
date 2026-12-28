@@ -1,18 +1,19 @@
 import type {
   Event,
   FormCreated,
-  Out,
   PermissionAsked,
   Request,
 } from '../../../harness/opencode/contract/index.ts';
 import {
+  field,
   isObject,
   oneLine,
+  optional,
   str,
   type Choice,
   type Context,
-  type Entry,
   type Item,
+  type Part,
   type Projected,
   type Question,
 } from '../../shared/index.ts';
@@ -25,14 +26,6 @@ export const DECISIONS: ReadonlyArray<Choice> = [
   { id: 'always', label: 'Allow for this session' },
   { id: 'deny', label: 'Deny' },
 ];
-
-export const blockOf = (
-  data: { readonly assistantMessageID: string; readonly ordinal: number },
-  channel: 'text' | 'reasoning',
-): string =>
-  channel === 'text'
-    ? `${data.assistantMessageID}:${data.ordinal}`
-    : `${data.assistantMessageID}:reasoning:${data.ordinal}`;
 
 const titleOf = (permission: PermissionAsked['data']): string => {
   const resources = permission.resources.join(', ');
@@ -150,149 +143,108 @@ export const questionOf = (request: Request): Question | undefined =>
     ? permissionOf(request.data)
     : formOf(request.data.form);
 
-const chunk = (
-  channel: 'text' | 'reasoning',
-  stream: string,
-  text: string,
-): Projected => ({
-  agent: null,
-  role: 'assistant',
-  parts: [{ type: 'chunk', channel, text, stream }],
-});
-
-const whole = (
-  channel: 'text' | 'reasoning',
-  stream: string,
-  text: string,
-): Projected | undefined =>
-  text.trim() === ''
-    ? undefined
-    : {
-        agent: null,
-        role: 'assistant',
-        parts: [{ type: channel, text, stream }],
-      };
-
-const recordOf = (record: Event, limit: number): Projected | undefined => {
+export const raw = (
+  record: Event,
+  { session, limit }: Context,
+): Projected | undefined => {
+  const from = field(record.data, 'sessionID');
+  const agent = from === undefined || from === session ? null : from;
+  const one = (part: Part): Projected => ({ agent, parts: [part] });
   switch (record.type) {
-    case 'session.text.delta':
-      return chunk('text', blockOf(record.data, 'text'), record.data.delta);
-    case 'session.text.ended':
-      return whole('text', blockOf(record.data, 'text'), record.data.text);
-    case 'session.reasoning.delta':
-      return chunk(
-        'reasoning',
-        blockOf(record.data, 'reasoning'),
-        record.data.delta,
-      );
-    case 'session.reasoning.ended':
-      return whole(
-        'reasoning',
-        blockOf(record.data, 'reasoning'),
-        record.data.text,
-      );
+    case 'session.created': {
+      const parent = record.data.parentID;
+      return agent === null || parent === undefined
+        ? undefined
+        : {
+            agent: parent === session ? null : parent,
+            parts: [
+              {
+                type: 'agent',
+                id: agent,
+                ...optional('title', str(record.data.title)),
+                ...optional('agentType', str(record.data.agent)),
+              },
+            ],
+          };
+    }
+    case 'session.execution.started':
+      return agent === null ? undefined : one({ type: 'start', by: 'agent' });
+    case 'session.inbox.enqueued': {
+      const { item } = record.data;
+      return agent === null || item.type !== 'user'
+        ? undefined
+        : one({
+            type: 'prompt',
+            text: item.payload.text,
+            images: [],
+            steered: false,
+          });
+    }
+    case 'session.tool.input.started':
+      return one({
+        type: 'named',
+        call: record.data.id,
+        name: record.data.name,
+      });
     case 'session.tool.called':
-      return {
-        agent: null,
-        role: 'assistant',
-        parts: [toolOf(record.data.id, record.data.input)],
-      };
+      return one(toolOf(record.data.id, record.data.input));
+    case 'session.tool.progress': {
+      const child = str(record.data.metadata['sessionID']);
+      return child === undefined
+        ? undefined
+        : one({ type: 'agent', id: child, call: record.data.id });
+    }
     case 'session.tool.success':
-      return {
-        agent: null,
-        role: 'tool',
-        parts: [
-          resultOf(record.data.id, record.data.content, undefined, limit),
-        ],
-      };
+      return one(
+        resultOf(record.data.id, record.data.content, undefined, limit),
+      );
     case 'session.tool.failed':
-      return {
-        agent: null,
-        role: 'tool',
-        parts: [
-          resultOf(
-            record.data.id,
-            record.data.content,
-            record.data.error.message,
-            limit,
-          ),
-        ],
-      };
+      return one(
+        resultOf(
+          record.data.id,
+          record.data.content,
+          record.data.error.message,
+          limit,
+        ),
+      );
     case 'session.step.ended': {
       const tokens = record.data.tokens;
       if (tokens === undefined) return undefined;
-      return {
-        agent: null,
-        role: 'system',
-        parts: [
-          {
-            type: 'context',
-            used: tokens.input + tokens.cache.read + tokens.cache.write,
-          },
-        ],
-      };
+      return one({
+        type: 'context',
+        used: tokens.input + tokens.cache.read + tokens.cache.write,
+      });
     }
+    case 'session.execution.succeeded':
+      return agent === null
+        ? undefined
+        : one({ type: 'end', status: 'completed' });
+    case 'session.execution.interrupted':
+      return agent === null
+        ? undefined
+        : one({ type: 'end', status: 'cancelled' });
+    case 'session.execution.failed':
+      return agent === null
+        ? undefined
+        : one({
+            type: 'end',
+            status: 'failed',
+            error: record.data.error.message,
+          });
     case 'session.retry.scheduled':
-      return {
-        agent: null,
-        role: 'system',
-        parts: [
-          {
-            type: 'error',
-            message: `${record.data.error.message} (retrying)`,
-          },
-        ],
-      };
+      return one({
+        type: 'error',
+        message: `${record.data.error.message} (retrying)`,
+      });
     case 'session.compaction.ended':
-      return {
-        agent: null,
-        role: 'system',
-        parts: [{ type: 'notice', text: 'Context compacted' }],
-      };
+      return one({ type: 'notice', text: 'Context compacted' });
     default:
       return undefined;
   }
 };
 
-const promptOf = (message: unknown): Projected => {
+export const promptOf = (message: unknown): Part => {
   const payload = isObject(message) ? message['payload'] : undefined;
   const text = isObject(payload) ? str(payload['text']) : undefined;
-  return {
-    agent: null,
-    role: 'user',
-    parts: [{ type: 'prompt', text: text ?? '', images: [], steered: true }],
-  };
-};
-
-export const project = (
-  entry: Entry<Out>,
-  context: Required<Context>,
-): Projected | undefined => {
-  const out = entry.record;
-  switch (out._tag) {
-    case 'Record':
-      return recordOf(out.record, context.limit);
-    case 'Requested': {
-      const question = questionOf(out.request);
-      return question === undefined
-        ? undefined
-        : { agent: null, role: 'assistant', parts: [question] };
-    }
-    case 'Steered':
-      return promptOf(out.message);
-    case 'Ended':
-      return {
-        agent: null,
-        role: 'system',
-        parts: [
-          {
-            type: 'end',
-            status: out.status,
-            ...(out.error === undefined ? {} : { error: out.error }),
-          },
-        ],
-      };
-    default:
-      return undefined;
-  }
+  return { type: 'prompt', text: text ?? '', images: [], steered: true };
 };

@@ -11,7 +11,8 @@ import type {
   SDKUserMessage,
   SDKUserMessageReplay,
 } from '@anthropic-ai/claude-agent-sdk';
-import type { Data } from 'effect';
+import type { Data, Stream } from 'effect';
+import type { ClaudeError } from './errors.js';
 
 export type Prompt = SDKUserMessage['message']['content'];
 
@@ -59,6 +60,24 @@ export type Out = Data.TaggedEnum<{
   };
 }>;
 
+export interface Job {
+  readonly id: string;
+  readonly kind: 'command' | 'agent' | 'other';
+  readonly title: string;
+  readonly call?: string;
+  readonly status: 'running' | 'completed' | 'failed' | 'stopped';
+}
+
+export type Own = Data.TaggedEnum<{
+  Run: {
+    readonly session: string;
+    readonly run: Stream.Stream<Out, ClaudeError>;
+  };
+  Out: { readonly session: string; readonly out: Out };
+  Job: { readonly session: string; readonly job: Job };
+  Gone: { readonly session: string; readonly error?: string };
+}>;
+
 export interface Live {
   readonly session: string;
   readonly cwd: string;
@@ -74,6 +93,7 @@ export interface RunInput {
   readonly cwd: string;
   readonly prompt: Prompt;
   readonly options?: ClaudeOptions;
+  readonly background?: boolean;
 }
 
 export type Mode = 'queue' | 'steer';

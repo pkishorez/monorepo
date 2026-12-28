@@ -7,6 +7,7 @@ import {
   identity,
   Layer,
   Option,
+  PubSub,
   RcMap,
   Scope,
   Stream,
@@ -27,6 +28,7 @@ import {
   make as makeInstance,
   type Settings,
 } from './instance.ts';
+import type { Own } from './out.ts';
 
 export interface Options {
   readonly linger?: Duration.Input;
@@ -50,19 +52,6 @@ interface Held {
   readonly release: Effect.Effect<void>;
 }
 
-const opened = (
-  connection: Connection,
-  id: string,
-  answer: { readonly cwd: string; readonly model: string },
-  settings: Settings,
-) =>
-  makeInstance(connection, {
-    id,
-    cwd: answer.cwd,
-    model: answer.model,
-    settings,
-  });
-
 const settingsOf = (thread: Settings | undefined): Settings => ({
   ...(thread?.config === undefined ? {} : { config: thread.config }),
   ...(thread?.baseInstructions === undefined
@@ -81,6 +70,7 @@ export const make = (options: Options = {}) =>
     const driver = yield* Driver;
     const instances = new Map<string, Instance>();
     const openers = new Map<string, Open>();
+    const own = yield* PubSub.unbounded<Own>();
 
     const map: RcMap.RcMap<string, Instance, CodexError> = yield* RcMap.make({
       lookup: (id: string) =>
@@ -104,6 +94,25 @@ export const make = (options: Options = {}) =>
         }),
       idleTimeToLive: options.linger ?? Duration.seconds(30),
     });
+
+    const opened = (
+      connection: Connection,
+      id: string,
+      answer: { readonly cwd: string; readonly model: string },
+      settings: Settings,
+    ) =>
+      makeInstance(connection, {
+        id,
+        cwd: answer.cwd,
+        model: answer.model,
+        settings,
+        tell: (one) => Effect.asVoid(PubSub.publish(own, one)),
+        hold: Effect.gen(function* () {
+          const scope = yield* Scope.make();
+          yield* RcMap.get(map, id).pipe(Scope.provide(scope), Effect.ignore);
+          return Scope.close(scope, Exit.void);
+        }),
+      });
 
     const hold = (
       send: Opening,
@@ -131,10 +140,10 @@ export const make = (options: Options = {}) =>
             if (mode === 'steer') return { instance, release };
             yield* release;
             return yield* new CodexError({
-              message: `Codex thread ${id} is running with another config or other instructions: send these once its Run has ended`,
+              message: `Codex thread ${id} is running with another config or other instructions: send these once its Run and its background jobs have ended`,
             });
           }
-          yield* instance.close;
+          yield* instance.reopen;
         }
         yield* RcMap.invalidate(map, id);
         yield* release;
@@ -295,6 +304,13 @@ export const make = (options: Options = {}) =>
         ),
       cancel: (session) =>
         Effect.flatMap(found(session), (instance) => instance.cancel),
+      stopJob: (session, job) =>
+        Effect.flatMap(found(session), (instance) => instance.stopJob(job)),
+      close: (session) =>
+        Effect.flatMap(found(session), (instance) =>
+          Effect.andThen(instance.close, RcMap.invalidate(map, session)),
+        ),
+      listen: Effect.map(PubSub.subscribe(own), Stream.fromSubscription),
       watch: (session) =>
         Stream.unwrap(
           Effect.map(RcMap.getOption(map, session), (instance) =>

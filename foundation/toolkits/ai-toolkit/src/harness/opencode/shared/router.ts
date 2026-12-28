@@ -4,6 +4,7 @@ import {
   Effect,
   Exit,
   Option,
+  PubSub,
   RcMap,
   Scope,
   Stream,
@@ -17,7 +18,7 @@ import {
 } from '../contract/index.js';
 import { Driver } from './driver.js';
 import { type Instance, make } from './instance.js';
-import { Out } from './out.js';
+import { Out, type Own } from './out.js';
 import { type Run, stream } from './run.js';
 
 export interface RouterOptions {
@@ -29,10 +30,21 @@ export const makeRouter = (options: RouterOptions = {}) =>
   Effect.gen(function* () {
     const driver = yield* Driver;
     const scope = yield* Effect.scope;
+    const own = yield* PubSub.unbounded<Own>();
     const registry = new Map<SessionID, Instance>();
     const instances: RcMap.RcMap<SessionID, Instance> = yield* RcMap.make({
       lookup: (id: SessionID) =>
-        make(id, driver, RcMap.invalidate(instances, id)).pipe(
+        make({
+          id,
+          driver,
+          release: RcMap.invalidate(instances, id),
+          tell: (one) => Effect.asVoid(PubSub.publish(own, one)),
+          hold: Effect.gen(function* () {
+            const held = yield* Scope.make();
+            yield* RcMap.get(instances, id).pipe(Scope.provide(held));
+            return Scope.close(held, Exit.void);
+          }),
+        }).pipe(
           Effect.tap((instance) =>
             Effect.acquireRelease(
               Effect.sync(() => registry.set(id, instance)),
@@ -122,6 +134,9 @@ export const makeRouter = (options: RouterOptions = {}) =>
       respond: (session, requestId, answer) =>
         withLive(session, (i) => i.respond(requestId, answer)),
       cancel: (session) => withLive(session, (i) => i.cancel),
+      stopJob: (session, job) => withLive(session, (i) => i.stopJob(job)),
+      close: (session) => withLive(session, (i) => i.close),
+      listen: Effect.map(PubSub.subscribe(own), Stream.fromSubscription),
       watch: (session) =>
         Stream.unwrap(
           existing(session).pipe(

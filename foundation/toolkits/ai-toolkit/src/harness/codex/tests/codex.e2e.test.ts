@@ -225,7 +225,11 @@ describe.runIf(e2e)('Codex on the real codex app-server', () => {
         expect(ended(outs).result).toContain('STEERED');
         if (joined === undefined) throw new Error('No steer sent');
         const steer = yield* Fiber.join(joined);
-        expect(steer).toEqual(outs);
+        expect(steer).toEqual(
+          outs.map((out) =>
+            out._tag === 'Started' ? { ...out, joined: true } : out,
+          ),
+        );
       }).pipe(Effect.provide(layer)),
     120_000,
   );

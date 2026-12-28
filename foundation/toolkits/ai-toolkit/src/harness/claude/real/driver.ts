@@ -62,6 +62,7 @@ const connect = (live: Query, write: Connection['write']): Connection => {
       setModel: live.setModel.bind(live),
       setPermissionMode: live.setPermissionMode.bind(live),
       applyFlagSettings: live.applyFlagSettings.bind(live),
+      stopTask: live.stopTask.bind(live),
       interrupt: () => interrupt({ cancelQueued: true }),
       usage: () =>
         live.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({

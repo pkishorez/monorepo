@@ -1,0 +1,151 @@
+{
+  "steps": [
+    {
+      "update": {
+        "sessionUpdate": "session_info_update",
+        "title": "Run Shell Command In Background"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 19786,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 19624,
+              "outputTokens": 162,
+              "cachedReadTokens": 0,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 118,
+              "totalTokens": 19786
+            }
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_11366243773312486008",
+        "name": "run_command",
+        "args": {
+          "CommandLine": "sleep 15 && echo finished",
+          "WaitMsBeforeAsync": 500,
+          "toolSummary": "Background sleep command"
+        },
+        "status": "in_progress",
+        "kind": "execute",
+        "title": "sleep 15 && echo finished",
+        "rawInput": {
+          "CommandLine": "sleep 15 && echo finished",
+          "WaitMsBeforeAsync": 500,
+          "toolSummary": "Background sleep command"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "started"
+        },
+        "messageId": "step-3"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 20012,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 22220,
+              "outputTokens": 184,
+              "cachedReadTokens": 17394,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 138,
+              "totalTokens": 39798
+            }
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_11366243773312486008",
+        "name": "run_command",
+        "args": {
+          "CommandLine": "sleep 15 && echo finished",
+          "WaitMsBeforeAsync": 500,
+          "toolSummary": "Background sleep command"
+        },
+        "status": "completed",
+        "kind": "execute",
+        "title": "sleep 15 && echo finished",
+        "rawInput": {
+          "CommandLine": "sleep 15 && echo finished",
+          "WaitMsBeforeAsync": 500,
+          "toolSummary": "Background sleep command"
+        },
+        "rawOutput": {
+          "output": "Duration: 15s\nCommand exited with code 0.\n\nCommand output:\nfinished\r\n",
+          "exit_code": 0
+        },
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "type": "text",
+              "text": "Duration: 15s\nCommand exited with code 0.\n\nCommand output:\nfinished\r\n"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "agent_message_chunk",
+        "content": {
+          "type": "text",
+          "text": "\n\ndone"
+        },
+        "messageId": "step-5"
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "usage_update",
+        "used": 20303,
+        "size": 1048576,
+        "_meta": {
+          "antigravity": {
+            "turnUsage": {
+              "inputTokens": 24559,
+              "outputTokens": 207,
+              "cachedReadTokens": 35335,
+              "cachedWriteTokens": 0,
+              "thoughtTokens": 159,
+              "totalTokens": 60101
+            }
+          }
+        }
+      }
+    }
+  ],
+  "response": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 24559,
+      "outputTokens": 207,
+      "cachedReadTokens": 35335,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 159,
+      "totalTokens": 60101
+    }
+  }
+}

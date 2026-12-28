@@ -1,0 +1,14 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"subagent","images":[],"steered":false}]}
+{"projection":1,"id":"000004","session":"session-1","run":"run-1","at":4,"agent":null,"parts":[{"type":"context","used":19792,"size":1048576}]}
+{"projection":1,"id":"000005","session":"session-1","run":"run-1","at":5,"agent":null,"parts":[{"type":"tool","id":"call_13284783874661982053","name":"invoke_subagent","title":"Shell Command Runner","kind":"agent","prompt":"Run the shell command echo hello-sub, then reply with the single word banana","agent":"call_13284783874661982053","agentType":"self"}]}
+{"projection":1,"id":"000006","session":"session-1","run":"run-1","at":6,"agent":null,"parts":[{"type":"result","call":"call_13284783874661982053","output":"","truncated":false,"error":false}]}
+{"projection":1,"id":"000007","session":"session-1","run":"run-1","at":7,"agent":null,"parts":[{"type":"text","block":"d786b4af-c32f-45a5-9d77-dc7c74119a04:1","channel":"text","offset":0,"text":"Inv"}]}
+{"projection":1,"id":"000008","session":"session-1","run":"run-1","at":8,"agent":null,"parts":[{"type":"text","block":"d786b4af-c32f-45a5-9d77-dc7c74119a04:1","channel":"text","offset":3,"text":"oked the subagent (`fcefd36d-06d6-4cf7-a6b1"}]}
+{"projection":1,"id":"000009","session":"session-1","run":"run-1","at":9,"agent":null,"parts":[{"type":"text","block":"d786b4af-c32f-45a5-9d77-dc7c74119a04:1","channel":"text","offset":46,"text":"-594ee7b219ed`). Waiting for its reply."}]}
+{"projection":1,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"context","used":20134,"size":1048576}]}
+{"projection":1,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"text","block":"d786b4af-c32f-45a5-9d77-dc7c74119a04:2","channel":"text","offset":0,"text":"\n\nThe subagent replied: `banana"}]}
+{"projection":1,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"text","block":"d786b4af-c32f-45a5-9d77-dc7c74119a04:2","channel":"text","offset":31,"text":"`"}]}
+{"projection":1,"id":"000013","session":"session-1","run":"run-1","at":13,"agent":null,"parts":[{"type":"context","used":20283,"size":1048576}]}
+{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"end","status":"completed"},{"type":"usage","usage":{"input":24528,"output":272,"cacheRead":35409,"cacheWrite":0}}]}

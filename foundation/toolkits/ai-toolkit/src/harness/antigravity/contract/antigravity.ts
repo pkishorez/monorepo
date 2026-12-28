@@ -4,6 +4,7 @@ import type {
   ContentBlock,
   CreateElicitationRequest,
   CreateElicitationResponse,
+  ForkSessionRequest,
   InitializeResponse,
   JsonRpcId,
   ListSessionsRequest,
@@ -20,7 +21,13 @@ import type {
   SetSessionConfigOptionRequest,
   SetSessionConfigOptionResponse,
 } from '@agentclientprotocol/sdk/unstable';
-import { Context, type Data, type Effect, type Stream } from 'effect';
+import {
+  Context,
+  type Data,
+  type Effect,
+  type Scope,
+  type Stream,
+} from 'effect';
 import type { AntigravityError, NotLive } from './errors.ts';
 import type { PromptInput, Quota, Result } from './print.ts';
 
@@ -56,6 +63,10 @@ export interface SendInput extends RunOptions {
   readonly mode?: 'queue' | 'steer';
 }
 
+export interface ForkInput extends RunOptions {
+  readonly session: ForkSessionRequest;
+}
+
 export type Request =
   | {
       readonly method: 'session/request_permission';
@@ -86,7 +97,11 @@ export interface Answered extends PromptResponse {
 }
 
 export type Out = Data.TaggedEnum<{
-  Started: { readonly session: string; readonly joined?: true };
+  Started: {
+    readonly session: string;
+    readonly joined?: true;
+    readonly version?: string;
+  };
   Queued: { readonly position: number };
   Record: { readonly record: SessionNotification };
   Requested: { readonly request: Request };
@@ -96,6 +111,11 @@ export type Out = Data.TaggedEnum<{
     readonly result?: Answered;
     readonly error?: AntigravityError;
   };
+}>;
+
+export type Own = Data.TaggedEnum<{
+  Out: { readonly session: string; readonly out: Out };
+  Gone: { readonly session: string; readonly error?: string };
 }>;
 
 export interface Live {
@@ -120,12 +140,14 @@ export interface AntigravityService {
   readonly harness: 'antigravity';
   readonly run: (input: RunInput) => Stream.Stream<Out, AntigravityError>;
   readonly send: (input: SendInput) => Stream.Stream<Out, AntigravityError>;
+  readonly fork: (input: ForkInput) => Stream.Stream<Out, AntigravityError>;
   readonly respond: (
     session: string,
     requestId: JsonRpcId,
     answer: Answer,
   ) => Effect.Effect<void, NotLive | AntigravityError>;
   readonly cancel: (session: string) => Effect.Effect<void, NotLive>;
+  readonly listen: Effect.Effect<Stream.Stream<Own>, never, Scope.Scope>;
   readonly watch: (session: string) => Stream.Stream<Live>;
   readonly live: Effect.Effect<ReadonlyArray<Live>>;
   readonly initialize: (
@@ -136,9 +158,7 @@ export interface AntigravityService {
     request?: ListSessionsRequest,
     flags?: Flags,
   ) => Effect.Effect<ListSessionsResponse, AntigravityError>;
-  readonly closeSession: (
-    session: string,
-  ) => Effect.Effect<void, NotLive | AntigravityError>;
+  readonly closeSession: (session: string) => Effect.Effect<void, NotLive>;
   readonly setConfigOption: (
     request: SetSessionConfigOptionRequest,
   ) => Effect.Effect<

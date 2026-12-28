@@ -1,0 +1,122 @@
+{
+ "running": false,
+ "items": [
+  {
+   "id": "000001",
+   "run": "run-1",
+   "at": 1,
+   "type": "prompt",
+   "text": "question",
+   "images": [],
+   "steered": false
+  },
+  {
+   "id": "000004",
+   "run": "run-1",
+   "at": 4,
+   "type": "tool",
+   "tool": {
+    "type": "tool",
+    "id": "call_4561930390651753899",
+    "name": "ask_question",
+    "title": "Run ask_question",
+    "kind": "question",
+    "items": [
+     {
+      "id": "0",
+      "text": "What is your favourite colour?",
+      "choices": [
+       {
+        "id": "(Recommended) Red",
+        "label": "(Recommended) Red"
+       },
+       {
+        "id": "Blue",
+        "label": "Blue"
+       }
+      ],
+      "multiple": false,
+      "other": true,
+      "secret": false
+     }
+    ]
+   },
+   "status": "completed",
+   "result": {
+    "type": "result",
+    "call": "call_4561930390651753899",
+    "output": "",
+    "truncated": false,
+    "error": false
+   }
+  },
+  {
+   "id": "000006",
+   "run": "run-1",
+   "at": 6,
+   "type": "question",
+   "question": {
+    "type": "question",
+    "kind": "question",
+    "title": "What is your favourite colour?",
+    "items": [
+     {
+      "id": "q1",
+      "text": "What is your favourite colour?",
+      "choices": [
+       {
+        "id": "1",
+        "label": "(Recommended) Red"
+       },
+       {
+        "id": "2",
+        "label": "Blue"
+       }
+      ],
+      "multiple": false,
+      "other": true,
+      "secret": false
+     }
+    ],
+    "request": "0",
+    "call": "call_4561930390651753899"
+   },
+   "status": "answered",
+   "reply": {
+    "q1": {
+     "choices": [
+      "1"
+     ]
+    }
+   }
+  },
+  {
+   "id": "000010",
+   "run": "run-1",
+   "at": 10,
+   "type": "text",
+   "channel": "text",
+   "text": "Blue"
+  },
+  {
+   "id": "000012",
+   "run": "run-1",
+   "at": 12,
+   "type": "end",
+   "status": "completed",
+   "usage": {
+    "input": 4422,
+    "output": 46,
+    "cacheRead": 28574,
+    "cacheWrite": 0
+   }
+  }
+ ],
+ "queued": [],
+ "agents": {},
+ "jobs": [],
+ "context": {
+  "used": 16560,
+  "size": 1048576
+ }
+}

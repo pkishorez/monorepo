@@ -1,4 +1,4 @@
-// Generated from codex-cli 0.164.0 by src/harness/codex/tests/protocol.ts. Do not edit.
+// Generated from codex-cli 0.177.3 by src/harness/codex/tests/protocol.ts. Do not edit.
 
 /**
  * A path that is guaranteed to be absolute and normalized (though it is not
@@ -51,7 +51,7 @@ export type ClientNotification = { "method": "initialized" };
 /**
  * Request from the client to the server.
  */
-export type ClientRequest = { "method": "initialize", id: RequestId, params: InitializeParams, } | { "method": "server/diagnostics", id: RequestId, params: ServerDiagnosticsParams, } | { "method": "userVerification/status", id: RequestId, params: UserVerificationStatusParams, } | { "method": "userVerification/enroll", id: RequestId, params: UserVerificationEnrollParams, } | { "method": "userVerification/delete", id: RequestId, params: UserVerificationDeleteParams, } | { "method": "userVerification/verify", id: RequestId, params: UserVerificationVerifyParams, } | { "method": "userVerification/cancel", id: RequestId, params: UserVerificationCancelParams, } | { "method": "thread/start", id: RequestId, params: ThreadStartParams, } | { "method": "thread/resume", id: RequestId, params: ThreadResumeParams, } | { "method": "thread/fork", id: RequestId, params: ThreadForkParams, } | { "method": "thread/sample", id: RequestId, params: ThreadSampleParams, } | { "method": "thread/sample/cancel", id: RequestId, params: ThreadSampleCancelParams, } | { "method": "thread/archive", id: RequestId, params: ThreadArchiveParams, } | { "method": "thread/delete", id: RequestId, params: ThreadDeleteParams, } | { "method": "thread/unsubscribe", id: RequestId, params: ThreadUnsubscribeParams, } | { "method": "thread/increment_elicitation", id: RequestId, params: ThreadIncrementElicitationParams, } | { "method": "thread/decrement_elicitation", id: RequestId, params: ThreadDecrementElicitationParams, } | { "method": "thread/name/set", id: RequestId, params: ThreadSetNameParams, } | { "method": "thread/prediction/request", id: RequestId, params: ThreadPredictionRequestParams, } | { "method": "thread/goal/set", id: RequestId, params: ThreadGoalSetParams, } | { "method": "thread/goal/get", id: RequestId, params: ThreadGoalGetParams, } | { "method": "thread/goal/clear", id: RequestId, params: ThreadGoalClearParams, } | { "method": "thread/queue/add", id: RequestId, params: ThreadQueueAddParams, } | { "method": "thread/queue/list", id: RequestId, params: ThreadQueueListParams, } | { "method": "thread/queue/update", id: RequestId, params: ThreadQueueUpdateParams, } | { "method": "thread/queue/delete", id: RequestId, params: ThreadQueueDeleteParams, } | { "method": "thread/queue/reorder", id: RequestId, params: ThreadQueueReorderParams, } | { "method": "thread/queue/start", id: RequestId, params: ThreadQueueStartParams, } | { "method": "thread/metadata/update", id: RequestId, params: ThreadMetadataUpdateParams, } | { "method": "thread/attachment/add", id: RequestId, params: ThreadAttachmentAddParams, } | { "method": "thread/attachment/list", id: RequestId, params: ThreadAttachmentListParams, } | { "method": "thread/attachmentOwner/list", id: RequestId, params: ThreadAttachmentOwnerListParams, } | { "method": "thread/attachment/remove", id: RequestId, params: ThreadAttachmentRemoveParams, } | { "method": "thread/section/move", id: RequestId, params: ThreadSectionMoveParams, } | { "method": "thread/settings/update", id: RequestId, params: ThreadSettingsUpdateParams, } | { "method": "thread/memoryMode/set", id: RequestId, params: ThreadMemoryModeSetParams, } | { "method": "memory/status", id: RequestId, params: MemoryStatusParams, } | { "method": "memory/reset", id: RequestId, params: undefined, } | { "method": "rollout/compress", id: RequestId, params: undefined, } | { "method": "thread/unarchive", id: RequestId, params: ThreadUnarchiveParams, } | { "method": "thread/compact/start", id: RequestId, params: ThreadCompactStartParams, } | { "method": "thread/shellCommand", id: RequestId, params: ThreadShellCommandParams, } | { "method": "thread/approveGuardianDeniedAction", id: RequestId, params: ThreadApproveGuardianDeniedActionParams, } | { "method": "thread/backgroundTerminals/clean", id: RequestId, params: ThreadBackgroundTerminalsCleanParams, } | { "method": "thread/backgroundTerminals/list", id: RequestId, params: ThreadBackgroundTerminalsListParams, } | { "method": "thread/backgroundTerminals/terminate", id: RequestId, params: ThreadBackgroundTerminalsTerminateParams, } | { "method": "thread/revert", id: RequestId, params: ThreadRevertParams, } | { "method": "thread/list", id: RequestId, params: ThreadListParams, } | { "method": "project/list", id: RequestId, params: ProjectListParams, } | { "method": "project/read", id: RequestId, params: ProjectReadParams, } | { "method": "project/create", id: RequestId, params: ProjectCreateParams, } | { "method": "project/import", id: RequestId, params: ProjectImportParams, } | { "method": "project/update", id: RequestId, params: ProjectUpdateParams, } | { "method": "project/move", id: RequestId, params: ProjectMoveParams, } | { "method": "project/delete", id: RequestId, params: ProjectDeleteParams, } | { "method": "threadSection/list", id: RequestId, params: ThreadSectionListParams, } | { "method": "threadSection/create", id: RequestId, params: ThreadSectionCreateParams, } | { "method": "threadSection/update", id: RequestId, params: ThreadSectionUpdateParams, } | { "method": "threadSection/delete", id: RequestId, params: ThreadSectionDeleteParams, } | { "method": "thread/search", id: RequestId, params: ThreadSearchParams, } | { "method": "thread/searchOccurrences", id: RequestId, params: ThreadSearchOccurrencesParams, } | { "method": "thread/loaded/list", id: RequestId, params: ThreadLoadedListParams, } | { "method": "thread/read", id: RequestId, params: ThreadReadParams, } | { "method": "thread/readState/update", id: RequestId, params: ThreadReadStateUpdateParams, } | { "method": "thread/turns/list", id: RequestId, params: ThreadTurnsListParams, } | { "method": "thread/items/list", id: RequestId, params: ThreadItemsListParams, } | { "method": "thread/items/read", id: RequestId, params: ThreadItemsReadParams, } | { "method": "thread/inject_items", id: RequestId, params: ThreadInjectItemsParams, } | { "method": "skills/list", id: RequestId, params: SkillsListParams, } | { "method": "skills/extraRoots/set", id: RequestId, params: SkillsExtraRootsSetParams, } | { "method": "hooks/list", id: RequestId, params: HooksListParams, } | { "method": "marketplace/add", id: RequestId, params: MarketplaceAddParams, } | { "method": "marketplace/remove", id: RequestId, params: MarketplaceRemoveParams, } | { "method": "marketplace/upgrade", id: RequestId, params: MarketplaceUpgradeParams, } | { "method": "plugin/list", id: RequestId, params: PluginListParams, } | { "method": "plugin/search", id: RequestId, params: PluginSearchParams, } | { "method": "plugin/installed", id: RequestId, params: PluginInstalledParams, } | { "method": "plugin/reconcile", id: RequestId, params: PluginReconcileParams, } | { "method": "plugin/read", id: RequestId, params: PluginReadParams, } | { "method": "plugin/skill/read", id: RequestId, params: PluginSkillReadParams, } | { "method": "plugin/share/save", id: RequestId, params: PluginShareSaveParams, } | { "method": "plugin/share/updateTargets", id: RequestId, params: PluginShareUpdateTargetsParams, } | { "method": "plugin/share/list", id: RequestId, params: PluginShareListParams, } | { "method": "plugin/share/checkout", id: RequestId, params: PluginShareCheckoutParams, } | { "method": "plugin/share/delete", id: RequestId, params: PluginShareDeleteParams, } | { "method": "app/read", id: RequestId, params: AppsReadParams, } | { "method": "app/list", id: RequestId, params: AppsListParams, } | { "method": "app/installed", id: RequestId, params: AppsInstalledParams, } | { "method": "fs/readFile", id: RequestId, params: FsReadFileParams, } | { "method": "fs/writeFile", id: RequestId, params: FsWriteFileParams, } | { "method": "fs/createDirectory", id: RequestId, params: FsCreateDirectoryParams, } | { "method": "fs/getMetadata", id: RequestId, params: FsGetMetadataParams, } | { "method": "fs/readDirectory", id: RequestId, params: FsReadDirectoryParams, } | { "method": "fs/remove", id: RequestId, params: FsRemoveParams, } | { "method": "fs/copy", id: RequestId, params: FsCopyParams, } | { "method": "fs/watch", id: RequestId, params: FsWatchParams, } | { "method": "fs/unwatch", id: RequestId, params: FsUnwatchParams, } | { "method": "skills/config/write", id: RequestId, params: SkillsConfigWriteParams, } | { "method": "plugin/install", id: RequestId, params: PluginInstallParams, } | { "method": "plugin/uninstall", id: RequestId, params: PluginUninstallParams, } | { "method": "turn/start", id: RequestId, params: TurnStartParams, } | { "method": "turn/settings/update", id: RequestId, params: TurnSettingsUpdateParams, } | { "method": "turn/steer", id: RequestId, params: TurnSteerParams, } | { "method": "turn/interrupt", id: RequestId, params: TurnInterruptParams, } | { "method": "thread/realtime/start", id: RequestId, params: ThreadRealtimeStartParams, } | { "method": "thread/realtime/appendAudio", id: RequestId, params: ThreadRealtimeAppendAudioParams, } | { "method": "thread/realtime/appendText", id: RequestId, params: ThreadRealtimeAppendTextParams, } | { "method": "thread/realtime/appendSpeech", id: RequestId, params: ThreadRealtimeAppendSpeechParams, } | { "method": "thread/realtime/stop", id: RequestId, params: ThreadRealtimeStopParams, } | { "method": "thread/timeline/list", id: RequestId, params: ThreadTimelineListParams, } | { "method": "thread/realtime/listVoices", id: RequestId, params: ThreadRealtimeListVoicesParams, } | { "method": "review/start", id: RequestId, params: ReviewStartParams, } | { "method": "model/list", id: RequestId, params: ModelListParams, } | { "method": "account/gatewayOAuth/read", id: RequestId, params: undefined, } | { "method": "account/gatewayOAuth/login", id: RequestId, params: undefined, } | { "method": "account/gatewayOAuth/cancel", id: RequestId, params: undefined, } | { "method": "modelProvider/capabilities/read", id: RequestId, params: ModelProviderCapabilitiesReadParams, } | { "method": "experimentalFeature/list", id: RequestId, params: ExperimentalFeatureListParams, } | { "method": "permissionProfile/list", id: RequestId, params: PermissionProfileListParams, } | { "method": "experimentalFeature/enablement/set", id: RequestId, params: ExperimentalFeatureEnablementSetParams, } | { "method": "remoteControl/enable", id: RequestId, params: RemoteControlEnableParams | null, } | { "method": "remoteControl/disable", id: RequestId, params: RemoteControlDisableParams | null, } | { "method": "remoteControl/status/read", id: RequestId, params: undefined, } | { "method": "remoteControl/pairing/start", id: RequestId, params: RemoteControlPairingStartParams, } | { "method": "remoteControl/pairing/status", id: RequestId, params: RemoteControlPairingStatusParams, } | { "method": "remoteControl/client/list", id: RequestId, params: RemoteControlClientsListParams, } | { "method": "remoteControl/client/revoke", id: RequestId, params: RemoteControlClientsRevokeParams, } | { "method": "collaborationMode/list", id: RequestId, params: CollaborationModeListParams, } | { "method": "mock/experimentalMethod", id: RequestId, params: MockExperimentalMethodParams, } | { "method": "environment/add", id: RequestId, params: EnvironmentAddParams, } | { "method": "environment/info", id: RequestId, params: EnvironmentInfoParams, } | { "method": "environment/status", id: RequestId, params: EnvironmentStatusParams, } | { "method": "mcpServer/oauth/login", id: RequestId, params: McpServerOauthLoginParams, } | { "method": "config/mcpServer/reload", id: RequestId, params: undefined, } | { "method": "mcpServerStatus/list", id: RequestId, params: ListMcpServerStatusParams, } | { "method": "mcpServer/resource/read", id: RequestId, params: McpResourceReadParams, } | { "method": "mcpServer/event/stream/start", id: RequestId, params: McpServerEventStreamStartParams, } | { "method": "mcpServer/event/stream/stop", id: RequestId, params: McpServerEventStreamStopParams, } | { "method": "mcpServer/tool/call", id: RequestId, params: McpServerToolCallParams, } | { "method": "windowsSandbox/setupStart", id: RequestId, params: WindowsSandboxSetupStartParams, } | { "method": "windowsSandbox/readiness", id: RequestId, params: undefined, } | { "method": "account/login/start", id: RequestId, params: LoginAccountParams, } | { "method": "account/bedrock/discover", id: RequestId, params: BedrockDiscoverParams, } | { "method": "account/bedrock/setup", id: RequestId, params: BedrockSetupParams, } | { "method": "account/bedrock/checkGovCloudRequirements", id: RequestId, params: BedrockCheckGovCloudRequirementsParams, } | { "method": "account/login/cancel", id: RequestId, params: CancelLoginAccountParams, } | { "method": "account/logout", id: RequestId, params: undefined, } | { "method": "account/rateLimits/read", id: RequestId, params?: GetAccountRateLimitsParams | undefined, } | { "method": "account/rateLimitResetCredit/consume", id: RequestId, params: ConsumeAccountRateLimitResetCreditParams, } | { "method": "account/usage/read", id: RequestId, params?: GetAccountTokenUsageParams | undefined, } | { "method": "account/workspaceMessages/read", id: RequestId, params: undefined, } | { "method": "account/sendAddCreditsNudgeEmail", id: RequestId, params: SendAddCreditsNudgeEmailParams, } | { "method": "feedback/upload", id: RequestId, params: FeedbackUploadParams, } | { "method": "feedback/save", id: RequestId, params: FeedbackSaveParams, } | { "method": "command/exec", id: RequestId, params: CommandExecParams, } | { "method": "command/exec/write", id: RequestId, params: CommandExecWriteParams, } | { "method": "command/exec/terminate", id: RequestId, params: CommandExecTerminateParams, } | { "method": "command/exec/resize", id: RequestId, params: CommandExecResizeParams, } | { "method": "process/spawn", id: RequestId, params: ProcessSpawnParams, } | { "method": "process/writeStdin", id: RequestId, params: ProcessWriteStdinParams, } | { "method": "process/kill", id: RequestId, params: ProcessKillParams, } | { "method": "process/resizePty", id: RequestId, params: ProcessResizePtyParams, } | { "method": "config/read", id: RequestId, params: ConfigReadParams, } | { "method": "externalAgentConfig/detect", id: RequestId, params: ExternalAgentConfigDetectParams, } | { "method": "externalAgentConfig/import", id: RequestId, params: ExternalAgentConfigImportParams, } | { "method": "externalAgentConfig/import/recordHistory", id: RequestId, params: ExternalAgentConfigImportHistoryRecordParams, } | { "method": "externalAgentConfig/import/readHistories", id: RequestId, params: undefined, } | { "method": "config/value/write", id: RequestId, params: ConfigValueWriteParams, } | { "method": "config/batchWrite", id: RequestId, params: ConfigBatchWriteParams, } | { "method": "configRequirements/read", id: RequestId, params: undefined, } | { "method": "account/read", id: RequestId, params: GetAccountParams, } | { "method": "getConversationSummary", id: RequestId, params: GetConversationSummaryParams, } | { "method": "gitDiffToRemote", id: RequestId, params: GitDiffToRemoteParams, } | { "method": "getAuthStatus", id: RequestId, params: GetAuthStatusParams, } | { "method": "fuzzyFileSearch", id: RequestId, params: FuzzyFileSearchParams, } | { "method": "fuzzyFileSearch/sessionStart", id: RequestId, params: FuzzyFileSearchSessionStartParams, } | { "method": "fuzzyFileSearch/sessionUpdate", id: RequestId, params: FuzzyFileSearchSessionUpdateParams, } | { "method": "fuzzyFileSearch/sessionStop", id: RequestId, params: FuzzyFileSearchSessionStopParams, };
+export type ClientRequest = { "method": "initialize", id: RequestId, params: InitializeParams, } | { "method": "server/diagnostics", id: RequestId, params: ServerDiagnosticsParams, } | { "method": "userVerification/status", id: RequestId, params: UserVerificationStatusParams, } | { "method": "userVerification/enroll", id: RequestId, params: UserVerificationEnrollParams, } | { "method": "userVerification/delete", id: RequestId, params: UserVerificationDeleteParams, } | { "method": "userVerification/verify", id: RequestId, params: UserVerificationVerifyParams, } | { "method": "userVerification/cancel", id: RequestId, params: UserVerificationCancelParams, } | { "method": "thread/start", id: RequestId, params: ThreadStartParams, } | { "method": "thread/resume", id: RequestId, params: ThreadResumeParams, } | { "method": "thread/fork", id: RequestId, params: ThreadForkParams, } | { "method": "thread/sample", id: RequestId, params: ThreadSampleParams, } | { "method": "thread/sample/cancel", id: RequestId, params: ThreadSampleCancelParams, } | { "method": "thread/archive", id: RequestId, params: ThreadArchiveParams, } | { "method": "thread/delete", id: RequestId, params: ThreadDeleteParams, } | { "method": "thread/unsubscribe", id: RequestId, params: ThreadUnsubscribeParams, } | { "method": "thread/increment_elicitation", id: RequestId, params: ThreadIncrementElicitationParams, } | { "method": "thread/decrement_elicitation", id: RequestId, params: ThreadDecrementElicitationParams, } | { "method": "thread/name/set", id: RequestId, params: ThreadSetNameParams, } | { "method": "thread/prediction/request", id: RequestId, params: ThreadPredictionRequestParams, } | { "method": "thread/goal/set", id: RequestId, params: ThreadGoalSetParams, } | { "method": "thread/goal/get", id: RequestId, params: ThreadGoalGetParams, } | { "method": "thread/goal/clear", id: RequestId, params: ThreadGoalClearParams, } | { "method": "thread/queue/add", id: RequestId, params: ThreadQueueAddParams, } | { "method": "thread/queue/list", id: RequestId, params: ThreadQueueListParams, } | { "method": "thread/queue/update", id: RequestId, params: ThreadQueueUpdateParams, } | { "method": "thread/queue/delete", id: RequestId, params: ThreadQueueDeleteParams, } | { "method": "thread/queue/reorder", id: RequestId, params: ThreadQueueReorderParams, } | { "method": "thread/queue/start", id: RequestId, params: ThreadQueueStartParams, } | { "method": "thread/metadata/update", id: RequestId, params: ThreadMetadataUpdateParams, } | { "method": "thread/attachment/add", id: RequestId, params: ThreadAttachmentAddParams, } | { "method": "thread/attachment/list", id: RequestId, params: ThreadAttachmentListParams, } | { "method": "thread/attachmentOwner/list", id: RequestId, params: ThreadAttachmentOwnerListParams, } | { "method": "thread/attachment/remove", id: RequestId, params: ThreadAttachmentRemoveParams, } | { "method": "thread/section/move", id: RequestId, params: ThreadSectionMoveParams, } | { "method": "thread/environment/attach", id: RequestId, params: ThreadEnvironmentAttachParams, } | { "method": "thread/settings/update", id: RequestId, params: ThreadSettingsUpdateParams, } | { "method": "thread/memoryMode/set", id: RequestId, params: ThreadMemoryModeSetParams, } | { "method": "thread/memory/read", id: RequestId, params: ThreadMemoryReadParams, } | { "method": "memory/status", id: RequestId, params: MemoryStatusParams, } | { "method": "memory/reset", id: RequestId, params: undefined, } | { "method": "rollout/compress", id: RequestId, params: undefined, } | { "method": "thread/unarchive", id: RequestId, params: ThreadUnarchiveParams, } | { "method": "thread/compact/start", id: RequestId, params: ThreadCompactStartParams, } | { "method": "thread/shellCommand", id: RequestId, params: ThreadShellCommandParams, } | { "method": "thread/approveGuardianDeniedAction", id: RequestId, params: ThreadApproveGuardianDeniedActionParams, } | { "method": "thread/backgroundTerminals/clean", id: RequestId, params: ThreadBackgroundTerminalsCleanParams, } | { "method": "thread/backgroundTerminals/list", id: RequestId, params: ThreadBackgroundTerminalsListParams, } | { "method": "thread/backgroundTerminals/terminate", id: RequestId, params: ThreadBackgroundTerminalsTerminateParams, } | { "method": "thread/revert", id: RequestId, params: ThreadRevertParams, } | { "method": "thread/list", id: RequestId, params: ThreadListParams, } | { "method": "project/list", id: RequestId, params: ProjectListParams, } | { "method": "project/read", id: RequestId, params: ProjectReadParams, } | { "method": "project/create", id: RequestId, params: ProjectCreateParams, } | { "method": "project/import", id: RequestId, params: ProjectImportParams, } | { "method": "project/update", id: RequestId, params: ProjectUpdateParams, } | { "method": "project/move", id: RequestId, params: ProjectMoveParams, } | { "method": "project/delete", id: RequestId, params: ProjectDeleteParams, } | { "method": "threadSection/list", id: RequestId, params: ThreadSectionListParams, } | { "method": "threadSection/create", id: RequestId, params: ThreadSectionCreateParams, } | { "method": "threadSection/update", id: RequestId, params: ThreadSectionUpdateParams, } | { "method": "threadSection/delete", id: RequestId, params: ThreadSectionDeleteParams, } | { "method": "thread/search", id: RequestId, params: ThreadSearchParams, } | { "method": "thread/search/stream", id: RequestId, params: ThreadSearchParams, } | { "method": "thread/search/cancel", id: RequestId, params: ThreadSearchCancelParams, } | { "method": "thread/search/stream/cancel", id: RequestId, params: ThreadSearchCancelParams, } | { "method": "thread/searchOccurrences", id: RequestId, params: ThreadSearchOccurrencesParams, } | { "method": "thread/loaded/list", id: RequestId, params: ThreadLoadedListParams, } | { "method": "thread/read", id: RequestId, params: ThreadReadParams, } | { "method": "thread/readState/update", id: RequestId, params: ThreadReadStateUpdateParams, } | { "method": "thread/turns/list", id: RequestId, params: ThreadTurnsListParams, } | { "method": "thread/metadata/list", id: RequestId, params: ThreadMetadataListParams, } | { "method": "thread/items/list", id: RequestId, params: ThreadItemsListParams, } | { "method": "thread/items/read", id: RequestId, params: ThreadItemsReadParams, } | { "method": "thread/guardianReview", id: RequestId, params: ThreadGuardianReviewParams, } | { "method": "thread/inject_items", id: RequestId, params: ThreadInjectItemsParams, } | { "method": "thread/prepareApprovedPlan", id: RequestId, params: ThreadPrepareApprovedPlanParams, } | { "method": "skills/list", id: RequestId, params: SkillsListParams, } | { "method": "skills/extraRoots/set", id: RequestId, params: SkillsExtraRootsSetParams, } | { "method": "hooks/list", id: RequestId, params: HooksListParams, } | { "method": "marketplace/add", id: RequestId, params: MarketplaceAddParams, } | { "method": "marketplace/remove", id: RequestId, params: MarketplaceRemoveParams, } | { "method": "marketplace/upgrade", id: RequestId, params: MarketplaceUpgradeParams, } | { "method": "plugin/list", id: RequestId, params: PluginListParams, } | { "method": "plugin/search", id: RequestId, params: PluginSearchParams, } | { "method": "plugin/installed", id: RequestId, params: PluginInstalledParams, } | { "method": "plugin/reconcile", id: RequestId, params: PluginReconcileParams, } | { "method": "plugin/read", id: RequestId, params: PluginReadParams, } | { "method": "plugin/skill/read", id: RequestId, params: PluginSkillReadParams, } | { "method": "plugin/share/save", id: RequestId, params: PluginShareSaveParams, } | { "method": "plugin/share/updateTargets", id: RequestId, params: PluginShareUpdateTargetsParams, } | { "method": "plugin/share/list", id: RequestId, params: PluginShareListParams, } | { "method": "plugin/share/checkout", id: RequestId, params: PluginShareCheckoutParams, } | { "method": "plugin/share/delete", id: RequestId, params: PluginShareDeleteParams, } | { "method": "app/read", id: RequestId, params: AppsReadParams, } | { "method": "app/list", id: RequestId, params: AppsListParams, } | { "method": "app/installed", id: RequestId, params: AppsInstalledParams, } | { "method": "fs/readFile", id: RequestId, params: FsReadFileParams, } | { "method": "fs/writeFile", id: RequestId, params: FsWriteFileParams, } | { "method": "fs/createDirectory", id: RequestId, params: FsCreateDirectoryParams, } | { "method": "fs/createUniqueDirectory", id: RequestId, params: FsCreateUniqueDirectoryParams, } | { "method": "fs/getMetadata", id: RequestId, params: FsGetMetadataParams, } | { "method": "fs/readDirectory", id: RequestId, params: FsReadDirectoryParams, } | { "method": "fs/remove", id: RequestId, params: FsRemoveParams, } | { "method": "fs/copy", id: RequestId, params: FsCopyParams, } | { "method": "fs/watch", id: RequestId, params: FsWatchParams, } | { "method": "fs/unwatch", id: RequestId, params: FsUnwatchParams, } | { "method": "skills/config/write", id: RequestId, params: SkillsConfigWriteParams, } | { "method": "plugin/install", id: RequestId, params: PluginInstallParams, } | { "method": "plugin/uninstall", id: RequestId, params: PluginUninstallParams, } | { "method": "turn/start", id: RequestId, params: TurnStartParams, } | { "method": "turn/settings/update", id: RequestId, params: TurnSettingsUpdateParams, } | { "method": "turn/steer", id: RequestId, params: TurnSteerParams, } | { "method": "turn/interrupt", id: RequestId, params: TurnInterruptParams, } | { "method": "thread/realtime/start", id: RequestId, params: ThreadRealtimeStartParams, } | { "method": "thread/realtime/appendAudio", id: RequestId, params: ThreadRealtimeAppendAudioParams, } | { "method": "thread/realtime/appendText", id: RequestId, params: ThreadRealtimeAppendTextParams, } | { "method": "thread/realtime/appendSpeech", id: RequestId, params: ThreadRealtimeAppendSpeechParams, } | { "method": "thread/realtime/stop", id: RequestId, params: ThreadRealtimeStopParams, } | { "method": "thread/timeline/list", id: RequestId, params: ThreadTimelineListParams, } | { "method": "thread/realtime/list", id: RequestId, params: ThreadRealtimeListParams, } | { "method": "thread/realtime/listVoices", id: RequestId, params: ThreadRealtimeListVoicesParams, } | { "method": "review/start", id: RequestId, params: ReviewStartParams, } | { "method": "model/list", id: RequestId, params: ModelListParams, } | { "method": "account/gatewayOAuth/read", id: RequestId, params?: GatewayOAuthReadParams | null | undefined, } | { "method": "account/gatewayOAuth/login", id: RequestId, params?: GatewayOAuthLoginParams | null | undefined, } | { "method": "account/gatewayOAuth/cancel", id: RequestId, params: undefined, } | { "method": "modelProvider/list", id: RequestId, params: ModelProviderListParams, } | { "method": "modelProvider/config/write", id: RequestId, params: ModelProviderConfigWriteParams, } | { "method": "modelProvider/default/set", id: RequestId, params: ModelProviderDefaultSetParams, } | { "method": "modelProvider/capabilities/read", id: RequestId, params: ModelProviderCapabilitiesReadParams, } | { "method": "experimentalFeature/list", id: RequestId, params: ExperimentalFeatureListParams, } | { "method": "permissionProfile/list", id: RequestId, params: PermissionProfileListParams, } | { "method": "experimentalFeature/enablement/set", id: RequestId, params: ExperimentalFeatureEnablementSetParams, } | { "method": "remoteControl/enable", id: RequestId, params: RemoteControlEnableParams | null, } | { "method": "remoteControl/disable", id: RequestId, params: RemoteControlDisableParams | null, } | { "method": "remoteControl/status/read", id: RequestId, params: undefined, } | { "method": "remoteControl/pairing/start", id: RequestId, params: RemoteControlPairingStartParams, } | { "method": "remoteControl/pairing/status", id: RequestId, params: RemoteControlPairingStatusParams, } | { "method": "remoteControl/client/list", id: RequestId, params: RemoteControlClientsListParams, } | { "method": "remoteControl/client/revoke", id: RequestId, params: RemoteControlClientsRevokeParams, } | { "method": "collaborationMode/list", id: RequestId, params: CollaborationModeListParams, } | { "method": "mock/experimentalMethod", id: RequestId, params: MockExperimentalMethodParams, } | { "method": "environment/add", id: RequestId, params: EnvironmentAddParams, } | { "method": "environment/info", id: RequestId, params: EnvironmentInfoParams, } | { "method": "environment/status", id: RequestId, params: EnvironmentStatusParams, } | { "method": "mcpServer/oauth/login", id: RequestId, params: McpServerOauthLoginParams, } | { "method": "config/mcpServer/reload", id: RequestId, params: undefined, } | { "method": "mcpServerStatus/list", id: RequestId, params: ListMcpServerStatusParams, } | { "method": "mcpServer/resource/read", id: RequestId, params: McpResourceReadParams, } | { "method": "mcpServer/event/stream/start", id: RequestId, params: McpServerEventStreamStartParams, } | { "method": "mcpServer/event/stream/stop", id: RequestId, params: McpServerEventStreamStopParams, } | { "method": "mcpServer/tool/call", id: RequestId, params: McpServerToolCallParams, } | { "method": "windowsSandbox/setupStart", id: RequestId, params: WindowsSandboxSetupStartParams, } | { "method": "windowsSandbox/readiness", id: RequestId, params: undefined, } | { "method": "account/login/start", id: RequestId, params: LoginAccountParams, } | { "method": "account/bedrock/discover", id: RequestId, params: BedrockDiscoverParams, } | { "method": "account/bedrock/setup", id: RequestId, params: BedrockSetupParams, } | { "method": "account/gcp/setup", id: RequestId, params: GcpSetupParams, } | { "method": "account/bedrock/checkGovCloudRequirements", id: RequestId, params: BedrockCheckGovCloudRequirementsParams, } | { "method": "account/login/cancel", id: RequestId, params: CancelLoginAccountParams, } | { "method": "accountSession/list", id: RequestId, params: AccountSessionsListParams, } | { "method": "accountSession/switch", id: RequestId, params: AccountSessionsSwitchParams, } | { "method": "account/logout", id: RequestId, params: undefined, } | { "method": "account/securitySetup/read", id: RequestId, params: undefined, } | { "method": "account/rateLimits/read", id: RequestId, params?: GetAccountRateLimitsParams | undefined, } | { "method": "account/rateLimitResetCredit/consume", id: RequestId, params: ConsumeAccountRateLimitResetCreditParams, } | { "method": "account/usage/read", id: RequestId, params?: GetAccountTokenUsageParams | undefined, } | { "method": "account/voiceSettings/read", id: RequestId, params?: AccountVoiceSettingsReadParams, } | { "method": "account/voiceSettings/write", id: RequestId, params: AccountVoiceSettingsWriteParams, } | { "method": "account/workspaceMessages/read", id: RequestId, params: undefined, } | { "method": "account/sendAddCreditsNudgeEmail", id: RequestId, params: SendAddCreditsNudgeEmailParams, } | { "method": "feedback/upload", id: RequestId, params: FeedbackUploadParams, } | { "method": "feedback/save", id: RequestId, params: FeedbackSaveParams, } | { "method": "command/exec", id: RequestId, params: CommandExecParams, } | { "method": "command/exec/write", id: RequestId, params: CommandExecWriteParams, } | { "method": "command/exec/terminate", id: RequestId, params: CommandExecTerminateParams, } | { "method": "command/exec/resize", id: RequestId, params: CommandExecResizeParams, } | { "method": "process/spawn", id: RequestId, params: ProcessSpawnParams, } | { "method": "process/writeStdin", id: RequestId, params: ProcessWriteStdinParams, } | { "method": "process/kill", id: RequestId, params: ProcessKillParams, } | { "method": "process/resizePty", id: RequestId, params: ProcessResizePtyParams, } | { "method": "config/read", id: RequestId, params: ConfigReadParams, } | { "method": "externalAgentConfig/detect", id: RequestId, params: ExternalAgentConfigDetectParams, } | { "method": "externalAgentConfig/import", id: RequestId, params: ExternalAgentConfigImportParams, } | { "method": "externalAgentConfig/import/recordHistory", id: RequestId, params: ExternalAgentConfigImportHistoryRecordParams, } | { "method": "externalAgentConfig/import/readHistories", id: RequestId, params: undefined, } | { "method": "config/value/write", id: RequestId, params: ConfigValueWriteParams, } | { "method": "config/batchWrite", id: RequestId, params: ConfigBatchWriteParams, } | { "method": "configRequirements/read", id: RequestId, params: undefined, } | { "method": "account/read", id: RequestId, params: GetAccountParams, } | { "method": "getConversationSummary", id: RequestId, params: GetConversationSummaryParams, } | { "method": "gitDiffToRemote", id: RequestId, params: GitDiffToRemoteParams, } | { "method": "getAuthStatus", id: RequestId, params: GetAuthStatusParams, } | { "method": "fuzzyFileSearch", id: RequestId, params: FuzzyFileSearchParams, } | { "method": "fuzzyFileSearch/sessionStart", id: RequestId, params: FuzzyFileSearchSessionStartParams, } | { "method": "fuzzyFileSearch/sessionUpdate", id: RequestId, params: FuzzyFileSearchSessionUpdateParams, } | { "method": "fuzzyFileSearch/sessionStop", id: RequestId, params: FuzzyFileSearchSessionStopParams, };
 
 export type CodexResponseHandoffMode = "thinking" | "commentary" | "bemTags";
 
@@ -65,7 +65,7 @@ export type CollaborationMode = { mode: ModeKind, settings: Settings, };
  */
 export type ConfigurationReasoning = { effort: ReasoningEffort, };
 
-export type ContentItem = { "type": "input_text", text: string, } | { "type": "input_image", detail?: ImageDetail, } & ({ image_url: string, } | { file_id: string, }) | { "type": "input_audio", audio_url: string, } | { "type": "output_text", text: string, annotations?: unknown[], logprobs?: unknown[], };
+export type ContentItem = { "type": "input_text", text: string, } | { "type": "input_image", detail?: ImageDetail, } & ({ image_url: string, } | { file_id: string, }) | { "type": "input_audio", } & ({ audio_url: string, } | { file_id: string, }) | { "type": "output_text", text: string, annotations?: unknown[], logprobs?: unknown[], };
 
 export type ConversationGitInfo = { sha: string | null, branch: string | null, origin_url: string | null, };
 
@@ -105,7 +105,7 @@ export type FunctionCallOutputBody = string | Array<FunctionCallOutputContentIte
  * Responses API compatible content items that can be returned by a tool call.
  * This is a subset of ContentItem with the types we support as function call outputs.
  */
-export type FunctionCallOutputContentItem = { "type": "input_text", text: string, } | { "type": "input_image", detail?: ImageDetail, } & ({ image_url: string, } | { file_id: string, }) | { "type": "input_audio", audio_url: string, } | { "type": "encrypted_content", encrypted_content: string, };
+export type FunctionCallOutputContentItem = { "type": "input_text", text: string, } | { "type": "input_image", detail?: ImageDetail, } & ({ image_url: string, } | { file_id: string, }) | { "type": "input_audio", } & ({ audio_url: string, } | { file_id: string, }) | { "type": "encrypted_content", encrypted_content: string, };
 
 export type FuzzyFileSearchMatchType = "file" | "directory";
 
@@ -148,14 +148,19 @@ export type GitDiffToRemoteResponse = { sha: GitSha, diff: string, };
 
 export type GitSha = string;
 
+/**
+ * Final allow/deny outcome returned by the guardian reviewer.
+ */
+export type GuardianAssessmentOutcome = "allow" | "deny";
+
 export type ImageDetail = "auto" | "low" | "high" | "original";
 
 export type ImageGenerationFailure = { "type": "usageLimitExceeded", limitId: string, resetsAt: number | null, };
 
 /**
- * A local image file successfully read for this exact image-generation request.
+ * An image file read for this request, with the path as it appears on the source computer.
  */
-export type ImageGenerationInputImage = { path: AbsolutePathBuf,
+export type ImageGenerationInputImage = { path: LegacyAppPathString,
 /**
  * Lowercase SHA-256 of the file bytes read before image normalization.
  */
@@ -163,14 +168,27 @@ sha256: string, };
 
 export type ImageGenerationItem = { id: string, status: string, revisedPrompt: string | null, transparentBackground?: boolean, failure: ImageGenerationFailure | null, savedPath?: AbsolutePathBuf,
 /**
- * Observed local inputs for a completed generation, absent on older items.
+ * Observed file inputs for a completed generation, absent on older items.
  */
-inputImages?: Array<ImageGenerationInputImage>, } & ({ fileId: string, } | { result: string, });
+inputImages?: Array<ImageGenerationInputImage>,
+/**
+ * Image generation identifier for the generated image, when provided by the image backend.
+ */
+generationId: string | null,
+/**
+ * Per-image metadata selected by the backend for the receiving surface.
+ */
+imageMetadata?: { [key in string]?: JsonValue }, } & ({ fileId: string, } | { result: string, });
 
 /**
  * Client-declared capabilities negotiated during initialize.
  */
 export type InitializeCapabilities = {
+/**
+ * Present `humanCommand` approvals to a person and return only a one-time decision.
+ * Requires `experimentalApi`. Pending requests can be replayed to compatible clients.
+ */
+requiredHumanApproval?: boolean,
 /**
  * Use explicit gateway OAuth login instead of automatic browser authorization.
  * Applies to this app-server's gateway runtime; later connections cannot undo it.
@@ -334,7 +352,7 @@ export type PathUri = string;
  */
 export type Personality = "none" | "friendly" | "pragmatic";
 
-export type PlanType = "free" | "go" | "plus" | "pro" | "prolite" | "promax" | "team" | "self_serve_business_prolite" | "self_serve_business_usage_based" | "business" | "ent26" | "enterprise_cbp_automation" | "enterprise_cbp_usage_based" | "enterprise" | "edu" | "edu_plus" | "edu_pro" | "sci" | "sci_plus" | "unknown";
+export type PlanType = "free" | "go" | "plus" | "pro" | "prolite" | "promax" | "team" | "self_serve_business_prolite" | "self_serve_business_usage_based" | "business" | "ent26" | "hc_consumption" | "law" | "finserv" | "enterprise_cbp_automation" | "enterprise_cbp_usage_based" | "enterprise" | "edu" | "edu_plus" | "edu_pro" | "sci" | "sci_plus" | "unknown";
 
 export type RealtimeConversationVersion = "v1" | "v2" | "v3";
 
@@ -409,7 +427,7 @@ export type ReviewDecision = "approved" | { "approved_execpolicy_amendment": { p
 /**
  * Notification sent from the server to the client.
  */
-export type ServerNotification = { "method": "error", "params": ErrorNotification } | { "method": "thread/started", "params": ThreadStartedNotification } | { "method": "thread/status/changed", "params": ThreadStatusChangedNotification } | { "method": "thread/readState/changed", "params": ThreadReadStateChangedNotification } | { "method": "thread/archived", "params": ThreadArchivedNotification } | { "method": "thread/deleted", "params": ThreadDeletedNotification } | { "method": "thread/unarchived", "params": ThreadUnarchivedNotification } | { "method": "thread/closed", "params": ThreadClosedNotification } | { "method": "thread/reverted", "params": ThreadRevertedNotification } | { "method": "skills/changed", "params": SkillsChangedNotification } | { "method": "thread/name/updated", "params": ThreadNameUpdatedNotification } | { "method": "thread/attachment/updated", "params": ThreadAttachmentUpdatedNotification } | { "method": "thread/goal/updated", "params": ThreadGoalUpdatedNotification } | { "method": "thread/prediction/updated", "params": ThreadPredictionUpdatedNotification } | { "method": "thread/goal/cleared", "params": ThreadGoalClearedNotification } | { "method": "thread/queue/changed", "params": ThreadQueueChangedNotification } | { "method": "project/changed", "params": ProjectChangedNotification } | { "method": "thread/project/updated", "params": ThreadProjectUpdatedNotification } | { "method": "thread/environment/connected", "params": EnvironmentConnectionNotification } | { "method": "thread/environment/disconnected", "params": EnvironmentConnectionNotification } | { "method": "thread/settings/updated", "params": ThreadSettingsUpdatedNotification } | { "method": "thread/tokenUsage/updated", "params": ThreadTokenUsageUpdatedNotification } | { "method": "turn/started", "params": TurnStartedNotification } | { "method": "hook/started", "params": HookStartedNotification } | { "method": "turn/completed", "params": TurnCompletedNotification } | { "method": "hook/completed", "params": HookCompletedNotification } | { "method": "turn/diff/updated", "params": TurnDiffUpdatedNotification } | { "method": "turn/plan/updated", "params": TurnPlanUpdatedNotification } | { "method": "item/started", "params": ItemStartedNotification } | { "method": "item/autoApprovalReview/started", "params": ItemGuardianApprovalReviewStartedNotification } | { "method": "item/autoApprovalReview/completed", "params": ItemGuardianApprovalReviewCompletedNotification } | { "method": "autoApprovalReview/strictReviewRequired", "params": StrictReviewRequiredNotification } | { "method": "item/completed", "params": ItemCompletedNotification } | { "method": "rawResponseItem/completed", "params": RawResponseItemCompletedNotification } | { "method": "rawResponse/completed", "params": RawResponseCompletedNotification } | { "method": "item/agentMessage/delta", "params": AgentMessageDeltaNotification } | { "method": "item/plan/delta", "params": PlanDeltaNotification } | { "method": "command/exec/outputDelta", "params": CommandExecOutputDeltaNotification } | { "method": "process/outputDelta", "params": ProcessOutputDeltaNotification } | { "method": "process/exited", "params": ProcessExitedNotification } | { "method": "item/commandExecution/outputDelta", "params": CommandExecutionOutputDeltaNotification } | { "method": "item/commandExecution/terminalInteraction", "params": TerminalInteractionNotification } | { "method": "item/fileChange/outputDelta", "params": FileChangeOutputDeltaNotification } | { "method": "item/fileChange/patchUpdated", "params": FileChangePatchUpdatedNotification } | { "method": "serverRequest/resolved", "params": ServerRequestResolvedNotification } | { "method": "item/mcpToolCall/progress", "params": McpToolCallProgressNotification } | { "method": "mcpServer/oauthLogin/completed", "params": McpServerOauthLoginCompletedNotification } | { "method": "mcpServer/startupStatus/updated", "params": McpServerStatusUpdatedNotification } | { "method": "mcpServer/event/stream/notification", "params": McpServerEventStreamNotification } | { "method": "account/updated", "params": AccountUpdatedNotification } | { "method": "account/gatewayOAuth/changed", "params": GatewayOAuthChangedNotification } | { "method": "account/rateLimits/updated", "params": AccountRateLimitsUpdatedNotification } | { "method": "app/list/updated", "params": AppListUpdatedNotification } | { "method": "remoteControl/status/changed", "params": RemoteControlStatusChangedNotification } | { "method": "externalAgentConfig/import/progress", "params": ExternalAgentConfigImportProgressNotification } | { "method": "externalAgentConfig/import/completed", "params": ExternalAgentConfigImportCompletedNotification } | { "method": "fs/changed", "params": FsChangedNotification } | { "method": "item/reasoning/summaryTextDelta", "params": ReasoningSummaryTextDeltaNotification } | { "method": "item/reasoning/summaryPartAdded", "params": ReasoningSummaryPartAddedNotification } | { "method": "item/reasoning/textDelta", "params": ReasoningTextDeltaNotification } | { "method": "thread/compacted", "params": ContextCompactedNotification } | { "method": "model/rerouted", "params": ModelReroutedNotification } | { "method": "model/verification", "params": ModelVerificationNotification } | { "method": "modelProvider/authRecoveryStarted", "params": AuthRecoveryNotification } | { "method": "modelProvider/authRecoveryCompleted", "params": AuthRecoveryNotification } | { "method": "turn/moderationMetadata", "params": TurnModerationMetadataNotification } | { "method": "model/safetyBuffering/updated", "params": ModelSafetyBufferingUpdatedNotification } | { "method": "warning", "params": WarningNotification } | { "method": "guardianWarning", "params": GuardianWarningNotification } | { "method": "deprecationNotice", "params": DeprecationNoticeNotification } | { "method": "configWarning", "params": ConfigWarningNotification } | { "method": "fuzzyFileSearch/sessionUpdated", "params": FuzzyFileSearchSessionUpdatedNotification } | { "method": "fuzzyFileSearch/sessionCompleted", "params": FuzzyFileSearchSessionCompletedNotification } | { "method": "thread/realtime/started", "params": ThreadRealtimeStartedNotification } | { "method": "thread/realtime/itemAdded", "params": ThreadRealtimeItemAddedNotification } | { "method": "thread/realtime/item/started", "params": ThreadRealtimeItemStartedNotification } | { "method": "thread/realtime/item/transcript/delta", "params": ThreadRealtimeItemTranscriptDeltaNotification } | { "method": "thread/realtime/item/completed", "params": ThreadRealtimeItemCompletedNotification } | { "method": "thread/realtime/transcript/delta", "params": ThreadRealtimeTranscriptDeltaNotification } | { "method": "thread/realtime/transcript/done", "params": ThreadRealtimeTranscriptDoneNotification } | { "method": "thread/realtime/outputAudio/delta", "params": ThreadRealtimeOutputAudioDeltaNotification } | { "method": "thread/realtime/sdp", "params": ThreadRealtimeSdpNotification } | { "method": "thread/realtime/error", "params": ThreadRealtimeErrorNotification } | { "method": "thread/realtime/closed", "params": ThreadRealtimeClosedNotification } | { "method": "windows/worldWritableWarning", "params": WindowsWorldWritableWarningNotification } | { "method": "windowsSandbox/setupCompleted", "params": WindowsSandboxSetupCompletedNotification } | { "method": "account/login/completed", "params": AccountLoginCompletedNotification };
+export type ServerNotification = { "method": "error", "params": ErrorNotification } | { "method": "thread/started", "params": ThreadStartedNotification } | { "method": "thread/status/changed", "params": ThreadStatusChangedNotification } | { "method": "thread/readState/changed", "params": ThreadReadStateChangedNotification } | { "method": "thread/archived", "params": ThreadArchivedNotification } | { "method": "thread/deleted", "params": ThreadDeletedNotification } | { "method": "thread/unarchived", "params": ThreadUnarchivedNotification } | { "method": "thread/closed", "params": ThreadClosedNotification } | { "method": "thread/reverted", "params": ThreadRevertedNotification } | { "method": "skills/changed", "params": SkillsChangedNotification } | { "method": "thread/name/updated", "params": ThreadNameUpdatedNotification } | { "method": "thread/section/changed", "params": ThreadSectionChangedNotification } | { "method": "thread/attachment/updated", "params": ThreadAttachmentUpdatedNotification } | { "method": "thread/goal/updated", "params": ThreadGoalUpdatedNotification } | { "method": "thread/prediction/updated", "params": ThreadPredictionUpdatedNotification } | { "method": "thread/goal/cleared", "params": ThreadGoalClearedNotification } | { "method": "thread/queue/changed", "params": ThreadQueueChangedNotification } | { "method": "project/changed", "params": ProjectChangedNotification } | { "method": "thread/project/updated", "params": ThreadProjectUpdatedNotification } | { "method": "thread/environment/connected", "params": EnvironmentConnectionNotification } | { "method": "thread/environment/disconnected", "params": EnvironmentConnectionNotification } | { "method": "thread/settings/updated", "params": ThreadSettingsUpdatedNotification } | { "method": "thread/tokenUsage/updated", "params": ThreadTokenUsageUpdatedNotification } | { "method": "thread/sample/textDelta", "params": ThreadSampleTextDeltaNotification } | { "method": "turn/started", "params": TurnStartedNotification } | { "method": "hook/started", "params": HookStartedNotification } | { "method": "turn/completed", "params": TurnCompletedNotification } | { "method": "hook/completed", "params": HookCompletedNotification } | { "method": "turn/diff/updated", "params": TurnDiffUpdatedNotification } | { "method": "turn/plan/updated", "params": TurnPlanUpdatedNotification } | { "method": "item/started", "params": ItemStartedNotification } | { "method": "item/autoApprovalReview/started", "params": ItemGuardianApprovalReviewStartedNotification } | { "method": "item/autoApprovalReview/completed", "params": ItemGuardianApprovalReviewCompletedNotification } | { "method": "autoApprovalReview/strictReviewRequired", "params": StrictReviewRequiredNotification } | { "method": "item/completed", "params": ItemCompletedNotification } | { "method": "rawResponseItem/completed", "params": RawResponseItemCompletedNotification } | { "method": "rawResponse/completed", "params": RawResponseCompletedNotification } | { "method": "item/agentMessage/delta", "params": AgentMessageDeltaNotification } | { "method": "item/plan/delta", "params": PlanDeltaNotification } | { "method": "command/exec/outputDelta", "params": CommandExecOutputDeltaNotification } | { "method": "process/outputDelta", "params": ProcessOutputDeltaNotification } | { "method": "thread/search/partial", "params": ThreadSearchPartialNotification } | { "method": "process/exited", "params": ProcessExitedNotification } | { "method": "item/commandExecution/outputDelta", "params": CommandExecutionOutputDeltaNotification } | { "method": "item/commandExecution/terminalInteraction", "params": TerminalInteractionNotification } | { "method": "item/fileChange/outputDelta", "params": FileChangeOutputDeltaNotification } | { "method": "item/fileChange/patchUpdated", "params": FileChangePatchUpdatedNotification } | { "method": "serverRequest/resolved", "params": ServerRequestResolvedNotification } | { "method": "item/mcpToolCall/progress", "params": McpToolCallProgressNotification } | { "method": "mcpServer/oauthLogin/completed", "params": McpServerOauthLoginCompletedNotification } | { "method": "mcpServer/startupStatus/updated", "params": McpServerStatusUpdatedNotification } | { "method": "mcpServer/event/stream/notification", "params": McpServerEventStreamNotification } | { "method": "account/updated", "params": AccountUpdatedNotification } | { "method": "account/gatewayOAuth/changed", "params": GatewayOAuthChangedNotification } | { "method": "account/rateLimits/updated", "params": AccountRateLimitsUpdatedNotification } | { "method": "app/list/updated", "params": AppListUpdatedNotification } | { "method": "remoteControl/status/changed", "params": RemoteControlStatusChangedNotification } | { "method": "externalAgentConfig/import/progress", "params": ExternalAgentConfigImportProgressNotification } | { "method": "externalAgentConfig/import/completed", "params": ExternalAgentConfigImportCompletedNotification } | { "method": "fs/changed", "params": FsChangedNotification } | { "method": "item/reasoning/summaryTextDelta", "params": ReasoningSummaryTextDeltaNotification } | { "method": "item/reasoning/summaryPartAdded", "params": ReasoningSummaryPartAddedNotification } | { "method": "item/reasoning/textDelta", "params": ReasoningTextDeltaNotification } | { "method": "thread/compacted", "params": ContextCompactedNotification } | { "method": "model/rerouted", "params": ModelReroutedNotification } | { "method": "model/verification", "params": ModelVerificationNotification } | { "method": "modelProvider/authRecoveryStarted", "params": AuthRecoveryNotification } | { "method": "modelProvider/authRecoveryCompleted", "params": AuthRecoveryNotification } | { "method": "turn/moderationMetadata", "params": TurnModerationMetadataNotification } | { "method": "model/safetyBuffering/updated", "params": ModelSafetyBufferingUpdatedNotification } | { "method": "warning", "params": WarningNotification } | { "method": "guardianWarning", "params": GuardianWarningNotification } | { "method": "deprecationNotice", "params": DeprecationNoticeNotification } | { "method": "configWarning", "params": ConfigWarningNotification } | { "method": "fuzzyFileSearch/sessionUpdated", "params": FuzzyFileSearchSessionUpdatedNotification } | { "method": "fuzzyFileSearch/sessionCompleted", "params": FuzzyFileSearchSessionCompletedNotification } | { "method": "thread/realtime/started", "params": ThreadRealtimeStartedNotification } | { "method": "thread/realtime/itemAdded", "params": ThreadRealtimeItemAddedNotification } | { "method": "thread/realtime/item/started", "params": ThreadRealtimeItemStartedNotification } | { "method": "thread/realtime/item/transcript/delta", "params": ThreadRealtimeItemTranscriptDeltaNotification } | { "method": "thread/realtime/item/completed", "params": ThreadRealtimeItemCompletedNotification } | { "method": "thread/realtime/transcript/delta", "params": ThreadRealtimeTranscriptDeltaNotification } | { "method": "thread/realtime/transcript/done", "params": ThreadRealtimeTranscriptDoneNotification } | { "method": "thread/realtime/outputAudio/delta", "params": ThreadRealtimeOutputAudioDeltaNotification } | { "method": "thread/realtime/sdp", "params": ThreadRealtimeSdpNotification } | { "method": "thread/realtime/error", "params": ThreadRealtimeErrorNotification } | { "method": "thread/realtime/closed", "params": ThreadRealtimeClosedNotification } | { "method": "windows/worldWritableWarning", "params": WindowsWorldWritableWarningNotification } | { "method": "windowsSandbox/setupCompleted", "params": WindowsSandboxSetupCompletedNotification } | { "method": "account/login/completed", "params": AccountLoginCompletedNotification };
 
 /**
  * Server notification envelope sent over app-server transports.
@@ -424,12 +442,12 @@ export type ServerNotificationEnvelope = {
  * Optional so clients can decode notifications from older app-server
  * versions. Current app-server versions always populate it.
  */
-emittedAtMs?: number, } & ({ "method": "error", "params": ErrorNotification } | { "method": "thread/started", "params": ThreadStartedNotification } | { "method": "thread/status/changed", "params": ThreadStatusChangedNotification } | { "method": "thread/readState/changed", "params": ThreadReadStateChangedNotification } | { "method": "thread/archived", "params": ThreadArchivedNotification } | { "method": "thread/deleted", "params": ThreadDeletedNotification } | { "method": "thread/unarchived", "params": ThreadUnarchivedNotification } | { "method": "thread/closed", "params": ThreadClosedNotification } | { "method": "thread/reverted", "params": ThreadRevertedNotification } | { "method": "skills/changed", "params": SkillsChangedNotification } | { "method": "thread/name/updated", "params": ThreadNameUpdatedNotification } | { "method": "thread/attachment/updated", "params": ThreadAttachmentUpdatedNotification } | { "method": "thread/goal/updated", "params": ThreadGoalUpdatedNotification } | { "method": "thread/prediction/updated", "params": ThreadPredictionUpdatedNotification } | { "method": "thread/goal/cleared", "params": ThreadGoalClearedNotification } | { "method": "thread/queue/changed", "params": ThreadQueueChangedNotification } | { "method": "project/changed", "params": ProjectChangedNotification } | { "method": "thread/project/updated", "params": ThreadProjectUpdatedNotification } | { "method": "thread/environment/connected", "params": EnvironmentConnectionNotification } | { "method": "thread/environment/disconnected", "params": EnvironmentConnectionNotification } | { "method": "thread/settings/updated", "params": ThreadSettingsUpdatedNotification } | { "method": "thread/tokenUsage/updated", "params": ThreadTokenUsageUpdatedNotification } | { "method": "turn/started", "params": TurnStartedNotification } | { "method": "hook/started", "params": HookStartedNotification } | { "method": "turn/completed", "params": TurnCompletedNotification } | { "method": "hook/completed", "params": HookCompletedNotification } | { "method": "turn/diff/updated", "params": TurnDiffUpdatedNotification } | { "method": "turn/plan/updated", "params": TurnPlanUpdatedNotification } | { "method": "item/started", "params": ItemStartedNotification } | { "method": "item/autoApprovalReview/started", "params": ItemGuardianApprovalReviewStartedNotification } | { "method": "item/autoApprovalReview/completed", "params": ItemGuardianApprovalReviewCompletedNotification } | { "method": "autoApprovalReview/strictReviewRequired", "params": StrictReviewRequiredNotification } | { "method": "item/completed", "params": ItemCompletedNotification } | { "method": "rawResponseItem/completed", "params": RawResponseItemCompletedNotification } | { "method": "rawResponse/completed", "params": RawResponseCompletedNotification } | { "method": "item/agentMessage/delta", "params": AgentMessageDeltaNotification } | { "method": "item/plan/delta", "params": PlanDeltaNotification } | { "method": "command/exec/outputDelta", "params": CommandExecOutputDeltaNotification } | { "method": "process/outputDelta", "params": ProcessOutputDeltaNotification } | { "method": "process/exited", "params": ProcessExitedNotification } | { "method": "item/commandExecution/outputDelta", "params": CommandExecutionOutputDeltaNotification } | { "method": "item/commandExecution/terminalInteraction", "params": TerminalInteractionNotification } | { "method": "item/fileChange/outputDelta", "params": FileChangeOutputDeltaNotification } | { "method": "item/fileChange/patchUpdated", "params": FileChangePatchUpdatedNotification } | { "method": "serverRequest/resolved", "params": ServerRequestResolvedNotification } | { "method": "item/mcpToolCall/progress", "params": McpToolCallProgressNotification } | { "method": "mcpServer/oauthLogin/completed", "params": McpServerOauthLoginCompletedNotification } | { "method": "mcpServer/startupStatus/updated", "params": McpServerStatusUpdatedNotification } | { "method": "mcpServer/event/stream/notification", "params": McpServerEventStreamNotification } | { "method": "account/updated", "params": AccountUpdatedNotification } | { "method": "account/gatewayOAuth/changed", "params": GatewayOAuthChangedNotification } | { "method": "account/rateLimits/updated", "params": AccountRateLimitsUpdatedNotification } | { "method": "app/list/updated", "params": AppListUpdatedNotification } | { "method": "remoteControl/status/changed", "params": RemoteControlStatusChangedNotification } | { "method": "externalAgentConfig/import/progress", "params": ExternalAgentConfigImportProgressNotification } | { "method": "externalAgentConfig/import/completed", "params": ExternalAgentConfigImportCompletedNotification } | { "method": "fs/changed", "params": FsChangedNotification } | { "method": "item/reasoning/summaryTextDelta", "params": ReasoningSummaryTextDeltaNotification } | { "method": "item/reasoning/summaryPartAdded", "params": ReasoningSummaryPartAddedNotification } | { "method": "item/reasoning/textDelta", "params": ReasoningTextDeltaNotification } | { "method": "thread/compacted", "params": ContextCompactedNotification } | { "method": "model/rerouted", "params": ModelReroutedNotification } | { "method": "model/verification", "params": ModelVerificationNotification } | { "method": "modelProvider/authRecoveryStarted", "params": AuthRecoveryNotification } | { "method": "modelProvider/authRecoveryCompleted", "params": AuthRecoveryNotification } | { "method": "turn/moderationMetadata", "params": TurnModerationMetadataNotification } | { "method": "model/safetyBuffering/updated", "params": ModelSafetyBufferingUpdatedNotification } | { "method": "warning", "params": WarningNotification } | { "method": "guardianWarning", "params": GuardianWarningNotification } | { "method": "deprecationNotice", "params": DeprecationNoticeNotification } | { "method": "configWarning", "params": ConfigWarningNotification } | { "method": "fuzzyFileSearch/sessionUpdated", "params": FuzzyFileSearchSessionUpdatedNotification } | { "method": "fuzzyFileSearch/sessionCompleted", "params": FuzzyFileSearchSessionCompletedNotification } | { "method": "thread/realtime/started", "params": ThreadRealtimeStartedNotification } | { "method": "thread/realtime/itemAdded", "params": ThreadRealtimeItemAddedNotification } | { "method": "thread/realtime/item/started", "params": ThreadRealtimeItemStartedNotification } | { "method": "thread/realtime/item/transcript/delta", "params": ThreadRealtimeItemTranscriptDeltaNotification } | { "method": "thread/realtime/item/completed", "params": ThreadRealtimeItemCompletedNotification } | { "method": "thread/realtime/transcript/delta", "params": ThreadRealtimeTranscriptDeltaNotification } | { "method": "thread/realtime/transcript/done", "params": ThreadRealtimeTranscriptDoneNotification } | { "method": "thread/realtime/outputAudio/delta", "params": ThreadRealtimeOutputAudioDeltaNotification } | { "method": "thread/realtime/sdp", "params": ThreadRealtimeSdpNotification } | { "method": "thread/realtime/error", "params": ThreadRealtimeErrorNotification } | { "method": "thread/realtime/closed", "params": ThreadRealtimeClosedNotification } | { "method": "windows/worldWritableWarning", "params": WindowsWorldWritableWarningNotification } | { "method": "windowsSandbox/setupCompleted", "params": WindowsSandboxSetupCompletedNotification } | { "method": "account/login/completed", "params": AccountLoginCompletedNotification });
+emittedAtMs?: number, } & ({ "method": "error", "params": ErrorNotification } | { "method": "thread/started", "params": ThreadStartedNotification } | { "method": "thread/status/changed", "params": ThreadStatusChangedNotification } | { "method": "thread/readState/changed", "params": ThreadReadStateChangedNotification } | { "method": "thread/archived", "params": ThreadArchivedNotification } | { "method": "thread/deleted", "params": ThreadDeletedNotification } | { "method": "thread/unarchived", "params": ThreadUnarchivedNotification } | { "method": "thread/closed", "params": ThreadClosedNotification } | { "method": "thread/reverted", "params": ThreadRevertedNotification } | { "method": "skills/changed", "params": SkillsChangedNotification } | { "method": "thread/name/updated", "params": ThreadNameUpdatedNotification } | { "method": "thread/section/changed", "params": ThreadSectionChangedNotification } | { "method": "thread/attachment/updated", "params": ThreadAttachmentUpdatedNotification } | { "method": "thread/goal/updated", "params": ThreadGoalUpdatedNotification } | { "method": "thread/prediction/updated", "params": ThreadPredictionUpdatedNotification } | { "method": "thread/goal/cleared", "params": ThreadGoalClearedNotification } | { "method": "thread/queue/changed", "params": ThreadQueueChangedNotification } | { "method": "project/changed", "params": ProjectChangedNotification } | { "method": "thread/project/updated", "params": ThreadProjectUpdatedNotification } | { "method": "thread/environment/connected", "params": EnvironmentConnectionNotification } | { "method": "thread/environment/disconnected", "params": EnvironmentConnectionNotification } | { "method": "thread/settings/updated", "params": ThreadSettingsUpdatedNotification } | { "method": "thread/tokenUsage/updated", "params": ThreadTokenUsageUpdatedNotification } | { "method": "thread/sample/textDelta", "params": ThreadSampleTextDeltaNotification } | { "method": "turn/started", "params": TurnStartedNotification } | { "method": "hook/started", "params": HookStartedNotification } | { "method": "turn/completed", "params": TurnCompletedNotification } | { "method": "hook/completed", "params": HookCompletedNotification } | { "method": "turn/diff/updated", "params": TurnDiffUpdatedNotification } | { "method": "turn/plan/updated", "params": TurnPlanUpdatedNotification } | { "method": "item/started", "params": ItemStartedNotification } | { "method": "item/autoApprovalReview/started", "params": ItemGuardianApprovalReviewStartedNotification } | { "method": "item/autoApprovalReview/completed", "params": ItemGuardianApprovalReviewCompletedNotification } | { "method": "autoApprovalReview/strictReviewRequired", "params": StrictReviewRequiredNotification } | { "method": "item/completed", "params": ItemCompletedNotification } | { "method": "rawResponseItem/completed", "params": RawResponseItemCompletedNotification } | { "method": "rawResponse/completed", "params": RawResponseCompletedNotification } | { "method": "item/agentMessage/delta", "params": AgentMessageDeltaNotification } | { "method": "item/plan/delta", "params": PlanDeltaNotification } | { "method": "command/exec/outputDelta", "params": CommandExecOutputDeltaNotification } | { "method": "process/outputDelta", "params": ProcessOutputDeltaNotification } | { "method": "thread/search/partial", "params": ThreadSearchPartialNotification } | { "method": "process/exited", "params": ProcessExitedNotification } | { "method": "item/commandExecution/outputDelta", "params": CommandExecutionOutputDeltaNotification } | { "method": "item/commandExecution/terminalInteraction", "params": TerminalInteractionNotification } | { "method": "item/fileChange/outputDelta", "params": FileChangeOutputDeltaNotification } | { "method": "item/fileChange/patchUpdated", "params": FileChangePatchUpdatedNotification } | { "method": "serverRequest/resolved", "params": ServerRequestResolvedNotification } | { "method": "item/mcpToolCall/progress", "params": McpToolCallProgressNotification } | { "method": "mcpServer/oauthLogin/completed", "params": McpServerOauthLoginCompletedNotification } | { "method": "mcpServer/startupStatus/updated", "params": McpServerStatusUpdatedNotification } | { "method": "mcpServer/event/stream/notification", "params": McpServerEventStreamNotification } | { "method": "account/updated", "params": AccountUpdatedNotification } | { "method": "account/gatewayOAuth/changed", "params": GatewayOAuthChangedNotification } | { "method": "account/rateLimits/updated", "params": AccountRateLimitsUpdatedNotification } | { "method": "app/list/updated", "params": AppListUpdatedNotification } | { "method": "remoteControl/status/changed", "params": RemoteControlStatusChangedNotification } | { "method": "externalAgentConfig/import/progress", "params": ExternalAgentConfigImportProgressNotification } | { "method": "externalAgentConfig/import/completed", "params": ExternalAgentConfigImportCompletedNotification } | { "method": "fs/changed", "params": FsChangedNotification } | { "method": "item/reasoning/summaryTextDelta", "params": ReasoningSummaryTextDeltaNotification } | { "method": "item/reasoning/summaryPartAdded", "params": ReasoningSummaryPartAddedNotification } | { "method": "item/reasoning/textDelta", "params": ReasoningTextDeltaNotification } | { "method": "thread/compacted", "params": ContextCompactedNotification } | { "method": "model/rerouted", "params": ModelReroutedNotification } | { "method": "model/verification", "params": ModelVerificationNotification } | { "method": "modelProvider/authRecoveryStarted", "params": AuthRecoveryNotification } | { "method": "modelProvider/authRecoveryCompleted", "params": AuthRecoveryNotification } | { "method": "turn/moderationMetadata", "params": TurnModerationMetadataNotification } | { "method": "model/safetyBuffering/updated", "params": ModelSafetyBufferingUpdatedNotification } | { "method": "warning", "params": WarningNotification } | { "method": "guardianWarning", "params": GuardianWarningNotification } | { "method": "deprecationNotice", "params": DeprecationNoticeNotification } | { "method": "configWarning", "params": ConfigWarningNotification } | { "method": "fuzzyFileSearch/sessionUpdated", "params": FuzzyFileSearchSessionUpdatedNotification } | { "method": "fuzzyFileSearch/sessionCompleted", "params": FuzzyFileSearchSessionCompletedNotification } | { "method": "thread/realtime/started", "params": ThreadRealtimeStartedNotification } | { "method": "thread/realtime/itemAdded", "params": ThreadRealtimeItemAddedNotification } | { "method": "thread/realtime/item/started", "params": ThreadRealtimeItemStartedNotification } | { "method": "thread/realtime/item/transcript/delta", "params": ThreadRealtimeItemTranscriptDeltaNotification } | { "method": "thread/realtime/item/completed", "params": ThreadRealtimeItemCompletedNotification } | { "method": "thread/realtime/transcript/delta", "params": ThreadRealtimeTranscriptDeltaNotification } | { "method": "thread/realtime/transcript/done", "params": ThreadRealtimeTranscriptDoneNotification } | { "method": "thread/realtime/outputAudio/delta", "params": ThreadRealtimeOutputAudioDeltaNotification } | { "method": "thread/realtime/sdp", "params": ThreadRealtimeSdpNotification } | { "method": "thread/realtime/error", "params": ThreadRealtimeErrorNotification } | { "method": "thread/realtime/closed", "params": ThreadRealtimeClosedNotification } | { "method": "windows/worldWritableWarning", "params": WindowsWorldWritableWarningNotification } | { "method": "windowsSandbox/setupCompleted", "params": WindowsSandboxSetupCompletedNotification } | { "method": "account/login/completed", "params": AccountLoginCompletedNotification });
 
 /**
  * Request initiated from the server and sent to the client.
  */
-export type ServerRequest = { "method": "item/commandExecution/requestApproval", id: RequestId, params: CommandExecutionRequestApprovalParams, } | { "method": "item/fileChange/requestApproval", id: RequestId, params: FileChangeRequestApprovalParams, } | { "method": "item/tool/requestUserInput", id: RequestId, params: ToolRequestUserInputParams, } | { "method": "mcpServer/elicitation/request", id: RequestId, params: McpServerElicitationRequestParams, } | { "method": "item/permissions/requestApproval", id: RequestId, params: PermissionsRequestApprovalParams, } | { "method": "item/tool/call", id: RequestId, params: DynamicToolCallParams, } | { "method": "account/chatgptAuthTokens/refresh", id: RequestId, params: ChatgptAuthTokensRefreshParams, } | { "method": "attestation/generate", id: RequestId, params: AttestationGenerateParams, } | { "method": "currentTime/read", id: RequestId, params: CurrentTimeReadParams, } | { "method": "applyPatchApproval", id: RequestId, params: ApplyPatchApprovalParams, } | { "method": "execCommandApproval", id: RequestId, params: ExecCommandApprovalParams, };
+export type ServerRequest = { "method": "item/commandExecution/requestApproval", id: RequestId, params: CommandExecutionRequestApprovalParams, } | { "method": "item/fileChange/requestApproval", id: RequestId, params: FileChangeRequestApprovalParams, } | { "method": "item/tool/requestUserInput", id: RequestId, params: ToolRequestUserInputParams, } | { "method": "mcpServer/elicitation/request", id: RequestId, params: McpServerElicitationRequestParams, } | { "method": "item/permissions/requestApproval", id: RequestId, params: PermissionsRequestApprovalParams, } | { "method": "item/tool/call", id: RequestId, params: DynamicToolCallParams, } | { "method": "account/chatgptAuthTokens/refresh", id: RequestId, params: ChatgptAuthTokensRefreshParams, } | { "method": "attestation/generate", id: RequestId, params: AttestationGenerateParams, } | { "method": "applyPatchApproval", id: RequestId, params: ApplyPatchApprovalParams, } | { "method": "execCommandApproval", id: RequestId, params: ExecCommandApprovalParams, };
 
 export type V1SessionSource = "cli" | "vscode" | "exec" | "mcp" | { "custom": string } | { "internal": InternalSessionSource } | { "subagent": SubAgentSource } | "unknown";
 
@@ -489,7 +507,11 @@ export type WebSearchMode = "disabled" | "cached" | "indexed" | "live";
 
 export type WebSearchToolConfig = { context_size: WebSearchContextSize | null, allowed_domains: Array<string> | null, location: WebSearchLocation | null, };
 
-export type Account = { "type": "apiKey", } | { "type": "chatgpt", email: string | null, planType: PlanType, } | { "type": "amazonBedrock", usesCodexManagedCredentials: boolean, };
+export type Account = { "type": "apiKey", } | { "type": "chatgpt", email: string | null, planType: PlanType,
+/**
+ * Display name of the selected ChatGPT workspace, when available.
+ */
+workspaceName: string | null, } | { "type": "amazonBedrock", usesCodexManagedCredentials: boolean, } | { "type": "gcp", };
 
 export type AccountLoginCompletedNotification = { loginId: string | null, success: boolean, error: string | null, onboardingEntrypoint: DesktopOnboardingEntrypoint | null, };
 
@@ -507,11 +529,57 @@ export type AccountRateLimitsUpdatedNotification = { rateLimits: RateLimitSnapsh
  */
 export type AccountRoutingOverride = "NO_CONSTRAINT" | "us" | "us_cr";
 
+export type AccountSecuritySetupAction = { label: string, url: string, };
+
+export type AccountSecuritySetupNotice = { accountId: string, userId: string, title: string, description: string, action: AccountSecuritySetupAction, };
+
+export type AccountSession = { sessionId: string, email: string | null, userId: string | null, displayName: string | null, imageUrl: string | null, lastUsedAt: bigint, isActive: boolean, selectedWorkspaceAccountId: string | null, workspaces: Array<AccountSessionWorkspace>, };
+
+export type AccountSessionWorkspace = { accountId: string, name: string | null, imageUrl: string | null, kind: AccountSessionWorkspaceKind | null, };
+
+export type AccountSessionWorkspaceKind = "personal" | "workspace";
+
+export type AccountSessionsListParams = { refreshWorkspaceMetadata?: boolean, };
+
+export type AccountSessionsResponse = { activeSessionId: string | null, sessions: Array<AccountSession>, };
+
+export type AccountSessionsSwitchParams = {
+/**
+ * Opaque active-login identifier returned by accountSession/list.
+ */
+sessionId: string,
+/**
+ * Workspace to select within that login; this is not a user identifier.
+ */
+accountId: string,
+/**
+ * Allow Core to start browser sign-in if this session needs SSO for the workspace.
+ */
+allowBrowserLogin?: boolean, };
+
+export type AccountSessionsSwitchResponse = { activeSessionId: string | null, sessions: Array<AccountSession>, } | { loginId: string, authUrl: string, };
+
 export type AccountTokenUsageDailyBucket = { startDate: string, tokens: bigint, };
 
 export type AccountTokenUsageSummary = { lifetimeTokens: bigint | null, peakDailyTokens: bigint | null, longestRunningTurnSec: bigint | null, currentStreakDays: bigint | null, longestStreakDays: bigint | null, };
 
-export type AccountUpdatedNotification = { authMode: AuthMode | null, planType: PlanType | null, };
+export type AccountUpdateReason = "workspaceRoutingReady" | "unknown";
+
+export type AccountUpdatedNotification = { authMode: AuthMode | null, planType: PlanType | null,
+/**
+ * Set when initial routing discovery completes for the same authenticated owner.
+ */
+reason: AccountUpdateReason | null, };
+
+export type AccountVoiceOption = { voice: string, name: string, description: string | null, accent: string | null, previewUrl: string | null, };
+
+export type AccountVoiceSettingsReadParams = { spokenLanguage?: string | null, };
+
+export type AccountVoiceSettingsReadResponse = { selected: string, voices: Array<AccountVoiceOption>, };
+
+export type AccountVoiceSettingsWriteParams = { voice: string, };
+
+export type AccountVoiceSettingsWriteResponse = Record<string, never>;
 
 export type ActivePermissionProfile = {
 /**
@@ -529,7 +597,11 @@ export type AddCreditsNudgeCreditType = "credits" | "usage_limit";
 
 export type AddCreditsNudgeEmailStatus = "sent" | "cooldown_active";
 
-export type AdditionalContextEntry = { value: string, kind: AdditionalContextKind, };
+export type AdditionalContextEntry = { value: string, kind: AdditionalContextKind,
+/**
+ * Optional name for untrusted context, used to label its tool output.
+ */
+name?: string | null, };
 
 export type AdditionalContextKind = "untrusted" | "application";
 
@@ -555,9 +627,20 @@ export type AgentMessageDelivery = "async";
 
 export type AgentMessageDeltaNotification = { threadId: string, turnId: string, itemId: string, delta: string, };
 
+/**
+ * How Chat should present a recovered answer.
+ */
+export type AgentMessageDisplay = { "mode": "show", version: 1, annotation?: AnswerAnnotation, trustedContacts: TrustedContacts, } | { "mode": "hide", version: 1, replacement: AnswerReplacement, } | { "mode": "block", version: 1, reason: BlockReason, };
+
+export type AgentMessageModeration = { promptWellbeingResults: Array<PromptWellbeingResult> | null, moderated: boolean, display: AgentMessageDisplay | null, };
+
 export type AllowDenyRequirement = "allow" | "deny";
 
 export type AnalyticsConfig = { enabled: boolean | null, } & ({ [key in string]?: number | string | boolean | Array<JsonValue> | { [key in string]?: JsonValue } | null });
+
+export type AnswerAnnotation = { "kind": "wellbeingHelpline", subject: HelplineSubject, };
+
+export type AnswerReplacement = { "kind": "wellbeingPromptHelpline", };
 
 /**
  * EXPERIMENTAL - app metadata returned by app-list APIs.
@@ -610,7 +693,7 @@ export type AppToolApproval = "auto" | "prompt" | "writes" | "approve";
  */
 export type AppToolSummary = { name: string, title: string | null, description: string, isEnabled: boolean, disabledReason: string | null, isReadOnly: boolean, };
 
-export type AppToolsConfig = { [key in string]?: { enabled: boolean | null, approval_mode: AppToolApproval | null, } };
+export type AppToolsConfig = { [key in string]?: { enabled: boolean | null, approval_mode: AppToolApproval | null, approvals_reviewer: ApprovalsReviewer | null, } };
 
 export type ApplicationNetworkRequirements = {
 /**
@@ -628,9 +711,10 @@ export type ApplicationStorageRequirements = { defaultProjectParent: LegacyAppPa
 /**
  * Configures who approval requests are routed to for review. Examples
  * include sandbox escapes, blocked network access, MCP approval prompts, and
- * ARC escalations. Defaults to `user`. `auto_review` uses a carefully
- * prompted subagent to gather relevant context and apply a risk-based
- * decision framework before approving or denying the request.
+ * ARC escalations. Eligible OpenAI sessions default to `auto_review`. `user`
+ * requests manual review. `auto_review` uses a carefully prompted subagent
+ * to gather relevant context and apply a risk-based decision framework before
+ * approving or denying the request.
  */
 export type ApprovalsReviewer = "user" | "auto_review" | "guardian_subagent";
 
@@ -766,9 +850,30 @@ export type BedrockDiscoverResponse = { profiles: Array<BedrockAwsProfile>, envi
 
 export type BedrockEnvironmentCredential = { type: AwsCredentialType, region: string | null, };
 
-export type BedrockSetupParams = { "type": "profile", profile: string, region: string, } | { "type": "environment", region: string, };
+export type BedrockProviderId = "amazon-bedrock" | "amazon-bedrock-runtime";
+
+/**
+ * AWS configuration fields for built-in Bedrock providers.
+ */
+export type BedrockSettingsParams = { providerId: BedrockProviderId, profile?: string | null, region?: string | null, };
+
+export type BedrockSetupParams = { "type": "profile", profile: string, region: string,
+/**
+ * Defaults to Amazon Bedrock Mantle when omitted.
+ */
+providerId?: BedrockProviderId | null, } | { "type": "environment", region: string,
+/**
+ * Defaults to Amazon Bedrock Mantle when omitted.
+ */
+providerId?: BedrockProviderId | null, };
 
 export type BedrockSetupResponse = Record<string, never>;
+
+export type BlockReason = { "kind": "protection",
+/**
+ * Identifies the same moderation row that Chat writes on the live path.
+ */
+protectionType: string, } | { "kind": "cyber", trustedAccess?: boolean, };
 
 export type BrowserUseAccessApprovalLifetime = "turn" | "thread";
 
@@ -823,7 +928,7 @@ export type CliAuthCredentialsStoreMode = "file" | "keyring" | "auto" | "ephemer
  * When an upstream HTTP status is available (for example, from the Responses API or a provider),
  * it is forwarded in `httpStatusCode` on the relevant `codexErrorInfo` variant.
  */
-export type CodexErrorInfo = "contextWindowExceeded" | "sessionBudgetExceeded" | "usageLimitExceeded" | "rateLimitExceeded" | "flexUnavailable" | "serverOverloaded" | "cyberPolicy" | "misalignmentPolicyViolation" | "tooManyDenials" | { "httpConnectionFailed": { httpStatusCode: number | null, } } | { "responseStreamConnectionFailed": { httpStatusCode: number | null, } } | "internalServerError" | "unauthorized" | "badRequest" | "threadRollbackFailed" | "sandboxError" | { "responseStreamDisconnected": { httpStatusCode: number | null, } } | { "responseTooManyFailedAttempts": { httpStatusCode: number | null, } } | { "activeTurnNotSteerable": { turnKind: NonSteerableTurnKind, } } | "other" | string | { [key: string]: unknown };
+export type CodexErrorInfo = "contextWindowExceeded" | "sessionBudgetExceeded" | "usageLimitExceeded" | "apiKeySpendLimitExceeded" | "projectSpendLimitExceeded" | "organizationSpendLimitExceeded" | "rateLimitExceeded" | "flexUnavailable" | "serverOverloaded" | "modelNotFound" | "policyCapacityUnavailable" | "inferenceHookDenied" | "cyberPolicy" | "bioPolicy" | "misalignmentPolicyViolation" | "tooManyDenials" | { "httpConnectionFailed": { httpStatusCode: number | null, } } | { "responseStreamConnectionFailed": { httpStatusCode: number | null, } } | "internalServerError" | "unauthorized" | "badRequest" | "threadRollbackFailed" | "sandboxError" | { "responseStreamDisconnected": { httpStatusCode: number | null, } } | { "responseTooManyFailedAttempts": { httpStatusCode: number | null, } } | { "activeTurnNotSteerable": { turnKind: NonSteerableTurnKind, } } | "other" | string | { [key: string]: unknown };
 
 export type CollabAgentState = { status: CollabAgentStatus, message: string | null, };
 
@@ -1078,7 +1183,7 @@ export type CommandExecutionApprovalDecision = "accept" | "acceptForSession" | {
 /**
  * Distinguishes a command approval from input sent to an existing terminal.
  */
-export type CommandExecutionApprovalKind = "command" | "writeStdin";
+export type CommandExecutionApprovalKind = "command" | "humanCommand" | "writeStdin";
 
 export type CommandExecutionOutputDeltaNotification = { threadId: string, turnId: string, itemId: string, delta: string, };
 
@@ -1239,6 +1344,10 @@ export type ConfigRequirements = {
  */
 modelProvider: string | null,
 /**
+ * Permitted inference provider IDs. An empty list permits no inference.
+ */
+allowedModelProviders: Array<string> | null,
+/**
  * Complete required provider definitions, using config.toml field names.
  */
 modelProviders: { [key in string]?: JsonValue } | null,
@@ -1246,7 +1355,12 @@ modelProviders: { [key in string]?: JsonValue } | null,
  * Effective login methods after managed, forced-login, and workspace restrictions.
  * An empty list permits no login method. Older servers may omit this field.
  */
-allowedLoginMethods: Array<ForcedLoginMethod> | null, cliAuthCredentialsStore: CliAuthCredentialsStoreMode | null, chatgptBaseUrl: string | null, additionalDeveloperInstructions: string | null, allowedApprovalPolicies: Array<AskForApproval> | null, allowedApprovalsReviewers: Array<ApprovalsReviewer> | null, allowedSandboxModes: Array<SandboxMode> | null, allowedWindowsSandboxImplementations: Array<WindowsSandboxImplementation> | null, allowedPermissionProfiles: { [key in string]?: boolean } | null, defaultPermissions: string | null, allowedWebSearchModes: Array<WebSearchMode> | null, allowManagedHooksOnly: boolean | null, allowBrowserAndComputerUse: boolean | null, allowAppshots: boolean | null, allowRemoteControl: boolean | null, computerUse: ComputerUseRequirements | null, browserUse: BrowserUseRequirements | null, inAppBrowser: InAppBrowserRequirements | null, featureRequirements: { [key in string]?: boolean } | null, hooks: ManagedHooksRequirements | null, enforceResidency: ResidencyRequirement | null, network: NetworkRequirements | null, application: ApplicationRequirements | null, autoReview: AutoReviewRequirements | null, models: ModelsRequirements | null, sqliteHome: PathUri | null, logDir: PathUri | null, modelCatalogJson: PathUri | null, checkForUpdateOnStartup: boolean | null, allowLoginShell: boolean | null, feedback: FeedbackRequirements | null, };
+allowedLoginMethods: Array<ForcedLoginMethod> | null, cliAuthCredentialsStore: CliAuthCredentialsStoreMode | null, chatgptBaseUrl: string | null, additionalDeveloperInstructions: string | null, allowedApprovalPolicies: Array<AskForApproval> | null, allowedApprovalsReviewers: Array<ApprovalsReviewer> | null, allowedSandboxModes: Array<SandboxMode> | null, allowedWindowsSandboxImplementations: Array<WindowsSandboxImplementation> | null, allowedPermissionProfiles: { [key in string]?: boolean } | null, defaultPermissions: string | null, allowedWebSearchModes: Array<WebSearchMode> | null, allowManagedHooksOnly: boolean | null, allowBrowserAndComputerUse: boolean | null, allowAppshots: boolean | null, allowRemoteControl: boolean | null,
+/**
+ * Whether managed requirements allow local Codex sessions. Defaults to true,
+ * including when an older server omits this field.
+ */
+allowLocal?: boolean, computerUse: ComputerUseRequirements | null, browserUse: BrowserUseRequirements | null, inAppBrowser: InAppBrowserRequirements | null, featureRequirements: { [key in string]?: boolean } | null, hooks: ManagedHooksRequirements | null, enforceResidency: ResidencyRequirement | null, network: NetworkRequirements | null, application: ApplicationRequirements | null, autoReview: AutoReviewRequirements | null, models: ModelsRequirements | null, sqliteHome: PathUri | null, logDir: PathUri | null, modelCatalogJson: PathUri | null, checkForUpdateOnStartup: boolean | null, allowLoginShell: boolean | null, feedback: FeedbackRequirements | null, otel: OtelRequirements | null, };
 
 export type ConfigRequirementsReadResponse = {
 /**
@@ -1289,14 +1403,25 @@ export type ConfigWriteResponse = { status: WriteStatus, version: string,
  */
 filePath: AbsolutePathBuf, overriddenMetadata: OverriddenMetadata | null, };
 
-export type ConfiguredHookHandler = { "type": "command", command: string, commandWindows: string | null, timeoutSec: bigint | null, async: boolean, statusMessage: string | null,
+export type ConfiguredHookFailurePolicy = "continue" | "block";
+
+export type ConfiguredHookHandler = { "type": "command", command: string, commandWindows: string | null, timeoutSec: bigint | null, async: boolean, statusMessage: string | null, onFailure: ConfiguredHookFailurePolicy | null,
 /**
  * Approximate token threshold for spilling this hook's `additionalContext` to disk.
  * `null` uses 2,500 tokens; `0` disables spilling for this hook. The threshold is
  * evaluated against the original context; a spilled preview also includes recovery
  * metadata.
  */
-additionalContextLimit: number | null, } | { "type": "mcp_tool", server: string, tool: string, input: { [key in string]?: JsonValue }, timeoutSec: bigint | null, statusMessage: string | null, } | { "type": "prompt", } | { "type": "agent", };
+additionalContextLimit: number | null, } | { "type": "mcp_tool", server: string, tool: string, input: { [key in string]?: JsonValue }, timeoutSec: bigint | null, statusMessage: string | null, onFailure: ConfiguredHookFailurePolicy | null,
+/**
+ * Approximate token threshold for spilling plaintext `additionalContext` to disk.
+ * Defaults to 2,500. For MCP hooks, `0` and values above 10,000
+ * trigger a warning and use 10,000. Command hooks can disable spilling
+ * with `0` or set a higher threshold. The MCP ceiling mirrors the
+ * current default tool-output budget and may change in the future.
+ * Encrypted hook output has a separate byte limit.
+ */
+additionalContextLimit: number | null, } | { "type": "prompt", } | { "type": "agent", };
 
 export type ConfiguredHookMatcherGroup = { matcher: string | null, hooks: Array<ConfiguredHookHandler>, };
 
@@ -1328,19 +1453,22 @@ export type ContextCompactedNotification = { threadId: string, turnId: string, }
 
 export type CreditsSnapshot = { hasCredits: boolean, unlimited: boolean, balance: string | null, };
 
-export type CurrentTimeReadParams = { threadId: string, };
-
-export type CurrentTimeReadResponse = {
+export type CustomGatewaySettingsParams = {
 /**
- * Current time as whole Unix seconds.
+ * Omit or pass null to allocate a new custom provider ID.
  */
-currentTimeAt: number, };
+providerId?: string | null, name?: string, baseUrl?: string | null, envKey?: string | null, };
 
 /**
  * Requested cyber treatment for an OpenAI model turn.
  * Authorization and model-tier restrictions remain server-owned.
  */
 export type CyberAccessProgram = "standard" | "daybreakBlue" | "daybreakRed";
+
+/**
+ * Server-resolved Daybreak availability for this caller and model.
+ */
+export type DaybreakAvailability = "available" | "enrollmentRequired" | "unavailableForModel" | "default";
 
 export type DeprecationNoticeNotification = {
 /**
@@ -1356,17 +1484,33 @@ export type DesktopOnboardingEntrypoint = "life_sciences";
 
 export type DynamicToolCallOutputContentItem = { "type": "inputText", text: string, } | { "type": "inputImage", imageUrl: string, } | { "type": "inputAudio", audioUrl: string, };
 
-export type DynamicToolCallParams = { threadId: string, turnId: string, callId: string, namespace: string | null, tool: string, arguments: JsonValue, };
+export type DynamicToolCallParams = {
+/**
+ * Optional response format supported by the runtime serving this call.
+ */
+supportedResultFormat?: DynamicToolResultFormat, threadId: string, turnId: string, callId: string, namespace: string | null, tool: string, arguments: JsonValue, };
 
 export type DynamicToolCallResponse = { contentItems: Array<DynamicToolCallOutputContentItem>, success: boolean, };
 
+/**
+ * A dynamic tool reply carrying content items, structured JSON, or an error message.
+ */
+export type DynamicToolCallResult = DynamicToolCallResponse | { structuredContent: JsonValue, success: boolean, } | { errorMessage: string, success: false, };
+
 export type DynamicToolCallStatus = "inProgress" | "completed" | "failed";
 
-export type DynamicToolFunctionSpec = { name: string, description: string, inputSchema: JsonValue, deferLoading?: boolean, };
+export type DynamicToolFunctionSpec = { name: string, description: string, inputSchema: JsonValue,
+/**
+ * JSON Schema for the `structuredContent` payload. Supply this for tools
+ * that return `structuredContent` on success and `errorMessage` on failure in Code Mode.
+ */
+outputSchema?: JsonValue, deferLoading?: boolean, };
 
 export type DynamicToolNamespaceSpec = { name: string, description: string, tools: Array<DynamicToolNamespaceTool>, };
 
 export type DynamicToolNamespaceTool = { "type": "function" } & DynamicToolFunctionSpec;
+
+export type DynamicToolResultFormat = "structuredContent";
 
 export type DynamicToolSpec = { "type": "function" } & DynamicToolFunctionSpec | { "type": "namespace" } & DynamicToolNamespaceSpec;
 
@@ -1748,6 +1892,39 @@ recursive?: boolean | null, };
 export type FsCreateDirectoryResponse = Record<string, never>;
 
 /**
+ * Claim a new directory at the preferred path, adding a suffix on collision.
+ */
+export type FsCreateUniqueDirectoryParams = {
+/**
+ * Preferred absolute path. Missing ancestors are created. The final component can
+ * be up to 218 UTF-8 bytes. Collisions try `-2` through `-100`, then UUID suffixes.
+ */
+path: string,
+/**
+ * Absolute ancestor of `path` through which symlinks may be resolved.
+ * By default, all components are traversed without following symlinks.
+ */
+resolveSymlinksThrough?: string | null,
+/**
+ * Up to 16 distinct immediate child directories to create after claiming the name.
+ */
+subdirectories?: Array<string> | null, };
+
+/**
+ * Result of `fs/createUniqueDirectory`.
+ */
+export type FsCreateUniqueDirectoryResponse = {
+/**
+ * Absolute path of the newly claimed directory under the resolved parent.
+ */
+path: AbsolutePathBuf,
+/**
+ * True if all requested children were created, including when none were requested.
+ * On partial failure, the directory and any successful children are retained.
+ */
+subdirectoriesCreated: boolean, };
+
+/**
  * Request metadata for an absolute path.
  */
 export type FsGetMetadataParams = {
@@ -1779,7 +1956,11 @@ createdAtMs: number,
 /**
  * File modification time in Unix milliseconds when available, otherwise `0`.
  */
-modifiedAtMs: number, };
+modifiedAtMs: number,
+/**
+ * Size in bytes if the path resolves to a regular file, otherwise null. Older servers omit this field.
+ */
+sizeBytes?: number | null, };
 
 /**
  * A directory entry returned by `fs/readDirectory`.
@@ -1910,15 +2091,49 @@ dataBase64: string, };
  */
 export type FsWriteFileResponse = Record<string, never>;
 
+export type GatewayAuth = { "mode": "none" } | { "mode": "environmentVariable", envKey: string, } | { "mode": "externallyConfigured", envKey: string | null, };
+
 export type GatewayOAuthCancelResponse = Record<string, never>;
 
 export type GatewayOAuthChangedNotification = {
+/**
+ * Identifies the completed device login attempt.
+ */
+loginId: string | null,
 /**
  * Authorization handoff, sent only to the connection that started login.
  */
 authUrl: string | null, providerId: string, status: GatewayOAuthStatus, error: string | null, };
 
-export type GatewayOAuthLoginResponse = Record<string, never>;
+/**
+ * Authorize a configured service without changing the selected model provider.
+ */
+export type GatewayOAuthLoginParams = {
+/**
+ * Defaults to the current provider when omitted.
+ */
+modelProvider?: string | null,
+/**
+ * Available only on `--startup-oauth`. Mutually exclusive with `modelProvider`.
+ */
+target?: GatewayOAuthTarget | null,
+/**
+ * Select device authorization when the server advertises support for it.
+ */
+deviceAuth?: boolean, };
+
+export type GatewayOAuthLoginResponse = { prompt: GatewayOAuthPrompt | null, };
+
+export type GatewayOAuthPrompt = { loginId: string, verificationUrl: string, userCode: string, };
+
+/**
+ * Read credential readiness for a configured provider without starting browser login.
+ */
+export type GatewayOAuthReadParams = {
+/**
+ * Defaults to the current provider when omitted.
+ */
+modelProvider?: string | null, };
 
 /**
  * Current effective gateway policy and credential readiness; never contains credentials.
@@ -1929,11 +2144,42 @@ export type GatewayOAuthReadResponse = { providerId: string, providerName: strin
  */
 required: boolean,
 /**
+ * Whether the administrator configured a device authorization endpoint.
+ */
+supportsDeviceAuth?: boolean,
+/**
  * Null when the effective provider does not use gateway OAuth.
  */
 status: GatewayOAuthStatus | null, error: string | null, };
 
 export type GatewayOAuthStatus = "notReady" | "started" | "succeeded" | "failed";
+
+/**
+ * An explicit service to authorize instead of the selected model provider.
+ */
+export type GatewayOAuthTarget = { "kind": "configServer" };
+
+export type GcpProviderId = "gcp";
+
+/**
+ * GCP configuration fields. Credential-file paths refer to the app-server host.
+ */
+export type GcpSettingsParams = { providerId: GcpProviderId, projectId?: string | null, location?: string | null, credentialFile?: string | null, };
+
+export type GcpSetupParams = { projectId: string,
+/**
+ * Vertex AI location. Omission or null selects `global`.
+ */
+location?: string | null,
+/**
+ * Absolute path to a credential file on the app-server host.
+ * Omit or pass `null` to clear the active user configuration's override and use ADC.
+ * If another configuration layer would still supply a credential file, setup fails
+ * without saving changes.
+ */
+credentialFile?: string | null, };
+
+export type GcpSetupResponse = Record<string, never>;
 
 export type GetAccountParams = {
 /**
@@ -1946,9 +2192,13 @@ export type GetAccountParams = {
 refreshToken?: boolean, };
 
 /**
- * Usage-read capabilities of the requesting client, never inferred from its experiment arm.
+ * Provider selection and client capabilities for an account rate-limit read.
  */
 export type GetAccountRateLimitsParams = {
+/**
+ * Use the loaded thread's provider for this account-wide read. Omit for the default provider.
+ */
+threadId?: string | null,
 /**
  * The client supports automatic Luna Reserve fallback. For eligible ChatGPT CLI users,
  * allow the backend to record experiment exposure after ordinary usage is blocked.
@@ -1984,7 +2234,17 @@ accountId: string | null,
  */
 rateLimitUpsell: JsonValue | null, };
 
-export type GetAccountResponse = { account: Account | null, requiresOpenaiAuth: boolean, workspaceRouting: WorkspaceRouting | null, };
+export type GetAccountResponse = { account: Account | null,
+/**
+ * ChatGPT user ID belonging to this account response, when available.
+ */
+userId: string | null, requiresOpenaiAuth: boolean, workspaceRouting: WorkspaceRouting | null, };
+
+/**
+ * Optional security reminder bound to the account that fetched it. Unavailable or
+ * ineligible accounts return no notice; this read never changes account security.
+ */
+export type GetAccountSecuritySetupResponse = { notice: AccountSecuritySetupNotice | null, };
 
 export type GetAccountTokenUsageParams = {
 /**
@@ -2034,6 +2294,17 @@ export type GuardianCommandSource = "shell" | "unifiedExec";
 export type GuardianRiskLevel = "low" | "medium" | "high" | "critical";
 
 /**
+ * Parent evidence is scoped to this review. Inject the worker history with thread/inject_items.
+ */
+export type GuardianRootEvidence = {
+/**
+ * Bounded parent messages in recorded order.
+ */
+messages: Array<GuardianRootEvidenceMessage>, missingUserInstructions: boolean, missingAssistantContext: boolean, };
+
+export type GuardianRootEvidenceMessage = { "role": "user", "text": string } | { "role": "assistant", "text": string };
+
+/**
  * [UNSTABLE] Authorization level assigned by approval auto-review.
  */
 export type GuardianUserAuthorization = "unknown" | "low" | "medium" | "high";
@@ -2048,6 +2319,8 @@ threadId: string,
  */
 message: string, };
 
+export type HelplineSubject = "answer" | "prompt";
+
 export type HookCompletedNotification = { threadId: string, turnId: string | null, run: HookRunSummary, };
 
 export type HookErrorInfo = { path: string, message: string, };
@@ -2061,9 +2334,13 @@ export type HookHandlerType = "command" | "mcpTool" | "prompt" | "agent";
 export type HookMetadata = { key: string, eventName: HookEventName, matcher: string | null, timeoutSec: bigint, statusMessage: string | null,
 /**
  * Configured `additionalContext` spill threshold.
- * `null` uses 2,500 tokens; `0` disables spilling.
+ * `null` uses 2,500 approximate tokens. Only command hooks support `0` (no spill) or values above 10,000.
  */
-additionalContextLimit: number | null, sourcePath: AbsolutePathBuf, source: HookSource, pluginId: string | null, displayOrder: bigint, enabled: boolean, isManaged: boolean, currentHash: string, trustStatus: HookTrustStatus, } & ({ "handlerType": "command", command: string, async: boolean, } | { "handlerType": "mcpTool", server: string, tool: string, } | { "handlerType": "prompt", } | { "handlerType": "agent", });
+additionalContextLimit: number | null, sourcePath: AbsolutePathBuf, source: HookSource, pluginId: string | null,
+/**
+ * The owning execution environment, if this hook came from its requirements.
+ */
+environmentId: string | null, displayOrder: bigint, enabled: boolean, isManaged: boolean, currentHash: string, trustStatus: HookTrustStatus, } & ({ "handlerType": "command", command: string, async: boolean, } | { "handlerType": "mcpTool", server: string, tool: string, } | { "handlerType": "prompt", } | { "handlerType": "agent", });
 
 export type HookMigration = { name: string, };
 
@@ -2075,7 +2352,7 @@ export type HookPromptFragment = { text: string, hookRunId: string, };
 
 export type HookRunStatus = "running" | "completed" | "failed" | "blocked" | "stopped";
 
-export type HookRunSummary = { id: string, eventName: HookEventName, handlerType: HookHandlerType, executionMode: HookExecutionMode, scope: HookScope, sourcePath: AbsolutePathBuf, source: HookSource, displayOrder: bigint, status: HookRunStatus, statusMessage: string | null, startedAt: bigint, completedAt: bigint | null, durationMs: bigint | null, entries: Array<HookOutputEntry>, };
+export type HookRunSummary = { id: string, eventName: HookEventName, handlerType: HookHandlerType, executionMode: HookExecutionMode, scope: HookScope, sourcePath: LegacyAppPathString, source: HookSource, displayOrder: bigint, status: HookRunStatus, statusMessage: string | null, startedAt: bigint, completedAt: bigint | null, durationMs: bigint | null, entries: Array<HookOutputEntry>, };
 
 export type HookScope = "thread" | "turn";
 
@@ -2089,9 +2366,13 @@ export type HooksListEntry = { cwd: string, hooks: Array<HookMetadata>, warnings
 
 export type HooksListParams = {
 /**
- * When empty, defaults to the current session working directory.
+ * Working directories to inspect when no thread is specified. An empty list uses the session cwd.
  */
-cwds?: Array<string>, };
+cwds?: Array<string>,
+/**
+ * List a loaded thread's hooks, including its selected environments. Omit `cwds` in this mode.
+ */
+threadId?: string | null, };
 
 export type HooksListResponse = { data: Array<HooksListEntry>, };
 
@@ -2118,6 +2399,11 @@ enabled: boolean,
 callable: boolean, };
 
 export type ItemCompletedNotification = { item: ThreadItem, threadId: string, turnId: string,
+/**
+ * Native content tokens for the completed assistant message, including a sampled footer.
+ * Null when unavailable. Completion telemetry is not part of the stored thread item.
+ */
+contentTokenCount?: number | null,
 /**
  * Unix timestamp (in milliseconds) when this item lifecycle completed.
  */
@@ -2210,7 +2496,17 @@ detail?: McpServerStatusDetail | null, threadId?: string | null,
 /**
  * Limit discovery to one server. With a thread ID, reuse that thread's MCP connection.
  */
-serverName?: string | null, };
+serverName?: string | null,
+/**
+ * Return only tools whose `_meta.connector_id` or `_meta.connectorId` equals this ID.
+ * Selected servers with no matching tools still appear on the page.
+ */
+connectorId?: string | null,
+/**
+ * Select this environment's registration. Requires `serverName` and `threadId`.
+ * When omitted, a named request uses the same server as older clients.
+ */
+environmentId?: string | null, };
 
 export type ListMcpServerStatusResponse = { data: Array<McpServerStatus>,
 /**
@@ -2235,7 +2531,15 @@ chatgptAccountId: string,
  * When `null`, Codex attempts to derive the plan type from access-token
  * claims. If unavailable, the plan defaults to `unknown`.
  */
-chatgptPlanType?: string | null, } | { "type": "amazonBedrock", apiKey: string, region: string, } | { "type": "amazonBedrockAccessKeys", accessKeyId: string, secretAccessKey: string, sessionToken?: string | null, region: string, };
+chatgptPlanType?: string | null, } | { "type": "amazonBedrock", apiKey: string, region: string,
+/**
+ * Defaults to Amazon Bedrock Mantle when omitted.
+ */
+providerId?: BedrockProviderId | null, } | { "type": "amazonBedrockAccessKeys", accessKeyId: string, secretAccessKey: string, sessionToken?: string | null, region: string,
+/**
+ * Defaults to Amazon Bedrock Mantle when omitted.
+ */
+providerId?: BedrockProviderId | null, };
 
 export type LoginAccountResponse = { "type": "apiKey", } | { "type": "chatgpt", loginId: string,
 /**
@@ -2334,11 +2638,19 @@ export type McpElicitationUntitledMultiSelectEnumSchema = { type: McpElicitation
 
 export type McpElicitationUntitledSingleSelectEnumSchema = { type: McpElicitationStringType, title?: string, description?: string, enum: Array<string>, default?: string, };
 
-export type McpResourceReadParams = { threadId?: string | null,
+export type McpResourceReadParams = {
+/**
+ * Additional MCP request metadata. Account and turn routing keys are reserved.
+ */
+_meta?: { [key in string]?: JsonValue } | null, threadId?: string | null,
 /**
  * Originating MCP tool call used to select the resource's app.
  */
-originCallId?: string | null, server: string, uri: string, connectorId?: string | null,
+originCallId?: string | null, server: string,
+/**
+ * Exact registration scope; omission preserves legacy name-only selection.
+ */
+environmentId?: string | null, uri: string, connectorId?: string | null,
 /**
  * Explicit hosted app/account. Omit to retain legacy resource discovery.
  */
@@ -2369,7 +2681,11 @@ export type McpServerElicitationRequestParams = { threadId: string,
  * context is app-server correlation rather than part of the protocol identity of the
  * elicitation itself.
  */
-turnId: string | null, serverName: string, } & ({ "mode": "openai/userVerification", _meta: JsonValue | null, title: string, description: string, challenge: string, } | { "mode": "form", _meta: JsonValue | null, message: string, requestedSchema: McpElicitationSchema, } | { "mode": "openai/form", _meta: JsonValue | null, message: string, requestedSchema: JsonValue, } | { "mode": "openaiForm", _meta: JsonValue | null, message: string, requestedSchema: JsonValue, } | { "mode": "url", _meta: JsonValue | null, message: string, url: string, elicitationId: string, });
+turnId: string | null, serverName: string,
+/**
+ * Registration scope, not necessarily the server's execution environment.
+ */
+environmentId: string | null, } & ({ "mode": "openai/userVerification", _meta: JsonValue | null, title: string, description: string, challenge: string, } | { "mode": "form", _meta: JsonValue | null, message: string, requestedSchema: McpElicitationSchema, } | { "mode": "openai/form", _meta: JsonValue | null, message: string, requestedSchema: JsonValue, } | { "mode": "openaiForm", _meta: JsonValue | null, message: string, requestedSchema: JsonValue, } | { "mode": "url", _meta: JsonValue | null, message: string, url: string, elicitationId: string, });
 
 export type McpServerElicitationRequestResponse = { action: McpServerElicitationAction,
 /**
@@ -2405,7 +2721,11 @@ export type McpServerOauthLoginCompletedNotification = { name: string, threadId:
  */
 loginId?: string | null, success: boolean, error?: string, };
 
-export type McpServerOauthLoginParams = { name: string, threadId?: string | null,
+export type McpServerOauthLoginParams = { name: string,
+/**
+ * Exact registration scope; omission preserves legacy name-only selection.
+ */
+environmentId?: string | null, threadId?: string | null,
 /**
  * Registration strategy for this login only; omission selects automatic discovery.
  */
@@ -2426,6 +2746,11 @@ export type McpServerStartupState = "starting" | "ready" | "failed" | "cancelled
 
 export type McpServerStatus = { name: string,
 /**
+ * Environment that contributed this registration; null for a thread-wide server.
+ * Older servers omit this field.
+ */
+environmentId?: string | null,
+/**
  * Current thread-runtime connection state; null when unavailable or the configuration changed.
  */
 runtimeStatus: McpServerConnectionStatus | null, pluginId: string | null,
@@ -2433,7 +2758,12 @@ runtimeStatus: McpServerConnectionStatus | null, pluginId: string | null,
  * HTTP origin of the effective configured endpoint, including plugin servers.
  * Excludes credentials, path, query, and fragment; null for non-HTTP transports.
  */
-httpOrigin: string | null, serverInfo: McpServerInfo | null,
+httpOrigin: string | null,
+/**
+ * Full configured HTTP endpoint URL, including any path and query. Null for stdio.
+ * Older servers omit this field.
+ */
+httpUrl?: string | null, serverInfo: McpServerInfo | null,
 /**
  * Capabilities advertised by the initialized MCP server; null when unavailable.
  */
@@ -2450,9 +2780,21 @@ toolsError: string | null, resources: Array<Resource>, resourceTemplates: Array<
 
 export type McpServerStatusDetail = "full" | "toolsAndAuthOnly";
 
-export type McpServerStatusUpdatedNotification = { threadId: string | null, name: string, status: McpServerStartupState, error: string | null, failureReason: McpServerStartupFailureReason | null, };
+export type McpServerStatusUpdatedNotification = { threadId: string | null, name: string,
+/**
+ * Registration scope, not necessarily the server's execution environment.
+ */
+environmentId: string | null, status: McpServerStartupState,
+/**
+ * Elapsed startup time for a measured attempt. Older servers omit this field.
+ */
+durationMs?: number | null, error: string | null, failureReason: McpServerStartupFailureReason | null, };
 
-export type McpServerToolCallParams = { threadId: string, server: string, tool: string, arguments?: JsonValue, _meta?: JsonValue, };
+export type McpServerToolCallParams = { threadId: string, server: string,
+/**
+ * Exact registration scope; omission preserves legacy name-only selection.
+ */
+environmentId?: string | null, tool: string, arguments?: JsonValue, _meta?: JsonValue, };
 
 export type McpServerToolCallResponse = { content: Array<JsonValue>, structuredContent?: JsonValue, isError?: boolean, _meta?: JsonValue, };
 
@@ -2539,17 +2881,25 @@ defaultServiceTier: string | null,
 availableAccessPrograms: ModelAccessPrograms | null, isDefault: boolean, };
 
 /**
- * Caller-specific explicit access programs advertised by model discovery.
+ * Caller-specific access programs and Daybreak availability from model discovery.
  */
 export type ModelAccessPrograms = {
 /**
  * Accepted explicit selections.
  */
-cyber: Array<CyberAccessProgram>, };
+cyber: Array<CyberAccessProgram>,
+/**
+ * Server-resolved Daybreak availability for this caller and model.
+ */
+daybreakAvailability: DaybreakAvailability, };
 
 export type ModelAvailabilityNux = { message: string, };
 
 export type ModelListParams = {
+/**
+ * List models for this configured provider instead of the app-server default.
+ */
+modelProvider?: string | null,
 /**
  * Opaque pagination cursor returned by a previous call.
  */
@@ -2573,6 +2923,35 @@ nextCursor: string | null, };
 export type ModelProviderCapabilitiesReadParams = Record<string, never>;
 
 export type ModelProviderCapabilitiesReadResponse = { imageGeneration: boolean, webSearch: boolean, };
+
+export type ModelProviderConfigWriteParams = { settings: ProviderSettingsPatch, };
+
+export type ModelProviderConfigWriteResponse = { provider: ModelProviderSummary, };
+
+export type ModelProviderDefaultSetParams = {
+/**
+ * Configured provider to use by default for new threads and unscoped model lists.
+ */
+providerId: string, };
+
+/**
+ * Structured JSON-RPC error data. Unknown errors must retain the client's normal fallback.
+ */
+export type ModelProviderError = { "type": "modelProviderMismatch", modelProvider: string, currentModelProvider: string, } | { "type": "modelProviderNotConfigured", modelProvider: string, } | { "type": "modelProviderPolicyConflict", modelProvider: string, requiredModelProvider: string, };
+
+export type ModelProviderListParams = Record<string, never>;
+
+export type ModelProviderListResponse = { data: Array<ModelProviderSummary>, defaultProviderId: string, canChangeDefault: boolean, };
+
+export type ModelProviderSummary = { id: string, name: string,
+/**
+ * Whether a supported configuration field can be edited in the active user layer.
+ */
+canEdit: boolean,
+/**
+ * Null when the endpoint is absent or cannot be safely displayed.
+ */
+baseUrl: string | null, settings: ProviderSettings, };
 
 export type ModelRerouteReason = "highRiskCyberActivity";
 
@@ -2613,9 +2992,13 @@ export type NetworkPolicyRuleAction = "allow" | "deny";
 
 export type NetworkRequirements = { enabled: boolean | null, httpPort: number | null, socksPort: number | null, allowUpstreamProxy: boolean | null, dangerouslyAllowNonLoopbackProxy: boolean | null, dangerouslyAllowAllUnixSockets: boolean | null,
 /**
- * Canonical network permission map for `experimental_network`.
+ * Canonical managed network permission map.
  */
 domains: { [key in string]?: NetworkDomainPermission } | null,
+/**
+ * Host patterns routed to network approval before ordinary allow rules.
+ */
+reviewDomains: Array<string> | null,
 /**
  * When true, only managed allowlist entries are respected while managed
  * network enforcement is active.
@@ -2630,7 +3013,7 @@ allowedDomains: Array<string> | null,
  */
 deniedDomains: Array<string> | null,
 /**
- * Canonical unix socket permission map for `experimental_network`.
+ * Canonical managed unix socket permission map.
  */
 unixSockets: { [key in string]?: NetworkUnixSocketPermission } | null,
 /**
@@ -2643,6 +3026,24 @@ export type NetworkUnixSocketPermission = "allow" | "deny";
 export type NewThreadModelDefaults = { model: string | null, modelReasoningEffort: ReasoningEffort | null, serviceTier: string | null, };
 
 export type NonSteerableTurnKind = "review" | "compact";
+
+export type OtelExporter = "none" | "gateway" | "statsig" | { "otlp-http": { endpoint: string,
+/**
+ * Header names are retained; values are redacted by the server.
+ */
+headers: { [key in string]?: string }, protocol: OtelHttpProtocol, tls: OtelTlsConfig | null, } } | { "otlp-grpc": { endpoint: string,
+/**
+ * Header names are retained; values are redacted by the server.
+ */
+headers: { [key in string]?: string }, tls: OtelTlsConfig | null, } };
+
+export type OtelHttpProtocol = "binary" | "json";
+
+export type OtelRequirements = { headers_helper: string | null, headers_helper_refresh_interval_ms: bigint | null, tool_result: OtelToolResultLogConfig | null, log_sse_deltas: boolean | null, log_user_prompt: boolean | null, log_agent_responses: boolean | null, log_guardian_assessments: boolean | null, environment: string | null, exporter: OtelExporter | null, trace_exporter: OtelExporter | null, metrics_exporter: OtelExporter | null, span_attributes: { [key in string]?: string } | null, tracestate: { [key in string]?: { [key in string]?: string } } | null, };
+
+export type OtelTlsConfig = { "ca-certificate": string | null, "client-certificate": string | null, "client-private-key": string | null, };
+
+export type OtelToolResultLogConfig = { max_bytes: number, };
 
 export type OverriddenMetadata = { message: string, overridingLayer: ConfigLayerMetadata, effectiveValue: JsonValue, };
 
@@ -2747,7 +3148,7 @@ export type PluginInstalledResponse = { marketplaces: Array<PluginMarketplaceEnt
 export type PluginInterface = { displayName: string | null, shortDescription: string | null, longDescription: string | null, developerName: string | null, category: string | null, capabilities: Array<string>, websiteUrl: string | null, privacyPolicyUrl: string | null, termsOfServiceUrl: string | null,
 /**
  * Starter prompts for the plugin. Capped at 3 entries with a maximum of
- * 128 characters per entry.
+ * 512 characters per entry.
  */
 defaultPrompt: Array<string> | null, brandColor: string | null,
 /**
@@ -2975,6 +3376,11 @@ processHandle: string,
  */
 exitCode: number,
 /**
+ * Whether output collection hit its post-exit deadline before seeing EOF or reaching the
+ * requested byte cap on either stream. Older servers omit this field.
+ */
+outputDrainTimedOut?: boolean | null,
+/**
  * Buffered stdout capture.
  *
  * Empty when stdout was streamed via `process/outputDelta`.
@@ -3169,7 +3575,7 @@ closeStdin?: boolean, };
  */
 export type ProcessWriteStdinResponse = Record<string, never>;
 
-export type Project = { id: string, name: string, roots: Array<ProjectRoot>, metadata: { [key in string]?: string }, position: number, createdAt: number, updatedAt: number,
+export type Project = { id: string, name: string, roots: Array<ProjectRoot>, metadata: { [key in string]?: string }, createdAt: number, updatedAt: number,
 /**
  * Newest non-archived member thread's recency, in Unix seconds; null when none exist.
  */
@@ -3194,6 +3600,7 @@ export type ProjectImportResponse = { project: Project, };
 export type ProjectListParams = { cursor?: string | null, limit?: number | null,
 /**
  * Defaults to position. Recency sorting always places empty projects last.
+ * Use the returned order; numeric positions are not exposed in project responses.
  */
 sortKey?: ProjectSortKey | null,
 /**
@@ -3203,7 +3610,11 @@ sortDirection?: SortDirection | null, };
 
 export type ProjectListResponse = { data: Array<Project>, nextCursor: string | null, };
 
-export type ProjectMoveParams = { projectId: string, beforeProjectId?: string | null, };
+export type ProjectMoveParams = { projectId: string,
+/**
+ * Place the project before this ID, or append it when omitted or null.
+ */
+beforeProjectId?: string | null, };
 
 export type ProjectMoveResponse = Record<string, never>;
 
@@ -3219,7 +3630,27 @@ export type ProjectUpdateParams = { projectId: string, name?: string | null, roo
 
 export type ProjectUpdateResponse = { project: Project, };
 
-export type QueuedSubmission = { id: string, input: Array<UserInput>, clientUserMessageId: string, };
+/**
+ * Wellbeing results for a single scored input item.
+ */
+export type PromptWellbeingResult = { inputItemId: string, scores: Record<string, number>, labels: Array<string>, };
+
+export type ProviderSettings = { "type": "openai" } | { "type": "customGateway", auth: GatewayAuth, } | { "type": "bedrock", profile: string | null, region: string | null, } | { "type": "gcp", projectId: string | null, location: string | null,
+/**
+ * Path on the app-server host, without credential-file contents.
+ */
+credentialFile: string | null, };
+
+/**
+ * Omitted patch fields preserve their values. Explicit null clears a nullable field.
+ */
+export type ProviderSettingsPatch = { "type": "customGateway" } & CustomGatewaySettingsParams | { "type": "bedrock" } & BedrockSettingsParams | { "type": "gcp" } & GcpSettingsParams;
+
+export type QueuedSubmission = { id: string, input: Array<UserInput>, clientUserMessageId: string,
+/**
+ * Metadata retained with this input, including across reconnect and restoration.
+ */
+responsesapiClientMetadata: { [key in string]?: string } | null, };
 
 export type RateLimitReachedType = "rate_limit_reached" | "workspace_owner_credits_depleted" | "workspace_member_credits_depleted" | "workspace_owner_usage_limit_reached" | "workspace_member_usage_limit_reached";
 
@@ -3335,23 +3766,18 @@ export type ResidencyRequirement = "us";
  */
 export type ResponseUsageMetadata = { amount: string | null, metadata: JsonValue | null, };
 
-export type ReviewDelivery = "inline" | "detached";
+export type ReviewDelivery = "inline";
 
 export type ReviewStartParams = { threadId: string, target: ReviewTarget,
 /**
- * Where to run the review: inline (default) on the current thread or
- * detached on a new thread (returned in `reviewThreadId`).
- * Detached delivery is deprecated and emits `deprecationNotice`.
- * Use `thread/start` followed by an inline review for a separate review thread.
+ * Reviews run inline on the supplied thread. Omit this field or pass `inline`.
+ * To review on a separate thread, start a thread first and use its id.
  */
 delivery?: ReviewDelivery | null, };
 
 export type ReviewStartResponse = { turn: Turn,
 /**
- * Identifies the thread where the review runs.
- *
- * For inline reviews, this is the original thread id.
- * For detached reviews, this is the id of the new review thread.
+ * The thread id supplied to `review/start`.
  */
 reviewThreadId: string, };
 
@@ -3482,7 +3908,26 @@ export type SkillsListResponse = { data: Array<SkillsListEntry>, };
 
 export type SortDirection = "asc" | "desc";
 
-export type SpendControlLimitSnapshot = { limit: string, used: string, remainingPercent: number, resetsAt: number, };
+export type SpendControlLimitSnapshot = {
+/**
+ * Unit of `used` and any numeric `limit`. Older servers omit this for credits.
+ */
+unit: SpendControlUnit,
+/**
+ * Decimal amount, or "unlimited" when the provider has no spend cap.
+ */
+limit: string, used: string,
+/**
+ * For an unlimited cap this is 100 for compatibility. Ignore it for display and warnings.
+ */
+remainingPercent: number, resetsAt: number, };
+
+export type SpendControlUnit = "credit" | "usd";
+
+/**
+ * Browser handoff on the dedicated `--startup-oauth` connection.
+ */
+export type StartupGatewayOAuthChangedNotification = { target: GatewayOAuthTarget, status: GatewayOAuthStatus, authUrl: string, };
 
 export type StrictReviewRequiredNotification = { threadId: string, turnId: string,
 /**
@@ -3524,7 +3969,7 @@ export type Thread = {
  */
 id: string,
 /**
- * Current environments for a loaded thread, in priority order, primary first.
+ * Current environments for a loaded thread. Only a sole selection is the default.
  * `null` means the thread is not loaded or the server does not expose its selection.
  * An empty list means no environments are selected. This does not report connection status.
  */
@@ -3541,6 +3986,10 @@ sessionId: string,
  * Source thread id when this thread was created by forking another thread.
  */
 forkedFromId: string | null,
+/**
+ * Parent that owns this persisted attached thread, independent of fork or spawn lineage.
+ */
+attachedToThreadId: string | null,
 /**
  * The ID of the parent thread. This will only be set if this thread is a subagent.
  */
@@ -3649,6 +4098,11 @@ name: string | null,
  * Saved Daybreak choice, independent of turn execution. Null if unset.
  */
 daybreakEnabled: boolean | null,
+/**
+ * Whether the live thread joined the Daybreak propagation experiment at startup.
+ * Null when only stored metadata is available. Older servers can omit this field.
+ */
+daybreakProgramPropagationEnrolled: boolean | null,
 /**
  * Only populated on `thread/resume`, `thread/fork`, and `thread/read`
  * (when `includeTurns` is true) responses.
@@ -3801,7 +4255,11 @@ count: bigint,
  */
 paused: boolean, };
 
-export type ThreadDeleteParams = { threadId: string, };
+export type ThreadDeleteParams = { threadId: string,
+/**
+ * Verified saved TUI side chats to include in the same deletion.
+ */
+savedSideChatIds?: Array<string> | null, };
 
 export type ThreadDeleteResponse = Record<string, never>;
 
@@ -3811,6 +4269,13 @@ export type ThreadDeletedNotification = { threadId: string, };
  * An environment selected by a loaded thread, independent of connection status.
  */
 export type ThreadEnvironment = { environmentId: string, cwd: LegacyAppPathString, runtimeWorkspaceRoots: Array<LegacyAppPathString>, };
+
+/**
+ * Add a prepared environment to a thread during the specified active turn.
+ */
+export type ThreadEnvironmentAttachParams = { threadId: string, turnId: string, environmentId: string, cwd: LegacyAppPathString, };
+
+export type ThreadEnvironmentAttachResponse = Record<string, never>;
 
 /**
  * Extra app-server data for a thread.
@@ -3827,7 +4292,14 @@ export type ThreadExtra = Record<string, never>;
  *
  * Prefer using thread_id whenever possible.
  */
-export type ThreadForkParams = { threadId: string,
+export type ThreadForkParams = {
+/**
+ * Select MCP with true or native web search with false.
+ * If Apps is unavailable or managed settings require standalone search,
+ * Core uses native routing, including its existing hosted fallback.
+ * Omit to use existing routing.
+ */
+useSearchMcp?: boolean | null, threadId: string,
 /**
  * Start from the loaded parent's effective config, tools, environments, and
  * persisted history to maximize prompt-cache reuse. Requires a loaded,
@@ -3876,6 +4348,12 @@ approvalsReviewer?: ApprovalsReviewer | null, sandbox?: SandboxMode | null,
  * `sandbox`.
  */
 permissions?: string | null, config?: { [key in string]?: JsonValue } | null, baseInstructions?: string | null, developerInstructions?: string | null, ephemeral?: boolean,
+/**
+ * Persist the fork as an attached thread of its resolved source, hidden from ordinary
+ * lists. The source cannot be deleted while attached threads exist. Requires a paginated source and local storage;
+ * incompatible with ephemeral and deferGoalContinuation. Omitted or false creates an ordinary fork.
+ */
+attachToSource?: boolean,
 /**
  * Optional client-supplied analytics source classification for this forked thread.
  */
@@ -3961,6 +4439,34 @@ export type ThreadGoalStatus = "active" | "paused" | "blocked" | "usageLimited" 
 
 export type ThreadGoalUpdatedNotification = { threadId: string, turnId: string | null, goal: ThreadGoal, };
 
+export type ThreadGuardianAssessment = { outcome: GuardianAssessmentOutcome, riskLevel: GuardianRiskLevel, userAuthorization: GuardianUserAuthorization, rationale: string, };
+
+/**
+ * Calling `thread/guardianReview` subscribes the connection to the thread.
+ * The subscription remains after the review completes, keeping the thread loaded
+ * until the client calls `thread/unsubscribe` or disconnects.
+ * Sequential calls on the same loaded thread can reuse Guardian history across
+ * direct reviews and live approvals. The reviewer keeps a separate conversation
+ * from the actor and follows the parent thread's normal persistence settings.
+ * A retry evaluates the supplied call again under the current policy.
+ */
+export type ThreadGuardianReviewParams = { threadId: string,
+/**
+ * A plaintext Responses API function_call or custom_tool_call to assess against
+ * the idle thread's history. The call is neither appended nor executed.
+ */
+toolCall: ResponseItem,
+/**
+ * Supply parent evidence for the injected worker history on an ephemeral thread.
+ */
+rootEvidence?: GuardianRootEvidence | null, };
+
+export type ThreadGuardianReviewResponse = {
+/**
+ * True if Codex used the supplied root evidence.
+ */
+usedRootEvidence?: boolean, callId: string, assessment: ThreadGuardianAssessment, };
+
 export type ThreadHistoryMode = "legacy" | "paginated";
 
 /**
@@ -3993,7 +4499,18 @@ items: Array<JsonValue>, };
 
 export type ThreadInjectItemsResponse = Record<string, never>;
 
-export type ThreadItem = { "type": "userMessage", id: string, clientId: string | null, content: Array<UserInput>, } | { "type": "hookPrompt", id: string, fragments: Array<HookPromptFragment>, } | { "type": "agentMessage", id: string, text: string, phase: MessagePhase | null, memoryCitation: MemoryCitation | null, delivery: AgentMessageDelivery | null, questions: Array<AsyncUserInputQuestion> | null, } | { "type": "functionCallOutput", id: string, name: string, namespace: string | null, output: FunctionCallOutputBody, } | { "type": "plan", id: string, text: string, } | { "type": "reasoning", id: string, summary: Array<string>, content: Array<string>, } | { "type": "commandExecution", id: string,
+/**
+ * A thread item and its recorded lifecycle times. The payload stays flat on the wire.
+ */
+export type ThreadItem = {
+/**
+ * Unix timestamp in milliseconds when the item started, if recorded.
+ */
+startedAtMs?: number | null,
+/**
+ * Unix timestamp in milliseconds when the item completed, if recorded.
+ */
+completedAtMs?: number | null, } & ({ "type": "userMessage", id: string, clientId: string | null, content: Array<UserInput>, } | { "type": "hookPrompt", id: string, fragments: Array<HookPromptFragment>, } | { "type": "agentMessage", moderation: AgentMessageModeration | null, id: string, text: string, phase: MessagePhase | null, memoryCitation: MemoryCitation | null, delivery: AgentMessageDelivery | null, questions: Array<AsyncUserInputQuestion> | null, } | { "type": "functionCallOutput", id: string, name: string, namespace: string | null, output: FunctionCallOutputBody, } | { "type": "plan", id: string, text: string, } | { "type": "reasoning", id: string, summary: Array<string>, content: Array<string>, } | { "type": "commandExecution", id: string,
 /**
  * Trusted first-party plugin id when this command resolves to one plugin script.
  */
@@ -4031,7 +4548,11 @@ exitCode: number | null,
 /**
  * The duration of the command execution in milliseconds.
  */
-durationMs: number | null, } | { "type": "fileChange", id: string, changes: Array<FileUpdateChange>, status: PatchApplyStatus, } | { "type": "mcpToolCall", id: string, server: string, tool: string, status: McpToolCallStatus, arguments: JsonValue, appContext: McpToolCallAppContext | null,
+durationMs: number | null, } | { "type": "fileChange", id: string, changes: Array<FileUpdateChange>, status: PatchApplyStatus, } | { "type": "mcpToolCall", id: string, server: string,
+/**
+ * Registration scope, not necessarily the server's execution environment.
+ */
+environmentId: string | null, tool: string, status: McpToolCallStatus, arguments: JsonValue, appContext: McpToolCallAppContext | null,
 /**
  * Legacy compatibility field; prefer `mcpAppUi.resourceUri` when available.
  */
@@ -4092,13 +4613,17 @@ model: string | null,
 /**
  * Resolved reasoning effort at sub-agent creation, when known.
  */
-reasoningEffort: ReasoningEffort | null, id: string, kind: SubAgentActivityKind, agentThreadId: string, agentPath: string, } | { "type": "webSearch" } & WebSearchItem | { "type": "imageView", id: string, path: LegacyAppPathString, } | { "type": "sleep" } & SleepItem | { "type": "imageGeneration" } & ImageGenerationItem | { "type": "enteredReviewMode", id: string, review: string, } | { "type": "exitedReviewMode", id: string, review: string, } | { "type": "contextCompaction", id: string, };
+reasoningEffort: ReasoningEffort | null, id: string, kind: SubAgentActivityKind, agentThreadId: string, agentPath: string, } | { "type": "webSearch" } & WebSearchItem | { "type": "imageView", id: string, path: LegacyAppPathString, } | { "type": "sleep" } & SleepItem | { "type": "imageGeneration" } & ImageGenerationItem | { "type": "enteredReviewMode", id: string, review: string, } | { "type": "exitedReviewMode", id: string, review: string, } | { "type": "contextCompaction", id: string, });
 
 export type ThreadItemEntry = {
 /**
  * Turn containing this item.
  */
 turnId: string, item: ThreadItem,
+/**
+ * The saved output was omitted. Fetch the complete item with `thread/items/read`.
+ */
+outputDeferred?: boolean,
 /**
  * Unix timestamp (milliseconds) when the item started, if recorded by the producer.
  */
@@ -4107,6 +4632,16 @@ startedAtMs: number | null,
  * Unix timestamp (milliseconds) when the item completed, if recorded by the producer.
  */
 completedAtMs: number | null, };
+
+export type ThreadItemOutputDeferral = {
+/**
+ * Defer nonempty output from successful commands.
+ */
+commandExecution?: boolean,
+/**
+ * Defer nonempty plain-text results from successful MCP tool calls.
+ */
+mcpToolCall?: boolean, };
 
 /**
  * An exclusive item position within the requested visible turn.
@@ -4136,7 +4671,11 @@ limit?: number | null,
 /**
  * Optional item pagination direction; defaults to ascending.
  */
-sortDirection?: SortDirection | null, };
+sortDirection?: SortDirection | null,
+/**
+ * For a single turn, choose which saved outputs to fetch separately by item ID.
+ */
+deferOutput?: ThreadItemOutputDeferral | null, };
 
 export type ThreadItemsListResponse = { data: Array<ThreadItemEntry>,
 /**
@@ -4166,6 +4705,14 @@ export type ThreadItemsReadResponse = { data: Array<ThreadItemEntry>, };
 
 export type ThreadListParams = {
 /**
+ * Include persistent threads attached to a parent when searching by title.
+ */
+includeAttachedThreads?: boolean,
+/**
+ * Show local history visible to the current ChatGPT account. Defaults to false.
+ */
+currentAccountOnly?: boolean,
+/**
  * Opaque pagination cursor returned by a previous call.
  */
 cursor?: string | null,
@@ -4173,6 +4720,12 @@ cursor?: string | null,
  * Optional page size; defaults to a reasonable server-side value.
  */
 limit?: number | null,
+/**
+ * Restrict results to up to 100 thread IDs before pagination. Omit or send null
+ * for unrestricted results. An empty list matches nothing. Exclusions still apply.
+ * Repeat the same IDs on each page. The local store uses indexed metadata for this filter.
+ */
+includedThreadIds?: Array<string> | null,
 /**
  * Thread IDs to exclude before applying the result limit. Up to 100
  * entries; invalid IDs or a larger list are rejected, never truncated.
@@ -4224,9 +4777,8 @@ projectId?: string | null,
  */
 cwd?: string | Array<string> | null,
 /**
- * If true, return from the state DB without scanning JSONL rollouts to
- * repair thread metadata. Omitted or false preserves scan-and-repair
- * behavior.
+ * If true, the local store returns indexed metadata without scanning JSONL rollouts
+ * for repairs. Requests with `includedThreadIds` always use indexed metadata.
  */
 useStateDbOnly?: boolean,
 /**
@@ -4241,7 +4793,13 @@ parentThreadId?: string | null,
  * Optional ancestor thread filter. Returns spawned descendants at any depth, excluding the
  * ancestor itself. Mutually exclusive with `parentThreadId`.
  */
-ancestorThreadId?: string | null, };
+ancestorThreadId?: string | null,
+/**
+ * Return only persistent threads attached to this thread, including empty threads.
+ * Mutually exclusive with parentThreadId and ancestorThreadId.
+ * Omitting this filter keeps attached threads hidden from ordinary listings.
+ */
+attachedToThreadId?: string | null, };
 
 export type ThreadListResponse = { data: Array<Thread>,
 /**
@@ -4287,6 +4845,29 @@ export type ThreadMemoryModeSetParams = { threadId: string, mode: ThreadMemoryMo
 
 export type ThreadMemoryModeSetResponse = Record<string, never>;
 
+export type ThreadMemoryReadParams = {
+/**
+ * The thread must already be started or resumed.
+ */
+threadId: string, };
+
+export type ThreadMemoryReadResponse = {
+/**
+ * Summary from the thread's selected memory version. Null when memory use is
+ * disabled or the selected summary is missing, unreadable, or blank.
+ */
+summary: string | null, };
+
+export type ThreadMetadataEntry = { turnId: string,
+/**
+ * Original history item for disclosure. Null for facts captured at turn completion.
+ */
+sourceItemId: string | null,
+/**
+ * Rollout ordinal of the originating item or completion event.
+ */
+firstSeenOrdinal: number, record: ThreadTurnMetadataRecord, };
+
 export type ThreadMetadataGitInfoUpdateParams = {
 /**
  * Omit to leave the stored commit unchanged, set to `null` to clear it,
@@ -4303,6 +4884,38 @@ branch?: string | null,
  * or provide a non-empty string to replace it.
  */
 originUrl?: string | null, };
+
+/**
+ * List metadata records for a thread or a single visible turn.
+ */
+export type ThreadMetadataListParams = { threadId: string,
+/**
+ * Scope the list to one turn. Repeat the same scope on subsequent pages.
+ */
+turnId?: string | null,
+/**
+ * Continuation from this list or from the specified turn's summary metadata page.
+ */
+cursor?: string | null,
+/**
+ * Maximum number of records to return, defaulting to 128 and capped at 128.
+ */
+limit?: number | null, };
+
+export type ThreadMetadataListResponse = {
+/**
+ * Newest turns first, in source order within each turn.
+ */
+data: Array<ThreadMetadataEntry>,
+/**
+ * Continue in the same scope, including when this page contains no records.
+ * Null marks the end of the list.
+ */
+nextCursor: string | null,
+/**
+ * Visible turns scanned on this page whose metadata is pending or unavailable.
+ */
+unavailableTurnIds: Array<string>, };
 
 export type ThreadMetadataUpdateParams = { threadId: string,
 /**
@@ -4335,9 +4948,28 @@ export type ThreadPredictionResult = { "type": "completed", text: string | null,
 
 export type ThreadPredictionUpdatedNotification = { threadId: string, sourceTurnId: string, result: ThreadPredictionResult, };
 
+/**
+ * Prepare an approved plan for the first turn of a fresh thread.
+ */
+export type ThreadPrepareApprovedPlanParams = { threadId: string, markdown: string,
+/**
+ * Absolute path to the optional app-server copy of the plan.
+ */
+attachmentPath?: string | null, };
+
+export type ThreadPrepareApprovedPlanResponse = {
+/**
+ * Initial user prompt. If no attachment is readable, the plan is already in the thread's context.
+ */
+prompt: string, };
+
 export type ThreadProjectUpdatedNotification = { threadId: string, projectId: string | null, };
 
-export type ThreadQueueAddParams = { threadId: string, input: Array<UserInput>, clientUserMessageId: string, };
+export type ThreadQueueAddParams = { threadId: string, input: Array<UserInput>, clientUserMessageId: string,
+/**
+ * ResponsesAPI metadata captured from the client submitting this input.
+ */
+responsesapiClientMetadata?: { [key in string]?: string } | null, };
 
 export type ThreadQueueAddResponse = { queuedSubmission: QueuedSubmission, };
 
@@ -4371,7 +5003,11 @@ export type ThreadQueueStartParams = { threadId: string, queuedSubmissionId?: st
 
 export type ThreadQueueStartResponse = { turn: Turn, };
 
-export type ThreadQueueUpdateParams = { threadId: string, queuedSubmissionId: string, input: Array<UserInput>, };
+export type ThreadQueueUpdateParams = { threadId: string, queuedSubmissionId: string, input: Array<UserInput>,
+/**
+ * Non-empty metadata replaces the input's metadata; omission or an empty map preserves it.
+ */
+responsesapiClientMetadata?: { [key in string]?: string } | null, };
 
 export type ThreadQueueUpdateResponse = { queuedSubmission: QueuedSubmission, };
 
@@ -4453,10 +5089,22 @@ export type ThreadRealtimeBemItemPresentation = { "type": "wholeItem" } | { "typ
  */
 export type ThreadRealtimeClosedNotification = { threadId: string, reason: string | null, };
 
+export type ThreadRealtimeCoverage = "unsupported" | "pending" | "ready";
+
+export type ThreadRealtimeEntry = { position: number, item: ThreadRealtimeItem, };
+
 /**
  * EXPERIMENTAL - emitted when thread realtime encounters an error.
  */
 export type ThreadRealtimeErrorNotification = { threadId: string, message: string, };
+
+/**
+ * A frame holds one or more payloads, at most one per channel. They share one ID,
+ * observation time, and seal. Currently, `voice_transcript` is required.
+ */
+export type ThreadRealtimeFrameChannels = { voice_transcript: ThreadRealtimeVoiceTranscript, };
+
+export type ThreadRealtimeHandoffMode = "start" | "steer";
 
 /**
  * EXPERIMENTAL - role-bearing text item included when a realtime V3 session starts.
@@ -4466,7 +5114,11 @@ export type ThreadRealtimeInitialItem = { role: ConversationTextRole, text: stri
 /**
  * EXPERIMENTAL - a thread-scoped realtime item in the canonical timeline.
  */
-export type ThreadRealtimeItem = { id: string, realtimeSessionId: string, } & ({ "type": "realtimeSessionStarted" } | { "type": "transcriptSegment", role: ThreadRealtimeTranscriptRole, text: string, } | { "type": "bemItemPromoted", turnId: string, itemId: string, presentation: ThreadRealtimeBemItemPresentation, } | { "type": "realtimeSessionClosed", outcome: ThreadRealtimeSessionOutcome, });
+export type ThreadRealtimeItem = { id: string, realtimeSessionId: string,
+/**
+ * Canonical observation time in Unix milliseconds for eligible voice calls.
+ */
+observedAtMs?: number, } & ({ "type": "realtimeSessionStarted" } | { "type": "frame", channels: ThreadRealtimeFrameChannels, } | { "type": "transcriptSegment", role: ThreadRealtimeTranscriptRole, text: string, } | { "type": "bemItemPromoted", turnId: string, itemId: string, presentation: ThreadRealtimeBemItemPresentation, } | { "type": "realtimeSessionClosed", outcome: ThreadRealtimeSessionOutcome, } | { "type": "turnInputAccepted", handoffId: string, turnId: string, mode: ThreadRealtimeHandoffMode, sourceEventIds: Array<string>, inputItemId: string, input: string, } | { "type": "sessionInputSaved", reason: ThreadRealtimeSessionInputReason, sourceEventIds: Array<string>, inputItemId: string, input: string, });
 
 /**
  * EXPERIMENTAL - raw non-audio thread realtime item emitted by the backend.
@@ -4488,6 +5140,39 @@ export type ThreadRealtimeItemStartedNotification = { threadId: string, item: Th
  */
 export type ThreadRealtimeItemTranscriptDeltaNotification = { threadId: string, itemId: string, delta: string, };
 
+export type ThreadRealtimeListParams = { threadId: string, sessionId?: string | null,
+/**
+ * Inclusive canonical observation time lower bound.
+ */
+fromObservedAtMs?: number | null,
+/**
+ * Exclusive canonical observation time upper bound.
+ */
+toObservedAtMs?: number | null,
+/**
+ * Defaults to canonical observation time.
+ */
+order?: ThreadRealtimeOrder | null, afterPosition?: number | null,
+/**
+ * A required exact event ID, such as a completed item's acknowledgement.
+ * Returns pending until projected. Explicit filters can exclude a known event.
+ */
+eventId?: string | null, cursor?: string | null, limit?: number | null,
+/**
+ * Exclusive committed position delimiting an immutable snapshot.
+ */
+snapshotEnd?: number | null,
+/**
+ * Return pending until the projection includes this committed position.
+ */
+requiredThroughPosition?: number | null, };
+
+export type ThreadRealtimeListResponse = { data: Array<ThreadRealtimeEntry>, nextCursor: string | null, snapshotEnd: number,
+/**
+ * Exclusive position through which the projection has processed canonical history.
+ */
+projectedThroughItemIndex: number, coverage: ThreadRealtimeCoverage, };
+
 /**
  * EXPERIMENTAL - list voices supported by thread realtime.
  */
@@ -4498,6 +5183,8 @@ export type ThreadRealtimeListVoicesParams = Record<string, never>;
  */
 export type ThreadRealtimeListVoicesResponse = { voices: RealtimeVoicesList, };
 
+export type ThreadRealtimeOrder = "observedAt" | "position";
+
 /**
  * EXPERIMENTAL - streamed output audio emitted by thread realtime.
  */
@@ -4507,6 +5194,8 @@ export type ThreadRealtimeOutputAudioDeltaNotification = { threadId: string, aud
  * EXPERIMENTAL - emitted with the remote SDP for a WebRTC realtime session.
  */
 export type ThreadRealtimeSdpNotification = { threadId: string, sdp: string, };
+
+export type ThreadRealtimeSessionInputReason = "chunk" | "sessionEnd";
 
 export type ThreadRealtimeSessionOutcome = "ended" | "failed";
 
@@ -4556,8 +5245,7 @@ codexResponseHandoffChannelPrefixes?: { [key in string]?: Array<string> } | null
  */
 model?: string | null,
 /**
- * Selects text or audio output for the realtime session. Transport and voice stay
- * independent so clients can choose how they connect separately from what the model emits.
+ * Selects text or audio output for the realtime session.
  */
 outputModality: RealtimeOutputModality,
 /**
@@ -4586,7 +5274,7 @@ voiceSessionId?: string | null, transport?: ThreadRealtimeStartTransport | null,
 /**
  * Overrides the configured realtime protocol version for this session only.
  */
-version?: RealtimeConversationVersion | null, voice?: RealtimeVoice | null, };
+version?: RealtimeConversationVersion | null, };
 
 /**
  * EXPERIMENTAL - response for starting thread realtime.
@@ -4644,6 +5332,8 @@ text: string, };
 
 export type ThreadRealtimeTranscriptRole = "user" | "assistant";
 
+export type ThreadRealtimeVoiceTranscript = { role: ThreadRealtimeTranscriptRole, text: string, };
+
 export type ThreadResumeInitialTurnsPageParams = {
 /**
  * Optional turn page size.
@@ -4674,7 +5364,14 @@ itemsView?: TurnItemsView | null, };
  *
  * Prefer using thread_id whenever possible.
  */
-export type ThreadResumeParams = { threadId: string,
+export type ThreadResumeParams = {
+/**
+ * Select MCP with true or native web search with false.
+ * If Apps is unavailable or managed settings require standalone search,
+ * Core uses native routing, including its existing hosted fallback.
+ * Omit to use existing routing.
+ */
+useSearchMcp?: boolean | null, threadId: string,
 /**
  * [UNSTABLE] FOR CODEX CLOUD - DO NOT USE.
  * If specified, the thread will be resumed with the provided history
@@ -4820,14 +5517,26 @@ export type ThreadSampleCancelResponse = Record<string, never>;
 
 export type ThreadSampleParams = { threadId: string,
 /**
- * The loaded source's latest completed, failed, or interrupted turn.
- * Stale or active sources are rejected.
+ * The loaded source's latest turn, which must be finished (completed, failed, or interrupted) unless `allowInProgressTurn` is true.
  */
-expectedTurnId: string, prompt: string,
+expectedTurnId: string,
+/**
+ * Allow sampling the latest turn before it finishes.
+ */
+allowInProgressTurn?: boolean, prompt: string,
+/**
+ * Send provisional assistant text via `thread/sample/textDelta` before the RPC completes.
+ */
+stream?: boolean,
+/**
+ * Override the model for this sample.
+ * Omit or pass `null` to inherit the source thread's model.
+ */
+model?: string | null,
 /**
  * Applied only when the provider and model support cache-preserving reasoning-effort updates.
  */
-effort?: ReasoningEffort | null, turnTrigger?: string | null,
+effort?: ReasoningEffort | null, threadSource?: ThreadSource | null, turnTrigger?: string | null,
 /**
  * Optional metadata to enrich Codex's ResponsesAPI turn metadata.
  */
@@ -4835,13 +5544,38 @@ responsesapiClientMetadata?: { [key in string]?: string } | null,
 /**
  * Disable MCP servers when the inherited window uses incremental tools on Responses Lite.
  */
-disableMcp?: boolean, };
+disableMcp?: boolean,
+/**
+ * Override upstream interruption on cancellation for this sample; otherwise inherit the parent.
+ */
+interruptOnCancel?: boolean | null, };
 
 export type ThreadSampleResponse = { sourceTurnId: string, responseId: string,
 /**
  * Assistant text from the response, or null if it attempted a tool call or completed without text.
  */
 text: string | null, inputTokens: bigint | null, cachedInputTokens: bigint | null, outputTokens: bigint | null, };
+
+export type ThreadSampleTextDeltaNotification = {
+/**
+ * The ID of the `thread/sample` request on this connection.
+ */
+requestId: RequestId,
+/**
+ * Provisional text. The final RPC response determines whether the sample is usable.
+ */
+delta: string, };
+
+/**
+ * Request cancellation on the same connection. `thread/search/cancel` targets only
+ * `thread/search`; `thread/search/stream/cancel` targets only `thread/search/stream`.
+ * Cancellation is idempotent: the cancel response acknowledges the request, and an interrupted
+ * search completes with an error after its subprocess is stopped and reaped. If completion races
+ * cancellation, the original search may still succeed. An already-completed search is unaffected.
+ */
+export type ThreadSearchCancelParams = { requestId: RequestId, };
+
+export type ThreadSearchCancelResponse = Record<string, never>;
 
 /**
  * One visible message occurrence returned by [`ThreadSearchOccurrencesResponse`].
@@ -4886,6 +5620,14 @@ nextCursor: string | null, };
 
 export type ThreadSearchParams = {
 /**
+ * Include persistent threads attached to a parent in search results.
+ */
+includeAttachedThreads?: boolean,
+/**
+ * Show local history visible to the current ChatGPT account. Defaults to false.
+ */
+currentAccountOnly?: boolean,
+/**
  * Opaque pagination cursor returned by a previous call.
  */
 cursor?: string | null,
@@ -4912,9 +5654,20 @@ sourceKinds?: Array<ThreadSourceKind> | null,
  */
 archived?: boolean | null,
 /**
- * Required substring/full-text query for thread search.
+ * Required substring/full-text query. `thread/search/stream` limits this to 65,536
+ * UTF-8 bytes after trimming surrounding whitespace.
  */
 searchTerm: string, };
+
+/**
+ * A best-effort incremental batch for `thread/search/stream`. Match `requestId` to the request
+ * on this connection. Only a small subset of verified matches may be emitted; rows are unique
+ * and arrive in discovery order, but may be dropped under load or fall outside the final sorted
+ * page. Thread fields use stored metadata
+ * and the current watched status; live thread settings are enriched in the final response.
+ * Replace provisional rows with the authoritative final response. No partials follow it or an error.
+ */
+export type ThreadSearchPartialNotification = { requestId: RequestId, data: Array<ThreadSearchResult>, };
 
 export type ThreadSearchResponse = { data: Array<ThreadSearchResult>,
 /**
@@ -4968,6 +5721,15 @@ appearance: ThreadSectionAppearance | null, };
  * Extensible visual presentation for a custom thread section.
  */
 export type ThreadSectionAppearance = { icon: string | null, color: string | null, };
+
+/**
+ * Broadcast after a successful move into, within, or out of a section.
+ */
+export type ThreadSectionChangedNotification = { threadId: string,
+/**
+ * Destination section, or `null` when the thread was removed from its section.
+ */
+sectionId: string | null, };
 
 /**
  * Parameters for creating an independently persisted thread section.
@@ -5068,7 +5830,12 @@ export type ThreadSettings = {
 /**
  * Saved list of disabled plugin IDs. Does not yet filter plugin capabilities.
  */
-disabledPluginIds: Array<string>, cwd: AbsolutePathBuf, approvalPolicy: AskForApproval, approvalsReviewer: ApprovalsReviewer, sandboxPolicy: SandboxPolicy, activePermissionProfile: ActivePermissionProfile | null, model: string, modelProvider: string, serviceTier: string | null, effort: ReasoningEffort | null, summary: ReasoningSummary | null, collaborationMode: CollaborationMode,
+disabledPluginIds: Array<string>, cwd: AbsolutePathBuf,
+/**
+ * Environments configured for future turns. Only a sole selection is the default.
+ * `null` means the server does not expose the selection; [] means none are selected.
+ */
+environments: Array<ThreadEnvironment> | null, approvalPolicy: AskForApproval, approvalsReviewer: ApprovalsReviewer, sandboxPolicy: SandboxPolicy, activePermissionProfile: ActivePermissionProfile | null, model: string, modelProvider: string, serviceTier: string | null, effort: ReasoningEffort | null, summary: ReasoningSummary | null, collaborationMode: CollaborationMode,
 /**
  * @deprecated Always `explicitRequestOnly`. Use `effort` for Ultra behavior.
  */
@@ -5088,6 +5855,12 @@ disabledPluginIds?: Array<string> | null,
  * Override the working directory for subsequent turns.
  */
 cwd?: string | null,
+/**
+ * Replace the environments for future turns without changing the running turn.
+ * Omitted/null preserves the selection unless `cwd` is also provided, which selects
+ * the default environments for that directory. [] clears the selection.
+ */
+environments?: Array<TurnEnvironmentParams> | null,
 /**
  * Override the approval policy for subsequent turns.
  */
@@ -5166,7 +5939,14 @@ export type ThreadSource = string;
 
 export type ThreadSourceKind = "cli" | "vscode" | "exec" | "appServer" | "subAgent" | "subAgentReview" | "subAgentCompact" | "subAgentThreadSpawn" | "subAgentOther" | "unknown";
 
-export type ThreadStartParams = { model?: string | null, modelProvider?: string | null,
+export type ThreadStartParams = {
+/**
+ * Select MCP with true or native web search with false.
+ * If Apps is unavailable or managed settings require standalone search,
+ * Core uses native routing, including its existing hosted fallback.
+ * Omit to use existing routing.
+ */
+useSearchMcp?: boolean | null, model?: string | null, modelProvider?: string | null,
 /**
  * Allow a provider with an authoritative static model catalog to replace an unavailable
  * requested model with its default.
@@ -5213,12 +5993,16 @@ projectId?: string | null,
  */
 daybreakEnabled?: boolean | null,
 /**
+ * False opts this new root out of Daybreak propagation unless managed policy
+ * requires it. Omitted, null, or true uses the configured enrollment rule.
+ */
+daybreakProgramPropagationEnrolled?: boolean | null,
+/**
  * Optional sticky environments for this thread.
  *
  * Omitted selects the default environment when environment access is
  * enabled. Empty disables environment access for turns that do not
- * provide a turn override. Non-empty selects the first environment as the
- * current turn environment.
+ * provide a turn override. Only a sole selection is the default.
  */
 environments?: Array<TurnEnvironmentParams> | null, dynamicTools?: Array<DynamicToolSpec> | null,
 /**
@@ -5296,6 +6080,40 @@ export type ThreadTokenUsage = { total: TokenUsageBreakdown, last: TokenUsageBre
 
 export type ThreadTokenUsageUpdatedNotification = { threadId: string, turnId: string, tokenUsage: ThreadTokenUsage, };
 
+export type ThreadTurnMetadataAttachment = { path: LegacyAppPathString, };
+
+/**
+ * A page of facts. Multiple entries can refer to the same original item.
+ */
+export type ThreadTurnMetadataPage = { data: Array<ThreadMetadataEntry>,
+/**
+ * Continue with `thread/metadata/list` in the same scope. Null marks the end.
+ */
+nextCursor: string | null, };
+
+export type ThreadTurnMetadataRecord = { "type": "steer" } & ThreadTurnMetadataSteer | { "type": "steerInlineImage", contentIndex: number,
+/**
+ * Original message ID supplied by the client, only at content index zero.
+ */
+clientId?: string, } | { "type": "attachment" } & ThreadTurnMetadataAttachment | { "type": "webSearch" } & ThreadTurnMetadataWebSearch;
+
+export type ThreadTurnMetadataSteer = { contentIndex: number,
+/**
+ * Original message ID supplied by the client, only at content index zero.
+ */
+clientId?: string, input: UserInput, };
+
+/**
+ * Search occurrences and result links can span multiple entries for the same item.
+ */
+export type ThreadTurnMetadataWebSearch = {
+/**
+ * The search action's singular query, carried only on the item's first record.
+ */
+query: string | null, queries: Array<string>, viewedUrl: string | null, links: Array<ThreadTurnSearchLink>, };
+
+export type ThreadTurnSearchLink = { url: string, title: string | null, };
+
 export type ThreadTurnsListParams = { threadId: string,
 /**
  * Opaque cursor to pass to the next call to continue after the last turn.
@@ -5311,10 +6129,11 @@ limit?: number | null,
 sortDirection?: SortDirection | null,
 /**
  * How much item detail to include for each returned turn; defaults to summary.
+ * With experimental API enabled, summary turns can also carry saved metadata.
  */
 itemsView?: TurnItemsView | null, };
 
-export type ThreadTurnsListResponse = { data: Array<Turn>,
+export type ThreadTurnsListResponse = { data: Array<ThreadTurnsListTurn>,
 /**
  * Opaque cursor to pass to the next call to continue after the last turn.
  * if None, there are no more turns to return.
@@ -5327,6 +6146,52 @@ nextCursor: string | null,
  * and catch updates to that turn.
  */
 backwardsCursor: string | null, };
+
+export type ThreadTurnsListTurn = {
+/**
+ * First page of metadata for this turn. Null means metadata is unavailable.
+ * An empty page with no continuation means extraction found no records.
+ * Continue via `thread/metadata/list` with this turn ID and the page's cursor.
+ */
+metadata: ThreadTurnMetadataPage | null,
+/**
+ * Identifier for this turn. Codex-generated turn IDs are UUIDv7.
+ */
+id: string,
+/**
+ * Opaque identifier supplied by the caller when starting this turn, if any.
+ */
+clientTurnId: string | null,
+/**
+ * ID of the first turn in the chain of work that led to this turn.
+ * Pass this as `rootTurnId` when starting work on behalf of this turn.
+ * May be null in older history or a `review/start` response.
+ */
+rootTurnId: string | null,
+/**
+ * Thread items currently included in this turn payload.
+ */
+items: Array<ThreadItem>,
+/**
+ * Describes how much of `items` has been loaded for this turn.
+ */
+itemsView: TurnItemsView, status: TurnStatus,
+/**
+ * Error associated with a failed or interrupted turn.
+ */
+error: TurnError | null,
+/**
+ * Unix timestamp (in seconds) when the turn started.
+ */
+startedAt: number | null,
+/**
+ * Unix timestamp (in seconds) when the turn completed.
+ */
+completedAt: number | null,
+/**
+ * Duration between turn start and completion in milliseconds, if known.
+ */
+durationMs: number | null, };
 
 export type ThreadUnarchiveParams = { threadId: string, };
 
@@ -5342,7 +6207,11 @@ export type ThreadUnsubscribeResponse = { status: ThreadUnsubscribeStatus, };
 
 export type ThreadUnsubscribeStatus = "notLoaded" | "notSubscribed" | "unsubscribed";
 
-export type ThreadUsage = { threadId: string, estimatedUsageCreditsMicros: bigint, estimatedUsageUsdMicros: bigint | null, groups: Array<ThreadUsageBreakdownGroup>, };
+export type ThreadUsage = { threadId: string, estimatedUsageCreditsMicros: bigint, estimatedUsageUsdMicros: bigint | null,
+/**
+ * Native dollar usage, independent of credit estimates. None means unknown, not zero.
+ */
+nativeUsageUsdMicros?: bigint | null, groups: Array<ThreadUsageBreakdownGroup>, };
 
 export type ThreadUsageBreakdownGroup = { model: string | null, reasoningEffort: string | null, speed: string | null, estimatedUsageCreditsMicros: bigint, netNewInputTokens: bigint | null, cachedInputTokens: bigint | null, inputTokens: bigint | null, outputTokens: bigint | null, totalTokens: bigint | null, };
 
@@ -5379,11 +6248,17 @@ export type ToolRequestUserInputResponse = { answers: { [key in string]?: ToolRe
 
 export type ToolsV2 = { web_search: WebSearchToolConfig | null, };
 
+export type TrustedContacts = "check" | "skip";
+
 export type Turn = {
 /**
  * Identifier for this turn. Codex-generated turn IDs are UUIDv7.
  */
 id: string,
+/**
+ * Opaque identifier supplied by the caller when starting this turn, if any.
+ */
+clientTurnId: string | null,
 /**
  * ID of the first turn in the chain of work that led to this turn.
  * Pass this as `rootTurnId` when starting work on behalf of this turn.
@@ -5462,6 +6337,11 @@ export type TurnSettingsUpdateParams = { threadId: string, turnId: string,
  */
 approvalsReviewer?: ApprovalsReviewer | null,
 /**
+ * Replace the environments for subsequent steps of this turn, not future turns.
+ * Omitted/null preserves the selection; [] clears it. An already-started step is unchanged.
+ */
+environments?: Array<TurnEnvironmentParams> | null,
+/**
  * Omission or `null` leaves the model unchanged.
  */
 model?: string | null,
@@ -5527,15 +6407,17 @@ responsesapiClientMetadata?: { [key in string]?: string } | null,
  */
 responsesapiClientMetadataPatch?: { [key in string]?: string } | null,
 /**
- * Optional client-provided context fragments keyed by an opaque source identifier.
+ * Client-provided context fragments keyed by an opaque source identifier.
+ * Omit this field or pass `null` to keep the current set. Pass a map to
+ * replace the set when the input is delivered, or `{}` to clear it.
+ * Clearing the set leaves previously recorded messages in the conversation history.
  */
 additionalContext?: { [key in string]?: AdditionalContextEntry } | null,
 /**
  * Optional environments for this turn and subsequent turns.
  *
  * Omitted uses the thread sticky environments. Empty disables
- * environment access for this turn. Non-empty selects the first
- * environment as the current turn environment for this turn.
+ * environment access for this turn. Only a sole selection is the default.
  */
 environments?: Array<TurnEnvironmentParams> | null,
 /**
@@ -5639,7 +6521,10 @@ responsesapiClientMetadata?: { [key in string]?: string } | null,
  */
 responsesapiClientMetadataPatch?: { [key in string]?: string } | null,
 /**
- * Optional client-provided context fragments keyed by an opaque source identifier.
+ * Client-provided context fragments keyed by an opaque source identifier.
+ * Omit this field or pass `null` to keep the current set. Pass a map to
+ * replace the set when the input is delivered, or `{}` to clear it.
+ * Clearing the set leaves previously recorded messages in the conversation history.
  */
 additionalContext?: { [key in string]?: AdditionalContextEntry } | null,
 /**
@@ -5662,7 +6547,9 @@ export type UserInput = { "type": "text", text: string,
 /**
  * UI-defined spans within `text` used to render or persist special elements.
  */
-text_elements: Array<TextElement>, } | { "type": "image", detail?: ImageDetail, } & ({ url: string, } | { fileId: string, }) | { "type": "localImage", detail?: ImageDetail, path: string, } | { "type": "audio", url: string, } | { "type": "localAudio", path: string, } | { "type": "skill", name: string, path: string, } | { "type": "mention", name: string, path: string, };
+text_elements: Array<TextElement>, } | { "type": "image", detail?: ImageDetail, } & ({ url: string, } | { fileId: string, }) | { "type": "localImage", detail?: ImageDetail, path: string, } | { "type": "audio", } & ({ url: string, } | { fileId: string, }) | { "type": "localAudio", path: string, } | { "type": "skill", name: string, path: string, } | { "type": "mention", name: string, path: string, };
+
+export type UserVerificationBiometricType = "fingerprint";
 
 /**
  * Cancels a native verification RPC issued on this connection, not an elicitation.
@@ -5744,7 +6631,12 @@ title: string,
  */
 description: string, };
 
-export type UserVerificationVerifyResponse = { proof: UserVerificationProof, };
+export type UserVerificationVerifyResponse = { proof: UserVerificationProof,
+/**
+ * Native-reported authentication method for this signature. Older servers omit it.
+ * This is approval context, not part of the signed proof.
+ */
+biometricType: UserVerificationBiometricType | null, };
 
 export type WarningNotification = {
 /**
@@ -5827,8 +6719,10 @@ export type ClientRequests = {
   readonly 'thread/attachmentOwner/list': { readonly params: ThreadAttachmentOwnerListParams; readonly result: ThreadAttachmentOwnerListResponse };
   readonly 'thread/attachment/remove': { readonly params: ThreadAttachmentRemoveParams; readonly result: ThreadAttachmentRemoveResponse };
   readonly 'thread/section/move': { readonly params: ThreadSectionMoveParams; readonly result: ThreadSectionMoveResponse };
+  readonly 'thread/environment/attach': { readonly params: ThreadEnvironmentAttachParams; readonly result: ThreadEnvironmentAttachResponse };
   readonly 'thread/settings/update': { readonly params: ThreadSettingsUpdateParams; readonly result: ThreadSettingsUpdateResponse };
   readonly 'thread/memoryMode/set': { readonly params: ThreadMemoryModeSetParams; readonly result: ThreadMemoryModeSetResponse };
+  readonly 'thread/memory/read': { readonly params: ThreadMemoryReadParams; readonly result: ThreadMemoryReadResponse };
   readonly 'memory/status': { readonly params: MemoryStatusParams; readonly result: MemoryStatusResponse };
   readonly 'memory/reset': { readonly params: undefined; readonly result: MemoryResetResponse };
   readonly 'rollout/compress': { readonly params: undefined; readonly result: RolloutCompressResponse };
@@ -5853,14 +6747,20 @@ export type ClientRequests = {
   readonly 'threadSection/update': { readonly params: ThreadSectionUpdateParams; readonly result: ThreadSectionUpdateResponse };
   readonly 'threadSection/delete': { readonly params: ThreadSectionDeleteParams; readonly result: ThreadSectionDeleteResponse };
   readonly 'thread/search': { readonly params: ThreadSearchParams; readonly result: ThreadSearchResponse };
+  readonly 'thread/search/stream': { readonly params: ThreadSearchParams; readonly result: ThreadSearchResponse };
+  readonly 'thread/search/cancel': { readonly params: ThreadSearchCancelParams; readonly result: ThreadSearchCancelResponse };
+  readonly 'thread/search/stream/cancel': { readonly params: ThreadSearchCancelParams; readonly result: ThreadSearchCancelResponse };
   readonly 'thread/searchOccurrences': { readonly params: ThreadSearchOccurrencesParams; readonly result: ThreadSearchOccurrencesResponse };
   readonly 'thread/loaded/list': { readonly params: ThreadLoadedListParams; readonly result: ThreadLoadedListResponse };
   readonly 'thread/read': { readonly params: ThreadReadParams; readonly result: ThreadReadResponse };
   readonly 'thread/readState/update': { readonly params: ThreadReadStateUpdateParams; readonly result: ThreadReadStateUpdateResponse };
   readonly 'thread/turns/list': { readonly params: ThreadTurnsListParams; readonly result: ThreadTurnsListResponse };
+  readonly 'thread/metadata/list': { readonly params: ThreadMetadataListParams; readonly result: ThreadMetadataListResponse };
   readonly 'thread/items/list': { readonly params: ThreadItemsListParams; readonly result: ThreadItemsListResponse };
   readonly 'thread/items/read': { readonly params: ThreadItemsReadParams; readonly result: ThreadItemsReadResponse };
+  readonly 'thread/guardianReview': { readonly params: ThreadGuardianReviewParams; readonly result: ThreadGuardianReviewResponse };
   readonly 'thread/inject_items': { readonly params: ThreadInjectItemsParams; readonly result: ThreadInjectItemsResponse };
+  readonly 'thread/prepareApprovedPlan': { readonly params: ThreadPrepareApprovedPlanParams; readonly result: ThreadPrepareApprovedPlanResponse };
   readonly 'skills/list': { readonly params: SkillsListParams; readonly result: SkillsListResponse };
   readonly 'skills/extraRoots/set': { readonly params: SkillsExtraRootsSetParams; readonly result: SkillsExtraRootsSetResponse };
   readonly 'hooks/list': { readonly params: HooksListParams; readonly result: HooksListResponse };
@@ -5884,6 +6784,7 @@ export type ClientRequests = {
   readonly 'fs/readFile': { readonly params: FsReadFileParams; readonly result: FsReadFileResponse };
   readonly 'fs/writeFile': { readonly params: FsWriteFileParams; readonly result: FsWriteFileResponse };
   readonly 'fs/createDirectory': { readonly params: FsCreateDirectoryParams; readonly result: FsCreateDirectoryResponse };
+  readonly 'fs/createUniqueDirectory': { readonly params: FsCreateUniqueDirectoryParams; readonly result: FsCreateUniqueDirectoryResponse };
   readonly 'fs/getMetadata': { readonly params: FsGetMetadataParams; readonly result: FsGetMetadataResponse };
   readonly 'fs/readDirectory': { readonly params: FsReadDirectoryParams; readonly result: FsReadDirectoryResponse };
   readonly 'fs/remove': { readonly params: FsRemoveParams; readonly result: FsRemoveResponse };
@@ -5903,12 +6804,16 @@ export type ClientRequests = {
   readonly 'thread/realtime/appendSpeech': { readonly params: ThreadRealtimeAppendSpeechParams; readonly result: ThreadRealtimeAppendSpeechResponse };
   readonly 'thread/realtime/stop': { readonly params: ThreadRealtimeStopParams; readonly result: ThreadRealtimeStopResponse };
   readonly 'thread/timeline/list': { readonly params: ThreadTimelineListParams; readonly result: ThreadTimelineListResponse };
+  readonly 'thread/realtime/list': { readonly params: ThreadRealtimeListParams; readonly result: ThreadRealtimeListResponse };
   readonly 'thread/realtime/listVoices': { readonly params: ThreadRealtimeListVoicesParams; readonly result: ThreadRealtimeListVoicesResponse };
   readonly 'review/start': { readonly params: ReviewStartParams; readonly result: ReviewStartResponse };
   readonly 'model/list': { readonly params: ModelListParams; readonly result: ModelListResponse };
-  readonly 'account/gatewayOAuth/read': { readonly params: undefined; readonly result: GatewayOAuthReadResponse };
-  readonly 'account/gatewayOAuth/login': { readonly params: undefined; readonly result: GatewayOAuthLoginResponse };
+  readonly 'account/gatewayOAuth/read': { readonly params: GatewayOAuthReadParams | null | undefined; readonly result: GatewayOAuthReadResponse };
+  readonly 'account/gatewayOAuth/login': { readonly params: GatewayOAuthLoginParams | null | undefined; readonly result: GatewayOAuthLoginResponse };
   readonly 'account/gatewayOAuth/cancel': { readonly params: undefined; readonly result: GatewayOAuthCancelResponse };
+  readonly 'modelProvider/list': { readonly params: ModelProviderListParams; readonly result: ModelProviderListResponse };
+  readonly 'modelProvider/config/write': { readonly params: ModelProviderConfigWriteParams; readonly result: ModelProviderConfigWriteResponse };
+  readonly 'modelProvider/default/set': { readonly params: ModelProviderDefaultSetParams; readonly result: ConfigWriteResponse };
   readonly 'modelProvider/capabilities/read': { readonly params: ModelProviderCapabilitiesReadParams; readonly result: ModelProviderCapabilitiesReadResponse };
   readonly 'experimentalFeature/list': { readonly params: ExperimentalFeatureListParams; readonly result: ExperimentalFeatureListResponse };
   readonly 'permissionProfile/list': { readonly params: PermissionProfileListParams; readonly result: PermissionProfileListResponse };
@@ -5937,12 +6842,18 @@ export type ClientRequests = {
   readonly 'account/login/start': { readonly params: LoginAccountParams; readonly result: LoginAccountResponse };
   readonly 'account/bedrock/discover': { readonly params: BedrockDiscoverParams; readonly result: BedrockDiscoverResponse };
   readonly 'account/bedrock/setup': { readonly params: BedrockSetupParams; readonly result: BedrockSetupResponse };
+  readonly 'account/gcp/setup': { readonly params: GcpSetupParams; readonly result: GcpSetupResponse };
   readonly 'account/bedrock/checkGovCloudRequirements': { readonly params: BedrockCheckGovCloudRequirementsParams; readonly result: BedrockCheckGovCloudRequirementsResponse };
   readonly 'account/login/cancel': { readonly params: CancelLoginAccountParams; readonly result: CancelLoginAccountResponse };
+  readonly 'accountSession/list': { readonly params: AccountSessionsListParams; readonly result: AccountSessionsResponse };
+  readonly 'accountSession/switch': { readonly params: AccountSessionsSwitchParams; readonly result: AccountSessionsSwitchResponse };
   readonly 'account/logout': { readonly params: undefined; readonly result: LogoutAccountResponse };
+  readonly 'account/securitySetup/read': { readonly params: undefined; readonly result: GetAccountSecuritySetupResponse };
   readonly 'account/rateLimits/read': { readonly params: GetAccountRateLimitsParams | undefined; readonly result: GetAccountRateLimitsResponse };
   readonly 'account/rateLimitResetCredit/consume': { readonly params: ConsumeAccountRateLimitResetCreditParams; readonly result: ConsumeAccountRateLimitResetCreditResponse };
   readonly 'account/usage/read': { readonly params: GetAccountTokenUsageParams | undefined; readonly result: GetAccountTokenUsageResponse };
+  readonly 'account/voiceSettings/read': { readonly params: AccountVoiceSettingsReadParams; readonly result: AccountVoiceSettingsReadResponse };
+  readonly 'account/voiceSettings/write': { readonly params: AccountVoiceSettingsWriteParams; readonly result: AccountVoiceSettingsWriteResponse };
   readonly 'account/workspaceMessages/read': { readonly params: undefined; readonly result: GetWorkspaceMessagesResponse };
   readonly 'account/sendAddCreditsNudgeEmail': { readonly params: SendAddCreditsNudgeEmailParams; readonly result: SendAddCreditsNudgeEmailResponse };
   readonly 'feedback/upload': { readonly params: FeedbackUploadParams; readonly result: FeedbackUploadResponse };
@@ -5979,10 +6890,9 @@ export type ServerRequests = {
   readonly 'item/tool/requestUserInput': { readonly params: ToolRequestUserInputParams; readonly result: ToolRequestUserInputResponse };
   readonly 'mcpServer/elicitation/request': { readonly params: McpServerElicitationRequestParams; readonly result: McpServerElicitationRequestResponse };
   readonly 'item/permissions/requestApproval': { readonly params: PermissionsRequestApprovalParams; readonly result: PermissionsRequestApprovalResponse };
-  readonly 'item/tool/call': { readonly params: DynamicToolCallParams; readonly result: DynamicToolCallResponse };
+  readonly 'item/tool/call': { readonly params: DynamicToolCallParams; readonly result: DynamicToolCallResult };
   readonly 'account/chatgptAuthTokens/refresh': { readonly params: ChatgptAuthTokensRefreshParams; readonly result: ChatgptAuthTokensRefreshResponse };
   readonly 'attestation/generate': { readonly params: AttestationGenerateParams; readonly result: AttestationGenerateResponse };
-  readonly 'currentTime/read': { readonly params: CurrentTimeReadParams; readonly result: CurrentTimeReadResponse };
   readonly 'applyPatchApproval': { readonly params: ApplyPatchApprovalParams; readonly result: ApplyPatchApprovalResponse };
   readonly 'execCommandApproval': { readonly params: ExecCommandApprovalParams; readonly result: ExecCommandApprovalResponse };
 };

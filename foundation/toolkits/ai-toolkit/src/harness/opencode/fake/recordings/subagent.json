@@ -1,0 +1,1298 @@
+[
+  {
+    "id": "evt_2bd9ba70b0017HlUWZ0xS1MyV8",
+    "created": 1798477424395,
+    "type": "session.inbox.enqueued",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 1,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "inboxID": "msg_2bd9ba573001mcTWektBrBJRgD",
+      "item": {
+        "type": "user",
+        "payload": {
+          "text": "SUBBG"
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba713001CwGdW4Czbmw8ew",
+    "created": 1798477424403,
+    "type": "session.execution.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 2,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy"
+    }
+  },
+  {
+    "id": "evt_2bd9ba720001cJcBx6SB4yXSw3",
+    "created": 1798477424416,
+    "metadata": {
+      "instructions": {
+        "initial": true
+      }
+    },
+    "type": "session.instructions.updated",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 3,
+      "version": 2
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "delta": {
+        "core/codemode": "2c78124bf48507f325a690d17a9e1590b82aedf26f4321b93e0db1e4e6f8b55c",
+        "core/skill-guidance": "306d3e54a0d67ca9107c5dd24ac1fbbe5a5f8461606b23031e72dec14ce7ae48",
+        "core/date": "0cc4e73d8f3ca64a0bfa2c907368677e395231b2fdabde7a147bd6ebe574a074",
+        "core/environment": "e46eb126d44676cd6144083be238c80b7c6415f14b8b2e4191fc9cd8d4357a50",
+        "core/temp-dir": "9431a89fc6bfd99d93b2749865bf7c0f20ac63343075ef7264a0dd976c5d051e"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba723001vOcssi7rHW08ZP",
+    "created": 1798477424419,
+    "type": "session.inbox.delivered",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 4,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "inboxID": "msg_2bd9ba573001mcTWektBrBJRgD"
+    }
+  },
+  {
+    "id": "evt_2bd9ba75b0016M8V2ZonxdfUDj",
+    "created": 1798477424475,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba75b002okWEk6ldVmmzOF",
+    "created": 1798477424475,
+    "type": "session.renamed",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 6,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "title": "Title"
+    }
+  },
+  {
+    "id": "evt_2bd9ba75f001kKEq4CwIn13PHx",
+    "created": 1798477424479,
+    "type": "session.step.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 7,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "agent": "build",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "started": 1798477424459
+    }
+  },
+  {
+    "id": "evt_2bd9ba761001Jfzw1vFjAWnJfh",
+    "created": 1798477424481,
+    "type": "session.step.first-token",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 8,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7640019zH7y4ZybOtILM",
+    "created": 1798477424484,
+    "type": "session.tool.input.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 9,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "id": "call_2",
+      "name": "subagent"
+    }
+  },
+  {
+    "id": "evt_2bd9ba768001FifwA1EV6hM5a1",
+    "created": 1798477424488,
+    "type": "session.tool.input.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 10,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "id": "call_2",
+      "text": "{\"agent\":\"general\",\"description\":\"child\",\"prompt\":\"CHILDTASK\",\"background\":true}"
+    }
+  },
+  {
+    "id": "evt_2bd9ba76a001PSwtfYQCdEiqMF",
+    "created": 1798477424490,
+    "type": "session.tool.called",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 11,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "id": "call_2",
+      "input": {
+        "agent": "general",
+        "description": "child",
+        "prompt": "CHILDTASK",
+        "background": true
+      },
+      "executed": false
+    }
+  },
+  {
+    "id": "evt_2bd9ba76c001eKFAV1wSogD2HG",
+    "created": 1798477424492,
+    "type": "session.step.streamed",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 12,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7750010BHSPulxk5A3Dh",
+    "created": 1798477424501,
+    "type": "session.created",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 0,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "projectID": "186ad87830795b9fb9d8fc08400fc03caa0aac50",
+      "location": {
+        "directory": "/tmp/opencode-e2e"
+      },
+      "subpath": "",
+      "parentID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "slug": "happy-tiger",
+      "title": "child",
+      "agent": "general",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ],
+      "version": "2.6.7"
+    }
+  },
+  {
+    "id": "evt_2bd9ba776001humYHJxgLaW3z5",
+    "created": 1798477424502,
+    "type": "session.tool.progress",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "id": "call_2",
+      "metadata": {
+        "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+        "status": "running"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba777001KS9L9rOuvjfIHD",
+    "created": 1798477424503,
+    "type": "session.inbox.enqueued",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 1,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "inboxID": "msg_2bd9ba776002iR01MAQ0eOwHKy",
+      "item": {
+        "type": "user",
+        "payload": {
+          "text": "You are a subagent spawned by another session.\nCHILDTASK"
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba779001kPsYCc7F3BWytI",
+    "created": 1798477424505,
+    "type": "experimental.job.updated",
+    "data": {
+      "info": {
+        "kind": "subagent",
+        "id": "ses_d4264588fffewZBkrCRhReWVxr",
+        "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+        "status": "running",
+        "title": "child",
+        "time": {
+          "started": 1798477424504
+        },
+        "childSessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+        "agent": "General",
+        "description": "child"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba77a001PRvVYbRJuXLhbe",
+    "created": 1798477424506,
+    "type": "session.tool.success",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 13,
+      "version": 2
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "id": "call_2",
+      "content": [
+        {
+          "type": "text",
+          "text": "The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+        }
+      ],
+      "metadata": {
+        "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+        "status": "running",
+        "truncated": false
+      },
+      "executed": false
+    }
+  },
+  {
+    "id": "evt_2bd9ba77c001juJDsonFO15tOx",
+    "created": 1798477424508,
+    "type": "session.step.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 14,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba747001B9uHdxJq4cujoQ",
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba77d001LuNA1cFh0b5xUe",
+    "created": 1798477424509,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "cost": 0,
+      "tokens": {
+        "input": 20,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba78a001ubqC0gzWB0iWmx",
+    "created": 1798477424522,
+    "type": "session.execution.started",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 2,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr"
+    }
+  },
+  {
+    "id": "evt_2bd9ba78f00112i5Dyx4fIXg7R",
+    "created": 1798477424527,
+    "metadata": {
+      "instructions": {
+        "initial": true
+      }
+    },
+    "type": "session.instructions.updated",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 3,
+      "version": 2
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "delta": {
+        "core/codemode": "2c78124bf48507f325a690d17a9e1590b82aedf26f4321b93e0db1e4e6f8b55c",
+        "core/skill-guidance": "306d3e54a0d67ca9107c5dd24ac1fbbe5a5f8461606b23031e72dec14ce7ae48",
+        "core/date": "0cc4e73d8f3ca64a0bfa2c907368677e395231b2fdabde7a147bd6ebe574a074",
+        "core/environment": "e46eb126d44676cd6144083be238c80b7c6415f14b8b2e4191fc9cd8d4357a50",
+        "core/temp-dir": "9431a89fc6bfd99d93b2749865bf7c0f20ac63343075ef7264a0dd976c5d051e"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba792001zVZ9kjhCyDzuIB",
+    "created": 1798477424530,
+    "type": "session.inbox.delivered",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 4,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "inboxID": "msg_2bd9ba776002iR01MAQ0eOwHKy"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a4001meIsO0U7EOfP0o",
+    "created": 1798477424548,
+    "type": "session.step.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 15,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH",
+      "agent": "build",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "started": 1798477424518
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a50015HLTketcG4ZRdw",
+    "created": 1798477424549,
+    "type": "session.step.first-token",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 16,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a6001yOqdr588uwIlYy",
+    "created": 1798477424550,
+    "type": "session.text.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 17,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH",
+      "ordinal": 0
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a6002fTn9Hi3bV48v7D",
+    "created": 1798477424550,
+    "type": "session.text.delta",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH",
+      "ordinal": 0,
+      "delta": "RESULT The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later roun"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a7001f84DVknjxRPPFv",
+    "created": 1798477424551,
+    "type": "session.text.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 18,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH",
+      "ordinal": 0,
+      "text": "RESULT The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later roun"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a8001xiZpi34FpqBpmM",
+    "created": 1798477424552,
+    "type": "session.step.streamed",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 19,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7a9001v04kOKLDBR41p7",
+    "created": 1798477424553,
+    "type": "session.step.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 20,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba784001Yf95375DPGR2eH",
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7aa001YCMDlgkcRDi3R8",
+    "created": 1798477424554,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "cost": 0,
+      "tokens": {
+        "input": 30,
+        "output": 15,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7ac001NX3GS7MDxkxfQB",
+    "created": 1798477424556,
+    "type": "session.execution.succeeded",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 21,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy"
+    }
+  },
+  {
+    "wait": 4000
+  },
+  {
+    "id": "evt_2bd9ba7b2001F4ZC1veUceLSqV",
+    "created": 1798477424562,
+    "type": "session.step.started",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 5,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "agent": "general",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "started": 1798477424540
+    }
+  },
+  {
+    "id": "evt_2bd9ba7b30014AbBxpey3KfM5d",
+    "created": 1798477424563,
+    "type": "session.step.first-token",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 6,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7b3002BcXZMcqQ4Dw1RL",
+    "created": 1798477424563,
+    "type": "session.tool.input.started",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 7,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "id": "call_4",
+      "name": "shell"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7b5001mMGWVo3BhAMdY0",
+    "created": 1798477424565,
+    "type": "session.tool.input.ended",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 8,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "id": "call_4",
+      "text": "{\"command\":\"echo child\",\"description\":\"c\"}"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7b5002OlAPSPO4CvYuV1",
+    "created": 1798477424565,
+    "type": "session.tool.called",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 9,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "id": "call_4",
+      "input": {
+        "command": "echo child",
+        "description": "c"
+      },
+      "executed": false
+    }
+  },
+  {
+    "id": "evt_2bd9ba7b60014bDDYQJ9C8SAaa",
+    "created": 1798477424566,
+    "type": "session.step.streamed",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 10,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7c80013daRFoSHxiKmEQ",
+    "created": 1798477424584,
+    "type": "session.tool.progress",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "id": "call_4",
+      "metadata": {
+        "shellID": "sh_2bd9ba7bc001uPw2ZGZXiQbC20"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7e6001xqOolyInw6EVNc",
+    "created": 1798477424614,
+    "type": "session.tool.success",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 11,
+      "version": 2
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "id": "call_4",
+      "content": [
+        {
+          "type": "text",
+          "text": "child\n"
+        }
+      ],
+      "metadata": {
+        "status": "completed",
+        "truncated": false,
+        "exit": 0
+      },
+      "executed": false
+    }
+  },
+  {
+    "id": "evt_2bd9ba7e70011ZMCnaqZrk7P9n",
+    "created": 1798477424615,
+    "type": "session.step.ended",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 12,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba799001pKyETaV33w7jJ4",
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7e8001OSo9Iha6pAif0l",
+    "created": 1798477424616,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7ed0010MGBtyGnfSz8bF",
+    "created": 1798477424621,
+    "type": "experimental.job.updated",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "info": {
+        "kind": "shell",
+        "id": "sh_2bd9ba7bc001uPw2ZGZXiQbC20",
+        "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+        "status": "completed",
+        "title": "echo child",
+        "time": {
+          "started": 1798477424584,
+          "completed": 1798477424613
+        },
+        "shellID": "sh_2bd9ba7bc001uPw2ZGZXiQbC20",
+        "command": "echo child"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba7fc001jkCcKQkyz1EigL",
+    "created": 1798477424636,
+    "type": "session.step.started",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 13,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf",
+      "agent": "general",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "started": 1798477424626
+    }
+  },
+  {
+    "id": "evt_2bd9ba7fd001ef9v5QJsWIwctk",
+    "created": 1798477424637,
+    "type": "session.step.first-token",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 14,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7fd002Ots0m43uoJRj9t",
+    "created": 1798477424637,
+    "type": "session.text.started",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 15,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf",
+      "ordinal": 0
+    }
+  },
+  {
+    "id": "evt_2bd9ba7fe001QIscLcMqv1TDJL",
+    "created": 1798477424638,
+    "type": "session.text.delta",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf",
+      "ordinal": 0,
+      "delta": "RESULT child\n"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7fe002HwSOk35xu3zb3y",
+    "created": 1798477424638,
+    "type": "session.text.ended",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 16,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf",
+      "ordinal": 0,
+      "text": "RESULT child\n"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7ff001lSa62eMNgf2Xy4",
+    "created": 1798477424639,
+    "type": "session.step.streamed",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 17,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf"
+    }
+  },
+  {
+    "id": "evt_2bd9ba7ff002sSN1fwsm4g5qfu",
+    "created": 1798477424639,
+    "type": "session.step.ended",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 18,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "assistantMessageID": "msg_2bd9ba7ef001Ue47xITmRzprcf",
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba800001S12JqBK5Oavn82",
+    "created": 1798477424640,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "cost": 0,
+      "tokens": {
+        "input": 20,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba8010011Fe5aKJFbr6PE0",
+    "created": 1798477424641,
+    "type": "session.execution.succeeded",
+    "durable": {
+      "aggregateID": "ses_d4264588fffewZBkrCRhReWVxr",
+      "seq": 19,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d4264588fffewZBkrCRhReWVxr"
+    }
+  },
+  {
+    "id": "evt_2bd9ba804001LM8OEq7B56bUTq",
+    "created": 1798477424644,
+    "type": "session.inbox.enqueued",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 22,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "inboxID": "msg_2bd9ba778001strM7HakTmE9km",
+      "item": {
+        "type": "synthetic",
+        "payload": {
+          "text": "<background-result kind=\"subagent\" sessionID=\"ses_d4264588fffewZBkrCRhReWVxr\" state=\"completed\" description=\"child\">\nRESULT child\n\n</background-result>",
+          "description": "child",
+          "metadata": {
+            "source": "subagent",
+            "childID": "ses_d4264588fffewZBkrCRhReWVxr",
+            "agent": "General",
+            "state": "completed"
+          }
+        },
+        "delivery": "steer"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba8060010SFLfGL6hcABIQ",
+    "created": 1798477424646,
+    "type": "experimental.job.updated",
+    "data": {
+      "info": {
+        "kind": "subagent",
+        "id": "ses_d4264588fffewZBkrCRhReWVxr",
+        "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+        "status": "completed",
+        "title": "child",
+        "time": {
+          "started": 1798477424504,
+          "completed": 1798477424646
+        },
+        "childSessionID": "ses_d4264588fffewZBkrCRhReWVxr",
+        "agent": "General",
+        "description": "child"
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba806002FLEzNiFt0wTj4R",
+    "created": 1798477424646,
+    "type": "session.execution.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 23,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy"
+    }
+  },
+  {
+    "id": "evt_2bd9ba80b001OcLDWBNe3GpNOI",
+    "created": 1798477424651,
+    "type": "session.inbox.delivered",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 24,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "inboxID": "msg_2bd9ba778001strM7HakTmE9km"
+    }
+  },
+  {
+    "id": "evt_2bd9ba815001xOmLd1AzbGa5f7",
+    "created": 1798477424661,
+    "type": "session.step.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 25,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6",
+      "agent": "build",
+      "model": {
+        "id": "mock-1",
+        "providerID": "mock",
+        "variant": "default"
+      },
+      "started": 1798477424656
+    }
+  },
+  {
+    "id": "evt_2bd9ba816001MnikuRN79qM59w",
+    "created": 1798477424662,
+    "type": "session.step.first-token",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 26,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6"
+    }
+  },
+  {
+    "id": "evt_2bd9ba816002UT22jTBAoQEC2h",
+    "created": 1798477424662,
+    "type": "session.text.started",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 27,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6",
+      "ordinal": 0
+    }
+  },
+  {
+    "id": "evt_2bd9ba816003444VdpdKRis7Mu",
+    "created": 1798477424663,
+    "type": "session.text.delta",
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6",
+      "ordinal": 0,
+      "delta": "ok <background-result kind=\"subagent\" sessionID=\"ses_d4264588fffewZBkrCRhReWVxr\" state=\"completed\" description=\"child\">\nRESULT child\n\n</background-result>"
+    }
+  },
+  {
+    "id": "evt_2bd9ba817001pAgoK2s0JvyMnC",
+    "created": 1798477424663,
+    "type": "session.text.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 28,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6",
+      "ordinal": 0,
+      "text": "ok <background-result kind=\"subagent\" sessionID=\"ses_d4264588fffewZBkrCRhReWVxr\" state=\"completed\" description=\"child\">\nRESULT child\n\n</background-result>"
+    }
+  },
+  {
+    "id": "evt_2bd9ba817002SnhmTQkrAT3poj",
+    "created": 1798477424663,
+    "type": "session.step.streamed",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 29,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6"
+    }
+  },
+  {
+    "id": "evt_2bd9ba818001llO9NHMHRhcKyz",
+    "created": 1798477424664,
+    "type": "session.step.ended",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 30,
+      "version": 1
+    },
+    "location": {
+      "directory": "/tmp/opencode-e2e"
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "assistantMessageID": "msg_2bd9ba80e001rXnuS6LTmpnNb6",
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba819001xN78poyVgOgaAh",
+    "created": 1798477424665,
+    "type": "session.usage.updated",
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "cost": 0,
+      "tokens": {
+        "input": 40,
+        "output": 20,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_2bd9ba81a001Gh6p8EgkBqVpjq",
+    "created": 1798477424666,
+    "type": "session.execution.succeeded",
+    "durable": {
+      "aggregateID": "ses_d42645addffeIXx6zxDK8bAERy",
+      "seq": 31,
+      "version": 1
+    },
+    "data": {
+      "sessionID": "ses_d42645addffeIXx6zxDK8bAERy"
+    }
+  }
+]

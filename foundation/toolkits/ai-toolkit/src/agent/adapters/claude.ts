@@ -6,7 +6,7 @@ import type {
   PermissionMode,
   SDKMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import { Effect, Stream } from 'effect';
+import { Effect } from 'effect';
 import {
   type ClaudeError,
   type ClaudeOptions,
@@ -23,16 +23,18 @@ import {
   type Capabilities,
   type McpServer,
   type Policy,
-  type RunInput,
+  type AgentError,
+  type StartInput,
   type Setup,
   type Status,
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
-import { requestOf } from './request.ts';
+import { makeTranslation } from './translate.ts';
 
 const capabilities: Capabilities = {
   steer: true,
-  fork: true,
+  fork: 'any',
+  jobs: true,
   always: true,
   elicitation: true,
   plan: true,
@@ -78,7 +80,13 @@ const setupOf = (setup: Setup | undefined): ClaudeOptions => {
   const clean = setup.defaults === 'none';
   const roots = setup.skills ?? [];
   return {
-    ...(clean ? { settingSources: [], strictMcpConfig: true } : {}),
+    ...(clean
+      ? {
+          settingSources: [],
+          strictMcpConfig: true,
+          extraArgs: { 'no-chrome': null },
+        }
+      : {}),
     ...(roots.length === 0
       ? {}
       : { plugins: roots.map((path) => ({ type: 'local' as const, path })) }),
@@ -105,8 +113,7 @@ const setupOf = (setup: Setup | undefined): ClaudeOptions => {
   };
 };
 
-const policyOf = (policy: Policy | undefined): ClaudeOptions => {
-  if (policy === undefined) return {};
+const policyOf = (policy: Policy = { level: 'ask' }): ClaudeOptions => {
   if (policy.plan === true) return { permissionMode: 'plan' };
   return {
     permissionMode: MODES[policy.level],
@@ -116,7 +123,7 @@ const policyOf = (policy: Policy | undefined): ClaudeOptions => {
   };
 };
 
-const optionsOf = (input: RunInput<'claude'>): ClaudeOptions => {
+const optionsOf = (input: StartInput<'claude'>): ClaudeOptions => {
   const native = (input.native ?? {}) as ClaudeOptions;
   const setup = setupOf(input.setup);
   return {
@@ -131,13 +138,16 @@ const optionsOf = (input: RunInput<'claude'>): ClaudeOptions => {
     ...(setup.mcpServers === undefined || native.mcpServers === undefined
       ? {}
       : { mcpServers: { ...setup.mcpServers, ...native.mcpServers } }),
+    ...(setup.extraArgs === undefined || native.extraArgs === undefined
+      ? {}
+      : { extraArgs: { ...setup.extraArgs, ...native.extraArgs } }),
     ...(setup.plugins === undefined || native.plugins === undefined
       ? {}
       : { plugins: [...setup.plugins, ...native.plugins] }),
   } satisfies Partial<Options>;
 };
 
-const promptOf = (input: RunInput<'claude'>): Prompt =>
+const promptOf = (input: StartInput<'claude'>): Prompt =>
   input.images === undefined || input.images.length === 0
     ? input.prompt
     : [
@@ -160,6 +170,7 @@ const field = (value: unknown, key: string): unknown =>
 const translator = () => {
   const streaming = new Map<string, string>();
   const seen = new Map<string, number>();
+  const agents = new Map<string, string>();
 
   const deltaOf = (
     record: Extract<SDKMessage, { type: 'stream_event' }>,
@@ -206,54 +217,61 @@ const translator = () => {
     );
   };
 
+  const agentOf = (record: SDKMessage): string | null =>
+    'parent_tool_use_id' in record ? record.parent_tool_use_id : null;
+
+  const recordOf = (record: SDKMessage): Step => {
+    const agent = agentOf(record);
+    if (record.type === 'stream_event') {
+      const delta = deltaOf(record);
+      return Step.Record({
+        record,
+        agent,
+        transient: true,
+        ...(delta === undefined ? {} : { delta }),
+      });
+    }
+    if (record.type === 'assistant')
+      return Step.Record({ record, agent, whole: wholeOf(record) });
+    if (record.type !== 'system') return Step.Record({ record, agent });
+    if (record.subtype === 'task_started' && record.tool_use_id !== undefined)
+      agents.set(record.task_id, record.tool_use_id);
+    return Step.Record({
+      record,
+      agent,
+      ...(record.subtype === 'init'
+        ? { version: record.claude_code_version }
+        : {}),
+    });
+  };
+
   return (out: Out): Step => {
     switch (out._tag) {
       case 'Started':
-        return Step.Started({
-          session: out.session,
-          ...(out.joined === true ? { joined: true } : {}),
-        });
       case 'Queued':
-        return Step.Queued({ position: out.position });
-      case 'Record': {
-        const record = out.record;
-        if (record.type === 'stream_event') {
-          const delta = deltaOf(record);
-          return Step.Record({
-            record,
-            transient: true,
-            whole: [],
-            ...(delta === undefined ? {} : { delta }),
-          });
-        }
-        return Step.Record({
-          record,
-          transient: false,
-          whole: record.type === 'assistant' ? wholeOf(record) : [],
+        return out;
+      case 'Record':
+        return recordOf(out.record);
+      case 'Requested': {
+        const { request } = out;
+        const task =
+          'toolName' in request ? request.options.agentID : undefined;
+        return Step.Requested({
+          id: request.options.requestId,
+          agent: task === undefined ? null : (agents.get(task) ?? task),
+          native: request,
         });
       }
-      case 'Requested':
-        return Step.Requested({
-          request: requestOf(
-            claude.question(out.request),
-            out.request.options.requestId,
-            out.request,
-          ),
-        });
       case 'Steered':
-        return Step.Steered({ message: out.message });
-      case 'Ended':
+        return Step.Steered({ native: out.message });
+      case 'Ended': {
+        const { status, at, error } = out;
         return Step.Ended({
-          status: out.status,
-          ...(out.at === undefined ? {} : { at: out.at }),
-          ...(out.error === undefined ? {} : { error: out.error }),
-          native: {
-            status: out.status,
-            ...(out.at === undefined ? {} : { at: out.at }),
-            ...(out.result === undefined ? {} : { result: out.result }),
-            ...(out.error === undefined ? {} : { error: out.error }),
-          },
+          status,
+          ...(at === undefined ? {} : { at }),
+          ...(error === undefined ? {} : { error }),
         });
+      }
     }
   };
 };
@@ -261,11 +279,8 @@ const translator = () => {
 const failed = (error: ClaudeError) =>
   new Failed({ message: error.message, cause: error });
 
-const steps = (outs: Stream.Stream<Out, ClaudeError>) =>
-  Stream.suspend(() => {
-    const step = translator();
-    return outs.pipe(Stream.map(step), Stream.mapError(failed));
-  });
+const asAgentError = (error: ClaudeError | AgentError): AgentError =>
+  error._tag === 'ClaudeError' ? failed(error) : error;
 
 const notLive =
   (session: string) =>
@@ -279,80 +294,83 @@ const missing = (error: ClaudeError): boolean =>
     'code' in error.cause &&
     error.cause.code === 'ENOENT');
 
-export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => ({
-  harness: 'claude',
-  capabilities,
-  run: (input) =>
-    steps(
-      service.run({
-        cwd: input.cwd,
-        prompt: promptOf(input),
-        options: optionsOf(input),
+export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => {
+  const { steps, listen } = makeTranslation(translator, asAgentError);
+  const runOf = (input: StartInput<'claude'>, background: boolean) => ({
+    cwd: input.cwd,
+    prompt: promptOf(input),
+    options: optionsOf(input),
+    background,
+  });
+  return {
+    harness: 'claude',
+    capabilities,
+    start: (input, background) => steps(service.run(runOf(input, background))),
+    send: (input) =>
+      steps(
+        service.send({
+          ...runOf(input, true),
+          session: input.session,
+          ...(input.mode === undefined ? {} : { mode: input.mode }),
+        }),
+      ),
+    fork: (input) =>
+      steps(
+        service.fork({
+          ...runOf(input, true),
+          session: input.session,
+          ...(input.at === undefined ? {} : { at: input.at }),
+        }),
+      ),
+    respond: (session, native, reply) =>
+      Effect.suspend(() => {
+        const request = native as ClaudeRequest;
+        return service
+          .respond(
+            session,
+            request.options.requestId,
+            claude.answer(request, reply) ?? {
+              behavior: 'deny',
+              message: 'The user declined.',
+            },
+          )
+          .pipe(Effect.mapError(notLive(session)));
       }),
-    ),
-  send: (input) =>
-    steps(
-      service.send({
-        session: input.session,
-        cwd: input.cwd,
-        prompt: promptOf(input),
-        options: optionsOf(input),
-        ...(input.mode === undefined ? {} : { mode: input.mode }),
+    cancel: (session) =>
+      service.cancel(session).pipe(Effect.mapError(notLive(session))),
+    stopJob: (session, job) =>
+      service.stopJob(session, job).pipe(Effect.mapError(notLive(session))),
+    close: (session) =>
+      service
+        .close(session)
+        .pipe(Effect.mapError(() => new NoSession({ session }))),
+    listen: listen(service.listen),
+    status: service.about().pipe(
+      Effect.map((about): Status => {
+        const { account } = about;
+        const signedIn =
+          account.provider !== 'firstParty' ||
+          account.email !== null ||
+          account.apiKey !== null;
+        return {
+          installed: true,
+          ...(about.version === null ? {} : { version: about.version }),
+          signedIn,
+          ...(account.email === null ? {} : { account: account.email }),
+          ...(account.plan === null ? {} : { plan: account.plan }),
+          models: about.models.map((model) => ({
+            id: model.id,
+            name: model.name,
+            efforts: model.efforts,
+            default: model.id === 'default',
+          })),
+        };
       }),
+      Effect.catch((error) =>
+        missing(error)
+          ? Effect.succeed<Status>({ installed: false })
+          : Effect.fail(failed(error)),
+      ),
     ),
-  fork: (input) =>
-    steps(
-      service.fork({
-        session: input.session,
-        cwd: input.cwd,
-        prompt: promptOf(input),
-        options: optionsOf(input),
-        ...(input.at === undefined ? {} : { at: input.at }),
-      }),
-    ),
-  respond: (session, request, reply) =>
-    Effect.suspend(() => {
-      const native = request.native as ClaudeRequest;
-      return service
-        .respond(
-          session,
-          request.id,
-          claude.answer(native, reply) ?? {
-            behavior: 'deny',
-            message: 'The user declined.',
-          },
-        )
-        .pipe(Effect.mapError(notLive(session)));
-    }),
-  cancel: (session) =>
-    service
-      .cancel(session)
-      .pipe(Effect.mapError(() => new NoSession({ session }))),
-  status: service.about().pipe(
-    Effect.map((about): Status => {
-      const { account } = about;
-      const signedIn =
-        account.provider !== 'firstParty' ||
-        account.email !== null ||
-        account.apiKey !== null;
-      return {
-        installed: true,
-        ...(about.version === null ? {} : { version: about.version }),
-        signedIn,
-        ...(account.email === null ? {} : { account: account.email }),
-        ...(account.plan === null ? {} : { plan: account.plan }),
-        models: about.models.map((model) => ({
-          id: model.id,
-          name: model.name,
-          efforts: model.efforts,
-          default: model.id === 'default',
-        })),
-      };
-    }),
-    Effect.catch((error) =>
-      missing(error)
-        ? Effect.succeed<Status>({ installed: false })
-        : Effect.fail(failed(error)),
-    ),
-  ),
-});
+  };
+};

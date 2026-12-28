@@ -1,0 +1,10 @@
+{"projection":1}
+{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"background","images":[],"steered":false}]}
+{"projection":1,"id":"000008","session":"session-1","run":"run-1","at":8,"agent":null,"parts":[{"type":"tool","id":"toolu_01ScBqpX5MV4QtxqCZY1qKtd","name":"Bash","kind":"command","title":"sleep 12 && echo finished","command":"sleep 12 && echo finished","description":"Sleep 12 seconds then echo finished"}]}
+{"projection":1,"id":"000010","session":"session-1","run":null,"at":10,"agent":null,"parts":[{"type":"job","job":{"id":"ba9n8fnug","kind":"command","title":"Sleep 12 seconds then echo finished","call":"toolu_01ScBqpX5MV4QtxqCZY1qKtd"}}]}
+{"projection":1,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"result","call":"toolu_01ScBqpX5MV4QtxqCZY1qKtd","output":"Command running in background with ID: ba9n8fnug. Output is being written to: /tmp/ai-toolkit-claude/output You will be notified when it completes. To check interim output, use Read on that file path.","truncated":false,"error":false}]}
+{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"text","block":"msg_011CiUUg6fRzctXVzXXM7mS4:0","channel":"text","offset":0,"text":"started"}]}
+{"projection":1,"id":"000016","session":"session-1","run":"run-1","at":16,"agent":null,"parts":[{"type":"usage","usage":{"input":4,"output":120,"cacheRead":34923,"cacheWrite":35283}},{"type":"context","used":35288,"size":1000000}]}
+{"projection":1,"id":"000017","session":"session-1","run":"run-1","at":17,"agent":null,"parts":[{"type":"end","status":"completed","at":"46abb8e9-997f-4dbb-a962-56221601ddf2"}]}
+{"projection":1,"id":"000021","session":"session-1","run":null,"at":21,"agent":null,"parts":[{"type":"jobEnd","job":"ba9n8fnug","status":"completed"}]}
