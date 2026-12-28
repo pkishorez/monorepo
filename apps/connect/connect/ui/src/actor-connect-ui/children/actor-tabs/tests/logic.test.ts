@@ -59,6 +59,48 @@ describe('Tabs', () => {
     expect(placeAbove(todos)).toEqual({ _tag: 'Computers' });
   });
 
+  it('goes back from a chat to the chats of its Computer, and from there to Computers', () => {
+    const chat = {
+      _tag: 'Assistant',
+      computerId: 'ada-mini',
+      chatId: 'a-chat',
+    } as const;
+    expect(placeAbove(chat)).toEqual({ ...chat, chatId: null });
+    expect(placeAbove({ ...chat, chatId: null })).toEqual({
+      _tag: 'Computers',
+    });
+  });
+
+  it('remembers where the Assistant was while something else is on the screen', () => {
+    const chat = {
+      _tag: 'Assistant',
+      computerId: 'ada-mini',
+      chatId: 'a-chat',
+    } as const;
+    const s = Story.start(Tabs, { props });
+    s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: todos });
+    expect(s.model.at).toEqual(todos);
+    expect(s.model.assistant).toEqual(chat);
+  });
+
+  it('closes a chat that is gone, and leaves the User where they are', () => {
+    const chat = {
+      _tag: 'Assistant',
+      computerId: 'ada-mini',
+      chatId: 'a-chat',
+    } as const;
+    const s = Story.start(Tabs, { props });
+    s.send({ _tag: 'Went', to: chat });
+    s.send({ _tag: 'ChatGone', chatId: 'another' });
+    expect(s.model.at).toEqual(chat);
+    s.send({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.at).toEqual({ ...chat, chatId: null });
+    s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: todos });
+    s.send({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.at).toEqual(todos);
+    expect(s.model.assistant).toEqual({ ...chat, chatId: null });
+  });
+
   it('says why it did not update, until it is asked again', () => {
     const s = Story.start(Tabs, { props });
     s.send({ _tag: 'UpdateAsked', which: 'todos' });

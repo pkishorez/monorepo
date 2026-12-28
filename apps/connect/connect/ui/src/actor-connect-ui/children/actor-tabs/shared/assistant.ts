@@ -1,0 +1,34 @@
+import { computersSeen } from '../../../shared/index.ts';
+import type { Known } from '../../../shared/index.ts';
+import type { AssistantPlace } from './place.ts';
+
+type Tabs = Known & {
+  readonly model: { readonly assistant: typeof AssistantPlace.Type };
+};
+
+export const isPrimary = (
+  known: Known,
+  { computerId }: { readonly computerId: string },
+) => primaryComputer(known)?.computerId === computerId;
+
+const primaryComputer = (known: Known) => {
+  const computers = computersSeen(known);
+  return computers.find((one) => one.isPrimary === true) ?? computers[0];
+};
+
+export const shownComputer = (tabs: Tabs) => {
+  const { computerId } = tabs.model.assistant;
+  return (
+    computersSeen(tabs).find((one) => one.computerId === computerId) ??
+    primaryComputer(tabs) ??
+    null
+  );
+};
+
+export const shownChat = (tabs: Tabs) => {
+  const { computerId, chatId } = tabs.model.assistant;
+  const shown = shownComputer(tabs);
+  return computerId === null || computerId === shown?.computerId
+    ? chatId
+    : null;
+};

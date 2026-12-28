@@ -211,6 +211,21 @@ export const computers = Fake.group({
         Scene.control(`${machine}.codingAgents`, 'LetChecksEnd', {}),
       ],
     ),
+    HoldReplies: on(
+      'Makes every agent on this Computer stop halfway through its reply.',
+      ({ machine }) => [
+        Scene.control(`${machine}.codingAgents`, 'HoldReplies', {}),
+      ],
+    ),
+    LetRepliesGo: on('Finishes the replies held there.', ({ machine }) => [
+      Scene.control(`${machine}.codingAgents`, 'LetRepliesGo', {}),
+    ]),
+    AskFirst: on(
+      'Makes an agent there ask which color, before its next reply.',
+      ({ machine }) => [
+        Scene.control(`${machine}.codingAgents`, 'AskFirst', {}),
+      ],
+    ),
     FillDisk: on(
       'Fills the disk of this Computer, so Connect keeps nothing new there.',
       ({ machine }) => [

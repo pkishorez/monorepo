@@ -1,3 +1,4 @@
+export { isPrimary, shownChat, shownComputer } from './assistant.ts';
 export {
   addableApps,
   allApps,
@@ -15,7 +16,7 @@ export {
   yourApps,
 } from './known.ts';
 export { goneApps, openedApps, shownApp } from './opened.ts';
-export { Place, placeAbove, Went } from './place.ts';
+export { AssistantPlace, Place, placeAbove, Went } from './place.ts';
 export {
   AppRelease,
   CONNECT,

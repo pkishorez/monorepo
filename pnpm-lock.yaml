@@ -854,6 +854,9 @@ importers:
       '@capacitor/core':
         specifier: 'catalog:'
         version: 9.2.1
+      '@kestack/ai-toolkit':
+        specifier: workspace:*
+        version: link:../../../../foundation/toolkits/ai-toolkit
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/auth-toolkit
@@ -939,6 +942,9 @@ importers:
 
   apps/connect/contracts:
     dependencies:
+      '@kestack/ai-toolkit':
+        specifier: workspace:*
+        version: link:../../../foundation/toolkits/ai-toolkit
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/auth-toolkit

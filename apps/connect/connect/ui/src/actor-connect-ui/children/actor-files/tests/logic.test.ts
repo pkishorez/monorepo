@@ -283,6 +283,7 @@ describe('Files', () => {
                 start: () => Effect.die('not asked here'),
                 stop: () => Effect.die('not asked here'),
                 remove: () => Effect.die('not asked here'),
+                makePrimary: () => Effect.die('not asked here'),
               },
               apps: {
                 get: Effect.die('not asked here'),

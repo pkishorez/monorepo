@@ -23,6 +23,10 @@
       "why": "How the Actors reach the other parts."
     },
     "src/**/actor-*/shape.ts": "*",
+    "src/**/actor-*/shared": {
+      "for": [".."],
+      "why": "Pure logic an Actor and its Children share."
+    },
     "src/actor-server/index.ts": {
       "for": ["src/rpc", "src/http"],
       "why": "Handlers ask the Server's Instances, through their Operations."

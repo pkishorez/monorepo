@@ -1,4 +1,4 @@
-import { Effect, Fiber, Option } from 'effect';
+import { Effect, Fiber, Option, Stream } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -73,5 +73,45 @@ describe('fake', () => {
         yield* press('LetChecksEnd');
         yield* status(CLAUDE);
       }),
+    ));
+
+  it('says back what it is told, asks first when told to, and says how it ends', () =>
+    played(
+      Effect.gen(function* () {
+        const live = yield* (yield* CodingAgents).open(CLAUDE);
+        const until = (type: string) =>
+          live.events.pipe(
+            Stream.map((event) =>
+              event.type === 'record' ? event.data : { type: event.status },
+            ),
+            Stream.takeUntil((data) => data.type === type),
+            Stream.runCollect,
+          );
+        yield* press('AskFirst');
+        const { session } = yield* live.start({ cwd: '/', prompt: 'Hello' });
+        const asked = (yield* until('asked')).find((data) => 'request' in data);
+        if (asked === undefined || !('request' in asked))
+          throw new Error('Nothing was asked');
+        yield* live.respond(session, asked.request, null);
+        expect(
+          yield* Effect.flip(live.respond(session, asked.request, null)),
+        ).toMatchObject({ _tag: 'NoRequest' });
+        expect((yield* until('idle')).at(-2)).toEqual({
+          type: 'ended',
+          status: 'completed',
+        });
+        yield* press('HoldReplies');
+        yield* live.send({ cwd: '/', prompt: 'Again', session });
+        yield* until('text');
+        yield* live.cancel(session);
+        expect((yield* until('idle')).at(-2)).toEqual({
+          type: 'ended',
+          status: 'cancelled',
+        });
+        yield* press('Uninstall', { home: CLAUDE.home });
+        expect(
+          yield* Effect.flip(live.start({ cwd: '/', prompt: 'Hello' })),
+        ).toMatchObject({ _tag: 'Failed' });
+      }).pipe(Effect.scoped),
     ));
 });

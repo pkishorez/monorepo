@@ -4,6 +4,7 @@ import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { Agents } from './children/actor-agents/index.ts';
 import { Apps } from './children/actor-apps/index.ts';
+import { Assistant } from './children/actor-assistant/index.ts';
 import {
   checkIn,
   checkWithCloud,
@@ -84,6 +85,7 @@ export const Server = ServerShape.build({
   },
   children: {
     agents: Actor.child(Agents),
+    assistant: Actor.child(Assistant),
     apps: Actor.child(Apps, {
       while: ({ state }) => state._tag !== 'Stopping',
       input: ({ model }) => ({ connect: model.connect, pace: model.pace }),

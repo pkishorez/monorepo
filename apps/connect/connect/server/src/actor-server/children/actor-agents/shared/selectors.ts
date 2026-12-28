@@ -44,9 +44,6 @@ export const toCheck = (model: Model) =>
 export const checkKey = ({ checks }: Model, { agentId }: Agent) =>
   `${agentId}#${checks[agentId]?.asked ?? 0}`;
 
-export const keepKey = (agentId: string, { turn }: { readonly turn: number }) =>
-  `${agentId}#${turn}`;
-
 const usedFirst = (model: Model) => {
   const agents = liveAgents(model);
   const chosen = agents

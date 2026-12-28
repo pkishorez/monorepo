@@ -1,14 +1,9 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
 import { check, keep, operations, recover } from './effects.ts';
 import { AgentsShape } from './shape.ts';
 import type { Agent } from './shape.ts';
-import {
-  checkKey,
-  keepKey,
-  put,
-  toCheck,
-  whyNotUsable,
-} from './shared/index.ts';
+import { checkKey, put, toCheck, whyNotUsable } from './shared/index.ts';
 
 const JUST_REMOVED = 'This folder was just removed. Try again.';
 
@@ -27,34 +22,18 @@ const askedAgain = (
   },
 });
 
-const kept = (model: Model, agent: Agent) => {
-  const { agentId } = agent;
-  const before = model.agents.find((one) => one.agentId === agentId) ?? null;
-  const { [agentId]: _, ...refused } = model.refused;
-  const turn = model.turn + 1;
-  const keeping = model.keeping[agentId];
-  return {
-    turn,
-    refused,
-    agents: put(model.agents, agent),
-    keeping: {
-      ...model.keeping,
-      [agentId]: {
-        turn,
-        before: keeping === undefined ? before : keeping.before,
-      },
-    },
-  };
-};
-
-const dropped = (model: Model, agentId: string, why: string) => ({
-  model: { refused: { ...model.refused, [agentId]: why } },
+const kept = (model: Model, agent: Agent) => ({
+  ...keepRow(
+    model,
+    agent.agentId,
+    model.agents.find(({ agentId }) => agentId === agent.agentId) ?? null,
+  ),
+  agents: put(model.agents, agent),
 });
 
-const settled = (model: Model, agentId: string) => {
-  const { [agentId]: _, ...keeping } = model.keeping;
-  return keeping;
-};
+const dropped = (model: Model, agentId: string, why: string) => ({
+  model: { refused: refusedFor(model, agentId, why) },
+});
 
 export const Agents = AgentsShape.build({
   init: () => ({
@@ -166,7 +145,7 @@ export const Agents = AgentsShape.build({
           return {
             model: {
               keeping: settled(model, agentId),
-              refused: { ...model.refused, [agentId]: why },
+              refused: refusedFor(model, agentId, why),
               agents:
                 keeping.before === null
                   ? model.agents.filter((one) => one.agentId !== agentId)
@@ -182,10 +161,7 @@ export const Agents = AgentsShape.build({
           run: check,
         },
         keep: {
-          each: ({ model }) =>
-            Object.entries(model.keeping).map(([agentId, keeping]) =>
-              keepKey(agentId, keeping),
-            ),
+          each: ({ model }) => toKeep(model),
           run: keep,
         },
       },

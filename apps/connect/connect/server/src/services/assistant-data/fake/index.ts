@@ -32,8 +32,10 @@ export const assistantData = Fake.make({
                 ),
           );
         return {
-          agents: data.agents,
+          ...data,
           keepAgent: (agent) => orFull(data.keepAgent(agent)),
+          keepChat: (chat) => orFull(data.keepChat(chat)),
+          say: (chatId, said) => orFull(data.say(chatId, said)),
         };
       }),
     ).pipe(

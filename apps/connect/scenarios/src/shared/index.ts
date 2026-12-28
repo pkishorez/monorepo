@@ -13,6 +13,15 @@ export {
   todos,
   writeTodo,
 } from './apps.ts';
+export {
+  answerWith,
+  ask,
+  chats,
+  openAssistant,
+  openChat,
+  seeSaid,
+  setUpClaude,
+} from './assistant.ts';
 export { crash, savedOn } from './computer.ts';
 export {
   approve,

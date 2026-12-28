@@ -29,6 +29,7 @@ export const computersHandlers = ComputersCalls.toLayer({
           problem: computer.launcher.problem,
           lastHeardAt: computer.lastHeardAt,
           apps: computer.apps,
+          isPrimary: computer.isPrimary,
         })),
       };
     }),
@@ -42,6 +43,12 @@ export const computersHandlers = ComputersCalls.toLayer({
     Effect.gen(function* () {
       yield* (yield* Computers)
         .stop({ userId: yield* userId, computerId })
+        .pipe(Effect.mapError(refused));
+    }),
+  'Computers.MakePrimary': ({ computerId }) =>
+    Effect.gen(function* () {
+      yield* (yield* Computers)
+        .makePrimary({ userId: yield* userId, computerId })
         .pipe(Effect.mapError(refused));
     }),
   'Computers.Remove': ({ computerId }) =>

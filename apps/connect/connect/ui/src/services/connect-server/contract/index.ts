@@ -4,9 +4,12 @@ import type {
   AgentChange,
   AgentsSeen,
   AppsSeen,
+  ChatMessage,
+  ChatSeen,
   FolderList,
   LookingFor,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { Reply } from '@kestack/ai-toolkit/projection';
 
 export class ConnectServerUnreachable extends Data.TaggedError(
   'ConnectServerUnreachable',
@@ -24,14 +27,15 @@ export class NotBuilding extends Data.TaggedError('NotBuilding')<{
   readonly message: string;
 }> {}
 
-export class AgentRefused extends Data.TaggedError('AgentRefused')<{
+export class AskRefused extends Data.TaggedError('AskRefused')<{
   readonly message: string;
 }> {}
 
-type AskAgent = (
-  at: Reach,
-  agentId: string,
-) => Effect.Effect<void, AgentRefused | ConnectServerUnreachable>;
+type Asked = Effect.Effect<void, AskRefused | ConnectServerUnreachable>;
+
+type AskAgent = (at: Reach, agentId: string) => Asked;
+
+type AskChat = (at: Reach, chatId: string) => Asked;
 
 type ChangeBuild = (
   at: Reach,
@@ -57,15 +61,40 @@ export class ConnectServer extends Context.Service<
           readonly name: string;
           readonly home: string;
         },
-      ) => Effect.Effect<void, AgentRefused | ConnectServerUnreachable>;
+      ) => Asked;
       readonly change: (
         at: Reach,
         agentId: string,
         change: AgentChange,
-      ) => Effect.Effect<void, AgentRefused | ConnectServerUnreachable>;
+      ) => Asked;
       readonly check: AskAgent;
       readonly remove: AskAgent;
       readonly restore: AskAgent;
+    };
+    readonly chats: {
+      readonly watch: (
+        at: Reach,
+      ) => Stream.Stream<ReadonlyArray<ChatSeen>, ConnectServerUnreachable>;
+      readonly messages: (
+        at: Reach,
+        chatId: string,
+        after: string | null,
+      ) => Stream.Stream<ReadonlyArray<ChatMessage>, ConnectServerUnreachable>;
+      readonly start: (
+        at: Reach,
+        chat: NewPrompt & { readonly agentId: string },
+      ) => Asked;
+      readonly send: (at: Reach, prompt: NewPrompt) => Asked;
+      readonly stop: AskChat;
+      readonly answer: (
+        at: Reach,
+        chatId: string,
+        request: string,
+        reply: Reply,
+      ) => Asked;
+      readonly rename: (at: Reach, chatId: string, title: string) => Asked;
+      readonly remove: AskChat;
+      readonly restore: AskChat;
     };
     readonly appData: {
       readonly delete: (
@@ -94,6 +123,12 @@ export class ConnectServer extends Context.Service<
     };
   }
 >()('ConnectUi/service/ConnectServer') {}
+
+export interface NewPrompt {
+  readonly chatId: string;
+  readonly promptId: string;
+  readonly text: string;
+}
 
 export interface Reach {
   readonly address: string;

@@ -211,3 +211,77 @@ describe('stop, start and remove', () => {
     );
   });
 });
+
+describe('the primary computer', () => {
+  const checkIn = async (computerId: string) => {
+    await new Promise((later) => setTimeout(later, 2));
+    return asked(({ launcherCheckedIn }) =>
+      launcherCheckedIn(ADA, {
+        computerId,
+        name: computerId,
+        launcherVersion: '1.0.0',
+        problem: null,
+      }),
+    );
+  };
+  const primary = async () =>
+    (await listed())
+      .filter(({ isPrimary }) => isPrimary)
+      .map(({ computerId }) => computerId);
+
+  it('is the first one, until another is chosen', async () => {
+    await checkIn('studio');
+    await checkIn('macbook');
+    expect(await primary()).toEqual(['studio']);
+    await asked(({ makePrimary }) => makePrimary(MACBOOK));
+    expect(await primary()).toEqual(['macbook']);
+  });
+
+  it('stays the one that was there when another connects, also after it came back', async () => {
+    await checkIn('studio');
+    await asked(({ stop }) => stop({ ...MACBOOK, computerId: 'studio' }));
+    await asked(({ remove }) => remove({ ...MACBOOK, computerId: 'studio' }));
+    await asked(({ launcherCheckedIn }) =>
+      launcherCheckedIn(
+        { ...ADA, signInId: 'second-sign-in' },
+        {
+          computerId: 'studio',
+          name: 'studio',
+          launcherVersion: '1.0.0',
+          problem: null,
+        },
+      ),
+    );
+    await checkIn('macbook');
+    expect(await primary()).toEqual(['studio']);
+  });
+
+  it('is the one before it again once that is removed, also when it comes back', async () => {
+    await checkIn('studio');
+    await checkIn('macbook');
+    await asked(({ makePrimary }) => makePrimary(MACBOOK));
+    await asked(({ stop }) => stop(MACBOOK));
+    expect(await primary()).toEqual(['macbook']);
+    await asked(({ remove }) => remove(MACBOOK));
+    expect(await primary()).toEqual(['studio']);
+    await asked(({ launcherCheckedIn }) =>
+      launcherCheckedIn(
+        { ...ADA, signInId: 'second-sign-in' },
+        {
+          computerId: 'macbook',
+          name: 'MacBook',
+          launcherVersion: '1.0.0',
+          problem: null,
+        },
+      ),
+    );
+    expect(await primary()).toEqual(['studio']);
+    expect(
+      await refusal(
+        asked(({ makePrimary }) =>
+          makePrimary({ userId: 'grace', computerId: 'macbook' }),
+        ),
+      ),
+    ).toBe('ComputerUnknown');
+  });
+});

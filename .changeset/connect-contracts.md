@@ -38,3 +38,5 @@ New calls: `LocalApps.Add` on Cloud; `LocalApps.Reload`, `LocalApps.Stop` and `F
 **Breaking:** `Apps.DeleteData` of the Connect server is now `AppData.Delete`. Each contract with three Things or more has one file for each.
 
 New calls of the Connect server: `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.Remove` and `.Restore`. **Breaking:** `Folders.Get` takes `lookingFor`, and a folder may be the home of an agent.
+
+New calls: `Chats.Watch`, `.Messages`, `.Start`, `.Send`, `.Stop`, `.Answer`, `.Rename`, `.Remove` and `.Restore` of the Connect server, and `Computers.MakePrimary` of Cloud, whose Computers may say `isPrimary`.

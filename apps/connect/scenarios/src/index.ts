@@ -1,5 +1,7 @@
 import type { Sections } from '@kestack/workbench/scenario';
 import useYourApps from './ai/use-your-apps.ts';
+import firstChat from './assistant/first-chat.ts';
+import primaryComputer from './assistant/primary-computer.ts';
 import setUpAgents from './assistant/set-up-agents.ts';
 import removeAComputer from './cleaning-up/remove-a-computer.ts';
 import removeAnApp from './cleaning-up/remove-an-app.ts';
@@ -43,7 +45,11 @@ export default {
     name: 'Assistant',
     about:
       'The coding agents on your Computers, and the Assistant that works with them.',
-    scenarios: { 'set-up-agents': setUpAgents },
+    scenarios: {
+      'set-up-agents': setUpAgents,
+      'first-chat': firstChat,
+      'primary-computer': primaryComputer,
+    },
   },
   'local-apps': {
     name: 'Local Apps',

@@ -5,6 +5,7 @@ import type { Status } from '@kestack/ai-toolkit/agent';
 import type { AgentStatus } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { loginPath } from '../../shared/index.ts';
 import { CodingAgents } from '../contract/index.ts';
+import type { AgentHome } from '../contract/index.ts';
 import { agentHomeAt, realFolder } from './agent-home.ts';
 import { openAgent } from './open-agent.ts';
 
@@ -37,18 +38,18 @@ export const nodeCodingAgentsLayer = Layer.effect(CodingAgents)(
       Claude: realFolder(join(homedir(), '.claude')),
       Codex: realFolder(join(homedir(), '.codex')),
     };
+    const open = (agentHome: AgentHome) =>
+      Effect.flatMap(knownPath, (path) =>
+        openAgent(agentHome, { path, usualHome: homes[agentHome.kind] }),
+      );
     return {
       userHome: realFolder(homedir()),
       homes,
       locate: (folder) => Effect.sync(() => agentHomeAt(folder, homes)),
       status: (agentHome) =>
-        Effect.gen(function* () {
-          const agent = yield* openAgent(agentHome, {
-            path: yield* knownPath,
-            usualHome: homes[agentHome.kind],
-          });
-          return seenIn(yield* agent.status);
-        }).pipe(
+        open(agentHome).pipe(
+          Effect.flatMap((agent) => agent.status),
+          Effect.map(seenIn),
           Effect.scoped,
           Effect.timeoutOrElse({
             duration: PATIENCE,
@@ -58,6 +59,7 @@ export const nodeCodingAgentsLayer = Layer.effect(CodingAgents)(
             Effect.succeed(failed(message)),
           ),
         ),
+      open,
     };
   }),
 );

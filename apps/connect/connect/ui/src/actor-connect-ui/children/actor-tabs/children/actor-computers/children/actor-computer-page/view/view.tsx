@@ -28,7 +28,10 @@ import {
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
-import { problemNotice, removedNotice } from '../../../view/shared/index.ts';
+import {
+  problemNotice,
+  removedNotice,
+} from '../../../../../view/shared/index.ts';
 import type { ComputerPageShape } from '../shape.ts';
 import { agentAt, agentLine, agentsSeen } from '../shared/index.ts';
 import { AgentPage } from './agent-page.tsx';

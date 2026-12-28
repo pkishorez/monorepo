@@ -1,0 +1,439 @@
+import { Effect, Fiber, Option, Stream } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { view } from '@kestack/ai-toolkit/projection';
+import type { Chat, Message, Session } from '@kestack/ai-toolkit/projection';
+import type { ChatSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { ChatRecord } from '../services/assistant-data/contract/index.ts';
+import { connectOnFakeNet } from './connect.ts';
+import type { Started } from './connect.ts';
+
+const HOME = '/Users/ada/.claude';
+
+const STORED: ChatRecord = {
+  chatId: 'todos',
+  list: 'all',
+  title: 'My todos',
+  agentId: 'claude',
+  startedAt: 1,
+  saidAt: 1,
+  removedAt: null,
+  prompts: [],
+  begun: null,
+  session: null,
+  problem: null,
+};
+
+const WORKING: Session = {
+  type: 'session',
+  session: 'before',
+  harness: 'claude',
+  status: 'working',
+  queued: 0,
+  questions: [],
+  jobs: [],
+};
+
+const using = ({ ui }: Started) => {
+  const seen = (test: (chats: ReadonlyArray<ChatSeen>) => boolean) =>
+    ui['Chats.Watch']().pipe(
+      Stream.filter(test),
+      Stream.runHead,
+      Effect.map(Option.getOrThrow),
+      Effect.timeout('3 seconds'),
+    );
+  const is = (status: ChatSeen['status'], chatId = 'todos') =>
+    seen((chats) =>
+      chats.some((chat) => chat.chatId === chatId && chat.status === status),
+    );
+  const drawn = (test: (chat: Chat) => boolean, chatId = 'todos') =>
+    ui['Chats.Messages']({ chatId, after: null }).pipe(
+      Stream.scan(
+        (): ReadonlyArray<Message> => [],
+        (before, more) => [...before, ...more.map(({ message }) => message)],
+      ),
+      Stream.map(view),
+      Stream.filter(test),
+      Stream.runHead,
+      Effect.map(Option.getOrThrow),
+      Effect.timeout('3 seconds'),
+    );
+  const start = (text: string, chatId = 'todos') =>
+    ui['Chats.Start']({ chatId, agentId: 'claude', promptId: text, text });
+  const send = (text: string, chatId = 'todos') =>
+    ui['Chats.Send']({ chatId, promptId: text, text });
+  return { seen, is, drawn, start, send };
+};
+
+const lines = ({ items }: Chat) =>
+  items.map((item) => {
+    switch (item.type) {
+      case 'prompt':
+        return `> ${item.text}`;
+      case 'text':
+        return item.text;
+      case 'end':
+        return `${item.status}${item.error === undefined ? '' : `: ${item.error}`}`;
+      default:
+        return item.type;
+    }
+  });
+
+const ends = (count: number) => (chat: Chat) =>
+  chat.items.filter(({ type }) => type === 'end').length === count;
+
+const connect = (
+  test: (
+    started: Started & ReturnType<typeof using>,
+  ) => Effect.Effect<unknown, unknown>,
+  kept: Pick<Parameters<typeof connectOnFakeNet>[0], 'agents' | 'chats'> = {},
+) =>
+  Effect.runPromise(
+    connectOnFakeNet({ apps: [], ...kept }, (started) =>
+      test({ ...started, ...using(started) }),
+    ),
+  );
+
+describe('a chat', () => {
+  it('starts with a prompt, is called after it, and goes on in one session', () =>
+    connect(({ start, send, drawn, seen, is }) =>
+      Effect.gen(function* () {
+        yield* start('What is on my list?\nAll of it');
+        yield* drawn(ends(1));
+        yield* is('Resting');
+        yield* send('Thanks');
+        const chat = yield* drawn(ends(2));
+        expect(lines(chat)).toEqual([
+          '> What is on my list?\nAll of it',
+          'You said: What is on my list?\nAll of it',
+          'completed',
+          '> Thanks',
+          'You said: Thanks',
+          'completed',
+        ]);
+        const [listed] = yield* seen(() => true);
+        expect(listed).toMatchObject({
+          title: 'What is on my list?',
+          agentId: 'claude',
+          prompts: [{ text: 'Thanks' }],
+          problem: null,
+        });
+      }),
+    ));
+
+  it('gives only what came after the last message known, then what comes next', () =>
+    connect(({ ui, start, send, drawn }) =>
+      Effect.gen(function* () {
+        yield* start('One');
+        yield* drawn(ends(1));
+        const all = yield* ui['Chats.Messages']({
+          chatId: 'todos',
+          after: null,
+        }).pipe(Stream.runHead, Effect.map(Option.getOrThrow));
+        const after = all.at(-1)?.id ?? '';
+        const rest = yield* ui['Chats.Messages']({
+          chatId: 'todos',
+          after,
+        }).pipe(Stream.take(3), Stream.runCollect, Effect.forkChild);
+        yield* Effect.sleep('30 millis');
+        yield* send('Two');
+        const [first, ...next] = yield* Fiber.join(rest);
+        expect(first).toEqual([]);
+        expect(next.flat().every(({ id }) => id > after)).toBe(true);
+      }),
+    ));
+
+  it('stops halfway, keeping what was said', () =>
+    connect(({ ui, pressAgents, start, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('Write a story');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* is('Working');
+        yield* ui['Chats.Stop']({ chatId: 'todos' });
+        expect(lines(yield* drawn(ends(1)))).toEqual([
+          '> Write a story',
+          'You said: ',
+          'cancelled',
+        ]);
+        yield* is('Resting');
+      }),
+    ));
+
+  it('stops an agent that hangs as it starts, and can go on after', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldStarts');
+        yield* start('Hello');
+        yield* is('Working');
+        yield* Effect.sleep('30 millis');
+        yield* ui['Chats.Stop']({ chatId: 'todos' });
+        expect(lines(yield* drawn(ends(1)))).toEqual(['> Hello', 'cancelled']);
+        yield* pressAgents('LetStartsGo');
+        yield* send('Again');
+        expect(lines(yield* drawn(ends(2))).at(-2)).toBe('You said: Again');
+      }),
+    ));
+
+  it('stops everything asked, also what its agent has not begun', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldStarts');
+        yield* start('One');
+        yield* send('Two');
+        yield* ui['Chats.Stop']({ chatId: 'todos' });
+        yield* pressAgents('LetStartsGo');
+        yield* is('Resting');
+        expect(lines(yield* drawn(ends(2)))).toEqual([
+          '> One',
+          'cancelled',
+          '> Two',
+          'cancelled',
+        ]);
+      }),
+    ));
+
+  it('takes the same prompt once, also when it is sent again', () =>
+    connect(({ start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* start('Hello');
+        yield* drawn(ends(1));
+        yield* send('Again');
+        yield* send('Again');
+        yield* drawn(ends(2));
+        yield* send('Again');
+        yield* is('Resting');
+        yield* send('Last');
+        expect(
+          lines(yield* drawn(ends(3))).filter((line) => line.startsWith('>')),
+        ).toEqual(['> Hello', '> Again', '> Last']);
+      }),
+    ));
+
+  it('takes a second prompt while it works on the first', () =>
+    connect(({ pressAgents, start, send, drawn }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* send('Two');
+        yield* pressAgents('LetRepliesGo');
+        expect(lines(yield* drawn(ends(2)))).toEqual([
+          '> One',
+          'You said: One',
+          'completed',
+          '> Two',
+          'You said: Two',
+          'completed',
+        ]);
+      }),
+    ));
+
+  it('waits for the answer to its question', () =>
+    connect(({ ui, pressAgents, start, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('AskFirst');
+        yield* start('Paint it');
+        yield* is('Waiting');
+        const asked = yield* drawn(({ items }) =>
+          items.some(({ type }) => type === 'question'),
+        );
+        const item = asked.items.find(({ type }) => type === 'question');
+        if (item?.type !== 'question') throw new Error('Nothing was asked');
+        const [color] = item.question.items;
+        const [red] = color?.choices ?? [];
+        yield* ui['Chats.Answer']({
+          chatId: 'todos',
+          request: item.question.request,
+          reply: { [color?.id ?? '']: { choices: [red?.id ?? ''] } },
+        });
+        const chat = yield* drawn(ends(1));
+        expect(lines(chat).join(' ')).toContain('You chose Red. You said: ');
+        yield* ui['Chats.Answer']({
+          chatId: 'todos',
+          request: 'long gone',
+          reply: null,
+        });
+      }),
+    ));
+
+  it('says why its agent did not start, or broke halfway', () =>
+    connect(({ pressAgents, start, send, drawn }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('SignOut', { home: HOME });
+        yield* start('Hello');
+        expect(lines(yield* drawn(ends(1)))).toEqual([
+          '> Hello',
+          'failed: Claude is not signed in. Sign in with it in a terminal.',
+        ]);
+        yield* pressAgents('SignIn', {
+          home: HOME,
+          account: 'ada@kestack.dev',
+          plan: 'Max',
+        });
+        yield* pressAgents('HoldReplies');
+        yield* send('Again');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* pressAgents('Break', { home: HOME });
+        expect(lines(yield* drawn(ends(2))).at(-1)).toBe(
+          'failed: Claude Code did not start',
+        );
+      }),
+    ));
+
+  it('is renamed, removed and put back, also while its agent works', () =>
+    connect(({ ui, pressAgents, start, drawn, seen, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('Hello');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* ui['Chats.Rename']({ chatId: 'todos', title: ' Greeting ' });
+        yield* ui['Chats.Remove']({ chatId: 'todos' });
+        yield* seen((chats) => chats.length === 0);
+        yield* ui['Chats.Restore']({ chatId: 'todos' });
+        yield* is('Resting');
+        const [chat] = yield* seen(() => true);
+        expect(chat?.title).toBe('Greeting');
+        expect(lines(yield* drawn(ends(1))).at(-1)).toBe('interrupted');
+      }),
+    ));
+
+  it('refuses what cannot be done, and says why', () =>
+    connect(({ ui, start, send, drawn }) =>
+      Effect.gen(function* () {
+        const why = (work: Effect.Effect<unknown, unknown>) =>
+          Effect.flip(work);
+        expect(yield* why(send('Hello'))).toMatchObject({
+          why: 'This chat is not here any more.',
+        });
+        expect(yield* why(start('  '))).toMatchObject({
+          why: 'There is nothing to send.',
+        });
+        yield* start('Hello');
+        yield* drawn(ends(1));
+        yield* ui['Agents.Remove']({ agentId: 'claude' });
+        expect(yield* why(send('Hello'))).toMatchObject({
+          why: 'The agent of this chat was removed.',
+        });
+      }),
+    ));
+});
+
+describe('a chat once Connect starts again', () => {
+  it('that was cut off halfway rests, and goes on with what was asked and not begun', () =>
+    connect(
+      ({ drawn, seen }) =>
+        Effect.gen(function* () {
+          expect(lines(yield* drawn(ends(1)))).toEqual([
+            '> And then?',
+            'You said: And then?',
+            'completed',
+          ]);
+          expect(yield* seen(() => true)).toMatchObject([
+            { title: 'My todos', prompts: [{ text: 'And then?' }] },
+          ]);
+        }),
+      {
+        chats: [
+          {
+            ...STORED,
+            session: WORKING,
+            prompts: [{ promptId: 'next', text: 'And then?', at: 2 }],
+          },
+        ],
+      },
+    ));
+
+  it('is gone for good when it was removed', () =>
+    connect(
+      ({ ui, seen }) =>
+        Effect.gen(function* () {
+          expect(yield* seen(() => true)).toEqual([]);
+          expect(
+            yield* Effect.flip(ui['Chats.Restore']({ chatId: 'todos' })),
+          ).toMatchObject({ why: 'This chat is not here any more.' });
+        }),
+      { chats: [{ ...STORED, removedAt: 5 }] },
+    ));
+});
+
+describe('a chat on a Computer with a full disk', () => {
+  it('is not started, and says why', () =>
+    connect(({ pressData, start, seen }) =>
+      Effect.gen(function* () {
+        yield* seen(() => true);
+        yield* pressData('StopKeeping');
+        expect(yield* Effect.flip(start('Hello'))).toMatchObject({
+          why: 'The disk of this Computer is full',
+        });
+        expect(yield* seen(() => true)).toEqual([]);
+      }),
+    ));
+
+  it('stops its agent, says why, and goes on once there is room', () =>
+    connect(
+      ({ pressData, pressAgents, start, send, seen, drawn }) =>
+        Effect.gen(function* () {
+          yield* pressAgents('HoldReplies');
+          yield* start('Hello');
+          yield* drawn(({ items }) =>
+            items.some(({ type }) => type === 'text'),
+          );
+          yield* pressData('StopKeeping');
+          yield* pressAgents('LetRepliesGo');
+          const [broken] = yield* seen(
+            ([chat]) => chat?.problem != null && chat.status === 'Resting',
+          );
+          expect(broken?.problem).toBe('The disk of this Computer is full');
+          yield* pressData('KeepAgain');
+          yield* send('Again');
+          expect(
+            lines(
+              yield* drawn(({ items }) =>
+                items.some(
+                  (item) =>
+                    item.type === 'text' && item.text === 'You said: Again',
+                ),
+              ),
+            ),
+          ).toContain('> Again');
+          const [chat] = yield* seen(([one]) => one?.problem === null);
+          expect(chat?.prompts).toMatchObject([{ text: 'Again' }]);
+        }),
+      {},
+    ));
+});
+
+describe('a chat whose agent moved to another home folder', () => {
+  it('goes on with the agent there', () =>
+    connect(({ ui, pressAgents, start, send, drawn }) =>
+      Effect.gen(function* () {
+        yield* start('One');
+        yield* drawn(ends(1));
+        yield* ui['Agents.Change']({
+          agentId: 'claude',
+          change: { home: '/Users/ada/.claude-work' },
+        });
+        yield* pressAgents('SignOut', { home: HOME });
+        yield* send('Two');
+        expect(lines(yield* drawn(ends(2))).at(-1)).toBe('completed');
+      }),
+    ));
+
+  it('can still be stopped while a question is open', () =>
+    connect(({ ui, pressAgents, start, send, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('AskFirst');
+        yield* start('Paint it');
+        yield* is('Waiting');
+        yield* ui['Agents.Change']({
+          agentId: 'claude',
+          change: { home: '/Users/ada/.claude-work' },
+        });
+        yield* send('Two');
+        yield* Effect.sleep('50 millis');
+        yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
+          Effect.timeout('2 seconds'),
+        );
+        yield* is('Resting');
+      }),
+    ));
+});

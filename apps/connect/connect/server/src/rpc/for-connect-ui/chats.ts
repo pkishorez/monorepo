@@ -1,0 +1,52 @@
+import { Effect, Stream } from 'effect';
+import {
+  ChatsCalls,
+  Refused,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { AssistantData } from '../../services/assistant-data/contract/index.ts';
+import { answered, notReady } from './shared.ts';
+import type { RunningServer } from './shared.ts';
+
+export const chatsHandlers = (server: RunningServer) => {
+  const { assistant } = server.children;
+  const { operations } = assistant;
+  const awake = (chatId: string) =>
+    Effect.map(operations.settled({ chatId }), () =>
+      assistant.child('chats', chatId),
+    );
+  return ChatsCalls.toLayer(
+    Effect.map(AssistantData, (data) => ({
+      'Chats.Watch': () =>
+        Stream.unwrap(Effect.map(operations.chats(), Stream.fromQueue)).pipe(
+          Stream.mapError(notReady),
+        ),
+      'Chats.Messages': ({ chatId, after }) =>
+        data.messages(chatId, after).pipe(
+          Stream.map((messages) =>
+            messages.map((message) => ({ id: message.id, chatId, message })),
+          ),
+          Stream.mapError(({ message }) => new Refused({ why: message })),
+        ),
+      'Chats.Start': (chat) => answered(operations.start(chat)),
+      'Chats.Send': (prompt) => answered(operations.send(prompt)),
+      'Chats.Stop': ({ chatId }) =>
+        answered(
+          Effect.flatMap(
+            awake(chatId),
+            (chat) => chat?.operations.stop() ?? Effect.void,
+          ),
+        ),
+      'Chats.Answer': ({ chatId, request, reply }) =>
+        answered(
+          Effect.flatMap(
+            awake(chatId),
+            (chat) =>
+              chat?.operations.answer({ request, reply }) ?? Effect.void,
+          ),
+        ),
+      'Chats.Rename': (chat) => answered(operations.rename(chat)),
+      'Chats.Remove': (chat) => answered(operations.remove(chat)),
+      'Chats.Restore': (chat) => answered(operations.restore(chat)),
+    })),
+  );
+};

@@ -38,6 +38,7 @@ export const Computer = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
   lastHeardAt: Schema.String,
   apps: Schema.Array(AppOnComputer),
+  isPrimary: Schema.optionalKey(Schema.Boolean),
 });
 
 const OneComputer = { computerId: Schema.String };
@@ -54,6 +55,9 @@ export const ComputersCalls = RpcGroup.make(
     Authz.required,
   ),
   Rpc.make('Remove', { payload: OneComputer, error: Refused }).pipe(
+    Authz.required,
+  ),
+  Rpc.make('MakePrimary', { payload: OneComputer, error: Refused }).pipe(
     Authz.required,
   ),
 ).prefix('Computers.');

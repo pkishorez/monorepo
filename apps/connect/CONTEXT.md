@@ -96,6 +96,18 @@ _Avoid_: config directory, profile folder
 Of an agent: the one a new chat and an App get when nobody chose another. Each Computer has one.
 _Avoid_: default, primary, main
 
+**Assistant**:
+The part of Connect a User asks for anything. An agent on one of their Computers does it.
+_Avoid_: bot, copilot, AI App
+
+**Chat**:
+One conversation with the Assistant. It lives on one Computer and stays with one agent.
+_Avoid_: thread, session, conversation
+
+**Primary**:
+Of a Computer: the one the Assistant always opens on. The first one connected is, until the User chooses another.
+_Avoid_: default, main, used first
+
 **Computer**:
 A machine of the User's running the Launcher.
 _Avoid_: device, node, connection

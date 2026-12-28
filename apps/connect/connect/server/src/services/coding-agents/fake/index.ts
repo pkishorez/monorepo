@@ -1,21 +1,11 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
-import {
-  AgentKind,
-  AgentStatus,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { AgentStatus } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { CodingAgents } from '../contract/index.ts';
+import { pretendAgent } from './pretend.ts';
+import { State } from './state.ts';
 
 const HOME = '/Users/ada';
-
-const HomeState = Schema.Struct({ kind: AgentKind, status: AgentStatus });
-
-const State = Schema.Struct({
-  homes: Schema.Record(Schema.String, HomeState),
-  held: Schema.Boolean,
-});
-
-type State = typeof State.Type;
 
 const CLAUDE_MODELS = [
   {
@@ -59,16 +49,19 @@ const at = (status: AgentStatus, description: string) =>
     ({ home }, state) => SubscriptionRef.update(state, now(home, status)),
   );
 
-const holding = (held: boolean, description: string) =>
+const press = (now: Partial<State>, description: string) =>
   Fake.control(State, Schema.Struct({}).annotate({ description }), (_, state) =>
-    SubscriptionRef.update(state, (before) => ({ ...before, held })),
+    SubscriptionRef.update(state, (before) => ({ ...before, ...now })),
   );
 
 export const codingAgents = Fake.make({
   name: 'codingAgents',
   state: State,
   initial: {
-    held: false,
+    checksHeld: false,
+    startsHeld: false,
+    repliesHeld: false,
+    asksFirst: false,
     homes: {
       [`${HOME}/.claude`]: {
         kind: 'Claude',
@@ -107,8 +100,28 @@ export const codingAgents = Fake.make({
       { _tag: 'Failed', why: 'Claude Code did not start' },
       'Makes the agent in a home folder fail when asked how it is.',
     ),
-    HoldChecks: holding(true, 'Keeps every check going, until it lets them.'),
-    LetChecksEnd: holding(false, 'Ends the checks held, and later ones.'),
+    HoldChecks: press(
+      { checksHeld: true },
+      'Keeps every check going, until it lets them.',
+    ),
+    LetChecksEnd: press(
+      { checksHeld: false },
+      'Ends the checks held, and later ones.',
+    ),
+    HoldStarts: press(
+      { startsHeld: true },
+      'Makes every agent hang when it starts on a prompt.',
+    ),
+    LetStartsGo: press({ startsHeld: false }, 'Starts the agents held.'),
+    HoldReplies: press(
+      { repliesHeld: true },
+      'Makes every agent stop halfway through its reply.',
+    ),
+    LetRepliesGo: press({ repliesHeld: false }, 'Finishes the replies held.'),
+    AskFirst: press(
+      { asksFirst: true },
+      'Makes the agent ask the User a question before its next reply.',
+    ),
   },
   layer: (state) =>
     Layer.succeed(CodingAgents)({
@@ -121,9 +134,10 @@ export const codingAgents = Fake.make({
         }),
       status: ({ home }) =>
         Effect.gen(function* () {
-          yield* Fake.until(state, ({ held }) => !held);
+          yield* Fake.until(state, ({ checksHeld }) => !checksHeld);
           const { homes } = yield* SubscriptionRef.get(state);
           return homes[home]?.status ?? { _tag: 'SignedOut' };
         }),
+      open: ({ home }) => pretendAgent(state, home),
     }),
 });

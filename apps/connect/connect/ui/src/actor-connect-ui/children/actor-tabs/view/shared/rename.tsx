@@ -9,15 +9,17 @@ import {
 import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
 import { Input } from '@kestack/web-platform/ui/components/input';
 
-const LONGEST_NAME = 40;
+const LONGEST_NAME = 60;
 
 export function Rename({
   isOpen,
+  title,
   name,
   onClose,
   onRename,
 }: {
   readonly isOpen: boolean;
+  readonly title: string;
   readonly name: string;
   readonly onClose: () => void;
   readonly onRename: (name: string) => void;
@@ -32,6 +34,7 @@ export function Rename({
     >
       <DialogContent>
         <NameForm
+          title={title}
           name={name}
           onDone={(typed) => {
             if (typed !== name) onRename(typed);
@@ -44,9 +47,11 @@ export function Rename({
 }
 
 function NameForm({
+  title,
   name,
   onDone,
 }: {
+  readonly title: string;
   readonly name: string;
   readonly onDone: (name: string) => void;
 }) {
@@ -60,7 +65,7 @@ function NameForm({
         if (!isEmpty) onDone(typed.trim());
       }}
     >
-      <DialogTitle>Rename this agent</DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <Field>
         <FieldLabel>Name</FieldLabel>
         <Input

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { MonitorSmartphoneIcon } from 'lucide-react';
+import { MessageCircleIcon, MonitorSmartphoneIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
@@ -14,11 +14,14 @@ import {
   CONNECT,
   isLoading,
   shownApp,
+  shownChat,
+  shownComputer,
   updateOf,
   waitingUpdates,
   yourApps,
 } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
+import { NoAssistant } from './no-assistant.tsx';
 import { AppIcon } from './shared/index.ts';
 import { RailTab, TabRail } from './tab-rail.tsx';
 import { useDocked } from './use-docked.ts';
@@ -32,16 +35,22 @@ const FLOATING_CLASS = 'absolute inset-x-0 bottom-0 z-sticky';
 const AWAY_CLASS =
   'pointer-events-none invisible translate-y-full duration-200 motion-reduce:translate-none motion-reduce:opacity-0';
 
+const UPDATE = 'Update available';
+
 const EMPTY_LINE = 'Your Apps go here';
 
 export function Body({
   fullScreen,
+  hasQuestion,
   computers,
+  assistant,
   openApps,
   ...self
 }: ViewPropsOf<typeof TabsShape> & {
   readonly fullScreen: ReadonlyArray<string | null>;
+  readonly hasQuestion: boolean;
   readonly computers: ReactNode;
+  readonly assistant: ReadonlyArray<ReactNode>;
   readonly openApps: ReadonlyArray<{
     readonly app: string;
     readonly page: ReactNode;
@@ -51,8 +60,12 @@ export function Body({
   const isWide = useWide();
   const apps = yourApps({ data });
   const shown = apps.find(({ id }) => id === shownApp(model));
+  const isAssistant = model.at._tag === 'Assistant';
   const isAway =
-    !isWide && shown !== undefined && fullScreen.includes(shown.id);
+    !isWide &&
+    (isAssistant
+      ? shownChat(self) !== null
+      : shown !== undefined && fullScreen.includes(shown.id));
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
   const isEmpty = apps.length === 0 && !isLoading({ data });
@@ -63,16 +76,28 @@ export function Body({
       id: 'computers',
       name: 'Computers',
       icon: <MonitorSmartphoneIcon aria-hidden />,
-      isCurrent: shown === undefined,
-      hasNews: updateOf(updates, CONNECT) !== null,
+      isCurrent: shown === undefined && !isAssistant,
+      news: updateOf(updates, CONNECT) === null ? null : UPDATE,
       onPress: go({ _tag: 'Computers' }),
+    },
+    {
+      id: 'assistant',
+      name: 'Assistant',
+      icon: <MessageCircleIcon aria-hidden />,
+      isCurrent: isAssistant,
+      news: hasQuestion ? 'Waiting for your answer' : null,
+      onPress: go({
+        _tag: 'Assistant',
+        computerId: shownComputer(self)?.computerId ?? null,
+        chatId: isAssistant ? null : shownChat(self),
+      }),
     },
     ...apps.map((app) => ({
       id: `app/${app.id}`,
       name: app.name,
       icon: <AppIcon icon={app.icon} />,
       isCurrent: app.id === shown?.id,
-      hasNews: updateOf(updates, app.id) !== null,
+      news: updateOf(updates, app.id) === null ? null : UPDATE,
       onPress: go({ _tag: 'OpenApp', app: app.id }),
     })),
   ];
@@ -106,13 +131,13 @@ export function Body({
           )}
         >
           <TabBarGroup className={isEmpty ? 'mr-0' : undefined}>
-            {tabs.map(({ id, name, icon, isCurrent, hasNews, onPress }) => (
+            {tabs.map(({ id, name, icon, isCurrent, news, onPress }) => (
               <TabBarItem
                 key={id}
                 aria-label={name}
-                aria-description={hasNews ? 'Update available' : undefined}
+                aria-description={news ?? undefined}
                 current={isCurrent}
-                badge={hasNews && <StatusDot tone="waiting" />}
+                badge={news !== null && <StatusDot tone="waiting" />}
                 onClick={onPress}
               >
                 {icon}
@@ -127,7 +152,17 @@ export function Body({
         </TabBar>
       )}
       <main className="relative min-h-0 min-w-0 flex-1">
-        <Panel isShown={shown === undefined}>{computers}</Panel>
+        <Panel isShown={shown === undefined && !isAssistant}>{computers}</Panel>
+        <Panel isShown={isAssistant}>
+          {assistant.length > 0 ? (
+            assistant
+          ) : (
+            <NoAssistant
+              isLoading={isLoading({ data })}
+              onConnect={go({ _tag: 'Computers' })}
+            />
+          )}
+        </Panel>
         {openApps.map(({ app, page }) => (
           <Panel key={app} isShown={app === shown?.id}>
             {page}

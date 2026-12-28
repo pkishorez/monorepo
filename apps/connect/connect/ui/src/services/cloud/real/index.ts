@@ -109,6 +109,8 @@ export const cloudLayer = Layer.effect(Cloud)(
           inOrder(ask(cloud['Computers.Start']({ computerId }))),
         stop: (computerId) =>
           inOrder(ask(cloud['Computers.Stop']({ computerId }))),
+        makePrimary: (computerId) =>
+          inOrder(ask(cloud['Computers.MakePrimary']({ computerId }))),
         remove: (computerId) =>
           inOrder(ask(cloud['Computers.Remove']({ computerId }))),
       },

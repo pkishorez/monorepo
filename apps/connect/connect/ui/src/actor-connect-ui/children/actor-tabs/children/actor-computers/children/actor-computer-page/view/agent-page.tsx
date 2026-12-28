@@ -26,6 +26,7 @@ import type {
   AgentSeen,
   AgentsSeen,
 } from '../../../../../../../../replica/index.ts';
+import { Choice, Rename } from '../../../../../view/shared/index.ts';
 import { Command } from '../../../view/shared/index.ts';
 import {
   NOT_SAID,
@@ -36,8 +37,6 @@ import {
   signInCommand,
   toModel,
 } from '../shared/index.ts';
-import { Choice } from './choice.tsx';
-import { Rename } from './rename.tsx';
 
 const EFFORTS = {
   low: 'Low',
@@ -180,6 +179,7 @@ function Agent({
       </div>
       <Rename
         isOpen={asked === 'Name'}
+        title="Rename this agent"
         name={name}
         onClose={close}
         onRename={(typed) => onChange({ name: typed })}

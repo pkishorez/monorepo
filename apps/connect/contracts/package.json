@@ -82,6 +82,7 @@
     "generate:check": "tsx --conditions=@kestack/source generate/main.ts --check"
   },
   "dependencies": {
+    "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",

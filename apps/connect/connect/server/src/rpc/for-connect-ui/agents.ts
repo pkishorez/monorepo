@@ -1,24 +1,7 @@
 import { Effect, Stream } from 'effect';
-import {
-  AgentsCalls,
-  Refused,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import { notReady } from './shared.ts';
+import { AgentsCalls } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { answered, notReady } from './shared.ts';
 import type { RunningServer } from './shared.ts';
-
-const PATIENCE = '1 minute';
-
-const answered = <A>(
-  work: Effect.Effect<A, { readonly _tag: string; readonly why?: string }>,
-) =>
-  work.pipe(
-    Effect.timeout(PATIENCE),
-    Effect.mapError((error) =>
-      'why' in error && error.why !== undefined
-        ? new Refused({ why: error.why })
-        : notReady(),
-    ),
-  );
 
 export const agentsHandlers = (server: RunningServer) => {
   const { operations } = server.children.agents;

@@ -44,7 +44,10 @@ import { AppFiles } from '../services/app-files/contract/index.ts';
 import type { AppServer } from '../services/app-files/contract/index.ts';
 import { appFolders } from '../services/app-folders/fake/index.ts';
 import { AssistantData } from '../services/assistant-data/contract/index.ts';
-import type { AgentRecord } from '../services/assistant-data/contract/index.ts';
+import type {
+  AgentRecord,
+  ChatRecord,
+} from '../services/assistant-data/contract/index.ts';
 import { assistantData } from '../services/assistant-data/fake/index.ts';
 import { CodingAgents } from '../services/coding-agents/contract/index.ts';
 import { codingAgents } from '../services/coding-agents/fake/index.ts';
@@ -237,6 +240,7 @@ export const connectOnFakeNet = <A, E>(
     readonly apps: ReadonlyArray<WantedApp>;
     readonly withData?: ReadonlyArray<string>;
     readonly agents?: ReadonlyArray<AgentRecord>;
+    readonly chats?: ReadonlyArray<ChatRecord>;
     readonly programs?: Parameters<typeof processes>[0]['programs'];
   },
   test: (
@@ -279,10 +283,9 @@ export const connectOnFakeNet = <A, E>(
         ),
       ),
     );
-    yield* Effect.forEach(
-      options.agents ?? [],
-      Context.get(services, AssistantData).keepAgent,
-    );
+    const data = Context.get(services, AssistantData);
+    yield* Effect.forEach(options.agents ?? [], data.keepAgent);
+    yield* Effect.forEach(options.chats ?? [], data.keepChat);
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
