@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import type { Chat as Talk, ChatItem } from '@kestack/ai-toolkit/projection';
+import { Story } from '@kestack/kabuki/fake';
+import type { ChatSeen } from '../../../../../../../../replica/index.ts';
+import type { Connection } from '../../../../../../../shared/index.ts';
+import { Chat } from '../index.ts';
+import { closedWhy, linesOf } from '../shared/index.ts';
+
+const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
+  chatId: 'a-chat',
+  title: 'My list',
+  agentId: 'claude',
+  saidAt: 1,
+  status,
+  problem: null,
+  prompts: [],
+});
+
+const props = (
+  seen: ChatSeen | null = chat(),
+  link: Connection['link'] = 'Online',
+) => ({
+  account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada', image: null },
+  connections: {
+    connectServer: 'connect-1',
+    computers: { 'ada-mini': { link, seen: { apps: [], leftBehind: [] } } },
+  },
+  computer: {
+    computerId: 'ada-mini',
+    name: 'Ada-Mini',
+    status: {
+      _tag: 'Online' as const,
+      address: 'https://ada-mini.test',
+      key: 'one',
+    },
+    serverSha256: 'connect-1',
+    problem: null,
+    lastHeardAt: '2026-01-01T00:00:00.000Z',
+    apps: [],
+  },
+  chatId: 'a-chat',
+  chat: seen,
+  agent: 'Claude',
+  hasAgents: true,
+  isComing: false,
+  unsent: [],
+  refused: null,
+});
+
+const start = (...given: Parameters<typeof props>) =>
+  Story.start(Chat, { props: props(...given) });
+
+const commands = (s: ReturnType<typeof start>) =>
+  s.running.map(({ name }) => name);
+
+const THANKS = { promptId: 'second', text: 'Thanks' };
+
+const RED = { color: { choices: ['red'] } };
+
+describe('Chat', () => {
+  it('hands over what is said, and what is sent again', () => {
+    const s = start();
+    s.send({ _tag: 'SendAsked', ...THANKS }).emitted({
+      _tag: 'Said',
+      ...THANKS,
+    });
+    expect(s.model.pinned).not.toBeNull();
+    s.send({ _tag: 'RetryAsked', promptId: 'second' });
+    s.emitted({ _tag: 'Retried', promptId: 'second' });
+  });
+
+  it.each([
+    ['the agent works', props(chat('Working'))],
+    ['the agent waits for an answer', props(chat('Waiting'))],
+    ['its Computer is away', props(chat(), 'Unreached')],
+    ['the chat is gone', props(null)],
+  ])('sends nothing while %s', (_, given) => {
+    const s = Story.start(Chat, { props: given });
+    s.send({ _tag: 'SendAsked', ...THANKS });
+    expect(() => s.emitted({ _tag: 'Said', ...THANKS })).toThrow();
+  });
+
+  it('stops only what runs, once, and can stop again when that failed', () => {
+    const resting = start();
+    resting.send({ _tag: 'StopAsked' });
+    expect(resting.state).toEqual({ _tag: 'Still' });
+
+    const s = start(chat('Working'));
+    s.send({ _tag: 'StopAsked' }).send({ _tag: 'StopAsked' });
+    expect(commands(s).filter((name) => name === 'stopChat')).toHaveLength(1);
+    s.resolve('stopChat', { _tag: 'NotStopped', why: 'No answer' });
+    expect(s.state).toEqual({ _tag: 'Still' });
+    expect(s.model.refused).toBe('No answer');
+    s.send({ _tag: 'StopAsked' });
+    expect(s.state).toEqual({ _tag: 'Stopping' });
+    s.resolve('stopChat', { _tag: 'Stopped' });
+    expect(s.state).toEqual({ _tag: 'Still' });
+  });
+
+  it('answers a question once, and again only when that failed', () => {
+    const s = start(chat('Waiting'));
+    const answer = { _tag: 'AnswerAsked', request: 'q', reply: RED } as const;
+    s.send(answer).send(answer);
+    expect(commands(s).filter((name) => name === 'answerChat')).toHaveLength(1);
+    s.resolve('answerChat', {
+      _tag: 'NotAnswered',
+      request: 'q',
+      why: 'No answer',
+    });
+    expect(s.model).toMatchObject({ answered: [], refused: 'No answer' });
+    s.send(answer).expectRunning('answerChat');
+  });
+
+  it('is Stopping only while it stops something, in Stories of 3 steps, as what it is asked grows without end', () => {
+    Story.explore(
+      Chat,
+      { props: props(chat('Working')) },
+      {
+        depth: 3,
+        invariant: ({ state, running }) =>
+          state._tag === 'Still' ||
+          running.some(({ name }) => name === 'stopChat'),
+      },
+    );
+  });
+});
+
+describe('why nothing can be said', () => {
+  it('is that its agent was removed, once the agents are known', () => {
+    const gone = { ...props(), agent: null };
+    expect(closedWhy(gone)).toBe(
+      'The agent of this chat was removed from Ada-Mini. Start a new chat.',
+    );
+    expect(closedWhy({ ...gone, hasAgents: false })).toBeNull();
+    expect(closedWhy(props())).toBeNull();
+  });
+});
+
+const at = (id: string) => ({ id, run: 'run', at: 10 });
+
+const prompt = (id: string, text: string): ChatItem => ({
+  ...at(id),
+  type: 'prompt',
+  text,
+  images: [],
+  steered: false,
+});
+
+const text = (id: string, said: string, isThought = false): ChatItem => ({
+  ...at(id),
+  type: 'text',
+  channel: isThought ? 'reasoning' : 'text',
+  text: said,
+});
+
+const read = (id: string, status: 'running' | 'completed' | 'failed') =>
+  ({
+    ...at(id),
+    type: 'tool',
+    status,
+    tool: {
+      type: 'tool',
+      id,
+      name: 'Read',
+      title: `Read ${id}`,
+      kind: 'read',
+      path: id,
+    },
+  }) satisfies ChatItem;
+
+const end = (
+  status: 'completed' | 'cancelled' | 'failed' | 'interrupted',
+  error?: string,
+): ChatItem => ({
+  ...at('end'),
+  type: 'end',
+  status,
+  ...(error === undefined ? {} : { error }),
+});
+
+const lines = (
+  items: ReadonlyArray<ChatItem>,
+  seen: Partial<ChatSeen> = {},
+  agents: Talk['agents'] = {},
+) => linesOf({ items, agents }, { ...chat(), ...seen });
+
+const kinds = (...given: Parameters<typeof lines>) =>
+  lines(...given).map(({ kind }) => kind);
+
+describe('what a chat shows', () => {
+  it('folds what the agent did between two things it said', () => {
+    const shown = lines([
+      prompt('p', 'Go'),
+      read('a.txt', 'completed'),
+      text('t', 'Hm', true),
+      read('b.txt', 'failed'),
+      text('r', 'Done'),
+      read('c.txt', 'completed'),
+      end('completed'),
+    ]);
+    expect(shown.map(({ kind }) => kind)).toEqual([
+      'Said',
+      'Steps',
+      'Reply',
+      'Steps',
+    ]);
+    expect(shown[1]).toMatchObject({
+      steps: [
+        { title: 'Read a.txt', isFailed: false },
+        { title: 'Read b.txt', isFailed: true },
+      ],
+    });
+  });
+
+  it('says what the agent does now, and nothing more once it writes', () => {
+    const working = { status: 'Working' as const };
+    expect(lines([prompt('p', 'Go')], working).at(-1)).toMatchObject({
+      kind: 'Doing',
+      text: null,
+    });
+    expect(
+      lines([prompt('p', 'Go'), read('a.txt', 'running')], working).at(-1),
+    ).toMatchObject({ kind: 'Doing', text: 'Read a.txt' });
+    expect(
+      lines([prompt('p', 'Go'), text('t', 'Hm', true)], working).at(-1),
+    ).toMatchObject({ kind: 'Doing', text: 'Thinking…' });
+    expect(
+      lines([prompt('p', 'Go'), text('r', 'Do')], working).at(-1),
+    ).toMatchObject({ kind: 'Reply', isWriting: true });
+  });
+
+  it.each([
+    [end('cancelled'), 'Stopped.', false],
+    [end('interrupted'), 'Connect restarted before this was done.', false],
+    [end('failed'), 'The agent gave up before this was done.', true],
+    [end('failed', 'No credit'), 'No credit', true],
+  ])('says how %j ended', (ended, said, isProblem) => {
+    expect(lines([prompt('p', 'Go'), ended]).at(-1)).toMatchObject({
+      kind: 'Note',
+      text: said,
+      isProblem,
+    });
+  });
+
+  it('shows what was just asked before the agent has it, once, under one key', () => {
+    const asked = { prompts: [{ promptId: '1', text: 'Go', at: 9 }] };
+    const before = lines([], asked);
+    const after = lines([prompt('p', 'Go')], asked);
+    expect(before).toEqual([{ key: 'prompt/0', kind: 'Said', text: 'Go' }]);
+    expect(after).toEqual(before);
+  });
+
+  it('shows the same words asked a second time', () => {
+    const again = { prompts: [{ promptId: '2', text: 'Go', at: 20 }] };
+    expect(kinds([prompt('p', 'Go'), end('completed')], again)).toEqual([
+      'Said',
+      'Said',
+    ]);
+  });
+});

@@ -907,6 +907,13 @@
                       }
                     },
                     {
+                      "name": "isPrimary",
+                      "optional": true,
+                      "type": {
+                        "type": "boolean"
+                      }
+                    },
+                    {
                       "name": "lastHeardAt",
                       "type": {
                         "type": "string"
@@ -1014,6 +1021,39 @@
             }
           ]
         },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Computers.MakePrimary": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "success": null,
         "error": {
           "type": "struct",
           "fields": [

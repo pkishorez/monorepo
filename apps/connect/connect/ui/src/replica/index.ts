@@ -10,6 +10,8 @@ import {
   AgentChange,
   AgentSeen,
   AgentsSeen,
+  ChatMessage,
+  ChatSeen,
   FolderList,
   LookingFor,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
@@ -17,6 +19,10 @@ import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
+import type {
+  ConnectServerUnreachable,
+  Reach as ReachOfServer,
+} from '../services/connect-server/contract/index.ts';
 
 export const AccountGroup = Replica.root().child(DEVICE.group);
 
@@ -25,6 +31,8 @@ export const AppGroup = AccountGroup.child('app');
 export const AppRowsGroup = AppGroup.child(COMPUTER_GROUP);
 
 export const ComputerGroup = AccountGroup.child('computer');
+
+export const ChatGroup = ComputerGroup.child('chat');
 
 const OfAccount = { account: Schema.String };
 
@@ -301,22 +309,33 @@ const reachIn = (account: string, computer: string) =>
     ),
   );
 
+const fromComputer = <A>(
+  account: string,
+  computer: string,
+  watch: (
+    server: ConnectServer['Service'],
+    at: ReachOfServer,
+  ) => Stream.Stream<A, ConnectServerUnreachable>,
+) =>
+  reachIn(account, computer).pipe(
+    Stream.switchMap((at) =>
+      at === null
+        ? Stream.never
+        : Stream.unwrap(
+            Effect.map(ConnectServer, (server) => watch(server, at)),
+          ),
+    ),
+  );
+
 export const KnownAgents = Replica.single('agents', {
   group: ComputerGroup,
   schema: AgentsSeen,
   sync: ({ account, computer }) =>
     Sync.snapshot({
       subscribe: () =>
-        reachIn(account, computer).pipe(
-          Stream.switchMap((at) =>
-            at === null
-              ? Stream.never
-              : Stream.unwrap(
-                  Effect.map(ConnectServer, ({ agents }) => agents.watch(at)),
-                ),
-          ),
-          Stream.map((seen) => [seen]),
-        ),
+        fromComputer(account, computer, ({ agents }, at) =>
+          agents.watch(at),
+        ).pipe(Stream.map((seen) => [seen])),
     }),
 });
 
@@ -423,7 +442,173 @@ export const RestoreAgent = Replica.mutation('RestoreAgent', {
     ).pipe(Effect.mapError(notDone)),
 });
 
-export const replicaLayer = KnownAgents.layer.pipe(
+const TheComputer = { account: Schema.String, computer: Schema.String };
+
+const OneChat = { ...OnComputer, chatId: Schema.String };
+
+const NewPrompt = { promptId: Schema.String, text: Schema.String };
+
+export const Chats = Replica.collection('chats', {
+  group: ComputerGroup,
+  schema: ChatSeen,
+  id: 'chatId',
+  sync: ({ account, computer }) =>
+    Sync.snapshot({
+      subscribe: () =>
+        fromComputer(account, computer, ({ chats }, at) => chats.watch(at)),
+    }),
+});
+
+export const KnownChats = Replica.query('KnownChats', {
+  requires: { chats: Chats },
+  args: Schema.Struct(TheComputer),
+  query:
+    (computer, { chats }) =>
+    (q) =>
+      q
+        .from({ chat: chats.at(computer) })
+        .orderBy(({ chat }) => chat.saidAt, 'desc'),
+});
+
+export const ChatMessages = Replica.collection('messages', {
+  group: ChatGroup,
+  schema: ChatMessage,
+  id: 'id',
+  version: ({ id }) => id,
+  sync: ({ account, computer, chat }) =>
+    Sync.oldToNew({
+      subscribe: ({ after }: { readonly after: ChatMessage | null }) =>
+        fromComputer(account, computer, ({ chats }, at) =>
+          chats.messages(at, chat, after?.id ?? null),
+        ),
+    }),
+});
+
+export const MessagesOfChat = Replica.query('MessagesOfChat', {
+  requires: { messages: ChatMessages },
+  args: Schema.Struct({ ...TheComputer, chat: Schema.String }),
+  query:
+    (chat, { messages }) =>
+    (q) =>
+      q
+        .from({ message: messages.at(chat) })
+        .orderBy(({ message }) => message.id, 'asc'),
+});
+
+export const StartChat = Replica.mutation('StartChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct({
+    ...OneChat,
+    ...NewPrompt,
+    agentId: Schema.String,
+    at: Schema.Finite,
+  }),
+  error: NotDone,
+  optimistic: (
+    { account, computer, chatId, agentId, promptId, text, at },
+    { chats },
+  ) => {
+    chats.at({ account, computer }).insert({
+      chatId,
+      title: text,
+      agentId,
+      saidAt: at,
+      status: 'Working',
+      problem: null,
+      prompts: [{ promptId, text, at }],
+    });
+  },
+  run: ({ address, key, chatId, agentId, promptId, text }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.start({ address, key }, { chatId, agentId, promptId, text }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const SendToChat = Replica.mutation('SendToChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct({ ...OneChat, ...NewPrompt, at: Schema.Finite }),
+  error: NotDone,
+  optimistic: (
+    { account, computer, chatId, promptId, text, at },
+    { chats },
+  ) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.prompts = [...chat.prompts, { promptId, text, at }];
+      chat.status = 'Working';
+      chat.problem = null;
+      chat.saidAt = at;
+    });
+  },
+  run: ({ address, key, chatId, promptId, text }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.send({ address, key }, { chatId, promptId, text }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const RenameChat = Replica.mutation('RenameChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct({ ...OneChat, title: Schema.String }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, title }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.title = title;
+    });
+  },
+  run: ({ address, key, chatId, title }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.rename({ address, key }, chatId, title),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const RemoveChat = Replica.mutation('RemoveChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct(OneChat),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId }, { chats }) => {
+    chats.at({ account, computer }).delete(chatId);
+  },
+  run: ({ address, key, chatId }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.remove({ address, key }, chatId),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const RestoreChat = Replica.mutation('RestoreChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct({ ...OnComputer, chat: ChatSeen }),
+  error: NotDone,
+  optimistic: ({ account, computer, chat }, { chats }) => {
+    chats.at({ account, computer }).insert(chat);
+  },
+  run: ({ address, key, chat }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.restore({ address, key }, chat.chatId),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const MakePrimary = Replica.mutation('MakePrimary', {
+  requires: { known: KnownComputers },
+  args: Schema.Struct({ ...OfAccount, computerId: Schema.String }),
+  error: NotDone,
+  optimistic: ({ account, computerId }, { known }) => {
+    known.at({ account }).update((now) => {
+      now.computers = now.computers.map((computer) => ({
+        ...computer,
+        isPrimary: computer.computerId === computerId,
+      }));
+    });
+  },
+  run: ({ computerId }) =>
+    Effect.flatMap(Cloud, ({ computers }) =>
+      computers.makePrimary(computerId),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const replicaLayer = Layer.mergeAll(
+  KnownAgents.layer,
+  Chats.layer,
+  ChatMessages.layer,
+).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       KnownComputers.layer,
@@ -435,7 +620,16 @@ export const replicaLayer = KnownAgents.layer.pipe(
   ),
 );
 
-export { AgentChange, AgentSeen, AgentsSeen, Apps, Computer, Release };
+export {
+  AgentChange,
+  AgentSeen,
+  AgentsSeen,
+  Apps,
+  ChatMessage,
+  ChatSeen,
+  Computer,
+  Release,
+};
 
 export type { LocalInfo };
 export type WantedFile = typeof WantedFile.Type;

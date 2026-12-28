@@ -34,3 +34,7 @@ Local Apps: an App of your own, in a folder on one of your Computers. **Add**, t
 It builds an App by its own command, else its `build` script with the folder's package manager, else the SDK with the Node Connect runs on. It never installs anything, and never changes the folder.
 
 The agents on a Computer: open a Computer to see its Claude and Codex accounts, who is signed in to each, and what to do when nobody is. Each has a name, a home folder, a model and how much it thinks, and one is used first. Another account is added by picking its home folder.
+
+The Assistant: ask for anything in a chat, and Claude or Codex on one of your Computers does it, also while Connect is closed. A chat goes on from any device, can be stopped, renamed and removed with Undo, and shows what the agent does and asks. Each Computer has chats of its own, and the Assistant opens on the one you choose.
+
+Each word of an agent is kept in `connect.sqlite` before anyone sees it, so a chat survives a crash.

@@ -44,6 +44,27 @@ const withApp = (apps: ReadonlyArray<AppOnComputer>, added: AppOnComputer) =>
     ? apps.map((app) => (app.id === added.id ? added : app))
     : [...apps, added];
 
+const ofUser = (userId: string) =>
+  Effect.map(
+    computers.query('primary', { pk: { userId }, '>=': null }),
+    ({ items }) =>
+      items.flatMap(({ value }) => {
+        const { state } = value;
+        return state === 'Removed' ? [] : [{ ...value, state }];
+      }),
+  );
+
+const primaryOf = (
+  known: ReadonlyArray<
+    Pick<ComputerRecord, 'computerId' | 'connectedAt' | 'primarySince'>
+  >,
+) =>
+  known.toSorted(
+    (one, other) =>
+      (other.primarySince ?? '').localeCompare(one.primarySince ?? '') ||
+      one.connectedAt.localeCompare(other.connectedAt),
+  )[0]?.computerId;
+
 const change = (
   { userId, computerId }: WhichComputer,
   changed: (computer: ComputerRecord) => Partial<ComputerRecord>,
@@ -85,7 +106,11 @@ export const computersLayer = Layer.effect(Computers)(
               return { ...heard, connect: null };
             return computer.signInId === signInId
               ? { lastHeardAt: heard.lastHeardAt }
-              : { ...heard, state: 'Running' as const };
+              : {
+                  ...heard,
+                  state: 'Running' as const,
+                  connectedAt: heard.lastHeardAt,
+                };
           })
           .pipe(
             Effect.catchIf(because('NoItemToUpdate'), () =>
@@ -95,6 +120,8 @@ export const computersLayer = Layer.effect(Computers)(
                 state: 'Running',
                 connect: null,
                 apps: [],
+                connectedAt: heard.lastHeardAt,
+                primarySince: null,
                 ...heard,
               }),
             ),
@@ -127,13 +154,14 @@ export const computersLayer = Layer.effect(Computers)(
       ),
 
     list: (userId) =>
-      computers.query('primary', { pk: { userId }, '>=': null }).pipe(
-        Effect.map(({ items }) =>
-          items.flatMap(({ value }): ReadonlyArray<Computer> => {
-            const { state } = value;
-            return state === 'Removed' ? [] : [{ ...value, state }];
-          }),
-        ),
+      ofUser(userId).pipe(
+        Effect.map((known): ReadonlyArray<Computer> => {
+          const primary = primaryOf(known);
+          return known.map((computer) => ({
+            ...computer,
+            isPrimary: computer.computerId === primary,
+          }));
+        }),
         Effect.orDie,
         Effect.provideContext(table),
       ),
@@ -178,11 +206,21 @@ export const computersLayer = Layer.effect(Computers)(
         table,
       ),
 
+    makePrimary: (which) =>
+      Effect.flatMap(now, (primarySince) =>
+        change(which, () => ({ primarySince })),
+      ).pipe(Effect.provideContext(table)),
+
     remove: ({ userId, computerId }) =>
       computers
         .getAndUpdate(
           { userId, computerId },
-          () => ({ state: 'Removed' as const, connect: null, apps: [] }),
+          () => ({
+            state: 'Removed' as const,
+            connect: null,
+            apps: [],
+            primarySince: null,
+          }),
           { check: ({ state }) => state !== 'Running' },
         )
         .pipe(

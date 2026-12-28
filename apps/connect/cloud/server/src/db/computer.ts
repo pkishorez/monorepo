@@ -67,6 +67,14 @@ export const ComputerRecord = EntityESchema.make('Computer', 'computerId', {
     ...before,
     apps: before.apps.map((app) => ({ ...app, local: null })),
   }))
+  .evolve(
+    'v5',
+    {
+      connectedAt: Schema.String,
+      primarySince: Schema.NullOr(Schema.String),
+    },
+    (before) => ({ ...before, connectedAt: '', primarySince: null }),
+  )
   .build();
 
 export type ComputerRecord = typeof ComputerRecord.Type;

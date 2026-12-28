@@ -18,27 +18,27 @@ export function RailTab({
   name,
   icon,
   isCurrent,
-  hasNews = false,
+  news,
   onPress,
 }: {
   readonly name: string;
   readonly icon: ReactNode;
   readonly isCurrent: boolean;
-  readonly hasNews?: boolean;
+  readonly news: string | null;
   readonly onPress: () => void;
 }) {
   return (
     <button
       type="button"
       title={name}
-      aria-description={hasNews ? 'Update available' : undefined}
+      aria-description={news ?? undefined}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={onPress}
       className="flex h-14 w-20 shrink-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control px-1 text-muted-foreground outline-none select-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&_svg]:size-5.5"
     >
       <span className="relative">
         {icon}
-        {hasNews && (
+        {news !== null && (
           <StatusDot tone="waiting" className="absolute -top-0.5 -right-1" />
         )}
       </span>

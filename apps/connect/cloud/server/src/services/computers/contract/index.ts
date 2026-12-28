@@ -51,6 +51,9 @@ export class Computers extends Context.Service<
     readonly start: (
       which: WhichComputer,
     ) => Effect.Effect<void, ComputerUnknown>;
+    readonly makePrimary: (
+      which: WhichComputer,
+    ) => Effect.Effect<void, ComputerUnknown>;
     readonly remove: (
       which: WhichComputer,
     ) => Effect.Effect<void, ComputerUnknown | ComputerNotStopped>;
@@ -88,6 +91,7 @@ export interface Computer {
     readonly status: ConnectCheckIn['status'];
   } | null;
   readonly apps: ReadonlyArray<AppOnComputer>;
+  readonly isPrimary: boolean;
 }
 
 export type { AppOnComputer, LocalInfo };

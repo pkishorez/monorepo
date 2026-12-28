@@ -1,13 +1,14 @@
 import { Effect } from 'effect';
 import { connectServerTable } from '../../../db/index.ts';
 import type { AgentRecord } from '../contract/index.ts';
+import { EVERY_ROW } from './every-row.ts';
 
 const { agents } = connectServerTable.entities;
 
 const LIST = 'all';
 
 export const readAgents = Effect.map(
-  agents.query('primary', { pk: { list: LIST }, '>=': null }),
+  agents.query('primary', { pk: { list: LIST }, '>=': null }, EVERY_ROW),
   ({ items }) => items.map(({ value }) => value),
 );
 

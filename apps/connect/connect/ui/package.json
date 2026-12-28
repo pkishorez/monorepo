@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@capacitor/core": "catalog:",
+    "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/connect-sdk": "workspace:*",

@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { reply } from './replies.ts';
 
 const VERSION = '9.9.9 (pretend)';
 
@@ -59,8 +61,133 @@ if (process.argv.includes('--version')) {
   process.exit();
 }
 
+const optionOf = (name: string) =>
+  process.argv.find((_, index) => process.argv[index - 1] === name);
+
+const session = optionOf('--resume') ?? optionOf('--session-id') ?? '';
+
+const KEPT = join(
+  process.env['CLAUDE_CONFIG_DIR'] ?? join(homedir(), '.claude'),
+  `pretend-${session}.txt`,
+);
+
+const earlier = () => {
+  try {
+    return readFileSync(KEPT, 'utf8').split('\n').filter(Boolean);
+  } catch {
+    return [];
+  }
+};
+
+const tell = (line: object) =>
+  say({
+    parent_tool_use_id: null,
+    ...line,
+    session_id: session,
+    uuid: randomUUID(),
+  });
+
+const answers = new Map<string, (answer: unknown) => void>();
+
+const ask = (question: string, choices: ReadonlyArray<string>) => {
+  const request_id = randomUUID();
+  const input = {
+    questions: [
+      {
+        question,
+        header: 'Color',
+        multiSelect: false,
+        options: choices.map((label) => ({ label, description: '' })),
+      },
+    ],
+  };
+  const answered = new Promise<string>((resolve) =>
+    answers.set(request_id, (answer) => {
+      const { behavior, updatedInput } = answer as {
+        readonly behavior: string;
+        readonly updatedInput?: {
+          readonly answers?: Record<string, string>;
+        };
+      };
+      resolve(
+        (behavior === 'allow' && updatedInput?.answers?.[question]) ||
+          'nothing',
+      );
+    }),
+  );
+  say({
+    type: 'control_request',
+    request_id,
+    request: {
+      subtype: 'can_use_tool',
+      tool_name: 'AskUserQuestion',
+      tool_use_id: `toolu_${request_id}`,
+      input,
+    },
+  });
+  return answered;
+};
+
+let stop = new AbortController();
+
+const answer = async (prompt: string, promptId: string) => {
+  stop = new AbortController();
+  const id = `msg_${randomUUID()}`;
+  let text = '';
+  const streamed = (event: object) => tell({ type: 'stream_event', event });
+  tell({
+    type: 'system',
+    subtype: 'init',
+    cwd: process.cwd(),
+    tools: [],
+    mcp_servers: [],
+    model: optionOf('--model') ?? 'default',
+    permissionMode: optionOf('--permission-mode') ?? 'default',
+    slash_commands: [],
+    claude_code_version: VERSION,
+  });
+  streamed({ type: 'message_start', message: { id } });
+  const isDone = await reply({
+    prompt,
+    earlier: earlier(),
+    stopped: stop.signal,
+    ask,
+    write: (more) => {
+      text += more;
+      streamed({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text: more },
+      });
+    },
+  }).then(
+    () => true,
+    () => false,
+  );
+  appendFileSync(KEPT, `${prompt}\n`);
+  tell({
+    type: 'assistant',
+    message: {
+      id,
+      type: 'message',
+      role: 'assistant',
+      content: [{ type: 'text', text }],
+    },
+  });
+  tell({
+    type: 'result',
+    user_message_uuids: [promptId],
+    ...(isDone
+      ? { subtype: 'success', is_error: false, result: text }
+      : { subtype: 'error_during_execution', is_error: true, errors: [] }),
+  });
+};
+
 for await (const line of createInterface({ input: process.stdin })) {
   const said = JSON.parse(line);
+  if (said.type === 'user') void answer(said.message.content, said.uuid);
+  if (said.type === 'control_response')
+    answers.get(said.response.request_id)?.(said.response.response);
   if (said.type !== 'control_request') continue;
   const { request_id, request } = said;
   say({
@@ -71,4 +198,5 @@ for await (const line of createInterface({ input: process.stdin })) {
       response: ANSWERS[request.subtype]?.() ?? {},
     },
   });
+  if (request.subtype === 'interrupt') stop.abort();
 }

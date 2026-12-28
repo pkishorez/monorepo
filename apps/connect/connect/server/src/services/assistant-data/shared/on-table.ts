@@ -1,15 +1,18 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
+import type { DatabaseError } from '@kestack/std-toolkit/db';
 import type { ConnectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
+import { forgetChat, keepChat, readChats } from './chats.ts';
+import { readMessages, say } from './messages.ts';
 
-const kept = Effect.mapError(
-  (cause: { readonly message: string }) =>
-    new NotKept({
-      message: `Connect could not keep this on this Computer: ${cause.message}`,
-    }),
-);
+const notKept = ({ reason }: DatabaseError) =>
+  new NotKept({
+    message: `Connect could not keep this on this Computer: ${
+      reason._tag === 'OperationFailed' ? reason.cause : reason._tag
+    }`,
+  });
 
 export const assistantDataOn = <E, R>(
   storage: Layer.Layer<ConnectServerTable, E, R>,
@@ -17,10 +20,21 @@ export const assistantDataOn = <E, R>(
   Layer.effect(AssistantData)(
     Effect.gen(function* () {
       const table = yield* Effect.context<ConnectServerTable>();
+      const kept = <A>(
+        work: Effect.Effect<A, DatabaseError, ConnectServerTable>,
+      ) => work.pipe(Effect.provideContext(table), Effect.mapError(notKept));
       return {
-        agents: readAgents.pipe(Effect.provideContext(table), kept),
-        keepAgent: (agent) =>
-          keepAgent(agent).pipe(Effect.provideContext(table), kept),
+        agents: kept(readAgents),
+        keepAgent: (agent) => kept(keepAgent(agent)),
+        chats: kept(readChats),
+        keepChat: (chat) => kept(keepChat(chat)),
+        forgetChat: (chatId) => kept(forgetChat(chatId)),
+        say: (chatId, said) => kept(say(chatId, said)),
+        messages: (chatId, after) =>
+          readMessages(chatId, after).pipe(
+            Stream.provideContext(table),
+            Stream.mapError(notKept),
+          ),
       };
     }),
   ).pipe(Layer.provide(storage), Layer.provideMerge(defaultBroadcaster));

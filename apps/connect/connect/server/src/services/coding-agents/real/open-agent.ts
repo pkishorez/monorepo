@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { Effect } from 'effect';
+import type { Scope } from 'effect';
 import { makeAgent } from '@kestack/ai-toolkit/agent';
+import type { AgentService } from '@kestack/ai-toolkit/agent';
 import { makeClaude } from '@kestack/ai-toolkit/harness/claude/real';
 import { makeCodex } from '@kestack/ai-toolkit/harness/codex/real';
 import type { AgentHome } from '../contract/index.ts';
@@ -16,7 +18,7 @@ export const programIn = (path: string, name: string) =>
 export const openAgent = (
   { kind, home }: AgentHome,
   { path, usualHome }: { readonly path: string; readonly usualHome: string },
-) => {
+): Effect.Effect<AgentService, never, Scope.Scope> => {
   switch (kind) {
     case 'Claude':
       return Effect.flatMap(

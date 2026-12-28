@@ -5,19 +5,28 @@ import {
   KnownComputers,
   KnownNews,
 } from '../../../replica/index.ts';
+import {
+  Assistant,
+  AssistantView,
+  needsAnswer,
+} from './children/actor-assistant/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
 import {
   fullScreenApp,
   OpenApp,
   OpenAppView,
 } from './children/actor-open-app/index.ts';
+import { computersSeen } from '../../shared/index.ts';
 import { forget, goBack, keepCode, update } from './effects.ts';
 import { TabsShape } from './shape.ts';
 import {
   appFiles,
   goneApps,
+  isPrimary,
   openedApps,
   releaseOf,
+  shownChat,
+  shownComputer,
   shownApp,
   startedUpdate,
   waitingUpdates,
@@ -37,7 +46,12 @@ const without = (
 
 export const Tabs = TabsShape.build({
   init: () => ({
-    model: { at: { _tag: 'Computers' }, opened: [], notUpdated: null },
+    model: {
+      at: { _tag: 'Computers' },
+      assistant: { _tag: 'Assistant', computerId: null, chatId: null },
+      opened: [],
+      notUpdated: null,
+    },
     state: { _tag: 'Still' },
   }),
   data: {
@@ -62,12 +76,23 @@ export const Tabs = TabsShape.build({
     Went: ({ to }, { model: { opened } }) => ({
       model: {
         at: to,
+        ...(to._tag === 'Assistant' ? { assistant: to } : {}),
         opened:
           to._tag === 'OpenApp' && !opened.includes(to.app)
             ? [...opened, to.app]
             : opened,
       },
     }),
+    ChatGone: ({ chatId }, { model: { at, assistant } }) => {
+      if (assistant.chatId !== chatId) return {};
+      const closed = { ...assistant, chatId: null };
+      return {
+        model: {
+          assistant: closed,
+          at: at._tag === 'Assistant' ? closed : at,
+        },
+      };
+    },
     AppGone: ({ app }, { model }) => ({
       model: {
         opened: model.opened.filter((id) => id !== app),
@@ -137,6 +162,25 @@ export const Tabs = TabsShape.build({
         UpdateAsked: ({ which }) => ({ _tag: 'UpdateAsked', which }),
       },
     }),
+    assistant: Actor.child(Assistant, {
+      each: computersSeen,
+      key: ({ computerId }) => computerId,
+      props: (self) => ({
+        account: self.props.account,
+        connections: self.props.connections,
+        computer: self.row,
+        computers: computersSeen(self),
+        isPrimary: isPrimary(self, self.row),
+        chatId:
+          shownComputer(self)?.computerId === self.row.computerId
+            ? shownChat(self)
+            : null,
+      }),
+      emits: {
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
+      },
+    }),
     openApps: Actor.child(OpenApp, {
       each: openedApps,
       key: ({ id }) => id,
@@ -162,11 +206,18 @@ export const Tabs = TabsShape.build({
 
 export const TabsView = View.make(Tabs, (self) => {
   const fullScreen = useChildren(self.children.openApps, fullScreenApp);
+  const asks = useChildren(self.children.assistant, needsAnswer);
   return (
     <Body
       {...self}
       fullScreen={fullScreen}
       computers={<ComputersView instance={self.children.computers} />}
+      hasQuestion={asks.includes(true)}
+      assistant={self.children.assistant
+        .filter(({ key }) => key === shownComputer(self)?.computerId)
+        .map((one) => (
+          <AssistantView key={one.key} instance={one} />
+        ))}
       openApps={self.children.openApps.map((one) => ({
         app: one.key,
         page: <OpenAppView instance={one} />,

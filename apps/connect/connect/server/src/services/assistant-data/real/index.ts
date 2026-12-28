@@ -1,4 +1,4 @@
-import { Cause, Effect, Layer } from 'effect';
+import { Cause, Effect, Layer, Stream } from 'effect';
 import { Database } from '@kestack/cli-platform';
 import { SQLite } from '@kestack/std-toolkit/db/sqlite';
 import { connectServerTable } from '../../../db/index.ts';
@@ -11,7 +11,15 @@ const nothingKept = (cause: Cause.Cause<unknown>) => {
       message: `Connect could not open its data on this Computer: ${Cause.squash(cause)}`,
     }),
   );
-  return Layer.succeed(AssistantData)({ agents: why, keepAgent: () => why });
+  return Layer.succeed(AssistantData)({
+    agents: why,
+    keepAgent: () => why,
+    chats: why,
+    keepChat: () => why,
+    forgetChat: () => why,
+    say: () => why,
+    messages: () => Stream.fromEffect(why),
+  });
 };
 
 export const databaseAssistantDataLayer = (file: string) =>

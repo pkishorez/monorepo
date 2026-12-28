@@ -8,7 +8,7 @@ import {
 import type { Refused } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import {
-  AgentRefused,
+  AskRefused,
   ConnectServer,
   ConnectServerUnreachable,
   DataNotDeleted,
@@ -27,8 +27,8 @@ const unreachable = (message: string) =>
 const notBuilding = ({ why }: { readonly why: string }) =>
   Effect.fail(new NotBuilding({ message: why }));
 
-const agentRefused = ({ why }: { readonly why: string }) =>
-  Effect.fail(new AgentRefused({ message: why }));
+const askRefused = ({ why }: { readonly why: string }) =>
+  Effect.fail(new AskRefused({ message: why }));
 
 const dropped = ({ address }: Reach) =>
   unreachable(`Lost the connection to ${address}`);
@@ -91,40 +91,55 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         ),
         Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
       );
+    const asked = (
+      at: Reach,
+      patience: '20 seconds' | '70 seconds',
+      call: (
+        server: Asked['Service'],
+      ) => Effect.Effect<void, Refused | RpcClientError.RpcClientError>,
+    ) =>
+      ask(at, patience, (server) =>
+        call(server).pipe(Effect.catchTag('Refused', askRefused)),
+      );
     return {
       apps: { watch: (at) => watch(at, (server) => server['Apps.Watch']()) },
       agents: {
         watch: (at) => watch(at, (server) => server['Agents.Watch']()),
         add: (at, agent) =>
-          ask(at, TO_READ, (server) =>
-            server['Agents.Add'](agent).pipe(
-              Effect.catchTag('Refused', agentRefused),
-            ),
-          ),
+          asked(at, TO_READ, (server) => server['Agents.Add'](agent)),
         change: (at, agentId, change) =>
-          ask(at, TO_READ, (server) =>
-            server['Agents.Change']({ agentId, change }).pipe(
-              Effect.catchTag('Refused', agentRefused),
-            ),
+          asked(at, TO_READ, (server) =>
+            server['Agents.Change']({ agentId, change }),
           ),
         check: (at, agentId) =>
-          ask(at, TO_FINISH, (server) =>
-            server['Agents.Check']({ agentId }).pipe(
-              Effect.catchTag('Refused', agentRefused),
-            ),
-          ),
+          asked(at, TO_FINISH, (server) => server['Agents.Check']({ agentId })),
         remove: (at, agentId) =>
-          ask(at, TO_READ, (server) =>
-            server['Agents.Remove']({ agentId }).pipe(
-              Effect.catchTag('Refused', agentRefused),
-            ),
-          ),
+          asked(at, TO_READ, (server) => server['Agents.Remove']({ agentId })),
         restore: (at, agentId) =>
-          ask(at, TO_READ, (server) =>
-            server['Agents.Restore']({ agentId }).pipe(
-              Effect.catchTag('Refused', agentRefused),
-            ),
+          asked(at, TO_READ, (server) => server['Agents.Restore']({ agentId })),
+      },
+      chats: {
+        watch: (at) => watch(at, (server) => server['Chats.Watch']()),
+        messages: (at, chatId, after) =>
+          watch(at, (server) => server['Chats.Messages']({ chatId, after })),
+        start: (at, chat) =>
+          asked(at, TO_READ, (server) => server['Chats.Start'](chat)),
+        send: (at, prompt) =>
+          asked(at, TO_READ, (server) => server['Chats.Send'](prompt)),
+        stop: (at, chatId) =>
+          asked(at, TO_FINISH, (server) => server['Chats.Stop']({ chatId })),
+        answer: (at, chatId, request, reply) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.Answer']({ chatId, request, reply }),
           ),
+        rename: (at, chatId, title) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.Rename']({ chatId, title }),
+          ),
+        remove: (at, chatId) =>
+          asked(at, TO_READ, (server) => server['Chats.Remove']({ chatId })),
+        restore: (at, chatId) =>
+          asked(at, TO_READ, (server) => server['Chats.Restore']({ chatId })),
       },
       appData: {
         delete: (at, appId) =>

@@ -1,5 +1,6 @@
 import { onAgents } from './agents.ts';
 import { onApps } from './apps.ts';
+import { onAssistant } from './assistant.ts';
 import { onComputers } from './computers.ts';
 import { onLocalApps } from './local-apps.ts';
 import { ada, computers, scene, signIn, text } from './shared.ts';
@@ -24,6 +25,10 @@ export const scenes = [
   scene.opens('Opens Connect to set up its coding agents', {
     ...opensAsAda,
     next: onAgents,
+  }),
+  scene.opens('Opens Connect to ask the Assistant', {
+    ...opensAsAda,
+    next: onAssistant,
   }),
   scene.opens('Opens Connect to look after its Computers', {
     ...opensAsAda,

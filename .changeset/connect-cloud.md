@@ -28,3 +28,5 @@ Cloud lists who may call each part of it: a computer's calls take only a Launche
 An AI you use, such as Claude or Codex, may use the Apps on your computers: it connects to `/mcp`, you sign in and choose whether it may only see or also change things, and Cloud passes its calls to the computers that are online.
 
 Cloud keeps a Local App for the one Computer it was added on: its id, name, icon, description and folder. Its code never comes to Cloud.
+
+One Computer is primary: the first one connected, until the User chooses another.

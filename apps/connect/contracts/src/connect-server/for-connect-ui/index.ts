@@ -9,6 +9,13 @@ export {
 } from './agents.ts';
 export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
+export {
+  ChatMessage,
+  ChatPrompt,
+  ChatsCalls,
+  ChatSeen,
+  ChatStatus,
+} from './chats.ts';
 export { CloudCalls } from './cloud.ts';
 export {
   ConnectServerForConnectUi,

@@ -1,7 +1,6 @@
 export {
   checkKey,
   isChecking,
-  keepKey,
   liveAgents,
   put,
   seenAgents,

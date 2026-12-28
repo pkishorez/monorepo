@@ -2,10 +2,10 @@ import { Clock, Effect, Schedule, Stream } from 'effect';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { CodingAgents } from '../../../services/coding-agents/contract/index.ts';
+import { keepKey } from '../../shared/index.ts';
 import type { AgentsShape } from './shape.ts';
 import {
   checkKey,
-  keepKey,
   liveAgents,
   seenAgents,
   toCheck,
@@ -24,7 +24,8 @@ const refused = (why: string) => ({ _tag: 'Refused', why }) as const;
 
 export const recover = (self: Self) =>
   Effect.gen(function* () {
-    const stored = yield* (yield* AssistantData).agents.pipe(
+    const data = yield* AssistantData;
+    const stored = yield* data.agents.pipe(
       Effect.tapError(({ message }) => Effect.logWarning(message)),
       Effect.retry({ schedule: AGAIN_LATER }),
       Effect.orDie,
@@ -32,6 +33,9 @@ export const recover = (self: Self) =>
     const { homes } = yield* CodingAgents;
     const usual = usualAgents(homes).filter(
       ({ agentId }) => !stored.some((agent) => agent.agentId === agentId),
+    );
+    yield* Effect.forEach(usual, data.keepAgent).pipe(
+      Effect.catch(({ message }) => Effect.logWarning(message)),
     );
     yield* self.send({ _tag: 'Recovered', agents: [...usual, ...stored] });
   });
