@@ -77,6 +77,7 @@ export const AssistantShape = Actor.define('Assistant', {
     Recovered: { chats: Schema.Array(Chat) },
     StartAsked: { chat: Chat },
     SendAsked: { chatId: Id, prompt: ChatPrompt },
+    RunDue: { chatId: Id, prompt: ChatPrompt },
     RunsDropped: { chatId: Id, scheduleId: Schema.String },
     RenameAsked: { chatId: Id, title: Title },
     RemoveAsked: { chatId: Id, at: At },

@@ -4,7 +4,7 @@ import type { DatabaseError } from '@kestack/std-toolkit/db';
 import type { ConnectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
-import { forgetChat, keepChat, readChats } from './chats.ts';
+import { forgetChat, forgetMessages, keepChat, readChats } from './chats.ts';
 import { forgetMemory, keepMemory, readMemories } from './memories.ts';
 import { readMessages, say } from './messages.ts';
 import { forgetSchedule, keepSchedule, readSchedules } from './schedules.ts';
@@ -31,6 +31,7 @@ export const assistantDataOn = <E, R>(
         chats: kept(readChats),
         keepChat: (chat) => kept(keepChat(chat)),
         forgetChat: (chatId) => kept(forgetChat(chatId)),
+        forgetMessages: (chatId) => kept(forgetMessages(chatId)),
         schedules: kept(readSchedules),
         keepSchedule: (schedule) => kept(keepSchedule(schedule)),
         forgetSchedule: (scheduleId) => kept(forgetSchedule(scheduleId)),

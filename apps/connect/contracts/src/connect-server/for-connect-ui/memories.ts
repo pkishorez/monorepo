@@ -7,6 +7,8 @@ export const MemorySeen = Schema.Struct({
   text: Schema.String,
 });
 
+export const LONGEST_MEMORY = 500;
+
 const OneMemory = { memoryId: Schema.String };
 
 export const MemoriesCalls = RpcGroup.make(
@@ -15,6 +17,8 @@ export const MemoriesCalls = RpcGroup.make(
     error: Refused,
     stream: true,
   }),
+  Rpc.make('Add', { payload: MemorySeen, error: Refused }),
+  Rpc.make('Change', { payload: MemorySeen, error: Refused }),
   Rpc.make('Forget', { payload: OneMemory, error: Refused }),
   Rpc.make('Restore', { payload: OneMemory, error: Refused }),
 ).prefix('Memories.');

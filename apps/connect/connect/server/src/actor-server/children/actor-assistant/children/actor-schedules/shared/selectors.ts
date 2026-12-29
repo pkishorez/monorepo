@@ -27,14 +27,25 @@ export const changed = (
   return { ...now, nextAt: now.isOn ? nextAfter(now.when, at) : null };
 };
 
+export const goesOn = ({
+  removedAt,
+  isOn,
+  nextAt,
+}: Pick<Schedule, 'removedAt' | 'isOn' | 'nextAt'>) =>
+  removedAt === null && (nextAt !== null || !isOn);
+
 export const liveSchedules = (
   schedules: ReadonlyArray<Schedule>,
   chats: Self['props']['chats'],
 ) =>
-  schedules.filter(
-    ({ removedAt, chatId }) =>
-      removedAt === null && chats?.some((chat) => chat.chatId === chatId),
-  );
+  schedules.filter((schedule) => {
+    const chat = chats?.find(({ chatId }) => chatId === schedule.chatId);
+    return (
+      schedule.removedAt === null &&
+      chat !== undefined &&
+      (!chat.isRemoved || goesOn(schedule))
+    );
+  });
 
 export const sameSchedule = (
   schedules: ReadonlyArray<Schedule>,
@@ -85,6 +96,9 @@ export const runId = ({ scheduleId, nextAt }: Schedule) =>
 
 export const isRunFor = (scheduleId: string, run: string) =>
   run.startsWith(`${scheduleId}@`);
+
+export const chatWith = ({ chats }: Self['props'], run: string) =>
+  chats?.find(({ prompts, begun }) => prompts.includes(run) || begun === run);
 
 export const waitingSchedules = ({ model, props }: Self) =>
   liveSchedules(model.schedules, props.chats).filter(

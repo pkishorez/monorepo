@@ -3,6 +3,8 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { View } from '@kestack/kabuki/react';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AddMemory,
+  ChangeMemory,
   ChangeSchedule,
   ForgetMemory,
   KnownAgents,
@@ -270,6 +272,30 @@ export const Assistant = AssistantShape.build({
             command: RemoveSchedule.run(
               { ...at, scheduleId },
               orNotRemoved(scheduleId),
+            ),
+          };
+    },
+    RememberAsked: ({ memoryId, text }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: NOTHING_SAID,
+            command: AddMemory.run(
+              { ...at, memory: { memoryId, text } },
+              ANSWERED,
+            ),
+          };
+    },
+    MemoryChangeAsked: ({ memoryId, text }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: NOTHING_SAID,
+            command: ChangeMemory.run(
+              { ...at, memory: { memoryId, text } },
+              ANSWERED,
             ),
           };
     },

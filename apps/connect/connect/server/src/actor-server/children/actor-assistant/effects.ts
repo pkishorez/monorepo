@@ -4,9 +4,9 @@ import type { When } from '@kestack/connect-contracts/connect-server/for-connect
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
-import { nextAfter, PASSED } from './children/actor-schedules/index.ts';
-import type { Asked, AssistantShape } from './shape.ts';
-import { findAsk, liveChats, seenChats, titleFor } from './shared/index.ts';
+import { goesOn, nextAfter, PASSED } from './children/actor-schedules/index.ts';
+import type { Asked, AssistantShape, Chat } from './shape.ts';
+import { findAsk, liveChats, newChat, seenChats } from './shared/index.ts';
 
 type Self = SelfOf<typeof AssistantShape>;
 
@@ -21,21 +21,31 @@ const refuse = (why: string) => Effect.fail(refused(why));
 export const recover = (self: Self) =>
   Effect.gen(function* () {
     const data = yield* AssistantData;
-    const stored = yield* data.chats.pipe(
+    const [stored, schedules] = yield* Effect.all([
+      data.chats,
+      data.schedules,
+    ]).pipe(
       Effect.tapError(({ message }) => Effect.logWarning(message)),
       Effect.retry({ schedule: AGAIN_LATER }),
       Effect.orDie,
     );
+    const isScheduled = ({ chatId }: Chat) =>
+      schedules.some((one) => one.chatId === chatId && goesOn(one));
     yield* Effect.forEach(
       stored.filter(({ removedAt }) => removedAt !== null),
-      ({ chatId }) =>
-        Effect.catch(data.forgetChat(chatId), ({ message }) =>
-          Effect.logWarning(message),
+      (chat) =>
+        Effect.catch(
+          isScheduled(chat)
+            ? data.forgetMessages(chat.chatId)
+            : data.forgetChat(chat.chatId),
+          ({ message }) => Effect.logWarning(message),
         ),
     );
     yield* self.send({
       _tag: 'Recovered',
-      chats: liveChats({ chats: stored }),
+      chats: stored.filter(
+        (chat) => chat.removedAt === null || isScheduled(chat),
+      ),
     });
   });
 
@@ -136,20 +146,12 @@ export const operations = {
       const at = yield* Clock.currentTimeMillis;
       yield* self.send({
         _tag: 'StartAsked',
-        chat: {
+        chat: newChat({
           chatId,
-          list: 'all',
-          title: titleFor(text),
           agentId,
-          startedAt: at,
-          saidAt: at,
-          removedAt: null,
-          prompts: [{ promptId, text, at, due: null }],
-          begun: null,
-          session: null,
-          problem: null,
           without,
-        },
+          prompt: { promptId, text, at, due: null },
+        }),
       });
       yield* onceKept(self, chatId);
     }),

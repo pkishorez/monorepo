@@ -27,6 +27,7 @@ export class AssistantData extends Context.Service<
     readonly chats: Rows<ChatRecord>;
     readonly keepChat: (chat: ChatRecord) => Kept;
     readonly forgetChat: (chatId: string) => Kept;
+    readonly forgetMessages: (chatId: string) => Kept;
     readonly schedules: Rows<ScheduleRecord>;
     readonly keepSchedule: (schedule: ScheduleRecord) => Kept;
     readonly forgetSchedule: (scheduleId: string) => Kept;

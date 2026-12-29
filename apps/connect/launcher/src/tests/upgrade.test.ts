@@ -74,6 +74,8 @@ const TodosAsTheUiSeesThem = RpcGroup.make(
   }),
 );
 
+const SHORT = { memoryId: 'short', text: 'Always keep answers short.' };
+
 const ownPort = () =>
   NodeHttpServer.layer(createServer, { host: '127.0.0.1', port: 0 });
 
@@ -197,6 +199,11 @@ const settled = Effect.fn(function* (
     serverSha256: computer.serverSha256,
     connectKey: key,
     checkWithCloud: connect['Cloud.Check'](),
+    remember: connect['Memories.Add'](SHORT),
+    remembered: connect['Memories.Watch']().pipe(
+      Stream.runHead,
+      Effect.flatMap(Effect.fromOption),
+    ),
     keys,
     todos,
   };
@@ -215,8 +222,8 @@ beforeAll(() => {
 
 it(
   PRODUCTION === undefined
-    ? 'updates to each new build, keeps what Apps hold, and restarts only what changed'
-    : `updates from what ${PRODUCTION} runs to this build, and keeps what Apps hold`,
+    ? 'updates to each new build, keeps what Apps and Connect hold, and restarts only what changed'
+    : `updates from what ${PRODUCTION} runs to this build, and keeps what Apps and Connect hold`,
   () =>
     Effect.runPromise(
       Effect.gen(function* () {
@@ -256,6 +263,19 @@ it(
           createdAt: '2026-12-21T09:00:00.000Z',
         });
 
+        const remembers = yield* before.remember.pipe(
+          Effect.timeout('4 seconds'),
+          Effect.as(true),
+          Effect.catchCause((why) =>
+            PRODUCTION === undefined
+              ? Effect.failCause(why)
+              : Effect.as(
+                  Effect.logWarning('Production cannot remember yet'),
+                  false,
+                ),
+          ),
+        );
+
         const update = Effect.gen(function* () {
           const { update } = yield* ask['Release.Get']();
           if (update !== null) yield* ask['Release.Update']();
@@ -279,6 +299,7 @@ it(
           expect(listed.map(({ value }) => value.title)).toEqual([
             'Water the plants',
           ]);
+          if (remembers) expect(yield* after.remembered).toEqual([SHORT]);
           const restarts = [
             ...new Set([
               ...(update?.restarts ?? []),

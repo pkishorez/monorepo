@@ -37,10 +37,16 @@ const asked = (
   };
 };
 
-const handedOver = (model: Model, before: Schedule, at: number) => {
+const handedOver = (
+  model: Model,
+  before: Schedule,
+  chatId: string,
+  at: number,
+) => {
   const { scheduleId } = before;
   const moved = (one: Schedule) => ({
     ...one,
+    chatId,
     nextAt: nextAfter(before.when, at),
   });
   return {
@@ -124,10 +130,10 @@ export const Schedules = SchedulesShape.build({
                 },
               };
         },
-        HandedOver: ({ scheduleId, due, at }, { model }) => {
+        HandedOver: ({ scheduleId, chatId, due, at }, { model }) => {
           const schedule = find(model, scheduleId);
           return schedule?.nextAt === due
-            ? { model: handedOver(model, schedule, at) }
+            ? { model: handedOver(model, schedule, chatId, at) }
             : {};
         },
         Kept: ({ scheduleId, turn }, { model }) =>

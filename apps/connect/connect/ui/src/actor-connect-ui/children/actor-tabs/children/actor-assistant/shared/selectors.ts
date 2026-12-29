@@ -46,7 +46,9 @@ export const removedId = (removed: Removed) => {
 export const removedLine = (removed: Removed) => {
   switch (removed._tag) {
     case 'Chat':
-      return `“${removed.chat.title}” is removed${removed.hadSchedules ? ', with what it had scheduled' : ''}.`;
+      return removed.hadSchedules
+        ? 'The chat is removed. What it scheduled goes on.'
+        : `“${removed.chat.title}” is removed.`;
     case 'Schedule':
       return `“${removed.schedule.what}” is not scheduled any more.`;
     case 'Memory':

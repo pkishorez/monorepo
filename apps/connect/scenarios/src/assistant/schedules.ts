@@ -15,6 +15,7 @@ import {
   seeSaid,
   setUpClaude,
   soon,
+  todo,
   toSchedule,
   toUse,
   until,
@@ -22,6 +23,7 @@ import {
 } from '../shared/index.ts';
 
 const PLANTS = 'Water the plants';
+const CATS = 'Feed the cats';
 const REPORT = 'Write the weekly report';
 const CHAT = 'Use schedule';
 const LONGEST = { timeout: 120_000 };
@@ -106,5 +108,17 @@ export default scenario('Do things by itself', async (run) => {
     await expect(scheduled(page).getByRole('switch')).toHaveCount(1);
     await openTab(page, 'Todos');
     await seeAtOnce(page, PLANTS);
+  });
+  await run.step('Its chat is removed, and a new one does it', async () => {
+    await openAssistant(page);
+    await page.getByRole('tab', { name: 'Chats' }).click();
+    await ask(page, toSchedule(toUse('add_todo', { title: CATS }), soon()));
+    await button(page, 'Schedule it').click();
+    await see(button(page, 'Change').last());
+    await button(page, 'More for this chat').click();
+    await page.getByRole('menuitem', { name: 'Remove' }).click();
+    await see(page.getByText(/What it scheduled goes on\.$/).first());
+    await openTab(page, 'Todos');
+    await expect(todo(page, CATS)).toBeVisible(LONGEST);
   });
 });

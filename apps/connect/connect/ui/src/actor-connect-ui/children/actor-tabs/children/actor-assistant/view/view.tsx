@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
+import { Header } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
@@ -40,17 +40,17 @@ import {
 } from '../shared/index.ts';
 import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
-import { Memory } from './memory.tsx';
+import { MemoryRows } from './memory-rows.tsx';
 import { NewChat } from './new-chat.tsx';
+import { NewMemory } from './new-memory.tsx';
 import { ScheduledRows } from './scheduled-rows.tsx';
 import { LoadingRows, Unsent } from './shared/index.ts';
 
-type Shown = 'Chats' | 'Scheduled';
+const TABS = ['Chats', 'Scheduled', 'Memory'] as const;
 
-const PLACEHOLDER = {
-  Chats: 'Ask anything…',
-  Scheduled: 'What should I do, and when?',
-} as const;
+type Shown = (typeof TABS)[number];
+
+const LINE_CLASS = 'pt-2 text-body text-pretty text-muted-foreground';
 
 export function Body({
   chat,
@@ -63,7 +63,7 @@ export function Body({
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
-  const [shown, setShown] = useState<Shown>('Chats');
+  const [picked, setPicked] = useState<Shown>('Chats');
   const chats = chatsSeen(self);
   const schedules =
     schedulesSeen(self)?.filter(({ state }) => state !== 'Done') ?? null;
@@ -71,6 +71,10 @@ export function Body({
   const { removed } = model;
   const undo = () => send({ _tag: 'UndoAsked' });
   const isPending = chatsRead(self)._tag === 'Pending';
+  const hasTabs =
+    !isPending &&
+    [chats, schedules, memories].some((all) => (all?.length ?? 0) > 0);
+  const shown = hasTabs ? picked : 'Chats';
   const isHere = reachOf(props) !== null;
   const away =
     linkTo(connections, computer) === 'Connecting'
@@ -107,23 +111,6 @@ export function Body({
                   onChoose={(picked) => open(picked, null)}
                   onMakePrimary={() => send({ _tag: 'PrimaryAsked' })}
                 />
-                {(chats.length > 0 || (memories?.length ?? 0) > 0) && (
-                  <HeaderActions>
-                    <Memory
-                      computer={name}
-                      memories={memories}
-                      away={away}
-                      forgotten={
-                        removed?._tag === 'Memory' ? removedLine(removed) : null
-                      }
-                      isOff={!isHere}
-                      onForget={(memoryId) =>
-                        send({ _tag: 'ForgetAsked', memoryId })
-                      }
-                      onUndo={undo}
-                    />
-                  </HeaderActions>
-                )}
               </Header>
             }
             dock={
@@ -137,29 +124,43 @@ export function Body({
                   onRetry={(promptId) => send({ _tag: 'RetryAsked', promptId })}
                   onDrop={(promptId) => send({ _tag: 'DropAsked', promptId })}
                 />
-                <NewChat
-                  computer={name}
-                  placeholder={
-                    PLACEHOLDER[chats.length === 0 ? 'Chats' : shown]
-                  }
-                  away={away}
-                  isHere={isHere}
-                  agents={agentsSeen(self)}
-                  agent={agentForNew(self)}
-                  apps={props.apps}
-                  without={model.without}
-                  onApp={(app, isOn) =>
-                    send({ _tag: 'AppSwitched', app, isOn })
-                  }
-                  onAgent={(agentId) => send({ _tag: 'AgentChosen', agentId })}
-                  onSetUp={(agent) =>
-                    send({
-                      _tag: 'Went',
-                      to: { _tag: 'Computer', computerId, agent },
-                    })
-                  }
-                  onStart={(asked) => send({ _tag: 'StartAsked', ...asked })}
-                />
+                {shown === 'Memory' ? (
+                  <NewMemory
+                    away={away}
+                    isHere={isHere}
+                    onRemember={(memory) =>
+                      send({ _tag: 'RememberAsked', ...memory })
+                    }
+                  />
+                ) : (
+                  <NewChat
+                    computer={name}
+                    placeholder={
+                      shown === 'Scheduled'
+                        ? 'What should I do, and when?'
+                        : 'Ask anything…'
+                    }
+                    away={away}
+                    isHere={isHere}
+                    agents={agentsSeen(self)}
+                    agent={agentForNew(self)}
+                    apps={props.apps}
+                    without={model.without}
+                    onApp={(app, isOn) =>
+                      send({ _tag: 'AppSwitched', app, isOn })
+                    }
+                    onAgent={(agentId) =>
+                      send({ _tag: 'AgentChosen', agentId })
+                    }
+                    onSetUp={(agent) =>
+                      send({
+                        _tag: 'Went',
+                        to: { _tag: 'Computer', computerId, agent },
+                      })
+                    }
+                    onStart={(asked) => send({ _tag: 'StartAsked', ...asked })}
+                  />
+                )}
               </>
             }
           >
@@ -169,7 +170,7 @@ export function Body({
                 Its chats show here once {name} is back.
               </p>
             )}
-            {!isPending && chats.length === 0 && (
+            {!isPending && !hasTabs && (
               <Empty className="pt-16">
                 <EmptyTitle>What can I do for you?</EmptyTitle>
                 <EmptyDescription>
@@ -178,20 +179,28 @@ export function Body({
                 </EmptyDescription>
               </Empty>
             )}
-            {chats.length > 0 && (
+            {hasTabs && (
               <Tabs
                 className="pt-2"
                 value={shown}
-                onValueChange={(picked) =>
-                  setShown(picked === 'Scheduled' ? 'Scheduled' : 'Chats')
+                onValueChange={(tab) =>
+                  setPicked(TABS.find((one) => one === tab) ?? 'Chats')
                 }
               >
                 <TabsList aria-label="Assistant">
-                  <TabsTab value="Chats">Chats</TabsTab>
-                  <TabsTab value="Scheduled">Scheduled</TabsTab>
+                  {TABS.map((tab) => (
+                    <TabsTab key={tab} value={tab}>
+                      {tab}
+                    </TabsTab>
+                  ))}
                 </TabsList>
                 <TabsPanels>
                   <TabsPanel value="Chats">
+                    {!isPending && chats.length === 0 && (
+                      <p className={LINE_CLASS}>
+                        No chats now. Ask for anything below.
+                      </p>
+                    )}
                     <ChatRows
                       chats={chats}
                       open={chatId}
@@ -210,12 +219,12 @@ export function Body({
                   <TabsPanel value="Scheduled">
                     {schedules === null && away === null && <LoadingRows />}
                     {schedules === null && away !== null && (
-                      <p className="pt-2 text-body text-pretty text-muted-foreground">
+                      <p className={LINE_CLASS}>
                         What is scheduled shows here once {name} is back.
                       </p>
                     )}
                     {schedules?.length === 0 && (
-                      <p className="pt-2 text-body text-pretty text-muted-foreground">
+                      <p className={LINE_CLASS}>
                         Nothing is scheduled. Say when you want something, such
                         as “Every Monday at 9, clean up my todos”.
                       </p>
@@ -223,6 +232,7 @@ export function Body({
                     {schedules !== null && schedules.length > 0 && (
                       <ScheduledRows
                         schedules={schedules}
+                        chats={chats}
                         isHere={isHere}
                         onOpen={(opened) => open(computerId, opened)}
                         onChange={(scheduleId, change) =>
@@ -234,6 +244,33 @@ export function Body({
                         }
                         onRemove={(scheduleId) =>
                           send({ _tag: 'ScheduleRemoveAsked', scheduleId })
+                        }
+                      />
+                    )}
+                  </TabsPanel>
+                  <TabsPanel value="Memory">
+                    {memories === null && away === null && <LoadingRows />}
+                    {memories === null && away !== null && (
+                      <p className={LINE_CLASS}>
+                        What it remembers shows here once {name} is back.
+                      </p>
+                    )}
+                    {memories?.length === 0 && (
+                      <p className={LINE_CLASS}>
+                        It remembers nothing yet. Say what every chat should
+                        know, such as “Always keep answers short”.
+                      </p>
+                    )}
+                    {memories !== null && memories.length > 0 && (
+                      <MemoryRows
+                        computer={name}
+                        memories={memories}
+                        isHere={isHere}
+                        onChange={(memory) =>
+                          send({ _tag: 'MemoryChangeAsked', ...memory })
+                        }
+                        onForget={(memoryId) =>
+                          send({ _tag: 'ForgetAsked', memoryId })
                         }
                       />
                     )}

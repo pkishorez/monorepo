@@ -17,8 +17,8 @@ import {
   keptChats,
   keptPrompts,
   latestWith,
-  liveChats,
   put,
+  newChat,
   seenPrompts,
 } from './shared/index.ts';
 
@@ -61,6 +61,25 @@ const happened = (
   };
 };
 
+const started = (model: Model, chat: ChatRow) => ({
+  ...keepRow<ChatRow>(model, chat.chatId, null),
+  chats: put(model.chats, chat),
+  latest: latestWith(model.latest, chat.chatId),
+});
+
+const sent = (
+  model: Model,
+  chatId: string,
+  prompt: ChatRow['prompts'][number],
+) => ({
+  ...asked(model, chatId, ({ prompts }) => ({
+    prompts: [...prompts, prompt],
+    saidAt: prompt.at,
+    problem: null,
+  })),
+  latest: latestWith(model.latest, chatId),
+});
+
 const used = (model: Model, chatId: string, app: string, isOn: boolean) => ({
   ...asked(model, chatId, ({ without }) => ({
     without: [...without.filter((one) => one !== app), ...(isOn ? [] : [app])],
@@ -92,18 +111,17 @@ export const Assistant = AssistantShape.build({
       props: ({ model, state }) => ({
         chats:
           state._tag === 'Ready'
-            ? liveChats({ chats: keptChats(model) }).map(
-                ({ chatId, prompts, begun }) => ({
-                  chatId,
-                  prompts: prompts.map(({ promptId }) => promptId),
-                  begun: begun?.promptId ?? null,
-                }),
-              )
+            ? keptChats(model).map(({ chatId, removedAt, prompts, begun }) => ({
+                chatId,
+                isRemoved: removedAt !== null,
+                prompts: prompts.map(({ promptId }) => promptId),
+                begun: begun?.promptId ?? null,
+              }))
             : null,
       }),
       emits: {
         RunDue: ({ chatId, runId, what, due, at }) => ({
-          _tag: 'SendAsked',
+          _tag: 'RunDue',
           chatId,
           prompt: { promptId: runId, text: what, at, due },
         }),
@@ -129,29 +147,32 @@ export const Assistant = AssistantShape.build({
       on: {
         StartAsked: ({ chat }, { model }) =>
           find(model, chat.chatId) === undefined
-            ? {
-                model: {
-                  ...keepRow<ChatRow>(model, chat.chatId, null),
-                  chats: put(model.chats, chat),
-                  latest: latestWith(model.latest, chat.chatId),
-                },
-              }
+            ? { model: started(model, chat) }
             : {},
         SendAsked: ({ chatId, prompt }, { model }) =>
           seenPrompts(find(model, chatId)).some(
             ({ promptId }) => promptId === prompt.promptId,
           )
             ? {}
-            : {
-                model: {
-                  ...asked(model, chatId, ({ prompts }) => ({
-                    prompts: [...prompts, prompt],
-                    saidAt: prompt.at,
-                    problem: null,
-                  })),
-                  latest: latestWith(model.latest, chatId),
-                },
-              },
+            : { model: sent(model, chatId, prompt) },
+        RunDue: ({ chatId, prompt }, { model }) => {
+          const chat = find(model, chatId);
+          const isHandedOver = model.chats.some((one) =>
+            seenPrompts(one).some(
+              ({ promptId }) => promptId === prompt.promptId,
+            ),
+          );
+          if (chat === undefined || isHandedOver) return {};
+          return {
+            model:
+              chat.removedAt === null
+                ? sent(model, chatId, prompt)
+                : started(
+                    model,
+                    newChat({ ...chat, chatId: prompt.promptId, prompt }),
+                  ),
+          };
+        },
         RunsDropped: ({ chatId, scheduleId }, { model }) => {
           const isRun = ({ promptId }: ChatRow['prompts'][number]) =>
             isRunFor(scheduleId, promptId);

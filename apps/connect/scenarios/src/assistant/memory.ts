@@ -1,4 +1,5 @@
 import { expect } from 'playwright/test';
+import type { Page } from 'playwright-core';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   ask,
@@ -12,8 +13,13 @@ import {
 } from '../shared/index.ts';
 
 const SHORT = 'Always keep answers short.';
+const MILES = 'Use miles.';
+const METRIC = 'Use kilometres.';
 const REMEMBER = `Use remember ${JSON.stringify({ text: SHORT })}`;
 const RECALL = 'What do you remember?';
+
+const openMemory = (page: Page) =>
+  page.getByRole('tab', { name: 'Memory' }).click();
 
 export default scenario('What it remembers', async (run) => {
   const apps = await withPretendAgents(run);
@@ -37,17 +43,40 @@ export default scenario('What it remembers', async (run) => {
     await ask(page, RECALL);
     await seeSaid(page, `I remember: ${SHORT}`);
   });
-  await run.step('Forget it, and undo', async () => {
-    await button(page, 'Close').last().click();
-    await button(page, 'What it remembers').click();
-    await button(page, `Forget “${SHORT}”`).click();
-    await expect(button(page, `Forget “${SHORT}”`)).toHaveCount(0);
+  const remembered = (on: Page, text: string) =>
+    on
+      .getByRole('list', { name: 'Memory' })
+      .getByRole('button', { name: text });
+  await run.step(
+    'Say another in Memory, and edit it on the phone',
+    async () => {
+      await button(page, 'Close').last().click();
+      await openMemory(page);
+      await page.getByLabel('What to remember').fill(MILES);
+      await button(page, 'Remember').click();
+      await phone.goBack();
+      await openMemory(phone);
+      await remembered(phone, MILES).click();
+      await phone.getByLabel('Every new chat knows').fill(METRIC);
+      await button(phone, 'Save').click();
+      await see(remembered(page, METRIC));
+      await expect(remembered(page, MILES)).toHaveCount(0);
+    },
+  );
+  await run.step('Forget one, and undo', async () => {
+    await remembered(page, SHORT).click();
+    await button(page, 'Forget').click();
+    await expect(remembered(page, SHORT)).toHaveCount(0);
     await button(page, 'Undo').first().click();
-    await see(button(page, `Forget “${SHORT}”`));
+    await see(remembered(page, SHORT));
   });
   await run.step('Once forgotten, a new chat does not know it', async () => {
-    await button(page, `Forget “${SHORT}”`).click();
-    await button(page, 'Done').click();
+    for (const text of [SHORT, METRIC]) {
+      await remembered(page, text).click();
+      await button(page, 'Forget').click();
+      await expect(remembered(page, text)).toHaveCount(0);
+    }
+    await page.getByRole('tab', { name: 'Chats' }).click();
     await ask(page, RECALL);
     await seeSaid(page, 'I remember: nothing');
   });

@@ -214,7 +214,13 @@ export const ownTools = (server: LiveInstance<typeof Server>) => {
           }).pipe(done),
         unschedule: (one) =>
           schedules.operations.remove(one).pipe(Effect.map(answerFor), done),
-        remember: (one) => done(memories.operations.remember(one)),
+        remember: ({ text }) =>
+          done(
+            memories.operations.remember({
+              memoryId: crypto.randomUUID(),
+              text,
+            }),
+          ),
         forget: (one) => done(memories.operations.forget(one)),
       }),
     ),

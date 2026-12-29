@@ -1,4 +1,5 @@
 import { Clock, Effect, Schedule, Stream } from 'effect';
+import { LONGEST_MEMORY } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../../../shared/index.ts';
@@ -13,8 +14,6 @@ import {
 type Self = SelfOf<typeof MemoriesShape>;
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
-
-const LONGEST = 500;
 
 const refuse = (why: string) => Effect.fail({ _tag: 'Refused', why } as const);
 
@@ -77,6 +76,16 @@ const onceKept = (self: Self, memoryId: string) =>
     if (why !== undefined) return yield* refuse(why);
   });
 
+const sentence = (text: string) => {
+  const said = text.trim();
+  if (said === '') return refuse('There is nothing to remember.');
+  return said.length > LONGEST_MEMORY
+    ? refuse(
+        `This is too long to remember. Say it in ${LONGEST_MEMORY} letters.`,
+      )
+    : Effect.succeed(said);
+};
+
 export const operations = {
   memories: (self) =>
     Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
@@ -87,19 +96,13 @@ export const operations = {
       ),
       Stream.toQueue({ capacity: 'unbounded' }),
     ),
-  remember: (self, { text }) =>
+  remember: (self, { memoryId, text }) =>
     Effect.gen(function* () {
       yield* ready(self);
-      if (text.trim() === '')
-        return yield* refuse('There is nothing to remember.');
-      if (text.length > LONGEST)
-        return yield* refuse(
-          `This is too long to remember. Say it in ${LONGEST} letters.`,
-        );
       const memory = {
-        memoryId: crypto.randomUUID(),
+        memoryId,
         list: 'all',
-        text: text.trim(),
+        text: yield* sentence(text),
         addedAt: yield* Clock.currentTimeMillis,
         removedAt: null,
       } as const;
@@ -108,6 +111,16 @@ export const operations = {
       const added = sameMemory(model.memories, memory.text) ?? memory;
       yield* onceKept(self, added.memoryId);
       return seenMemory(added);
+    }),
+  change: (self, { memoryId, text }) =>
+    Effect.gen(function* () {
+      yield* known(self, memoryId);
+      yield* self.send({
+        _tag: 'ChangeAsked',
+        memoryId,
+        text: yield* sentence(text),
+      });
+      yield* onceKept(self, memoryId);
     }),
   forget: (self, { memoryId }) =>
     Effect.gen(function* () {

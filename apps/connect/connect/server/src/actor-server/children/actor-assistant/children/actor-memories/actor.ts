@@ -12,13 +12,13 @@ import { put, sameMemory } from './shared/index.ts';
 
 type Model = InstanceOf<typeof MemoriesShape>['model'];
 
-const asked = (model: Model, memoryId: string, removedAt: number | null) => {
+const asked = (model: Model, memoryId: string, change: Partial<Memory>) => {
   const before = model.memories.find((one) => one.memoryId === memoryId);
   if (before === undefined) return {};
   return {
     model: {
       ...keepRow(model, memoryId, before),
-      memories: put(model.memories, { ...before, removedAt }),
+      memories: put(model.memories, { ...before, ...change }),
     },
   };
 };
@@ -50,9 +50,12 @@ export const Memories = MemoriesShape.build({
                 },
               }
             : {},
+        ChangeAsked: ({ memoryId, text }, { model }) =>
+          asked(model, memoryId, { text }),
         ForgetAsked: ({ memoryId, at }, { model }) =>
-          asked(model, memoryId, at),
-        RestoreAsked: ({ memoryId }, { model }) => asked(model, memoryId, null),
+          asked(model, memoryId, { removedAt: at }),
+        RestoreAsked: ({ memoryId }, { model }) =>
+          asked(model, memoryId, { removedAt: null }),
         Kept: ({ memoryId, turn }, { model }) =>
           model.keeping[memoryId]?.turn === turn
             ? { model: { keeping: settled(model, memoryId) } }

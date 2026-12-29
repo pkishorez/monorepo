@@ -38,6 +38,7 @@ export const MemoriesShape = Actor.define('Memories', {
   message: {
     Recovered: { memories: Schema.Array(Memory) },
     RememberAsked: { memory: Memory },
+    ChangeAsked: { memoryId: Id, text: Schema.String },
     ForgetAsked: { memoryId: Id, at: At },
     RestoreAsked: { memoryId: Id },
     Kept: { memoryId: Id, turn: Turn },
@@ -45,11 +46,8 @@ export const MemoriesShape = Actor.define('Memories', {
   },
   operations: {
     memories: { args: {}, stream: Schema.Array(MemorySeen) },
-    remember: {
-      args: { text: Schema.String },
-      result: MemorySeen,
-      error: Refused,
-    },
+    remember: { args: MemorySeen.fields, result: MemorySeen, error: Refused },
+    change: { args: MemorySeen.fields, result: Schema.Void, error: Refused },
     forget: { args: OneMemory, result: MemorySeen, error: Refused },
     restore: { args: OneMemory, result: Schema.Void, error: Refused },
   },

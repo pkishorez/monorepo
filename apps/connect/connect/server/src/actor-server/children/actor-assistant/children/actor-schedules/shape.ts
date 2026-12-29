@@ -52,6 +52,7 @@ export const SchedulesShape = Actor.define('Schedules', {
       Schema.Array(
         Schema.Struct({
           chatId: Schema.String,
+          isRemoved: Schema.Boolean,
           prompts: Schema.Array(Schema.String),
           begun: Schema.NullOr(Schema.String),
         }),
@@ -72,7 +73,7 @@ export const SchedulesShape = Actor.define('Schedules', {
     RemoveAsked: { scheduleId: Id, at: At },
     RestoreAsked: { scheduleId: Id },
     CameDue: { scheduleId: Id, due: At, at: At },
-    HandedOver: { scheduleId: Id, due: At, at: At },
+    HandedOver: { scheduleId: Id, chatId: Schema.String, due: At, at: At },
     Kept: { scheduleId: Id, turn: Turn },
     NotKept: { scheduleId: Id, turn: Turn, why: Schema.String },
   },

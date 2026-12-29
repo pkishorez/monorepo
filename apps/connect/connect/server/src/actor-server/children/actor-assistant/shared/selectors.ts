@@ -28,6 +28,28 @@ export const titleFor = (text: string) => {
     : line;
 };
 
+export const newChat = ({
+  chatId,
+  agentId,
+  without,
+  prompt,
+}: Pick<Chat, 'chatId' | 'agentId' | 'without'> & {
+  readonly prompt: Chat['prompts'][number];
+}): Chat => ({
+  chatId,
+  list: 'all',
+  title: titleFor(prompt.text),
+  agentId,
+  startedAt: prompt.at,
+  saidAt: prompt.at,
+  removedAt: null,
+  prompts: [prompt],
+  begun: null,
+  session: null,
+  problem: null,
+  without,
+});
+
 export const put = (
   chats: ReadonlyArray<Chat>,
   chat: Chat,
