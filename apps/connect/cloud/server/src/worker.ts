@@ -13,31 +13,51 @@ interface Env {
   readonly RELEASES: R2Bucket;
 }
 
+let handlerCache: {
+  readonly site: string;
+  readonly env: Env;
+  readonly answer: (request: Request) => Promise<Response>;
+} | null = null;
+
+const handlerFor = (site: string, env: Env) => {
+  if (
+    handlerCache !== null &&
+    handlerCache.site === site &&
+    handlerCache.env.DB === env.DB &&
+    handlerCache.env.RELEASES === env.RELEASES &&
+    handlerCache.env.AUTH_URL === env.AUTH_URL &&
+    handlerCache.env.PRODUCTION_URL === env.PRODUCTION_URL
+  )
+    return handlerCache.answer;
+  const services = servicesLayer({
+    table: SQLite.bind(connectTable, {
+      database: makeD1SQLite({ database: env.DB }),
+      mode: 'persistent',
+    }).layer,
+    bucket: env.RELEASES,
+    production:
+      env.PRODUCTION_URL === undefined
+        ? null
+        : publicBucket(env.PRODUCTION_URL),
+    site,
+  });
+  const answer = cloudHandler({
+    site,
+    services,
+    guardFor: (callers, address) =>
+      Guard.make({
+        name: 'Connect',
+        authWorker: env.AUTH_URL,
+        address,
+        callers,
+      }),
+  });
+  handlerCache = { site, env, answer };
+  return answer;
+};
+
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    const site = new URL(request.url).origin;
-    const services = servicesLayer({
-      table: SQLite.bind(connectTable, {
-        database: makeD1SQLite({ database: env.DB }),
-        mode: 'persistent',
-      }).layer,
-      bucket: env.RELEASES,
-      production:
-        env.PRODUCTION_URL === undefined
-          ? null
-          : publicBucket(env.PRODUCTION_URL),
-      site,
-    });
-    return cloudHandler({
-      site,
-      services,
-      guardFor: (callers, address) =>
-        Guard.make({
-          name: 'Connect',
-          authWorker: env.AUTH_URL,
-          address,
-          callers,
-        }),
-    })(request);
+    return handlerFor(new URL(request.url).origin, env)(request);
   },
 };

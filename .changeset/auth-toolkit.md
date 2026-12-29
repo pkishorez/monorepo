@@ -38,3 +38,4 @@
 - When a device sign-in is approved and denied at once, the first answer holds.
 - A request that brings an authorization is never known by its cookie, a web socket's opening included, and never gets a cookie back.
 - A package whose RPCs use `Authz.required` builds its type declarations: `User` is exported.
+- Local development with `fakeGoogle()` polls device sign-in codes every second instead of every five seconds.

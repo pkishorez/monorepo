@@ -64,6 +64,7 @@ export const identityOptions = (config: {
       deviceAuthorization({
         verificationUri: AUTH_PAGES.device,
         validateClient: (id) => config.apps.named(id)?.kind === 'cli',
+        ...(isFakeGoogle(config.google) ? { interval: '1s' } : {}),
       }),
       multiSession({
         maximumSessions: isFakeGoogle(config.google)
