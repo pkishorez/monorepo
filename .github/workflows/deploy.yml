@@ -102,9 +102,12 @@ jobs:
         if: env.DEPLOYS == 'true'
         run: pnpm -C "apps/$APP" exec alchemy deploy --stage "$STAGE" --yes
 
+      # A new address asked for before it exists is remembered as missing for
+      # minutes, so give it time to appear first.
       - name: Check it answers
         if: env.DEPLOYS == 'true'
         run: |
+          sleep 20
           url=$(.github/scripts/app-url.sh "$APP")
           path=$([ "$APP" = auth ] && echo /api/auth/ok || echo /)
           curl --fail --silent --show-error --output /dev/null --retry 20 --retry-delay 10 --retry-all-errors "$url$path"
