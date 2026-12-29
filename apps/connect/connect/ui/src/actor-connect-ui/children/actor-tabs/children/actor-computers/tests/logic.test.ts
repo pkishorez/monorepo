@@ -65,7 +65,7 @@ describe('Computers', () => {
 
   it('says why an App was not added on the page it leads back to', () => {
     const s = Story.start(Computers, {
-      props: { ...props, at: { _tag: 'OpenApp', app: 'todos' } },
+      props: { ...props, at: { _tag: 'OpenApp', app: 'todos', thing: null } },
     });
     s.send({ _tag: 'ChangeRefused', why: 'No answer' });
     expect(s.model.saidAt).toEqual({ _tag: 'Computers' });

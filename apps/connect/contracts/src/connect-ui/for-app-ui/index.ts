@@ -6,6 +6,7 @@ export { COMPUTER_GROUP, ConnectUiForAppUi, HANDSHAKE } from './contract.ts';
 export { KeptFile } from './files.ts';
 export { Refused } from './refused.ts';
 export { AppRelease, AppUpdate, LocalBuild } from './release.ts';
+export { Thing } from './things.ts';
 export const ConnectUiForAppUiAnswers = ConnectUiForAppUi.merge(Deprecated);
 export const REVISION = revisions[0]!.revision;
 export const PROVIDED = { revision: REVISION, minRevision: 1 };

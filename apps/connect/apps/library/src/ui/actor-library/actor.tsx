@@ -5,6 +5,7 @@ import {
   Computers,
   Files,
   hasManyComputers,
+  Things,
   Updates,
 } from '@kestack/connect-sdk/ui';
 import {
@@ -19,6 +20,7 @@ import { Video, VideoView } from './children/actor-video/index.ts';
 import { Picture, PictureView } from './children/shared/actor-picture/index.ts';
 import {
   add,
+  openThing,
   refreshNotes,
   updateFile,
   showAddDialog,
@@ -28,10 +30,12 @@ import {
 import { LibraryShape } from './shape.ts';
 import {
   filesWanted,
+  isThingOpen,
   linkProblem,
   notesWanted,
   openedVideo,
   picturedVideos,
+  thingToOpen,
   toolsOn,
   videoKey,
 } from './shared/index.ts';
@@ -49,6 +53,7 @@ export const Library = LibraryShape.build({
     tools: Computers.readEach(ToolsOn),
     files: Files.read(),
     last: LastChoice.read(() => ({})),
+    thing: Things.read(),
   },
   on: {
     CheckAsked: () => ({ command: Updates.check({}) }),
@@ -64,13 +69,16 @@ export const Library = LibraryShape.build({
         isVideoOpen: true,
       },
     }),
-    VideoClosed: () => ({ model: { isVideoOpen: false } }),
-    VideoDeleted: ({ computerId, videoId }) => ({
+    VideoClosed: (_, self) => ({
+      model: { isVideoOpen: false },
+      command: isThingOpen(self) ? Things.leave({}) : [],
+    }),
+    VideoDeleted: ({ computerId, videoId }, self) => ({
       model: { problem: null, opened: null, isVideoOpen: false },
-      command: DeleteVideo.run(
-        { computerId, videoId },
-        { failed: changeFailed },
-      ),
+      command: [
+        DeleteVideo.run({ computerId, videoId }, { failed: changeFailed }),
+        ...(isThingOpen(self) ? [Things.leave({})] : []),
+      ],
     }),
     ToolsChecked: ({ computerId }) => ({
       model: { problem: null },
@@ -87,6 +95,7 @@ export const Library = LibraryShape.build({
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
   },
   workers: {
+    thing: { each: thingToOpen, run: openThing },
     notes: { each: notesWanted, run: refreshNotes },
     files: { each: filesWanted, run: updateFile },
   },

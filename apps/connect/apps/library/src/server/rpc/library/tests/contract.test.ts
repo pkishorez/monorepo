@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LibraryContract,
   originalTime,
   shortTime,
   youtubeId,
@@ -44,6 +45,31 @@ describe('youtubeId', () => {
     `--exec https://youtu.be/${ID}`,
   ])
     it(`finds none in "${link}"`, () => expect(youtubeId(link)).toBeNull());
+});
+
+describe('the card of a video', () => {
+  const card = LibraryContract.parts.Videos.card as (row: unknown) => unknown;
+  const added = {
+    youtubeId: ID,
+    title: null,
+    channel: null,
+    seconds: null,
+    picture: null,
+  };
+
+  it('is its link until it is described, then what it is', () => {
+    expect(card(added)).toEqual({
+      title: `youtube.com/watch?v=${ID}`,
+      line: null,
+      picture: null,
+    });
+    const found = { title: 'Me at the zoo', channel: 'jawed', seconds: 19 };
+    expect(card({ ...added, ...found, picture: 'one/picture.jpg' })).toEqual({
+      title: 'Me at the zoo',
+      line: 'jawed · 0:19',
+      picture: 'one/picture.jpg',
+    });
+  });
 });
 
 describe('times', () => {

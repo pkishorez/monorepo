@@ -7,5 +7,7 @@ export {
   messagesOf,
   nextPrompt,
   ranLine,
+  shownFrom,
 } from './selectors.ts';
 export type { Line, QuestionItem } from './lines.ts';
+export type { ShownFrom } from './selectors.ts';

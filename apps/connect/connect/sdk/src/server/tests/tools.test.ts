@@ -23,6 +23,7 @@ it('offers what a contract describes, says what each does, and keeps the rest pr
         ]),
       ).toEqual([
         ['list_notes', 'reads', []],
+        ['show_notes', 'reads', ['noteIds']],
         ['read_longest', 'reads', ['atLeast']],
         ['read_count', 'reads', []],
         ['add_note', 'changes', ['text']],
@@ -71,5 +72,57 @@ it('lists the last changed first, a page at a time, without what was deleted', (
       expect(
         (yield* askTool('list_notes', { skip: 50 })).structuredContent,
       ).toMatchObject({ rows: [{ text: '1' }, { text: '0' }] });
+    }),
+  ));
+
+it('shows the rows asked for as cards, in that order, and says when there is none', () =>
+  run(
+    Effect.gen(function* () {
+      const { askTool } = yield* openAppServer(notesServer);
+      for (const text of ['Milk', 'Batteries', 'Gone'])
+        yield* askTool('add_note', { noteId: text, text });
+      yield* askTool('delete_note', { noteId: 'Gone' });
+      const shown = yield* askTool('show_notes', {
+        noteIds: ['Milk', 'Gone', 'Batteries', 'Milk', 'never'],
+      });
+      expect(shown.structuredContent).toEqual({
+        collection: 'Notes',
+        cards: [
+          { id: 'Milk', title: 'Milk', line: '4 letters', picture: null },
+          {
+            id: 'Batteries',
+            title: 'Batteries',
+            line: '9 letters',
+            picture: null,
+          },
+        ],
+      });
+      expect(yield* askTool('show_notes', { noteIds: ['Gone'] })).toMatchObject(
+        { isError: true, content: [{ text: 'None has such a noteId' }] },
+      );
+    }),
+  ));
+
+it('keeps what cards say short enough for a chat, and shows ten at most', () =>
+  run(
+    Effect.gen(function* () {
+      const { askTool } = yield* openAppServer(notesServer);
+      const noteIds = Array.from({ length: 10 }, () => crypto.randomUUID());
+      yield* Effect.forEach(noteIds, (noteId) =>
+        askTool('add_note', { noteId, text: '🥛 milk '.repeat(100) }),
+      );
+      const shown = yield* askTool('show_notes', { noteIds });
+      const { cards } = shown.structuredContent as {
+        readonly cards: ReadonlyArray<{ readonly title: string }>;
+      };
+      expect(cards).toHaveLength(10);
+      expect([...(cards[0]?.title ?? '')].length).toBeLessThanOrEqual(120);
+      expect(cards[0]?.title.endsWith('…')).toBe(true);
+      expect(JSON.stringify(shown.structuredContent).length).toBeLessThan(4000);
+      expect(
+        yield* askTool('show_notes', {
+          noteIds: [...noteIds, crypto.randomUUID()],
+        }),
+      ).toMatchObject({ isError: true });
     }),
   ));

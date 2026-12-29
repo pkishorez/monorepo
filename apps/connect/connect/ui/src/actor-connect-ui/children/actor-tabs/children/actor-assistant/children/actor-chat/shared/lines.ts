@@ -1,5 +1,6 @@
 import { Option, Schema } from 'effect';
 import { ScheduledAnswer } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { ShownCards } from '@kestack/connect-contracts/cards';
 import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
 import { MemorySeen } from '../../../../../../../../replica/index.ts';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
@@ -36,6 +37,11 @@ export type Line = { readonly key: string } & (
   | { readonly kind: 'Planned'; readonly planned: typeof ScheduledAnswer.Type }
   | { readonly kind: 'Remembered'; readonly memory: typeof MemorySeen.Type }
   | {
+      readonly kind: 'Shown';
+      readonly app: string;
+      readonly shown: typeof ShownCards.Type;
+    }
+  | {
       readonly kind: 'Note';
       readonly text: string;
       readonly isProblem: boolean;
@@ -71,6 +77,8 @@ const readMemory = Schema.decodeUnknownOption(
   Schema.fromJsonString(MemorySeen),
 );
 
+const readShown = Schema.decodeUnknownOption(Schema.fromJsonString(ShownCards));
+
 export const promptKey = (index: number) => `prompt/${index}`;
 
 export const nameOf = (apps: Apps, app: string) =>
@@ -87,7 +95,9 @@ const toolTitle = ({ tool }: ToolItem, apps: Apps) => {
     : `${app.name}: ${tool.tool.slice(app.id.length + 1).replaceAll('_', ' ')}`;
 };
 
-const keptIn = (item: ChatItem): Line | null => {
+const appOf = (tool: string) => tool.slice(0, tool.indexOf('_'));
+
+const cardIn = (item: ChatItem): Line | null => {
   if (
     item.type !== 'tool' ||
     item.status !== 'completed' ||
@@ -95,8 +105,9 @@ const keptIn = (item: ChatItem): Line | null => {
     item.tool.server !== CONNECT
   )
     return null;
+  const { tool } = item.tool;
   const answer = item.result?.output;
-  switch (item.tool.tool) {
+  switch (tool) {
     case 'schedule':
     case 'reschedule':
     case 'unschedule':
@@ -117,7 +128,14 @@ const keptIn = (item: ChatItem): Line | null => {
         })),
       );
     default:
-      return null;
+      return Option.getOrNull(
+        Option.map(readShown(answer), (shown) => ({
+          key: item.id,
+          kind: 'Shown',
+          app: appOf(tool),
+          shown,
+        })),
+      );
   }
 };
 
@@ -207,7 +225,7 @@ export const linesOf = (
     );
   };
   for (const item of items) {
-    const card = keptIn(item);
+    const card = cardIn(item);
     if (card !== null) {
       steps = null;
       lines.push(card);

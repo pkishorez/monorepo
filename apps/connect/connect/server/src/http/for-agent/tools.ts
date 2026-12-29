@@ -11,6 +11,7 @@ import {
 import { namedComputers } from '../../actor-server/index.ts';
 import type { Server } from '../../actor-server/index.ts';
 import { appOf, onceStarted } from '../shared/index.ts';
+import { cardsFrom } from './cards.ts';
 import { NO } from './no.ts';
 import { callThere, reach, reachAnew } from './other-computer.ts';
 
@@ -114,7 +115,8 @@ export const callTool = (
     if (place === undefined || place.isHere)
       return here === undefined
         ? failed(`${app} is not running now.`)
-        : ((yield* refusalOf(here.tool)) ?? (yield* here.call(args)));
+        : ((yield* refusalOf(here.tool)) ??
+            cardsFrom(server.model.computerId, yield* here.call(args)));
     const reached = yield* reachAnew(server, place.computerId);
     if (reached === null) return failed(awayNow(place.name));
     const tool = reached.tools.find((one) => one.name === name);
@@ -127,7 +129,10 @@ export const callTool = (
       : reached;
     return now === null
       ? failed(awayNow(place.name))
-      : yield* callThere(now, place.name, tool, args);
+      : cardsFrom(
+          place.computerId,
+          yield* callThere(now, place.name, tool, args),
+        );
   }).pipe(
     Effect.catch((error) =>
       Effect.succeed(

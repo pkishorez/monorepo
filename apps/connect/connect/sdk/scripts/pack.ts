@@ -7,6 +7,7 @@ const COPIED = 'connect/contracts/';
 
 const FOLDERS = [
   'about',
+  'cards',
   'connect',
   'mcp',
   'src/connect-server/for-app-server',
@@ -14,6 +15,7 @@ const FOLDERS = [
 ];
 
 const SPECIFIERS = {
+  '@kestack/connect-contracts/cards': './contracts/cards/index.js',
   '@kestack/connect-contracts/mcp': './contracts/mcp/index.js',
   '@kestack/connect-contracts/connect': './contracts/connect/index.js',
   '@kestack/connect-contracts/connect-server/for-app-server':
@@ -52,5 +54,5 @@ for (const file of ['connect/index.js', 'connect/index.d.ts']) {
 }
 
 console.log(
-  'The SDK carries its two contracts, the Connect number and the MCP route in dist/connect/contracts/',
+  'The SDK carries its two contracts, the Connect number, the MCP route and the cards in dist/connect/contracts/',
 );

@@ -317,6 +317,7 @@ export const Assistant = AssistantShape.build({
           account: self.props.account,
           connections: self.props.connections,
           computer: self.props.computer,
+          computers: self.props.computers,
           apps: self.props.apps,
           chatId: self.row,
           chat,

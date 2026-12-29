@@ -15,3 +15,5 @@ Todos says under its title when an update changes it. About says whether it is u
 Todos has the same column as Library and Connect, with its title, its button and its list on the same edges. Adding a todo has its button at the top, as in Library, an empty list offers to add the first one, and a page with no Computer says how to get one.
 
 Added from a folder, it can stop a build of its own.
+
+The Assistant shows todos as cards. Pressing one opens Todos on it, marked and in view.

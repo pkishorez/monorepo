@@ -18,6 +18,7 @@ export {
   ask,
   chats,
   openAssistant,
+  namesSaid,
   openChat,
   seeSaid,
   setUpClaude,

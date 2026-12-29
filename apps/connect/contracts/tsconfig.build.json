@@ -14,6 +14,7 @@
   "include": [
     "src/**/*",
     "about/**/*",
+    "cards/**/*",
     "connect/**/*",
     "compatibility/**/*",
     "mcp/**/*"

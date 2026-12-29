@@ -32,8 +32,16 @@ import {
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { hasNoComputer, todoRows } from '../shared/index.ts';
+import { hasNoComputer, isThing, todoRows } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
+
+const keepInView = (row: HTMLElement | null) => {
+  if (row === null) return undefined;
+  row.scrollIntoView({ block: 'center' });
+  const seeAgain = () => row.scrollIntoView({ block: 'nearest' });
+  addEventListener('resize', seeAgain);
+  return () => removeEventListener('resize', seeAgain);
+};
 
 export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const { send } = self;
@@ -102,6 +110,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
     <List aria-label="Todos">
       {rows.map(({ computer, row: { todoId, title, done } }) => {
         const { computerId, name, reachable } = computer;
+        const isOpened = isThing(self, computerId, todoId);
         const askToDelete = () =>
           send({ _tag: 'DeleteOpened', computerId, todoId });
         return (
@@ -112,6 +121,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
               className={cn(
                 rowClass({ lines: namesComputers ? 2 : 1, press: false }),
                 'py-1 pointer-fine:py-1',
+                isOpened && 'bg-foreground/5',
               )}
               items={
                 <MenuItem destructive onClick={askToDelete}>
@@ -119,7 +129,11 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
                 </MenuItem>
               }
             >
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+              <label
+                ref={isOpened ? keepInView : undefined}
+                aria-current={isOpened || undefined}
+                className="flex min-h-11 min-w-0 scroll-my-2 flex-1 items-center gap-3"
+              >
                 <ListCheck>
                   <Checkbox
                     aria-label={title}

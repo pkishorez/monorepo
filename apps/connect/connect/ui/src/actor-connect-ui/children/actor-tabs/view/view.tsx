@@ -98,7 +98,7 @@ export function Body({
       icon: <AppIcon icon={app.icon} />,
       isCurrent: app.id === shown?.id,
       news: updateOf(updates, app.id) === null ? null : UPDATE,
-      onPress: go({ _tag: 'OpenApp', app: app.id }),
+      onPress: go({ _tag: 'OpenApp', app: app.id, thing: null }),
     })),
   ];
   return (

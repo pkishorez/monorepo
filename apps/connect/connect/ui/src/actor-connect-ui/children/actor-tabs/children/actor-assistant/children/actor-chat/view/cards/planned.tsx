@@ -4,10 +4,10 @@ import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type {
   ScheduleChange,
   ScheduleSeen,
-} from '../../../../../../../../replica/index.ts';
-import { scheduleLine } from '../../../shared/index.ts';
-import { WhenDrawer } from '../../../view/shared/index.ts';
-import type { Line } from '../shared/index.ts';
+} from '../../../../../../../../../replica/index.ts';
+import { scheduleLine } from '../../../../shared/index.ts';
+import { WhenDrawer } from '../../../../view/shared/index.ts';
+import type { Line } from '../../shared/index.ts';
 import { Card } from './card.tsx';
 
 export function Planned({

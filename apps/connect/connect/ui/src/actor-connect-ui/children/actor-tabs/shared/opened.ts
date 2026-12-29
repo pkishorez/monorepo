@@ -20,3 +20,8 @@ export const goneApps = (tabs: Opened) => {
 
 export const shownApp = ({ at }: { readonly at: Place }) =>
   at._tag === 'OpenApp' ? at.app : null;
+
+export const shownThing = (
+  { at }: { readonly at: Place },
+  { id }: { readonly id: string },
+) => (at._tag === 'OpenApp' && at.app === id ? at.thing : null);

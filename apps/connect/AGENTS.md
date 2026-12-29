@@ -44,6 +44,7 @@ contracts/about/          the one call they share, which never changes
 contracts/connect/        the Connect number an App is built for
 contracts/compatibility/  says whether a provider must be updated first
 contracts/mcp/            how one part offers tools for an AI, and another passes them on
+contracts/cards/          what an App's tool answers for the cards of a chat
 contracts/generate/       works out each contract's revisions from the `connect-prod` Git tag, and refuses a break
 releases/          what a release is, the bucket that keeps every one, and publishing
 cloud/             the website; its two halves always go live together, always the newest
@@ -174,7 +175,7 @@ haptics are no calls.
 `connect-ui/for-app-ui` is what the Connect UI does for an App, whose frame can do
 none of it, by category: `Computers.*`, the ones that run it and how to reach
 each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
-`Haptics.*`; `Release.*`, whether it has an update, checking for one, and starting it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
+`Haptics.*`; `Release.*`, whether it has an update, checking for one, and starting it; `Things.*`, the thing the User opened from a chat, and going back to it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `Cloud.Check`. A Connect
@@ -307,6 +308,7 @@ How a chat is kept and run is in [docs/assistant.md](docs/assistant.md).
   switched off for its chat, a delete, and something to do later.
 - **What is scheduled is done once**: never lost, never twice, and late rather than not at
   all.
+- **An App says what is on its cards, and Connect draws them.** No App draws in a chat.
 - **Nothing is seen before it is kept.** The Connect server writes down each word of an
   agent first, then sends it.
 - **The Connect UI keeps a copy of each chat**, so it opens at once and is read while
@@ -588,5 +590,5 @@ updates**. Connect is updated right there, and an App from its own tab or tile.
 
 ## Not now
 
-Community Apps, Local Apps on more than one Computer, and
-versions of an App's saved data.
+Community Apps, Local Apps on more than one Computer,
+versions of an App's saved data, and an App drawing its own UI in a chat.

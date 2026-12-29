@@ -1,5 +1,10 @@
 import { View } from '@kestack/kabuki/react';
-import { changeFailed, Computers, Updates } from '@kestack/connect-sdk/ui';
+import {
+  changeFailed,
+  Computers,
+  Things,
+  Updates,
+} from '@kestack/connect-sdk/ui';
 import { DeleteTodo, TodoList, UpdateTodo } from '../replica/index.ts';
 import {
   add,
@@ -8,7 +13,7 @@ import {
   showTitleDrawer,
 } from './effects.ts';
 import { TodosShape } from './shape.ts';
-import { isBlank } from './shared/index.ts';
+import { isBlank, isThing } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Todos = TodosShape.build({
@@ -71,13 +76,15 @@ export const Todos = TodosShape.build({
     },
     Deleting: {
       on: {
-        DeleteConfirmed: (_, { state: { computerId, todoId } }) => ({
+        DeleteConfirmed: (_, { state: { computerId, todoId }, data }) => ({
           model: { problem: null },
           state: { _tag: 'Listing' },
-          command: DeleteTodo.run(
-            { computerId, todoId },
-            { failed: changeFailed },
-          ),
+          command: [
+            DeleteTodo.run({ computerId, todoId }, { failed: changeFailed }),
+            ...(isThing({ data }, computerId, todoId)
+              ? [Things.leave({})]
+              : []),
+          ],
         }),
         DeleteClosed: () => ({ state: { _tag: 'Listing' } }),
       },
@@ -88,6 +95,7 @@ export const Todos = TodosShape.build({
     computers: Computers.read(),
     release: Updates.read(),
     todos: Computers.readEach(TodoList),
+    thing: Things.read(),
   },
 });
 

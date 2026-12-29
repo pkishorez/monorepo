@@ -5,6 +5,7 @@ import {
   Computers,
   Files,
   Screen,
+  Things,
   Updates,
 } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
@@ -49,6 +50,7 @@ export const LibraryShape = Actor.define('Library', {
     AppServers,
     Files,
     Screen,
+    Things,
     ...Replica.requires(
       VideoList,
       ToolsOn,
@@ -72,6 +74,7 @@ export const LibraryShape = Actor.define('Library', {
     tools: Computers.eachData(ToolsOn),
     files: Files.data,
     last: LastChoice.data,
+    thing: Things.data,
   },
   state: {
     Listing: {},

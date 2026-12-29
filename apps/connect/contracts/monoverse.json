@@ -1,6 +1,14 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src", "about", "connect", "compatibility", "mcp", "generate"],
+  "covers": [
+    "src",
+    "about",
+    "connect",
+    "compatibility",
+    "cards",
+    "mcp",
+    "generate"
+  ],
   "exports": {
     "./cloud-server/for-launcher": {
       "for": ["@kestack/connect-cloud-server", "@kestack/connect"],
@@ -58,6 +66,14 @@
         "@kestack/connect-server"
       ],
       "why": "The SDK reads an App's package.json and writes its app.json, and the Connect server reads both of a Local App. A release says its own Connect number."
+    },
+    "./cards": {
+      "for": [
+        "@kestack/connect-sdk",
+        "@kestack/connect-server",
+        "@kestack/connect-ui"
+      ],
+      "why": "An App server makes the cards of its rows, the Connect server says which Computer they are from, and the Connect UI draws them in a chat."
     },
     "./mcp": {
       "for": [

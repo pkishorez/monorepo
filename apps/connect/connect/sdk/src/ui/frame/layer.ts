@@ -6,7 +6,11 @@ import {
   connectUiLayer,
   toldComputersLayer,
 } from '../connect-ui.ts';
-import { appServersLayer, computersLayer } from '../computers/index.ts';
+import {
+  appServersLayer,
+  computersLayer,
+  thingsLayer,
+} from '../computers/index.ts';
 import type { AnyAppContract } from '../../app-contract/index.ts';
 import type { AppUiServices } from '../define.ts';
 import {
@@ -26,7 +30,7 @@ export const appUiLayer = (
 ): Layer.Layer<AppUiServices> =>
   Layer.mergeAll(
     appServersLayer(contract),
-    computersLayer,
+    thingsLayer.pipe(Layer.provideMerge(computersLayer)),
     filesLayer,
     hapticsLayer,
     screenLayer,

@@ -13,6 +13,7 @@ export {
   hasManyComputers,
   reachableComputers,
 } from './shown.ts';
+export { howIsThing, thingLine, Things, thingsLayer } from './things.ts';
 export type { AboutApp } from './app-title.tsx';
 export type { OptimisticRows } from './app-replica.ts';
 export type {
@@ -21,3 +22,4 @@ export type {
   ReadOnComputer,
   RowOnComputer,
 } from './computers.ts';
+export type { Thing } from './things.ts';

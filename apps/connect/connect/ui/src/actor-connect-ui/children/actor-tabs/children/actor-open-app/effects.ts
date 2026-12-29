@@ -158,6 +158,8 @@ export const showFrame = (self: Self, sha256: string) =>
             Stream.fromEffectDrain(Effect.race(pressed, left)),
           ),
         ),
+        thing: following(self, ({ props }) => props.thing),
+        leaveThing: self.send({ _tag: 'ThingClosed' }),
         release: following(self, releaseSeen),
         checkRelease: self.send({ _tag: 'CheckAsked' }),
         startUpdate: self.send({ _tag: 'UpdateAsked' }),

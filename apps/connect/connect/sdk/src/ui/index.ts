@@ -9,10 +9,13 @@ export {
   computerForNew,
   Computers,
   hasManyComputers,
+  howIsThing,
+  thingLine,
   onComputer,
   reachableComputers,
   rowsTogether,
   shownComputers,
+  Things,
 } from './computers/index.ts';
 export { Files, Haptics, Screen, Updates } from './device/index.ts';
 export { KeptFile } from '../connect/index.ts';
@@ -25,5 +28,6 @@ export type {
   OptimisticRows,
   ReadOnComputer,
   RowOnComputer,
+  Thing,
 } from './computers/index.ts';
 export type { AppRelease, Pattern } from './device/index.ts';

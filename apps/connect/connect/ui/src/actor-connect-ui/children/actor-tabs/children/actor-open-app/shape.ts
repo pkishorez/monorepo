@@ -8,6 +8,7 @@ import {
   KnownApps,
   WantedFiles,
 } from '../../../../../replica/index.ts';
+import { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Downloads as DeviceDownloads } from '@kestack/plugin-downloads';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
@@ -60,6 +61,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
     downloads: Downloads,
     app: YourApp,
     isShown: Schema.Boolean,
+    thing: Schema.NullOr(Thing),
     release: AppRelease,
   },
   model: { notBuilt: Schema.NullOr(NotBuilt) },
@@ -86,13 +88,14 @@ export const OpenAppShape = Actor.define('OpenApp', {
       title: 'Stop the build',
       description: 'Ends the build of a Local App that is under way.',
     }),
+    ThingClosed: {},
     BuildAnswered: { notBuilt: Schema.NullOr(NotBuilt) },
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',
       description: 'Opens the App again after its screens could not be shown.',
     }),
   },
-  emits: { UpdateAsked: {} },
+  emits: { UpdateAsked: {}, ThingLeft: {} },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,

@@ -1,3 +1,4 @@
+export { clock } from '../../../server/rpc/library/contract/index.ts';
 export {
   filesWanted,
   notesWanted,
@@ -6,11 +7,15 @@ export {
 } from './chores.ts';
 export {
   hasNoComputer,
+  isThingOpen,
+  isThingThere,
   linkProblem,
   openedVideo,
   picturedVideos,
   placeForNew,
+  problemWithThing,
   settingsForNew,
+  thingToOpen,
   toolsOn,
   toolsWanted,
   videoKey,
@@ -31,7 +36,6 @@ export {
   VideoRow,
 } from './video.ts';
 export {
-  clock,
   FAILED,
   megabytes,
   percent,

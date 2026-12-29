@@ -72,6 +72,25 @@ waiting or Connect restarts, nothing was done.
 This covers the Apps of Connect. An agent also has the User's files, terminal and own MCP
 servers, and Connect asks nothing about those.
 
+## Cards
+
+An agent shows up to ten things of an App as cards, instead of writing them out. Pressing
+one opens the App on that thing.
+
+- **The App says what is on a card**, once, in its contract: a title, a line and a picture,
+  the first two cut short when they are long.
+  Connect draws it, so every App's cards look alike. How is in
+  [what an App can do](apps.md#3-what-an-app-can-do).
+- **The agent chooses which to show, never what they say.** It gives ids to the App's `show`
+  tool, and the App answers from its own rows.
+- **A card keeps what was true when it was shown.** Its App has what is true now.
+- **It opens on its own Computer.** An App that was showing another one switches to it, and
+  stays there. Closing the thing in the App, or Back on a phone, is the chat again.
+  Pressing a tab goes there and forgets the thing.
+- **Gone or away, the App says so**, over its list: “This todo isn’t there any more”, or
+  “This todo shows once Ada-Mini is back”. When the App runs on no Computer any more, its
+  cards can be read and not pressed.
+
 ## Scheduled
 
 A chat can have things done later, once or on days of the week. The agent schedules them with

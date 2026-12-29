@@ -10,13 +10,14 @@ import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { usesLine } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { ranLine } from '../shared/index.ts';
+import { ranLine, shownFrom } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
-import { Ask } from './ask.tsx';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
-import { Planned } from './planned.tsx';
-import { Remembered } from './remembered.tsx';
+import { Ask } from './cards/ask.tsx';
+import { Planned } from './cards/planned.tsx';
+import { Remembered } from './cards/remembered.tsx';
+import { Shown } from './cards/shown.tsx';
 import { Steps } from './steps.tsx';
 
 export function ChatLine({
@@ -104,6 +105,20 @@ export function ChatLine({
               send({ _tag: 'ForgetAsked', memoryId: line.memory.memoryId })
             }
             onUndo={() => send({ _tag: 'UndoAsked' })}
+          />
+        </Message>
+      );
+    case 'Shown':
+      return (
+        <Message from="reply">
+          <Shown
+            {...shownFrom(props, line)}
+            onOpen={(thing) =>
+              send({
+                _tag: 'Went',
+                to: { _tag: 'OpenApp', app: line.app, thing },
+              })
+            }
           />
         </Message>
       );

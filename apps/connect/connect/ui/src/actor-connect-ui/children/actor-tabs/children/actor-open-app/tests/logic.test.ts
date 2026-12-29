@@ -100,6 +100,7 @@ const seenWith = (
       released: { serverSha256: todos.serverSha256, ui: todos.ui },
     },
     isShown: true,
+    thing: null,
     release: { update: null },
   },
   data: {
@@ -175,6 +176,16 @@ describe('OpenApp', () => {
     const s = start();
     s.send({ _tag: 'UpdateAsked' });
     s.emitted({ _tag: 'UpdateAsked' });
+  });
+
+  it('says a thing was closed only while one is open from a chat', () => {
+    const closed = { _tag: 'ThingClosed' } as const;
+    const left = { _tag: 'ThingLeft' } as const;
+    expect(() => start().send(closed).emitted(left)).toThrow();
+    const thing = { collection: 'Todos', id: 'milk', computerId: 'ada-mini' };
+    Story.start(OpenApp, { props: { ...props, thing } })
+      .send(closed)
+      .emitted(left);
   });
 
   it('asks Cloud again when its App checks for updates', () => {

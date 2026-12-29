@@ -44,6 +44,7 @@ export const ChatShape = Actor.define('Chat', {
     account: Account,
     connections: Connections,
     computer: Computer,
+    computers: Schema.Array(Computer),
     apps: Schema.Array(YourApp),
     chatId: Schema.String,
     chat: Schema.NullOr(ChatSeen),

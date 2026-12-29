@@ -50,11 +50,11 @@ package is private.
 An App's contract is made of three kinds of parts, and nothing else. Files are
 apart from it.
 
-| Kind         | What it is                        | An AI gets, when it is described |
-| ------------ | --------------------------------- | -------------------------------- |
-| `collection` | rows, which the UI always follows | `list_todos`, 50 at a time       |
-| `single`     | one value, asked for or followed  | `read_summary`                   |
-| `mutation`   | something the server does         | `add_todo`                       |
+| Kind         | What it is                        | An AI gets, when it is described                                  |
+| ------------ | --------------------------------- | ----------------------------------------------------------------- |
+| `collection` | rows, which the UI always follows | `list_todos`, 50 at a time, and `show_todos` when it has a `card` |
+| `single`     | one value, asked for or followed  | `read_summary`                                                    |
+| `mutation`   | something the server does         | `add_todo`                                                        |
 
 1. **A collection or a single is a noun, a mutation a verb and a noun.** The name
    is what a person and an AI both read.
@@ -71,6 +71,10 @@ apart from it.
    needs a collection that lists it.
 8. **What is long comes in parts**, such as a transcript, so an AI's answer
    stays small.
+9. **A collection people talk about has a `card`**: from one row, its title, a line and
+   a picture, the path of one of the App's own files. The
+   [Assistant](assistant.md#cards) shows it in a chat, and pressing it opens the App with
+   that thing in `Things`. The App shows the thing, or says that it is gone.
 
 ## 4. How an App is released
 

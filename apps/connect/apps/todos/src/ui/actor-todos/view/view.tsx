@@ -7,6 +7,7 @@ import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import pkg from '../../../../package.json' with { type: 'json' };
+import { problemWithThing } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
 import { DeleteDrawer } from './delete-drawer.tsx';
@@ -14,6 +15,7 @@ import { Todos } from './todos.tsx';
 
 export function Body(self: ViewPropsOf<typeof TodosShape>) {
   const { root, state, model, data, send } = self;
+  const lost = problemWithThing(self);
   return (
     <GestureProvider>
       <div {...root} className="flex h-full">
@@ -21,6 +23,19 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
           <TrailScreen name="Todos">
             <Page
               notices={[
+                lost === null
+                  ? null
+                  : {
+                      id: 'thing',
+                      content: (
+                        <p
+                          role="status"
+                          className="pt-3 text-label text-pretty text-muted-foreground"
+                        >
+                          {lost}.
+                        </p>
+                      ),
+                    },
                 model.problem === null
                   ? null
                   : {

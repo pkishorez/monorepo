@@ -11,7 +11,16 @@ import {
   replicaLayer,
   WaitForEver,
 } from '../../tests/notes.ts';
-import { Computers, Files, Haptics, rowsTogether, Screen } from '../index.ts';
+import {
+  Computers,
+  Files,
+  Haptics,
+  howIsThing,
+  thingLine,
+  rowsTogether,
+  Screen,
+  Things,
+} from '../index.ts';
 
 const run = <A, E>(test: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(test).pipe(Effect.timeout('8 seconds')));
@@ -447,4 +456,95 @@ describe('the device', () => {
         yield* connectState(world, ({ haptics }) => `${haptics}` === 'success');
       }),
     ));
+});
+
+describe('a thing opened from a chat', () => {
+  const MILK = { collection: 'Notes', id: 'milk', computerId: 'ada-mini' };
+
+  it('is told, shows its Computer, and is left again', () =>
+    run(
+      Effect.gen(function* () {
+        const { world, open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          const computers = yield* Computers;
+          const things = yield* Things;
+          yield* computers.choose('ada-macbook');
+          yield* seen(
+            computers.changes,
+            ({ chosen }) => chosen === 'ada-macbook',
+          );
+          yield* world.control('connect', 'OpenThing', MILK);
+          expect(yield* seen(things.changes, (now) => now !== null)).toEqual(
+            MILK,
+          );
+          yield* seen(computers.changes, ({ chosen }) => chosen === 'ada-mini');
+          yield* things.leave;
+          yield* seen(things.changes, (now) => now === null);
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+
+  it('leaves all Computers shown when no one was chosen', () =>
+    run(
+      Effect.gen(function* () {
+        const { world, open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          const computers = yield* Computers;
+          const things = yield* Things;
+          yield* world.control('connect', 'OpenThing', MILK);
+          yield* seen(things.changes, (now) => now !== null);
+          const now = yield* seen(computers.changes, () => true);
+          expect(now.chosen).toBeNull();
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+
+  it('is there, gone, away or looked for', () => {
+    const computers = (...all: ReadonlyArray<string>) => ({
+      all: all.map((computerId) => ({
+        computerId,
+        name: computerId,
+        reachable: true,
+      })),
+      chosen: null,
+    });
+    const read = (value: ReadonlyArray<string>, stale = false) =>
+      ({
+        _tag: 'Success',
+        value,
+        fetching: stale,
+        stale,
+        paused: false,
+        hasOlder: false,
+        loadingOlder: false,
+        at: 0,
+      }) as const;
+    const how = (
+      now: ReturnType<typeof read> | { readonly _tag: 'Pending' },
+      reachable = true,
+    ) =>
+      howIsThing(
+        MILK,
+        computers('ada-mini'),
+        [{ computerId: 'ada-mini', name: 'Ada-Mini', reachable, read: now }],
+        (id) => id,
+      );
+    expect(how(read(['milk']))).toBe('there');
+    expect(how(read(['milk'], true), false)).toBe('there');
+    expect(how(read(['bread']))).toBe('gone');
+    expect(how(read(['bread'], true))).toBe('looking');
+    expect(how({ _tag: 'Pending' })).toBe('looking');
+    expect(how(read(['bread']), false)).toBe('away');
+    expect(howIsThing(MILK, computers('ada-macbook'), [], () => '')).toBe(
+      'gone',
+    );
+    expect(howIsThing(MILK, null, null, () => '')).toBe('looking');
+    const line = (how: Parameters<typeof thingLine>[0]) =>
+      thingLine(how, 'note', MILK, computers('ada-mini'));
+    expect(line('gone')).toBe('This note isn’t there any more');
+    expect(line('away')).toBe('This note shows once ada-mini is back');
+    expect([line('there'), line('looking')]).toEqual([null, null]);
+  });
 });

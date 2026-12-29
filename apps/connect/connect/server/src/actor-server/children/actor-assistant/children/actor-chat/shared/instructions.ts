@@ -15,6 +15,9 @@ const WHO =
 const APPS =
   "The User's Apps are the tools of the MCP server `connect`. The name of a tool begins with its App. For what an App holds, always use its tools, never its files.";
 
+const CARDS =
+  'When your answer is about things an App holds, such as one video or a few todos, call the show tool of that App with their ids: the User sees each as a card, and presses it to open it. Say in a line why these, and do not list again what the cards show.';
+
 const OWN =
   'The tools of `connect` with no App in their name are your own. When the User wants something done later or again and again, use `schedule`, never a timer, cron or a reminder of your own. When they tell you something to keep in mind in every chat, use `remember`. Change or stop either with your tools too. The User sees each as a card, so add at most one short sentence.';
 
@@ -31,6 +34,7 @@ export const instructionsFor = ({ computers, memories, isScheduled }: Known) =>
   [
     WHO,
     APPS,
+    CARDS,
     OWN,
     ...(isScheduled ? [ALONE] : []),
     ...(computers.length > 1 ? [SEVERAL] : []),

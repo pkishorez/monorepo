@@ -18,7 +18,11 @@ import { appReplica } from '../ui/index.ts';
 import { Note, notesTable } from './fixture.ts';
 
 export const NotesContract = defineAppContract({
-  Notes: collection({ entity: Note, mcp: 'The notes in the book.' }),
+  Notes: collection({
+    entity: Note,
+    mcp: 'The notes in the book.',
+    card: ({ text }) => ({ title: text, line: `${text.length} letters` }),
+  }),
   Longest: single({
     input: { atLeast: Schema.Int },
     output: Schema.Struct({ text: Schema.String }),

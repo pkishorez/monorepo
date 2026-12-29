@@ -7,6 +7,7 @@ import {
   approve,
   ask,
   button,
+  namesSaid,
   openAssistant,
   openTab,
   see,
@@ -22,11 +23,6 @@ const THERE = 'Feed the cat';
 const DELETE_IT = `Delete “${THERE}”?`;
 
 const said = (page: Page) => page.getByRole('log');
-
-const namesSaid = async (page: Page) =>
-  /Say onComputer: one of (.+?), (.+?)\./
-    .exec((await said(page).textContent()) ?? '')
-    ?.slice(1) ?? [];
 
 const list = (onComputer?: string) =>
   toUse('list_todos', onComputer === undefined ? {} : { onComputer });

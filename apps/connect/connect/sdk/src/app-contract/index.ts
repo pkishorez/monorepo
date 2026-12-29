@@ -25,6 +25,7 @@ export const fileUrl = ({ url, key }: AppServer, path: string): string =>
 
 export type {
   AnyAppContract,
+  AppCard,
   AppContract,
   AppParts,
   Collection,
