@@ -14,6 +14,7 @@ import {
   COMPOSER_CLASS,
   COMPOSER_COLUMN_CLASS,
   EDITOR_CLASS,
+  EMPTY_SEND_CLASS,
   FOOT_CLASS,
   REASON_CLASS,
   TEXTAREA_CLASS,
@@ -96,6 +97,7 @@ export function Composer({
       type="button"
       size="icon"
       aria-label={sendLabel}
+      className={attachments ? '' : EMPTY_SEND_CLASS}
       disabled={sendDisabled || closed}
       onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => {

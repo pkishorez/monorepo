@@ -42,6 +42,9 @@ routed app the next screen is the Outlet, and closing goes to the list's Route.
 `wide` is what the next screen is from 768px: a `page`, the default, or a
 `panel`. It needs a `GestureProvider` above it.
 
+On a phone the opened screen covers its own Stack. To cover more, such as a tab
+bar under it, put the Stack in a `StackOver` with the `element` to cover.
+
 For one more level, put a Stack in the `StackNext`. Esc and a swipe each close
 one screen.
 

@@ -26,6 +26,7 @@ import {
   type UIEvent,
 } from 'react';
 import { cn } from '../../foundations/index.ts';
+import { ScreenSwipes } from '../shared/index.ts';
 import {
   Empty,
   EmptyDescription,
@@ -110,7 +111,16 @@ export type TabsTabProps = Omit<
   };
 
 export type TabsPanelsProps = Omit<ComponentProps<'div'>, 'className'> &
-  ClassName;
+  ClassName & {
+    /**
+     * Whether a swipe may start anywhere on the Stack or Trail screen they are
+     * in, its header and its dock too: false by default, only on the panels.
+     *
+     * For the one row of tabs a screen is about. While that screen keeps one
+     * that was closed, a swipe left brings that back first.
+     */
+    readonly anywhere?: boolean;
+  };
 
 export type TabsPanelProps = Omit<
   ComponentProps<typeof PanelPrimitive>,
@@ -248,12 +258,15 @@ export function TabsTab({ className, children, ...props }: TabsTabProps) {
  * A swipe left goes to the next tab, a swipe right to the one before.
  */
 export function TabsPanels({
+  anywhere = false,
   className,
   children,
   onScrollCapture,
   ...props
 }: TabsPanelsProps) {
   const { motion, value, fill } = useTabs('TabsPanels');
+  const screen = use(ScreenSwipes);
+  const isOnScreen = anywhere && screen !== null;
   const panels = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (panels.current === null) return;
@@ -274,27 +287,36 @@ export function TabsPanels({
     onScrollCapture?.(event);
     if (fill) readScrolledUnderRow();
   };
+  const zone = fill ? FILL_ZONE_CLASS : undefined;
+  const swiped = (
+    <>
+      <PanelsSwipe
+        motion={motion}
+        value={value}
+        count={Children.count(children)}
+        isLeftTaken={isOnScreen && screen.bringsBack}
+      />
+      <div
+        {...props}
+        ref={panels}
+        onScrollCapture={onScroll}
+        data-slot="tabs-panels"
+        data-under={fill && scrolledUnderRow ? '' : undefined}
+        className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
+      >
+        {children}
+      </div>
+    </>
+  );
   return (
     <InPanelsContext value={true}>
-      <GestureProvider>
-        <GestureZone className={fill ? FILL_ZONE_CLASS : undefined}>
-          <PanelsSwipe
-            motion={motion}
-            value={value}
-            count={Children.count(children)}
-          />
-          <div
-            {...props}
-            ref={panels}
-            onScrollCapture={onScroll}
-            data-slot="tabs-panels"
-            data-under={fill && scrolledUnderRow ? '' : undefined}
-            className={cn(PANELS_CLASS, fill && FILL_PANELS_CLASS, className)}
-          >
-            {children}
-          </div>
-        </GestureZone>
-      </GestureProvider>
+      {isOnScreen ? (
+        <div className={zone}>{swiped}</div>
+      ) : (
+        <GestureProvider>
+          <GestureZone className={zone}>{swiped}</GestureZone>
+        </GestureProvider>
+      )}
     </InPanelsContext>
   );
 }
@@ -305,10 +327,12 @@ function PanelsSwipe({
   motion,
   value,
   count,
+  isLeftTaken,
 }: {
   readonly motion: TabsMotion;
   readonly value: string | null;
   readonly count: number;
+  readonly isLeftTaken: boolean;
 }) {
   const [ways, setWays] = useState({ left: false, right: false });
   useEffect(() => {
@@ -328,7 +352,7 @@ function PanelsSwipe({
       motion.drop(sign * (at?.velocity ?? 0));
     };
     return {
-      enabled: ways[way],
+      enabled: ways[way] && !(way === 'left' && isLeftTaken),
       direction: way,
       fingers: 1,
       onStart: () => {

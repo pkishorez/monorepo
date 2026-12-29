@@ -12,7 +12,7 @@ import {
 } from '../../components/shared/index.ts';
 import { STACK_CLASS } from './styles.ts';
 import type { StackWide } from './styles.ts';
-import { Within, type Next, type Sheet } from './within.ts';
+import { Over, Within, type Next, type Sheet } from './within.ts';
 
 export type StackProps = {
   /** What the next screen is from `md`: a whole `page`, the default, or a `panel` beside this one. */
@@ -32,21 +32,46 @@ export type StackProps = {
 export function Stack({ wide = 'page', children }: StackProps) {
   const isWide = useLarge();
   const { element, ref } = useBesides();
+  const over = useContext(Over);
   const gone = useMotionValue(1);
   const [next, setNext] = useState<Next>('none');
   const sheet = useRef<Sheet>(null);
   const returnsTo = useRef<Element>(null);
   const within = useMemo(
-    () => ({ isWide, wide, gone, next, setNext, sheet, returnsTo }),
-    [isWide, wide, gone, next],
+    () => ({ isWide, wide, over, gone, next, setNext, sheet, returnsTo }),
+    [isWide, wide, over, gone, next],
   );
   return (
     <div ref={ref} data-slot="stack" className={STACK_CLASS}>
       <Within value={within}>
-        <Besides element={element}>{children}</Besides>
+        <Over value={null}>
+          <Besides element={element}>{children}</Besides>
+        </Over>
       </Within>
     </div>
   );
+}
+
+export type StackOverProps = {
+  /**
+   * The element to cover, `relative` or `absolute`, or inside one that is.
+   *
+   * None leaves each Stack to cover itself.
+   */
+  readonly element: HTMLElement | null;
+  /** The Stacks, or Trails, whose next screens cover it. */
+  readonly children: ReactNode;
+};
+
+/**
+ * Lets the next screen of the Stacks inside cover more than its own Stack: an
+ * element around it, such as an app's whole window with its tab bar.
+ *
+ * What it covers stays where it is, so nothing has to move away as the screen
+ * opens, or back as it closes. A Stack inside such a screen covers only itself.
+ */
+export function StackOver({ element, children }: StackOverProps) {
+  return <Over value={element}>{children}</Over>;
 }
 
 /** The button at the start of an opened screen's header: back, or a cross where the screen is a panel. */

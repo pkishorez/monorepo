@@ -2,7 +2,9 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { elapsed } from '../elapsed.ts';
 import {
+  Activity,
   Composer,
   ComposerTextarea,
   Message,
@@ -51,6 +53,24 @@ const press = (key: string, init: KeyboardEventInit = {}) =>
       }),
     );
   });
+
+describe('Activity', () => {
+  it('says how long it has been, but not to a screen reader', () => {
+    draw(<Activity since={Date.now() - 3000}>Thinking…</Activity>);
+    const line = host.querySelector('[role=status]')!;
+    expect(line.textContent).toBe('Thinking…3s');
+    expect(line.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it.each([
+    [0, '0s'],
+    [59_999, '59s'],
+    [65_000, '1m 5s'],
+    [-500, '0s'],
+  ])('writes %i ms as %s', (ms, said) => {
+    expect(elapsed(1000, 1000 + ms)).toBe(said);
+  });
+});
 
 describe('Message', () => {
   it('says who it is from', () => {

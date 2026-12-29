@@ -35,7 +35,7 @@ export type TabBarProps = ComponentProps<'nav'> & {
   readonly 'aria-label': string;
 };
 
-/** The bar: `TabBarGroup`s and `TabBarItem`s in a row, clear of the home indicator. */
+/** The bar: `TabBarGroup`s and `TabBarItem`s in a row, clear of the home indicator, and gone while the keyboard is up. */
 export function TabBar({ className, ...props }: TabBarProps) {
   return <nav {...props} className={cn(BAR_CLASS, className)} />;
 }

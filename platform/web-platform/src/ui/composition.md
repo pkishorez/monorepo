@@ -99,7 +99,9 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   list stays drawn, and keeps its place, under it. With `open`, a closed
   screen is kept too, its edge rests at the right of a phone, and a swipe left brings it back. From `md` it is a whole page, or with
   `wide="panel"` a column beside the first. One more level is a Stack in
-  the opened screen.
+  the opened screen. Around a `StackOver`, on a phone it covers more than its
+  Stack, such as the `TabBar` too: the bar never moves, so nothing has to
+  come back as the screen closes.
 - **Going deeper, level after level, is a `Trail`.** It is a Stack on a
   phone, with the same parts, `TrailScreen` and `TrailNext`; from `md` the newest is the largest, the earlier ones lie smaller
   behind it, and the cursor on one slides the later ones aside. Lay each
@@ -303,7 +305,10 @@ Apps compose web-platform's components; they never restyle them.
   with the screen, with no border or background of their own, so the
   content moves rather than a box. A tap there slides to its panel.
   Under a mouse (`pointer: fine`) a click or a key switches at once, with
-  no slide, as under reduced motion.
+  no slide, as under reduced motion. For the one row of tabs a Stack or
+  Trail screen is about, `anywhere` lets the swipe start on its header or
+  dock too. While that screen keeps one just closed, a swipe left brings
+  that back first.
 - **Pill by default, highlight to stand out.** Tabs keep the default
   `pill`, with panels or without. `variant="highlight"` is for the one row
   on a screen that should stand out; never two on a screen.

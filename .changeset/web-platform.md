@@ -25,6 +25,9 @@
 - `ui/blocks/folder-picker` gives `FolderPicker`: a computer's folders, with the way down to one and a search.
 - `ui/components/progress` gives `Progress`: a thin bar that fills smoothly as work goes on, read out as a progress bar.
 - A `Stack` given `open` keeps a closed screen with its scroll and all it holds, and on a phone a swipe left draws it back in. `useStackOpen` and `useTrailOpen` say whether the screen they are called in is open.
+- `StackOver` lets the next screen of a Stack or Trail cover more than its own Stack on a phone, such as the app's tab bar too, so the bar never has to move away and back.
+- `TabsPanels` takes `anywhere`: a swipe starts anywhere on the Stack or Trail screen, its header and dock too. While a closed screen is kept, a swipe left brings that back first.
+- `Activity` takes `since`, and counts up how long it has been.
 - `StatusDot` draws `ready` in green and has a new tone `waiting`, in amber, for what waits for a person.
 - `ContextMenu` takes `align`, `SwipeRow` takes `returns`, `AccountMenu` takes `onSettings`, and `Page` takes `notices`, messages above its content that fade in as the content makes room.
 - `ListGlyph` is the soft square that leads a row that is a thing. `ui/foundations` exports `useLarge`, and `ui/components/resizable` exports `useDefaultLayout`.
@@ -38,11 +41,13 @@
 - A press on a tab answers at once: its mark slides in 150ms, and with a mouse the panel switches with no slide. Only a finger or a pen scrubs a row of tabs.
 - On iPhone, a swipe between tabs no longer stops halfway.
 - `Header` and `SidebarHeader` keep room above their row, or the notch where that is taller, so their buttons no longer sit against the top of the window.
+- A `TabBar` is gone while the keyboard is up, so what is above it sits right on the keyboard. A `Composer` whose Send is off no longer looks as if its field were too, and Send is quiet until there is something to send.
 - A `Skeleton` fades in only after half a second, so what loads quickly is simply there. `animate-shown-late` does the same for anything else.
 - A Drawer's dim and blur fade in with it, where the blur snapped in at the end.
 - `Pwa` registers no service worker in a native app.
 - In a frame, a Dialog uses all the room above the keyboard, and a sandboxed frame follows its parent's theme.
 - A `Gallery` item with more than its picture opens fitted to the screen. It opened zoomed in, and off to one side.
+- A `Transcript` stays at the end it opened on, until the reader scrolls or sends. It was left above the end when a card, a picture or newer messages were drawn late.
 - A message just sent goes to the top of a `Transcript` also in a screen that is still sliding in, and the view keeps its place when its size changes.
 - A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.

@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
+import { elapsed } from './elapsed.ts';
 import {
   ACTIONS_CLASS,
   ACTIVITY_CLASS,
   ACTIVITY_DOT_CLASS,
+  ACTIVITY_TIME_CLASS,
   REPLY_CLASS,
   USER_CLASS,
   WRITING_CLASS,
@@ -61,14 +64,30 @@ export function Writing({ label = 'Writing' }: WritingProps) {
 export type ActivityProps = {
   /** What is happening now, in a few words, such as the tool in use. */
   readonly children: ReactNode;
+  /** Since when, in ms since the epoch: how long it has been counts up after it. */
+  readonly since?: number;
 };
 
-/** One quiet line under a reply saying what is happening now, as which tool is in use. */
-export function Activity({ children }: ActivityProps) {
+/** One quiet line under a reply saying what is happening now, as which tool is in use, and for how long. */
+export function Activity({ children, since }: ActivityProps) {
   return (
     <p role="status" className={ACTIVITY_CLASS}>
       <span aria-hidden className={ACTIVITY_DOT_CLASS} />
       <span className="min-w-0 truncate">{children}</span>
+      {since !== undefined && <Elapsed since={since} />}
     </p>
+  );
+}
+
+function Elapsed({ since }: { readonly since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <span aria-hidden className={ACTIVITY_TIME_CLASS}>
+      {elapsed(since, now)}
+    </span>
   );
 }

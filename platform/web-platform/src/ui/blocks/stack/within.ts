@@ -13,12 +13,15 @@ export interface Sheet {
 export interface Surroundings {
   readonly isWide: boolean;
   readonly wide: StackWide;
+  readonly over: HTMLElement | null;
   readonly gone: MotionValue<number>;
   readonly next: Next;
   readonly setNext: (next: Next) => void;
   readonly sheet: RefObject<Sheet | null>;
   readonly returnsTo: RefObject<Element | null>;
 }
+
+export const Over = createContext<HTMLElement | null>(null);
 
 export const Within = createContext<Surroundings | null>(null);
 

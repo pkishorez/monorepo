@@ -7,7 +7,9 @@ How the Chat block's parts behave, and why. How to use them is in
 
 - `Activity` is one quiet line under a reply, saying what is happening now
   in a few words, such as the tool in use. Its dot breathes; under reduced
-  motion it holds still. There is only ever one: a row of states is noise.
+  motion it holds still. With `since`, how long it has been counts up after
+  it; a screen reader hears only the words, or it would speak every second.
+  There is only ever one: a row of states is noise.
 - What the person said is a bubble at the end of the line, in the words they
   typed. A reply is open text at a reading measure, holding whatever the
   caller draws: Markdown, a tool's line, `Writing`, `MessageActions`.
@@ -25,6 +27,8 @@ How the Chat block's parts behave, and why. How to use them is in
   `pattern` and the like never stop it) and the event has no `submitter`: a
   `submit` handler checks what it needs itself and never reads which button
   sent.
+- Send is quiet while a plain editor is empty and nothing is attached: a
+  press would do nothing, so it does not ask for one.
 - Under a mouse, Enter sends and Shift+Enter starts a line. On a touch screen
   Enter starts a line and the Send button sends, because a phone's keyboard
   has no Shift+Enter. Cmd or Ctrl+Enter always sends.
@@ -38,8 +42,10 @@ How the Chat block's parts behave, and why. How to use them is in
 
 ## Transcript
 
-- It opens at the end, and asks for older messages (`onOlder`) as the view
-  nears the top.
+- It opens at the end, and stays there until the reader scrolls or sends:
+  what is drawn late, such as a card or newer messages, never pushes the end
+  out of view. It asks for older messages (`onOlder`) as the view nears the
+  top.
 - Only the messages within a screen or so of the view are drawn. The rest are
   room of the height they were measured at, or a guess, so thousands cost what
   a few do. The drawn run changes only every so often, never on every pixel of
@@ -48,8 +54,8 @@ How the Chat block's parts behave, and why. How to use them is in
   page of older messages arrives about as tall as it will be. It changes only
   when messages come or go, never as a reply grows, so the room for thousands
   of unmeasured messages does not shift under the reader.
-- It never scrolls by itself, unless it `follow`s: then, while the reader
-  is at the end, a reply that grows keeps the end in view. Scrolled up more
+- Once the reader has scrolled, it follows only with `follow`: then,
+  while the reader is at the end, a reply that grows keeps the end in view. Scrolled up more
   than 8px it stays put, and back at the end it follows again.
 - Otherwise it never scrolls by itself. Where the reader is, is one anchor: the message
   at the top of the view and how far down it starts. The reader's scrolls set

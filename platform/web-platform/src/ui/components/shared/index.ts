@@ -21,4 +21,5 @@ export {
   SHEET_GRIP,
 } from './surfaces.ts';
 export { isFilled, IsOpen, Opened, useEscape } from './opened.ts';
+export { ScreenSwipes } from './swipes.ts';
 export { DockSlotContext, UnderContext } from './page-header.ts';

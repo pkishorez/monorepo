@@ -6,6 +6,7 @@ import {
   useRef,
 } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { GestureZone, useBackSwipe } from '@kestack/use-gesture';
 import {
   animate,
@@ -23,7 +24,7 @@ import {
   useEscape,
 } from '../../components/shared/index.ts';
 import { SPRING } from '../../foundations/index.ts';
-import { SHEET, ZONE_CLASS } from './styles.ts';
+import { DIM_CLASS, SHEET, ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
 const COMES = { ...SPRING, visualDuration: 0.25 };
@@ -53,7 +54,8 @@ export function StackNext({
   onOpenChange,
   children,
 }: StackNextProps) {
-  const { isWide, setNext } = useWithin('StackNext');
+  const { isWide, over, gone, setNext } = useWithin('StackNext');
+  const dim = useTransform(gone, (at) => 1 - at);
   const isThere = isFilled(children);
   const isOpen = isThere && open;
   const isShown = useRef(false);
@@ -67,8 +69,9 @@ export function StackNext({
   }, [isThere, isOpen, setNext]);
 
   if (!isThere) return null;
-  return (
-    <Beside>
+  const screen = (
+    <>
+      <motion.div aria-hidden style={{ opacity: dim }} className={DIM_CLASS} />
       <GestureZone
         style={isWide ? SELECTABLE : undefined}
         className={ZONE_CLASS}
@@ -81,8 +84,9 @@ export function StackNext({
           {children}
         </Sheet>
       </GestureZone>
-    </Beside>
+    </>
   );
+  return over === null ? <Beside>{screen}</Beside> : createPortal(screen, over);
 }
 
 function Sheet({

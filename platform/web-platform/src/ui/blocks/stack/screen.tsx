@@ -1,9 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { GestureZone, useForwardSwipe } from '@kestack/use-gesture';
 import { motion, useTransform } from 'motion/react';
-import { SELECTABLE, WithinScreen } from '../../components/shared/index.ts';
-import { BASE_CLASS, DIM_CLASS, SCREEN_ZONE_CLASS } from './styles.ts';
+import {
+  ScreenSwipes,
+  SELECTABLE,
+  WithinScreen,
+} from '../../components/shared/index.ts';
+import { BASE_CLASS, SCREEN_ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
 const ASIDE = -25;
@@ -12,7 +16,7 @@ const ASIDE = -25;
 export function StackScreen({ children }: { readonly children: ReactNode }) {
   const { isWide, wide, gone, next, returnsTo } = useWithin('StackScreen');
   const aside = useTransform(gone, (at) => `${ASIDE * (1 - at)}%`);
-  const dim = useTransform(gone, (at) => 1 - at);
+  const swipes = useMemo(() => ({ bringsBack: next === 'kept' }), [next]);
   const isCovered = next === 'open' && !(isWide && wide === 'panel');
 
   useEffect(() => {
@@ -38,14 +42,9 @@ export function StackScreen({ children }: { readonly children: ReactNode }) {
         style={{ x: aside }}
         className={BASE_CLASS}
       >
-        <WithinScreen>{children}</WithinScreen>
-        {next !== 'none' && (
-          <motion.div
-            aria-hidden
-            style={{ opacity: dim }}
-            className={DIM_CLASS}
-          />
-        )}
+        <ScreenSwipes value={swipes}>
+          <WithinScreen>{children}</WithinScreen>
+        </ScreenSwipes>
       </motion.div>
     </GestureZone>
   );

@@ -259,10 +259,33 @@ describe('Transcript', () => {
     expect(atEnd()).toBe(false);
   });
 
-  it('never moves as a reply grows at the end', () => {
+  it('stays at the end as what it opened on grows and more arrives', () => {
     const items = itemsOf(0, 50);
     show(items);
     show(items);
+    heights.set('m49', 900);
+    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }]);
+    expect(atEnd()).toBe(true);
+    show(itemsOf(0, 60));
+    expect(atEnd()).toBe(true);
+    expect(jump()).toBe(null);
+  });
+
+  it('leaves the end for a scroll the page has not told of yet', () => {
+    const items = itemsOf(0, 50);
+    show(items);
+    show(items);
+    const top = scroller().scrollTop - 300;
+    scroller().scrollTop = top;
+    show([...items]);
+    expect(scroller().scrollTop).toBe(top);
+  });
+
+  it('never moves as a reply grows, once the reader has scrolled', () => {
+    const items = itemsOf(0, 50);
+    show(items);
+    show(items);
+    scrollTo(scroller().scrollTop - 4);
     const top = scroller().scrollTop;
     const shown = topOf('m47');
     heights.set('m49', 900);

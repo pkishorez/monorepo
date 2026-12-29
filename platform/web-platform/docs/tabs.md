@@ -75,6 +75,11 @@ them is in [composition.md](../src/ui/composition.md#tabs).
 - A swipe toward no panel, past the first or the last, is not the panels':
   the zones around them get it, such as a back swipe or a sidebar.
   `overscroll-x-none` stops the panels at the ends with no rubber band.
+- With `anywhere`, the panels listen in the zone of the Stack or Trail screen
+  they are in, instead of one of their own, so a swipe works from its header
+  and its dock. The forward swipe listens there too. Two that want the same way
+  in one zone would both move, so the tabs leave a swipe left alone while the
+  screen keeps a closed one.
 - No tab is selected while a finger rests on the panels.
 - Some browsers miss `scrollend` after a swipe, so a 150ms rest in the scroll
   events counts as the end too. A finger lifting may leave the panels still

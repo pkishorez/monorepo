@@ -271,7 +271,7 @@ export function Transcript<T>({
     if (why === 'scrolled') {
       if (moved) record();
     } else {
-      if (moved && live.anchor.at === 'item') record();
+      if (moved) record();
       if (!takePin()) return;
       layRoom();
       restore();
@@ -299,8 +299,6 @@ export function Transcript<T>({
         from: live.keys[next.from]!,
         to: next.to === live.keys.length - 1 ? null : live.keys[next.to]!,
       });
-    else if (live.anchor.at === 'end' && why !== 'scrolled' && next !== null)
-      record();
 
     const first = live.keys[0];
     if (
