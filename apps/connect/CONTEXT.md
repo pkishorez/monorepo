@@ -113,7 +113,7 @@ One thing of an App shown in a chat, by its title, a line and a picture. Pressin
 _Avoid_: widget, embed, preview
 
 **Schedule**:
-Something a chat does by itself at a time, once or every week. It belongs to its chat.
+Something a chat does by itself at a time, once or every week. Its answers land in its chat, or in a new one once that chat is removed.
 _Avoid_: job, cron, routine, automation, reminder
 
 **Memory**:

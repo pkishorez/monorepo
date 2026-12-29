@@ -94,7 +94,7 @@ const keepsTheContract = (
   it('keeps what a chat says in order, gives what comes after, and forgets it all', () =>
     using(
       Effect.gen(function* () {
-        const { chats, keepChat, forgetChat, say, messages } =
+        const { chats, keepChat, forgetChat, forgetMessages, say, messages } =
           yield* AssistantData;
         const texts = (after: string | null) =>
           messages('todos', after).pipe(
@@ -140,6 +140,10 @@ const keepsTheContract = (
         expect((yield* Fiber.join(next)).flat()).toMatchObject([
           { text: 'Three', due: 7 },
         ]);
+        yield* forgetMessages('todos');
+        expect(yield* chats).toHaveLength(1);
+        expect(yield* now(null)).toEqual([]);
+        yield* say('todos', said('Four'), null);
         yield* forgetChat('todos');
         expect(yield* chats).toEqual([]);
         expect(yield* now(null)).toEqual([]);

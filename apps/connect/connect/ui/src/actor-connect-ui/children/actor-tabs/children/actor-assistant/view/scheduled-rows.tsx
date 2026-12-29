@@ -13,6 +13,7 @@ import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type {
+  ChatSeen,
   ScheduleChange,
   ScheduleSeen,
 } from '../../../../../../replica/index.ts';
@@ -21,12 +22,14 @@ import { WhenDrawer } from './shared/index.ts';
 
 export function ScheduledRows({
   schedules,
+  chats,
   isHere,
   onOpen,
   onChange,
   onRemove,
 }: {
   readonly schedules: ReadonlyArray<ScheduleSeen>;
+  readonly chats: ReadonlyArray<ChatSeen>;
   readonly isHere: boolean;
   readonly onOpen: (chatId: string) => void;
   readonly onChange: (scheduleId: string, change: ScheduleChange) => void;
@@ -39,7 +42,11 @@ export function ScheduledRows({
           key={schedule.scheduleId}
           schedule={schedule}
           isHere={isHere}
-          onOpen={() => onOpen(schedule.chatId)}
+          onOpen={
+            chats.some(({ chatId }) => chatId === schedule.chatId)
+              ? () => onOpen(schedule.chatId)
+              : null
+          }
           onChange={(change) => onChange(schedule.scheduleId, change)}
           onRemove={() => onRemove(schedule.scheduleId)}
         />
@@ -57,7 +64,7 @@ function ScheduledRow({
 }: {
   readonly schedule: ScheduleSeen;
   readonly isHere: boolean;
-  readonly onOpen: () => void;
+  readonly onOpen: (() => void) | null;
   readonly onChange: (change: ScheduleChange) => void;
   readonly onRemove: () => void;
 }) {
@@ -83,7 +90,8 @@ function ScheduledRow({
           type="button"
           {...ROW_DATA}
           className={rowClass({ lines: 2 })}
-          onClick={onOpen}
+          disabled={onOpen === null && !isHere}
+          onClick={onOpen ?? (() => setChanging(true))}
         >
           <ListText>
             <ListTitle>{what}</ListTitle>

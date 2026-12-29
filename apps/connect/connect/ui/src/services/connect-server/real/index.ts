@@ -166,6 +166,10 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
       },
       memories: {
         watch: (at) => watch(at, (server) => server['Memories.Watch']()),
+        add: (at, memory) =>
+          asked(at, TO_READ, (server) => server['Memories.Add'](memory)),
+        change: (at, memory) =>
+          asked(at, TO_READ, (server) => server['Memories.Change'](memory)),
         forget: (at, memoryId) =>
           asked(at, TO_READ, (server) =>
             server['Memories.Forget']({ memoryId }),

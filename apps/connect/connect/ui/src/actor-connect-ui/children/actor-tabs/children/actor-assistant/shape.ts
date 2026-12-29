@@ -2,6 +2,8 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AddMemory,
+  ChangeMemory,
   ChangeSchedule,
   ChatSeen,
   Computer,
@@ -84,6 +86,10 @@ export const ScheduleRemoveAsked = Schema.Struct({
   description: 'Never does this again, until Undo puts it back.',
 });
 
+const Sentence = Schema.String.annotate({
+  examples: ['Always keep answers short.'],
+});
+
 export const ForgetAsked = Schema.Struct({ memoryId: MemoryId }).annotate({
   title: 'Forget',
   description:
@@ -121,6 +127,8 @@ export const AssistantShape = Actor.define('Assistant', {
       RemoveSchedule,
       RestoreSchedule,
       KnownMemories,
+      AddMemory,
+      ChangeMemory,
       ForgetMemory,
       RestoreMemory,
       MakePrimary,
@@ -185,6 +193,21 @@ export const AssistantShape = Actor.define('Assistant', {
     }),
     ScheduleChangeAsked,
     ScheduleRemoveAsked,
+    RememberAsked: Schema.Struct({
+      memoryId: MemoryId,
+      text: Sentence,
+    }).annotate({
+      title: 'Remember',
+      description:
+        'Keeps one sentence that every new chat on this Computer starts with. Its id is a new one.',
+    }),
+    MemoryChangeAsked: Schema.Struct({
+      memoryId: MemoryId,
+      text: Sentence,
+    }).annotate({
+      title: 'Change what it remembers',
+      description: 'Puts another sentence in place of one it remembers.',
+    }),
     ForgetAsked,
     UndoAsked,
     PrimaryAsked: Schema.Struct({}).annotate({

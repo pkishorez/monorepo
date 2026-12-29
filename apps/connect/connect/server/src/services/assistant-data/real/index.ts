@@ -17,6 +17,7 @@ const nothingKept = (cause: Cause.Cause<unknown>) => {
     chats: why,
     keepChat: () => why,
     forgetChat: () => why,
+    forgetMessages: () => why,
     schedules: why,
     keepSchedule: () => why,
     forgetSchedule: () => why,

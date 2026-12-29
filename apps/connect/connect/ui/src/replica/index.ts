@@ -638,14 +638,11 @@ export const KnownMemories = Replica.single('memories', {
 });
 
 export const RemoveChat = Replica.mutation('RemoveChat', {
-  requires: { chats: Chats, known: KnownSchedules },
+  requires: { chats: Chats },
   args: Schema.Struct(OneChat),
   error: NotDone,
-  optimistic: ({ account, computer, chatId }, { chats, known }) => {
+  optimistic: ({ account, computer, chatId }, { chats }) => {
     chats.at({ account, computer }).delete(chatId);
-    known.at({ account, computer }).update((now) => {
-      now.schedules = now.schedules.filter((one) => one.chatId !== chatId);
-    });
   },
   run: ({ address, key, chatId }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
@@ -731,6 +728,40 @@ export const RestoreSchedule = Replica.mutation('RestoreSchedule', {
     ).pipe(Effect.mapError(notDone)),
 });
 
+const OneMemory = Schema.Struct({ ...OnComputer, memory: MemorySeen });
+
+export const AddMemory = Replica.mutation('AddMemory', {
+  requires: { known: KnownMemories },
+  args: OneMemory,
+  error: NotDone,
+  optimistic: ({ account, computer, memory }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.memories = [memory, ...now.memories];
+    });
+  },
+  run: ({ address, key, memory }) =>
+    Effect.flatMap(ConnectServer, ({ memories }) =>
+      memories.add({ address, key }, memory),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const ChangeMemory = Replica.mutation('ChangeMemory', {
+  requires: { known: KnownMemories },
+  args: OneMemory,
+  error: NotDone,
+  optimistic: ({ account, computer, memory }, { known }) => {
+    known.at({ account, computer }).update((now) => {
+      now.memories = now.memories.map((one) =>
+        one.memoryId === memory.memoryId ? memory : one,
+      );
+    });
+  },
+  run: ({ address, key, memory }) =>
+    Effect.flatMap(ConnectServer, ({ memories }) =>
+      memories.change({ address, key }, memory),
+    ).pipe(Effect.mapError(notDone)),
+});
+
 export const ForgetMemory = Replica.mutation('ForgetMemory', {
   requires: { known: KnownMemories },
   args: Schema.Struct({ ...OnComputer, memoryId: Schema.String }),
@@ -748,7 +779,7 @@ export const ForgetMemory = Replica.mutation('ForgetMemory', {
 
 export const RestoreMemory = Replica.mutation('RestoreMemory', {
   requires: { known: KnownMemories },
-  args: Schema.Struct({ ...OnComputer, memory: MemorySeen }),
+  args: OneMemory,
   error: NotDone,
   optimistic: ({ account, computer, memory }, { known }) => {
     known.at({ account, computer }).update((now) => {

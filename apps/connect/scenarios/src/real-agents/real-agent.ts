@@ -14,6 +14,7 @@ import {
 } from '../shared/index.ts';
 
 const WHAT = 'Water the plants';
+const NPM = 'https://registry.npmjs.org/npm/latest';
 const THINKS = { timeout: 120_000 };
 
 const agents = (page: Page) =>
@@ -62,6 +63,19 @@ export const realAgent = (kind: 'Claude' | 'Codex') =>
       await card.click();
       await see(todo(page, WHAT));
       await openAssistant(page);
+    });
+    await run.step('It reads the internet', async () => {
+      const { version } = (await (await fetch(NPM)).json()) as {
+        readonly version: string;
+      };
+      await answerWith(
+        page,
+        `Which version does ${NPM} say now? Look it up, and answer with it.`,
+      );
+      await expect(page.getByRole('log').getByText(version).last()).toBeVisible(
+        THINKS,
+      );
+      await expect(button(page, 'Send reply')).toBeVisible(THINKS);
     });
     await run.step('It asks before it deletes', async () => {
       await answerWith(page, 'I did it already. Delete that todo.');

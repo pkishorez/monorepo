@@ -1,6 +1,8 @@
 export { nextAfter, PASSED } from './next-after.ts';
 export {
   changed,
+  chatWith,
+  goesOn,
   inThisZone,
   isRunFor,
   liveSchedules,

@@ -5,6 +5,7 @@ import { keepKey } from '../../../../shared/index.ts';
 import type { SchedulesShape } from './shape.ts';
 import {
   changed,
+  chatWith,
   inThisZone,
   isRunFor,
   liveSchedules,
@@ -91,30 +92,26 @@ export const waitForRun = (self: Self, run: string) =>
     const before = yield* self.get;
     const schedule = waitingSchedules(before).find((one) => runId(one) === run);
     if (schedule === undefined || schedule.nextAt === null) return;
-    const { scheduleId, nextAt: due } = schedule;
+    const { scheduleId, chatId, nextAt: due } = schedule;
     yield* untilTime(due);
     yield* self.until(
       ({ props }) =>
-        !props.chats?.some(({ prompts }) =>
-          prompts.some((one) => one !== run && isRunFor(scheduleId, one)),
+        !props.chats?.some(
+          ({ isRemoved, prompts }) =>
+            !isRemoved &&
+            prompts.some((one) => one !== run && isRunFor(scheduleId, one)),
         ),
     );
     const handOver = Effect.gen(function* () {
       const at = yield* Clock.currentTimeMillis;
       yield* self.send({ _tag: 'CameDue', scheduleId, due, at });
-      yield* self
-        .until(({ props }) =>
-          Boolean(
-            props.chats?.some(
-              ({ prompts, begun }) => prompts.includes(run) || begun === run,
-            ),
-          ),
-        )
+      const { props } = yield* self
+        .until(({ props }) => chatWith(props, run) !== undefined)
         .pipe(Effect.timeout(Duration.millis(LOOKS_EVERY)));
-      return at;
+      return { chatId: chatWith(props, run)?.chatId ?? chatId, at };
     });
-    const at = yield* Effect.retry(handOver, { while: () => true });
-    yield* self.send({ _tag: 'HandedOver', scheduleId, due, at });
+    const handed = yield* Effect.retry(handOver, { while: () => true });
+    yield* self.send({ _tag: 'HandedOver', scheduleId, due, ...handed });
   }).pipe(Effect.ignoreCause({ log: true }));
 
 const ready = (self: Self) => self.until(({ state }) => state._tag === 'Ready');

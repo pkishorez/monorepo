@@ -63,6 +63,18 @@ describe('what it remembers', () => {
       expect(texts(s)).toEqual([SHORT.text]);
     }));
 
+  it('says what it was changed to', () =>
+    story((s) => {
+      recovered(s).send({
+        _tag: 'ChangeAsked',
+        memoryId: 'short',
+        text: 'Answer in one line.',
+      });
+      expect(texts(s)).toEqual([SHORT.text]);
+      kept(s, 'short', 1);
+      expect(texts(s)).toEqual(['Answer in one line.']);
+    }));
+
   it('stays as it was when a change could not be kept', () =>
     story((s) => {
       recovered(s).send({ _tag: 'ForgetAsked', memoryId: 'short', at: 5 });
@@ -104,6 +116,7 @@ describe('every order of events', () => {
         },
         messages: [
           { _tag: 'RememberAsked', memory: METRIC },
+          { _tag: 'ChangeAsked', memoryId: 'short', text: 'Else' },
           { _tag: 'ForgetAsked', memoryId: 'short', at: 5 },
           { _tag: 'RestoreAsked', memoryId: 'short' },
         ],

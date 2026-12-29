@@ -27,7 +27,7 @@ The agents on a Computer: open a Computer to see its Claude and Codex accounts, 
 
 A chat uses the Apps on all your Computers: it adds, reads and changes what you ask, and says when a Computer is away. Choose which Apps a chat may use, in the chat or before it begins. It asks before it deletes anything in an App, and before it uses an App you switched off.
 
-The Assistant does things by itself: say “every Monday at 9, clean up my todos”, say yes, and it does so in that chat. Pause, change or remove what is scheduled under **Scheduled**. A Computer that was asleep does it once when it wakes, and says it was late. Tell it something to remember, and every chat on that Computer knows it.
+The Assistant does things by itself: say “every Monday at 9, clean up my todos”, say yes, and it does so in that chat. Pause, change or remove what is scheduled under **Scheduled**. A Computer that was asleep does it once when it wakes, and says it was late. What is scheduled goes on when its chat is removed, in a new one. Tell it something to remember, or write it under **Memory**, and every chat on that Computer knows it.
 
 The Assistant shows things of your Apps as cards. Press one, and the App opens on it, on the Computer it is on; close it, and you are back in the chat. One that is gone, or on a Computer that is away, says so.
 

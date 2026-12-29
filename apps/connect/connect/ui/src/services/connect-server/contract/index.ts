@@ -45,6 +45,8 @@ type AskSchedule = (at: Reach, scheduleId: string) => Asked;
 
 type AskMemory = (at: Reach, memoryId: string) => Asked;
 
+type SayMemory = (at: Reach, memory: MemorySeen) => Asked;
+
 type ChangeBuild = (
   at: Reach,
   appId: string,
@@ -136,6 +138,8 @@ export class ConnectServer extends Context.Service<
       readonly watch: (
         at: Reach,
       ) => Stream.Stream<ReadonlyArray<MemorySeen>, ConnectServerUnreachable>;
+      readonly add: SayMemory;
+      readonly change: SayMemory;
       readonly forget: AskMemory;
       readonly restore: AskMemory;
     };

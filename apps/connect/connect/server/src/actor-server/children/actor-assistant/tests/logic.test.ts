@@ -267,6 +267,30 @@ describe('Ready', () => {
       expect(seenChats(s.model)).toHaveLength(1);
     }));
 
+  it('does a run of a removed chat in a new one, with its agent and Apps, once', () =>
+    story((s) => {
+      const run = { ...SECOND, promptId: 'cleanup@5', due: 5 };
+      const due = { _tag: 'RunDue', chatId: 'todos', prompt: run } as const;
+      recovered(s, [
+        { ...CHAT, agentId: 'codex', without: ['videos'], removedAt: 4 },
+      ]).send(due);
+      kept(s, 1, 'cleanup@5');
+      expect(seenChats(s.model)).toMatchObject([
+        {
+          chatId: 'cleanup@5',
+          title: 'Again',
+          agentId: 'codex',
+          without: ['videos'],
+          prompts: [run],
+        },
+      ]);
+      s.send({ _tag: 'RemoveAsked', chatId: 'cleanup@5', at: 6 });
+      s.send(due);
+      expect(s.model.chats).toHaveLength(2);
+      kept(s, 2, 'cleanup@5');
+      expect(seenChats(s.model)).toEqual([]);
+    }));
+
   it('shows a change only once it is kept', () =>
     story((s) => {
       recovered(s).send({
@@ -433,6 +457,7 @@ describe('every order of events', () => {
         },
         { _tag: 'SendAsked', chatId: 'todos', prompt: SECOND },
         { _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' },
+        { _tag: 'RunDue', chatId: 'todos', prompt: { ...SECOND, due: 5 } },
         { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
         { _tag: 'RestoreAsked', chatId: 'todos' },
         leave(USE),

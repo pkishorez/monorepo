@@ -25,8 +25,9 @@ closed on every device.
   is removed, the chat can be read and not gone on with.
 - **The agent runs in the User's home folder and asks for no permission.** It may still
   ask the User a question, and the chat is **Waiting** until it is answered, on any device.
-- **Remove** can be undone. A removed chat keeps its row and is deleted when Connect
-  next starts.
+- **Remove** can be undone. A removed chat is deleted when Connect next starts. When
+  something it scheduled goes on, only its messages are, and its row stays until a new chat
+  has taken over.
 
 ## The Apps of a chat
 
@@ -97,8 +98,10 @@ A chat can have things done later, once or on days of the week. The agent schedu
 a tool of its own, beside those of the Apps, and the User pauses, changes or removes them under
 **Scheduled**, in the chat, or by saying so.
 
-- **Each belongs to its chat, and to the Computer of that chat.** Its answers land there, it
-  uses the agent and Apps of that chat, and it goes when the chat is removed.
+- **Each is of a chat, and of the Computer of that chat.** Its answers land there, and it
+  uses the agent and Apps of that chat.
+- **It outlives its chat.** Once that chat is removed, the next run starts a new one with the
+  same agent and Apps, and later runs land there. It ends only when it is removed itself.
 - **Each time starts afresh.** The agent gets only the words that were scheduled and what it
   remembers, never the chat before. What the User writes next goes on from there.
 - **The time is a time of day on that Computer**, so it stays 09:00 when the clocks change.
@@ -117,12 +120,13 @@ a tool of its own, beside those of the Apps, and the User pauses, changes or rem
 ## What it remembers
 
 Short sentences the User asked it to keep in mind, one list for each Computer. Every chat there
-starts with them, and an open chat hears of a change with its next message. The User sees them
-all behind one button, and can have each forgotten, with Undo.
+starts with them, and an open chat hears of a change with its next message. Under **Memory** the
+User reads them, adds one without a chat, edits one, or has one forgotten, with Undo. The agent
+adds and forgets them too, when the User says so in a chat.
 
 ## What Connect keeps
 
-In `connect.sqlite`: a row for each chat, each thing scheduled and each thing remembered, and
+In `connect.sqlite`, in Connect's folder on that Computer: a row for each chat, each thing scheduled and each thing remembered, and
 the messages of each chat, exactly as the agent said them. What is shown is worked out from those, never kept.
 
 - A prompt is kept before it is handed over, so one asked just before a crash is
@@ -132,6 +136,20 @@ the messages of each chat, exactly as the agent said them. What is shown is work
   goes on from there with the next message.
 - When something cannot be kept, such as on a full disk, the agent stops and the
   chat says why.
+
+### Changing what is kept
+
+The table is `connect/server/src/db/`, and only `services/assistant-data/` reads or writes it.
+What a User has must open in every later release, so:
+
+- **Never edit a version of a record that was released.** Add the next one with `.evolve(…)`,
+  which says how an older row becomes a new one.
+- **`table.test.ts` compares the table with its committed snapshot**, on every pull request, and
+  fails on a change that would leave stored rows unreadable.
+- **`upgrade.test.ts` updates from what production runs now to this build**, on every pull
+  request, and looks for what was kept before.
+- **The file is safe even then.** It holds its own snapshot. A build that does not fit it is
+  refused before anything is written: the Assistant says so, and the rest of Connect goes on.
 
 A device asks for what came after the last message it has. The chats and their messages come
 separately, so a chat goes on listing the last prompt its agent took: the screen shows

@@ -226,6 +226,8 @@ describe('Assistant', () => {
       change: { isOn: false },
     });
     s.send({ _tag: 'ScheduleRemoveAsked', scheduleId: 'cleanup' });
+    s.send({ _tag: 'RememberAsked', ...SHORT });
+    s.send({ _tag: 'MemoryChangeAsked', ...SHORT });
     s.send({ _tag: 'ForgetAsked', memoryId: 'short' });
     expect(commands(s)).toEqual(before);
     expect(s.model.removed).toEqual(REMOVED);
@@ -241,6 +243,14 @@ describe('Assistant', () => {
     s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });
     s.childEmit('chat', 'a-chat', { _tag: 'Undone' });
     s.expectRunning('RestoreChat.run');
+  });
+
+  it('remembers a sentence, and changes it', () => {
+    const s = Story.start(Assistant, { props: props(null) });
+    s.send({ _tag: 'RememberAsked', ...SHORT });
+    s.expectRunning('AddMemory.run');
+    s.send({ _tag: 'MemoryChangeAsked', ...SHORT, text: 'Answer in one line' });
+    s.expectRunning('ChangeMemory.run');
   });
 
   it('starts a chat only while it can be shown as coming, in random Stories', () =>
@@ -260,10 +270,10 @@ describe('Assistant', () => {
 });
 
 describe('what was removed', () => {
-  it('is said by its name, with what went along', () => {
+  it('is said by its name, and that what it scheduled goes on', () => {
     expect(removedLine(REMOVED)).toBe('“My list” is removed.');
     expect(removedLine({ ...REMOVED, hadSchedules: true })).toBe(
-      '“My list” is removed, with what it had scheduled.',
+      'The chat is removed. What it scheduled goes on.',
     );
     expect(removedLine({ _tag: 'Schedule', schedule: CLEANUP })).toBe(
       '“Clean up my todos” is not scheduled any more.',

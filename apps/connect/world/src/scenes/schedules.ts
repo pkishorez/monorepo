@@ -1,6 +1,7 @@
 import { Locator } from '@kestack/kabuki/fake';
 import {
   button,
+  choose,
   computers,
   device,
   press,
@@ -22,6 +23,8 @@ const REFUSED =
 
 const SHORT = 'Always keep answers short.';
 
+const METRIC = 'Use kilometres.';
+
 const MONDAYS = 'Every Monday at 09:00';
 
 const plan = {
@@ -29,6 +32,9 @@ const plan = {
   days: ['Monday'],
   time: '09:00',
 };
+
+const use = (tool: string, input: object) =>
+  `Use ${tool} ${JSON.stringify(input)}`;
 
 const toSwitch = Locator.role('switch', { name: WHAT });
 
@@ -38,9 +44,6 @@ const picks = (field: string, option: string) => [
   scene.click(Locator.role('combobox', { name: field })),
   scene.click(Locator.role('option', { name: option })),
 ];
-
-const use = (tool: string, input: object) =>
-  `Use ${tool} ${JSON.stringify(input)}`;
 
 const isGone = text('Not scheduled any more');
 
@@ -102,6 +105,29 @@ const onceScheduled = [
       }),
     ],
   }),
+  scene('removes the chat, and it stays scheduled', {
+    steps: [press('More for this chat'), choose('Remove'), tab('Scheduled')],
+    see: [
+      text('The chat is removed. What it scheduled goes on.'),
+      text(MONDAYS),
+    ],
+    next: [
+      scene('sleeps past its time, and a new chat does it', {
+        steps: [tab('Chats'), computers.sleepFor(ADA, 8)],
+        see: [text('No chats now. Ask for anything below.').absent()],
+        next: [
+          scene('opens it from what is scheduled', {
+            steps: [tab('Scheduled'), pressText(WHAT)],
+            see: [text(`You said: ${WHAT}`), text(MONDAYS)],
+          }),
+        ],
+      }),
+      scene('changes when, without a chat to open', {
+        steps: [pressText(WHAT), ...picks('Time', '07:30'), press('Save')],
+        see: [text('Every Monday at 07:30')],
+      }),
+    ],
+  }),
   scene('goes back, and looks at what is scheduled', {
     steps: [device.pressesBack, tab('Scheduled')],
     see: [text(MONDAYS), toSwitch],
@@ -142,16 +168,50 @@ const rememberedNow = [
   scene('looks at what it remembers, and has it forgotten', {
     steps: [
       device.pressesBack,
-      press('What it remembers'),
-      press(`Forget “${SHORT}”`),
+      tab('Memory'),
+      pressText(SHORT),
+      press('Forget'),
     ],
     see: [text(`“${SHORT}” is forgotten.`), button('Undo')],
     next: [
       scene('puts it back with Undo', {
         steps: [press('Undo')],
-        see: [button(`Forget “${SHORT}”`)],
+        see: [text(SHORT)],
       }),
     ],
+  }),
+];
+
+const inMemory = [
+  scene('says something to remember there, and a new chat knows it', {
+    steps: [
+      scene.type(Locator.role('textbox', { name: 'What to remember' }), SHORT),
+      press('Remember'),
+      tab('Chats'),
+      ...starts('What do you remember?'),
+    ],
+    see: [text(`You said: ${SHORT}`)],
+  }),
+  scene('says something to remember there, and edits it', {
+    steps: [
+      scene.type(Locator.role('textbox', { name: 'What to remember' }), SHORT),
+      press('Remember'),
+      pressText(SHORT),
+      scene.type(
+        Locator.role('textbox', { name: 'Every new chat knows' }),
+        METRIC,
+      ),
+      press('Save'),
+    ],
+    see: [text(METRIC), text(SHORT).absent()],
+  }),
+  scene('the disk fills up, and it says that it could not remember', {
+    steps: [
+      computers.fillDisk(ADA),
+      scene.type(Locator.role('textbox', { name: 'What to remember' }), SHORT),
+      press('Remember'),
+    ],
+    see: [text(`That didn’t work: ${FULL}`), text(SHORT).absent()],
   }),
 ];
 
@@ -165,6 +225,20 @@ export const onSchedules = [
     steps: [press('Assistant'), ...starts(use('remember', { text: SHORT }))],
     see: [text('Remembered for every chat'), text(SHORT)],
     next: rememberedNow,
+  }),
+  scene('has a chat, and nothing to remember yet', {
+    steps: [
+      press('Assistant'),
+      ...starts('Hello'),
+      device.pressesBack,
+      tab('Memory'),
+    ],
+    see: [
+      text(
+        'It remembers nothing yet. Say what every chat should know, such as “Always keep answers short”.',
+      ),
+    ],
+    next: inMemory,
   }),
   scene('has a chat, and nothing is scheduled yet', {
     steps: [

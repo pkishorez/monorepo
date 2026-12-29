@@ -20,7 +20,7 @@ export const keepChat = (chat: ChatRecord) =>
     yield* known === null ? chats.insert(chat) : chats.getAndUpdate(key, chat);
   });
 
-export const forgetChat = (chatId: string) =>
+export const forgetMessages = (chatId: string) =>
   Effect.gen(function* () {
     const { items } = yield* messages.query(
       'primary',
@@ -30,5 +30,10 @@ export const forgetChat = (chatId: string) =>
     yield* Effect.forEach(items, ({ value: { messageId } }) =>
       messages.danger.hardDelete({ chatId, messageId }, SURE),
     );
-    yield* chats.danger.hardDelete({ list: LIST, chatId }, SURE);
   });
+
+export const forgetChat = (chatId: string) =>
+  Effect.andThen(
+    forgetMessages(chatId),
+    chats.danger.hardDelete({ list: LIST, chatId }, SURE),
+  );

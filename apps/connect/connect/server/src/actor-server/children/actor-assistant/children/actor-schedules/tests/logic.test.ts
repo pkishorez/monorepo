@@ -35,7 +35,9 @@ const ONCE: Schedule = {
 };
 
 const OPTIONS = {
-  props: { chats: [{ chatId: 'errands', prompts: [], begun: null }] },
+  props: {
+    chats: [{ chatId: 'errands', isRemoved: false, prompts: [], begun: null }],
+  },
 };
 
 type Play = Steps<typeof Schedules>;
@@ -47,6 +49,18 @@ const story = (play: (s: Play) => void, options = OPTIONS) =>
 
 const recovered = (s: Play, schedules: ReadonlyArray<Schedule> = [CLEANUP]) =>
   s.resolve('recover', { _tag: 'Recovered', schedules });
+
+const handedOver = (
+  more: Partial<{ scheduleId: string; chatId: string; at: number }> = {},
+) =>
+  ({
+    _tag: 'HandedOver',
+    scheduleId: 'todos',
+    chatId: 'errands',
+    due: DUE,
+    at: DUE,
+    ...more,
+  }) as const;
 
 const kept = (s: Play, turn: number, scheduleId = 'todos') =>
   s.resolve('keep', `${scheduleId}#${turn}`, {
@@ -94,7 +108,7 @@ describe('a run', () => {
         due: DUE,
         at: LATE,
       });
-      s.send({ _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: LATE });
+      s.send(handedOver({ at: LATE }));
       expect(waiting(s)).toEqual([]);
       kept(s, 1);
       expect(waiting(s)).toEqual([`todos@${A_WEEK_LATER}`]);
@@ -104,7 +118,7 @@ describe('a run', () => {
     story((s) => {
       recovered(s);
       const back = A_WEEK_LATER + 1;
-      s.send({ _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: back });
+      s.send(handedOver({ at: back }));
       kept(s, 1);
       expect(waiting(s)).toEqual([
         `todos@${new Date('2026-01-19T09:00').getTime()}`,
@@ -114,7 +128,7 @@ describe('a run', () => {
   it('that is once is done after it', () =>
     story((s) => {
       recovered(s, [ONCE]);
-      s.send({ _tag: 'HandedOver', scheduleId: 'videos', due: DUE, at: DUE });
+      s.send(handedOver({ scheduleId: 'videos' }));
       kept(s, 1, 'videos');
       expect(seen(s)[0]?.state).toBe('Done');
       expect(waiting(s)).toEqual([]);
@@ -125,7 +139,7 @@ describe('a run', () => {
       recovered(s);
       change(s, { isOn: false });
       s.send({ _tag: 'CameDue', scheduleId: 'todos', due: DUE, at: DUE });
-      s.send({ _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: DUE });
+      s.send(handedOver());
       expect(s.model.schedules[0]?.nextAt).toBeNull();
       change(s, { isOn: true });
       s.send({ _tag: 'CameDue', scheduleId: 'todos', due: DUE, at: DUE });
@@ -135,7 +149,7 @@ describe('a run', () => {
   it('does not come again when it could not be kept that it was', () =>
     story((s) => {
       recovered(s);
-      s.send({ _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: DUE });
+      s.send(handedOver());
       notKept(s, 1);
       expect(waiting(s)).toEqual([`todos@${A_WEEK_LATER}`]);
     }));
@@ -149,7 +163,7 @@ describe('a run', () => {
         change: { what: 'Else' },
         at: 1,
       });
-      s.send({ _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: DUE });
+      s.send(handedOver());
       notKept(s, 2);
       expect(s.model.schedules).toEqual([{ ...CLEANUP, nextAt: A_WEEK_LATER }]);
     }));
@@ -183,11 +197,35 @@ describe('a schedule', () => {
       expect(waiting(s)).toHaveLength(1);
     }));
 
-  it('goes and comes back with its chat', () =>
+  it('goes on without its chat, and is gone once nothing is left to come', () =>
+    story((s) => {
+      const [chat] = OPTIONS.props.chats;
+      const props = {
+        chats: [chat].flatMap((one) =>
+          one === undefined ? [] : [{ ...one, isRemoved: true }],
+        ),
+      };
+      recovered(s, [
+        CLEANUP,
+        ONCE,
+        { ...ONCE, scheduleId: 'did', nextAt: null },
+      ]);
+      expect(seen(s)).toHaveLength(3);
+      expect(
+        seenSchedules({ model: s.model, props }).map(
+          ({ scheduleId }) => scheduleId,
+        ),
+      ).toEqual(['videos', 'todos']);
+      expect(waiting(s, props)).toHaveLength(2);
+    }));
+
+  it('belongs to the chat that did its last run', () =>
     story((s) => {
       recovered(s);
-      expect(waiting(s, { chats: [] })).toEqual([]);
-      expect(waiting(s)).toHaveLength(1);
+      s.send(handedOver({ chatId: 'new' }));
+      kept(s, 1);
+      expect(seen(s)).toEqual([]);
+      expect(s.model.schedules[0]?.chatId).toBe('new');
     }));
 
   it('comes back after it was removed', () =>
@@ -258,7 +296,7 @@ describe('every order of events', () => {
         },
         waitForRun: [
           { _tag: 'CameDue', scheduleId: 'todos', due: DUE, at: DUE },
-          { _tag: 'HandedOver', scheduleId: 'todos', due: DUE, at: DUE },
+          handedOver(),
         ],
       },
       messages: [

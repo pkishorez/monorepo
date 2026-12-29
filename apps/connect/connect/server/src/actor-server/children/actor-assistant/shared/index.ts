@@ -9,6 +9,7 @@ export {
   keptPrompts,
   latestWith,
   liveChats,
+  newChat,
   put,
   seenChats,
   seenPrompts,

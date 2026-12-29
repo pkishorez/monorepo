@@ -231,19 +231,52 @@ describe('a schedule', () => {
       { schedules: [{ ...CLEANUP, nextAt: MONDAY }], startsAt: MONDAY - 500 },
     ));
 
-  it('of a removed chat never runs, and comes back with it', () =>
+  it('goes on after its chat was removed, in a new chat that it then stays in', () =>
     connect(
-      ({ ui, schedules, messages, ended }) =>
+      ({ ui, schedules, first }) =>
         Effect.gen(function* () {
           yield* ui['Chats.Remove']({ chatId: 'errands' });
-          yield* schedules((all) => all.length === 0);
-          yield* Effect.sleep('600 millis');
-          yield* ui['Chats.Restore']({ chatId: 'errands' });
-          expect(partsOf(yield* messages(() => true), 'prompt')).toEqual([]);
-          yield* schedules((all) => all.length === 1);
-          yield* ended(1);
+          const [chat] = yield* first(
+            ui['Chats.Watch'](),
+            ([one]) => one !== undefined && one.chatId !== 'errands',
+          );
+          expect(chat).toMatchObject({
+            title: 'Clean up my todos',
+            agentId: 'claude',
+            without: ['videos'],
+          });
+          const all = yield* first(
+            ui['Chats.Messages']({ chatId: chat?.chatId ?? '', after: null }),
+            (found) => found.length > 0,
+          );
+          expect(partsOf(all, 'prompt')).toMatchObject([
+            { text: 'Clean up my todos', due: MONDAY },
+          ]);
+          yield* first(
+            ui['Schedules.Watch'](),
+            ([one]) => one?.chatId === chat?.chatId,
+          );
+          expect(yield* schedules()).toHaveLength(1);
         }),
-      { schedules: [{ ...CLEANUP, nextAt: MONDAY }], startsAt: MONDAY - 500 },
+      {
+        chats: [{ ...CHAT, without: ['videos'] }],
+        schedules: [{ ...CLEANUP, nextAt: MONDAY }],
+        startsAt: MONDAY - 500,
+      },
+    ));
+
+  it('goes on after Connect started again without its chat', () =>
+    connect(
+      ({ ui, first, schedules }) =>
+        Effect.gen(function* () {
+          expect(yield* schedules()).toHaveLength(1);
+          const [chat] = yield* first(
+            ui['Chats.Watch'](),
+            (all) => all.length > 0,
+          );
+          expect(chat?.chatId).toBe(`cleanup@${LONG_AGO}`);
+        }),
+      { schedules: [CLEANUP], chats: [{ ...CHAT, removedAt: 5 }] },
     ));
 
   it('removed while its run waits in the chat does nothing more', () =>

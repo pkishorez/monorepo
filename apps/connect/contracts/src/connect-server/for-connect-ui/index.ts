@@ -26,7 +26,7 @@ export {
 } from './contract.ts';
 export { FolderList, FoldersCalls, LookingFor } from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
-export { MemoriesCalls, MemorySeen } from './memories.ts';
+export { LONGEST_MEMORY, MemoriesCalls, MemorySeen } from './memories.ts';
 export { Refused } from './refused.ts';
 export {
   ScheduleChange,
