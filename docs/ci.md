@@ -100,8 +100,12 @@ no environment, `npm publish` allowed. A new one expires when nothing is
 published with it [within 2 days](https://docs.npmjs.com/trusted-publishers),
 though npm still lists it. The publish then fails with `E404 Not Found - PUT`.
 
+- The package must be on npm first, so publish a placeholder by hand: a folder
+  with only a `package.json` (its name, version `0.0.0-stage` and
+  `repository`) and a README, then `npm publish --access public`.
 - Set it up at most 2 days before the package's first release. After that
-  release it stays.
+  release it stays. On the command line, signed in to npm:
+  `npm trust github <package> --file release.yml --repo pkishorez/monorepo --allow-publish`.
 - If it expired, delete it, add it again, and choose **Re-run failed jobs** on
   the release run. Only the packages missing from npm are published.
 

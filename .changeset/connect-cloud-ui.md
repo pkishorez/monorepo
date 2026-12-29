@@ -1,0 +1,11 @@
+---
+'@kestack/connect-cloud-ui': patch
+---
+
+**Minor**
+
+- The first release to production: the Cloud UI signs you in, keeps your accounts, downloads Connect's screens, checks them and shows them. Until a first Computer is connected, it says how to connect one.
+- It is a website, and an iOS and an Android app that sign in with the system's sheet and update themselves from the site.
+- When Connect itself breaks, its page offers **Reset Connect**: it gets the newest Connect, clears Connect's own copies on the device, and reloads. No App data is lost.
+- Signing out leaves nothing of the account on the device, and neither does a sign-in that expired.
+- Local development signs in without Google.

@@ -2,14 +2,11 @@
 '@kestack/mobile-platform': patch
 ---
 
-**Breaking:** the package is now `@kestack/mobile-platform`, in place of `@kestack/mobile-shell`. Its CLI reads `app.config.ts`, whose `mobile` part is made with `defineMobile` from `@kestack/mobile-platform/config`, in place of `shell.config.ts`.
+**Minor**
 
-`kestack-mobile sync` writes the version of each Capacitor plugin the app carries into `capacitor.config.json`, under `plugins.Kestack.plugins`, for `@kestack/plugin-app-update` to report. `defineMobile` drops `minBuild` and `updateUrl`.
-
-The apps carry the website: `kestack-mobile sync` copies the built website from `dist/` (or `--dist`) and serves it at `kestack-page.invalid`, and writes the site updates come from as `plugins.Kestack.url`. The live `server.url`, the offline page, App-Bound Domains and `mobile.pages` are gone; `patch` takes `WKAppBoundDomains` out of `Info.plist`.
-
-`MOBILE_ORIGINS`, from `@kestack/mobile-platform/config`, are the origins the website runs at inside the apps, for the `origins` of its `App.Native` in the Auth Worker. `OWN_HOSTNAME` is there too, no longer at the package's root.
-
-On iOS only the app's own page can call a plugin, as on Android: a page in an `<iframe>` no longer can. The package is itself a Capacitor plugin for this, which `kestack-mobile sync` adds to the project. Raise `build` and ship the app again to have it.
-
-Published to npm, as `@kestack/mobile-platform`.
+- The first release on npm: the iOS and Android apps of a kestack website, in Capacitor. Inside this repo it was `@kestack/mobile-shell`.
+- `defineMobile`, from `@kestack/mobile-platform/config`, makes the `mobile` part of an app's `app.config.ts`, in place of `shell.config.ts`.
+- The apps carry the website: `kestack-mobile sync` copies the built website from `dist/` (or `--dist`), and writes where updates come from and the version of each native plugin the app carries.
+- `MOBILE_ORIGINS` and `OWN_HOSTNAME`, from `@kestack/mobile-platform/config`, are where the website runs inside the apps, for the Auth Worker.
+- On iOS only the app's own page can call a plugin, as on Android: a page in an `<iframe>` cannot.
+- It needs `@capacitor/cli` `^9.2.1`.

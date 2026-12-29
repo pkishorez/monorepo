@@ -138,11 +138,17 @@ and shows both to the user, and its MCP tools do the same for you.
   bumps `minor` for something new a website may use and `major` for a
   break, because installed apps carry it. See
   [docs/plugins.md](docs/plugins.md#a-plugins-version).
-- A break starts its line in the changeset with `**Breaking:**`, and its first
+- Each package has one changeset, `.changeset/<package>.md`: add to it, never a
+  second one. Its lines are in three lists, **Breaking**, **Minor** and
+  **Patch**, and say what changes for someone on the version npm has now, so
+  what came and went in between is not in it.
+- A break also starts its own line with `**Breaking:**`, and its first
   sentence says what breaks. **Deploy to production** warns with it.
 - Releases go in the version groups of
   [.changeset/config.json](.changeset/config.json). Keep each group on one
-  version.
+  version. What an app is built with is one group, as those packages ask for
+  exact versions of each other; DevTools is another. Any other package has a
+  version of its own.
 - Merge PRs with `gh pr merge --rebase`, never squash, so every commit lands
   on `main` as it is. Push `main` before branching from it, so a PR carries
   only its own commits.
