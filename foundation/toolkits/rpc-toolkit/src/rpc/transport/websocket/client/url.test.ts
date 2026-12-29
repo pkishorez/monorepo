@@ -20,36 +20,20 @@ afterEach(() => {
   restore = undefined;
 });
 
+const page = 'https://example.com/app';
+
 describe('resolveUrl', () => {
-  it('swaps https to wss for a relative url', () => {
-    restore = withLocation('https://example.com/app');
-    expect(resolveUrl('/rpc/chat')).toBe('wss://example.com/rpc/chat');
-  });
-
-  it('swaps http to ws for a relative url', () => {
-    restore = withLocation('http://localhost:5173/app');
-    expect(resolveUrl('/rpc')).toBe('ws://localhost:5173/rpc');
-  });
-
-  it('keeps the query but drops the hash from the resolved url', () => {
-    restore = withLocation('https://example.com/app?a=1#top');
-    expect(resolveUrl('/rpc?b=2#frag')).toBe('wss://example.com/rpc?b=2');
-  });
-
-  it('passes an absolute ws url through untouched', () => {
-    restore = withLocation('https://example.com/app');
-    expect(resolveUrl('ws://other.test/rpc')).toBe('ws://other.test/rpc');
-    expect(resolveUrl('wss://other.test/rpc')).toBe('wss://other.test/rpc');
-  });
-
-  it('swaps the scheme of an absolute http url', () => {
-    restore = withLocation('https://example.com/app');
-    expect(resolveUrl('https://other.test/rpc')).toBe('wss://other.test/rpc');
-  });
-
-  it('resolves an absolute url with no location available', () => {
-    restore = withLocation(undefined);
-    expect(resolveUrl('wss://other.test/rpc')).toBe('wss://other.test/rpc');
+  it.each([
+    [page, '/rpc/chat', 'wss://example.com/rpc/chat'],
+    ['http://localhost:5173/app', '/rpc', 'ws://localhost:5173/rpc'],
+    [`${page}?a=1#top`, '/rpc?b=2#frag', 'wss://example.com/rpc?b=2'],
+    [page, 'ws://other.test/rpc', 'ws://other.test/rpc'],
+    [page, 'wss://other.test/rpc', 'wss://other.test/rpc'],
+    [page, 'https://other.test/rpc', 'wss://other.test/rpc'],
+    [undefined, 'wss://other.test/rpc', 'wss://other.test/rpc'],
+  ])('on the page %s, %s is %s', (href, url, resolved) => {
+    restore = withLocation(href);
+    expect(resolveUrl(url)).toBe(resolved);
   });
 
   it('throws a descriptive error for a relative url with no location', () => {

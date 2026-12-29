@@ -4,6 +4,7 @@ import type {
 } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
 import {
   Antigravity,
   type Flags,
@@ -368,12 +369,14 @@ describe('Antigravity on the fake agy', () => {
     }).pipe(Effect.provide(layer)),
   );
 
-  it.live('an instance lingers, then goes', () =>
+  it.effect('an instance lingers, then goes', () =>
     Effect.gen(function* () {
       const service = yield* Antigravity;
       const id = idOf(yield* created);
       expect((yield* service.live).map((live) => live.session)).toEqual([id]);
-      yield* Effect.sleep('250 millis');
+      yield* TestClock.adjust('99 millis');
+      expect((yield* service.live).map((live) => live.session)).toEqual([id]);
+      yield* TestClock.adjust('1 millis');
       expect(yield* service.live).toEqual([]);
     }).pipe(Effect.provide(layer)),
   );

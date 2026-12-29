@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import BetterSqlite3 from 'better-sqlite3';
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 import { makeBunSQLite, type BunSQLiteDatabase } from '../drivers/bun/index.js';
@@ -7,6 +9,8 @@ import {
 } from '../drivers/durable-object/index.js';
 import { makeNodeSQLite } from '../drivers/node/index.js';
 import { makeBetterSQLite3 } from '../drivers/better-sqlite3/index.js';
+import { SQLiteChangesMismatch } from '../shared/database/index.js';
+import { inMemoryDrivers } from './drivers.js';
 
 describe('SQLite driver contracts', () => {
   it('Node and better-sqlite3 can reuse caller-owned connections', async () => {
@@ -120,5 +124,76 @@ describe('SQLite driver contracts', () => {
     ).toEqual({ changes: 1 });
   });
 });
-import { DatabaseSync } from 'node:sqlite';
-import BetterSqlite3 from 'better-sqlite3';
+
+describe.each(inMemoryDrivers)('a transaction on %s', (_, makeDriver) => {
+  const makeThings = async () => {
+    const driver = makeDriver();
+    await Effect.runPromise(
+      driver.run('CREATE TABLE things (id INTEGER PRIMARY KEY)'),
+    );
+    return driver;
+  };
+
+  it.each([0, 1, 2])(
+    'rolls back every write and reports failing index %i when it changes the wrong number of rows',
+    async (index) => {
+      const driver = await makeThings();
+      const cause = await Effect.runPromise(
+        Effect.flip(
+          driver.transaction(
+            [0, 1, 2].map((position) =>
+              position === index
+                ? {
+                    sql: 'UPDATE things SET id = id WHERE id = 99',
+                    expectedChanges: 1,
+                  }
+                : {
+                    sql: 'INSERT INTO things VALUES (?)',
+                    parameters: [position],
+                    expectedChanges: 1,
+                  },
+            ),
+          ),
+        ),
+      );
+      expect(cause).toBeInstanceOf(SQLiteChangesMismatch);
+      expect(cause).toMatchObject({ index });
+      expect(
+        await Effect.runPromise(driver.all('SELECT * FROM things')),
+      ).toEqual([]);
+    },
+  );
+
+  it('keeps an ordinary SQL failure as it is and rolls back earlier writes', async () => {
+    const driver = await makeThings();
+    const cause = await Effect.runPromise(
+      Effect.flip(
+        driver.transaction([
+          { sql: 'INSERT INTO things VALUES (1)', expectedChanges: 1 },
+          { sql: 'INSERT INTO things VALUES (1)' },
+        ]),
+      ),
+    );
+    expect(cause).toBeInstanceOf(Error);
+    expect(cause).not.toBeInstanceOf(SQLiteChangesMismatch);
+    expect(await Effect.runPromise(driver.all('SELECT * FROM things'))).toEqual(
+      [],
+    );
+  });
+
+  it('commits every write, and an empty batch changes nothing', async () => {
+    const driver = await makeThings();
+    await Effect.runPromise(driver.transaction([]));
+    await Effect.runPromise(
+      driver.transaction([
+        { sql: 'UPDATE things SET id = id', expectedChanges: 0 },
+        { sql: 'INSERT INTO things VALUES (1)', expectedChanges: 1 },
+        { sql: 'INSERT INTO things VALUES (2)' },
+        { sql: 'UPDATE things SET id = id', expectedChanges: 2 },
+      ]),
+    );
+    expect(
+      await Effect.runPromise(driver.all('SELECT * FROM things ORDER BY id')),
+    ).toEqual([{ id: 1 }, { id: 2 }]);
+  });
+});

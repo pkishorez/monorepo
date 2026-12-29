@@ -1,11 +1,14 @@
-import { Effect } from 'effect';
+import { Effect, Fiber } from 'effect';
+import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import { StdTable } from '../../std-table/table/index.js';
 import type { DynamoDBClient } from '../shared/client/index.js';
+import { DynamoDB } from '../index.js';
 import { ensureDynamoTable } from '../setup/index.js';
 
 const table = StdTable.define('people')
   .primary('pk', 'sk')
+  .lsi('LSI1', 'LSI1SK')
   .gsi('GSI1', 'GSI1PK', 'GSI1SK')
   .build();
 
@@ -35,8 +38,13 @@ describe('DynamoDB setup', () => {
           { AttributeName: 'pk', KeyType: 'HASH' },
           { AttributeName: 'sk', KeyType: 'RANGE' },
         ],
+        LocalSecondaryIndexes: [expect.objectContaining({ IndexName: 'LSI1' })],
+        GlobalSecondaryIndexes: [
+          expect.objectContaining({ IndexName: 'GSI1' }),
+        ],
       }),
     ]);
+    expect(DynamoDB.getTableDefinition(table)).not.toHaveProperty('TableName');
   });
 
   it('leaves an existing table as it is', async () => {
@@ -59,7 +67,19 @@ describe('DynamoDB setup', () => {
         })),
     } as unknown as DynamoDBClient;
 
-    await Effect.runPromise(ensureDynamoTable(client, table, 'people-table'));
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const setup = yield* Effect.forkChild(
+          ensureDynamoTable(client, table, 'people-table'),
+          { startImmediately: true },
+        );
+        expect(described).toBe(1);
+        yield* TestClock.adjust('500 millis');
+        expect(described).toBe(2);
+        yield* TestClock.adjust('500 millis');
+        yield* Fiber.join(setup);
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
 
     expect(described).toBe(3);
   });

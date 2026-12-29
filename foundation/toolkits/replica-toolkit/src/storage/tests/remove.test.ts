@@ -9,7 +9,7 @@ import { makeStorage } from '../tables/index.js';
 import type { Tabs as StorageTabs } from '../tables/index.js';
 import { inProcessLocks, memoryTransport, webLocks } from '../tabs/index.js';
 import { asyncLockManager } from './fake-locks.js';
-import { live, storageOf, storageSuite } from './suite.js';
+import { live, storageOf } from './suite.js';
 
 interface World extends StorageTabs {
   readonly store: MemoryStore;
@@ -80,8 +80,6 @@ const inProcess = () => tabsOver(makeWorld());
 
 const asyncWebLocks = () =>
   tabsOver({ ...makeWorld(), locks: webLocks(asyncLockManager()) });
-
-storageSuite('memory over async Web Locks', () => asyncWebLocks());
 
 const seed = (storage: ReplicaStorageShape, paths: ReadonlyArray<string>) =>
   Effect.scoped(

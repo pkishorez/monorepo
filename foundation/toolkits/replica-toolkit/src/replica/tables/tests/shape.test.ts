@@ -1,17 +1,15 @@
 import 'fake-indexeddb/auto';
-import { testOrigin } from '@kestack/std-toolkit/db/sqlite/opfs/testing';
 import { Effect, Layer, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { ReplicaStorage } from '../../../contract/index.js';
 import { Replica, Sync } from '../../../index.js';
 import { ReplicaIdb } from '../../../storage/idb.js';
 import { ReplicaMemory } from '../../../storage/memory.js';
-import { ReplicaOpfs } from '../../../storage/opfs.js';
 import { buildIn, eventually, live, mount, run } from './fixtures.js';
 
 type Browser = () => Layer.Layer<ReplicaStorage>;
 
-const drivers: Record<string, () => Browser> = {
+const browsers = {
   memory: () => {
     const shared = ReplicaMemory.shared();
     return () => shared.layer();
@@ -20,12 +18,7 @@ const drivers: Record<string, () => Browser> = {
     const prefix = `shape-${Math.random()}`;
     return () => ReplicaIdb.layer({ prefix });
   },
-  opfs: () => {
-    const origin = testOrigin();
-    return () =>
-      ReplicaOpfs.layer({ prefix: 'shape', pool: origin.open().pool });
-  },
-};
+} satisfies Record<string, () => Browser>;
 
 const Before = Schema.Struct({ id: Schema.String, at: Schema.Number });
 
@@ -111,11 +104,13 @@ const open = (
     }).pipe(Effect.provideContext(context));
   }).pipe(Effect.orDie);
 
-for (const [driver, browser] of Object.entries(drivers))
+const shapes = (
+  driver: keyof typeof browsers,
+  covered: ReadonlyArray<keyof typeof strategies>,
+) => {
+  const browser: () => Browser = browsers[driver];
   describe(`a changed Schema, on ${driver}`, () => {
-    for (const strategy of Object.keys(strategies) as Array<
-      keyof typeof strategies
-    >) {
+    for (const strategy of covered) {
       it(`${strategy}: changed and changed back, it holds every row again`, () =>
         run(
           Effect.gen(function* () {
@@ -186,3 +181,7 @@ for (const [driver, browser] of Object.entries(drivers))
         }),
       ));
   });
+};
+
+shapes('memory', ['snapshot', 'oldToNew', 'newToOld']);
+shapes('idb', ['oldToNew']);

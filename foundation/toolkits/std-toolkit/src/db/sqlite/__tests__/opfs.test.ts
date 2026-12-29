@@ -7,14 +7,14 @@ import type { SQLiteDriver } from '../shared/database/index.js';
 import { SQLite } from '../index.js';
 import {
   conformanceTable,
-  runConformanceSuite,
-} from '../../std-table/__tests__/conformance.js';
+  runStorageConformance,
+} from '../../std-table/__tests__/conformance/index.js';
 import { testOrigin as origin } from '../drivers/opfs/testing.js';
 import { filesIn, keptFor } from '../drivers/opfs/names.js';
 
 const run = <A>(effect: Effect.Effect<A, unknown>) => Effect.runPromise(effect);
 
-runConformanceSuite({
+runStorageConformance({
   name: 'SQLite OPFS pool',
   makeLayer: () => {
     const binding = SQLite.bind(conformanceTable, {

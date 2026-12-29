@@ -38,27 +38,29 @@ const write = (file: string, messages: ReadonlyArray<unknown>) => {
 };
 
 describe('records stored by earlier versions', () => {
-  it.each(names)('%s still reads, projects and draws', (name) => {
-    expect(unfinished(checkRecords(recordsOf(name)))).toEqual([]);
-  });
+  it.each(names)(
+    '%s still reads, gives the same Messages at this PROJECTION and draws the same chat',
+    async (name) => {
+      const records = recordsOf(name);
+      const chat = checkRecords(records);
+      expect(unfinished(chat)).toEqual([]);
 
-  it.each(names)('%s gives the same Messages at this PROJECTION', (name) => {
-    const file = `${PROJECTED}${name}.jsonl`;
-    const messages = messagesOf(recordsOf(name));
-    const [head, ...before] = existsSync(file) ? linesOf(file) : [];
-    const known = (head as { projection?: number } | undefined)?.projection;
-    if (process.env['AI_TOOLKIT_FREEZE'] === '1' && known !== PROJECTION)
-      return write(file, messages);
-    expect(known, RAISE).toBe(PROJECTION);
-    expect(before, RAISE).toEqual(messages);
-  });
+      const file = `${PROJECTED}${name}.jsonl`;
+      const messages = messagesOf(records);
+      const [head, ...before] = existsSync(file) ? linesOf(file) : [];
+      const known = (head as { projection?: number } | undefined)?.projection;
+      if (process.env['AI_TOOLKIT_FREEZE'] === '1' && known !== PROJECTION)
+        write(file, messages);
+      else {
+        expect(known, RAISE).toBe(PROJECTION);
+        expect(before, RAISE).toEqual(messages);
+      }
 
-  it.each(names)('%s draws the same chat', async (name) => {
-    const chat = checkRecords(recordsOf(name));
-    await expect(`${JSON.stringify(chat, null, 1)}\n`).toMatchFileSnapshot(
-      `./drawn/${name}.txt`,
-    );
-  });
+      await expect(`${JSON.stringify(chat, null, 1)}\n`).toMatchFileSnapshot(
+        `./drawn/${name}.txt`,
+      );
+    },
+  );
 });
 
 describe('the stored record', () => {

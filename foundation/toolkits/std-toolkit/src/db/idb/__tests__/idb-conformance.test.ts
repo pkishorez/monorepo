@@ -3,12 +3,12 @@ import 'fake-indexeddb/auto';
 import { IDB } from '../index.js';
 import {
   conformanceTable,
-  runConformanceSuite,
-} from '../../std-table/__tests__/conformance.js';
+  runStorageConformance,
+} from '../../std-table/__tests__/conformance/index.js';
 
 let databaseNumber = 0;
 
-runConformanceSuite({
+runStorageConformance({
   name: 'IndexedDB',
   makeLayer: () => {
     const database = IDB.database({

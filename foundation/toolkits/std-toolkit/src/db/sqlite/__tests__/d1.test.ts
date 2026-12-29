@@ -4,15 +4,16 @@ import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SQLiteChangesMismatch } from '../shared/database/index.js';
 import { makeD1SQLite } from '../drivers/d1/index.js';
-import { SQLite } from '../index.js';
+import { SQLite, type SQLiteBinding } from '../index.js';
 import {
   conformanceTable,
-  runConformanceSuite,
-} from '../../std-table/__tests__/conformance.js';
+  runStorageConformance,
+} from '../../std-table/__tests__/conformance/index.js';
 
 let miniflare: Miniflare;
 let binding: D1Database;
 let driver: ReturnType<typeof makeD1SQLite>;
+let conformance: SQLiteBinding<typeof conformanceTable.meta.logicalName>;
 
 beforeAll(async () => {
   miniflare = new Miniflare({
@@ -34,23 +35,26 @@ beforeAll(async () => {
   });
   binding = await miniflare.getD1Database('DB');
   driver = makeD1SQLite({ database: binding });
+  conformance = SQLite.bind(conformanceTable, {
+    mode: 'persistent',
+    database: driver,
+    tableName: 'conformance',
+  });
+  await Effect.runPromise(conformance.setup);
 }, 30_000);
 
 afterAll(async () => {
   await miniflare?.dispose();
 });
 
-let tableSequence = 0;
-runConformanceSuite({
+runStorageConformance({
   name: 'SQLite D1',
-  makeLayer: () => {
-    const table = SQLite.bind(conformanceTable, {
-      mode: 'persistent',
-      database: driver,
-      tableName: `conformance_${++tableSequence}`,
-    });
-    return Layer.unwrap(table.setup.pipe(Effect.as(table.layer)));
-  },
+  makeLayer: () =>
+    Layer.unwrap(
+      driver
+        .run("DELETE FROM conformance WHERE substr(_e, 1, 2) <> '__'")
+        .pipe(Effect.as(conformance.layer)),
+    ),
 });
 
 const failure = async (effect: Effect.Effect<unknown, unknown>) => {

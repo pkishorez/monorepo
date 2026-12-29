@@ -7,6 +7,7 @@ import {
   SetupRefused,
   type TableMode,
 } from '../../std-table/shared/table-snapshot/index.js';
+import { makeNodeSQLite } from '../drivers/node/index.js';
 import { SQLite } from '../index.js';
 import { inMemoryDrivers } from './drivers.js';
 
@@ -87,7 +88,9 @@ const failureOf = (exit: Exit.Exit<void, unknown>) =>
 const refusal = (exit: Exit.Exit<void, unknown>) =>
   failureOf(exit) as SetupRefused | undefined;
 
-describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
+const makeDriver = () => makeNodeSQLite({ path: ':memory:' });
+
+describe('SQLite setup', () => {
   describe('a persistent table', () => {
     it('records its first snapshot as internal entities', async () => {
       const database = makeDriver();
@@ -374,77 +377,77 @@ describe.each(inMemoryDrivers)('SQLite setup on %s', (_, makeDriver) => {
       expect(await rowCount(database)).toBe(1);
     });
   });
+});
 
-  describe('setups that race', () => {
-    const interleaved = (database: SQLiteDriver): SQLiteDriver => ({
-      run: (sql, parameters) =>
-        Effect.yieldNow.pipe(Effect.andThen(database.run(sql, parameters))),
+describe.each(inMemoryDrivers)('setups that race on %s', (_, makeDriver) => {
+  const interleaved = (database: SQLiteDriver): SQLiteDriver => ({
+    run: (sql, parameters) =>
+      Effect.yieldNow.pipe(Effect.andThen(database.run(sql, parameters))),
+    all: (sql, parameters) =>
+      Effect.yieldNow.pipe(Effect.andThen(database.all(sql, parameters))),
+    transaction: (statements) =>
+      Effect.yieldNow.pipe(Effect.andThen(database.transaction(statements))),
+  });
+
+  it('both set up one table, which records one snapshot', async () => {
+    const database = makeDriver();
+    const racing = interleaved(database);
+    const exits = await Effect.runPromise(
+      Effect.all(
+        [1, 2].map(() =>
+          Effect.exit(
+            SQLite.bind(tasks(), {
+              database: racing,
+              mode: 'persistent',
+            }).setup,
+          ),
+        ),
+        { concurrency: 'unbounded' },
+      ),
+    );
+
+    expect(exits.map(failureOf)).toEqual([undefined, undefined]);
+    const items = await snapshotItems(database);
+    expect(items.filter(({ _e }) => _e === '__snapshot')).toHaveLength(1);
+    const recorded = await everything(database);
+    await setup(database, tasks(), 'persistent');
+    expect(await everything(database)).toEqual(recorded);
+  });
+
+  it('never wipe a table another setup made persistent meanwhile', async () => {
+    const database = makeDriver();
+    const before = tasks();
+    await setup(database, before, 'disposable');
+    await insertTask(database, before);
+
+    let raced = false;
+    const racing: SQLiteDriver = {
+      ...database,
       all: (sql, parameters) =>
-        Effect.yieldNow.pipe(Effect.andThen(database.all(sql, parameters))),
-      transaction: (statements) =>
-        Effect.yieldNow.pipe(Effect.andThen(database.transaction(statements))),
-    });
-
-    it('both set up one table, which records one snapshot', async () => {
-      const database = makeDriver();
-      const racing = interleaved(database);
-      const exits = await Effect.runPromise(
-        Effect.all(
-          [1, 2].map(() =>
-            Effect.exit(
-              SQLite.bind(tasks(), {
-                database: racing,
-                mode: 'persistent',
-              }).setup,
-            ),
+        database.all(sql, parameters).pipe(
+          Effect.tap(() =>
+            raced || !(parameters ?? []).includes('__snapshot')
+              ? Effect.void
+              : Effect.promise(async () => {
+                  raced = true;
+                  await setup(database, before, 'persistent');
+                  await insertTask(database, before, 't2');
+                }),
           ),
-          { concurrency: 'unbounded' },
         ),
-      );
+    };
 
-      expect(exits.map(failureOf)).toEqual([undefined, undefined]);
-      const items = await snapshotItems(database);
-      expect(items.filter(({ _e }) => _e === '__snapshot')).toHaveLength(1);
-      const recorded = await everything(database);
-      await setup(database, tasks(), 'persistent');
-      expect(await everything(database)).toEqual(recorded);
-    });
+    const exit = await Effect.runPromise(
+      Effect.exit(
+        SQLite.bind(tasks(TaskEdited), {
+          database: racing,
+          mode: 'disposable',
+        }).setup,
+      ),
+    );
 
-    it('never wipe a table another setup made persistent meanwhile', async () => {
-      const database = makeDriver();
-      const before = tasks();
-      await setup(database, before, 'disposable');
-      await insertTask(database, before);
-
-      let raced = false;
-      const racing: SQLiteDriver = {
-        ...database,
-        all: (sql, parameters) =>
-          database.all(sql, parameters).pipe(
-            Effect.tap(() =>
-              raced || !(parameters ?? []).includes('__snapshot')
-                ? Effect.void
-                : Effect.promise(async () => {
-                    raced = true;
-                    await setup(database, before, 'persistent');
-                    await insertTask(database, before, 't2');
-                  }),
-            ),
-          ),
-      };
-
-      const exit = await Effect.runPromise(
-        Effect.exit(
-          SQLite.bind(tasks(TaskEdited), {
-            database: racing,
-            mode: 'disposable',
-          }).setup,
-        ),
-      );
-
-      expect(raced).toBe(true);
-      expect(refusal(exit)?.reason).toBe('mode-change');
-      expect(await rowCount(database)).toBe(2);
-    });
+    expect(raced).toBe(true);
+    expect(refusal(exit)?.reason).toBe('mode-change');
+    expect(await rowCount(database)).toBe(2);
   });
 });

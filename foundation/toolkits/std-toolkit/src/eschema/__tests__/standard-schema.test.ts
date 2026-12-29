@@ -1,102 +1,59 @@
-import { it, describe, expect } from 'vitest';
-import { Schema } from 'effect';
-import { EntityESchema } from '../entity-eschema/index.js';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { Schema } from 'effect';
+import { describe, expect, it } from 'vitest';
+import { EntityESchema } from '../entity-eschema/index.js';
 
-describe('ESchema', () => {
-  describe('Standard Schema', () => {
-    describe('V1 compatibility', () => {
-      it('has ~standard property with correct structure', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-        }).build();
+const user = EntityESchema.make('User', 'id', {
+  name: Schema.String,
+  age: Schema.Finite,
+}).build();
+const evolved = EntityESchema.make('User', 'id', { name: Schema.String })
+  .evolve('v2', { email: Schema.String }, (v) => ({
+    ...v,
+    email: 'default@example.com',
+  }))
+  .build();
 
-        const standard = schema['~standard'];
-        expect(standard.version).toBe(1);
-        expect(standard.vendor).toBe('@kestack/std-toolkit/eschema');
-        expect(typeof standard.validate).toBe('function');
-      });
+describe('an ESchema as a Standard Schema', () => {
+  it('implements the V1 interface', () => {
+    const standard: StandardSchemaV1 = user;
+    expect(standard['~standard'].version).toBe(1);
+    expect(standard['~standard'].vendor).toBe('@kestack/std-toolkit/eschema');
+    expect(typeof standard['~standard'].validate).toBe('function');
+  });
 
-      it('validate() returns success result for valid input', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-          age: Schema.Finite,
-        }).build();
+  it.each([
+    {
+      title: 'a value with its _v',
+      schema: user,
+      input: { _v: 'v1', id: 'u1', name: 'Alice', age: 30 },
+      value: { id: 'u1', name: 'Alice', age: 30 },
+    },
+    {
+      title: 'a value with no _v, as the latest version',
+      schema: user,
+      input: { id: 'u1', name: 'Alice', age: 30 },
+      value: { id: 'u1', name: 'Alice', age: 30 },
+    },
+    {
+      title: 'a value at the latest version of an evolved schema',
+      schema: evolved,
+      input: { _v: 'v2', id: 'u2', name: 'Bob', email: 'bob@example.com' },
+      value: { id: 'u2', name: 'Bob', email: 'bob@example.com' },
+    },
+  ])('accepts $title', ({ schema, input, value }) => {
+    expect(schema['~standard'].validate(input)).toEqual({ value });
+  });
 
-        const result = schema['~standard'].validate({
-          _v: 'v1',
-          id: 'u1',
-          name: 'Alice',
-          age: 30,
-        });
-        expect(result).toEqual({ value: { id: 'u1', name: 'Alice', age: 30 } });
-      });
-
-      it('validate() returns failure result with issues for invalid input', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-        }).build();
-
-        const result = schema['~standard'].validate({ id: 'u1' });
-
-        expect('issues' in result).toBe(true);
-        if ('issues' in result && result.issues) {
-          expect(result.issues.length).toBeGreaterThan(0);
-        }
-      });
-
-      it('validate() defaults to latest version when _v is missing', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-        }).build();
-
-        const result = schema['~standard'].validate({
-          id: 'u1',
-          name: 'Alice',
-        });
-        expect(result).toEqual({ value: { id: 'u1', name: 'Alice' } });
-      });
-
-      it('implements StandardSchemaV1 interface correctly', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-        }).build();
-
-        const _standard: StandardSchemaV1 = schema;
-        expect(_standard['~standard'].version).toBe(1);
-      });
-
-      it('validates the migrated form of evolved schemas', () => {
-        const schema = EntityESchema.make('User', 'id', {
-          name: Schema.String,
-        })
-          .evolve(
-            'v2',
-            { email: Schema.String },
-            (v: { id: string; name: string }) => ({
-              ...v,
-              email: 'default@example.com',
-            }),
-          )
-          .build();
-
-        const v1Result = schema['~standard'].validate({
-          _v: 'v1',
-          id: 'u1',
-          name: 'Alice',
-        });
-        expect('issues' in v1Result).toBe(true);
-
-        const v2Result = schema['~standard'].validate({
-          _v: 'v2',
-          id: 'u2',
-          name: 'Bob',
-          email: 'bob@example.com',
-        });
-        expect(v2Result).toEqual({
-          value: { id: 'u2', name: 'Bob', email: 'bob@example.com' },
-        });
-      });
-    });
+  it.each([
+    { title: 'a missing field', schema: user, input: { id: 'u1' } },
+    {
+      title: 'a value at an older version',
+      schema: evolved,
+      input: { _v: 'v1', id: 'u1', name: 'Alice' },
+    },
+  ])('refuses $title with its issues', ({ schema, input }) => {
+    const result = schema['~standard'].validate(input);
+    expect('issues' in result && (result.issues?.length ?? 0) > 0).toBe(true);
   });
 });

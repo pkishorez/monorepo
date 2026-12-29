@@ -18,283 +18,263 @@ const call = (options: {
   readonly stream?: true;
 }) => RpcGroup.make(Rpc.make('call', options as never));
 
-const impacts = (
+const changes = (
   before: RpcGroup.RpcGroup<any>,
   after: RpcGroup.RpcGroup<any>,
 ) =>
   diffContract(captureContract(before), captureContract(after)).map(
-    ({ impact, path, reason }) => ({ impact, path: path.join('.'), reason }),
+    ({ impact, path, reason }) =>
+      `${impact}: ${[path.join('.'), reason].filter(Boolean).join(': ')}`,
   );
 
+interface Case {
+  readonly title: string;
+  readonly before: RpcGroup.RpcGroup<any>;
+  readonly after: RpcGroup.RpcGroup<any>;
+  readonly there: ReadonlyArray<string>;
+  readonly back?: ReadonlyArray<string>;
+}
+
+const expectChanges = (cases: ReadonlyArray<Case>) => {
+  for (const { title, before, after, there, back } of cases) {
+    expect(changes(before, after), title).toEqual(there);
+    if (back !== undefined)
+      expect(changes(after, before), `${title}, and back`).toEqual(back);
+  }
+};
+
 const base = call({ payload: { id: Schema.String }, success: Schema.String });
+const same = <F extends Schema.Struct.Fields>(fields: F) =>
+  Schema.Struct({ _tag: Schema.Literal('Same'), ...fields });
+const two = Schema.Union([Added, Gone]);
+const three = Schema.Union([Added, Gone, Moved]);
+const either = Schema.Union([Missing, Locked]);
+const checked = either.check(
+  Schema.makeFilter(() => true, checkAnnotation({ name: 'known' })),
+);
 
-describe('quiet', () => {
-  it('a new call', () => {
-    expect(impacts(base, base.add(Rpc.make('other')))).toEqual([
-      { impact: 'quiet', path: '', reason: 'a new call' },
-    ]);
-  });
-
-  it('a new optional field in a payload', () => {
-    expect(
-      impacts(
-        base,
-        call({
-          payload: {
-            id: Schema.String,
-            note: Schema.optionalKey(Schema.String),
-          },
-          success: Schema.String,
-        }),
-      ),
-    ).toEqual([
-      { impact: 'quiet', path: 'payload.note', reason: 'a new optional field' },
-    ]);
-  });
-
-  it('a new optional field in a success', () => {
-    expect(
-      impacts(
-        call({ success: Schema.Struct({ id: Schema.String }) }),
-        call({
-          success: Schema.Struct({
-            id: Schema.String,
-            note: Schema.optionalKey(Schema.String),
-          }),
-        }),
-      ),
-    ).toEqual([
-      { impact: 'quiet', path: 'success.note', reason: 'a new optional field' },
-    ]);
-  });
-
-  it('nothing, when only the order of members changes', () => {
-    expect(
-      impacts(
-        call({ success: Schema.Union([Added, Gone]) }),
-        call({ success: Schema.Union([Gone, Added]) }),
-      ),
-    ).toEqual([]);
-  });
-});
-
-describe('breaking', () => {
-  const breaks = (
-    before: RpcGroup.RpcGroup<any>,
-    after: RpcGroup.RpcGroup<any>,
-  ) =>
-    impacts(before, after).map(({ impact, reason }) => `${impact}: ${reason}`);
-
-  it('a removed call', () => {
-    expect(breaks(base.add(Rpc.make('other')), base)).toEqual([
-      'breaking: the call was removed',
-    ]);
-  });
-
-  it('a renamed call', () => {
-    expect(
-      breaks(RpcGroup.make(Rpc.make('old')), RpcGroup.make(Rpc.make('new'))),
-    ).toEqual(['quiet: a new call', 'breaking: the call was removed']);
-  });
-
-  it('unary to stream, and back', () => {
-    const stream = call({
-      payload: { id: Schema.String },
-      success: Schema.String,
-      stream: true,
-    });
-    expect(breaks(base, stream)).toEqual([
-      'breaking: it changed from unary to stream',
-    ]);
-    expect(breaks(stream, base)).toEqual([
-      'breaking: it changed from stream to unary',
-    ]);
-  });
-
-  it('a removed field', () => {
-    expect(breaks(base, call({ success: Schema.String }))).toEqual([
-      'breaking: it no longer carries a value',
-    ]);
-    expect(
-      breaks(
-        call({ payload: { id: Schema.String, note: Schema.String } }),
-        call({ payload: { id: Schema.String } }),
-      ),
-    ).toEqual(['breaking: a field was removed']);
-  });
-
-  it('a renamed field', () => {
-    expect(
-      breaks(
-        base,
-        call({ payload: { key: Schema.String }, success: Schema.String }),
-      ),
-    ).toEqual([
-      'breaking: a field was removed',
-      'breaking: a new required field',
-    ]);
-  });
-
-  it('a new required field', () => {
-    expect(
-      breaks(
-        base,
-        call({
-          payload: { id: Schema.String, note: Schema.String },
-          success: Schema.String,
-        }),
-      ),
-    ).toEqual(['breaking: a new required field']);
-  });
-
-  it('an optional field made required', () => {
-    expect(
-      breaks(
-        call({ payload: { id: Schema.optionalKey(Schema.String) } }),
-        call({ payload: { id: Schema.String } }),
-      ),
-    ).toEqual(['breaking: an optional field became required']);
-  });
-
-  it('a changed type', () => {
-    expect(
-      breaks(
-        base,
-        call({ payload: { id: Schema.Finite }, success: Schema.String }),
-      ),
-    ).toEqual(['breaking: the type changed from string to number']);
-  });
-
-  it('a check added, and a check removed', () => {
-    const checked = call({
-      payload: { id: Schema.String.check(Schema.isMaxLength(9)) },
-      success: Schema.String,
-    });
-    expect(breaks(base, checked)).toEqual(['breaking: a check changed']);
-    expect(breaks(checked, base)).toEqual(['breaking: a check changed']);
-  });
-
-  it('a change inside one of two choices with the same tag', () => {
-    const One = Schema.Struct({
-      _tag: Schema.Literal('Same'),
-      one: Schema.String,
-    });
-    const Two = Schema.Struct({
-      _tag: Schema.Literal('Same'),
-      two: Schema.String,
-    });
-    const Changed = Schema.Struct({
-      _tag: Schema.Literal('Same'),
-      one: Schema.Finite,
-    });
-    expect(
-      breaks(
-        call({ success: Schema.Union([One, Two]) }),
-        call({ success: Schema.Union([Changed, Two]) }),
-      ),
-    ).toContain('breaking: a new choice');
-  });
-});
-
-describe('a choice', () => {
-  const two = Schema.Union([Added, Gone]);
-  const three = Schema.Union([Added, Gone, Moved]);
-
-  it('breaks when an answer gains it, and not when an answer loses it', () => {
-    const fewer = call({ success: two });
-    const more = call({ success: three });
-    expect(impacts(fewer, more)).toEqual([
-      { impact: 'breaking', path: 'success.Moved', reason: 'a new choice' },
-    ]);
-    expect(impacts(more, fewer)).toEqual([
+describe('diffContract', () => {
+  it('tells what changed about a call', () => {
+    expectChanges([
       {
-        impact: 'quiet',
-        path: 'success.Moved',
-        reason: 'a choice was removed',
+        title: 'a new call',
+        before: base,
+        after: base.add(Rpc.make('other')),
+        there: ['quiet: a new call'],
+        back: ['breaking: the call was removed'],
+      },
+      {
+        title: 'a renamed call',
+        before: RpcGroup.make(Rpc.make('old')),
+        after: RpcGroup.make(Rpc.make('new')),
+        there: ['quiet: a new call', 'breaking: the call was removed'],
+      },
+      {
+        title: 'unary to stream',
+        before: base,
+        after: call({
+          payload: { id: Schema.String },
+          success: Schema.String,
+          stream: true,
+        }),
+        there: ['breaking: it changed from unary to stream'],
+        back: ['breaking: it changed from stream to unary'],
       },
     ]);
   });
 
-  it('is named by its value when it is a plain value', () => {
-    const fewer = call({ success: Schema.Literals(['on', 'off']) });
-    const more = call({ success: Schema.Literals(['on', 'off', 'away']) });
-    expect(impacts(fewer, more)).toEqual([
-      { impact: 'breaking', path: 'success."away"', reason: 'a new choice' },
+  it('is quiet about a new optional field, on either side', () => {
+    const note = Schema.optionalKey(Schema.String);
+    expectChanges([
+      {
+        title: 'in a payload',
+        before: base,
+        after: call({
+          payload: { id: Schema.String, note },
+          success: Schema.String,
+        }),
+        there: ['quiet: payload.note: a new optional field'],
+      },
+      {
+        title: 'in a success',
+        before: call({ success: Schema.Struct({ id: Schema.String }) }),
+        after: call({ success: Schema.Struct({ id: Schema.String, note }) }),
+        there: ['quiet: success.note: a new optional field'],
+      },
+    ]);
+  });
+
+  it('breaks when a field or its type changes', () => {
+    expectChanges([
+      {
+        title: 'the payload is removed',
+        before: base,
+        after: call({ success: Schema.String }),
+        there: ['breaking: payload: it no longer carries a value'],
+      },
+      {
+        title: 'a field is removed',
+        before: call({ payload: { id: Schema.String, note: Schema.String } }),
+        after: call({ payload: { id: Schema.String } }),
+        there: ['breaking: payload.note: a field was removed'],
+      },
+      {
+        title: 'a field is renamed',
+        before: base,
+        after: call({
+          payload: { key: Schema.String },
+          success: Schema.String,
+        }),
+        there: [
+          'breaking: payload.id: a field was removed',
+          'breaking: payload.key: a new required field',
+        ],
+      },
+      {
+        title: 'a new required field',
+        before: base,
+        after: call({
+          payload: { id: Schema.String, note: Schema.String },
+          success: Schema.String,
+        }),
+        there: ['breaking: payload.note: a new required field'],
+      },
+      {
+        title: 'an optional field made required',
+        before: call({ payload: { id: Schema.optionalKey(Schema.String) } }),
+        after: call({ payload: { id: Schema.String } }),
+        there: ['breaking: payload.id: an optional field became required'],
+      },
+      {
+        title: 'a changed type',
+        before: base,
+        after: call({ payload: { id: Schema.Finite }, success: Schema.String }),
+        there: ['breaking: payload.id: the type changed from string to number'],
+      },
+    ]);
+  });
+
+  it('breaks when a check is added or removed, on a field or a whole list of choices', () => {
+    expectChanges([
+      {
+        title: 'on a field',
+        before: base,
+        after: call({
+          payload: { id: Schema.String.check(Schema.isMaxLength(9)) },
+          success: Schema.String,
+        }),
+        there: ['breaking: payload.id: a check changed'],
+        back: ['breaking: payload.id: a check changed'],
+      },
+      {
+        title: 'on a list of answers',
+        before: call({ success: either }),
+        after: call({ success: checked }),
+        there: ['breaking: success: a check changed'],
+        back: ['breaking: success: a check changed'],
+      },
+      {
+        title: 'on a list of errors',
+        before: call({ error: either }),
+        after: call({ error: checked }),
+        there: ['breaking: error: a check changed'],
+        back: ['breaking: error: a check changed'],
+      },
+    ]);
+  });
+
+  it('breaks when an answer gains a choice, and not when it loses one', () => {
+    expectChanges([
+      {
+        title: 'a tagged choice',
+        before: call({ success: two }),
+        after: call({ success: three }),
+        there: ['breaking: success.Moved: a new choice'],
+        back: ['quiet: success.Moved: a choice was removed'],
+      },
+      {
+        title: 'a plain value, named by its value',
+        before: call({ success: Schema.Literals(['on', 'off']) }),
+        after: call({ success: Schema.Literals(['on', 'off', 'away']) }),
+        there: ['breaking: success."away": a new choice'],
+        back: ['quiet: success."away": a choice was removed'],
+      },
+      {
+        title: 'a single shape, counted as a list of one',
+        before: call({ success: Added }),
+        after: call({ success: two }),
+        there: ['breaking: success.Gone: a new choice'],
+        back: ['quiet: success.Gone: a choice was removed'],
+      },
+      {
+        title: 'the first error',
+        before: call({}),
+        after: call({ error: Missing }),
+        there: ['breaking: error.Missing: a new choice'],
+        back: ['quiet: error.Missing: a choice was removed'],
+      },
+      {
+        title: 'another error',
+        before: call({ error: Missing }),
+        after: call({ error: either }),
+        there: ['breaking: error.Locked: a new choice'],
+        back: ['quiet: error.Locked: a choice was removed'],
+      },
     ]);
   });
 
   it('is the other way round in what a client sends', () => {
-    const fewer = call({ payload: { event: two } });
-    const more = call({ payload: { event: three } });
-    expect(impacts(fewer, more)).toEqual([
-      { impact: 'quiet', path: 'payload.event.Moved', reason: 'a new choice' },
-    ]);
-    expect(impacts(more, fewer)).toEqual([
+    expectChanges([
       {
-        impact: 'breaking',
-        path: 'payload.event.Moved',
-        reason: 'a choice was removed',
+        title: 'a tagged choice',
+        before: call({ payload: { event: two } }),
+        after: call({ payload: { event: three } }),
+        there: ['quiet: payload.event.Moved: a new choice'],
+        back: ['breaking: payload.event.Moved: a choice was removed'],
       },
     ]);
   });
 
-  it('counts a single shape as a list of one', () => {
-    const one = call({ success: Added });
-    const more = call({ success: two });
-    expect(impacts(one, more).map(({ impact }) => impact)).toEqual([
-      'breaking',
+  it('compares choices by what is in them, not by their order', () => {
+    expectChanges([
+      {
+        title: 'another order',
+        before: call({ success: two }),
+        after: call({ success: Schema.Union([Gone, Added]) }),
+        there: [],
+      },
+      {
+        title: 'a renamed field inside a choice',
+        before: call({ success: two }),
+        after: call({
+          success: Schema.Union([
+            Added,
+            Schema.TaggedStruct('Gone', { key: Schema.String }),
+          ]),
+        }),
+        there: [
+          'breaking: success.Gone.id: a field was removed',
+          'breaking: success.Gone.key: a new required field',
+        ],
+      },
     ]);
-    expect(impacts(more, one).map(({ impact }) => impact)).toEqual(['quiet']);
   });
 
-  it('is a literal too', () => {
-    const fewer = call({ success: Schema.Literals(['light', 'dark']) });
-    const more = call({ success: Schema.Literals(['light', 'dark', 'auto']) });
-    expect(impacts(fewer, more).map(({ impact }) => impact)).toEqual([
-      'breaking',
-    ]);
-    expect(impacts(more, fewer).map(({ impact }) => impact)).toEqual(['quiet']);
-  });
-
-  it('is an error too, the first and the last included', () => {
-    const none = call({});
-    const one = call({ error: Missing });
-    const both = call({ error: Schema.Union([Missing, Locked]) });
-    expect(impacts(none, one).map(({ impact }) => impact)).toEqual([
-      'breaking',
-    ]);
-    expect(impacts(one, both).map(({ impact }) => impact)).toEqual([
-      'breaking',
-    ]);
-    expect(impacts(both, one).map(({ impact }) => impact)).toEqual(['quiet']);
-    expect(impacts(one, none).map(({ impact }) => impact)).toEqual(['quiet']);
-  });
-
-  it('breaks when a check on the whole list changes, in an answer or an error', () => {
-    const either = Schema.Union([Missing, Locked]);
-    const checked = either.check(
-      Schema.makeFilter(() => true, checkAnnotation({ name: 'known' })),
-    );
-    for (const side of ['success', 'error'] as const) {
-      const plain = call({ [side]: either });
-      const strict = call({ [side]: checked });
-      for (const [before, after] of [
-        [plain, strict],
-        [strict, plain],
-      ] as const)
-        expect(impacts(before, after)).toEqual([
-          { impact: 'breaking', path: side, reason: 'a check changed' },
-        ]);
-    }
-  });
-
-  it('breaks when the fields inside it change', () => {
-    const Renamed = Schema.TaggedStruct('Gone', { key: Schema.String });
+  it('breaks when one of two choices with the same tag changes inside', () => {
+    const second = same({ two: Schema.String });
     expect(
-      impacts(
-        call({ success: two }),
-        call({ success: Schema.Union([Added, Renamed]) }),
-      ).map(({ impact }) => impact),
-    ).toEqual(['breaking', 'breaking']);
+      diffContract(
+        captureContract(
+          call({
+            success: Schema.Union([same({ one: Schema.String }), second]),
+          }),
+        ),
+        captureContract(
+          call({
+            success: Schema.Union([same({ one: Schema.Finite }), second]),
+          }),
+        ),
+      ).map(({ impact, reason }) => `${impact}: ${reason}`),
+    ).toContain('breaking: a new choice');
   });
 });

@@ -2,8 +2,8 @@ import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   conformanceTable,
-  runConformanceSuite,
-} from '../../std-table/__tests__/conformance.js';
+  runStorageConformance,
+} from '../../std-table/__tests__/conformance/index.js';
 import { DynamoDB } from '../index.js';
 
 const endpoint = process.env.DYNAMODB_LOCAL_ENDPOINT;
@@ -16,7 +16,7 @@ if (endpoint === undefined && required)
 
 if (endpoint !== undefined) {
   let tableNumber = 0;
-  runConformanceSuite({
+  runStorageConformance({
     name: 'DynamoDB Local',
     makeLayer: () => {
       const config = {
@@ -36,7 +36,7 @@ if (endpoint !== undefined) {
     },
   });
 } else {
-  describe.skip('portable conformance: DynamoDB Local', () => {
+  describe.skip('storage conformance: DynamoDB Local', () => {
     it('requires DYNAMODB_LOCAL_ENDPOINT', () =>
       expect(endpoint).toBeUndefined());
   });

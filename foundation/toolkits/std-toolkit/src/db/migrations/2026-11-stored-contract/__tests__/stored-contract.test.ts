@@ -5,7 +5,7 @@ import { StdTable } from '../../../std-table/table/index.js';
 import type { SQLiteDriver } from '../../../sqlite/shared/database/index.js';
 import { SQLite } from '../../../sqlite/index.js';
 import type { TableMode } from '../../../std-table/shared/table-snapshot/index.js';
-import { inMemoryDrivers } from '../../../sqlite/__tests__/drivers.js';
+import { makeNodeSQLite } from '../../../sqlite/drivers/node/index.js';
 import { TableSnapshot } from '../../../../snapshot/index.js';
 import {
   decodeStoredSnapshot,
@@ -157,213 +157,202 @@ const failure = (exit: Exit.Exit<void, unknown>) =>
     ? exit.cause.reasons.find((reason) => reason._tag === 'Fail')?.error
     : undefined;
 
-describe.each(inMemoryDrivers)(
-  'the 2026-11 stored-contract migration on %s',
-  (_, makeDriver) => {
-    it('moves the old row into the table, drops _std_contract, and keeps the rows', async () => {
-      const database = makeDriver();
-      await oldDatabase(database);
-      const logs: string[] = [];
+const makeDriver = () => makeNodeSQLite({ path: ':memory:' });
 
-      expect(failure(await setup(database, tasks(), 'persistent', logs))).toBe(
-        undefined,
-      );
+describe('the 2026-11 stored-contract migration', () => {
+  it('moves the old row into the table, drops _std_contract, and keeps the rows', async () => {
+    const database = makeDriver();
+    await oldDatabase(database);
+    const logs: string[] = [];
 
-      expect(await legacyTable(database)).toEqual([]);
-      expect(await appRows(database)).toBe(1);
-      expect(await stored(database, tasks())).toEqual({
-        snapshot: TableSnapshot.capture(tasks()),
-        mode: 'persistent',
-        localIndexOrder: [],
-      });
-      expect(logs.join('\n')).toMatch(/moved the stored contract/);
+    expect(failure(await setup(database, tasks(), 'persistent', logs))).toBe(
+      undefined,
+    );
+
+    expect(await legacyTable(database)).toEqual([]);
+    expect(await appRows(database)).toBe(1);
+    expect(await stored(database, tasks())).toEqual({
+      snapshot: TableSnapshot.capture(tasks()),
+      mode: 'persistent',
+      localIndexOrder: [],
+    });
+    expect(logs.join('\n')).toMatch(/moved the stored contract/);
+  });
+
+  it('checks the code against the moved snapshot, so a breaking change is still refused', async () => {
+    const database = makeDriver();
+    await oldDatabase(database);
+
+    const exit = await setup(database, tasks(TaskEdited), 'persistent');
+
+    expect(failure(exit)).toMatchObject({
+      _tag: 'SetupRefused',
+      reason: 'breaking',
+    });
+    expect(await appRows(database)).toBe(1);
+    expect(await legacyTable(database)).toEqual([]);
+    const recorded = await stored(database, tasks());
+    expect(recorded?.snapshot.entities.map(({ name }) => name)).toEqual([
+      'Task',
+    ]);
+    expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+      undefined,
+    );
+  });
+
+  it('drops a row that does not read with a warning, and goes on as a table with no snapshot', async () => {
+    const database = makeDriver();
+    await oldDatabase(database, {
+      row: ['tasks', 'persistent', 'old-hash', '{not json'],
+    });
+    const logs: string[] = [];
+
+    expect(failure(await setup(database, tasks(), 'persistent', logs))).toBe(
+      undefined,
+    );
+
+    expect(logs.join('\n')).toMatch(
+      /Warn.*dropped the stored contract of SQLite table "tasks"/,
+    );
+    expect(await legacyTable(database)).toEqual([]);
+    expect(await appRows(database)).toBe(1);
+    expect((await stored(database, tasks()))?.mode).toBe('persistent');
+  });
+
+  it('drops a row with a mode it does not know', async () => {
+    const database = makeDriver();
+    await oldDatabase(database, {
+      row: ['tasks', 'forever', 'old-hash', oldSnapshot(tasks())],
     });
 
-    it('checks the code against the moved snapshot, so a breaking change is still refused', async () => {
-      const database = makeDriver();
-      await oldDatabase(database);
+    expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+      undefined,
+    );
+    expect(await legacyTable(database)).toEqual([]);
+    expect(await appRows(database)).toBe(1);
+  });
 
-      const exit = await setup(database, tasks(TaskEdited), 'persistent');
-
-      expect(failure(exit)).toMatchObject({
-        _tag: 'SetupRefused',
-        reason: 'breaking',
-      });
-      expect(await appRows(database)).toBe(1);
-      expect(await legacyTable(database)).toEqual([]);
-      const recorded = await stored(database, tasks());
-      expect(recorded?.snapshot.entities.map(({ name }) => name)).toEqual([
-        'Task',
-      ]);
-      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-        undefined,
-      );
+  it('only cleans up a leftover row when the table migrated already', async () => {
+    const database = makeDriver();
+    expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+      undefined,
+    );
+    const before = await stored(database, tasks());
+    await oldDatabase(database, {
+      withRows: false,
+      row: ['tasks', 'persistent', 'old-hash', oldSnapshot(tasks(TaskEdited))],
     });
 
-    it('drops a row that does not read with a warning, and goes on as a table with no snapshot', async () => {
-      const database = makeDriver();
-      await oldDatabase(database, {
-        row: ['tasks', 'persistent', 'old-hash', '{not json'],
-      });
-      const logs: string[] = [];
+    expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+      undefined,
+    );
+    expect(await legacyTable(database)).toEqual([]);
+    expect(await stored(database, tasks())).toEqual(before);
+  });
 
-      expect(failure(await setup(database, tasks(), 'persistent', logs))).toBe(
-        undefined,
-      );
-
-      expect(logs.join('\n')).toMatch(
-        /Warn.*dropped the stored contract of SQLite table "tasks"/,
-      );
-      expect(await legacyTable(database)).toEqual([]);
-      expect(await appRows(database)).toBe(1);
-      expect((await stored(database, tasks()))?.mode).toBe('persistent');
+  it('keeps _std_contract while another table still has a row, matching names in any case', async () => {
+    const database = makeDriver();
+    await oldDatabase(database, {
+      row: ['TASKS', 'persistent', 'old-hash', oldSnapshot(tasks())],
     });
+    await run(
+      database.run(LegacySQL.insert, ['other', 'persistent', 'old-hash', '{}']),
+    );
 
-    it('drops a row with a mode it does not know', async () => {
-      const database = makeDriver();
-      await oldDatabase(database, {
-        row: ['tasks', 'forever', 'old-hash', oldSnapshot(tasks())],
-      });
+    expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+      undefined,
+    );
 
-      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-        undefined,
-      );
-      expect(await legacyTable(database)).toEqual([]);
-      expect(await appRows(database)).toBe(1);
-    });
+    expect(await legacyRows(database)).toEqual([{ table_name: 'other' }]);
+    expect((await stored(database, tasks()))?.mode).toBe('persistent');
+  });
 
-    it('only cleans up a leftover row when the table migrated already', async () => {
-      const database = makeDriver();
-      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-        undefined,
-      );
-      const before = await stored(database, tasks());
-      await oldDatabase(database, {
-        withRows: false,
-        row: [
-          'tasks',
-          'persistent',
-          'old-hash',
-          oldSnapshot(tasks(TaskEdited)),
-        ],
-      });
+  it('migrates a disposable table, which is then wiped by a breaking change', async () => {
+    const database = makeDriver();
+    await oldDatabase(database, { mode: 'disposable' });
 
-      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-        undefined,
-      );
-      expect(await legacyTable(database)).toEqual([]);
-      expect(await stored(database, tasks())).toEqual(before);
-    });
+    expect(failure(await setup(database, tasks(), 'disposable'))).toBe(
+      undefined,
+    );
+    expect(await legacyTable(database)).toEqual([]);
+    expect(await appRows(database)).toBe(1);
+    expect((await stored(database, tasks()))?.mode).toBe('disposable');
 
-    it('keeps _std_contract while another table still has a row, matching names in any case', async () => {
-      const database = makeDriver();
-      await oldDatabase(database, {
-        row: ['TASKS', 'persistent', 'old-hash', oldSnapshot(tasks())],
-      });
-      await run(
-        database.run(LegacySQL.insert, [
-          'other',
-          'persistent',
-          'old-hash',
-          '{}',
-        ]),
-      );
+    expect(
+      failure(await setup(database, tasks(TaskEdited), 'disposable')),
+    ).toBe(undefined);
+    expect(await appRows(database)).toBe(0);
+  });
 
-      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-        undefined,
-      );
+  it('refuses a persistent table becoming disposable after it moved', async () => {
+    const database = makeDriver();
+    await oldDatabase(database);
 
-      expect(await legacyRows(database)).toEqual([{ table_name: 'other' }]);
-      expect((await stored(database, tasks()))?.mode).toBe('persistent');
-    });
+    expect(failure(await setup(database, tasks(), 'disposable'))).toMatchObject(
+      { _tag: 'SetupRefused', reason: 'mode-change' },
+    );
+    expect(await appRows(database)).toBe(1);
+  });
 
-    it('migrates a disposable table, which is then wiped by a breaking change', async () => {
-      const database = makeDriver();
-      await oldDatabase(database, { mode: 'disposable' });
-
-      expect(failure(await setup(database, tasks(), 'disposable'))).toBe(
-        undefined,
-      );
-      expect(await legacyTable(database)).toEqual([]);
-      expect(await appRows(database)).toBe(1);
-      expect((await stored(database, tasks()))?.mode).toBe('disposable');
-
-      expect(
-        failure(await setup(database, tasks(TaskEdited), 'disposable')),
-      ).toBe(undefined);
-      expect(await appRows(database)).toBe(0);
-    });
-
-    it('refuses a persistent table becoming disposable after it moved', async () => {
-      const database = makeDriver();
-      await oldDatabase(database);
-
-      expect(
-        failure(await setup(database, tasks(), 'disposable')),
-      ).toMatchObject({ _tag: 'SetupRefused', reason: 'mode-change' });
-      expect(await appRows(database)).toBe(1);
-    });
-
-    describe('stopped midway', () => {
-      const stopping = (
-        database: SQLiteDriver,
-        stop: (sql: string) => boolean,
-        after: number,
-      ): SQLiteDriver => {
-        let seen = 0;
-        return {
-          ...database,
-          run: (sql, parameters) =>
-            stop(sql) && seen++ >= after
-              ? Effect.fail(new Error('stopped'))
-              : database.run(sql, parameters),
-        };
+  describe('stopped midway', () => {
+    const stopping = (
+      database: SQLiteDriver,
+      stop: (sql: string) => boolean,
+      after: number,
+    ): SQLiteDriver => {
+      let seen = 0;
+      return {
+        ...database,
+        run: (sql, parameters) =>
+          stop(sql) && seen++ >= after
+            ? Effect.fail(new Error('stopped'))
+            : database.run(sql, parameters),
       };
+    };
 
-      it.each([0, 1, 2])(
-        'after %i snapshot writes, is completed by the next setup',
-        async (after) => {
-          const database = makeDriver();
-          await oldDatabase(database);
-          const exit = await setup(
-            stopping(
-              database,
-              (sql) => sql.startsWith('INSERT INTO "tasks"'),
-              after,
-            ),
-            tasks(),
-            'persistent',
-          );
-          expect(Exit.isFailure(exit)).toBe(true);
-          expect(await legacyRows(database)).toEqual([{ table_name: 'tasks' }]);
-
-          expect(
-            failure(await setup(database, tasks(TaskEdited), 'persistent')),
-          ).toMatchObject({ reason: 'breaking' });
-          expect(await legacyTable(database)).toEqual([]);
-          expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
-            undefined,
-          );
-          expect(await appRows(database)).toBe(1);
-        },
-      );
-
-      it('before the row is deleted, is cleaned up by the next setup', async () => {
+    it.each([0, 1, 2])(
+      'after %i snapshot writes, is completed by the next setup',
+      async (after) => {
         const database = makeDriver();
         await oldDatabase(database);
         const exit = await setup(
-          stopping(database, (sql) => sql.startsWith('DELETE FROM "_std'), 0),
+          stopping(
+            database,
+            (sql) => sql.startsWith('INSERT INTO "tasks"'),
+            after,
+          ),
           tasks(),
           'persistent',
         );
         expect(Exit.isFailure(exit)).toBe(true);
-        expect((await stored(database, tasks()))?.mode).toBe('persistent');
+        expect(await legacyRows(database)).toEqual([{ table_name: 'tasks' }]);
 
+        expect(
+          failure(await setup(database, tasks(TaskEdited), 'persistent')),
+        ).toMatchObject({ reason: 'breaking' });
+        expect(await legacyTable(database)).toEqual([]);
         expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
           undefined,
         );
-        expect(await legacyTable(database)).toEqual([]);
-      });
+        expect(await appRows(database)).toBe(1);
+      },
+    );
+
+    it('before the row is deleted, is cleaned up by the next setup', async () => {
+      const database = makeDriver();
+      await oldDatabase(database);
+      const exit = await setup(
+        stopping(database, (sql) => sql.startsWith('DELETE FROM "_std'), 0),
+        tasks(),
+        'persistent',
+      );
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect((await stored(database, tasks()))?.mode).toBe('persistent');
+
+      expect(failure(await setup(database, tasks(), 'persistent'))).toBe(
+        undefined,
+      );
+      expect(await legacyTable(database)).toEqual([]);
     });
-  },
-);
+  });
+});

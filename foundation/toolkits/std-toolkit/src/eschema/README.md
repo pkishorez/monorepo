@@ -47,7 +47,7 @@ Every built schema exposes `name`, `latestVersion`, `schema`, `getDescriptor`, t
 
 ### Add a field to rows that already exist
 
-Adding `priority` is one `evolve` step. The migration fills it in for every stored `v1` row on read. Lifted from [an-old-task-gets-the-new-field.test.ts](__tests__/promises/migrations/an-old-task-gets-the-new-field.test.ts).
+Adding `priority` is one `evolve` step. The migration fills it in for every stored `v1` row on read. Lifted from "an old task gets the new field" in [promises.test.ts](__tests__/promises.test.ts).
 
 ```ts
 import { Effect, Schema } from 'effect';
@@ -93,7 +93,7 @@ const written = await Effect.runPromise(Schema.encodeEffect(stored)(task));
 
 ### Try a new field before committing to a version
 
-There is no trial mechanism: append the next `evolve` step and edit it freely until it is approved by a snapshot. Develop against the Memory adapter, on the server and in the browser alike, so a dropped step leaves no rows behind; a durable database keeps rows stamped with the trial version, and code that no longer has that version cannot read them. The risk is shown in [dropping-an-unshipped-version-strands-its-rows.test.ts](../snapshot/__tests__/promises/dropping-an-unshipped-version-strands-its-rows.test.ts).
+There is no trial mechanism: append the next `evolve` step and edit it freely until it is approved by a snapshot. Develop against the Memory adapter, on the server and in the browser alike, so a dropped step leaves no rows behind; a durable database keeps rows stamped with the trial version, and code that no longer has that version cannot read them. The risk is shown in "dropping an unshipped version strands its rows" in [promises.test.ts](../snapshot/__tests__/promises.test.ts).
 
 ```ts
 const TaskTryingDueDate = EntityESchema.make('Task', 'taskId', {
@@ -112,7 +112,7 @@ const TaskTryingDueDate = EntityESchema.make('Task', 'taskId', {
 
 ### Version a value that is not an object
 
-A theme was free text and becomes one of two words. There is no object to hold `_v`, so `ValueESchema` stores the value in an envelope. Lifted from [a-versioned-value-inside-a-row-upgrades-on-its-own.test.ts](__tests__/promises/a-versioned-value-inside-a-row-upgrades-on-its-own.test.ts).
+A theme was free text and becomes one of two words. There is no object to hold `_v`, so `ValueESchema` stores the value in an envelope. Lifted from "a versioned value inside a row upgrades on its own" in [promises.test.ts](__tests__/promises.test.ts).
 
 ```ts
 import { Effect, Schema } from 'effect';
