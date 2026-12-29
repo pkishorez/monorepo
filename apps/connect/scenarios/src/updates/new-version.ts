@@ -7,6 +7,7 @@ import {
   deploy,
   newPerson,
   openTab,
+  restoreDeploy,
   savedOn,
   see,
   signIn,
@@ -95,17 +96,21 @@ export default scenario('A new version of the page', async (run) => {
     await see(todo(page, 'Water the plants'));
     await page.context().setOffline(false);
   });
-  await run.step('A third one is broken: the second stays', async () => {
-    await deploy('3', apps, { isBroken: true });
-    for (const _ of [1, 2]) {
-      await reload();
-      await see(todo(page, 'Water the plants'));
-      expect(await runs(page)).toBe(second);
-    }
-    expect(await waits(page)).toBeNull();
-  });
+  const broken = await run.step(
+    'A third one is broken: the second stays',
+    async () => {
+      const third = await deploy('3', apps, { isBroken: true });
+      for (const _ of [1, 2]) {
+        await reload();
+        await see(todo(page, 'Water the plants'));
+        expect(await runs(page)).toBe(second);
+      }
+      expect(await waits(page)).toBeNull();
+      return third;
+    },
+  );
   await run.step('It is put right, and arrives', async () => {
-    const third = await deploy('3', apps);
+    const third = await restoreDeploy(broken);
     await reload();
     await until(() => waits(page)).toBe('installed');
     await reloadInto(third);

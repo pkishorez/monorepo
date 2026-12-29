@@ -1,4 +1,3 @@
-import { expect } from 'playwright/test';
 import type { Page } from 'playwright-core';
 import { scenario } from '@kestack/workbench/scenario';
 import {
@@ -7,6 +6,7 @@ import {
   onPhone,
   openAssistant,
   see,
+  seeNone,
   seeSaid,
   setUpClaude,
   withPretendAgents,
@@ -60,13 +60,13 @@ export default scenario('What it remembers', async (run) => {
       await phone.getByLabel('Every new chat knows').fill(METRIC);
       await button(phone, 'Save').click();
       await see(remembered(page, METRIC));
-      await expect(remembered(page, MILES)).toHaveCount(0);
+      await seeNone(remembered(page, MILES));
     },
   );
   await run.step('Forget one, and undo', async () => {
     await remembered(page, SHORT).click();
     await button(page, 'Forget').click();
-    await expect(remembered(page, SHORT)).toHaveCount(0);
+    await seeNone(remembered(page, SHORT));
     await button(page, 'Undo').first().click();
     await see(remembered(page, SHORT));
   });
@@ -74,7 +74,7 @@ export default scenario('What it remembers', async (run) => {
     for (const text of [SHORT, METRIC]) {
       await remembered(page, text).click();
       await button(page, 'Forget').click();
-      await expect(remembered(page, text)).toHaveCount(0);
+      await seeNone(remembered(page, text));
     }
     await page.getByRole('tab', { name: 'Chats' }).click();
     await ask(page, RECALL);

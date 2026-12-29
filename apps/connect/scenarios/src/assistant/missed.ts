@@ -24,7 +24,7 @@ const said = (page: Page, text: string) =>
 
 const untilPast = ({ day, time }: ReturnType<typeof soon>) =>
   until(
-    () => Date.now() > new Date(`${day}T${time}:05`).getTime(),
+    () => Date.now() > new Date(`${day}T${time}:01`).getTime(),
     LONGEST,
   ).toBe(true);
 

@@ -13,6 +13,7 @@ import {
   openTab,
   see,
   seeAtOnce,
+  seeNone,
   seeSaid,
   setUpClaude,
   todo,
@@ -35,11 +36,11 @@ const chat = (page: Page) => uses(page, '^This chat uses Claude · .*').last();
 const switchTodos = async (page: Page) => {
   await page.getByRole('switch', { name: 'Todos' }).click();
   await button(page, 'Done').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await seeNone(page.getByRole('dialog'));
 };
 
 const gone = (page: Page, asked: string) =>
-  expect(page.getByText(asked, { exact: true })).toHaveCount(0);
+  seeNone(page.getByText(asked, { exact: true }));
 
 export default scenario('Choose the Apps of a chat', async (run) => {
   const apps = await withPretendAgents(run);
@@ -109,7 +110,7 @@ export default scenario('Choose the Apps of a chat', async (run) => {
     await button(page, 'Delete').click();
     await gone(page, DELETE_IT);
     await openTab(page, 'Todos');
-    await expect(todo(page, MILK)).toHaveCount(0);
+    await seeNone(todo(page, MILK));
     await openAssistant(page);
   });
   await run.step('A new chat can begin without Todos', async () => {

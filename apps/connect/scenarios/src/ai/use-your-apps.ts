@@ -8,6 +8,7 @@ import {
   connected,
   openTab,
   seeAtOnce,
+  seeCount,
   until,
   writeTodo,
 } from '../shared/index.ts';
@@ -58,8 +59,8 @@ export default scenario('An AI uses your Apps', async (run) => {
       .getByRole('region')
       .filter({ has: page.getByRole('button', { name: /^More for / }) })
       .first();
-    await expect(addButtons(page)).toHaveCount(2);
-    await expect(page.getByRole('button', { name: TODOS_ON })).toHaveCount(1);
+    await seeCount(addButtons(page), 2);
+    await seeCount(page.getByRole('button', { name: TODOS_ON }), 1);
     const has = await first.getByRole('button', { name: TODOS_ON }).count();
     await addTodos(page, has === 0 ? 0 : 1);
     await until(async () => (await computersFor(ai)).length).toBe(2);

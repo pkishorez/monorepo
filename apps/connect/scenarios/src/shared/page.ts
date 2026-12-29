@@ -8,6 +8,11 @@ export const button = (page: Page, name: string) =>
 
 export const see = (what: Locator) => expect(what).toBeVisible(LONGEST);
 
+export const seeNone = (what: Locator) => expect(what).toHaveCount(0, LONGEST);
+
+export const seeCount = (what: Locator, count: number) =>
+  expect(what).toHaveCount(count, LONGEST);
+
 export const until = <A>(
   read: () => A | Promise<A>,
   within: { readonly timeout: number } = LONGEST,

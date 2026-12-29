@@ -58,8 +58,10 @@ export const connected = async (
     'connect/cloud-server',
     ui,
   );
-  const page = await run.browser(cloudUi, 'Laptop');
-  const computer = await run.start(launcher);
+  const [page, computer] = await Promise.all([
+    run.browser(cloudUi, 'Laptop'),
+    run.start(launcher),
+  ]);
   await run.step('Sign in, and connect a Computer', async () => {
     await signIn(page, person, { auth, cloudUi });
     await approve(page, computer);

@@ -1,4 +1,3 @@
-import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addButtons,
@@ -7,6 +6,8 @@ import {
   connected,
   openTab,
   see,
+  seeCount,
+  seeNone,
   todos,
   writeTodo,
 } from '../shared/index.ts';
@@ -23,7 +24,7 @@ export default scenario('Two Computers', async (run) => {
   await run.step('Connect a second Computer', async () => {
     await openTab(page, 'Computers');
     await approve(page, second);
-    await expect(addButtons(page)).toHaveCount(2);
+    await seeCount(addButtons(page), 2);
   });
   await run.step('The second goes offline', async () => {
     await run.stop(second);
@@ -38,6 +39,6 @@ export default scenario('Two Computers', async (run) => {
     await openTab(page, 'Computers');
     await see(page.getByText(AWAY));
     await run.start(second);
-    await expect(page.getByText(AWAY)).toHaveCount(0, { timeout: 30_000 });
+    await seeNone(page.getByText(AWAY));
   });
 });

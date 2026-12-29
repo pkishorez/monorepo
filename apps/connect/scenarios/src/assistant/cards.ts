@@ -13,6 +13,8 @@ import {
   openChat,
   openTab,
   see,
+  seeCount,
+  seeNone,
   setUpClaude,
   todo,
   todos,
@@ -106,7 +108,7 @@ export default scenario('Cards that open the thing', async (run) => {
       .getByRole('button', { name: 'Delete', exact: true })
       .click();
     await see(todo(page, MILK));
-    await expect(todos(page).getByText(GONE)).toHaveCount(0);
+    await seeNone(todos(page).getByText(GONE));
     await card(phone, BREAD).click();
     await see(todos(phone).getByText(GONE));
     await openAssistant(phone);
@@ -116,14 +118,14 @@ export default scenario('Cards that open the thing', async (run) => {
   await run.step('One on another Computer says where', async () => {
     await openTab(page, 'Computers');
     await approve(page, second);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
+    await seeCount(page.getByRole('heading', { level: 2 }), 2);
     await page
       .getByRole('region')
       .filter({ hasNot: page.getByRole('button', { name: /^Todos on / }) })
       .getByRole('button', { name: 'Add an App to' })
       .click();
     await button(page, 'Add Todos').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await seeNone(page.getByRole('dialog'));
     await openAssistant(page);
     await openChat(page, 'Use todos_add_todo');
     await answerWith(page, add('cat', CAT));

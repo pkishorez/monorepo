@@ -50,12 +50,16 @@ export const namesSaid = async (page: Page) =>
 export const toSchedule = (what: string, when: object) =>
   `Use schedule ${JSON.stringify({ what, ...when })}`;
 
-const ENOUGH_TO_SAY_YES_MS = 20_000;
+const ENOUGH_TO_SAY_YES_MS = 15_000;
+
+const MINUTE_MS = 60_000;
 
 const two = (count: number) => `${count}`.padStart(2, '0');
 
-export const soon = () => {
-  const at = new Date(Date.now() + ENOUGH_TO_SAY_YES_MS + 60_000);
+export const soon = (headroomMs = ENOUGH_TO_SAY_YES_MS) => {
+  const at = new Date(
+    Math.ceil((Date.now() + headroomMs) / MINUTE_MS) * MINUTE_MS,
+  );
   return {
     day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
     time: `${two(at.getHours())}:${two(at.getMinutes())}`,

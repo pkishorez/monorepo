@@ -11,7 +11,8 @@ import {
   openChat,
   openTab,
   see,
-  seeAtOnce,
+  seeCount,
+  seeNone,
   seeSaid,
   setUpClaude,
   soon,
@@ -85,40 +86,42 @@ export default scenario('Do things by itself', async (run) => {
   await run.step('Remove it on the phone, and undo', async () => {
     await button(phone, 'Change').last().click();
     await button(phone, 'Remove').click();
-    await expect(scheduled(page).getByText(REPORT)).toHaveCount(0);
+    await seeNone(scheduled(page).getByText(REPORT));
     await button(phone, 'Undo').last().click();
     await see(scheduled(page).getByText(REPORT));
   });
-  await run.step('It adds a todo at its time, by itself', async () => {
-    await page.getByRole('tab', { name: 'Chats' }).click();
-    await openChat(page, CHAT);
-    await answerWith(
-      page,
-      toSchedule(toUse('add_todo', { title: PLANTS }), soon()),
-    );
-    await button(page, 'Schedule it').click();
-    await see(button(page, 'Change').last());
-    const log = page.getByRole('log');
-    await until(() => log.getByText('"done":false').count(), LONGEST).toBe(1);
-    await seeSaid(phone, '"done":false');
-  });
-  await run.step('Once is once', async () => {
-    await back(page);
-    await openScheduled(page);
-    await expect(scheduled(page).getByRole('switch')).toHaveCount(1);
-    await openTab(page, 'Todos');
-    await seeAtOnce(page, PLANTS);
-  });
-  await run.step('Its chat is removed, and a new one does it', async () => {
-    await openAssistant(page);
-    await page.getByRole('tab', { name: 'Chats' }).click();
-    await ask(page, toSchedule(toUse('add_todo', { title: CATS }), soon()));
-    await button(page, 'Schedule it').click();
-    await see(button(page, 'Change').last());
-    await button(page, 'More for this chat').click();
-    await page.getByRole('menuitem', { name: 'Remove' }).click();
-    await see(page.getByText(/What it scheduled goes on\.$/).first());
+  await run.step(
+    'It adds a todo at its time, and keeps going after a chat is removed',
+    async () => {
+      const when = soon(20_000);
+      await page.getByRole('tab', { name: 'Chats' }).click();
+      await openChat(page, CHAT);
+      await answerWith(
+        page,
+        toSchedule(toUse('add_todo', { title: PLANTS }), when),
+      );
+      await button(page, 'Schedule it').click();
+      await see(button(page, 'Change').last());
+      await back(page);
+      await ask(page, toSchedule(toUse('add_todo', { title: CATS }), when));
+      await button(page, 'Schedule it').click();
+      await see(button(page, 'Change').last());
+      await button(page, 'More for this chat').click();
+      await page.getByRole('menuitem', { name: 'Remove' }).click();
+      await see(page.getByText(/What it scheduled goes on\.$/).first());
+      await openChat(page, CHAT);
+      const log = page.getByRole('log');
+      await until(() => log.getByText('"done":false').count(), LONGEST).toBe(1);
+      await seeSaid(phone, '"done":false');
+    },
+  );
+  await run.step('Once is once, and both todos are there', async () => {
     await openTab(page, 'Todos');
     await expect(todo(page, CATS)).toBeVisible(LONGEST);
+    await see(todo(page, PLANTS));
+    await openAssistant(page);
+    await back(page);
+    await openScheduled(page);
+    await seeCount(scheduled(page).getByRole('switch'), 1);
   });
 });

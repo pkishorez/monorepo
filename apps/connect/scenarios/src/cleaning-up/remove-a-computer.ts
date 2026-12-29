@@ -1,5 +1,4 @@
 import type { Locator, Page } from 'playwright-core';
-import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addButtons,
@@ -9,6 +8,7 @@ import {
   keptIn,
   openTab,
   see,
+  seeCount,
   todo,
   until,
   writeTodo,
@@ -39,8 +39,8 @@ export default scenario(
     await run.step('Run Todos on a second one too', async () => {
       await openTab(page, 'Computers');
       await approve(page, second);
-      await expect(addButtons(page)).toHaveCount(2);
-      await expect(todosOn(page)).toHaveCount(1);
+      await seeCount(addButtons(page), 2);
+      await seeCount(todosOn(page), 1);
       place = (await todosOn(shown.first()).count()) === 0 ? 0 : 1;
       await addTodos(page, place);
       await until(computers).toBe(2);
@@ -53,7 +53,7 @@ export default scenario(
       await more.click();
       await page.getByRole('menuitem', { name: /^Remove / }).click();
       await page.getByRole('button', { name: 'Remove', exact: true }).click();
-      await expect(addButtons(page)).toHaveCount(1);
+      await seeCount(addButtons(page), 1);
     });
     await run.step('Its rows are gone, and the first’s are here', async () => {
       await until(computers).toBe(1);

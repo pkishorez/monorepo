@@ -32,7 +32,11 @@ export default scenario(
     try {
       await run.step('Add it from its folder, and open it', async () => {
         await addFromFolder(page, app.root, MINE);
-        await see(page.getByRole('button', { name: /^My todos on / }));
+        await see(
+          page
+            .getByRole('button', { name: /^My todos on / })
+            .filter({ hasText: 'Local' }),
+        );
         await openTab(page, MINE);
         await see(mine.getByText('Nothing to do'));
         await expect(title).toHaveText(MINE);

@@ -11,6 +11,7 @@ import {
   openAssistant,
   openTab,
   see,
+  seeCount,
   seeSaid,
   setUpClaude,
   toUse,
@@ -35,7 +36,7 @@ export default scenario('Apps on several Computers', async (run) => {
   const second = await run.start('connect/launcher-with-pretend-agents');
   await run.step('Todos is on two Computers', async () => {
     await approve(page, second);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
+    await seeCount(page.getByRole('heading', { level: 2 }), 2);
     await addTodos(page, 0);
     await openTab(page, 'Computers');
     await addTodos(page, 1);

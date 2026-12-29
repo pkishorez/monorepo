@@ -10,8 +10,7 @@ import {
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright-core';
-import { expect } from 'playwright/test';
-import { button } from './page.ts';
+import { button, seeNone } from './page.ts';
 
 const TODOS = fileURLToPath(new URL('../../../apps/todos/', import.meta.url));
 const OPEN_TO_ALL = '/tmp';
@@ -48,5 +47,5 @@ export const addFromFolder = async (page: Page, root: string, name: string) => {
   await page.getByRole('option', { name: 'Todos, my-todos' }).click();
   await page.getByLabel('Name').fill(name);
   await button(page, 'Add and build').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await seeNone(page.getByRole('dialog'));
 };

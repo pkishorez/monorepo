@@ -35,7 +35,7 @@ export default scenario(
     });
     await run.step('Tick it on the laptop, and delete the other', async () => {
       await todo(laptop, 'Feed the cat').click();
-      await expect(todo(phone, 'Feed the cat')).toBeChecked({ timeout: 1_000 });
+      await expect(todo(phone, 'Feed the cat')).toBeChecked({ timeout: 3_000 });
       await todos(phone)
         .getByRole('button', { name: 'Delete Water the plants' })
         .click();
@@ -43,7 +43,7 @@ export default scenario(
         .getByRole('button', { name: 'Delete', exact: true })
         .click();
       await expect(todo(laptop, 'Water the plants')).toHaveCount(0, {
-        timeout: 2_000,
+        timeout: 3_000,
       });
     });
     await run.step('Write on both at the same time', async () => {

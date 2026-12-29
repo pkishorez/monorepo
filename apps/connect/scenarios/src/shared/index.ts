@@ -36,11 +36,11 @@ export {
   signIn,
   withPretendAgents,
 } from './connected.ts';
-export { deploy } from './deploy.ts';
+export { deploy, restoreDeploy } from './deploy.ts';
 export { downloadsOf, keptIn } from './device.ts';
 export { addFromFolder, todosInAFolder } from './local-app.ts';
 export { breakableNetwork, cutOff } from './network.ts';
-export { button, see, until } from './page.ts';
+export { button, see, seeCount, seeNone, until } from './page.ts';
 export {
   foldersInHome,
   installClaude,

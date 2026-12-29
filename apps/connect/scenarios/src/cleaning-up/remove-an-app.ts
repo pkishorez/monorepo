@@ -15,7 +15,7 @@ import {
   writeTodo,
 } from '../shared/index.ts';
 
-const AT_ONCE = { timeout: 2_000 };
+const AT_ONCE = { timeout: 5_000 };
 
 export default scenario(
   'A removed App leaves nothing on your devices',

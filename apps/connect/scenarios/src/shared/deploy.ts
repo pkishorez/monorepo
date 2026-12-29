@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
-import { readdir, rm } from 'node:fs/promises';
+import { readdir, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { Started } from '@kestack/workbench/scenario';
 
 const HERE = new URL('../../', import.meta.url);
 const ASSETS = new URL('dist/assets/', HERE);
+const HELD = new URL('dist/.held-index.js', HERE);
 
 export const deploy = async (
   version: string,
@@ -23,6 +24,12 @@ export const deploy = async (
   });
   const files = await readdir(ASSETS);
   const main = files.find((file) => /^index-.*\.js$/.test(file)) ?? '';
-  if (isBroken) await rm(new URL(main, ASSETS));
+  if (isBroken) await rename(new URL(main, ASSETS), HELD);
   return `/assets/${main}`;
+};
+
+export const restoreDeploy = async (asset: string) => {
+  const main = asset.replace(/^\/assets\//, '');
+  await rename(HELD, new URL(main, ASSETS));
+  return asset;
 };

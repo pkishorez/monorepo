@@ -22,7 +22,7 @@ const COUNT = /^Count to (\d+)/;
 
 const REMEMBERED = /asked you to remember.*\n- (.+) \(/;
 
-const BETWEEN_NUMBERS_MS = 300;
+const BETWEEN_NUMBERS_MS = 150;
 
 const count = async ({ write, stopped }: Turn, to: number) => {
   for (let number = 1; number <= to; number += 1) {

@@ -10,7 +10,9 @@ import {
   keptIn,
   newPerson,
   openTab,
+  savedOn,
   see,
+  seeNone,
   signIn,
   todo,
   until,
@@ -27,13 +29,15 @@ export default scenario(
   'Signing out deletes that account’s data, and switching deletes nothing',
   async (run) => {
     const here = await connected(run);
-    const { page, person: first } = here;
+    const { page, computer, person: first } = here;
     const second = newPerson();
     const kept = (account: string) => () => keptIn(page, `account/${account}/`);
     const downloads = downloadsOf(page);
     await run.step('The first account writes a todo', async () => {
       await addTodos(page);
       await writeTodo(page, 'Water the plants');
+      await savedOn(run, computer, 'Water the plants');
+      await until(kept(first.account)).not.toEqual([]);
     });
     const other = await run.start('connect/launcher');
     await run.step('Add a second account, with its own', async () => {
@@ -41,7 +45,9 @@ export default scenario(
       await approve(page, other);
       await addTodos(page);
       await writeTodo(page, 'Call the bank');
-      await expect(todo(page, 'Water the plants')).toHaveCount(0);
+      await savedOn(run, other, 'Call the bank');
+      await until(kept(second.account)).not.toEqual([]);
+      await seeNone(todo(page, 'Water the plants'));
     });
     await run.step('Switch, and both accounts keep their data', async () => {
       const before = await kept(second.account)();
@@ -49,7 +55,7 @@ export default scenario(
       await pick(page, `Switch to ${first.email}`);
       await openTab(page, 'Todos');
       await see(todo(page, 'Water the plants'));
-      await expect(todo(page, 'Call the bank')).toHaveCount(0);
+      await seeNone(todo(page, 'Call the bank'));
       expect(await kept(second.account)()).toEqual(before);
       expect(downloads).toEqual([]);
     });

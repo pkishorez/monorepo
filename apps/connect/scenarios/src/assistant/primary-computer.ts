@@ -9,6 +9,8 @@ import {
   openAssistant,
   openTab,
   see,
+  seeCount,
+  seeNone,
   seeSaid,
   setUpClaude,
   withPretendAgents,
@@ -24,7 +26,7 @@ const title = (page: Page) =>
 const switchToTheOther = async (page: Page) => {
   await title(page).click();
   await page.getByRole('radio', { checked: false }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await seeNone(page.getByRole('dialog'));
 };
 
 const close = (page: Page) =>
@@ -36,7 +38,7 @@ export default scenario('The Computer the Assistant opens on', async (run) => {
   const second = await run.start('connect/launcher-with-pretend-agents');
   await run.step('Connect a second Computer', async () => {
     await approve(page, second);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
+    await seeCount(page.getByRole('heading', { level: 2 }), 2);
   });
   await run.step('A chat is on the first one', async () => {
     await setUpClaude(run, page, first);

@@ -6,6 +6,7 @@ import {
   installClaude,
   onPhone,
   see,
+  seeNone,
   signInToClaude,
   uninstallClaude,
   until,
@@ -42,7 +43,7 @@ export default scenario('Set up two Claude accounts', async (run) => {
     const home = page.getByRole('option', { name: /^\.claude-work/ });
     await see(home);
     await home.click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await seeNone(page.getByRole('dialog'));
     await expect(work).toContainText(WORK);
   });
   await run.step('Use it first, with a model of its own', async () => {
@@ -65,7 +66,7 @@ export default scenario('Set up two Claude accounts', async (run) => {
     await work.click();
     await button(page, 'Remove from Connect').click();
     await see(page.getByText('Claude work is removed.').last());
-    await expect(work).toHaveCount(0);
+    await seeNone(work);
     expect(await foldersInHome(run, computer)).toContain(WORK_FOLDER);
     await button(page, 'Undo').last().click();
     await expect(work).toContainText('Used first');

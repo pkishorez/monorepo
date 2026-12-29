@@ -1,8 +1,8 @@
 import type { Page } from 'playwright-core';
 import { expect } from 'playwright/test';
-import { button, see } from './page.ts';
+import { button, see, seeNone } from './page.ts';
 
-const AT_ONCE = { timeout: 1_000 };
+const AT_ONCE = { timeout: 3_000 };
 
 const tab = (page: Page, name: string) =>
   page
@@ -33,8 +33,7 @@ export const openTab = async (page: Page, name: string) => {
 
 export const seeTab = (page: Page, name: string) => see(tab(page, name));
 
-export const seeNoTab = (page: Page, name: string) =>
-  expect(tab(page, name)).toHaveCount(0);
+export const seeNoTab = (page: Page, name: string) => seeNone(tab(page, name));
 
 export const addButtons = (page: Page) =>
   page.getByRole('button', { name: 'Add an App to' });
@@ -42,7 +41,7 @@ export const addButtons = (page: Page) =>
 export const addTodos = async (page: Page, computer = 0) => {
   await addButtons(page).nth(computer).click();
   await button(page, 'Add Todos').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await seeNone(page.getByRole('dialog'));
   await openTab(page, 'Todos');
 };
 

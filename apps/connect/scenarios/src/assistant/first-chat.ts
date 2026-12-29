@@ -9,6 +9,8 @@ import {
   openAssistant,
   openChat,
   see,
+  seeCount,
+  seeNone,
   seeSaid,
   setUpClaude,
   withPretendAgents,
@@ -41,7 +43,7 @@ export default scenario('A first chat', async (run) => {
     await expect(
       said.getByText('What did I say first?', { exact: true }),
     ).toBeInViewport();
-    await expect(button(page, 'Go to the latest message')).toHaveCount(0);
+    await seeNone(button(page, 'Go to the latest message'));
   });
   const phone = await onPhone(run, apps);
   await run.step('The same chat on a phone, live both ways', async () => {
@@ -73,13 +75,13 @@ export default scenario('A first chat', async (run) => {
     await button(phone, 'Answer').click();
     await seeSaid(phone, 'You chose Red.');
     await seeSaid(page, 'You chose Red.');
-    await expect(page.getByText(WAITING)).toHaveCount(0);
+    await seeNone(page.getByText(WAITING));
   });
   await run.step('Connect starts again halfway through a reply', async () => {
     await answerWith(page, 'Count to 400');
     await seeSaid(page, 'Count to 400');
-    await expect(said.getByText(HALFWAY)).toHaveCount(2);
-    await expect(button(page, 'Go to the latest message')).toHaveCount(0);
+    await seeCount(said.getByText(HALFWAY), 2);
+    await seeNone(button(page, 'Go to the latest message'));
     await run.stop(computer);
     await see(page.getByText(/ is away$/).first());
     await run.start(computer);
@@ -102,7 +104,7 @@ export default scenario('A first chat', async (run) => {
     await see(phone.getByText(/^This chat isn’t on /));
     await button(page, 'Undo').click();
     await see(chats(page));
-    await expect(phone.getByText(/^This chat isn’t on /)).toHaveCount(0);
+    await seeNone(phone.getByText(/^This chat isn’t on /));
     await see(phone.getByRole('log'));
   });
 });
