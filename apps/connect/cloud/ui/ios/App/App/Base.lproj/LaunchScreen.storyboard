@@ -5,6 +5,7 @@
         <deployment identifier="iOS"/>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="17105"/>
         <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
@@ -16,6 +17,10 @@
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="tOp-aa-003">
+                                <rect key="frame" x="0.0" y="0.0" width="375" height="20"/>
+                                <color key="backgroundColor" name="SplashTop"/>
+                            </view>
                             <imageView userInteractionEnabled="NO" contentMode="center" image="SplashMark" translatesAutoresizingMaskIntoConstraints="NO" id="mRk-aa-001">
                                 <rect key="frame" x="143.5" y="289.5" width="88" height="88"/>
                             </imageView>
@@ -23,8 +28,13 @@
                                 <rect key="frame" x="150.5" y="578" width="74" height="42"/>
                             </imageView>
                         </subviews>
+                        <viewLayoutGuide key="safeArea" id="sAf-aa-004"/>
                         <color key="backgroundColor" name="SplashPage"/>
                         <constraints>
+                            <constraint firstItem="tOp-aa-003" firstAttribute="top" secondItem="snD-IY-ifK" secondAttribute="top" id="cOn-aa-015"/>
+                            <constraint firstItem="tOp-aa-003" firstAttribute="leading" secondItem="snD-IY-ifK" secondAttribute="leading" id="cOn-aa-016"/>
+                            <constraint firstItem="tOp-aa-003" firstAttribute="trailing" secondItem="snD-IY-ifK" secondAttribute="trailing" id="cOn-aa-017"/>
+                            <constraint firstItem="tOp-aa-003" firstAttribute="bottom" secondItem="sAf-aa-004" secondAttribute="top" id="cOn-aa-018"/>
                             <constraint firstItem="mRk-aa-001" firstAttribute="centerX" secondItem="snD-IY-ifK" secondAttribute="centerX" id="cOn-aa-011"/>
                             <constraint firstItem="mRk-aa-001" firstAttribute="centerY" secondItem="snD-IY-ifK" secondAttribute="centerY" id="cOn-aa-012"/>
                             <constraint firstItem="fOt-aa-002" firstAttribute="centerX" secondItem="snD-IY-ifK" secondAttribute="centerX" id="cOn-aa-013"/>
@@ -41,6 +51,9 @@
         <image name="SplashFoot" width="74" height="42"/>
         <image name="SplashMark" width="88" height="88"/>
         <namedColor name="SplashPage">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="SplashTop">
             <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
     </resources>

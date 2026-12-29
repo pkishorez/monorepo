@@ -22,6 +22,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    sourceSets {
+        main.res.srcDirs += "src/${project.findProperty('look') ?: 'production'}/res"
+    }
     buildTypes {
         release {
             minifyEnabled true

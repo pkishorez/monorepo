@@ -41,10 +41,10 @@ const TARGETS: ReadonlyArray<Target> = [
     pwa: 'apps/connect/cloud/ui/icons/staging',
     look: 'staging',
   },
-  { mark: 'connect', ios: 'apps/connect/cloud/ui/ios/App/App/Assets.xcassets' },
+  { mark: 'connect', ios: 'apps/connect/cloud/ui/ios/App/App' },
   {
     mark: 'connect',
-    android: 'apps/connect/cloud/ui/android/app/src/main/res',
+    android: 'apps/connect/cloud/ui/android/app/src',
   },
 ];
 
@@ -189,18 +189,67 @@ const INFO = { author: 'xcode', version: 1 };
 
 const DARK = [{ appearance: 'luminosity', value: 'dark' }];
 
-const ios = async (mark: MarkId, assets: string): Promise<void> => {
-  const at = (name: string) => join(root, assets, name);
-  const { tile } = LOOKS.production;
+const themeOf = (name: 'light' | 'dark') =>
+  THEME_DEFINITIONS.find((theme) => theme.name === name)!.values;
+
+const colorset = (light: string, dark: string): string => {
+  const color = (hex: string) => ({
+    'color-space': 'srgb',
+    components: {
+      alpha: '1.000',
+      red: `0x${hex.slice(1, 3).toUpperCase()}`,
+      green: `0x${hex.slice(3, 5).toUpperCase()}`,
+      blue: `0x${hex.slice(5, 7).toUpperCase()}`,
+    },
+  });
+  return json({
+    colors: [
+      { idiom: 'universal', color: color(light) },
+      { idiom: 'universal', appearances: DARK, color: color(dark) },
+    ],
+    info: INFO,
+  });
+};
+
+const SPLASH_TOPS: Record<Look, readonly [light: string, dark: string]> = {
+  production: [SCHEMES.light.page, SCHEMES.dark.page],
+  staging: [
+    oklchToHex(themeOf('light').staging),
+    oklchToHex(themeOf('dark').staging),
+  ],
+};
+
+const iosLook = async (
+  mark: MarkId,
+  look: Look,
+  folder: string,
+): Promise<void> => {
+  const at = (name: string) => join(root, folder, `${look}.xcassets`, name);
+  const icon = {
+    filename: 'icon.png',
+    idiom: 'universal',
+    platform: 'ios',
+    size: '1024x1024',
+  };
+  write(at('Contents.json'), json({ info: INFO }));
   write(
-    at('AppIcon.appiconset/AppIcon-512@2x.png'),
-    await sharp(
-      await png(tileSvg(mark, { ...LOOKS.production, radius: 0 }), 1024),
-    )
-      .flatten({ background: tile })
+    at('AppIcon.appiconset/icon.png'),
+    await sharp(await png(tileSvg(mark, { ...LOOKS[look], radius: 0 }), 1024))
+      .flatten({ background: LOOKS[look].tile })
       .png()
       .toBuffer(),
   );
+  write(
+    at('AppIcon.appiconset/Contents.json'),
+    json({ images: [icon, { ...icon, appearances: DARK }], info: INFO }),
+  );
+  write(at('SplashTop.colorset/Contents.json'), colorset(...SPLASH_TOPS[look]));
+};
+
+const ios = async (mark: MarkId, folder: string): Promise<void> => {
+  const at = (name: string) => join(root, folder, 'Assets.xcassets', name);
+  for (const look of ['production', 'staging'] as const)
+    await iosLook(mark, look, folder);
   for (const [name, draw] of [
     ['SplashMark', (scheme: Scheme) => splashMark(mark, scheme)],
     ['SplashFoot', splashFoot],
@@ -219,28 +268,9 @@ const ios = async (mark: MarkId, assets: string): Promise<void> => {
       }),
     );
   }
-  const color = (hex: string) => ({
-    'color-space': 'srgb',
-    components: {
-      alpha: '1.000',
-      red: `0x${hex.slice(1, 3).toUpperCase()}`,
-      green: `0x${hex.slice(3, 5).toUpperCase()}`,
-      blue: `0x${hex.slice(5, 7).toUpperCase()}`,
-    },
-  });
   write(
     at('SplashPage.colorset/Contents.json'),
-    json({
-      colors: [
-        { idiom: 'universal', color: color(SCHEMES.light.page) },
-        {
-          idiom: 'universal',
-          appearances: DARK,
-          color: color(SCHEMES.dark.page),
-        },
-      ],
-      info: INFO,
-    }),
+    colorset(SCHEMES.light.page, SCHEMES.dark.page),
   );
 };
 
@@ -273,17 +303,19 @@ const LAUNCHER_ICON = { size: 108, scale: 72 / 20 };
 
 const SPLASH_ICON = { size: 288, scale: SPLASH_MARK / PAIR_ON_TILE };
 
-const android = (mark: MarkId, res: string): void => {
-  const at = (name: string) => join(root, res, name);
-  const { tile, ink } = LOOKS.production;
-  write(
-    at('drawable/ic_launcher_foreground.xml'),
-    drawable(mark, { ...LAUNCHER_ICON, ink }),
-  );
-  write(
-    at('values/ic_launcher_background.xml'),
-    colors({ ic_launcher_background: tile }),
-  );
+const android = (mark: MarkId, src: string): void => {
+  const at = (name: string) => join(root, src, 'main/res', name);
+  for (const look of ['production', 'staging'] as const) {
+    const { tile, ink } = LOOKS[look];
+    write(
+      join(root, src, look, 'res/drawable/ic_launcher_foreground.xml'),
+      drawable(mark, { ...LAUNCHER_ICON, ink }),
+    );
+    write(
+      join(root, src, look, 'res/values/ic_launcher_background.xml'),
+      colors({ ic_launcher_background: tile }),
+    );
+  }
   write(
     at('drawable/splash_mark.xml'),
     drawable(mark, { ...SPLASH_ICON, ink: '@color/splash_ink' }),

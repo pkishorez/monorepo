@@ -87,7 +87,9 @@ run, and the env it is given. DevTools' Workbench runs it.
 ### The iOS and Android apps
 
 `ios/` and `android/` carry this UI as `build` makes it, and take each newer
-one from its site by themselves. [app.config.ts](app.config.ts) names them, and
+one from its site by themselves. An app keeps the icon and splash screen it was
+built with: `LOOK=staging` to `xcodebuild`, or `-Plook=staging` to `gradlew`,
+gives it staging's. [app.config.ts](app.config.ts) names them, and
 `@kestack/mobile-platform` keeps them up to date with it. Sign-in opens the
 system's own sheet, and downloads go on in the background.
 
