@@ -1,7 +1,7 @@
 export { Beside, Besides, useBesides, WithinScreen } from './beside.tsx';
 export { CLOSES, nearly, OPENS } from './arrive.ts';
 export { useLayer } from './layer.ts';
-export { OVERLAY_CLASS, Overlay } from './overlay.tsx';
+export { Dimmed, useDimSource } from './overlay.tsx';
 export {
   matches,
   SELECTABLE,
@@ -18,9 +18,11 @@ export {
   DIM_HIDDEN,
   ITEM,
   POPUP,
+  ROW_PRESS,
   SHEET,
   SHEET_BODY,
   SHEET_GRIP,
+  SINK,
 } from './surfaces.ts';
 export { isFilled, IsOpen, Opened, useEscape } from './opened.ts';
 export { ScreenSwipes } from './swipes.ts';

@@ -95,7 +95,7 @@ function Rows() {
             <button type="button" {...ROW_DATA} className={rowClass()}>
               <ListText>
                 <ListTitle>{name}</ListTitle>
-                <ListCaption>A row never shrinks. It lights up</ListCaption>
+                <ListCaption>It sinks a little</ListCaption>
               </ListText>
               <ListChevron />
             </button>
@@ -138,7 +138,7 @@ function Changing() {
         </Label>
       </RadioGroup>
       <Hint>
-        The box and its words sink as one. A light tap for every new value.
+        A box and its words sink as one. A light tap for every new value.
       </Hint>
     </Card>
   );
@@ -187,9 +187,8 @@ function Moving({
         </p>
       </ContextMenu>
       <Hint>
-        Swipe a note left. The red fills up as you go. When it reaches the note
-        you feel a firm tap, and letting go deletes it. Pull it back, and it
-        stays.
+        Swipe a note left. When Delete pops you feel a firm tap, and letting go
+        deletes it. Pull it back, and it stays.
       </Hint>
     </div>
   );
@@ -251,7 +250,7 @@ function Outcome({
 function Outcomes() {
   return (
     <Card className="divide-y divide-border p-0 sm:p-0">
-      <Outcome title="Sent" about="A medium tap, a note going up">
+      <Outcome title="Sent" about="A medium tap, a light pop">
         <Button size="sm" onClick={() => feedback('sent')}>
           Send
         </Button>
@@ -267,7 +266,7 @@ function Outcomes() {
           Finish
         </Button>
       </Outcome>
-      <Outcome title="Needs you" about="Two even taps, one long note">
+      <Outcome title="Needs you" about="Two even taps, a low knock">
         <Dialog onOpenChange={(open) => open && feedback('ask')}>
           <DialogTrigger render={<Button size="sm" variant="destructive" />}>
             Remove

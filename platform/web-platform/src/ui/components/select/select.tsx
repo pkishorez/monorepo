@@ -10,10 +10,16 @@ import {
   SelectValue as ValuePrimitive,
 } from '@ui-sdk/react/select';
 import type { SelectProps as PrimitiveProps } from '@ui-sdk/react/select';
+import { mergeProps } from '@ui-sdk/react/primitive';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
-import { Overlay, answerPress, useLayer } from '../shared/index.ts';
+import {
+  Dimmed,
+  answerPress,
+  useDimSource,
+  useLayer,
+} from '../shared/index.ts';
 import {
   CHEVRON_CLASS,
   CONTENT_CLASS,
@@ -53,15 +59,14 @@ export function Select<
   } as SelectProps<T, Multiple>;
   const modal = props.modal ?? true;
   return (
-    <>
+    <Dimmed open={layer.open} dims={modal !== false}>
       <Primitive<T, Multiple>
         {...heard}
         modal={modal}
         presentation="popover"
         onOpenChange={layer.onOpenChange}
       />
-      {modal === false ? null : <Overlay open={layer.open} />}
-    </>
+    </Dimmed>
   );
 }
 
@@ -96,7 +101,7 @@ export function SelectTrigger({
 }: SelectTriggerProps) {
   return (
     <TriggerPrimitive
-      {...props}
+      {...mergeProps({ ref: useDimSource() }, props)}
       onPointerDown={answerPress(props.onPointerDown, () => feedback('press'))}
       className={cn(TRIGGER_CLASS, className)}
     >

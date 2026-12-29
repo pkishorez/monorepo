@@ -138,7 +138,7 @@ page, or a drawer from the left.
   speed it was let go at. A quick flick counts as much as a long drag. The
   whole of what moves moves: never a page without its title.
 - **A long press answers while it is held.** Use `ContextMenu`: the thing
-  darkens and sinks for a third of a second, then its menu opens. Never a hold with
+  sinks for a third of a second, then its menu opens. Never a hold with
   nothing to see.
 - **The keyboard rises only when a field is tapped.** Nothing it can cover
   matters while it is up. Fields are 16px or larger.
@@ -202,26 +202,28 @@ moment has one name, from `feedback` in `@kestack/web-platform/ui/foundations`,
 and that name decides all three. The app listens in one place, `onFeedback`,
 and plays its haptics and sounds there; no screen calls either.
 
-| Moment   | When                                                      | Seen                                 | Felt      | Heard            |
-| -------- | --------------------------------------------------------- | ------------------------------------ | --------- | ---------------- |
-| `press`  | A finger is on a button                                   | It sinks, and springs back           | Tick      |                  |
-| `change` | A new value: a switch, a checkbox, a tab, a picked option | The mark moves into place            | Light     |                  |
-| `open`   | A dialog, a drawer, a menu, a select or a popover came up | The page dims behind it              | Soft      |                  |
-| `pass`   | A swipe or a hold reaches the point where it acts         | What is behind has filled with color | Heavy     |                  |
-| `sent`   | What they wrote is on its way                             | It moves into the chat               | Medium    | One note, rising |
-| `done`   | Work they waited for went well                            | A toast                              | Success   | Two notes, up    |
-| `ask`    | The app waits for their answer                            | A dialog                             | Attention | One long note    |
-| `fail`   | It went wrong                                             | A toast that says why                | Error     | A quick double   |
+| Moment   | When                                                      | Seen                       | Felt      | Heard             |
+| -------- | --------------------------------------------------------- | -------------------------- | --------- | ----------------- |
+| `press`  | A finger is on a button                                   | It sinks, and springs back | Tick      |                   |
+| `change` | A new value: a switch, a checkbox, a tab, a picked option | The mark moves into place  | Light     |                   |
+| `open`   | A dialog, a drawer, a menu, a select or a popover came up | The page dims behind it    | Soft      |                   |
+| `pass`   | A swipe or a hold reaches the point where it acts         | What is behind pops        | Heavy     |                   |
+| `sent`   | What they wrote is on its way                             | It moves into the chat     | Medium    | A light pop       |
+| `done`   | Work they waited for went well                            | A toast                    | Success   | Two notes, up     |
+| `ask`    | The app waits for their answer                            | A dialog                   | Attention | A low, soft knock |
+| `fail`   | It went wrong                                             | A toast that says why      | Error     | A quick double    |
 
 - **The components say `press`, `change`, `open` and `pass`,** and a toast says `done`
   and `fail`. An app says only `sent` and `ask`.
-- **The smaller it is, the more it moves.** A wide row never shrinks: it takes a wash.
+- **Under a finger everything sinks, and nothing takes a wash:** a button, a row,
+  a tab, an option. The smaller it is, the more it moves. A wash is for a mouse.
 - **Even the quickest tap shows.** A press is held for a moment after the
   finger is gone, and dropped at once when it turns into a scroll.
-- **Everything that opens dims the page,** and is felt as it does. No screen
+- **Everything that opens dims the page and holds it still,** all but what it
+  opened from, and is felt as it does. No screen
   does either itself.
-- **A swipe shows how far is left.** Color fills up behind the row and meets it
-  where letting go will act.
+- **A swipe shows one color behind the row.** Its words grow with the finger, and
+  pop where letting go will act.
 - **Haptics and sounds each have one switch, for the whole app.** The listener
   reads it; a component never asks. Keep it on the device.
 - **Sound is off until the person turns it on.**

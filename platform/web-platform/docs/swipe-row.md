@@ -8,13 +8,12 @@ How a Swipe Row moves, and why. The gestures themselves are in
 - It follows the finger and, behind it, shows what letting go does. The
   distance to commit, 40% of the row's width, follows the width as it
   changes. A flick of 650px/s commits however short.
-- **The fill says how far is left.** Solid color comes in from the edge behind
-  the row and gains on it, a little at first, so the tinted gap between them is
-  what is still to go. It meets the row exactly where letting go acts. There
-  what it says pops, and the row says `pass`, which an app plays as a haptic.
-  Pulled back short of that point, it says `change`, so both ways are felt.
-- The words are drawn twice, tinted and on the fill, and the fill is a clip:
-  they turn as it crosses them, and nothing is laid out again.
+- **One color, from the first pixel.** Behind the row is the solid color of
+  what it does. Its words grow and come into view with the finger, and where
+  letting go acts they pop and the row says `pass`, which an app plays as a
+  haptic. Pulled back short of that point, it says `change`, so both ways are
+  felt. A second, paler color for what is still to go was tried: two reds side
+  by side looked like a fault.
 - Red as a fill is right only here: it lasts as long as the finger holds it.
 - Coming back short, it springs home without a wobble.
 - Committed, it goes out the way it went, carrying the finger's speed. The

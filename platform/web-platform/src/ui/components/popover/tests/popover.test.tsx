@@ -63,7 +63,32 @@ const trigger = () =>
 const classes = (element: Element | null) =>
   element?.className.split(' ') ?? [];
 
+const gap = () => (slot('overlay') as HTMLElement).style.clipPath;
+
+const isRefused = (name: string, target: Element | null) => {
+  const event = new Event(name, { bubbles: true, cancelable: true });
+  target?.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
 describe('Popover', () => {
+  it.each(['wheel', 'touchmove'])(
+    'holds the page still under a %s while open, and scrolls itself',
+    (name) => {
+      draw({ open: true });
+      expect(isRefused(name, host)).toBe(true);
+      expect(isRefused(name, trigger())).toBe(true);
+      expect(isRefused(name, slot('popover-content'))).toBe(false);
+      draw({ open: false });
+      expect(isRefused(name, host)).toBe(false);
+    },
+  );
+
+  it('lets the page scroll when not modal', () => {
+    draw({ open: true, modal: false });
+    expect(isRefused('wheel', host)).toBe(false);
+  });
+
   it('opens beside its trigger in the shared layer, even on a phone', () => {
     draw({ defaultOpen: true });
     const content = slot('popover-content');
@@ -84,13 +109,13 @@ describe('Popover', () => {
     );
   });
 
-  it('dims the page while open, and lifts its trigger above the dim', () => {
+  it('dims the page while open, all but its trigger', () => {
     draw();
     expect(slot('overlay')?.hasAttribute('data-open')).toBe(false);
-    expect(classes(trigger())).toContain('data-open:z-lifted');
     act(() => trigger()?.click());
     expect(slot('popover-content')).not.toBeNull();
     expect(slot('overlay')?.hasAttribute('data-open')).toBe(true);
+    expect(gap()).toContain('path(');
   });
 
   it('keeps the page dimmed when an app stops it closing', () => {
@@ -103,11 +128,10 @@ describe('Popover', () => {
     expect(slot('overlay')?.hasAttribute('data-open')).toBe(true);
   });
 
-  it('leaves the page undimmed, and its trigger where it is, when not modal', () => {
+  it('leaves the page undimmed when not modal', () => {
     draw({ modal: false, defaultOpen: true });
     expect(slot('popover-content')).not.toBeNull();
     expect(slot('overlay')).toBeNull();
-    expect(classes(trigger())).not.toContain('data-open:z-lifted');
   });
 
   it('keeps a touch on its panel from any Gesture Zone around it', () => {

@@ -1,8 +1,6 @@
 import { cn } from '../../foundations/index.ts';
 import { ITEM, POPUP } from '../shared/index.ts';
 
-export const TRIGGER_CLASS = 'relative data-open:z-lifted';
-
 export const CONTENT_CLASS = POPUP;
 
 const UNDER_FINGER = 'data-under-finger:bg-foreground/8';

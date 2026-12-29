@@ -1,12 +1,13 @@
 import { bindHold } from '@ui-sdk/core';
 import { createMenuController } from '@ui-sdk/react/menu';
-import { renderElement } from '@ui-sdk/react/primitive';
+import { mergeProps, renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, MouseEvent, ReactNode, RefObject } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
 import { Menu, MenuContent } from '../menu/index.ts';
 import type { MenuProps } from '../menu/index.ts';
+import { useDimSource } from '../shared/index.ts';
 import { slideFrom } from './slide.ts';
 import { AREA_CLASS } from './styles.ts';
 
@@ -53,7 +54,6 @@ export function ContextMenu({
   className,
   render,
   align = 'start',
-  onOpenChange,
   controller,
   ...props
 }: ContextMenuProps) {
@@ -61,7 +61,6 @@ export function ContextMenu({
   const menu = controller ?? own;
   const area = useRef<HTMLDivElement>(null);
   const stopSlide = useRef(() => {});
-  const [opened, setOpened] = useState(props.defaultOpen ?? false);
 
   useEffect(() => {
     const element = area.current;
@@ -105,29 +104,34 @@ export function ContextMenu({
   };
 
   return (
-    <Menu
-      {...props}
-      controller={menu}
-      onOpenChange={(open, details) => {
-        onOpenChange?.(open, details);
-        if (!details.canceled) setOpened(open);
-      }}
-    >
-      {renderElement(
-        'div',
-        {
-          ref: area,
-          'data-slot': 'context-menu',
-          'data-open': (props.open ?? opened) ? '' : undefined,
-          onContextMenu: openAt,
-          className: cn(AREA_CLASS, className),
-          children,
-        },
-        render,
-      )}
+    <Menu {...props} controller={menu}>
+      <Area
+        area={area}
+        onContextMenu={openAt}
+        className={cn(AREA_CLASS, className)}
+        render={render}
+      >
+        {children}
+      </Area>
       <MenuContent align={align} aria-label={label}>
         {items}
       </MenuContent>
     </Menu>
+  );
+}
+
+function Area({
+  area,
+  render,
+  ...props
+}: Omit<ComponentProps<'div'>, 'ref'> & {
+  readonly area: RefObject<HTMLDivElement | null>;
+  readonly render: RenderProp | undefined;
+}) {
+  const refs = mergeProps({ ref: useDimSource() }, { ref: area });
+  return renderElement(
+    'div',
+    { ...props, ...refs, 'data-slot': 'context-menu' },
+    render,
   );
 }

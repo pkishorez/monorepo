@@ -1,10 +1,15 @@
+import { ROW_PRESS } from '../../components/shared/index.ts';
+import { cn } from '../../foundations/index.ts';
+
 export const PANEL_CLASS = 'w-64 gap-0.5';
 
 export const TITLE_CLASS =
   'px-2 pt-1 pb-1.5 text-caption font-medium text-muted-foreground';
 
-export const OPTION_CLASS =
-  'flex min-h-12 w-full items-center gap-3 rounded-control px-2 py-1.5 text-left transition-[background-color] duration-150 ease-out outline-none hover:bg-foreground/5 focus-visible:bg-foreground/5 active:bg-foreground/8';
+export const OPTION_CLASS = cn(
+  ROW_PRESS,
+  'flex min-h-12 w-full items-center gap-3 rounded-control px-2 py-1.5 text-left outline-none focus-visible:bg-foreground/5',
+);
 
 export const PREVIEW_CLASS =
   'flex h-8 w-11 shrink-0 overflow-hidden rounded-inset';

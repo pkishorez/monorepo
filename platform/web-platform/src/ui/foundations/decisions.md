@@ -302,6 +302,10 @@ replaced it and why.
   changes color on the same time and curve, so they read as one thing. It once
   stretched while held and landed with a spring; that looked loose. Under
   reduced motion the thumb jumps and only the color fades.
+- **Under a finger everything sinks, and nothing takes a wash.** A button, a
+  row, a tab, an option in a menu, a switch with its row. The wider it is, the
+  less: a row goes to 97%. A wash is for a mouse, where it says what the pointer
+  is on; a finger is already on it.
 - **A checkbox or a radio sinks with its words.** The whole `Label` answers the
   press, wherever it is touched, and the box does not sink again inside it.
 - **A checkbox's check draws itself** as the box springs back from the press.
@@ -335,15 +339,20 @@ replaced it and why.
 
 - **Four depths, named, and nothing else.** Page (0, no class), sticky
   bars (`z-sticky`), the overlay that dims the page while a popup is open
-  (`z-overlay`), and the control the popup opened from, lifted above the
-  dim (`z-lifted`). No component or app writes a z-index of its own; a
+  (`z-overlay`), and what must stand above a dim (`z-lifted`), such as a
+  dialog's close button. No component or app writes a z-index of its own; a
   test fails if one appears in the new UI.
 - **Popups take no layer.** UI SDK opens them in the browser's top layer,
   above every z-index, so they need no number and no layer can cover
   them.
-- **The page starts no stacking context,** so the layers count across all
-  of it. A control inside a context of its own can't be lifted, and is
-  dimmed with the rest: the safe way to fail.
+- **What a popup opened from shows through a gap in the dim,** cut to its
+  shape, rather than being lifted above it. On iOS everything that scrolls is a
+  stacking context, so nothing inside could be lifted, and the button was
+  dimmed with the page. The gap is measured as the popup opens, and again when
+  the window changes size.
+- **While the page is dimmed it doesn't scroll.** A wheel or a finger
+  scrolls the popup and nothing else. UI SDK locks the document alone, and an
+  app's pages scroll in an area of their own.
 - **The layers are utilities, not theme values,** so they exist only where
   a class names them and never reach a page's own z-index
   classes.

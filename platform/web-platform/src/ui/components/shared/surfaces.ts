@@ -16,6 +16,17 @@ export const CONTROL = cn(
   'data-disabled:cursor-not-allowed data-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
 );
 
+/** For what is tapped but is no Button: under a finger it sinks, to `--sink`, 97% unless set. */
+export const SINK =
+  'transition-[color,background-color,scale] duration-150 ease-out motion-safe:pointer-coarse:active:scale-[var(--sink,0.97)] pointer-coarse:active:duration-75';
+
+/** For a row that also starts a scroll: it waits a moment before it sinks. */
+export const ROW_PRESS = cn(
+  SINK,
+  'pointer-coarse:active:delay-50 pointer-coarse:not-active:duration-300',
+  'hover:bg-foreground/5 pointer-fine:active:bg-foreground/8',
+);
+
 export const POPUP = cn(
   'flex max-h-(--available-height) min-w-48 flex-col overflow-y-auto overscroll-contain rounded-surface border border-border bg-popover p-1 text-popover-foreground shadow-popup outline-none',
   'origin-(--transform-origin) transition-[opacity,scale] duration-200 ease-out',
@@ -25,6 +36,7 @@ export const POPUP = cn(
 );
 
 export const ITEM = cn(
+  SINK,
   'relative flex min-h-item shrink-0 cursor-default items-center gap-2 rounded-control px-3 text-control outline-none select-none',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
   'data-highlighted:bg-foreground/5',

@@ -1,8 +1,6 @@
 import { cn } from '../../foundations/index.ts';
 import { POPUP } from '../shared/index.ts';
 
-export const TRIGGER_LIFT_CLASS = 'relative data-open:z-lifted';
-
 export const CONTENT_CLASS = cn(
   POPUP,
   'w-72 max-w-(--available-width) gap-3 p-4',

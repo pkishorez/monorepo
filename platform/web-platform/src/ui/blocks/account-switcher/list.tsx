@@ -1,10 +1,13 @@
 import { Check, LogOut, UserPlus } from 'lucide-react';
+import { ROW_PRESS } from '../../components/shared/index.ts';
 import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { type AccountMenuProps, Face, Who } from './menu.tsx';
 
-const row =
-  'flex min-h-14 w-full items-center gap-3 px-1 text-start text-control outline-none transition-colors duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] hover:bg-foreground/5 active:bg-foreground/5 disabled:pointer-events-none disabled:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+const row = cn(
+  ROW_PRESS,
+  'flex min-h-14 w-full items-center gap-3 px-1 text-start text-control outline-none touch-manipulation [-webkit-tap-highlight-color:transparent] disabled:pointer-events-none disabled:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+);
 
 export function AccountList({
   active,

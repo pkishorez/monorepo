@@ -65,7 +65,7 @@ export const BUTTON_VARIANTS = [
     name: 'ghost',
     title: 'Ghost',
     className:
-      'not-data-disabled:not-data-pending:hover:bg-accent not-data-disabled:not-data-pending:hover:text-accent-foreground data-pressed:bg-accent data-pressed:text-accent-foreground',
+      'not-data-disabled:not-data-pending:hover:bg-accent not-data-disabled:not-data-pending:hover:text-accent-foreground',
     what: 'An action that stays out of sight until it is wanted, where many sit together.',
     uses: ['Toolbars', 'Row actions', 'Close', 'Headers'],
   },
@@ -73,7 +73,7 @@ export const BUTTON_VARIANTS = [
     name: 'quiet',
     title: 'Quiet',
     className:
-      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground data-pressed:bg-foreground/5 data-pressed:text-foreground aria-expanded:text-foreground',
+      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground aria-expanded:text-foreground',
     what: 'A small action that sits under or beside content and should not compete with it: muted until the pointer is on it, then the text color on a faint wash.',
     uses: ['Copy', 'Retry', 'Like', 'Actions under a message'],
   },

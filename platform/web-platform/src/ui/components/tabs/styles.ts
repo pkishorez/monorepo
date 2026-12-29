@@ -1,4 +1,5 @@
 import { cn } from '../../foundations/index.ts';
+import { SINK } from '../shared/index.ts';
 
 const LIST = cn(
   'group/tabs-list relative flex min-w-0 grow overflow-x-auto overflow-y-hidden overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
@@ -15,6 +16,8 @@ const INDICATOR = cn(
 );
 
 const TAB = cn(
+  SINK,
+  '[--sink:0.94]',
   'relative inline-flex shrink-0 grow items-center justify-center gap-2 text-label whitespace-nowrap text-muted-foreground select-none outline-none',
   'not-data-disabled:hover:text-foreground',
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',

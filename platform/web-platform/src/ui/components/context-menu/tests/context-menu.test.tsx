@@ -140,7 +140,6 @@ describe('ContextMenu', () => {
     touch('pointerup');
     act(() => thing().click());
     expect(opened).not.toHaveBeenCalled();
-    expect(dragged()).toBe(false);
   });
 
   describe('when the finger that opened it slides', () => {
@@ -187,8 +186,6 @@ describe('ContextMenu', () => {
       await wait(600);
       act(() => area().dispatchEvent(new FocusEvent('blur')));
       expect(dragged()).toBe(true);
-      touch('pointerup');
-      expect(dragged()).toBe(false);
     });
 
     it('stays open when the finger never slid', async () => {

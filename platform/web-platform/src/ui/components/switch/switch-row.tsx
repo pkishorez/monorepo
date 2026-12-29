@@ -19,7 +19,7 @@ export type SwitchRowProps = Omit<SwitchProps, 'aria-label' | 'className'> & {
  * A setting that applies at once: its name, a caption and a Switch, in one
  * label, so a press anywhere on the row flips it.
  *
- * The row washes the moment it is touched. Disabled, a press shakes the
+ * The row sinks the moment it is touched. Disabled, a press shakes the
  * Switch and changes nothing.
  */
 export function SwitchRow({

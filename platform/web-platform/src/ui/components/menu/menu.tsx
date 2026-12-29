@@ -11,11 +11,12 @@ import {
   MenuSubTrigger as SubTriggerPrimitive,
   MenuTrigger as TriggerPrimitive,
 } from '@ui-sdk/react/menu';
+import { mergeProps } from '@ui-sdk/react/primitive';
 import type { MenuProps as PrimitiveProps } from '@ui-sdk/react/menu';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
-import { Overlay, useLayer } from '../shared/index.ts';
+import { Dimmed, useDimSource, useLayer } from '../shared/index.ts';
 import {
   CHECK_ITEM_CLASS,
   CONTENT_CLASS,
@@ -26,7 +27,6 @@ import {
   SEPARATOR_CLASS,
   SUB_ARROW_CLASS,
   SUB_TRIGGER_CLASS,
-  TRIGGER_CLASS,
 } from './styles.ts';
 
 export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
@@ -40,7 +40,7 @@ export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
 export function Menu({ modal = true, ...props }: MenuProps) {
   const layer = useLayer(props);
   return (
-    <>
+    <Dimmed open={layer.open} dims={modal === true}>
       <Primitive
         {...props}
         modal={modal}
@@ -55,8 +55,7 @@ export function Menu({ modal = true, ...props }: MenuProps) {
           props.onValueChange?.(value, details);
         }}
       />
-      {modal === true ? <Overlay open={layer.open} /> : null}
-    </>
+    </Dimmed>
   );
 }
 
@@ -64,19 +63,17 @@ export type MenuTriggerProps = Omit<
   ComponentProps<typeof TriggerPrimitive>,
   'className'
 > & {
-  /** Added last, so it wins over the trigger's own classes. */
+  /** Goes on the button it is drawn as. */
   readonly className?: string;
 };
 
 /**
  * The button that opens the menu, undrawn: render it as a Button.
  *
- * While the menu is open, it stays bright above the dim.
+ * While the menu is open, it stays bright in a gap in the dim.
  */
-export function MenuTrigger({ className, ...props }: MenuTriggerProps) {
-  return (
-    <TriggerPrimitive {...props} className={cn(TRIGGER_CLASS, className)} />
-  );
+export function MenuTrigger(props: MenuTriggerProps) {
+  return <TriggerPrimitive {...mergeProps({ ref: useDimSource() }, props)} />;
 }
 
 export type MenuContentProps = Omit<

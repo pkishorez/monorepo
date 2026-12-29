@@ -4,7 +4,6 @@ import { GestureZone, useSwipe } from '@kestack/use-gesture';
 import {
   animate,
   motion,
-  useMotionTemplate,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -45,12 +44,7 @@ const POP = { type: 'spring', duration: 0.3, bounce: 0.4 } as const;
 const BEHIND_CLASS =
   'absolute inset-0 flex items-center gap-2 text-sm font-medium';
 
-const WAITING_CLASS = {
-  destructive: 'bg-destructive/10 text-destructive',
-  quiet: 'bg-muted/60 text-muted-foreground',
-};
-
-const FILLED_CLASS = {
+const TONE_CLASS = {
   destructive: 'bg-destructive text-background',
   quiet: 'bg-foreground text-background',
 };
@@ -88,9 +82,9 @@ export type SwipeRowProps = {
 /**
  * A row that one finger swipes aside.
  *
- * What is behind it fills with color as the finger goes, and the fill meets
- * the row where letting go will act: at 40% of its width. There it pops, and
- * the phone taps. A fast flick acts sooner. Let go, the row slides out, its
+ * What it will do shows behind it in one color, and grows as the finger goes.
+ * At 40% of its width letting go will act: there the words pop, and the phone
+ * taps. A fast flick acts sooner. Let go, the row slides out, its
  * gap closes and `onSwipe` is called. Swipes the other way, and up and down,
  * are left to what is around it. A mouse never swipes it.
  */
@@ -121,15 +115,8 @@ function Swiped(
   const [armed, setArmed] = useState(false);
   const [width, setWidth] = useState(400);
   const reach = width * COMMIT_SHARE_OF_WIDTH;
-  const shown = useTransform(x, [0, sign * 24], [0, 1]);
-  const grown = useTransform(x, [0, sign * reach], [0.7, 1]);
-  const filled = useTransform(x, (moved) => {
-    const gone = Math.abs(moved);
-    return gone * Math.min(1, gone / reach);
-  });
-  const open = useMotionTemplate`calc(100% - ${filled}px)`;
-  const fromRight = useMotionTemplate`inset(0 0 0 ${open})`;
-  const fromLeft = useMotionTemplate`inset(0 ${open} 0 0)`;
+  const shown = useTransform(x, (moved) => (moved === 0 ? 0 : 1));
+  const grown = useTransform(x, [0, sign * reach], [0.6, 1]);
   const edge = direction === 'left' ? 1 : 0;
   const corner = useTransform(x, [0, sign * 40], [0, 16]);
   const latest = useRef({ props, sign });
@@ -198,44 +185,39 @@ function Swiped(
       feedback('change');
   });
 
-  const behind = (
-    <motion.span
-      animate={
-        reduced ? {} : { scale: armed ? 1.2 : 1, x: armed ? sign * 10 : 0 }
-      }
-      transition={POP}
-      style={{ originX: edge }}
-      className="block"
-    >
-      <motion.span
-        style={reduced ? {} : { scale: grown, originX: edge }}
-        className="flex items-center gap-1.5 [&_svg]:size-5"
-      >
-        {props.label ?? (
-          <>
-            <Trash2 aria-hidden="true" /> Delete
-          </>
-        )}
-      </motion.span>
-    </motion.span>
-  );
-  const side = direction === 'left' ? 'justify-end pr-5' : 'justify-start pl-5';
-
   return (
     <>
       <motion.div
         aria-hidden="true"
         style={{ opacity: shown }}
-        className={cn(BEHIND_CLASS, side, WAITING_CLASS[tone])}
+        className={cn(
+          BEHIND_CLASS,
+          direction === 'left' ? 'justify-end pr-5' : 'justify-start pl-5',
+          TONE_CLASS[tone],
+        )}
       >
-        {behind}
-      </motion.div>
-      <motion.div
-        aria-hidden="true"
-        style={{ clipPath: direction === 'left' ? fromRight : fromLeft }}
-        className={cn(BEHIND_CLASS, side, FILLED_CLASS[tone])}
-      >
-        {behind}
+        <motion.span
+          animate={
+            reduced ? {} : { scale: armed ? 1.2 : 1, x: armed ? sign * 10 : 0 }
+          }
+          transition={POP}
+          style={{ originX: edge }}
+          className="block"
+        >
+          <motion.span
+            style={{
+              opacity: grown,
+              ...(reduced ? {} : { scale: grown, originX: edge }),
+            }}
+            className="flex items-center gap-1.5 [&_svg]:size-5"
+          >
+            {props.label ?? (
+              <>
+                <Trash2 aria-hidden="true" /> Delete
+              </>
+            )}
+          </motion.span>
+        </motion.span>
       </motion.div>
       <motion.div
         style={{ x, borderRadius: corner }}

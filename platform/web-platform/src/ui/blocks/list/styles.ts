@@ -1,3 +1,6 @@
+import { ROW_PRESS } from '../../components/shared/index.ts';
+import { cn } from '../../foundations/index.ts';
+
 export const SECTION_CLASS = 'mt-7';
 export const SECTION_HEADER_CLASS =
   'flex items-baseline justify-between gap-3 pb-2';
@@ -30,8 +33,10 @@ export const ROW_LINES_CLASS = {
   2: 'min-h-row-2 py-1.75 pointer-fine:py-1.25',
 } as const;
 
-export const PRESS_CLASS =
-  'transition-colors duration-150 ease-out outline-none select-none hover:bg-foreground/5 active:bg-foreground/8 active:duration-75 pointer-coarse:not-active:duration-300 pointer-coarse:active:delay-50 focus-visible:bg-foreground/5 aria-[current=page]:bg-foreground/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]';
+export const PRESS_CLASS = cn(
+  ROW_PRESS,
+  'outline-none select-none focus-visible:bg-foreground/5 aria-[current=page]:bg-foreground/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]',
+);
 
 export const LEAD_CLASS = 'flex shrink-0 items-center self-start';
 export const LEAD_LINE_CLASS = {

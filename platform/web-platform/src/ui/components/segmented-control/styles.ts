@@ -1,4 +1,5 @@
 import { cn } from '../../foundations/index.ts';
+import { SINK } from '../shared/index.ts';
 
 export type SegmentedControlSize = 'default' | 'sm';
 
@@ -12,8 +13,10 @@ export const INDICATOR_CLASS = cn(
 );
 
 const ITEM = cn(
+  SINK,
+  '[--sink:0.94]',
   'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-control whitespace-nowrap text-muted-foreground outline-none select-none',
-  'transition-[color] duration-150 ease-out not-data-disabled:hover:text-foreground data-checked:text-foreground',
+  'not-data-disabled:hover:text-foreground data-checked:text-foreground',
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
   'data-disabled:cursor-not-allowed data-disabled:opacity-50',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',

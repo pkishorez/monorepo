@@ -6,18 +6,11 @@ import {
   PopoverTrigger as TriggerPrimitive,
 } from '@ui-sdk/react/popover';
 import type { PopoverProps as PrimitiveProps } from '@ui-sdk/react/popover';
-import { createContext, useContext } from 'react';
+import { mergeProps } from '@ui-sdk/react/primitive';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { Overlay, useLayer } from '../shared/index.ts';
-import {
-  CONTENT_CLASS,
-  DESCRIPTION_CLASS,
-  TITLE_CLASS,
-  TRIGGER_LIFT_CLASS,
-} from './styles.ts';
-
-const Dims = createContext(false);
+import { Dimmed, useDimSource, useLayer } from '../shared/index.ts';
+import { CONTENT_CLASS, DESCRIPTION_CLASS, TITLE_CLASS } from './styles.ts';
 
 export type PopoverProps = Omit<PrimitiveProps, 'presentation'>;
 
@@ -30,17 +23,15 @@ export type PopoverProps = Omit<PrimitiveProps, 'presentation'>;
 export function Popover(props: PopoverProps) {
   const layer = useLayer(props);
   const modal = props.modal ?? true;
-  const dims = modal === true;
   return (
-    <Dims value={dims}>
+    <Dimmed open={layer.open} dims={modal === true}>
       <Primitive
         {...props}
         modal={modal}
         presentation="popover"
         onOpenChange={layer.onOpenChange}
       />
-      {dims ? <Overlay open={layer.open} /> : null}
-    </Dims>
+    </Dimmed>
   );
 }
 
@@ -48,23 +39,17 @@ export type PopoverTriggerProps = Omit<
   ComponentProps<typeof TriggerPrimitive>,
   'className'
 > & {
-  /** Added last, so it wins over the trigger's own classes. */
+  /** Goes on the button it is drawn as. */
   readonly className?: string;
 };
 
 /**
  * The button that opens the popover, undrawn: render it as a Button.
  *
- * While the popover dims the page, it stays bright above the dim.
+ * While the popover dims the page, it stays bright in a gap in the dim.
  */
-export function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
-  const dims = useContext(Dims);
-  return (
-    <TriggerPrimitive
-      {...props}
-      className={cn(dims && TRIGGER_LIFT_CLASS, className)}
-    />
-  );
+export function PopoverTrigger(props: PopoverTriggerProps) {
+  return <TriggerPrimitive {...mergeProps({ ref: useDimSource() }, props)} />;
 }
 
 export type PopoverContentProps = Omit<

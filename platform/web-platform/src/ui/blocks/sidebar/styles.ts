@@ -1,3 +1,6 @@
+import { SINK } from '../../components/shared/index.ts';
+import { cn } from '../../foundations/index.ts';
+
 /** Where a sidebar stops being a drawer: Tailwind's `md`, 768px, or `lg`, 1024px; or `none`, a drawer at every width. */
 export type SidebarBreakpoint = 'md' | 'lg' | 'none';
 
@@ -40,10 +43,8 @@ export const DRAWER_UNDER_CLASS =
 
 export const CONTENT_CLASS = `${ROOM_SURFACE} relative flex min-w-0 flex-col overflow-hidden bg-background`;
 
-export const CONTENT_ASIDE_CLASS = 'z-sticky';
-
 export const CONTENT_UNDER_CLASS =
-  'outline outline-transparent backface-hidden';
+  'z-sticky outline outline-transparent backface-hidden';
 
 export const CONTENT_FLAT = {
   md: 'md:transform-none! md:rounded-none! md:shadow-none',
@@ -77,5 +78,7 @@ export const BAR_MOVE =
 export const GROUP_TITLE_CLASS =
   'pt-4 pr-2 pb-1 pl-4 text-caption font-semibold text-muted-foreground group-first-of-type/sidebar-group:pt-1.5';
 
-export const LINK_CLASS =
-  'ml-1 flex min-h-item items-center rounded-control py-1 pr-2 pl-3 text-control text-muted-foreground transition-colors duration-150 ease-out hover:bg-foreground/5 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+export const LINK_CLASS = cn(
+  SINK,
+  'ml-1 flex min-h-item items-center rounded-control py-1 pr-2 pl-3 text-control text-muted-foreground hover:bg-foreground/5 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+);

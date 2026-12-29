@@ -7,7 +7,7 @@ const COLOR =
   'data-unchecked:bg-muted-foreground/35 data-checked:bg-foreground not-data-disabled:data-checked:hover:bg-foreground/90 not-data-disabled:data-unchecked:hover:bg-muted-foreground/45';
 
 const MOTION =
-  'transition-[background-color,border-color] duration-250 ease-out';
+  'transition-[background-color,border-color,scale] duration-250 ease-out motion-safe:data-pressed:scale-92 motion-safe:in-[label[data-pressed]]:scale-100';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -42,7 +42,7 @@ export const THUMB_CLASS = cn(
 
 export const ROW_CLASS = cn(
   'flex min-h-14 cursor-pointer items-center gap-3 py-2 select-none',
-  'transition-colors duration-150 ease-out not-data-disabled:hover:bg-foreground/5 data-pressed:bg-foreground/8',
+  'press [--press-weight:0.6] not-data-disabled:hover:bg-foreground/5',
   'data-disabled:cursor-not-allowed',
   TOUCH,
   '[-webkit-touch-callout:none]',

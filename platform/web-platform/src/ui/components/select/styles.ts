@@ -4,7 +4,6 @@ import { CONTROL, ITEM, POPUP } from '../shared/index.ts';
 export const TRIGGER_CLASS = cn(
   CONTROL,
   'cursor-default justify-between text-start select-none',
-  'relative aria-expanded:z-lifted aria-expanded:bg-background',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
 );
 
