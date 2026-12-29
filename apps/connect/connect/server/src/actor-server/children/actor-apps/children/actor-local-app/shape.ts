@@ -13,7 +13,7 @@ const Why = Schema.String.annotate({ examples: ['pnpm run build failed (1)'] });
 
 const Lines = Schema.Array(Schema.String);
 
-const Now = Schema.Finite.annotate({ examples: [1_000, 2_000] });
+const Now = Schema.Int.annotate({ examples: [1_000, 2_000] });
 
 const Input = { id: Schema.String };
 
