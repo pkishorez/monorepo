@@ -10,13 +10,18 @@ export function Body({
   root,
   state,
   send,
+  isLoading,
   tabs,
-}: ViewPropsOf<typeof ConnectUiShape> & { readonly tabs: ReactNode }) {
+}: ViewPropsOf<typeof ConnectUiShape> & {
+  readonly isLoading: boolean;
+  readonly tabs: ReactNode;
+}) {
   return (
     <GestureProvider>
       <div
         {...root}
-        className="flex h-full flex-col bg-background pb-(--keyboard-height,0px) text-foreground antialiased"
+        aria-busy={isLoading}
+        className="flex h-full flex-col bg-background text-foreground antialiased"
       >
         {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
         {state._tag === 'Failed' && (

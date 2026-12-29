@@ -11,7 +11,12 @@ import { ConnectUiPage } from '../../../services/connect-ui-page/contract/index.
 import { Page } from '../../../services/page/contract/index.ts';
 import type { AccountAsk } from '../../shared/index.ts';
 import type { ConnectUiShape } from './shape.ts';
-import { accountsNow, releaseSeen, whichIn } from './shared/index.ts';
+import {
+  accountsNow,
+  frameElement,
+  releaseSeen,
+  whichIn,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof ConnectUiShape>;
 
@@ -23,6 +28,38 @@ const channel = Effect.acquireRelease(
       port2.close();
     }),
 );
+
+const untilSeen = <A>(look: () => A | null) =>
+  Effect.callback<A>((resume) => {
+    const now = look();
+    if (now !== null) return resume(Effect.succeed(now));
+    const watch = new MutationObserver(() => {
+      const found = look();
+      if (found === null) return;
+      watch.disconnect();
+      resume(Effect.succeed(found));
+    });
+    watch.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['aria-busy'],
+    });
+    return Effect.sync(() => watch.disconnect());
+  });
+
+const pageIn = (into: HTMLElement) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const page = document.createElement('div');
+      page.className = 'absolute inset-0';
+      into.append(page);
+      return page;
+    }),
+    (page) => Effect.sync(() => page.remove()),
+  );
+
+const ready = (page: HTMLElement) =>
+  untilSeen(() => page.querySelector(':scope > :not([aria-busy=true])'));
 
 const accountsOf = (self: Self) =>
   Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
@@ -74,6 +111,12 @@ export const showPage = (self: Self, which: string) =>
     const found = yield* codeOf(self);
     if (found === null) return;
     const { code, serverSha256 } = found;
+    const { props } = yield* self.get;
+    const page = yield* pageIn(
+      yield* untilSeen(() =>
+        document.getElementById(frameElement(props.account.id)),
+      ),
+    );
     const ask = (asked: AccountAsk) =>
       self.send({ _tag: 'AccountAsked', ask: asked });
     const { port1, port2 } = yield* channel;
@@ -89,9 +132,11 @@ export const showPage = (self: Self, which: string) =>
       },
       port1,
     );
-    const { broken } = yield* (yield* ConnectUiPage).show(code, port2);
+    const { broken } = yield* (yield* ConnectUiPage).show(code, port2, page);
+    const ended = Effect.raceFirst(broken, served.broken);
+    yield* Effect.raceFirst(ready(page), ended);
     yield* self.send({ _tag: 'PageShown', which });
-    return yield* Effect.raceFirst(broken, served.broken);
+    return yield* ended;
   }).pipe(
     Effect.catchTag('ConnectUiBroken', ({ message }) =>
       self.send({ _tag: 'PageBroke', which, why: message }),

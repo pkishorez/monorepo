@@ -33,7 +33,11 @@ export const CloudUiShape = Actor.define('CloudUi', {
   description:
     'The page Connect opens in: signs the User in and out, shows the Connect their account is on, and keeps nothing on this device of an account that is not signed in',
   requires: [Accounts, Downloads, ReplicaStorage],
-  model: { signedIn: Schema.NullOr(Schema.Array(Schema.String)) },
+  input: { startsCovered: Schema.Boolean },
+  model: {
+    startsCovered: Schema.Boolean,
+    signedIn: Schema.NullOr(Schema.Array(Schema.String)),
+  },
   state: {
     Checking: {},
     Unchecked: { why: Why },

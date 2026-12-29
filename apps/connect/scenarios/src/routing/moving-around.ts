@@ -1,4 +1,5 @@
 import { expect } from 'playwright/test';
+import type { Page } from 'playwright-core';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addressNow,
@@ -10,10 +11,28 @@ import {
   see,
   seeAddress,
   todos,
+  until,
   withPretendAgents,
 } from '../shared/index.ts';
 import { chatAboutMilk } from './chat-about-milk.ts';
 import { cardOf, MILK, seePlace } from './places.ts';
+
+const KEYBOARD = 336;
+
+const keyboard = (page: Page, isUp: boolean) =>
+  page.evaluate(
+    ([name, keyboardHeight]) =>
+      dispatchEvent(Object.assign(new Event(name), { keyboardHeight })),
+    [isUp ? 'keyboardWillShow' : 'keyboardWillHide', KEYBOARD] as const,
+  );
+
+const gapAboveKeyboard = async (page: Page) => {
+  const field = await page.getByRole('textbox').last().boundingBox();
+  const { height } = page.viewportSize() ?? { height: 0 };
+  return field === null
+    ? Number.NaN
+    : height - KEYBOARD - (field.y + field.height);
+};
 
 export default scenario('Moving around on a phone', async (run) => {
   const here = await withPretendAgents(run);
@@ -60,6 +79,22 @@ export default scenario('Moving around on a phone', async (run) => {
     await phone.goBack();
     await seePlace(phone, 'the chats');
   });
+  await run.step(
+    'What is typed into sits right above the keyboard',
+    async () => {
+      await keyboard(phone, true);
+      await until(() => gapAboveKeyboard(phone)).toBeGreaterThanOrEqual(0);
+      await until(() => gapAboveKeyboard(phone)).toBeLessThan(80);
+      await keyboard(phone, false);
+      await openTab(phone, 'Todos');
+      await keyboard(phone, true);
+      await until(async () => {
+        const app = await phone.locator('iframe[title=Todos]').boundingBox();
+        return app === null ? null : app.y + app.height;
+      }).toBe((phone.viewportSize()?.height ?? 0) - KEYBOARD);
+      await keyboard(phone, false);
+    },
+  );
   await run.step('Back closes a question first', async () => {
     await openTab(phone, 'Todos');
     await todos(phone)

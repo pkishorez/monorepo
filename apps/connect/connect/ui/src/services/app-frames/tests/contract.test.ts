@@ -67,20 +67,20 @@ describe('real', () => {
     expect(frame?.getAttribute('srcdoc')).toContain('"fallback":"light"');
   });
 
-  it('keeps the frame unseen until the App has drawn', async () => {
+  it('is not done until the App has drawn', async () => {
     const into = document.body.appendChild(document.createElement('div'));
-    const seen = await Effect.runPromise(
+    const done = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* Effect.forkScoped(
+        const showing = yield* Effect.forkScoped(
           (yield* AppFrames).show(todos, into, new MessageChannel().port2),
         );
         yield* aTurn;
         into.querySelector('iframe')?.dispatchEvent(new Event('load'));
         yield* aTurn;
-        return into.querySelector('iframe')?.className;
+        return showing.pollUnsafe();
       }).pipe(Effect.scoped, Effect.provide(sandboxedAppFramesLayer)),
     );
-    expect(seen).toContain('opacity-0');
+    expect(done).toBeUndefined();
   });
 
   it('gives the frame the color scheme of the blank page it starts as, or Safari paints that page white', async () => {

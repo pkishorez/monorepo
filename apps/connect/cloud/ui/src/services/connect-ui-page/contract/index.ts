@@ -11,6 +11,7 @@ export class ConnectUiPage extends Context.Service<
     readonly show: (
       code: Blob,
       port: MessagePort,
+      into: HTMLElement,
     ) => Effect.Effect<
       { readonly broken: Effect.Effect<never, ConnectUiBroken> },
       ConnectUiBroken,

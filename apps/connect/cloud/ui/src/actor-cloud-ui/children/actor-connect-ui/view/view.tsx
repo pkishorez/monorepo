@@ -3,7 +3,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { ConnectUiShape } from '../shape.ts';
-import { screen } from '../shared/index.ts';
+import { frameElement, screen } from '../shared/index.ts';
 import { Broken } from './broken.tsx';
 import { FirstComputer } from './first-computer.tsx';
 
@@ -17,19 +17,10 @@ export function Body({
   const now = screen({ data, state });
   return (
     <div {...root} className="contents">
-      {now._tag === 'Opening' && (
-        <p
-          role="status"
-          className="m-auto animate-shown-late text-label text-muted-foreground"
-        >
-          Opening Connect…
-        </p>
-      )}
-      {now._tag === 'Updating' && (
-        <p role="status" className="m-auto text-label text-muted-foreground">
-          Updating Connect…
-        </p>
-      )}
+      <div
+        id={frameElement(props.account.id)}
+        className="absolute inset-0 empty:hidden"
+      />
       {now._tag === 'FirstComputer' && (
         <FirstComputer
           {...props}

@@ -16,6 +16,8 @@ import { devicePageLayer } from './services/page/real/index.ts';
 
 const accounts = Accounts.layer({ url: import.meta.env.VITE_AUTH_URL });
 
+const isReload = 'covered' in document.documentElement.dataset;
+
 const isOnTheWeb = ['Browser', 'Pwa'].includes(platform()._tag);
 
 const cloud = new URL(
@@ -40,7 +42,7 @@ const layer = replicaLayer.pipe(
 
 const Connect = View.app(CloudUiView, {
   layer,
-  input: () => ({}),
+  input: () => ({ startsCovered: !isOnTheWeb || isReload }),
   name: 'Connect',
   attach: [connect()],
 });

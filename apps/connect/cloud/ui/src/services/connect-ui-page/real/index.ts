@@ -21,21 +21,10 @@ const imported = (code: Blob) =>
     (url) => Effect.sync(() => URL.revokeObjectURL(url)),
   );
 
-const wholePage = Effect.acquireRelease(
-  Effect.sync(() => {
-    const page = document.createElement('div');
-    page.style.cssText = 'position:absolute;inset:0';
-    document.body.append(page);
-    return page;
-  }),
-  (page) => Effect.sync(() => page.remove()),
-);
-
 export const importedConnectUiPageLayer = Layer.succeed(ConnectUiPage)({
-  show: (code, port) =>
+  show: (code, port, into) =>
     Effect.gen(function* () {
       const { [HANDSHAKE]: show } = yield* imported(code);
-      const page = yield* wholePage;
       const ended = yield* Deferred.make<never, ConnectUiBroken>();
       const onBroken = (error: unknown) => {
         queueMicrotask(() =>
@@ -43,7 +32,7 @@ export const importedConnectUiPageLayer = Layer.succeed(ConnectUiPage)({
         );
       };
       yield* Effect.acquireRelease(
-        Effect.try({ try: () => show(page, port, onBroken), catch: broken }),
+        Effect.try({ try: () => show(into, port, onBroken), catch: broken }),
         (end) => Effect.sync(end),
       );
       return { broken: Deferred.await(ended) };

@@ -101,6 +101,7 @@ const builtFrom = Effect.sync(() => ({
 }));
 
 const buildCloudUi = (env: {
+  readonly STAGE: string;
   readonly VITE_AUTH_URL: string;
   readonly VITE_CLOUD_URL: string;
   readonly VITE_CLOUD_URL_FOR_APPS: string;
@@ -133,6 +134,7 @@ export const CloudWorker = Cloudflare.Worker(
     const domain = at.domain();
     if (!at.dev) {
       yield* buildCloudUi({
+        STAGE: at.stage,
         VITE_AUTH_URL: authUrl,
         VITE_CLOUD_URL: '/',
         VITE_CLOUD_URL_FOR_APPS: at.url() ?? '/',

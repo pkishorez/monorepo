@@ -72,3 +72,16 @@ export const screen = (seen: Seen) => {
       } as const;
   }
 };
+
+export const loadingLine = (seen: Seen) => {
+  switch (screen(seen)._tag) {
+    case 'Opening':
+      return 'Opening Connect';
+    case 'Updating':
+      return 'Updating Connect';
+    default:
+      return null;
+  }
+};
+
+export const frameElement = (account: string) => `connect-ui-${account}`;

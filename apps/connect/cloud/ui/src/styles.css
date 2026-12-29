@@ -3,3 +3,7 @@
 @import '@kestack/web-platform/ui/styles.css';
 @import '@kestack/web-platform/ui/shell.css';
 @import '@kestack/devtools-kabuki/styles.css';
+
+html[data-staging] body::before {
+  @apply pointer-events-none fixed inset-x-0 top-0 z-lifted h-0.5 bg-staging content-[''];
+}

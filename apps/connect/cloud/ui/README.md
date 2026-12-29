@@ -41,6 +41,11 @@ src/
 └── replica/                          the release each account is on, kept to open offline
 ```
 
+One loader covers the whole page while it opens, updates or reloads, and lets go
+once the Connect UI says it is ready: when nothing it draws is `aria-busy`. The
+build draws the same cover into `index.html`, so a reload has no blank moment, and
+the iOS and Android splash screens look the same.
+
 Whoever is signed out leaves nothing on this device, as
 [AGENTS.md](../../AGENTS.md#what-the-device-keeps) says. The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 [AGENTS.md](../../AGENTS.md).
@@ -68,6 +73,8 @@ run, and the env it is given. DevTools' Workbench runs it.
 - `VITE_AUTH_URL` and `VITE_CLOUD_URL` are baked in by `build`.
   `VITE_CLOUD_URL` is Cloud's whole address, or a path of this site that
   Cloud answers, such as `/cloud`.
+- `STAGE` says which look `build` gives it: any but `prod` has the thin line at
+  the top and the icons in `icons/staging`. Without it, it looks as production.
 - In the iOS and Android apps `VITE_CLOUD_URL_FOR_APPS` takes its place, as a
   page there has no site of its own: it is always Cloud's whole address. Cloud
   answers those two apps, and no other site.

@@ -109,10 +109,7 @@ export function Body({
   return (
     <div
       {...root}
-      className={cn(
-        'relative flex h-full flex-col-reverse overflow-clip md:flex-row',
-        isLoading({ data }) && 'animate-shown-late',
-      )}
+      className="relative flex h-full flex-col-reverse overflow-clip md:flex-row"
     >
       {isWide ? (
         <TabRail>

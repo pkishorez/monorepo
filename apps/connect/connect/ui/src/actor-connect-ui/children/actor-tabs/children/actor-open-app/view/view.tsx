@@ -3,9 +3,10 @@ import { BuildReport } from '@kestack/web-platform/ui/blocks/build-report';
 import { Header } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
-import { TitleDrawerLoading } from '@kestack/web-platform/ui/blocks/title-drawer';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Loader } from '@kestack/web-platform/ui/components/loader';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { AppIcon } from '../../../view/shared/index.ts';
 import type { OpenAppShape } from '../shape.ts';
 import {
@@ -25,20 +26,19 @@ export function Body(self: ViewPropsOf<typeof OpenAppShape>) {
     isUnbuilt(self) && !isConnecting(self)
       ? releaseSeen(self).local
       : undefined;
+  const hasFrame = why === null && unbuilt === undefined;
   return (
     <div {...root} className="relative flex h-full flex-col">
-      {why === null && unbuilt === undefined && !isFrameShown(self) && (
-        <div className="absolute inset-0 md:animate-shown-late">
-          <Header>
-            <TitleDrawerLoading title={app.name} line="Opening…" />
-          </Header>
-        </div>
-      )}
-      <div
-        id={frameElement(app.id)}
-        hidden={why !== null || unbuilt !== undefined}
-        className="relative min-h-0 flex-1 [&[hidden]]:hidden"
-      />
+      <Loader
+        isLoading={hasFrame && !isFrameShown(self)}
+        label={`Opening ${app.name}`}
+        className={cn(
+          'min-h-0 flex-1 pb-(--keyboard-height,0px)',
+          !hasFrame && 'hidden',
+        )}
+      >
+        <div id={frameElement(app.id)} className="relative size-full" />
+      </Loader>
       {unbuilt !== undefined && unbuilt.away === null && (
         <Trail align="center">
           <TrailScreen name={app.name}>

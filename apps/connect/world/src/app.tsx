@@ -10,7 +10,7 @@ export const link = makeLink();
 
 export const Connect = View.app(CloudUiView, {
   layer,
-  input: () => ({}),
+  input: () => ({ startsCovered: false }),
   name: 'Connect (fake)',
   attach: [connect({ world, link })],
 });

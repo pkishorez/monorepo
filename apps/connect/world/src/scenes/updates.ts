@@ -22,6 +22,8 @@ const reset = button('Reset Connect');
 
 const offered = text('Update available');
 
+const isUpdating = Locator.role('status', { name: 'Updating Connect' });
+
 const upToDate = text('Up to date');
 
 export const onUpdates = [
@@ -129,7 +131,7 @@ export const onUpdates = [
   }),
   scene('Connect is published again, and updates on a slow network', {
     about:
-      'The page stays as it is, and says it is updating, until it has the new Connect.',
+      'The page is covered, and says it is updating, until it has the new Connect.',
     steps: [
       cloud.publishesConnect,
       ...checksForUpdates,
@@ -137,20 +139,12 @@ export const onUpdates = [
       press('Update'),
     ],
     expect: (_, world) => deviceIn(world).reloads === 0,
-    see: [
-      text('Updating…'),
-      button('Update').absent(),
-      Locator.role('heading', { name: 'Connect' }),
-    ],
+    see: [isUpdating],
     next: [
       scene('it arrives, and the page reloads into it', {
         steps: [device.letsDownloadsGo],
         expect: (_, world) => deviceIn(world).reloads === 1,
-        see: [
-          text('Updating…').absent(),
-          offered.absent(),
-          text('Ada-MacBook'),
-        ],
+        see: [isUpdating.absent(), offered.absent(), text('Ada-MacBook')],
       }),
     ],
   }),

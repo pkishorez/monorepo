@@ -632,6 +632,9 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/auth-toolkit
+      '@kestack/brand':
+        specifier: workspace:*
+        version: link:../../../../platform/brand
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../../contracts

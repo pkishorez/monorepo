@@ -22,7 +22,9 @@ const graceAlone = { account: grace, accounts: [grace], switchingTo: null };
 
 const signedIn = { asked: null, problem: null };
 
-const start = () => Story.start(CloudUi, {});
+const OPENS = { input: { startsCovered: false } };
+
+const start = () => Story.start(CloudUi, OPENS);
 
 interface Seen {
   readonly state: { readonly _tag: string };
@@ -163,8 +165,10 @@ describe('CloudUi', () => {
 
   it('signs in or out only when asked, in every Story', () => {
     expect(
-      Story.explore(CloudUi, {}, { invariant: leavesOnlyWhenAsked, depth: 12 })
-        .closed,
+      Story.explore(CloudUi, OPENS, {
+        invariant: leavesOnlyWhenAsked,
+        depth: 12,
+      }).closed,
     ).toBe(true);
   });
 });

@@ -1,6 +1,10 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
-import { ConnectUi, ConnectUiView } from './children/actor-connect-ui/index.ts';
+import { View, useChildren } from '@kestack/kabuki/react';
+import {
+  ConnectUi,
+  ConnectUiView,
+  loadingLine,
+} from './children/actor-connect-ui/index.ts';
 import {
   addAccount,
   check,
@@ -12,7 +16,7 @@ import {
   watchAccounts,
 } from './effects.ts';
 import { CloudUiShape } from './shape.ts';
-import { isStillThere } from './shared/index.ts';
+import { isStillThere, waitingLine } from './shared/index.ts';
 import type { Who } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
@@ -20,7 +24,10 @@ const signedIn = (who: Who, problem: string | null = null) =>
   ({ _tag: 'SignedIn', who, asked: null, problem }) as const;
 
 export const CloudUi = CloudUiShape.build({
-  init: () => ({ model: { signedIn: null }, state: { _tag: 'Checking' } }),
+  init: ({ startsCovered }) => ({
+    model: { startsCovered, signedIn: null },
+    state: { _tag: 'Checking' },
+  }),
   workers: {
     accounts: { run: watchAccounts },
     tidy: {
@@ -168,15 +175,24 @@ export const CloudUi = CloudUiShape.build({
   },
 });
 
-export const CloudUiView = View.make(CloudUi, (self) => (
-  <Body
-    {...self}
-    connectUi={
-      self._tag === 'SignedIn'
-        ? self.children.connectUi.map((one) => (
-            <ConnectUiView key={one.key} instance={one} />
-          ))
-        : null
-    }
-  />
-));
+const NONE = [] as const;
+
+export const CloudUiView = View.make(CloudUi, (self) => {
+  const [line = null] = useChildren(
+    self._tag === 'SignedIn' ? self.children.connectUi : NONE,
+    loadingLine,
+  );
+  return (
+    <Body
+      {...self}
+      loading={waitingLine(self) ?? line}
+      connectUi={
+        self._tag === 'SignedIn'
+          ? self.children.connectUi.map((one) => (
+              <ConnectUiView key={one.key} instance={one} />
+            ))
+          : null
+      }
+    />
+  );
+});
