@@ -109,7 +109,7 @@ function StepBar({
                 skip
                   ? 'border-t border-dashed border-border'
                   : index <= at
-                    ? 'bg-primary'
+                    ? 'bg-foreground'
                     : 'bg-muted'
               }`}
             />

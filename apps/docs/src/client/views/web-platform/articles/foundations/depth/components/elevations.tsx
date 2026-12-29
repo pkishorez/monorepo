@@ -2,6 +2,7 @@ import { ELEVATIONS, HAIRLINE } from '@kestack/web-platform/ui/foundations';
 import { Panel } from '../../../shared/panel/index.ts';
 
 const SHADOW = {
+  popup: 'shadow-popup',
   sheet: 'shadow-sheet',
   edge: 'shadow-edge',
   drawer: 'shadow-drawer',
@@ -10,11 +11,11 @@ const SHADOW = {
 export function Elevations() {
   return (
     <Panel>
-      <ul className="grid gap-4 p-2 sm:grid-cols-3">
+      <ul className="grid gap-4 p-2 sm:grid-cols-2">
         {ELEVATIONS.map((each) => (
           <li
             key={each.name}
-            className={`flex flex-col gap-1 rounded-xl bg-background p-4 ${SHADOW[each.name]}`}
+            className={`flex flex-col gap-1 rounded-xl bg-popover p-4 ${SHADOW[each.name]}`}
           >
             <h4 className="text-label">{each.title}</h4>
             <code className="font-mono text-caption text-muted-foreground">

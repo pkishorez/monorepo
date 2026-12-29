@@ -86,11 +86,11 @@ it('can show the current name without changing the accessible scope', () => {
       <ThemePicker
         label="Playground theme"
         showName
-        value="forest"
+        value="paper"
         onValueChange={() => {}}
       />,
     ),
   );
-  expect(trigger().textContent).toContain('Forest');
+  expect(trigger().textContent).toContain('Paper');
   expect(trigger().getAttribute('aria-label')).toBe('Playground theme');
 });

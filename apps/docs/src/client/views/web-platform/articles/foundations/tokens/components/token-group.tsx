@@ -10,38 +10,6 @@ import { useShownTheme } from '../../../shared/panel/index.ts';
 import { SwatchCard } from './swatch-card.tsx';
 import { Value } from './value.tsx';
 
-function Series({
-  group,
-  theme,
-}: {
-  readonly group: Group;
-  readonly theme: Theme;
-}) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-background">
-      <ol className="grid grid-cols-2 sm:grid-cols-5">
-        {group.swatches.map((swatch) => (
-          <li key={swatch.token} className="min-w-0">
-            <div
-              className="h-28"
-              style={{ background: `var(--${swatch.token})` }}
-            />
-            <div className="space-y-0.5 p-3 font-mono text-[11px]">
-              <p className="truncate font-sans text-sm font-semibold">
-                {swatch.title}
-              </p>
-              <p className="truncate text-foreground">{`bg-${swatch.token}`}</p>
-              <p className="flex min-w-0">
-                <Value name={swatch.token} theme={theme} />
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 function Radius({
   group,
   theme,
@@ -93,9 +61,7 @@ export function TokenGroup({ title }: { readonly title: string }) {
         {...{ [THEME_ATTRIBUTE]: theme }}
         className="rounded-2xl border border-border bg-background p-3 text-foreground"
       >
-        {group.kind === 'series' ? (
-          <Series group={group} theme={theme} />
-        ) : group.kind === 'radius' ? (
+        {group.kind === 'radius' ? (
           <Radius group={group} theme={theme} />
         ) : (
           <div className={`grid gap-3 ${columns(group.swatches.length)}`}>

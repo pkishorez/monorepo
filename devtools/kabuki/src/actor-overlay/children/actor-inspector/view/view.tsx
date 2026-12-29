@@ -59,7 +59,7 @@ export function Body({
       className="h-full min-h-0 flex-1 gap-0"
     >
       <div className="flex h-12 shrink-0 items-center px-3">
-        <TabsList variant="highlight" className="min-w-0">
+        <TabsList className="min-w-0">
           {tabs.map((one) => (
             <TabsTab key={one} value={one} aria-label={NAMES[one]}>
               {NAMES[one]}

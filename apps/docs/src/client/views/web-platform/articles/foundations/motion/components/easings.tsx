@@ -56,7 +56,7 @@ export function Easings() {
                 <div
                   className={`absolute inset-y-0 start-0 end-6 transition-transform duration-1000 motion-reduce:transition-none ${CLASS[easing.name]} ${played ? 'translate-x-full' : ''}`}
                 >
-                  <span className="absolute inset-y-0 start-0 size-6 rounded-full bg-primary" />
+                  <span className="absolute inset-y-0 start-0 size-6 rounded-full bg-foreground" />
                 </div>
               </div>
             </li>

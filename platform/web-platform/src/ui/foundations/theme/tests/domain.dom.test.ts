@@ -32,11 +32,11 @@ describe('the shared cookie', () => {
     const writes = recordWrites();
     window.eval(themeScript());
     window.dispatchEvent(
-      new CustomEvent('ui-theme:switch', { detail: 'forest' }),
+      new CustomEvent('ui-theme:switch', { detail: 'paper' }),
     );
     expect(writes.find((write) => write.startsWith('kui-theme='))).toBe(
-      'kui-theme=forest; Path=/; Max-Age=31536000; SameSite=Lax; Domain=example.app; Secure',
+      'kui-theme=paper; Path=/; Max-Age=31536000; SameSite=Lax; Domain=example.app; Secure',
     );
-    expect(document.cookie).toBe('kui-theme=forest');
+    expect(document.cookie).toBe('kui-theme=paper');
   });
 });

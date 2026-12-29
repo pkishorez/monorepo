@@ -21,6 +21,8 @@ import { Spinner } from '../spinner/index.ts';
 import {
   DESCRIPTION_CLASS,
   ERROR_ICON_CLASS,
+  SUCCESS_ICON_CLASS,
+  WARNING_ICON_CLASS,
   ICON_CLASS,
   REGION_CLASS,
   TEXT_CLASS,
@@ -149,9 +151,19 @@ export function ToastClose({
 }
 
 const ICONS: Partial<Record<ToastType, ReactNode>> = {
-  success: <CircleCheckIcon aria-hidden="true" className={ICON_CLASS} />,
+  success: (
+    <CircleCheckIcon
+      aria-hidden="true"
+      className={cn(ICON_CLASS, SUCCESS_ICON_CLASS)}
+    />
+  ),
   info: <InfoIcon aria-hidden="true" className={ICON_CLASS} />,
-  warning: <TriangleAlertIcon aria-hidden="true" className={ICON_CLASS} />,
+  warning: (
+    <TriangleAlertIcon
+      aria-hidden="true"
+      className={cn(ICON_CLASS, WARNING_ICON_CLASS)}
+    />
+  ),
   error: (
     <CircleAlertIcon
       aria-hidden="true"

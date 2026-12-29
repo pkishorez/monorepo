@@ -35,27 +35,32 @@ replaced it and why.
   it, so anything written for shadcn reads it.
 - **Every surface has its text color**, paired in the token list:
   `card` with `card-foreground`, `primary` with `primary-foreground`.
-- **Primary is neutral.** The main action is near black in light themes
-  and near white in dark ones, at most tinted toward the theme's own hue;
-  color is kept for meaning.
+- **One thing on a screen stands out.** `primary` is the only hue a screen
+  has, blue in light and dark and a deep ink blue in paper, and only the
+  Button of the one main action wears it. When several things ask to be
+  looked at, none is. It was neutral until every screen read as grey.
+- **What is on is ink.** A checked Switch, Checkbox or Radio, a selected tab
+  and a Progress bar are `foreground`, where shadcn uses `primary`: three
+  switches in color would outrank the button.
 - **Color says how something is, and only when it matters.** `success` is
   green: it runs, or it worked. `warning` is amber: it waits for a person.
   `destructive` is red: it failed, or can't be undone. Each is drawn in a
-  dot, an icon or a few words, never as a surface or a border, and never
-  with a dot and a colored line for the same thing. What is only on its way,
-  stopped or unknown stays neutral. What is well and expected says nothing.
+  dot or an icon, and the words beside it stay ink. Only red may color words,
+  or tint a button or a badge. Never a dot and a colored line for the same
+  thing. What is only on its way, stopped or unknown stays neutral. What is
+  well and expected says nothing.
 - **Status colors can be read as text.** Each has 4.5:1 or more on
-  `background` and on `muted` in every theme, and stays inside sRGB. Green
-  and amber keep one hue family across the themes; only lightness and chroma
-  are picked for each. A chart never uses them.
-- **The sidebar has its own color.** `sidebar-primary` is the one place
-  a theme shows a hue: blue in light and dark, terracotta in paper, cyan
-  in midnight, lime in forest.
+  `background` and on `muted` in every theme, red on its own tint too, and
+  stays inside sRGB. The focus ring has 3:1. Green and amber keep one hue
+  family across the themes; only lightness and chroma are picked for each.
+- **No sidebar or chart colors.** shadcn has thirteen; nothing here used
+  them. A sidebar is the page with a line beside it.
 - **Card and popover are separate tokens** even where their values
-  match: a card sits in the page, a popover floats above it, and a theme
-  may set them apart. Midnight and forest lift the popover above the
-  card.
-- **Five themes:** `light`, `dark`, `paper`, `midnight` and `forest`.
+  match: a card sits in the page, a popover floats above it, and the dark
+  theme makes it lighter.
+- **Three themes:** `light`, `dark` and `paper`. Midnight and forest were
+  dropped: neither looked good enough to keep. Whoever had picked one gets
+  the app's default.
   A theme is only values, for colors and the corner radius; it does not
   compile until it gives every token one. Each is a file under
   `tokens/themes/`, listed in `themes.ts` in the order a switcher shows
@@ -78,8 +83,8 @@ replaced it and why.
 - **Nested corners share a centre.** A surface's corner is a control's
   plus the 4px around it, and an inset's is a control's less the 8px
   around it, so the gap between two curves stays even all the way round.
-  Copying the outer corner onto the inner one pinches it; this is what
-  made Forest's theme previews look like blobs in their rows.
+  Copying the outer corner onto the inner one pinches it; it made
+  the theme previews of a round theme look like blobs in their rows.
 - **Small things stay small.** Anything under about 40px takes the inset
   corner, which never goes under 3px and never grows with a round theme
   the way a multiplier does: a 32px tile with a 13px corner is a blob.
@@ -87,8 +92,7 @@ replaced it and why.
   everywhere (a pill tab, a badge, a switch, a button under a thumb); a
   rounded rectangle never holds one flush to its edge.
 - **Light and dark take paper's corners, 6px,** not shadcn's 10px: crisper,
-  so controls read as tools rather than soft cards. Midnight and forest
-  keep rounder corners of their own.
+  so controls read as tools rather than soft cards.
 - **What is held in the hand is round, whatever the theme.** Under a
   thumb a button is a pill and a sheet's top corners are 32px, the same
   curve as the tab bar's capsule, so the pieces a thumb reaches read as
@@ -370,13 +374,15 @@ replaced it and why.
 
 ## Depth
 
-- **A shadow is only for what floats,** and it is its one depth cue:
-  three elevations, `sheet`, `edge` and `drawer`, each a `shadow-*`
+- **A shadow is only for what floats:**
+  four elevations, `popup`, `sheet`, `edge` and `drawer`, each a `shadow-*`
   utility over an `--elevation-*` variable. They came with the first
   two users: a sidebar's drawer, and a stacked screen that slides back
   over the one below it.
-- **In a dark theme each is a 1px ring of light,** since a shadow is lost
-  on the dark under it.
+- **In a dark theme each has an edge of light and a much blacker shadow.**
+  They were a ring of light alone, or Tailwind's 10% shadow, and a menu
+  read as flat on a card. Its fill, `popover`, is lighter than the card's
+  for the same reason.
 - **`--hairline` is 1px, or 0.5px on a dense screen,** where a whole CSS
   pixel reads heavy for a divider.
 

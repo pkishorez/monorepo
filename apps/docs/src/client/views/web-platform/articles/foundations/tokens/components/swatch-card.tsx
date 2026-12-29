@@ -34,21 +34,18 @@ function Fill({
 }
 
 function Line({ swatch }: { readonly swatch: Swatch }) {
-  const surface = var_(swatch.surface ?? 'background');
   const line = var_(swatch.token);
   return (
     <div
       className="flex h-32 items-center justify-center border-b border-border p-4"
-      style={{ background: surface }}
+      style={{ background: var_('background') }}
     >
-      {swatch.token.endsWith('ring') ? (
+      {swatch.token === 'ring' ? (
         <span
           className="rounded-md px-4 py-2 text-sm font-medium"
           style={{
-            boxShadow: `0 0 0 2px ${surface}, 0 0 0 4px ${line}`,
-            color: var_(
-              swatch.surface ? `${swatch.surface}-foreground` : 'foreground',
-            ),
+            boxShadow: `0 0 0 2px ${var_('background')}, 0 0 0 4px ${line}`,
+            color: var_('foreground'),
           }}
         >
           Focused
@@ -118,7 +115,7 @@ function Specs({
     [
       kind === 'line' ? 'line' : 'fill',
       kind === 'line'
-        ? `${swatch.token.endsWith('ring') ? 'ring' : 'border'}-${swatch.token}`
+        ? `${swatch.token === 'ring' ? 'ring' : 'border'}-${swatch.token}`
         : `bg-${swatch.token}`,
       swatch.token,
     ],

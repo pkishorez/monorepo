@@ -8,5 +8,4 @@ export type {
   TabsProps,
   TabsTabProps,
 } from './tabs.tsx';
-export type { TabsVariant } from './styles.ts';
 export type { TabsController } from '@ui-sdk/react/tabs';

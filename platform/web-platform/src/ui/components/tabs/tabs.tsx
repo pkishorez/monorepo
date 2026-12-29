@@ -42,9 +42,12 @@ import {
   PANELS_CLASS,
   PANEL_CLASS,
   SWIPE_PANEL_CLASS,
-  TABS_LOOKS,
+  FRAME_CLASS,
+  INDICATOR_CLASS,
+  LIST_CLASS,
+  SELECTED_CLASS,
+  TAB_CLASS,
   TOP_CLASS,
-  type TabsVariant,
 } from './styles.ts';
 
 type Shared = {
@@ -56,8 +59,6 @@ type Shared = {
 const TabsContext = createContext<Shared | null>(null);
 
 const InPanelsContext = createContext(false);
-
-const LookContext = createContext<TabsVariant>('pill');
 
 const useTabs = (part: string): Shared => {
   const shared = use(TabsContext);
@@ -92,14 +93,6 @@ export type TabsListProps = Omit<
 > &
   ClassName & {
     readonly children?: ReactNode;
-    /**
-     * How the selected tab is marked, `pill` by default.
-     *
-     * `pill` is a round pill in a muted track. `line` underlines it on a
-     * full-width hairline, for tabs that top the content under them.
-     * `highlight` is a pill of the primary color.
-     */
-    readonly variant?: TabsVariant;
   };
 
 export type TabsTabProps = Omit<
@@ -190,12 +183,7 @@ export function Tabs({
  * Right inside its `Tabs`, it stays at the top while what is under it
  * scrolls. `className` is the frame's, around the row.
  */
-export function TabsList({
-  className,
-  children,
-  variant = 'pill',
-  ...props
-}: TabsListProps) {
+export function TabsList({ className, children, ...props }: TabsListProps) {
   const { motion, fill } = useTabs('TabsList');
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -203,26 +191,17 @@ export function TabsList({
     if (list.current === null || indicator.current === null) return;
     return motion.bindList(list.current, indicator.current);
   }, [motion]);
-  const look = TABS_LOOKS[variant];
   return (
     <div data-slot="tabs-top" className={fill ? 'contents' : TOP_CLASS}>
-      <div
-        data-slot="tabs-frame"
-        className={cn('relative', look.frame, className)}
-      >
-        <ListPrimitive
-          {...props}
-          ref={list}
-          data-variant={variant}
-          className={look.list}
-        >
+      <div data-slot="tabs-frame" className={cn(FRAME_CLASS, className)}>
+        <ListPrimitive {...props} ref={list} className={LIST_CLASS}>
           <span
             ref={indicator}
             aria-hidden="true"
             data-slot="tabs-indicator"
-            className={look.indicator}
+            className={INDICATOR_CLASS}
           />
-          <LookContext value={variant}>{children}</LookContext>
+          {children}
         </ListPrimitive>
       </div>
     </div>
@@ -233,18 +212,17 @@ export function TabsList({
  * A tab that shows, or swipes to, the panel of the same `value`.
  */
 export function TabsTab({ className, children, ...props }: TabsTabProps) {
-  const look = TABS_LOOKS[use(LookContext)];
   return (
     <TabPrimitive
       {...props}
       data-value={props.value}
-      className={cn(look.tab, className)}
+      className={cn(TAB_CLASS, className)}
     >
       {children}
       <span
         aria-hidden="true"
         data-slot="tabs-tab-selected"
-        className={look.selected}
+        className={SELECTED_CLASS}
       >
         {children}
       </span>

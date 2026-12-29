@@ -64,6 +64,6 @@ export const renderDepthCss = (): string =>
   `${[
     HEADER,
     ...ELEVATIONS.map(utility),
-    comment('Shadows in a light theme, a ring of light in a dark one.'),
+    comment('Shadows, and in a dark theme an edge of light with them.'),
     values(),
   ].join('\n\n')}\n`;

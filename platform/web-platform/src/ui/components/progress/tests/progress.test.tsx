@@ -35,14 +35,18 @@ describe('Progress', () => {
 
   it('fills its track as far as the value, by sliding, never by its width', () => {
     draw({ value: 25, label: 'Saving' });
-    const fill = host.querySelector<HTMLElement>('.bg-primary')!;
+    const fill = host.querySelector<HTMLElement>(
+      '[role="progressbar"] [aria-hidden]',
+    )!;
     expect(fill.style.transform).toBe('translateX(-75%)');
     expect(fill.style.width).toBe('');
   });
 
   it('keeps the fill inside its track past either end', () => {
     draw({ value: 150, label: 'Saving' });
-    const fill = host.querySelector<HTMLElement>('.bg-primary')!;
+    const fill = host.querySelector<HTMLElement>(
+      '[role="progressbar"] [aria-hidden]',
+    )!;
     expect(fill.style.transform).toMatch(/^(none|translateX\(0%\))$/);
   });
 

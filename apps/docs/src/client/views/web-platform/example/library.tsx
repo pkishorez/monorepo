@@ -107,7 +107,7 @@ export function Library({ mode }: { readonly mode: Mode }) {
               className={`absolute inset-0 bg-background font-serif text-foreground ${large ? 'p-6' : 'p-2.5'}`}
             >
               <span
-                className={`block font-sans font-semibold tracking-wide text-primary uppercase ${large ? 'text-xs' : 'text-[0.5rem]'}`}
+                className={`block font-sans font-semibold tracking-wide text-muted-foreground uppercase ${large ? 'text-xs' : 'text-[0.5rem]'}`}
               >
                 Field notes
               </span>
@@ -301,7 +301,7 @@ export function Library({ mode }: { readonly mode: Mode }) {
                       <BookmarkIcon
                         className={
                           saved.includes(item.title)
-                            ? 'fill-current text-primary'
+                            ? 'fill-current text-foreground'
                             : undefined
                         }
                       />

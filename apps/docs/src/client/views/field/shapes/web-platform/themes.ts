@@ -1,8 +1,8 @@
 import { box, lattice, node } from '../shared/pen/index.ts';
 import type { Cloud, Label, V3 } from '../shared/pen/index.ts';
 
-const NAMES = ['light', 'dark', 'paper', 'midnight', 'forest'] as const;
-const FILL = [0.9, 0.18, 0.7, 0.12, 0.28] as const;
+const NAMES = ['light', 'dark', 'paper'] as const;
+const FILL = [0.9, 0.18, 0.7] as const;
 const W = 0.3;
 const H = 0.46;
 const GAP = 0.08;

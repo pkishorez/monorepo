@@ -6,7 +6,7 @@ import type { Card, Told } from '../shape.ts';
 const PRESS =
   'touch-manipulation text-left outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default enabled:active:bg-foreground/6 pointer-fine:enabled:hover:bg-foreground/4';
 
-const HERE = 'bg-primary/8 pointer-fine:enabled:hover:bg-primary/10';
+const HERE = 'bg-foreground/8 pointer-fine:enabled:hover:bg-foreground/10';
 
 function Mark({
   here,
@@ -28,7 +28,7 @@ function Mark({
   if (here)
     return (
       <span className="grid size-4 shrink-0 place-items-center">
-        <span aria-hidden className="size-2 rounded-full bg-primary" />
+        <span aria-hidden className="size-2 rounded-full bg-foreground" />
         <span className="sr-only">Here</span>
       </span>
     );
@@ -110,7 +110,7 @@ function Opening({
           head.here && HERE,
         )}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-background">
           <PlayIcon aria-hidden className="size-3 fill-current" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">

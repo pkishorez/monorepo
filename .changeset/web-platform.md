@@ -13,9 +13,13 @@
 - **Breaking:** `nativePlugin(name)` gives the shell's own half of a plugin, or none, in place of `plugin()` and `hasNativeVersion`.
 - **Breaking:** `Pwa` tells of a new version only when the app asks. `prompts.update` gains `off`, its new default: pass `prompt` to keep the message, or `reload`.
 - **Breaking:** a `Stack` has no `over` or `onBack`. The list goes in a `StackScreen`, and what is opened from it in a `StackNext`, whose `onOpenChange` says when it closes.
-- **Breaking:** the `line` look of `Tabs` is gone: use the default `pill`, or `highlight` for the one row on a screen that should stand out.
+- **Breaking:** `TabsList` has no `variant`, and `TabsVariant` is gone. Tabs have one look, the pill in a muted track: take `variant` out.
 - **Breaking:** `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`.
 - **Breaking:** a `ThemeDefinition` of your own needs two more colors, `success` and `warning`. Every theme that ships has them.
+- **Breaking:** `primary` is blue, and only for the Button of a screen's one main action. What is on or selected, such as a Switch, a Checkbox or a Progress bar, is `foreground`. A drawing of your own in `primary` most likely wants `foreground`.
+- **Breaking:** the colors `sidebar`, its seven others and `chart-1` to `chart-5` are gone, and a `ThemeDefinition` no longer takes them. Use `background`, `border` and `foreground` for a sidebar.
+- **Breaking:** the `primary` Badge is gone: use the default, or put a `StatusDot` in it.
+- **Breaking:** the themes `midnight` and `forest` are gone. Whoever had picked one gets the app's default theme.
 
 **Minor**
 
@@ -36,6 +40,7 @@
 - `app/website` gives `copyWebsite`, which copies the built website into a native app. `app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
 - `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
+- `shadow-popup` is the shadow of what floats with a border of its own: a menu, a dialog, a toast.
 
 **Patch**
 
@@ -55,3 +60,5 @@
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.
 - The Account menu leaves for Google at once, without the Login Screen.
 - A `Spinner` is two dots that come together and part, in place of a ring that turns. A busy `StatusDot` and an `Activity` draw the same.
+- In the dark theme, menus, dialogs and toasts stand clear of what is under them: a lighter fill, an edge of light and a deeper shadow.
+- Red, quiet text and the focus ring have more contrast in the light theme, and red in paper. A toast's success and warning icons have their color.

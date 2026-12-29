@@ -2,8 +2,8 @@ import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Elevations, Hairline } from './components/elevations.tsx';
 
 How far a thing stands off the page, and the thinnest line there is. A
-shadow is only for what floats over something else, and it is the one
-depth cue it gets: never a shadow, a border and a tint at once.
+shadow is only for what floats over something else. A card is part of the
+page, so it has a line and no shadow.
 
 <ThemeSwitch />
 
@@ -11,10 +11,13 @@ depth cue it gets: never a shadow, a border and a tint at once.
   <Elevations />
 </Lab>
 
-Each is a utility, `shadow-sheet`, `shadow-edge` and `shadow-drawer`,
-reading a variable of the same name, `--elevation-sheet` and so on, for
-CSS that needs the value itself. In a dark theme a shadow is lost on the
-dark under it, so there each one is a faint 1px ring of light instead.
+Each is a utility, `shadow-popup`, `shadow-sheet`, `shadow-edge` and
+`shadow-drawer`, reading a variable of the same name, `--elevation-popup`
+and so on, for CSS that needs the value itself.
+
+In a dark theme a soft shadow is lost on the dark under it. There three
+things lift a menu together: its fill, `popover`, is lighter than a card's,
+its top edge catches a little light, and its shadow is much blacker.
 
 `shadow-edge` is for a screen sliding over the one below it, as a
 stacked screen does while it is swiped back: give it only while the

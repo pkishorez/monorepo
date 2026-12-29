@@ -20,7 +20,22 @@ Each token is a Tailwind class. A surface and the text on it go together:
 ```
 
 The names are [shadcn's](https://ui.shadcn.com/docs/theming), so anything
-built for shadcn reads them. The values are ours to tune.
+built for shadcn reads them. We leave out its sidebar and chart colors, add
+`success` and `warning`, and give `primary` a hue.
+
+## One thing stands out
+
+A screen is paper and ink, with one color on it: its main action, in
+`primary`. When several things ask to be looked at, none is.
+
+- **`primary` is for that one button,** once on a screen. A dialog over the
+  screen counts as its own. A screen with no single main action has none.
+- **What is on, checked, selected or under way is ink,** `foreground`: a
+  Switch, a Checkbox, a tab, a Progress bar.
+- **`success` and `warning` color a dot or an icon,** and the words beside it
+  stay ink. Only `destructive` colors words, or tints a button or a badge.
+- **A sidebar is the page with a line beside it.** A card, a menu and a
+  dialog have a fill of their own, and none has a hue.
 
 ## The colors
 
@@ -32,6 +47,10 @@ built for shadcn reads them. The values are ours to tune.
 
 <TokenGroup title="Actions" />
 
+### Status
+
+<TokenGroup title="Status" />
+
 ### Highlights
 
 <TokenGroup title="Highlights" />
@@ -39,16 +58,6 @@ built for shadcn reads them. The values are ours to tune.
 ### Lines
 
 <TokenGroup title="Lines" />
-
-### Charts
-
-<TokenGroup title="Charts" />
-
-### Sidebar
-
-<TokenGroup title="Sidebar" />
-
-<TokenGroup title="Sidebar lines" />
 
 ### Shape
 

@@ -25,7 +25,7 @@ const MOTION = cn(
 );
 
 const SURFACE =
-  'flex items-center gap-3 rounded-surface border border-border bg-popover py-3 ps-4 pe-2 text-popover-foreground shadow-lg pointer-fine:py-2 data-[type=error]:border-destructive/30';
+  'flex items-center gap-3 rounded-surface border border-border bg-popover py-3 ps-4 pe-2 text-popover-foreground shadow-popup pointer-fine:py-2 data-[type=error]:border-destructive/30';
 
 export const TOAST_CLASS = cn(STACK, MOTION, SURFACE);
 
@@ -36,5 +36,9 @@ export const TITLE_CLASS = 'text-label';
 export const DESCRIPTION_CLASS = 'text-caption text-muted-foreground';
 
 export const ICON_CLASS = 'size-4 shrink-0';
+
+export const SUCCESS_ICON_CLASS = 'text-success';
+
+export const WARNING_ICON_CLASS = 'text-warning';
 
 export const ERROR_ICON_CLASS = 'text-destructive';

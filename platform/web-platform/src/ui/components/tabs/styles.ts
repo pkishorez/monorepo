@@ -1,15 +1,5 @@
 import { cn } from '../../foundations/index.ts';
 
-export type TabsLook = {
-  readonly frame: string;
-  readonly list: string;
-  readonly indicator: string;
-  readonly tab: string;
-  readonly selected: string;
-};
-
-export type TabsVariant = 'pill' | 'highlight';
-
 const LIST = cn(
   'group/tabs-list relative flex min-w-0 grow overflow-x-auto overflow-y-hidden overscroll-x-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
   '[mask-image:linear-gradient(to_right,transparent,black_var(--tabs-fade-left,0px),black_calc(100%-var(--tabs-fade-right,0px)),transparent)]',
@@ -40,33 +30,23 @@ const SELECTED = cn(
   MOVES,
 );
 
-export const TABS_LOOKS: Record<TabsVariant, TabsLook> = {
-  pill: {
-    frame: 'inline-flex max-w-full rounded-full bg-muted px-1 py-0.5',
-    list: cn(LIST, 'gap-1 py-0.5'),
-    indicator: cn(
-      INDICATOR,
-      'inset-y-0.5 rounded-full bg-background shadow-sm',
-    ),
-    tab: cn(
-      TAB,
-      'h-control-sm rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:px-3',
-      'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
-    ),
-    selected: cn(SELECTED, 'text-foreground'),
-  },
-  highlight: {
-    frame: 'inline-flex max-w-full',
-    list: cn(LIST, 'gap-1 py-0.5'),
-    indicator: cn(INDICATOR, 'inset-y-0.5 rounded-full bg-primary'),
-    tab: cn(
-      TAB,
-      'h-control-sm rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:px-3',
-      'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
-    ),
-    selected: cn(SELECTED, 'text-primary-foreground'),
-  },
-};
+export const FRAME_CLASS =
+  'relative inline-flex max-w-full rounded-full bg-muted px-1 py-0.5';
+
+export const LIST_CLASS = cn(LIST, 'gap-1 py-0.5');
+
+export const INDICATOR_CLASS = cn(
+  INDICATOR,
+  'inset-y-0.5 rounded-full bg-background shadow-sm',
+);
+
+export const TAB_CLASS = cn(
+  TAB,
+  'h-control-sm rounded-full px-4 [--tab-clip-round:9999px] pointer-fine:px-3',
+  'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
+);
+
+export const SELECTED_CLASS = cn(SELECTED, 'text-foreground');
 
 export const TOP_CLASS = cn(
   'sticky top-(--surface-top,0px) z-sticky flex flex-none flex-col',

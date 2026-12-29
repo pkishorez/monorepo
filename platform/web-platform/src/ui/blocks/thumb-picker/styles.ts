@@ -10,7 +10,7 @@ export const PLACE_CLASS =
   'absolute left-1/2 w-[min(15rem,calc(100vw-3rem))] -translate-x-1/2';
 
 export const CARD_CLASS =
-  'absolute inset-x-0 top-0 origin-top overflow-hidden rounded-surface border border-border bg-popover p-1 shadow-lg';
+  'absolute inset-x-0 top-0 origin-top overflow-hidden rounded-surface border border-border bg-popover p-1 shadow-popup';
 
 export const VEIL_CLASS = 'pointer-events-none absolute inset-0 bg-background';
 
@@ -29,4 +29,4 @@ export const LEGEND_CLASS =
   'absolute inset-x-0 bottom-[max(1.5rem,var(--safe-bottom))] flex justify-center';
 
 export const LEGEND_PILL_CLASS =
-  'flex items-center gap-3 rounded-full border border-border bg-popover/90 px-3 py-1 text-caption text-muted-foreground shadow-lg [&_svg]:size-3.5';
+  'flex items-center gap-3 rounded-full border border-border bg-popover/90 px-3 py-1 text-caption text-muted-foreground shadow-popup [&_svg]:size-3.5';

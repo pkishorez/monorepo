@@ -11,7 +11,7 @@ const STATES = [
   },
   {
     title: 'On',
-    about: 'The thumb slides to the end, on the primary color.',
+    about: 'The thumb slides to the end, on an ink track.',
     toggle: <Switch defaultChecked />,
     label: 'Wi-Fi',
   },

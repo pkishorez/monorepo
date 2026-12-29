@@ -60,9 +60,11 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
 - **The parent places, the component draws.** A component never sets its
   own margin, width or position. Whatever holds it does, through
   `className`, so a component fits anywhere.
-- **One primary action per region.** Weight comes from variants, never
-  from a color or a size picked for one screen. When everything is
-  primary, nothing is.
+- **One primary action on a screen.** It is the only thing in color, so it
+  is what the eye finds first. A dialog over the screen counts as its own.
+  A screen with no single main action has none, and its buttons are
+  `secondary`. Weight comes from variants, never from a color or a size
+  picked for one screen.
 - **Space by relationship.** About 8px (`gap-2`) between parts of one
   thing, such as a label and its field; 16px (`gap-4`) between items;
   24 to 32px (`gap-6`, `gap-8`) between regions. One gap for everything
@@ -309,9 +311,6 @@ Apps compose web-platform's components; they never restyle them.
   Trail screen is about, `anywhere` lets the swipe start on its header or
   dock too. While that screen keeps one just closed, a swipe left brings
   that back first.
-- **Pill by default, highlight to stand out.** Tabs keep the default
-  `pill`, with panels or without. `variant="highlight"` is for the one row
-  on a screen that should stand out; never two on a screen.
 - **An empty tab stays.** Leave its panel empty and it says so; don't
   hide the tab, or the others shift.
 - **Nothing in a panel swipes sideways.** A carousel or a row that
@@ -404,8 +403,8 @@ Apps compose web-platform's components; they never restyle them.
 ## Display
 
 - **A badge is a word or two, read, never pressed.** Something that
-  does a thing is a Button. At most one `primary` badge on a screen;
-  `destructive` is for something wrong or ended.
+  does a thing is a Button. How a thing is goes in a `secondary` badge with a
+  `StatusDot` before the word; `destructive` is for something wrong or ended.
 - **Write a shortcut once, as `keys`:** `<Kbd keys="mod+k" />` shows ⌘K
   on a Mac and Ctrl+K elsewhere. Children are for single keys, "Esc".
 - **A key hint is never the only way.** Whatever a Kbd names can be done

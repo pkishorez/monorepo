@@ -61,7 +61,7 @@ The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and ev
 | `TOKEN_GROUPS`                 | Every color and the one corner radius under shadcn's names, grouped, each with its name, what it is and where it is used.                                 |
 | `TOKENS`                       | Every token's name in one list, fills and the text on them, in the order the groups give them.                                                            |
 | `THEME_DEFINITIONS`            | Every theme: its name, light or dark, what it looks like, and a value for every token.                                                                    |
-| `THEMES`                       | Every theme's name: `light`, `dark`, `paper`, `midnight` and `forest`.                                                                                    |
+| `THEMES`                       | Every theme's name: `light`, `dark` and `paper`.                                                                                                          |
 | `THEME_ATTRIBUTE`              | `data-ui-theme`, which applies a theme to an element and everything inside it.                                                                            |
 | `schemeOf`                     | Whether a theme is light or dark.                                                                                                                         |
 | `cn`                           | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                                                     |

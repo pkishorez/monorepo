@@ -17,8 +17,8 @@ export const BADGE_VARIANTS = [
     name: 'secondary',
     title: 'Secondary',
     className: 'bg-secondary text-secondary-foreground',
-    what: 'A quiet label beside what it describes. The default.',
-    uses: ['Draft', 'Beta', 'A count', 'A plan'],
+    what: 'A quiet label beside what it describes. The default. With a StatusDot in it, how a thing is.',
+    uses: ['New', 'Draft', 'Beta', 'A count'],
   },
   {
     name: 'outline',
@@ -26,13 +26,6 @@ export const BADGE_VARIANTS = [
     className: 'border-border text-muted-foreground',
     what: 'The lightest label, in a line of text or beside a name.',
     uses: ['Alpha', 'A version', 'A tag'],
-  },
-  {
-    name: 'primary',
-    title: 'Primary',
-    className: 'bg-primary text-primary-foreground',
-    what: 'The one label on a screen that should be seen first.',
-    uses: ['New', 'Live'],
   },
   {
     name: 'destructive',

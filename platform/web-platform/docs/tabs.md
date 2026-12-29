@@ -19,15 +19,13 @@ them is in [composition.md](../src/ui/composition.md#tabs).
 - The motion writes styles straight onto the elements, so following a finger
   never renders React.
 
-## The looks
+## The look
 
-- `pill`, the default, sits the tabs in a round muted track and marks the
+- The list sits the tabs in a round muted track and marks the
   selected one with a round pill of the page's color. A tab is 40px tall under
   a thumb, with an invisible band that makes the target 44px, and 32px under
   a mouse, where the band goes. The row holds 2px of room above and below
   for the band, or it would clip it and scroll up and down.
-- `highlight` has no track: the selected tab is lit by a pill of the primary
-  color, its label in the primary's own text color. It is sized as `pill`.
 
 ## The mark and the labels
 

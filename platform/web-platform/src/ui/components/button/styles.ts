@@ -53,7 +53,7 @@ export const BUTTON_VARIANTS = [
     title: 'Primary',
     className:
       'bg-primary text-primary-foreground not-data-disabled:not-data-pending:hover:bg-primary/90 data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100',
-    what: 'The one action a region exists for. At most one in a region. Disabled, it is a quiet muted fill, never a faded slab heavier than what can run.',
+    what: 'The one action a screen exists for, in the one color it has. At most one on a screen, counting a dialog as its own. Disabled, it is a quiet muted fill, never a faded slab heavier than what can run.',
     uses: ['Save', 'Create', 'Send', 'Continue'],
   },
   {

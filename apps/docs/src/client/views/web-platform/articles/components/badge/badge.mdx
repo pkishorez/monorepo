@@ -18,6 +18,10 @@ import { Badge } from '@kestack/web-platform/ui/components/badge';
 
 <Badge>Beta</Badge>
 <Badge variant="destructive">Failed</Badge>
+<Badge>
+  <StatusDot tone="ready" />
+  Online
+</Badge>
 ```
 
 `secondary`, the default, is quiet. Pass `className` to place it: it is
@@ -25,9 +29,9 @@ added last, so it wins over the badge's own classes.
 
 ## Variants
 
-Four variants, from the lightest to the one that asks to be looked at.
-Each is a surface with its own text, like every surface in the
-[tokens](/web-platform/tokens).
+Three variants. What went well, or waits, is a `secondary` badge with a
+[StatusDot](/web-platform/status-dot) in it: the dot has the color, the words stay
+ink. Only what failed tints the whole badge.
 
 ## Touch and mouse
 

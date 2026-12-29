@@ -30,7 +30,7 @@ export function Spring() {
             dragMomentum={false}
             style={{ x }}
             onDragEnd={release}
-            className="size-10 cursor-grab touch-none rounded-full bg-primary shadow-sm active:cursor-grabbing"
+            className="size-10 cursor-grab touch-none rounded-full bg-foreground shadow-sm active:cursor-grabbing"
             aria-label="Drag me"
           />
         </div>

@@ -1,16 +1,8 @@
 import { dark } from './themes/dark.ts';
-import { forest } from './themes/forest.ts';
 import { light } from './themes/light.ts';
-import { midnight } from './themes/midnight.ts';
 import { paper } from './themes/paper.ts';
 
-export const THEME_DEFINITIONS = [
-  light,
-  dark,
-  paper,
-  midnight,
-  forest,
-] as const;
+export const THEME_DEFINITIONS = [light, dark, paper] as const;
 
 export type Theme = (typeof THEME_DEFINITIONS)[number]['name'];
 

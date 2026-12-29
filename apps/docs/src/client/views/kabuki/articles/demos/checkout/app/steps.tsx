@@ -40,7 +40,7 @@ export function CartStep({
         {(['Paperback', 'Ebook'] as const).map((option) => (
           <Label
             key={option}
-            className="h-14 cursor-pointer gap-3 rounded-lg border border-border px-3 font-normal has-data-checked:border-primary has-data-checked:bg-muted/50"
+            className="h-14 cursor-pointer gap-3 rounded-lg border border-border px-3 font-normal has-data-checked:border-foreground has-data-checked:bg-muted/50"
           >
             <Radio value={option} />
             <span className="flex flex-1 flex-col gap-1">

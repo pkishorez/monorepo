@@ -17,7 +17,7 @@ export const CONTROL = cn(
 );
 
 export const POPUP = cn(
-  'flex max-h-(--available-height) min-w-48 flex-col overflow-y-auto overscroll-contain rounded-surface border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none',
+  'flex max-h-(--available-height) min-w-48 flex-col overflow-y-auto overscroll-contain rounded-surface border border-border bg-popover p-1 text-popover-foreground shadow-popup outline-none',
   'origin-(--transform-origin) transition-[opacity,scale] duration-200 ease-out',
   'data-starting-style:scale-96 data-starting-style:opacity-0',
   'data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in',
@@ -35,7 +35,7 @@ export const ITEM = cn(
 
 /** Its top corners are the tab bar's, 32px, whatever the theme: both are held in the hand. */
 export const SHEET =
-  'relative mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-[2rem] border border-b-0 border-border bg-popover pt-2.5 text-popover-foreground shadow-lg outline-none after:pointer-events-none after:absolute after:-inset-x-px after:top-[calc(100%-1px)] after:h-dvh after:border-x after:border-border after:bg-popover';
+  'relative mx-auto flex max-h-[calc(100dvh-3rem)] w-full max-w-lg flex-col rounded-t-[2rem] border border-b-0 border-border bg-popover pt-2.5 text-popover-foreground shadow-popup outline-none after:pointer-events-none after:absolute after:-inset-x-px after:top-[calc(100%-1px)] after:h-dvh after:border-x after:border-border after:bg-popover';
 
 export const SHEET_BODY =
   '[--surface:var(--popover)] [--surface-gutter:1.25rem] [--surface-pad:1rem] flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1rem,var(--safe-bottom))]';

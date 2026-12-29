@@ -178,7 +178,7 @@ export function Live({
           {keys && (
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-0 rounded-xl ring-2 ring-primary/70 ring-inset transition-opacity duration-200 ${locked ? 'opacity-100' : 'opacity-0'}`}
+              className={`pointer-events-none absolute inset-0 rounded-xl ring-2 ring-foreground/70 ring-inset transition-opacity duration-200 ${locked ? 'opacity-100' : 'opacity-0'}`}
             />
           )}
         </div>

@@ -3,13 +3,13 @@ import { cn } from '../../foundations/index.ts';
 const CIRCLE =
   'relative inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-input bg-transparent outline-none pointer-fine:size-4';
 
-const CHECKED = 'data-checked:border-primary data-checked:bg-primary';
+const CHECKED = 'data-checked:border-foreground data-checked:bg-foreground';
 
 const HOVER =
   'not-data-disabled:data-unchecked:hover:bg-accent data-unchecked:transition-colors data-unchecked:duration-150 data-unchecked:ease-out';
 
 const DOT = cn(
-  "before:block before:size-2 before:rounded-full before:bg-primary-foreground before:content-[''] pointer-fine:before:size-1.5",
+  "before:block before:size-2 before:rounded-full before:bg-background before:content-[''] pointer-fine:before:size-1.5",
   'before:scale-50 before:opacity-0',
   'data-checked:before:scale-100 data-checked:before:opacity-100',
   'data-checked:before:transition-[scale,opacity] data-checked:before:duration-150 data-checked:before:ease-out',

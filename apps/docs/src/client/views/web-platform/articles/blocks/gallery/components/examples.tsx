@@ -84,7 +84,7 @@ function Report() {
             className="flex flex-1 flex-col items-center gap-1"
           >
             <div
-              className="w-full rounded-sm bg-primary"
+              className="w-full rounded-sm bg-foreground"
               style={{ height: `${(each.hours / most) * 72 + 2}px` }}
             />
             <span className="text-caption text-muted-foreground">
@@ -116,7 +116,7 @@ function Pass() {
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground">
       <div className="flex items-center justify-between">
         <span className="text-label">Boarding pass</span>
-        <span className="rounded-full bg-primary px-2 py-0.5 text-caption text-primary-foreground">
+        <span className="rounded-full bg-secondary px-2 py-0.5 text-caption text-secondary-foreground">
           Gate B12
         </span>
       </div>
@@ -232,7 +232,7 @@ export function ScrolledList() {
 
 function Note() {
   return (
-    <div className="flex size-full flex-col justify-between rounded-xl bg-primary p-3 text-primary-foreground">
+    <div className="flex size-full flex-col justify-between rounded-xl bg-foreground p-3 text-background">
       <p className="text-label">Packing list</p>
       <p className="text-caption">
         Charger, passport, the good socks, sunscreen.

@@ -129,7 +129,7 @@ function Frame({ model, state, send, link, inspector }: BodyProps) {
           onClick={() => send({ _tag: 'Opened' })}
           aria-label="Open DevTools"
           title={`Open DevTools (${model.shortcut})`}
-          className="pointer-events-auto absolute right-3 bottom-3 grid size-11 place-items-center rounded-full border border-border bg-popover text-muted-foreground shadow-lg transition-[opacity,scale,color] duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-97 data-away:pointer-events-none data-away:scale-96 data-away:opacity-0"
+          className="pointer-events-auto absolute right-3 bottom-3 grid size-11 place-items-center rounded-full border border-border bg-popover text-muted-foreground shadow-popup transition-[opacity,scale,color] duration-200 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:scale-97 data-away:pointer-events-none data-away:scale-96 data-away:opacity-0"
         >
           <SlidersHorizontalIcon aria-hidden className="size-4" />
         </button>
@@ -139,7 +139,7 @@ function Frame({ model, state, send, link, inspector }: BodyProps) {
           type="button"
           data-slot="devtools-back"
           onClick={() => send({ _tag: 'Opened' })}
-          className="pointer-events-auto absolute bottom-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] left-1/2 flex h-11 -translate-x-1/2 touch-manipulation items-center gap-2 rounded-full border border-border bg-popover px-4 text-label shadow-lg focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+          className="pointer-events-auto absolute bottom-[max(0.75rem,var(--safe-bottom,env(safe-area-inset-bottom)))] left-1/2 flex h-11 -translate-x-1/2 touch-manipulation items-center gap-2 rounded-full border border-border bg-popover px-4 text-label shadow-popup focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
         >
           <SlidersHorizontalIcon aria-hidden className="size-4" />
           Back to DevTools
@@ -164,7 +164,7 @@ function Frame({ model, state, send, link, inspector }: BodyProps) {
           'pointer-events-auto absolute flex flex-col bg-popover text-popover-foreground outline-none will-change-transform data-away:pointer-events-none',
           large
             ? 'inset-y-0 right-0 border-l border-border'
-            : 'inset-x-0 top-0 h-dvh pt-(--safe-top,env(safe-area-inset-top)) shadow-lg data-away:rounded-t-sheet',
+            : 'inset-x-0 top-0 h-dvh pt-(--safe-top,env(safe-area-inset-top)) shadow-popup data-away:rounded-t-sheet',
         )}
       >
         {large && (

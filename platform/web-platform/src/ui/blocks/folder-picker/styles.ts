@@ -22,7 +22,7 @@ export const LOADING_CLASS = 'flex flex-col gap-4 px-3 py-4';
 export const TALL_CLASS = 'py-2';
 
 export const TILE_CLASS =
-  'grid size-8 shrink-0 place-items-center rounded-control bg-primary/10 text-primary';
+  'grid size-8 shrink-0 place-items-center rounded-control bg-foreground/8 text-foreground';
 
 export const TILE_OFF_CLASS = 'bg-muted text-muted-foreground';
 
@@ -35,6 +35,6 @@ export const BESIDE_CLASS =
   'max-w-1/2 shrink-0 truncate text-caption font-normal text-muted-foreground';
 
 export const END_CLASS =
-  'flex shrink-0 items-center gap-1 text-label text-primary';
+  'flex shrink-0 items-center gap-1 text-label text-foreground';
 
 export const PROBLEM_CLASS = 'text-label font-normal text-destructive';

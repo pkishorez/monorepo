@@ -263,14 +263,31 @@ let the rest recede, never everything louder.
   weight, muted when off.
 - Color, not weight, shows a state. Nothing bolds on hover or press.
 
-**Color only where it is needed.** A screen is neutral; color is a small
-mark on it, always a token and never a value of your own.
+**One thing on a screen stands out.** A screen is paper and ink, with one
+color on it, `primary`, on the one thing that needs attention. When several
+things ask to be looked at, none is. Color is always a token, never a value
+of your own.
 
+- `primary` is only for the Button of the one main action, once on a screen.
+  A dialog or drawer over the screen counts as its own. A `Button` is
+  `primary` by default, so give every other one a variant. In a list, the
+  button on each row is `secondary` or `quiet`. A screen with no single main
+  action has no color at all.
+- What is on, checked, selected, current or under way is ink,
+  `foreground`: Switch, Checkbox, Radio, Tabs, Progress, a count.
 - `success` is green: it runs, or it worked. `warning` is amber: it waits
-  for a person, such as an update or a sign-in. `destructive` is red: it
-  failed, or can't be undone. On its way, stopped and unknown are neutral.
-- Draw it as a `StatusDot`, an icon or a few words, never as a filled card,
-  a border or a tinted button, and once for each thing.
+  for a person, such as an update or a sign-in. Both color a `StatusDot` or
+  an icon, and the words beside it stay ink. As a pill, they are a
+  `secondary` Badge with a `StatusDot` in it.
+- `destructive` is red: it failed, or can't be undone. It alone may color
+  words, or tint a button or a badge (`/10`). On its way, stopped and
+  unknown are neutral.
+- Surfaces have no hue: the page and its sidebar are `background`, a group
+  on the page is `card`, what floats is `popover` with `shadow-popup`, a
+  field is see-through with `border-input`. A pressed or hovered row is
+  `foreground/5`, the current one `foreground/8`.
+- Never a filled card, a border or a line of words in a status color, and
+  one mark for each thing.
 - What is well needs no words: "Online" beside a name is a green dot alone,
   with the word for a screen reader. A title's line has no dot when all is
   well. Everything else says its word beside the dot.
@@ -289,7 +306,7 @@ sits inside its surface and starts under its name.
 - Radius by role: `rounded-card`, `rounded-surface`, `rounded-control`,
   `rounded-inset`; never `rounded-lg` or a pixel value.
 
-**One primary action in a region.** Section actions ("Add", "Check again")
+**Few buttons lead.** Section actions ("Add", "Check again")
 are `quiet` and small; a filled button only for the one next step, such
 as a banner's "Turn on".
 

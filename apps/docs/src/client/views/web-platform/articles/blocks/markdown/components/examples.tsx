@@ -42,7 +42,7 @@ export const themeOf = (cookie: string | undefined): Theme =>
 | Theme    | Scheme | Use            |
 | -------- | ------ | -------------- |
 | light    | light  | The default    |
-| midnight | dark   | Late at night  |
+| dark     | dark   | Late at night  |
 
 > A theme is only values: it never changes what a component draws.
 
@@ -243,7 +243,7 @@ export function Lists() {
 const TABLES = `| Theme    | Scheme | Use           |
 | :------- | :----: | ------------: |
 | light    | light  | The default   |
-| midnight | dark   | Late at night |
+| dark     | dark   | Late at night |
 
 A table wider than the text scrolls sideways:
 

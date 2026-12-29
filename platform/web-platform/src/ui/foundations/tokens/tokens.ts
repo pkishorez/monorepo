@@ -5,8 +5,6 @@ export type Swatch = {
   readonly token: string;
   /** The token for text drawn on this one, when it is a surface. */
   readonly text?: string;
-  /** For a line, the surface it is drawn on, the page when left out. */
-  readonly surface?: string;
   readonly what: string;
   readonly uses: ReadonlyArray<string>;
 };
@@ -14,12 +12,11 @@ export type Swatch = {
 /**
  * Swatches read together.
  *
- * `fill` is a surface, `line` an edge or ring, `series` a chart color and
- * `radius` the corner size.
+ * `fill` is a surface, `line` an edge or ring and `radius` the corner size.
  */
 export type TokenGroup = {
   readonly title: string;
-  readonly kind: 'fill' | 'line' | 'series' | 'radius';
+  readonly kind: 'fill' | 'line' | 'radius';
   readonly about: string;
   readonly swatches: ReadonlyArray<Swatch>;
 };
@@ -35,7 +32,13 @@ const GROUPS = [
         token: 'background',
         text: 'foreground',
         what: 'The page itself. Everything else sits on top of it.',
-        uses: ['Page', 'App shell', 'Full-screen views', 'Body text'],
+        uses: [
+          'Page',
+          'Sidebar',
+          'Bars',
+          'Body text',
+          'What is on or selected',
+        ],
       },
     ],
   },
@@ -56,7 +59,7 @@ const GROUPS = [
         token: 'popover',
         text: 'popover-foreground',
         what: 'A layer that floats above everything else.',
-        uses: ['Menus', 'Popovers', 'Tooltips', 'Select lists', 'Command menu'],
+        uses: ['Menus', 'Popovers', 'Dialogs', 'Toasts', 'Select lists'],
       },
     ],
   },
@@ -69,8 +72,8 @@ const GROUPS = [
         title: 'Primary',
         token: 'primary',
         text: 'primary-foreground',
-        what: 'The one main action on a screen. Use it once per view.',
-        uses: ['Main button', 'Checked switch', 'Checked box', 'Active tab'],
+        what: 'The one main action on a screen, and nothing else. What is on, checked or selected is the text color.',
+        uses: ['Main button', 'Send'],
       },
       {
         title: 'Secondary',
@@ -83,7 +86,7 @@ const GROUPS = [
         title: 'Destructive',
         token: 'destructive',
         what: 'Danger: deleting, or anything that can’t be undone.',
-        uses: ['Delete button', 'Error text', 'Invalid field'],
+        uses: ['Delete button', 'Error text', 'Invalid field', 'Failed badge'],
       },
     ],
   },
@@ -160,92 +163,6 @@ const GROUPS = [
         token: 'ring',
         what: 'Shows where the keyboard is. Never shown for a mouse.',
         uses: ['Focused button', 'Focused field', 'Focused link'],
-      },
-    ],
-  },
-  {
-    title: 'Charts',
-    kind: 'series',
-    about: 'Five colors for the series of a chart, used in this order.',
-    swatches: [
-      {
-        title: 'Series 1',
-        token: 'chart-1',
-        what: 'The first series of a chart.',
-        uses: ['Bars', 'Lines', 'Areas', 'Legends'],
-      },
-      {
-        title: 'Series 2',
-        token: 'chart-2',
-        what: 'The second series of a chart.',
-        uses: ['Bars', 'Lines', 'Areas', 'Legends'],
-      },
-      {
-        title: 'Series 3',
-        token: 'chart-3',
-        what: 'The third series of a chart.',
-        uses: ['Bars', 'Lines', 'Areas', 'Legends'],
-      },
-      {
-        title: 'Series 4',
-        token: 'chart-4',
-        what: 'The fourth series of a chart.',
-        uses: ['Bars', 'Lines', 'Areas', 'Legends'],
-      },
-      {
-        title: 'Series 5',
-        token: 'chart-5',
-        what: 'The fifth series of a chart.',
-        uses: ['Bars', 'Lines', 'Areas', 'Legends'],
-      },
-    ],
-  },
-  {
-    title: 'Sidebar',
-    kind: 'fill',
-    about: 'The app’s sidebar has its own set, so it can differ from the page.',
-    swatches: [
-      {
-        title: 'Sidebar',
-        token: 'sidebar',
-        text: 'sidebar-foreground',
-        what: 'The sidebar behind its items.',
-        uses: ['Sidebar', 'Navigation rail'],
-      },
-      {
-        title: 'Sidebar primary',
-        token: 'sidebar-primary',
-        text: 'sidebar-primary-foreground',
-        what: 'The sidebar’s own color: its main action, or the current place.',
-        uses: ['Current page', 'New item button'],
-      },
-      {
-        title: 'Sidebar accent',
-        token: 'sidebar-accent',
-        text: 'sidebar-accent-foreground',
-        what: 'The sidebar item under the pointer.',
-        uses: ['Hovered item', 'Open group'],
-      },
-    ],
-  },
-  {
-    title: 'Sidebar lines',
-    kind: 'line',
-    about: 'The sidebar’s own edges and focus ring.',
-    swatches: [
-      {
-        title: 'Sidebar border',
-        token: 'sidebar-border',
-        surface: 'sidebar',
-        what: 'Lines inside and along the sidebar.',
-        uses: ['Sidebar edge', 'Group dividers'],
-      },
-      {
-        title: 'Sidebar ring',
-        token: 'sidebar-ring',
-        surface: 'sidebar',
-        what: 'Where the keyboard is, inside the sidebar.',
-        uses: ['Focused sidebar item'],
       },
     ],
   },

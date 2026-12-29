@@ -28,6 +28,11 @@ describe('cn', () => {
     );
   });
 
+  it('lets a later shadow replace an elevation', () => {
+    expect(cn('shadow-popup', 'shadow-none')).toBe('shadow-none');
+    expect(cn('shadow-sheet', 'shadow-popup')).toBe('shadow-popup');
+  });
+
   it('drops what is false or missing', () => {
     expect(cn('a', false, undefined, null, 'b')).toBe('a b');
   });

@@ -34,7 +34,7 @@ const short = (version: string) => version.slice(0, 8);
 
 interface Said {
   readonly icon: LucideIcon | 'spinner';
-  readonly tone: 'muted' | 'primary' | 'error';
+  readonly tone: 'muted' | 'strong' | 'error';
   readonly title: string;
   readonly line: string;
 }
@@ -51,14 +51,14 @@ const said = (status: UpdateShown, note: string | null): Said => {
     case 'Downloading':
       return {
         icon: CloudDownloadIcon,
-        tone: 'primary',
+        tone: 'strong',
         title: `Downloading ${short(status.version)}`,
         line: 'Keep using the app. You can switch once it is ready.',
       };
     case 'Downloaded':
       return {
         icon: SparklesIcon,
-        tone: 'primary',
+        tone: 'strong',
         title: `${short(status.version)} is ready`,
         line: 'Switching reloads every page of the app.',
       };
@@ -72,7 +72,7 @@ const said = (status: UpdateShown, note: string | null): Said => {
     case 'StoreUpdate':
       return {
         icon: StoreIcon,
-        tone: 'primary',
+        tone: 'strong',
         title: 'A newer app is in the store',
         line:
           note ??
@@ -136,7 +136,7 @@ const appLine = (app: AppShown) =>
 
 const TONES = {
   muted: 'bg-muted text-muted-foreground',
-  primary: 'bg-primary/10 text-primary',
+  strong: 'bg-foreground/8 text-foreground',
   error: 'bg-destructive/10 text-destructive',
 } as const;
 

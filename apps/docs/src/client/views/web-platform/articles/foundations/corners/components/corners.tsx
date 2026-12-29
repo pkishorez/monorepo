@@ -1,4 +1,4 @@
-import { Check, Moon, Sun, TreePine } from 'lucide-react';
+import { Check, Moon, Sun, Scroll } from 'lucide-react';
 import {
   CORNERS,
   THEME_DEFINITIONS,
@@ -61,8 +61,8 @@ export function Roles() {
 
 const ROWS = [
   { title: 'Light', icon: Sun, swatch: 'bg-[oklch(0.97_0_0)]' },
-  { title: 'Midnight', icon: Moon, swatch: 'bg-[oklch(0.25_0.05_265)]' },
-  { title: 'Forest', icon: TreePine, swatch: 'bg-[oklch(0.3_0.05_150)]' },
+  { title: 'Dark', icon: Moon, swatch: 'bg-[oklch(0.205_0_0)]' },
+  { title: 'Paper', icon: Scroll, swatch: 'bg-[oklch(0.93_0.02_80)]' },
 ] as const;
 
 function Menu({ concentric }: { readonly concentric: boolean }) {

@@ -124,11 +124,11 @@ function Preview({ theme }: { readonly theme: Theme }) {
     >
       <span
         className={PREVIEW_SIDEBAR_CLASS}
-        style={{ background: values.sidebar }}
+        style={{ background: values.muted }}
       >
         <span
           className={PREVIEW_ACCENT_CLASS}
-          style={{ background: values['sidebar-primary'] }}
+          style={{ background: values.primary }}
         />
       </span>
       <span className={PREVIEW_BODY_CLASS}>

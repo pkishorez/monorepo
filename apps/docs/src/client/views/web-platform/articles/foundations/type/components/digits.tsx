@@ -17,7 +17,9 @@ export function Digits() {
             <ul className={`mt-2 text-title ${digits}`}>
               {TIMES.map((time) => (
                 <li key={time}>
-                  <span className="border-e-2 border-primary pe-1">{time}</span>
+                  <span className="border-e-2 border-foreground pe-1">
+                    {time}
+                  </span>
                 </li>
               ))}
             </ul>

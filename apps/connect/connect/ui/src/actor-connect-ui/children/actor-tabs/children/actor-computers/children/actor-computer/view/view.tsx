@@ -60,7 +60,11 @@ export function Body({
           </p>
         </div>
         {isStopped && (
-          <Button size="sm" onClick={() => send({ _tag: 'StartAsked' })}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => send({ _tag: 'StartAsked' })}
+          >
             Start
           </Button>
         )}

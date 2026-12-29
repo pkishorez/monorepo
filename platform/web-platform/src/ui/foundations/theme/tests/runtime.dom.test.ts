@@ -52,22 +52,22 @@ describe('before the first paint', () => {
   });
 
   it('falls back when nothing is kept, or what is kept is no theme', () => {
-    run(window, themeScript({ defaultTheme: 'midnight' }));
-    expect(shown()).toBe('midnight');
-    document.cookie = 'kui-theme=sepia; Path=/';
+    run(window, themeScript({ defaultTheme: 'dark' }));
+    expect(shown()).toBe('dark');
+    document.cookie = 'kui-theme=forest; Path=/';
     run(window, themeScript());
     expect(shown()).toBe('light');
   });
 
   it("points each icon link at the theme's own file, and again on a switch", () => {
-    document.cookie = 'kui-theme=forest; Path=/';
+    document.cookie = 'kui-theme=paper; Path=/';
     document.head.innerHTML =
       '<link rel="icon" href="/favicon.svg" data-theme-href="/favicon-{theme}.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
     run(window, themeScript());
     const [themed, plain] = document.querySelectorAll('link');
-    expect(themed!.getAttribute('href')).toBe('/favicon-forest.svg');
-    switchTo('paper');
     expect(themed!.getAttribute('href')).toBe('/favicon-paper.svg');
+    switchTo('dark');
+    expect(themed!.getAttribute('href')).toBe('/favicon-dark.svg');
     expect(plain!.getAttribute('href')).toBe('/apple-touch-icon.png');
   });
 
@@ -106,9 +106,9 @@ describe('before the first paint', () => {
 describe('a switch', () => {
   it('shows the theme and keeps it in the cookie', () => {
     run(window, themeScript());
-    switchTo('midnight');
-    expect(shown()).toBe('midnight');
-    expect(document.cookie).toContain('kui-theme=midnight');
+    switchTo('dark');
+    expect(shown()).toBe('dark');
+    expect(document.cookie).toContain('kui-theme=dark');
   });
 
   it('ignores a name that is no theme', () => {
@@ -133,9 +133,9 @@ describe('a switch', () => {
 describe('a pick made elsewhere', () => {
   it('shows when the page is focused again', () => {
     run(window, themeScript());
-    document.cookie = 'kui-theme=forest; Path=/';
+    document.cookie = 'kui-theme=paper; Path=/';
     window.dispatchEvent(new Event('focus'));
-    expect(shown()).toBe('forest');
+    expect(shown()).toBe('paper');
   });
 });
 
@@ -171,9 +171,9 @@ describe('a frame', () => {
     run(window, themeScript());
     const child = frame();
     const told = vi.spyOn(child, 'postMessage');
-    switchTo('forest');
+    switchTo('paper');
     expect(told).toHaveBeenCalledWith(
-      { type: 'ui-theme', theme: 'forest' },
+      { type: 'ui-theme', theme: 'paper' },
       '*',
     );
   });
@@ -182,11 +182,11 @@ describe('a frame', () => {
     const child = frame();
     run(child, themeScript({ defaultTheme: 'paper' }));
     expect(shown(child)).toBe('paper');
-    receive(child, { type: 'ui-theme', theme: 'midnight' }, child.parent);
-    expect(shown(child)).toBe('midnight');
-    child.document.cookie = 'kui-theme=forest; Path=/';
+    receive(child, { type: 'ui-theme', theme: 'dark' }, child.parent);
+    expect(shown(child)).toBe('dark');
+    child.document.cookie = 'kui-theme=light; Path=/';
     child.dispatchEvent(new child.Event('focus'));
-    expect(shown(child)).toBe('midnight');
+    expect(shown(child)).toBe('dark');
   });
 
   it('follows its parent when it may keep nothing itself, as in a sandbox', () => {
@@ -206,8 +206,8 @@ describe('a frame', () => {
   it('takes a theme only from its own parent', () => {
     const child = frame();
     run(child, themeScript());
-    receive(child, { type: 'ui-theme', theme: 'forest' }, null);
-    receive(child, { type: 'ui-theme', theme: 'forest' }, child);
+    receive(child, { type: 'ui-theme', theme: 'paper' }, null);
+    receive(child, { type: 'ui-theme', theme: 'paper' }, child);
     expect(shown(child)).toBe('light');
   });
 });

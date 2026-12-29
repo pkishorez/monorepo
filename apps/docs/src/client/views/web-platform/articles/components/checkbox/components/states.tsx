@@ -10,7 +10,7 @@ const STATES = [
   },
   {
     title: 'Checked',
-    about: 'Filled in the primary color, with a check.',
+    about: 'Filled in ink, with a check.',
     checkbox: <Checkbox defaultChecked />,
     label: 'Remember this device',
   },

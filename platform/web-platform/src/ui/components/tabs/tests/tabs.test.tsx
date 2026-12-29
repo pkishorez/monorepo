@@ -98,15 +98,9 @@ const touch = (type: 'touchstart' | 'touchend') =>
 
 const draw = (node: ReactNode) => act(() => root.render(node));
 
-const Swiping = ({
-  onValueChange,
-  variant,
-}: {
-  onValueChange?: () => void;
-  variant?: 'highlight';
-}) => (
+const Swiping = ({ onValueChange }: { onValueChange?: () => void }) => (
   <Tabs defaultValue="one" onValueChange={onValueChange}>
-    <TabsList aria-label="Project" {...(variant && { variant })}>
+    <TabsList aria-label="Project">
       <TabsTab value="one">One</TabsTab>
       <TabsTab value="two">Two</TabsTab>
       <TabsTab value="three">Three</TabsTab>
@@ -136,7 +130,7 @@ describe('Tabs', () => {
   it('draws a pill in a track for a view switcher, with a 44px target under a thumb', () => {
     draw(
       <Tabs defaultValue="day">
-        <TabsList aria-label="View" variant="pill">
+        <TabsList aria-label="View">
           <TabsTab value="day">Day</TabsTab>
         </TabsList>
       </Tabs>,
@@ -553,18 +547,16 @@ describe('Tabs', () => {
   });
 
   it('scrolls the row of tabs sideways only, never up and down', () => {
-    for (const variant of ['pill', 'highlight'] as const) {
-      draw(
-        <Tabs defaultValue="one">
-          <TabsList aria-label="View" variant={variant}>
-            <TabsTab value="one">One</TabsTab>
-          </TabsList>
-        </Tabs>,
-      );
-      const list = host.querySelector('[role="tablist"]')!.className.split(' ');
-      expect(list).toContain('overflow-x-auto');
-      expect(list).toContain('overflow-y-hidden');
-    }
+    draw(
+      <Tabs defaultValue="one">
+        <TabsList aria-label="View">
+          <TabsTab value="one">One</TabsTab>
+        </TabsList>
+      </Tabs>,
+    );
+    const list = host.querySelector('[role="tablist"]')!.className.split(' ');
+    expect(list).toContain('overflow-x-auto');
+    expect(list).toContain('overflow-y-hidden');
   });
 
   it('stops the panels and the row at their ends, with no rubber band past them', () => {

@@ -155,7 +155,7 @@ function Check({
       aria-checked={checked}
       aria-label="Done"
       onClick={onChange}
-      className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input text-primary-foreground shadow-xs transition-[background-color,border-color] duration-150 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-checked:border-primary aria-checked:bg-primary dark:bg-input/30 dark:aria-checked:bg-primary"
+      className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input text-background shadow-xs transition-[background-color,border-color] duration-150 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-checked:border-primary aria-checked:bg-primary dark:bg-input/30 dark:aria-checked:bg-primary"
     >
       <svg viewBox="0 0 24 24" className="size-3.5" aria-hidden>
         <motion.path

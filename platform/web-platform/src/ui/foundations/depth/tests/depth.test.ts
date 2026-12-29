@@ -11,8 +11,11 @@ describe('depth', () => {
     expect(onDisk()).toBe(renderDepthCss());
   });
 
-  it('makes every dark theme a ring of light, never a shadow', () => {
-    for (const { dark } of ELEVATIONS) expect(dark).toMatch(/oklch\(1 0 0 /);
+  it('gives every dark theme an edge of light and a shadow', () => {
+    for (const { name, dark } of ELEVATIONS) {
+      expect(dark, name).toMatch(/oklch\(1 0 0 /);
+      expect(dark, name).toMatch(/oklch\(0 0 0 /);
+    }
     const css = renderDepthCss();
     for (const theme of THEME_DEFINITIONS.filter((t) => t.scheme === 'dark'))
       expect(css).toContain(`[data-ui-theme='${theme.name}']`);

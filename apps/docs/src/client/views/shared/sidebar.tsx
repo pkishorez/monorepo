@@ -31,15 +31,7 @@ export function Sidebar({ id }: { readonly id: Package['id'] }) {
           {section.groups.map((group, index) => (
             <SidebarGroup
               key={group.title ?? index}
-              {...(group.title
-                ? {
-                    title: (
-                      <span className="text-(--field-accent)">
-                        {group.title}
-                      </span>
-                    ),
-                  }
-                : {})}
+              {...(group.title ? { title: group.title } : {})}
             >
               {group.docs.map((doc) => (
                 <SidebarLink

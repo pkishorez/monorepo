@@ -7,6 +7,10 @@
  * on the element marked `data-ui-theme` and all inside it.
  */
 
+@utility shadow-popup {
+  box-shadow: var(--elevation-popup);
+}
+
 @utility shadow-sheet {
   box-shadow: var(--elevation-sheet);
 }
@@ -20,11 +24,13 @@
 }
 
 /*
- * Shadows in a light theme, a ring of light in a dark one.
+ * Shadows, and in a dark theme an edge of light with them.
  */
 
 @layer base {
   [data-ui-theme] {
+    --elevation-popup:
+      0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
     --elevation-sheet:
       0 0 0 1px oklch(0 0 0 / 0.06), 0 8px 24px -8px oklch(0 0 0 / 0.16),
       0 24px 48px -12px oklch(0 0 0 / 0.18);
@@ -33,13 +39,17 @@
     --elevation-drawer: 16px 0 48px -12px oklch(0 0 0 / 0.45);
     --hairline: 1px;
   }
-  [data-ui-theme='dark'],
-  [data-ui-theme='midnight'],
-  [data-ui-theme='forest'] {
-    --elevation-sheet: 0 0 0 1px oklch(1 0 0 / 0.09);
+  [data-ui-theme='dark'] {
+    --elevation-popup:
+      inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 6px oklch(0 0 0 / 0.4),
+      0 12px 32px -4px oklch(0 0 0 / 0.7);
+    --elevation-sheet:
+      0 0 0 1px oklch(1 0 0 / 0.09), 0 8px 24px -8px oklch(0 0 0 / 0.6),
+      0 24px 48px -12px oklch(0 0 0 / 0.8);
     --elevation-edge:
       0 0 0 1px oklch(1 0 0 / 0.14), -12px 0 28px -4px oklch(0 0 0 / 0.8);
-    --elevation-drawer: 1px 0 0 oklch(1 0 0 / 0.09);
+    --elevation-drawer:
+      1px 0 0 oklch(1 0 0 / 0.09), 16px 0 48px -12px oklch(0 0 0 / 0.8);
   }
   @media (min-resolution: 2dppx) {
     [data-ui-theme] {

@@ -1,17 +1,11 @@
-import { Label } from '@kestack/web-platform/ui/components/field';
-import {
-  Radio,
-  RadioGroup,
-} from '@kestack/web-platform/ui/components/radio-group';
 import {
   Tabs,
   TabsList,
   TabsPanel,
   TabsPanels,
   TabsTab,
-  type TabsVariant,
 } from '@kestack/web-platform/ui/components/tabs';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Panel } from '../../../shared/panel/index.ts';
 
 const ACTIVITY = [
@@ -84,56 +78,35 @@ const MAIL = {
   ],
 };
 
-const LOOKS: ReadonlyArray<{ value: TabsVariant; label: string }> = [
-  { value: 'pill', label: 'Pill' },
-  { value: 'highlight', label: 'Highlight' },
-];
-
 function Mailbox() {
-  const [look, setLook] = useState<TabsVariant>('pill');
   return (
-    <div className="flex w-full flex-col items-center gap-4">
-      <RadioGroup<TabsVariant>
-        aria-label="Look"
-        value={look}
-        onValueChange={(value) => value && setLook(value)}
-        className="flex-row flex-wrap justify-center gap-x-5 gap-y-2"
-      >
-        {LOOKS.map((option) => (
-          <Label key={option.value} className="cursor-pointer font-normal">
-            <Radio value={option.value} />
-            {option.label}
-          </Label>
-        ))}
-      </RadioGroup>
-      <Phone>
-        <Tabs defaultValue="inbox" className="gap-0">
-          <div className="flex justify-center px-4 pt-3 pb-1">
-            <TabsList aria-label="Mailbox" variant={look}>
-              <TabsTab value="inbox">Inbox</TabsTab>
-              <TabsTab value="sent">Sent</TabsTab>
-              <TabsTab value="drafts">Drafts</TabsTab>
-            </TabsList>
-          </div>
-          <TabsPanels>
-            {(['inbox', 'sent', 'drafts'] as const).map((box) => (
-              <TabsPanel key={box} value={box}>
-                <List>
-                  {MAIL[box].map((mail) => (
-                    <Row
-                      key={mail.subject}
-                      title={mail.from}
-                      detail={mail.subject}
-                      end={mail.when}
-                    />
-                  ))}
-                </List>
-              </TabsPanel>
-            ))}
-          </TabsPanels>
-        </Tabs>
-      </Phone>
-    </div>
+    <Phone>
+      <Tabs defaultValue="inbox" className="gap-0">
+        <div className="flex justify-center px-4 pt-3 pb-1">
+          <TabsList aria-label="Mailbox">
+            <TabsTab value="inbox">Inbox</TabsTab>
+            <TabsTab value="sent">Sent</TabsTab>
+            <TabsTab value="drafts">Drafts</TabsTab>
+          </TabsList>
+        </div>
+        <TabsPanels>
+          {(['inbox', 'sent', 'drafts'] as const).map((box) => (
+            <TabsPanel key={box} value={box}>
+              <List>
+                {MAIL[box].map((mail) => (
+                  <Row
+                    key={mail.subject}
+                    title={mail.from}
+                    detail={mail.subject}
+                    end={mail.when}
+                  />
+                ))}
+              </List>
+            </TabsPanel>
+          ))}
+        </TabsPanels>
+      </Tabs>
+    </Phone>
   );
 }
 
@@ -239,52 +212,10 @@ function Teams() {
   );
 }
 
-const FEEDS = [
-  {
-    name: 'For you',
-    posts: ['A new way to plan sprints', 'Shipping on Fridays'],
-  },
-  { name: 'Following', posts: ['Grace shared a talk', 'Linus opened a PR'] },
-  {
-    name: 'Trending',
-    posts: ['Design tokens, explained', 'Why springs feel real'],
-  },
-  { name: 'Saved', posts: [] },
-];
-
-function Feed() {
-  return (
-    <Phone>
-      <Tabs defaultValue="For you" className="gap-0">
-        <TabsList aria-label="Feed" variant="highlight" className="px-3 py-2">
-          {FEEDS.map((feed) => (
-            <TabsTab key={feed.name} value={feed.name}>
-              {feed.name}
-            </TabsTab>
-          ))}
-        </TabsList>
-        <TabsPanels>
-          {FEEDS.map((feed) => (
-            <TabsPanel key={feed.name} value={feed.name}>
-              {feed.posts.length === 0 ? null : (
-                <List>
-                  {feed.posts.map((post) => (
-                    <Row key={post} title={post} detail={feed.name} />
-                  ))}
-                </List>
-              )}
-            </TabsPanel>
-          ))}
-        </TabsPanels>
-      </Tabs>
-    </Phone>
-  );
-}
-
 function Calendar() {
   return (
     <Tabs defaultValue="week">
-      <TabsList aria-label="Calendar view" variant="pill">
+      <TabsList aria-label="Calendar view">
         <TabsTab value="day">Day</TabsTab>
         <TabsTab value="week">Week</TabsTab>
         <TabsTab value="month">Month</TabsTab>
@@ -297,13 +228,13 @@ const EXAMPLES = [
   {
     title: 'Scrub the tabs',
     about:
-      'Three tabs that fit, in the look you pick. Press anywhere on the row and the mark comes under your finger; a tap selects that tab. Slide sideways and it follows the whole way, even between two tabs, while the content slides over to the next tab once the mark is past halfway. Let go and it settles on the nearest tab; a flick goes on to the next one.',
+      'Three tabs that fit. Press anywhere on the row and the mark comes under your finger; a tap selects that tab. Slide sideways and it follows the whole way, even between two tabs, while the content slides over to the next tab once the mark is past halfway. Let go and it settles on the nearest tab; a flick goes on to the next one.',
     tabs: <Mailbox />,
   },
   {
     title: 'Swipe between tabs',
     about:
-      'Swipe the content left or right, or two fingers on a trackpad. The underline follows your finger, and each label lights as it arrives. Files has nothing in it yet.',
+      'Swipe the content left or right, or two fingers on a trackpad. The pill follows your finger, and each label lights as it arrives. Files has nothing in it yet.',
     tabs: <Project />,
   },
   {
@@ -313,15 +244,9 @@ const EXAMPLES = [
     tabs: <Teams />,
   },
   {
-    title: 'Highlight',
-    about:
-      'variant="highlight": a primary pill. Swipe slowly and watch a label split where the pill’s edge crosses it, half in each color.',
-    tabs: <Feed />,
-  },
-  {
     title: 'A view switcher',
     about:
-      'variant="pill", with no panels: the pill slides to the pressed tab on the in-out curve, in 200ms.',
+      'With no panels, the pill slides to the pressed tab on the in-out curve, in 200ms.',
     tabs: <Calendar />,
   },
 ];

@@ -44,15 +44,15 @@ describe('a page that is no website, such as a phone app', () => {
   });
 
   it('starts on the kept pick', () => {
-    kept.set('kui-theme', 'forest');
+    kept.set('kui-theme', 'paper');
     window.eval(themeScript({ defaultTheme: 'dark' }));
-    expect(shown()).toBe('forest');
+    expect(shown()).toBe('paper');
   });
 
   it('follows a pick made in another page of the app', () => {
     window.eval(themeScript({ defaultTheme: 'dark' }));
-    kept.set('kui-theme', 'midnight');
+    kept.set('kui-theme', 'light');
     window.dispatchEvent(new StorageEvent('storage', { key: 'kui-theme' }));
-    expect(shown()).toBe('midnight');
+    expect(shown()).toBe('light');
   });
 });

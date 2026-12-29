@@ -53,11 +53,11 @@ describe('Script', () => {
 
 describe('useTheme', () => {
   it('reads the theme the runtime put on <html>', () => {
-    document.cookie = 'kui-theme=midnight; Path=/';
+    document.cookie = 'kui-theme=dark; Path=/';
     const theme = createTheme();
     start(theme);
     const seen = watch(theme);
-    expect(seen.current?.theme).toBe('midnight');
+    expect(seen.current?.theme).toBe('dark');
     expect(seen.current?.scheme).toBe('dark');
   });
 
@@ -70,9 +70,9 @@ describe('useTheme', () => {
     const theme = createTheme({ defaultTheme: 'light' });
     start(theme);
     const seen = watch(theme);
-    await act(async () => seen.current?.setTheme('forest'));
-    expect(seen.current?.theme).toBe('forest');
-    expect(document.cookie).toContain('kui-theme=forest');
+    await act(async () => seen.current?.setTheme('paper'));
+    expect(seen.current?.theme).toBe('paper');
+    expect(document.cookie).toContain('kui-theme=paper');
   });
 
   it('follows a pick made outside React', async () => {

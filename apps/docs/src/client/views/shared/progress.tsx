@@ -7,7 +7,7 @@ export function Progress() {
       data-testid="pending"
       data-pending={navigating || undefined}
       aria-hidden
-      className={`fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-primary transition-[transform,opacity] ${
+      className={`fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-foreground transition-[transform,opacity] ${
         navigating
           ? 'scale-x-75 opacity-100 duration-[2s] ease-out'
           : 'scale-x-100 opacity-0 duration-200'

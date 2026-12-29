@@ -86,7 +86,7 @@ export const AppView = View.make(AppLive, (self) => {
           >
             <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 @lg:px-6">
               <div className="flex items-center gap-2 rounded-full bg-muted py-1 pr-3 pl-1">
-                <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                <span className="grid size-7 place-items-center rounded-full bg-foreground text-xs font-semibold text-background">
                   {self.state.name.slice(0, 1)}
                 </span>
                 <span className="text-[13px] font-medium">
@@ -125,7 +125,7 @@ function Screen({ children }: { readonly children: ReactNode }) {
 
 function Mark() {
   return (
-    <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_4px_16px_-4px_color-mix(in_oklch,var(--color-primary)_40%,transparent)]">
+    <span className="grid size-12 place-items-center rounded-2xl bg-foreground text-background">
       <TreeDeciduous className="size-5" />
     </span>
   );
@@ -145,7 +145,7 @@ function Assets({ loaded }: { readonly loaded: ReadonlyArray<string> }) {
               initial={false}
               animate={{ scaleX: loaded.includes(asset) ? 1 : 0 }}
               transition={{ duration: 0.5, ease: EASE }}
-              className="absolute inset-0 origin-left rounded-full bg-primary"
+              className="absolute inset-0 origin-left rounded-full bg-foreground"
             />
           </span>
         ))}

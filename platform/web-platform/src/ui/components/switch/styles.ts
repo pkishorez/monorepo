@@ -4,7 +4,7 @@ const TRACK =
   'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent outline-none pointer-fine:h-5 pointer-fine:w-9';
 
 const COLOR =
-  'data-unchecked:bg-muted-foreground/35 data-checked:bg-primary not-data-disabled:data-checked:hover:bg-primary/90 not-data-disabled:data-unchecked:hover:bg-muted-foreground/45';
+  'data-unchecked:bg-muted-foreground/35 data-checked:bg-foreground not-data-disabled:data-checked:hover:bg-foreground/90 not-data-disabled:data-unchecked:hover:bg-muted-foreground/45';
 
 const MOTION =
   'transition-[background-color,border-color] duration-200 ease-out';

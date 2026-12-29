@@ -1,10 +1,10 @@
 import { cn } from '../../foundations/index.ts';
 
 const BOX =
-  'relative inline-flex size-5 shrink-0 items-center justify-center rounded-[min(var(--radius-sm),25%)] border border-input bg-transparent text-primary-foreground outline-none pointer-fine:size-4';
+  'relative inline-flex size-5 shrink-0 items-center justify-center rounded-[min(var(--radius-sm),25%)] border border-input bg-transparent text-background outline-none pointer-fine:size-4';
 
 const CHECKED =
-  'data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary';
+  'data-checked:border-foreground data-checked:bg-foreground data-indeterminate:border-foreground data-indeterminate:bg-foreground';
 
 const HOVER = 'not-data-disabled:data-unchecked:hover:bg-accent';
 
