@@ -15,13 +15,12 @@ laid out like the docs'. **Overview** (`/`) shows where the app runs
 (`web`, `ios`, `android` or `desktop`, and whether the PWA is installed).
 **Updates** (`/updates`) shows the version running, when it was built and
 downloaded, and checks for, downloads and switches to a new one. **Auth**
-(`/auth`) signs in with Google and shows who the API Worker says is
+(`/auth`) signs in with Google and shows who the API says is
 calling. Sign-in leaves the page and comes back, so it works in a browser;
 inside the shells it waits for the sign-in plugin to return.
 
-Beside the site is one API Worker, at `api-hybrid.kestack.dev`
-(`pr<N>-api-hybrid.kestack.dev` on a PR's stage). It answers one call,
-`GET /me`: who the signed-in caller is. It stores nothing.
+The site's Worker also answers its API, under `/api`. That is one call,
+`GET /api/me`: who the signed-in caller is. It stores nothing.
 
 The shells are described once, in `app.config.ts`: the Android and iOS
 apps in `android/` and `ios/` ([`@kestack/mobile-platform`](../../platform/mobile-platform))
@@ -51,8 +50,8 @@ src/
   client/
     views/             one View per page; views.tsx draws the root Actor and mounts every page on its Route
       shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of sign-in
-  api/                 the API Worker: worker.server.ts and its one call, me/; api.ts is the browser's client
-  infra/               the site, the API Worker, its D1 database and their domains, declared with Alchemy
+  api/                 the API, under /api: worker.server.ts and its one call, me/; api.ts is the browser's client
+  infra/               the site and its API, one Worker on one domain, declared with Alchemy
 app.config.ts          what the app is: id, name, URL, and each native app's build
 android/, ios/         the Capacitor projects; `pnpm sync:mobile` keeps them in step with app.config.ts
 ```
@@ -62,14 +61,13 @@ android/, ios/         the Capacitor projects; `pnpm sync:mobile` keeps them in 
 ```bash
 pnpm --filter hybrid dev     # alchemy dev through Portless
 pnpm --filter hybrid lint    # vp check, tsc and monoverse lint
-pnpm --filter hybrid test    # the API Worker's files answered in-process, and the Routes
+pnpm --filter hybrid test    # the API answered in-process, and the Routes
 pnpm --filter hybrid build   # every page, the App Shell, the assets and the PWA -> dist
 ```
 
 `pnpm dev` serves the site at `https://hybrid.kishore.computer`
 (`portless.json`; a worktree's branch is put in front, as
-`https://hybrid.hybrid.kishore.computer`) and the API Worker on port 4591, which the script names
-to Portless as `https://api-hybrid.kishore.computer`. The service worker
+`https://hybrid.hybrid.kishore.computer`), its API with it. The service worker
 needs a secure origin, which Portless's HTTPS gives.
 
 ### Build the desktop app

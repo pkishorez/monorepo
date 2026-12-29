@@ -1,20 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './worker.server.ts';
 
-const env = {
-  AUTH_URL: 'https://auth.test',
-  SITE_URL: 'https://hybrid.test',
-};
+const env = { AUTH_URL: 'https://auth.test' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 const call = (path: string, init?: RequestInit) =>
-  worker.fetch(new Request(`https://api.test${path}`, init), env);
+  worker.fetch(new Request(`https://hybrid.test${path}`, init), env);
 
 const preflight = (headers: string) =>
-  call('/me', {
+  call('/api/me', {
     method: 'OPTIONS',
     headers: {
       origin: 'capacitor://kestack-page.invalid',
@@ -27,28 +24,28 @@ describe('the API Worker', () => {
   it('answers who is calling only to a signed-in caller', async () => {
     const asked = vi.fn();
     vi.stubGlobal('fetch', asked);
-    expect((await call('/me')).status).toBe(401);
+    expect((await call('/api/me')).status).toBe(401);
     expect(asked).not.toHaveBeenCalled();
   });
 
   it('says the Auth Worker cannot be asked when it is down', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
-    const response = await call('/me', {
+    const response = await call('/api/me', {
       headers: { authorization: 'Bearer token' },
     });
     expect(response.status).toBe(503);
   });
 
   it('has nothing else to call', async () => {
-    for (const path of ['/', '/files/10', '/sync', '/reports']) {
+    for (const path of ['/api', '/api/files/10', '/api/sync']) {
       expect((await call(path)).status).toBe(404);
     }
-    expect((await call('/sync', { method: 'POST' })).status).toBe(404);
+    expect((await call('/api/sync', { method: 'POST' })).status).toBe(404);
   });
 
   it('lets only the site send its cookie', async () => {
     const from = async (origin: string) =>
-      (await call('/me', { headers: { origin } })).headers;
+      (await call('/api/me', { headers: { origin } })).headers;
     const site = await from('https://hybrid.test');
     expect(site.get('access-control-allow-origin')).toBe('https://hybrid.test');
     expect(site.get('access-control-allow-credentials')).toBe('true');

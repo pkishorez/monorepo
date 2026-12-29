@@ -1,23 +1,14 @@
 import { Site } from '@kestack/web-platform/app/alchemy';
-import * as Output from 'alchemy/Output';
 import { Effect } from 'effect';
 import { HYBRID, where } from './stage.ts';
-import { ApiWorker } from './workers.ts';
 
-export const Website = Site({ ...HYBRID, assets: 'pages' }, () =>
+export const Website = Site(HYBRID, () =>
   Effect.gen(function* () {
-    const at = yield* where;
-    const api = yield* ApiWorker;
+    const { auth } = yield* where;
     return {
-      env: {
-        VITE_AUTH_URL: at.auth,
-        VITE_API_URL:
-          at.url('api') ??
-          Output.map(api.url, (url) => {
-            if (url === undefined) throw new Error('The API Worker has no URL');
-            return url;
-          }),
-      },
+      main: './src/api/worker.server.ts',
+      assets: { notFoundHandling: '404-page', runWorkerFirst: ['/api/*'] },
+      env: { VITE_AUTH_URL: auth, AUTH_URL: auth },
     };
   }),
 );
