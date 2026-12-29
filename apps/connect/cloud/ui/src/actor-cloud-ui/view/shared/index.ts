@@ -1,1 +1,1 @@
-export { CoverEdges } from './cover-edges.tsx';
+export { CoverFoot } from './cover-foot.tsx';

@@ -105,12 +105,6 @@ const GROUPS = [
         what: 'It waits for a person to do something. Small, and never a surface.',
         uses: ['Update available', 'Needs a sign-in'],
       },
-      {
-        title: 'Staging',
-        token: 'staging',
-        what: 'This is not production. A thin line, never a surface or a word.',
-        uses: ['The line at the top of a staging app'],
-      },
     ],
   },
   {

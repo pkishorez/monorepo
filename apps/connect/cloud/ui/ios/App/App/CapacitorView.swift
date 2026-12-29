@@ -24,14 +24,11 @@ final class SplashedViewController: CAPBridgeViewController {
             webView?.scrollView.topEdgeEffect.isHidden = true
         }
         guard let webView,
-              let launchScreen = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController(),
-              let splash = launchScreen.view
+              let splash = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view
         else { return }
-        addChild(launchScreen)
         splash.frame = view.bounds
         splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(splash)
-        launchScreen.didMove(toParent: self)
         loading = webView.observe(\.isLoading) { [weak self] webView, _ in
             guard !webView.isLoading else { return }
             self?.loading = nil
@@ -43,9 +40,7 @@ final class SplashedViewController: CAPBridgeViewController {
                 UIView.animate(withDuration: 0.15) {
                     splash.alpha = 0
                 } completion: { _ in
-                    launchScreen.willMove(toParent: nil)
                     splash.removeFromSuperview()
-                    launchScreen.removeFromParent()
                 }
             }
         }

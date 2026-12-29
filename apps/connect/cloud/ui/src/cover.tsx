@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Loader } from '@kestack/web-platform/ui/components/loader';
-import { CoverEdges } from './actor-cloud-ui/view/shared/index.ts';
+import { CoverFoot } from './actor-cloud-ui/view/shared/index.ts';
 
 export const markReload = `if(performance.getEntriesByType('navigation')[0]?.type==='reload')document.documentElement.dataset.covered=''`;
 
@@ -11,7 +11,7 @@ export const drawnCover = () =>
         isLoading
         startsShown
         label="Opening Connect"
-        around={<CoverEdges />}
+        around={<CoverFoot />}
       >
         {null}
       </Loader>

@@ -189,37 +189,7 @@ const INFO = { author: 'xcode', version: 1 };
 
 const DARK = [{ appearance: 'luminosity', value: 'dark' }];
 
-const themeOf = (name: 'light' | 'dark') =>
-  THEME_DEFINITIONS.find((theme) => theme.name === name)!.values;
-
-const colorset = (light: string, dark: string): string => {
-  const color = (hex: string) => ({
-    'color-space': 'srgb',
-    components: {
-      alpha: '1.000',
-      red: `0x${hex.slice(1, 3).toUpperCase()}`,
-      green: `0x${hex.slice(3, 5).toUpperCase()}`,
-      blue: `0x${hex.slice(5, 7).toUpperCase()}`,
-    },
-  });
-  return json({
-    colors: [
-      { idiom: 'universal', color: color(light) },
-      { idiom: 'universal', appearances: DARK, color: color(dark) },
-    ],
-    info: INFO,
-  });
-};
-
-const SPLASH_TOPS: Record<Look, readonly [light: string, dark: string]> = {
-  production: [SCHEMES.light.page, SCHEMES.dark.page],
-  staging: [
-    oklchToHex(themeOf('light').staging),
-    oklchToHex(themeOf('dark').staging),
-  ],
-};
-
-const iosLook = async (
+const iosIcon = async (
   mark: MarkId,
   look: Look,
   folder: string,
@@ -243,13 +213,12 @@ const iosLook = async (
     at('AppIcon.appiconset/Contents.json'),
     json({ images: [icon, { ...icon, appearances: DARK }], info: INFO }),
   );
-  write(at('SplashTop.colorset/Contents.json'), colorset(...SPLASH_TOPS[look]));
 };
 
 const ios = async (mark: MarkId, folder: string): Promise<void> => {
   const at = (name: string) => join(root, folder, 'Assets.xcassets', name);
   for (const look of ['production', 'staging'] as const)
-    await iosLook(mark, look, folder);
+    await iosIcon(mark, look, folder);
   for (const [name, draw] of [
     ['SplashMark', (scheme: Scheme) => splashMark(mark, scheme)],
     ['SplashFoot', splashFoot],
@@ -268,9 +237,28 @@ const ios = async (mark: MarkId, folder: string): Promise<void> => {
       }),
     );
   }
+  const color = (hex: string) => ({
+    'color-space': 'srgb',
+    components: {
+      alpha: '1.000',
+      red: `0x${hex.slice(1, 3).toUpperCase()}`,
+      green: `0x${hex.slice(3, 5).toUpperCase()}`,
+      blue: `0x${hex.slice(5, 7).toUpperCase()}`,
+    },
+  });
   write(
     at('SplashPage.colorset/Contents.json'),
-    colorset(SCHEMES.light.page, SCHEMES.dark.page),
+    json({
+      colors: [
+        { idiom: 'universal', color: color(SCHEMES.light.page) },
+        {
+          idiom: 'universal',
+          appearances: DARK,
+          color: color(SCHEMES.dark.page),
+        },
+      ],
+      info: INFO,
+    }),
   );
 };
 

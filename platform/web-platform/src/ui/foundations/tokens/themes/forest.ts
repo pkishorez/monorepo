@@ -24,7 +24,6 @@ export const forest: ThemeDefinition<'forest'> = {
     destructive: 'oklch(0.68 0.17 30)',
     success: 'oklch(0.74 0.15 145)',
     warning: 'oklch(0.78 0.12 82)',
-    staging: 'oklch(0.77 0.08 88)',
     border: 'oklch(0.34 0.035 160)',
     input: 'oklch(0.38 0.04 160)',
     ring: 'oklch(0.75 0.12 130)',

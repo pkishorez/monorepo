@@ -15,7 +15,7 @@
 - **Breaking:** a `Stack` has no `over` or `onBack`. The list goes in a `StackScreen`, and what is opened from it in a `StackNext`, whose `onOpenChange` says when it closes.
 - **Breaking:** the `line` look of `Tabs` is gone: use the default `pill`, or `highlight` for the one row on a screen that should stand out.
 - **Breaking:** `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`.
-- **Breaking:** a `ThemeDefinition` of your own needs three more colors, `success`, `warning` and `staging`. Every theme that ships has them.
+- **Breaking:** a `ThemeDefinition` of your own needs two more colors, `success` and `warning`. Every theme that ships has them.
 
 **Minor**
 
@@ -36,7 +36,6 @@
 - `app/website` gives `copyWebsite`, which copies the built website into a native app. `app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
 - `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
-- The color `staging` is for a thin line that says an app is not production.
 
 **Patch**
 

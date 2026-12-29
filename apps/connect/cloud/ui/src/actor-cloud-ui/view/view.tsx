@@ -8,7 +8,7 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Loader } from '@kestack/web-platform/ui/components/loader';
 import type { CloudUiShape } from '../shape.ts';
 import { problem } from '../shared/index.ts';
-import { CoverEdges } from './shared/index.ts';
+import { CoverFoot } from './shared/index.ts';
 
 export function Body({
   root,
@@ -28,7 +28,7 @@ export function Body({
         isLoading={loading !== null}
         label={loading ?? 'Opening Connect'}
         startsShown={model.startsCovered}
-        around={<CoverEdges />}
+        around={<CoverFoot />}
       >
         <div className="flex size-full flex-col">
           {connectUi}

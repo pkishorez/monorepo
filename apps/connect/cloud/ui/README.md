@@ -73,8 +73,8 @@ run, and the env it is given. DevTools' Workbench runs it.
 - `VITE_AUTH_URL` and `VITE_CLOUD_URL` are baked in by `build`.
   `VITE_CLOUD_URL` is Cloud's whole address, or a path of this site that
   Cloud answers, such as `/cloud`.
-- `STAGE` says which look `build` gives it: any but `prod` has the thin line at
-  the top and the icons in `icons/staging`. Without it, it looks as production.
+- `STAGE` says which icons `build` gives it: any but `prod` has the ones in
+  `icons/staging`. Nothing else differs from production.
 - In the iOS and Android apps `VITE_CLOUD_URL_FOR_APPS` takes its place, as a
   page there has no site of its own: it is always Cloud's whole address. Cloud
   answers those two apps, and no other site.
@@ -87,9 +87,9 @@ run, and the env it is given. DevTools' Workbench runs it.
 ### The iOS and Android apps
 
 `ios/` and `android/` carry this UI as `build` makes it, and take each newer
-one from its site by themselves. An app keeps the icon and splash screen it was
-built with: `LOOK=staging` to `xcodebuild`, or `-Plook=staging` to `gradlew`,
-gives it staging's. [app.config.ts](app.config.ts) names them, and
+one from its site by themselves. An app keeps the icon it was built with:
+`LOOK=staging` to `xcodebuild`, or `-Plook=staging` to `gradlew`, gives it
+staging's. [app.config.ts](app.config.ts) names them, and
 `@kestack/mobile-platform` keeps them up to date with it. Sign-in opens the
 system's own sheet, and downloads go on in the background.
 

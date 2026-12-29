@@ -28,12 +28,6 @@ const STAGE = process.env['STAGE'] ?? 'prod';
 
 const look = STAGE === 'prod' ? 'production' : 'staging';
 
-const staging: Plugin = {
-  name: 'connect-staging',
-  transformIndexHtml: (html) =>
-    look === 'staging' ? html.replace('<html ', '<html data-staging ') : html,
-};
-
 const shell: Plugin = {
   name: 'connect-shell',
   apply: 'build',
@@ -91,7 +85,6 @@ export default defineConfig({
   },
   plugins: [
     theme,
-    staging,
     cover,
     tailwindcss(),
     viteReact(),

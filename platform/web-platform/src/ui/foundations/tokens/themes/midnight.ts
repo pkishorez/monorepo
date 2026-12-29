@@ -24,7 +24,6 @@ export const midnight: ThemeDefinition<'midnight'> = {
     destructive: 'oklch(0.68 0.19 20)',
     success: 'oklch(0.72 0.125 158)',
     warning: 'oklch(0.77 0.115 80)',
-    staging: 'oklch(0.74 0.075 78)',
     border: 'oklch(0.32 0.04 265)',
     input: 'oklch(0.36 0.045 265)',
     ring: 'oklch(0.7 0.12 230)',

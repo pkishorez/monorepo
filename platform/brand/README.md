@@ -64,12 +64,12 @@ import { Mark } from '@kestack/brand/react';
 `pnpm generate` writes each app's icons from its mark, as `scripts/generate.ts` lists them.
 
 ```sh
-pnpm --filter @kestack/brand brand
+pnpm --filter @kestack/brand generate
 ```
 
 - A site gets `favicon-<theme>.svg` for every theme, `favicon.svg`, the PNGs a browser, a phone and a PWA ask for, and `favicon.ico`. All but the first are the light theme's, for a page before the theme runtime runs.
 - A Mac app gets its `.icns`: the tile is 824 of 1024, with the corners Apple's icon grid gives.
-- Connect also gets its splash screens for iOS and Android, and an icon for staging: ink on an off-white tile. Staging's splash on iOS is colored behind the clock.
+- Connect also gets its splash screens for iOS and Android, and an icon for staging: ink on an off-white tile.
 - Android's maskable icon keeps the picture inside the middle 80%, as a phone may cut off the rest.
 - A theme's `oklch(…)` colours are written as `#rrggbb`, which every SVG renderer reads.
 - A new mark is one entry in `src/marks.ts`; a new app is one line in `scripts/generate.ts`.
