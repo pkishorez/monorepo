@@ -5,4 +5,4 @@ export {
   keepSettings,
   readSettings,
 } from './feel.ts';
-export { moments, playMoment } from './moments.ts';
+export { playMoment } from './moments.ts';

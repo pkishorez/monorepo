@@ -9,6 +9,7 @@
 **Minor**
 
 - `play` takes a pattern by name: `soft`, `tick`, `light`, `medium` and `heavy` taps, or `success`, `attention` and `error` outcomes, the same on every platform.
+- `moments` is every moment `@kestack/web-platform` says, as a Stream, and `MOMENT_PATTERNS` the pattern each one feels like, so an app is felt with one listener.
 
 **Patch**
 

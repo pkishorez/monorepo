@@ -13,19 +13,19 @@ sent.
 ## How it works
 
 ```tsx
-import {
-  Checkbox,
-  CheckboxGroup,
-} from '@kestack/web-platform/ui/components/checkbox';
+import { CheckboxRow } from '@kestack/web-platform/ui/components/checkbox';
 
-<label className="flex items-center gap-3">
-  <Checkbox name="terms" required />
-  Accept the terms
-</label>;
+<CheckboxRow
+  name="terms"
+  required
+  title="Accept the terms"
+  caption="You can read them again in Settings"
+/>;
 ```
 
-Wrap the checkbox and its text in a label, so a tap on the text checks it
-too. When several checkboxes make one value, put them in a
+A `CheckboxRow` is a checkbox, its title and an optional caption in one
+label: a press anywhere on it ticks it, and the whole row sinks under a
+finger. For another layout, put a `Checkbox` and its text in a `Label`. When several checkboxes make one value, put them in a
 `CheckboxGroup`, and add one with `parent` to check or clear them all.
 
 Use a checkbox when the choice is saved with a form. When a setting

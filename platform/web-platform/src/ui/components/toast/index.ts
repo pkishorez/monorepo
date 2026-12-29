@@ -8,7 +8,9 @@ export {
   ToastTitle,
   Toaster,
 } from './toast.tsx';
+export { ToastNotice } from './toast-notice.tsx';
 
+export type { ToastNoticeProps } from './toast-notice.tsx';
 export type { ToastOptions, ToastType } from '@ui-sdk/react/toast';
 export type {
   ToastActionProps,

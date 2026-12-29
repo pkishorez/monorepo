@@ -14,7 +14,7 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import {
   BADGE_CLASS,
   BAR_CLASS,
@@ -226,6 +226,7 @@ export function TabBarItem({
   render,
   className,
   children,
+  onClick,
   ...props
 }: TabBarItemProps) {
   const grouped = useContext(InGroup);
@@ -236,6 +237,10 @@ export function TabBarItem({
       'aria-current': current ? 'page' : undefined,
       title: props['aria-label'],
       ...props,
+      onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+        if (!current) feedback('change');
+        onClick?.(event);
+      },
       'data-tab-bar-item': '',
       className: cn(grouped ? ITEM_CLASS : CIRCLE_ITEM_CLASS, className),
       children: (

@@ -1,13 +1,21 @@
 import { useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { answerPress, shake } from '../shared/index.ts';
-import { ROW_CAPTION_CLASS, ROW_CLASS, ROW_TITLE_CLASS } from './styles.ts';
+import {
+  answerPress,
+  CONTROL_ROW,
+  ControlWords,
+  shake,
+  useControlName,
+} from '../shared/index.ts';
 import { Switch, type SwitchProps } from './switch.tsx';
 
 const answerRow = answerPress<HTMLLabelElement>();
 
-export type SwitchRowProps = Omit<SwitchProps, 'aria-label' | 'className'> & {
+export type SwitchRowProps = Omit<
+  SwitchProps,
+  'aria-label' | 'className' | 'title'
+> & {
   /** Names the setting, and stays the same on or off. */
   readonly title: ReactNode;
   readonly caption?: ReactNode;
@@ -29,6 +37,7 @@ export function SwitchRow({
   disabled = false,
   ...props
 }: SwitchRowProps) {
+  const name = useControlName(caption);
   const track = useRef<HTMLButtonElement>(null);
   const refuse = (event: PointerEvent<HTMLLabelElement>) => {
     if (!disabled) return answerRow(event);
@@ -41,15 +50,10 @@ export function SwitchRow({
     <label
       data-disabled={disabled ? '' : undefined}
       onPointerDown={refuse}
-      className={cn(ROW_CLASS, className)}
+      className={cn(CONTROL_ROW, className)}
     >
-      <span className="min-w-0 flex-1">
-        <span className={ROW_TITLE_CLASS}>{title}</span>
-        {caption !== undefined && caption !== null && (
-          <span className={ROW_CAPTION_CLASS}>{caption}</span>
-        )}
-      </span>
-      <Switch {...props} ref={track} disabled={disabled} />
+      <ControlWords title={title} caption={caption} name={name} />
+      <Switch {...props} {...name} ref={track} disabled={disabled} />
     </label>
   );
 }

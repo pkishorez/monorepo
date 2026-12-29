@@ -8,6 +8,7 @@ export {
   still,
   useLarge,
 } from '../../foundations/screen/index.ts';
+export { CONTROL_ROW, ControlWords, useControlName } from './control-row.tsx';
 export { answerPress } from './press.ts';
 export { shake, SHAKE_MS } from './shake.ts';
 export {

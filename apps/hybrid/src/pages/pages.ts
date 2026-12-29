@@ -6,7 +6,7 @@ import {
   AccountSwitcherLive,
   CurrentAccount,
 } from '@kestack/web-platform/ui/blocks/account-switcher';
-import { Haptics } from '@kestack/plugin-haptics';
+import { Haptics, moments } from '@kestack/plugin-haptics';
 import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
 import { ColorLive } from './color.ts';
@@ -18,7 +18,6 @@ import {
   Feel,
   Settings,
   keepSettings,
-  moments,
   playMoment,
   readSettings,
 } from './shared/feel/index.ts';

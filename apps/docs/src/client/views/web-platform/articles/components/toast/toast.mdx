@@ -41,6 +41,26 @@ close button screen readers call "Close". Pass `closeLabel` to say it in the pag
 toast differently, build your own region from `ToastRegion`, `Toast`,
 `ToastTitle`, `ToastDescription`, `ToastAction` and `ToastClose`.
 
+## A toast from your state
+
+When the app's state says it, such as "this was removed, and can be undone",
+draw a `ToastNotice` instead of calling `toast`:
+
+```tsx
+<ToastNotice
+  title={removed === null ? null : `${removed.name} is removed.`}
+  about={removed}
+  action={{ label: 'Undo', onAction: undo }}
+  onGone={forget}
+/>
+```
+
+It shows once it has a `title`, for 5 seconds, or 8 with an `action`. It leaves
+sooner when the `title` is `null` or its screen goes, so it never says what is
+no longer so. `onGone` runs once it has left: clear there what it was about, or
+coming back to the screen shows it again. New words change the toast in place,
+and another `about` is a new toast, even with the same words.
+
 ## Position and timing
 
 On a phone a toast rises at the bottom of the screen, above the home bar

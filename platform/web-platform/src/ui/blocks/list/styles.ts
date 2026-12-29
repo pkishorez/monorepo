@@ -10,11 +10,14 @@ export const SECTION_TITLE_CLASS =
 export const LIST_CLASS =
   '-mx-4 [--gutter:1rem] @3xl/page:-mx-8 @3xl/page:[--gutter:2rem]';
 
+export const CARD_CLASS =
+  'overflow-hidden rounded-card bg-card ring-(length:--hairline) ring-border [--gutter:1rem] [--row-inset:0px]';
+
 /** What leads a row's text, and so where the hairline above it starts. */
 export type ListDivider = 'none' | 'text' | 'dot' | 'check' | 'glyph' | 'media';
 
 export const ITEM_CLASS =
-  "relative before:pointer-events-none before:absolute before:top-0 before:right-0 before:border-t-(length:--hairline) before:border-border before:content-[''] first:before:hidden lg:before:right-2";
+  "relative before:pointer-events-none before:absolute before:top-0 before:right-0 before:border-t-(length:--hairline) before:border-border before:content-[''] first:before:hidden lg:before:right-(--row-inset,0.5rem)";
 
 export const DIVIDER_CLASS = {
   none: 'before:hidden',
@@ -26,7 +29,7 @@ export const DIVIDER_CLASS = {
 } as const satisfies Record<ListDivider, string>;
 
 export const ROW_CLASS =
-  'relative flex w-full items-center gap-3 px-(--gutter) text-left lg:mx-2 lg:w-[calc(100%-1rem)] lg:rounded-control lg:px-[calc(var(--gutter)-0.5rem)]';
+  'relative flex w-full items-center gap-3 px-(--gutter) text-left lg:mx-(--row-inset,0.5rem) lg:w-[calc(100%-2*var(--row-inset,0.5rem))] lg:rounded-control lg:in-data-list-card:rounded-none lg:px-[calc(var(--gutter)-var(--row-inset,0.5rem))]';
 
 export const ROW_LINES_CLASS = {
   1: 'min-h-row py-2.5 pointer-fine:py-2 [&_[data-list-lead]]:self-center',
@@ -60,3 +63,5 @@ export const CAPTION_CLASS =
 
 export const CHEVRON_CLASS =
   'size-4 shrink-0 self-center text-muted-foreground';
+
+export const CHOSEN_CLASS = 'size-5 shrink-0';

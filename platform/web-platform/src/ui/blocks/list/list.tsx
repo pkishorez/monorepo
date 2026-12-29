@@ -1,13 +1,15 @@
-import { ChevronRightIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { useId } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
 import type { StatusDotProps } from '../status-dot/index.ts';
 import {
   CAPTION_CLASS,
+  CARD_CLASS,
   CHECK_CLASS,
   CHEVRON_CLASS,
+  CHOSEN_CLASS,
   DIVIDER_CLASS,
   GLYPH_CLASS,
   ITEM_CLASS,
@@ -110,17 +112,22 @@ const moveFocusAmongRows = (event: KeyboardEvent<HTMLUListElement>) => {
 /**
  * The rows, edge to edge past the gutter.
  *
+ * With `card` they lie in one surface of their own instead, for a few rows
+ * that belong together, such as settings.
+ *
  * With `navigable`, ↑/↓ move focus between its rows and Home/End to the
  * ends; Enter opens. In a `Page`, every navigable list in it is one run, so
  * the keys carry on across `ListSection`s.
  */
 export function List({
+  card = false,
   navigable = false,
   className,
   children,
   ...props
 }: {
   readonly 'aria-label'?: string;
+  readonly card?: boolean;
   readonly navigable?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
@@ -128,9 +135,10 @@ export function List({
   return (
     <ul
       aria-label={props['aria-label']}
+      data-list-card={card || undefined}
       data-list-navigable={navigable || undefined}
       onKeyDown={navigable ? moveFocusAmongRows : undefined}
-      className={cn(LIST_CLASS, className)}
+      className={cn(card ? CARD_CLASS : LIST_CLASS, className)}
     >
       {children}
     </ul>
@@ -247,4 +255,49 @@ export function ListCaption({ children }: { readonly children: ReactNode }) {
 /** The chevron at the end of a row that opens a screen. */
 export function ListChevron() {
   return <ChevronRightIcon aria-hidden className={CHEVRON_CLASS} />;
+}
+
+/**
+ * A row that is one of a few to choose from, where choosing is all there is to do.
+ *
+ * The one chosen has a check at its end. Close what holds the list as it is
+ * picked. For a choice that waits for a button, use a `RadioRow`.
+ */
+export function ListOption({
+  title,
+  caption,
+  lead,
+  chosen,
+  onChoose,
+}: {
+  readonly title: ReactNode;
+  readonly caption?: ReactNode;
+  /** A `ListGlyph` before the text. */
+  readonly lead?: ReactNode;
+  readonly chosen: boolean;
+  readonly onChoose: () => void;
+}) {
+  const hasLead = lead !== undefined && lead !== null;
+  const hasCaption = caption !== undefined && caption !== null;
+  return (
+    <ListItem divider={hasLead ? 'glyph' : 'text'}>
+      <button
+        {...ROW_DATA}
+        type="button"
+        aria-pressed={chosen}
+        className={rowClass({ lines: hasCaption ? 2 : 1 })}
+        onClick={() => {
+          feedback('change');
+          onChoose();
+        }}
+      >
+        {lead}
+        <ListText>
+          <ListTitle>{title}</ListTitle>
+          {hasCaption && <ListCaption>{caption}</ListCaption>}
+        </ListText>
+        {chosen && <CheckIcon aria-hidden className={CHOSEN_CLASS} />}
+      </button>
+    </ListItem>
+  );
 }

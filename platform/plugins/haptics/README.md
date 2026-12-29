@@ -42,12 +42,14 @@ pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 
 ### `@kestack/plugin-haptics`
 
-| Export          | What it does                                                                         |
-| --------------- | ------------------------------------------------------------------------------------ |
-| `Haptics`       | The service: `Available` with `play(pattern)`, or `Unavailable` with its `reason`.   |
-| `Haptics.layer` | Provides the service: the native plugin in the apps, the Vibration API in a browser. |
-| `PATTERNS`      | The eight pattern names, lightest first.                                             |
-| `Pattern`       | One of them, as a type.                                                              |
+| Export            | What it does                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `Haptics`         | The service: `Available` with `play(pattern)`, or `Unavailable` with its `reason`.   |
+| `Haptics.layer`   | Provides the service: the native plugin in the apps, the Vibration API in a browser. |
+| `PATTERNS`        | The eight pattern names, lightest first.                                             |
+| `Pattern`         | One of them, as a type.                                                              |
+| `moments`         | Every moment `@kestack/web-platform` says, such as `press` or `done`, as a Stream.   |
+| `MOMENT_PATTERNS` | The pattern each of those moments feels like.                                        |
 
 ## Usage
 
@@ -70,3 +72,21 @@ Effect.runFork(saved.pipe(Effect.provide(Haptics.layer)));
 - `reason` says why nothing can be felt: `AppLacksPlugin` (an app built
   before this plugin), `IphoneBrowser`, `BrowserCannotVibrate`, or
   `NothingToFeel` on a computer. The page turns it into its own words.
+
+### Feel every press, swipe and answer
+
+web-platform's components say each moment as it comes. Listen once, near the
+app's root:
+
+```ts
+import { Haptics, MOMENT_PATTERNS, moments } from '@kestack/plugin-haptics';
+import { Effect, Stream } from 'effect';
+
+const feel = Effect.flatMap(Haptics, (haptics) =>
+  haptics._tag === 'Available'
+    ? Stream.runForEach(moments, (moment) =>
+        haptics.play(MOMENT_PATTERNS[moment]),
+      )
+    : Effect.void,
+);
+```

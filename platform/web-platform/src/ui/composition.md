@@ -220,6 +220,8 @@ Apps compose web-platform's components; they never restyle them.
 - **Actions under content are `quiet`.** Copy, Retry, Like under a
   message: `variant="quiet" size="icon-sm"`, muted until the pointer is on
   them.
+- **What no Button fits is a `Pressable`,** such as a tile: a button with no
+  look of its own that still sinks, and is felt. Never a bare `button`.
 - **On a muted surface, `surface` replaces `secondary`,** whose fill
   vanishes on grey.
 - **A text button in the flow sits on the content's edge** with
@@ -249,6 +251,11 @@ Apps compose web-platform's components; they never restyle them.
   page, or one nested panel, is one run: ↑/↓ carry on across its sections.
 - **On a phone a row's wash runs edge to edge; from 1024px it is inset**
   8px from the sides, rounded, with the text still on the gutter.
+
+- **One of a few choices is a `ListOption`,** in a drawer that closes as it is
+  picked. No radio, and no "Done".
+- **A page of settings groups its rows with `List card`,** one surface for each
+  `ListSection`.
 
 ## Menu
 
@@ -347,7 +354,8 @@ Apps compose web-platform's components; they never restyle them.
   reaches it. The text comes after a checkbox or a radio and before a
   switch.
 - **A switch's label names the setting** and stays the same, on or off.
-  A setting in a list is a `SwitchRow`: the whole row is its label.
+  A setting in a list is a `SwitchRow`, a checkbox a `CheckboxRow` and a radio
+  a `RadioRow`: the whole row is its label, and sinks as one.
 - **A radio group is named,** by a `FieldLabel`, `aria-label` or
   `aria-labelledby`.
 - **"Select all" is a `CheckboxGroup` with a `parent` checkbox;** never
@@ -459,6 +467,10 @@ Apps compose web-platform's components; they never restyle them.
 - **One `Toaster` per app,** near the root. A toast reports something
   that just happened. Its action is a shortcut, like Undo, never the only
   way to do something.
+- **What the state says is a `ToastNotice`,** drawn beside the screen it is
+  about: it shows once, leaves after a few seconds or as soon as the state
+  goes, and `onGone` clears the state. `toast()` is for a moment that no state
+  keeps.
 
 ## Opening something full screen
 

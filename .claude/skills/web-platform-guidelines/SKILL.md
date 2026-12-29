@@ -96,8 +96,9 @@ Tabs for what is known about it, its "⋯" at the top right, its one main
 action in the Dock. Anything seldom used goes behind the "⋯", never in a row
 of buttons under the thing.
 
-**Settings.** A page of sections of rows. A switch applies at once. A choice
-of a few opens a Drawer; a field opens a Dialog.
+**Settings.** A page of sections of rows. Each section is
+one `List card`. A switch applies at once. A choice of a few opens a Drawer of
+`ListOption`s, which closes as one is picked; a field opens a Dialog.
 
 **Many places.** A Sidebar and its page. On a phone the Sidebar is the first
 page, or a drawer from the left.
@@ -213,6 +214,9 @@ and plays its haptics and sounds there; no screen calls either.
 | `ask`    | The app waits for their answer                            | A dialog                   | Attention | A low, soft knock |
 | `fail`   | It went wrong                                             | A toast that says why      | Error     | A quick double    |
 
+- **What the state says is a `ToastNotice`,** such as "Removed" with Undo:
+  `onGone` clears the state. What no `Button` fits is a `Pressable`, never a bare
+  `button`.
 - **The components say `press`, `change`, `open` and `pass`,** and a toast says `done`
   and `fail`. An app says only `sent` and `ask`.
 - **Under a finger everything sinks, and nothing takes a wash:** a button, a row,

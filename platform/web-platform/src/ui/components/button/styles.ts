@@ -27,6 +27,12 @@ const ICONS = '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
 
 const BASE = cn(LAYOUT, 'press', FOCUS, STATE, NO_TAP_DELAY_OR_FLASH, ICONS);
 
+export const PRESSABLE_CLASS = cn(
+  'press outline-none select-none disabled:cursor-not-allowed disabled:opacity-50',
+  FOCUS,
+  NO_TAP_DELAY_OR_FLASH,
+);
+
 export const CONTENT_CLASS =
   'min-w-0 inline-flex items-center gap-2 group-data-pending/button:opacity-0 pointer-fine:gap-1.5';
 

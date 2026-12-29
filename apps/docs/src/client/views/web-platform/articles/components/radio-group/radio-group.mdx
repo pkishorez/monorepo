@@ -13,25 +13,21 @@ A radio group picks one of a few options, all in view at once.
 
 ```tsx
 import {
-  Radio,
   RadioGroup,
+  RadioRow,
 } from '@kestack/web-platform/ui/components/radio-group';
 
 <RadioGroup aria-label="Shipping speed" name="shipping" defaultValue="standard">
-  <label className="flex items-center gap-3">
-    <Radio value="standard" />
-    Standard
-  </label>
-  <label className="flex items-center gap-3">
-    <Radio value="express" />
-    Express
-  </label>
+  <RadioRow value="standard" title="Standard" caption="3 to 5 days" />
+  <RadioRow value="express" title="Express" caption="Tomorrow" />
 </RadioGroup>;
 ```
 
 Name the group with `aria-label`, or `aria-labelledby` pointing at a
-heading. Wrap each radio and its text in a label, so a tap on the text
-picks it. The group is one tab stop, and arrow keys move the choice.
+heading. A `RadioRow` is a radio, its title and an optional caption in one
+label: a press anywhere on it picks it, and the whole row sinks under a
+finger. For another layout, put a `Radio` and its text in a `Label`. The
+group is one tab stop, and arrow keys move the choice.
 
 Use a radio group when one option must be picked and there are few
 enough to show them all. When a choice is only on or off, use a

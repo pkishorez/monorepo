@@ -42,6 +42,10 @@
 - `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
 - `shadow-popup` is the shadow of what floats with a border of its own: a menu, a dialog, a toast.
 - `ui/foundations` gives `feedback`, which says that a moment came, such as `sent` or `done`, and `onFeedback`, which hears every one, so an app plays its haptics and sounds in one place. The components say their own.
+- `RadioRow` and `CheckboxRow` are a radio and a checkbox with their name and a caption in one label, as `SwitchRow` is: the whole row sinks, and picks.
+- `ListOption` is a row that is one of a few choices, picked with one press, and `List` takes `card`, which puts its rows on one surface.
+- `Pressable` is a button with no look of its own, for what no `Button` fits. It sinks and is felt as every button is.
+- `ToastNotice` is a toast for what the app's state says: it shows once, leaves after a few seconds or as soon as the state goes, and `onGone` clears the state.
 - `press` is the class for how a control answers a finger, `--press-depth` how far it goes, and `ease-land` the spring it lands with.
 
 **Patch**
