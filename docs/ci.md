@@ -89,12 +89,12 @@ The plan compares against the last successful run on main to include
 missed changes. The first unified push deploys every app to staging.
 
 **Clean previews**, a job in `deploy.yml`, destroys every preview whose PR is
-closed. It runs when a PR closes, every hour, and by hand. It goes by what
+closed. It runs when a PR closes, merged or not, and by hand. It goes by what
 Alchemy recorded in the staging account, never by the PR's code, so a preview
 goes even when its app, or the workflow that made it, has changed or is gone.
-One that fails turns the run red, and the next hour tries again. What a close
-cannot start, as GitHub runs nothing for a PR with a merge conflict, the hour
-picks up. Run it before moving staging to another account, or removing it.
+One that fails turns the run red. It is tried again when the next PR closes, as
+are those of a PR closed with a merge conflict, for which GitHub runs nothing.
+Run it by hand before moving staging to another account, or removing it.
 
 A pull request that changes a package must bring a changeset, an empty one
 (`pnpm changeset add --empty`) when there is nothing to tell. The release PR
