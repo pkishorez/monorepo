@@ -5,7 +5,7 @@ import {
 } from '@ui-sdk/react/segmented-control';
 import { createContext, useContext } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { INDICATOR_CLASS, ITEM_CLASSES, ROOT_CLASS } from './styles.ts';
 import type { SegmentedControlSize } from './styles.ts';
 
@@ -32,7 +32,14 @@ export function SegmentedControl<T extends string = string>({
 }: SegmentedControlProps<T>) {
   return (
     <Size value={size}>
-      <Primitive<T> {...props} className={cn(ROOT_CLASS, className)}>
+      <Primitive<T>
+        {...props}
+        onValueChange={(value, details) => {
+          feedback('change');
+          props.onValueChange?.(value, details);
+        }}
+        className={cn(ROOT_CLASS, className)}
+      >
         <SegmentedControlIndicator className={INDICATOR_CLASS} />
         {children}
       </Primitive>

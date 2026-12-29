@@ -7,7 +7,10 @@
  * the element marked `data-ui-theme` and all inside it. And
  * `animate-shown-late`, for what says something is loading: it fades in
  * only once the wait is long. `animate-pair-*` moves the two dots of a
- * `Spinner`, and `animate-loader-*` is a `Loader` letting go.
+ * `Spinner`, and `animate-loader-*` is a `Loader` letting go. `press` is
+ * how a control answers a finger: down at once while it is `data-pressed`,
+ * then landing with `ease-land`. `--press-depth` is how far it goes, and
+ * `--press-weight` how much more a small control does.
  */
 
 @theme {
@@ -193,6 +196,71 @@
   @keyframes loader-forward {
     from {
       transform: scale(0.94);
+    }
+  }
+}
+
+@theme {
+  --ease-land: linear(
+    0,
+    0.0202,
+    0.0744,
+    0.1534,
+    0.2492,
+    0.3545,
+    0.4633,
+    0.5706,
+    0.6726,
+    0.7664,
+    0.85,
+    0.9222,
+    0.9826,
+    1.0313,
+    1.0688,
+    1.0959,
+    1.1137,
+    1.1234,
+    1.1263,
+    1.1237,
+    1.1168,
+    1.1068,
+    1.0947,
+    1.0814,
+    1.0677,
+    1.0541,
+    1.0412,
+    1.0294,
+    1.0189,
+    1.0097,
+    1.0021,
+    0.996,
+    0.9913,
+    0.9879,
+    0.9856,
+    0.9844,
+    0.984,
+    0.9844,
+    0.9852,
+    0.9865,
+    1
+  );
+}
+
+@utility press {
+  transition:
+    color 150ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 150ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 150ms cubic-bezier(0.32, 0.72, 0, 1),
+    filter 250ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 420ms var(--ease-land);
+
+  &[data-pressed] {
+    filter: brightness(calc(1 + var(--press-depth, -0.05) * 2));
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scale: calc(1 + var(--press-depth, -0.05) * var(--press-weight, 1));
     }
   }
 }

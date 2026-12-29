@@ -113,6 +113,29 @@ export const SPRING = {
   bounce: 0,
 } as const;
 
+const LAND = { steps: 40, damping: 0.55, settled: 4.6 } as const;
+
+export const LAND_CURVE: ReadonlyArray<number> = Array.from(
+  { length: LAND.steps + 1 },
+  (_, step) => {
+    if (step === 0) return 0;
+    if (step === LAND.steps) return 1;
+    const decay = (LAND.settled * step) / LAND.steps;
+    const swing = Math.sqrt(1 - LAND.damping ** 2) / LAND.damping;
+    return (
+      1 -
+      Math.exp(-decay) *
+        (Math.cos(swing * decay) + Math.sin(swing * decay) / swing)
+    );
+  },
+);
+
+export const PRESS = {
+  downMs: 70,
+  landMs: 420,
+  depth: -0.05,
+} as const;
+
 /** How long an exit takes after an entrance of `ms`: the step below it, as exits are quieter. */
 export const exitOf = (ms: number): number =>
   DURATIONS.findLast((duration) => duration.ms < ms)?.ms ?? ms;

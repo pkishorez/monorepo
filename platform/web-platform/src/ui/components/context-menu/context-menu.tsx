@@ -1,13 +1,11 @@
 import { createMenuController, MenuContextTrigger } from '@ui-sdk/react/menu';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { Menu, MenuContent } from '../menu/index.ts';
 import type { MenuProps } from '../menu/index.ts';
 import { slideFrom } from './slide.ts';
 import { AREA_CLASS } from './styles.ts';
-
-const BUZZ_MS = 8;
 
 export type ContextMenuProps = Omit<MenuProps, 'children' | 'items'> & {
   /** What the thing is called, which names its menu for screen readers. */
@@ -80,7 +78,7 @@ export function ContextMenu({
       controller={menu}
       onOpenChange={(open, details) => {
         if (open && holding()) {
-          navigator.vibrate?.(BUZZ_MS);
+          feedback('pass');
           stopSlide.current();
           if (finger.current !== null)
             stopSlide.current = slideFrom(finger.current, () => menu.close());

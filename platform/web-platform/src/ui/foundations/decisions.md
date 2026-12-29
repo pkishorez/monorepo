@@ -252,8 +252,7 @@ replaced it and why.
   on Tailwind's soft default curve. Constant motion, like a spinner, uses
   `ease-linear`.
 - **Four durations, Tailwind's own classes:** `duration-150` for hover
-  and press, `duration-200` for tooltips, menus, toasts and a switch's
-  thumb, which travels further than a press,
+  and press, `duration-200` for tooltips, menus and toasts,
   `duration-250` for dialogs, drawers and sheets, `duration-350` for
   pages. Nothing in a product screen passes 300ms but a page.
 - **Durations need no CSS of their own.** Tailwind's `duration-*` classes
@@ -299,10 +298,12 @@ replaced it and why.
 - **A segmented control's pill is drawn once,** behind every option, and
   slides to the checked one, moving and changing width only. It is placed
   at once the first time, and under reduced motion.
-- **A switch moves on `ease-out`, in 200ms.** It is often tapped several
-  times in a row, and ease-out starts fast, so each tap that turns it
-  around answers at once. Under reduced motion the thumb jumps and only
-  the color fades.
+- **A switch's thumb stretches while it is held, and lands with `ease-land`.**
+  The spring starts fast, so taps in a row still answer at once. Its width
+  changes, which nothing else here does: it is one small shape with nothing
+  beside it to move. Under reduced motion the thumb jumps and only the color
+  fades.
+- **A checkbox's check draws itself** as the box springs back from the press.
 - **A scrollbar shows while the pointer is over its area or it scrolls,**
   fading in 150ms, and lets presses through while hidden. On touch it
   shows only while a finger scrolls, as a phone's own does.
@@ -321,9 +322,13 @@ replaced it and why.
 - **A tooltip grows a little out of its trigger and fades in 200ms,** and
   leaves quicker. One that opens right after another, along a toolbar,
   doesn't move at all.
-- **Press feedback is a recipe, not a foundation.** A press that scales to
-  97% is decided in the button, and lifted here if a second component
-  wants it.
+- **A press is a foundation: the `press` class.** At 97% over 150ms a quick
+  tap was over before it showed, and a finger covers what little did. It now
+  goes down in 70ms, to 95%, or 90% for an icon alone and 85% for a checkbox,
+  with a change of shade, and lands with `ease-land`, a spring that goes an
+  eighth past its place. `data-pressed` holds it for 120ms even after a
+  shorter tap; `:active` could not. `--press-depth` turns it into a rise for a
+  whole app.
 
 ## Layers
 

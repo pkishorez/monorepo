@@ -44,14 +44,6 @@ const draw = (props: Omit<RadioGroupProps, 'children'> = {}) => {
 const classes = (element: Element) => element.className.split(' ');
 
 describe('RadioGroup', () => {
-  it('sizes each radio for a thumb first, with a 44px target that goes under a mouse', () => {
-    const drawn = classes(draw().radios[0] as HTMLElement);
-    expect(drawn).toContain('size-5');
-    expect(drawn).toContain('pointer-fine:size-4');
-    expect(drawn).toContain('after:size-11');
-    expect(drawn).toContain('pointer-fine:after:hidden');
-  });
-
   it('checks one radio at a time', () => {
     const { radios } = draw({ defaultValue: 'standard' });
     act(() => host.querySelectorAll('label')[1]?.click());

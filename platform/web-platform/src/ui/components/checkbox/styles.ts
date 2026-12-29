@@ -1,15 +1,14 @@
 import { cn } from '../../foundations/index.ts';
 
 const BOX =
-  'relative inline-flex size-5 shrink-0 items-center justify-center rounded-[min(var(--radius-sm),25%)] border border-input bg-transparent text-background outline-none pointer-fine:size-4';
+  'relative inline-flex size-6 shrink-0 items-center justify-center rounded-[min(var(--radius-sm),25%)] border border-input bg-transparent text-background outline-none pointer-fine:size-4';
 
 const CHECKED =
   'data-checked:border-foreground data-checked:bg-foreground data-indeterminate:border-foreground data-indeterminate:bg-foreground';
 
 const HOVER = 'not-data-disabled:data-unchecked:hover:bg-accent';
 
-const MOTION =
-  'transition-[color,background-color,border-color] duration-150 ease-out';
+const PRESS = 'press [--press-weight:3]';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -28,7 +27,7 @@ export const CHECKBOX_CLASS = cn(
   BOX,
   CHECKED,
   HOVER,
-  MOTION,
+  PRESS,
   FOCUS,
   INVALID,
   STATE,
@@ -38,10 +37,12 @@ export const CHECKBOX_CLASS = cn(
 
 export const INDICATOR_CLASS = cn(
   'flex items-center justify-center',
-  '[&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 pointer-fine:[&_svg]:size-3',
-  'transition-[opacity,scale] duration-150 ease-out',
-  'data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0',
-  'motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100',
+  '[&_svg]:pointer-events-none [&_svg]:size-4.5 [&_svg]:shrink-0 pointer-fine:[&_svg]:size-3',
+  'transition-[opacity,scale] duration-350 ease-land data-ending-style:duration-100 data-ending-style:ease-out',
+  'data-starting-style:scale-50 data-ending-style:scale-50 data-ending-style:opacity-0',
+  '[&_path]:[stroke-dasharray:24] [&_path]:transition-[stroke-dashoffset] [&_path]:duration-250 [&_path]:ease-out',
+  'data-starting-style:[&_path]:[stroke-dashoffset:-24]',
+  'motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100 motion-reduce:[&_path]:transition-none',
 );
 
 export const GROUP_CLASS = 'flex flex-col gap-4 pointer-fine:gap-2';

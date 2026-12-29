@@ -12,10 +12,7 @@ export type ButtonStyle = {
 const LAYOUT =
   'group/button relative inline-flex shrink-0 items-center justify-center rounded-control pointer-coarse:rounded-full text-label whitespace-nowrap select-none';
 
-const MOTION =
-  'transition-[color,background-color,scale] duration-150 ease-out';
-
-const PRESS = 'motion-safe:not-data-disabled:not-data-pending:active:scale-97';
+const ICON_PRESS = '[--press-weight:2]';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -28,15 +25,7 @@ const NO_TAP_DELAY_OR_FLASH =
 
 const ICONS = '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0';
 
-const BASE = cn(
-  LAYOUT,
-  MOTION,
-  PRESS,
-  FOCUS,
-  STATE,
-  NO_TAP_DELAY_OR_FLASH,
-  ICONS,
-);
+const BASE = cn(LAYOUT, 'press', FOCUS, STATE, NO_TAP_DELAY_OR_FLASH, ICONS);
 
 export const CONTENT_CLASS =
   'min-w-0 inline-flex items-center gap-2 group-data-pending/button:opacity-0 pointer-fine:gap-1.5';
@@ -76,7 +65,7 @@ export const BUTTON_VARIANTS = [
     name: 'ghost',
     title: 'Ghost',
     className:
-      'not-data-disabled:not-data-pending:hover:bg-accent not-data-disabled:not-data-pending:hover:text-accent-foreground not-data-disabled:not-data-pending:active:bg-accent not-data-disabled:not-data-pending:active:text-accent-foreground',
+      'not-data-disabled:not-data-pending:hover:bg-accent not-data-disabled:not-data-pending:hover:text-accent-foreground data-pressed:bg-accent data-pressed:text-accent-foreground',
     what: 'An action that stays out of sight until it is wanted, where many sit together.',
     uses: ['Toolbars', 'Row actions', 'Close', 'Headers'],
   },
@@ -84,7 +73,7 @@ export const BUTTON_VARIANTS = [
     name: 'quiet',
     title: 'Quiet',
     className:
-      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground not-data-disabled:not-data-pending:active:bg-foreground/5 not-data-disabled:not-data-pending:active:text-foreground aria-expanded:text-foreground',
+      'text-muted-foreground not-data-disabled:not-data-pending:hover:bg-foreground/5 not-data-disabled:not-data-pending:hover:text-foreground data-pressed:bg-foreground/5 data-pressed:text-foreground aria-expanded:text-foreground',
     what: 'A small action that sits under or beside content and should not compete with it: muted until the pointer is on it, then the text color on a faint wash.',
     uses: ['Copy', 'Retry', 'Like', 'Actions under a message'],
   },
@@ -126,21 +115,21 @@ export const BUTTON_SIZES = [
   {
     name: 'icon',
     title: 'Icon',
-    className: 'size-control',
+    className: cn('size-control', ICON_PRESS),
     what: 'A square button holding only an icon: 44px under a thumb, 36px under a mouse. It needs an `aria-label`.',
     uses: ['Close', 'More', 'Toolbars'],
   },
   {
     name: 'icon-sm',
     title: 'Small icon',
-    className: cn('size-control-sm', TOUCH_BAND),
+    className: cn('size-control-sm', ICON_PRESS, TOUCH_BAND),
     what: 'A smaller square for an icon alone where several sit in a row: 40px under a thumb, with a band that makes the target 44px, and 32px under a mouse. It needs an `aria-label`.',
     uses: ['Actions under a message', 'Row actions', 'Dense toolbars'],
   },
   {
     name: 'icon-xs',
     title: 'Extra small icon',
-    className: cn('size-control-xs [&_svg]:size-3.5', TOUCH_BAND),
+    className: cn('size-control-xs [&_svg]:size-3.5', ICON_PRESS, TOUCH_BAND),
     what: 'The smallest square for an icon alone, inline beside text or in a dense desktop tool: 28px everywhere, with a band that makes the target 44px tall on touch. It needs an `aria-label`.',
     uses: ['A row’s inline action', 'A panel’s close', 'Dense toolbars'],
   },

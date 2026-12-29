@@ -13,7 +13,8 @@ import {
   MenuTrigger,
 } from '../../components/menu/index.ts';
 import { Spinner } from '../../components/spinner/index.ts';
-import { cn } from '../../foundations/index.ts';
+import { answerPress } from '../../components/shared/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 
 export interface Account {
   readonly id: string;
@@ -64,7 +65,7 @@ export function Face({
 }
 
 const TARGET =
-  'relative grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[scale] duration-150 ease-out touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-97';
+  'relative grid size-11 shrink-0 place-items-center rounded-full outline-none press touch-manipulation [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [--press-weight:2]';
 
 export function Remembered({ account }: { readonly account: Account }) {
   return (
@@ -150,6 +151,7 @@ export function AccountMenu({
     <Menu open={open} onOpenChange={setOpen}>
       <MenuTrigger
         aria-label={`Accounts. Signed in as ${active.email}`}
+        onPointerDown={answerPress(undefined, () => feedback('press'))}
         className={TARGET}
       >
         <Face account={active} />

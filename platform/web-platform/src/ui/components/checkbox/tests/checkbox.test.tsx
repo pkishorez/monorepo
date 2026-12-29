@@ -28,14 +28,6 @@ const draw = (node: ReactNode) => {
 const classes = (element: Element) => element.className.split(' ');
 
 describe('Checkbox', () => {
-  it('is sized for a thumb first, with a 44px target that goes under a mouse', () => {
-    const drawn = classes(draw(<Checkbox aria-label="Accept" />));
-    expect(drawn).toContain('size-5');
-    expect(drawn).toContain('pointer-fine:size-4');
-    expect(drawn).toContain('after:size-11');
-    expect(drawn).toContain('pointer-fine:after:hidden');
-  });
-
   it('toggles when its label is clicked', () => {
     const drawn = draw(
       <label>

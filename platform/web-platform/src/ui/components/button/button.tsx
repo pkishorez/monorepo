@@ -1,6 +1,7 @@
 import { Button as Primitive } from '@ui-sdk/react/button';
 import type { ComponentProps, ReactNode } from 'react';
-import { refuseWhenDisabled } from '../shared/index.ts';
+import { feedback } from '../../foundations/index.ts';
+import { answerPress } from '../shared/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
   CONTENT_CLASS,
@@ -61,7 +62,7 @@ export function Button({
   return (
     <Primitive
       {...props}
-      onPointerDown={refuseWhenDisabled(props.onPointerDown)}
+      onPointerDown={answerPress(props.onPointerDown, () => feedback('press'))}
       className={buttonClass(variant, size, className, flush)}
     >
       <span className={CONTENT_CLASS}>{children}</span>

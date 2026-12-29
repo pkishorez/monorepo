@@ -5,8 +5,8 @@ import {
 } from '@ui-sdk/react/checkbox';
 import { CheckIcon, MinusIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import { cn } from '../../foundations/index.ts';
-import { refuseWhenDisabled } from '../shared/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
+import { answerPress } from '../shared/index.ts';
 import { CHECKBOX_CLASS, GROUP_CLASS, INDICATOR_CLASS } from './styles.ts';
 
 export type CheckboxProps = Omit<
@@ -26,7 +26,11 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
   return (
     <Primitive
       {...props}
-      onPointerDown={refuseWhenDisabled(props.onPointerDown)}
+      onPointerDown={answerPress(props.onPointerDown)}
+      onCheckedChange={(checked, details) => {
+        feedback('change');
+        props.onCheckedChange?.(checked, details);
+      }}
       className={cn(CHECKBOX_CLASS, className)}
     >
       <CheckboxIndicator className={INDICATOR_CLASS}>

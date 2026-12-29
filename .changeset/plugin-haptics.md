@@ -8,7 +8,7 @@
 
 **Minor**
 
-- `play` takes a pattern by name: `light`, `medium` and `heavy` taps, or `success` and `error` outcomes, the same on every platform.
+- `play` takes a pattern by name: `tick`, `light`, `medium` and `heavy` taps, or `success`, `attention` and `error` outcomes, the same on every platform.
 
 **Patch**
 

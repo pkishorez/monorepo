@@ -1,5 +1,6 @@
 export { Pages } from './pages.ts';
 export { routes } from './routes.ts';
+export { PRESSES, SOUNDS } from './shared/feel/index.ts';
 
 export type { Place } from './routes.ts';
 export type { SupportShown } from './shared/records/index.ts';

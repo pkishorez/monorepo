@@ -14,8 +14,9 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import type { ComponentProps, JSXElementConstructor, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { Button } from '../button/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
@@ -173,6 +174,14 @@ const ICONS: Partial<Record<ToastType, ReactNode>> = {
   loading: <Spinner aria-hidden="true" />,
 };
 
+function TypeIcon({ type }: { readonly type: ToastType }) {
+  useEffect(() => {
+    if (type === 'success') feedback('done');
+    if (type === 'error') feedback('fail');
+  }, [type]);
+  return ICONS[type];
+}
+
 export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
   /** What screen readers call each toast's × button, in the page's language. */
   readonly closeLabel?: string;
@@ -190,7 +199,7 @@ export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
     <ToastRegion {...props}>
       {(item) => (
         <Toast>
-          {item.type ? ICONS[item.type] : null}
+          {item.type ? <TypeIcon type={item.type} /> : null}
           <div className={TEXT_CLASS}>
             <ToastTitle />
             <ToastDescription />

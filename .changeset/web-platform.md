@@ -41,6 +41,8 @@
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
 - `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
 - `shadow-popup` is the shadow of what floats with a border of its own: a menu, a dialog, a toast.
+- `ui/foundations` gives `feedback`, which says that a moment came, such as `sent` or `done`, and `onFeedback`, which hears every one, so an app plays its haptics and sounds in one place. The components say their own.
+- `press` is the class for how a control answers a finger, `--press-depth` how far it goes, and `ease-land` the spring it lands with.
 
 **Patch**
 
@@ -60,5 +62,7 @@
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.
 - The Account menu leaves for Google at once, without the Login Screen.
 - A `Spinner` is two dots that come together and part, in place of a ring that turns. A busy `StatusDot` and an `Activity` draw the same.
+- A press is seen, even the quickest tap: a button sinks at once and springs back. A `Switch` stretches while held, a `Checkbox` draws its check, and on touch both, and a `Radio`, are larger.
+- A `SwipeRow` fills with solid color once letting go will act.
 - In the dark theme, menus, dialogs and toasts stand clear of what is under them: a lighter fill, an edge of light and a deeper shadow.
 - Red, quiet text and the focus ring have more contrast in the light theme, and red in paper. A toast's success and warning icons have their color.

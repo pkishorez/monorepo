@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { GestureZone, useSwipe } from '@kestack/use-gesture';
 import {
   animate,
@@ -74,8 +74,8 @@ export type SwipeRowProps = {
 /**
  * A row that one finger swipes aside.
  *
- * Past 40% of its width, or on a fast flick, it arms with a buzz, and
- * letting go slides it out, closes its gap and calls `onSwipe`. Swipes the
+ * Past 40% of its width, or on a fast flick, it arms: what is behind it
+ * fills with color, and the phone taps back. Letting go then slides it out, closes its gap and calls `onSwipe`. Swipes the
  * other way, and up and down, are left to what is around it. A mouse never
  * swipes it.
  */
@@ -106,6 +106,13 @@ function Swiped(
   const [armed, setArmed] = useState(false);
   const [width, setWidth] = useState(400);
   const shown = useTransform(x, [0, sign * 24], [0, 1]);
+  const grown = useTransform(
+    x,
+    [0, sign * width * COMMIT_SHARE_OF_WIDTH],
+    [0.6, 1],
+  );
+  const edge = direction === 'left' ? 1 : 0;
+  const corner = useTransform(x, [0, sign * 40], [0, 16]);
   const latest = useRef({ props, sign });
   latest.current = { props, sign };
 
@@ -167,8 +174,7 @@ function Swiped(
   );
   useMotionValueEvent(swipe.willCommit, 'change', (will) => {
     setArmed(will);
-    if (!will) return;
-    navigator.vibrate?.(8);
+    if (will) feedback('pass');
   });
 
   return (
@@ -181,29 +187,37 @@ function Swiped(
           direction === 'left' ? 'justify-end pr-5' : 'justify-start pl-5',
           tone === 'destructive'
             ? armed
-              ? 'bg-destructive/20 text-destructive'
+              ? 'bg-destructive text-background'
               : 'bg-destructive/10 text-destructive'
             : armed
-              ? 'bg-muted text-foreground'
+              ? 'bg-foreground text-background'
               : 'bg-muted/60 text-muted-foreground',
         )}
       >
         <motion.span
-          animate={{ scale: armed ? 1.1 : 1 }}
-          transition={reduced ? { duration: 0 } : POP}
-          className="flex items-center gap-1.5 [&_svg]:size-4"
+          animate={
+            reduced ? {} : { scale: armed ? 1.2 : 1, x: armed ? sign * -10 : 0 }
+          }
+          transition={POP}
+          style={{ originX: edge }}
+          className="block"
         >
-          {props.label ?? (
-            <>
-              <Trash2 aria-hidden="true" /> Delete
-            </>
-          )}
+          <motion.span
+            style={reduced ? {} : { scale: grown, originX: edge }}
+            className="flex items-center gap-1.5 [&_svg]:size-5"
+          >
+            {props.label ?? (
+              <>
+                <Trash2 aria-hidden="true" /> Delete
+              </>
+            )}
+          </motion.span>
         </motion.span>
       </motion.div>
       <motion.div
-        style={{ x }}
+        style={{ x, borderRadius: corner }}
         data-swiping={swipe.state === 'tracking' || undefined}
-        className="relative bg-inherit"
+        className="relative overflow-hidden bg-inherit"
       >
         {props.children}
       </motion.div>

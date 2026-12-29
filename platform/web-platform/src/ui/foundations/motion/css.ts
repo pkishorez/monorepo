@@ -2,16 +2,18 @@ import { THEME_ATTRIBUTE, header } from '../shared/index.ts';
 import {
   DURATIONS,
   EASINGS,
+  LAND_CURVE,
   LOADING_AFTER,
   PAIR,
   PAIR_CURVE,
+  PRESS,
   PUNCH,
 } from './motion.ts';
 
 const HEADER = header({
   from: 'motion.ts',
   test: 'motion',
-  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` letting go.`,
+  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` letting go. \`press\` is how a control answers a finger: down at once while it is \`data-pressed\`, then landing with \`ease-land\`. \`--press-depth\` is how far it goes, and \`--press-weight\` how much more a small control does.`,
 });
 
 const marked = (): string =>
@@ -103,6 +105,39 @@ const loader = (): string => {
   ].join('\n');
 };
 
-/** The whole of `motion.css`: the curves on the marked element, what shows late, and how loading moves. */
+const land = (): string =>
+  [
+    '@theme {',
+    '  --ease-land: linear(',
+    LAND_CURVE.map((far) => `    ${Number(far.toFixed(4))}`).join(',\n'),
+    '  );',
+    '}',
+  ].join('\n');
+
+const press = (): string => {
+  const depth = `var(--press-depth, ${PRESS.depth})`;
+  return [
+    '@utility press {',
+    '  transition:',
+    `    color 150ms cubic-bezier(${OUT}),`,
+    `    background-color 150ms cubic-bezier(${OUT}),`,
+    `    border-color 150ms cubic-bezier(${OUT}),`,
+    `    filter 250ms cubic-bezier(${OUT}),`,
+    `    scale ${PRESS.landMs}ms var(--ease-land);`,
+    '',
+    '  &[data-pressed] {',
+    `    filter: brightness(calc(1 + ${depth} * 2));`,
+    `    transition-duration: ${PRESS.downMs}ms;`,
+    '    transition-timing-function: ease-out;',
+    '',
+    '    @media (prefers-reduced-motion: no-preference) {',
+    `      scale: calc(1 + ${depth} * var(--press-weight, 1));`,
+    '    }',
+    '  }',
+    '}',
+  ].join('\n');
+};
+
+/** The whole of `motion.css`: the curves on the marked element, what shows late, how loading moves, and how a press does. */
 export const renderMotionCss = (): string =>
-  `${[HEADER, shownLate(), pair(), loader(), marked()].join('\n\n')}\n`;
+  `${[HEADER, shownLate(), pair(), loader(), land(), press(), marked()].join('\n\n')}\n`;

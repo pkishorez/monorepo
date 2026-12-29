@@ -26,12 +26,28 @@ export const routes = Router.define(
         'One app on the web, phones and the desktop: where it runs, and its updates.',
       ),
     ),
+    Color: Route.at(
+      '/color',
+      about(
+        '/color',
+        'Color',
+        'One thing on a screen stands out. Every color of the design, and everything drawn with it.',
+      ),
+    ),
+    Feedback: Route.at(
+      '/feedback',
+      about(
+        '/feedback',
+        'Feedback',
+        'How the app answers a finger: what moves, what you feel and what you hear.',
+      ),
+    ),
     Haptics: Route.at(
       '/haptics',
       about(
         '/haptics',
         'Haptics',
-        'Five patterns you feel, from a light tap to an error, played the same way on every phone.',
+        'Seven patterns you feel, from a tick to an error, played the same way on every phone.',
       ),
     ),
     Updates: Route.at(

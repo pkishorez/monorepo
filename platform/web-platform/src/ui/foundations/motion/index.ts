@@ -2,8 +2,10 @@ export { renderMotionCss } from './css.ts';
 export {
   DURATIONS,
   EASINGS,
+  LAND_CURVE,
   PAIR,
   PAIR_CURVE,
+  PRESS,
   PUNCH,
   SPRING,
   exitOf,

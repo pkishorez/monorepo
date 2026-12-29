@@ -31,7 +31,7 @@ export const ROW_LINES_CLASS = {
 } as const;
 
 export const PRESS_CLASS =
-  'transition-colors duration-150 ease-out outline-none select-none hover:bg-foreground/5 active:bg-foreground/5 pointer-coarse:active:delay-100 focus-visible:bg-foreground/5 aria-[current=page]:bg-foreground/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]';
+  'transition-colors duration-150 ease-out outline-none select-none hover:bg-foreground/5 active:bg-foreground/8 active:duration-75 pointer-coarse:not-active:duration-300 pointer-coarse:active:delay-50 focus-visible:bg-foreground/5 aria-[current=page]:bg-foreground/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [-webkit-touch-callout:none]';
 
 export const LEAD_CLASS = 'flex shrink-0 items-center self-start';
 export const LEAD_LINE_CLASS = {

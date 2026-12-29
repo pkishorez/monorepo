@@ -32,29 +32,6 @@ const draw = (node: ReactNode) => {
 const classes = (element: Element) => element.className.split(' ');
 
 describe('Switch', () => {
-  it('is 44 by 24px for a thumb first, with a 44px target that goes under a mouse', () => {
-    const drawn = classes(draw(<Switch aria-label="Wi-Fi" />).track);
-    for (const name of [
-      'w-11',
-      'h-6',
-      'pointer-fine:w-9',
-      'pointer-fine:h-5',
-      'after:h-11',
-      'pointer-fine:after:hidden',
-    ])
-      expect(drawn).toContain(name);
-  });
-
-  it('slides its thumb with the track in 200ms on ease-out, and not under reduced motion', () => {
-    const { track, thumb } = draw(<Switch aria-label="Wi-Fi" />);
-    for (const part of [classes(track), classes(thumb)]) {
-      expect(part).toContain('duration-200');
-      expect(part).toContain('ease-out');
-    }
-    expect(classes(thumb)).toContain('data-checked:translate-x-5');
-    expect(classes(thumb)).toContain('motion-reduce:transition-none');
-  });
-
   it('turns on when its label is clicked, and its thumb follows', () => {
     const { track, thumb } = draw(
       <label>

@@ -50,6 +50,14 @@ export const GROUPS: ReadonlyArray<Group> = [
     ],
   },
   {
+    id: 'design',
+    label: 'Design guidelines',
+    items: [
+      { place: 'Color', label: 'Color', to: routes.Color() },
+      { place: 'Feedback', label: 'Feedback', to: routes.Feedback() },
+    ],
+  },
+  {
     id: 'device',
     label: 'Device',
     items: [

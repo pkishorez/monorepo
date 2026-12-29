@@ -164,7 +164,8 @@ neither, leave it out.
 
 | What                                             | How                                                                                            |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| A press, a hover                                 | 150ms, `ease-out`; a pressed button is `scale-97`                                              |
+| A hover                                          | 150ms, `ease-out`                                                                              |
+| A press                                          | Down in 70ms, back on `ease-land`, which goes a little past and returns: the `press` class     |
 | A menu, a toast, a tooltip                       | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing              |
 | A dialog, a drawer                               | 250ms on the sheet curve `cubic-bezier(0.32, 0.72, 0, 1)`, leaving in 200ms                    |
 | A page or a whole screen coming in from a tap    | a spring, `visualDuration` 0.22 to 0.3, no bounce                                              |
@@ -193,6 +194,31 @@ neither, leave it out.
 - Under reduced motion nothing travels or scales; colors and opacity still
   fade.
 - A toast waits while it is read: held, hovered, or in a hidden window.
+
+## How it feels
+
+A press on glass has to be seen, felt and, a few times a day, heard. Each
+moment has one name, from `feedback` in `@kestack/web-platform/ui/foundations`,
+and that name decides all three. The app listens in one place, `onFeedback`,
+and plays its haptics and sounds there; no screen calls either.
+
+| Moment   | When                                              | Seen                            | Felt      | Heard            |
+| -------- | ------------------------------------------------- | ------------------------------- | --------- | ---------------- |
+| `press`  | A finger is on a button                           | It sinks, and springs back      | Tick      |                  |
+| `change` | A switch, a checkbox, a radio, a tab: a new value | The mark springs into place     | Light     |                  |
+| `pass`   | A swipe or a hold reaches the point where it acts | What is behind fills with color | Heavy     |                  |
+| `sent`   | What they wrote is on its way                     | It moves into the chat          | Medium    | One note, rising |
+| `done`   | Work they waited for went well                    | A toast                         | Success   | Two notes, up    |
+| `ask`    | The app waits for their answer                    | A dialog                        | Attention | One note, twice  |
+| `fail`   | It went wrong                                     | A toast that says why           | Error     | Two notes, down  |
+
+- **The components say `press`, `change` and `pass`,** and a toast says `done`
+  and `fail`. An app says only `sent` and `ask`.
+- **The smaller it is, the more it moves.** A wide row never shrinks: it takes a wash.
+- **Even the quickest tap shows.** A press is held for a moment after the
+  finger is gone, and dropped at once when it turns into a scroll.
+- **Sound is off until the person turns it on.**
+- **Nothing is only felt or only heard.** Many devices can do neither.
 
 ## How it looks
 

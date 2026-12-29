@@ -1,18 +1,19 @@
 import { cn } from '../../foundations/index.ts';
 
 const CIRCLE =
-  'relative inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-input bg-transparent outline-none pointer-fine:size-4';
+  'relative inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-input bg-transparent outline-none pointer-fine:size-4';
 
 const CHECKED = 'data-checked:border-foreground data-checked:bg-foreground';
 
-const HOVER =
-  'not-data-disabled:data-unchecked:hover:bg-accent data-unchecked:transition-colors data-unchecked:duration-150 data-unchecked:ease-out';
+const HOVER = 'not-data-disabled:data-unchecked:hover:bg-accent';
+
+const PRESS = 'press [--press-weight:3]';
 
 const DOT = cn(
-  "before:block before:size-2 before:rounded-full before:bg-background before:content-[''] pointer-fine:before:size-1.5",
-  'before:scale-50 before:opacity-0',
+  "before:block before:size-2.5 before:rounded-full before:bg-background before:content-[''] pointer-fine:before:size-1.5",
+  'before:scale-25 before:opacity-0',
   'data-checked:before:scale-100 data-checked:before:opacity-100',
-  'data-checked:before:transition-[scale,opacity] data-checked:before:duration-150 data-checked:before:ease-out',
+  'data-checked:before:transition-[scale,opacity] data-checked:before:duration-350 data-checked:before:ease-land',
   'motion-reduce:before:scale-100 motion-reduce:data-checked:before:transition-none',
 );
 
@@ -33,6 +34,7 @@ export const RADIO_CLASS = cn(
   CIRCLE,
   CHECKED,
   HOVER,
+  PRESS,
   DOT,
   FOCUS,
   INVALID,

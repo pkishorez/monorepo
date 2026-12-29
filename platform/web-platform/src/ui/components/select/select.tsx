@@ -13,8 +13,8 @@ import type { SelectProps as PrimitiveProps } from '@ui-sdk/react/select';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
-import { Overlay, refuseWhenDisabled } from '../shared/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
+import { Overlay, answerPress } from '../shared/index.ts';
 import {
   CHEVRON_CLASS,
   CONTENT_CLASS,
@@ -92,7 +92,7 @@ export function SelectTrigger({
   return (
     <TriggerPrimitive
       {...props}
-      onPointerDown={refuseWhenDisabled(props.onPointerDown)}
+      onPointerDown={answerPress(props.onPointerDown, () => feedback('press'))}
       className={cn(TRIGGER_CLASS, className)}
     >
       {children}

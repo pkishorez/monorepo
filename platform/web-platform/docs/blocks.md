@@ -151,8 +151,8 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   content's edge.
 - A row is the app's own `button` or link, drawn with `rowClass` and marked
   with `ROW_DATA`, so a navigable list can move between rows.
-- On touch, a row's press shows late, so a scroll doesn't light every row it
-  crosses.
+- On touch, a row's press shows 50ms late, so a scroll doesn't light every
+  row it crosses, and fades slowly, so a tap is seen.
 - From `lg` a row's wash is inset: the row stands 8px in from each side with
   rounded corners, and its padding gives the 8px back, so its text stays on
   the gutter and nothing moves when a row becomes current. The hairline above

@@ -10,9 +10,12 @@ Hybrid is the proving ground for plugins and shells
 comes back here, with its page, once its API is agreed.
 
 It is a Kabuki Start app on the Web Platform, signed in through the Auth
-Worker with the Account Switcher in its header. Three pages, in a sidebar
+Worker with the Account Switcher in its header. Its pages are in a sidebar
 laid out like the docs'. **Overview** (`/`) shows where the app runs
 (`web`, `ios`, `android` or `desktop`, and whether the PWA is installed).
+**Color** (`/color`) and
+**Feedback** (`/feedback`) are the design guidelines, to look at and to feel
+on a phone. **Haptics** (`/haptics`) plays each pattern.
 **Updates** (`/updates`) shows the version running, when it was built and
 downloaded, and checks for, downloads and switches to a new one. **Auth**
 (`/auth`) signs in with Google and shows who the API says is

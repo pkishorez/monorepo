@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { shake } from '../shared/index.ts';
+import { answerPress, shake } from '../shared/index.ts';
 import { ROW_CAPTION_CLASS, ROW_CLASS, ROW_TITLE_CLASS } from './styles.ts';
 import { Switch, type SwitchProps } from './switch.tsx';
+
+const answerRow = answerPress<HTMLLabelElement>();
 
 export type SwitchRowProps = Omit<SwitchProps, 'aria-label' | 'className'> & {
   /** Names the setting, and stays the same on or off. */
@@ -29,7 +31,8 @@ export function SwitchRow({
 }: SwitchRowProps) {
   const track = useRef<HTMLButtonElement>(null);
   const refuse = (event: PointerEvent<HTMLLabelElement>) => {
-    if (!disabled || track.current === null) return;
+    if (!disabled) return answerRow(event);
+    if (track.current === null) return;
     if (event.target instanceof Node && track.current.contains(event.target))
       return;
     shake(track.current);

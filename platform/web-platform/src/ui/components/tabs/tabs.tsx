@@ -25,7 +25,7 @@ import {
   type ReactNode,
   type UIEvent,
 } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { ScreenSwipes } from '../shared/index.ts';
 import {
   Empty,
@@ -160,6 +160,10 @@ export function Tabs({
     <Primitive
       {...props}
       controller={control}
+      onValueChange={(value, details) => {
+        feedback('change');
+        props.onValueChange?.(value, details);
+      }}
       data-tabs=""
       className={cn('flex flex-col gap-4', fill && FILL_CLASS, className)}
     >

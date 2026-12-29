@@ -3,8 +3,8 @@ import {
   Radio as Primitive,
 } from '@ui-sdk/react/radio';
 import type { ComponentProps } from 'react';
-import { cn } from '../../foundations/index.ts';
-import { refuseWhenDisabled } from '../shared/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
+import { answerPress } from '../shared/index.ts';
 import { GROUP_CLASS, RADIO_CLASS } from './styles.ts';
 
 export type RadioGroupProps<T extends string = string> = Omit<
@@ -25,7 +25,14 @@ export function RadioGroup<T extends string = string>({
   ...props
 }: RadioGroupProps<T>) {
   return (
-    <GroupPrimitive<T> {...props} className={cn(GROUP_CLASS, className)} />
+    <GroupPrimitive<T>
+      {...props}
+      onValueChange={(value, details) => {
+        feedback('change');
+        props.onValueChange?.(value, details);
+      }}
+      className={cn(GROUP_CLASS, className)}
+    />
   );
 }
 
@@ -46,7 +53,7 @@ export function Radio({ className, ...props }: RadioProps) {
   return (
     <Primitive
       {...props}
-      onPointerDown={refuseWhenDisabled(props.onPointerDown)}
+      onPointerDown={answerPress(props.onPointerDown)}
       className={cn(RADIO_CLASS, className)}
     />
   );

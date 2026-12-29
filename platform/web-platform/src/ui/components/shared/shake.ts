@@ -1,5 +1,3 @@
-import type { PointerEvent, PointerEventHandler } from 'react';
-
 export const SHAKE_MS = 250;
 
 const SHAKE: Keyframe[] = [
@@ -25,17 +23,3 @@ export function shake(element: Element): void {
     id: 'refuse',
   });
 }
-
-export const refuseWhenDisabled =
-  <T extends Element>(
-    handler?: PointerEventHandler<T>,
-  ): PointerEventHandler<T> =>
-  (event: PointerEvent<T>) => {
-    handler?.(event);
-    const control = event.currentTarget;
-    if (
-      control.hasAttribute('data-disabled') ||
-      control.hasAttribute('disabled')
-    )
-      shake(control);
-  };

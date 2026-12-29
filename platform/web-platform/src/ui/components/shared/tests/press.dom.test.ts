@@ -1,6 +1,6 @@
 import type { PointerEvent } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SHAKE_MS, refuseWhenDisabled, shake } from '../index.ts';
+import { SHAKE_MS, answerPress, shake } from '../index.ts';
 
 let reducedMotion = false;
 const animate = vi.fn();
@@ -19,9 +19,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const press = (button: HTMLButtonElement, handler?: () => void) =>
-  refuseWhenDisabled<HTMLButtonElement>(handler)({
+const press = (
+  button: HTMLButtonElement,
+  handler?: () => void,
+  onPress?: () => void,
+) =>
+  answerPress<HTMLButtonElement>(
+    handler,
+    onPress,
+  )({
     currentTarget: button,
+    button: 0,
   } as unknown as PointerEvent<HTMLButtonElement>);
 
 const button = (disabled: boolean) => {
@@ -31,7 +39,7 @@ const button = (disabled: boolean) => {
   return element;
 };
 
-describe('refuseWhenDisabled', () => {
+describe('answerPress', () => {
   it('shakes a disabled control, once, side to side and back to rest', () => {
     press(button(true));
     expect(animate).toHaveBeenCalledTimes(1);
@@ -66,5 +74,33 @@ describe('refuseWhenDisabled', () => {
     reducedMotion = true;
     shake(button(true));
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('shows even the quickest tap, and lets go of a press that scrolls at once', () => {
+    vi.useFakeTimers();
+    const element = button(false);
+    const isShown = () => element.hasAttribute('data-pressed');
+    press(element);
+    dispatchEvent(new Event('pointerup'));
+    vi.advanceTimersByTime(50);
+    expect(isShown()).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(isShown()).toBe(false);
+    press(element);
+    dispatchEvent(new Event('pointercancel'));
+    vi.advanceTimersByTime(0);
+    expect(isShown()).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('tells of a press only when it will do something', () => {
+    const onPress = vi.fn();
+    const pending = button(false);
+    pending.setAttribute('data-pending', '');
+    press(pending, undefined, onPress);
+    press(button(true), undefined, onPress);
+    expect(onPress).not.toHaveBeenCalled();
+    press(button(false), undefined, onPress);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
