@@ -1,6 +1,6 @@
 import { keep, play, playChosen, settle, stop } from './effects/index.js';
 import { ScenariosShape } from './shape.js';
-import type { Batch, Chosen, Run } from './shape.js';
+import type { Chosen, Run } from './shape.js';
 
 const runOf = (
   { id, project, worktree, scenario, name }: Chosen,
@@ -17,14 +17,40 @@ const runOf = (
   ...how,
 });
 
-const playing = (batch: Batch, now: number) =>
-  ({
-    _tag: 'Playing',
-    batch,
-    runs: batch.chosen.map((one) =>
-      runOf(one, { status: 'Playing', startedAt: now }),
-    ),
-  }) as const;
+const unique = (
+  chosen: ReadonlyArray<Chosen>,
+  taken: ReadonlyArray<Chosen>,
+) => {
+  const seen = new Set(taken.map(({ id }) => id));
+  return chosen.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+};
+
+const fill = (
+  active: ReadonlyArray<Chosen>,
+  runs: ReadonlyArray<Run>,
+  waiting: ReadonlyArray<Chosen>,
+  limit: number,
+  now: number,
+) => {
+  const free = Math.max(0, Math.max(1, limit) - active.length);
+  const starting = waiting.slice(0, free);
+  const nextActive = [...active, ...starting];
+  const nextRuns = [
+    ...runs,
+    ...starting.map((one) => runOf(one, { status: 'Playing', startedAt: now })),
+  ];
+  return {
+    waiting: waiting.slice(free),
+    state:
+      nextActive.length === 0
+        ? ({ _tag: 'Idle' } as const)
+        : ({ _tag: 'Playing', active: nextActive, runs: nextRuns } as const),
+  };
+};
 
 const endedAt = (
   run: Run,
@@ -46,18 +72,16 @@ const withRuns = (all: ReadonlyArray<Run>, more: ReadonlyArray<Run>) => [
   ...more,
 ];
 
-const notPlayed = (waiting: ReadonlyArray<Batch>, now: number) =>
-  waiting
-    .flatMap(({ chosen }) => chosen)
-    .map((one) =>
-      runOf(one, {
-        status: 'Stopped',
-        startedAt: now,
-        endedAt: now,
-      }),
-    );
+const notPlayed = (waiting: ReadonlyArray<Chosen>, now: number) =>
+  waiting.map((one) =>
+    runOf(one, {
+      status: 'Stopped',
+      startedAt: now,
+      endedAt: now,
+    }),
+  );
 
-const keepIn = ({ chosen }: Batch, runs: ReadonlyArray<Run>) =>
+const keepIn = (chosen: ReadonlyArray<Chosen>, runs: ReadonlyArray<Run>) =>
   keep({
     kept: chosen.flatMap(({ id, folder }) =>
       runs.filter((run) => run.id === id).map((run) => ({ folder, run })),
@@ -65,30 +89,41 @@ const keepIn = ({ chosen }: Batch, runs: ReadonlyArray<Run>) =>
   });
 
 export const Scenarios = ScenariosShape.build({
-  init: () => ({
-    model: { waiting: [], ended: [] },
+  init: ({ limit }) => ({
+    model: { limit, waiting: [], keeping: [], ended: [] },
     state: { _tag: 'Idle' },
   }),
   operations: { play: playChosen, stop, settle },
+  on: {
+    Kept: ({ ids }, { model }) => ({
+      model: { keeping: model.keeping.filter((one) => !ids.includes(one)) },
+    }),
+  },
   states: {
     Idle: {
       on: {
-        Chose: ({ batches, now }) => {
-          const [batch, ...waiting] = batches;
-          return batch === undefined
-            ? {}
-            : {
-                model: { waiting },
-                state: playing(batch, now),
-              };
+        Chose: ({ chosen, now }, { model }) => {
+          const fresh = unique(chosen, []);
+          if (fresh.length === 0) return {};
+          const { waiting, state } = fill([], [], fresh, model.limit, now);
+          return { model: { waiting }, state };
         },
       },
     },
     Playing: {
       on: {
-        Chose: ({ batches }, { model }) => ({
-          model: { waiting: [...model.waiting, ...batches] },
-        }),
+        Chose: ({ chosen, now }, { model, state }) => {
+          const fresh = unique(chosen, [...state.active, ...model.waiting]);
+          if (fresh.length === 0) return {};
+          const { waiting, state: next } = fill(
+            state.active,
+            state.runs,
+            [...model.waiting, ...fresh],
+            model.limit,
+            now,
+          );
+          return { model: { waiting }, state: next };
+        },
         StepBegan: ({ id, name, now }, { state }) => ({
           state: {
             ...state,
@@ -136,52 +171,53 @@ export const Scenarios = ScenariosShape.build({
           },
         }),
         Ended: ({ id, problem, now }, { model, state }) => {
-          const runs = state.runs.map((run) =>
-            run.id === id && run.status === 'Playing'
-              ? endedAt(
-                  run,
-                  problem === null ? 'Passed' : 'Failed',
-                  problem,
-                  now,
-                )
-              : run,
+          const done = state.runs.find((run) => run.id === id);
+          if (done === undefined) return {};
+          const finished = endedAt(
+            done,
+            problem === null ? 'Passed' : 'Failed',
+            problem,
+            now,
           );
-          const command = keepIn(
-            state.batch,
-            runs.filter((run) => run.id === id),
+          const command = keepIn(state.active, [finished]);
+          const { waiting, state: next } = fill(
+            state.active.filter((one) => one.id !== id),
+            state.runs.filter((one) => one.id !== id),
+            model.waiting,
+            model.limit,
+            now,
           );
-          if (runs.some(({ status }) => status === 'Playing'))
-            return { state: { ...state, runs }, command };
-          const [next, ...waiting] = model.waiting;
           return {
-            model: { waiting, ended: withRuns(model.ended, runs) },
-            state: next === undefined ? { _tag: 'Idle' } : playing(next, now),
+            model: {
+              waiting,
+              keeping: [...model.keeping, finished.id],
+              ended: withRuns(model.ended, [finished]),
+            },
+            state: next,
             command,
           };
         },
         StopAsked: ({ now }, { model, state }) => {
           const runs = state.runs.map((run) =>
-            run.status === 'Playing' ? endedAt(run, 'Stopped', null, now) : run,
+            endedAt(run, 'Stopped', null, now),
           );
           return {
             model: {
               waiting: [],
+              keeping: [...model.keeping, ...runs.map(({ id }) => id)],
               ended: withRuns(model.ended, [
                 ...runs,
                 ...notPlayed(model.waiting, now),
               ]),
             },
             state: { _tag: 'Idle' },
-            command: keepIn(state.batch, runs),
+            command: keepIn(state.active, runs),
           };
         },
       },
       workers: {
         play: {
-          each: ({ state }) =>
-            state.runs
-              .filter(({ status }) => status === 'Playing')
-              .map(({ id }) => id),
+          each: ({ state }) => state.runs.map(({ id }) => id),
           run: play,
         },
       },

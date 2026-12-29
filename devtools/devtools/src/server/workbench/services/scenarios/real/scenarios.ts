@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { availableParallelism, totalmem } from 'node:os';
 import { join } from 'node:path';
 import { Clock, Effect, Layer, Option, Schema, Struct } from 'effect';
 import { Runtime } from '@kestack/kabuki';
@@ -24,7 +25,11 @@ import {
   runFileIn,
   Scenarios as ScenariosActor,
 } from './actor-scenarios/index.js';
-import type { Batch, Chosen } from './actor-scenarios/index.js';
+import type { Chosen } from './actor-scenarios/index.js';
+
+const BY_CORES = Math.floor(availableParallelism() / 3);
+const BY_MEMORY = Math.floor(totalmem() / (5 * 1024 ** 3));
+const MOST_AT_ONCE = Math.min(6, Math.max(2, Math.min(BY_CORES, BY_MEMORY)));
 
 const PICTURE = /^\d+-\d+\.png$/;
 
@@ -89,6 +94,7 @@ const make = Effect.gen(function* () {
   const player = yield* Player;
   const worktrees = yield* Worktrees;
   const { root: actor } = yield* Runtime.scoped(ScenariosActor, {
+    input: { limit: MOST_AT_ONCE },
     layer: Layer.succeedContext(services),
   });
 
@@ -167,9 +173,7 @@ const make = Effect.gen(function* () {
 
   const liveRuns = (): ReadonlyArray<ScenarioRun> => {
     const { model, state } = actor;
-    const waiting = model.waiting
-      .flatMap(({ chosen }) => chosen)
-      .map(waitingRun);
+    const waiting = model.waiting.map(waitingRun);
     if (state._tag === 'Idle') return waiting;
     return [...state.runs, ...waiting];
   };
@@ -228,8 +232,27 @@ const make = Effect.gen(function* () {
         const asked = all.filter((one) =>
           namesToAsk(one).some((name) => wanted.includes(name)),
         );
-        const chosenFor = ({ id, name, file }: (typeof asked)[number]) =>
-          ({
+        const since = yield* Clock.currentTimeMillis;
+        const tree = Option.getOrNull(
+          yield* Effect.option(worktrees.tree(place.path)),
+        );
+        const lastDuration = new Map(
+          keptRuns(place)
+            .filter(
+              ({ startedAt, endedAt }) =>
+                startedAt !== null && endedAt !== null,
+            )
+            .map(({ scenario, startedAt, endedAt }) => [
+              scenario,
+              (endedAt ?? 0) - (startedAt ?? 0),
+            ]),
+        );
+        const chosen = asked
+          .toSorted(
+            (a, b) =>
+              (lastDuration.get(b.id) ?? 0) - (lastDuration.get(a.id) ?? 0),
+          )
+          .map(({ id, name, file }): Chosen => ({
             id: runId(place, id),
             project,
             worktree,
@@ -238,23 +261,12 @@ const make = Effect.gen(function* () {
             path: place.path,
             file,
             folder: join(root(place.path), id),
-          }) satisfies Chosen;
-        const since = yield* Clock.currentTimeMillis;
-        const tree = Option.getOrNull(
-          yield* Effect.option(worktrees.tree(place.path)),
-        );
-        const batches = [...new Set(asked.map(sectionName))].flatMap(
-          (name): ReadonlyArray<Batch> => {
-            const [first, ...rest] = asked
-              .filter((one) => sectionName(one) === name)
-              .map(chosenFor);
-            return first === undefined
-              ? []
-              : [{ since, tree, rebuild, chosen: [first, ...rest] }];
-          },
-        );
+            since,
+            tree,
+            rebuild,
+          }));
         yield* Effect.catchTag(
-          actor.operations.play({ batches }),
+          actor.operations.play({ chosen }),
           'Stopped',
           () => refuse('DevTools is stopping.'),
         );

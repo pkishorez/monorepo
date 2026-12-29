@@ -1,30 +1,23 @@
 import { Clock, Effect } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import type { Batch, ScenariosShape } from '../shape.js';
+import type { Chosen, ScenariosShape } from '../shape.js';
 
 type Self = SelfOf<typeof ScenariosShape>;
 
 export const playChosen = (
   self: Self,
-  { batches }: { readonly batches: ReadonlyArray<Batch> },
+  { chosen }: { readonly chosen: ReadonlyArray<Chosen> },
 ) =>
   Effect.gen(function* () {
     const { model, state } = yield* self.get;
     const taken = new Set(
-      [...model.waiting, ...(state._tag === 'Idle' ? [] : [state.batch])]
-        .flatMap(({ chosen }) => chosen)
-        .map(({ id }) => id),
+      [...model.waiting, ...(state._tag === 'Idle' ? [] : state.active)].map(
+        ({ id }) => id,
+      ),
     );
     yield* self.send({
       _tag: 'Chose',
-      batches: batches.flatMap((batch) => {
-        const [first, ...rest] = batch.chosen.filter(
-          ({ id }) => !taken.has(id),
-        );
-        return first === undefined
-          ? []
-          : [{ ...batch, chosen: [first, ...rest] as const }];
-      }),
+      chosen: chosen.filter(({ id }) => !taken.has(id)),
       now: yield* Clock.currentTimeMillis,
     });
   });
@@ -42,9 +35,12 @@ export const settle = (
   { runs }: { readonly runs: ReadonlyArray<string> },
 ) =>
   Effect.asVoid(
-    self.until(({ model, state }) =>
-      [...model.waiting, ...(state._tag === 'Idle' ? [] : [state.batch])]
-        .flatMap(({ chosen }) => chosen)
-        .every(({ id }) => !runs.includes(id)),
+    self.until(
+      ({ model, state }) =>
+        [
+          ...model.waiting,
+          ...(state._tag === 'Idle' ? [] : state.active),
+        ].every(({ id }) => !runs.includes(id)) &&
+        runs.every((id) => !model.keeping.includes(id)),
     ),
   );

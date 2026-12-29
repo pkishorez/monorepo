@@ -50,6 +50,10 @@ const launch = ({ program, profile }: OpenAsked, port: number) =>
         args: [
           `--remote-debugging-port=${port}`,
           `--remote-allow-origins=http://${LOOPBACK}:${port}`,
+          '--disable-extensions',
+          '--disable-background-networking',
+          '--disable-default-apps',
+          '--disable-sync',
         ],
         handleSIGHUP: false,
         handleSIGINT: false,

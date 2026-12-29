@@ -19,18 +19,14 @@ export const Chosen = Schema.Struct({
   path: Schema.String,
   file: Schema.String,
   folder: Schema.String,
+  since: Schema.Number,
+  tree: Schema.NullOr(Schema.String),
+  rebuild: Schema.Boolean,
 });
 
 export const Step = ScenarioStep;
 
 export const Run = ScenarioRun;
-
-export const Batch = Schema.Struct({
-  since: Schema.Number,
-  tree: Schema.NullOr(Schema.String),
-  rebuild: Schema.Boolean,
-  chosen: Schema.NonEmptyArray(Chosen),
-});
 
 const now = Schema.Number;
 
@@ -40,15 +36,21 @@ const id = Schema.String.annotate({
 
 export const ScenariosShape = Actor.define('Scenarios', {
   description:
-    'Plays Scenarios on the running apps of their worktree, a Batch at a time: those of one Section, all together',
+    'Plays Scenarios on the running apps of their worktree, up to a limit at a time',
   requires: [Addresses, Browsers, Instances, Player],
-  model: { waiting: Schema.Array(Batch), ended: Schema.Array(Run) },
+  input: { limit: Schema.Number },
+  model: {
+    limit: Schema.Number,
+    waiting: Schema.Array(Chosen),
+    keeping: Schema.Array(Schema.String),
+    ended: Schema.Array(Run),
+  },
   state: {
     Idle: {},
-    Playing: { batch: Batch, runs: Schema.Array(Run) },
+    Playing: { active: Schema.Array(Chosen), runs: Schema.Array(Run) },
   },
   message: {
-    Chose: { batches: Schema.Array(Batch), now },
+    Chose: { chosen: Schema.Array(Chosen), now },
     StepBegan: { id, name: Schema.String, now },
     StepEnded: {
       id,
@@ -57,10 +59,11 @@ export const ScenariosShape = Actor.define('Scenarios', {
       now,
     },
     Ended: { id, problem: Schema.NullOr(Schema.String), now },
+    Kept: { ids: Schema.Array(Schema.String) },
     StopAsked: { now },
   },
   operations: {
-    play: { args: { batches: Schema.Array(Batch) }, result: Schema.Void },
+    play: { args: { chosen: Schema.Array(Chosen) }, result: Schema.Void },
     stop: { args: {}, result: Schema.Void },
     settle: {
       args: { runs: Schema.Array(Schema.String) },
@@ -70,6 +73,5 @@ export const ScenariosShape = Actor.define('Scenarios', {
 });
 
 export type Chosen = typeof Chosen.Type;
-export type Batch = typeof Batch.Type;
 export type Run = typeof Run.Type;
 export type Step = typeof Step.Type;

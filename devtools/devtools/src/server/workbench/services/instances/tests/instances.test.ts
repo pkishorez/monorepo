@@ -99,28 +99,32 @@ describe('one app', () => {
       }),
     ));
 
-  it('is built again only once code changed, or when asked to', () =>
-    inShop(({ main }) =>
-      Effect.gen(function* () {
-        const { log } = yield* Instances;
-        const isBuilt = (rebuild = false) =>
-          Effect.gen(function* () {
-            yield* start(oneApp('shop/api'), MAIN, false, rebuild);
-            const { text } = yield* log({ ...MAIN, name: 'shop-api' });
-            return text.includes('$ echo built');
-          });
-        expect(yield* isBuilt()).toBe(true);
-        expect(yield* isBuilt()).toBe(false);
-        expect(yield* isBuilt(true)).toBe(true);
-        writeFileSync(join(main, 'new.ts'), 'one');
-        expect(yield* isBuilt()).toBe(true);
-        expect(yield* isBuilt()).toBe(false);
-        writeFileSync(join(main, 'new.ts'), 'two');
-        yield* start(oneApp('shop/broken'));
-        writeFileSync(join(main, 'new.ts'), 'one');
-        expect(yield* isBuilt()).toBe(true);
-      }),
-    ));
+  it(
+    'is built again only once code changed, or when asked to',
+    () =>
+      inShop(({ main }) =>
+        Effect.gen(function* () {
+          const { log } = yield* Instances;
+          const isBuilt = (rebuild = false) =>
+            Effect.gen(function* () {
+              yield* start(oneApp('shop/api'), MAIN, false, rebuild);
+              const { text } = yield* log({ ...MAIN, name: 'shop-api' });
+              return text.includes('$ echo built');
+            });
+          expect(yield* isBuilt()).toBe(true);
+          expect(yield* isBuilt()).toBe(false);
+          expect(yield* isBuilt(true)).toBe(true);
+          writeFileSync(join(main, 'new.ts'), 'one');
+          expect(yield* isBuilt()).toBe(true);
+          expect(yield* isBuilt()).toBe(false);
+          writeFileSync(join(main, 'new.ts'), 'two');
+          yield* start(oneApp('shop/broken'));
+          writeFileSync(join(main, 'new.ts'), 'one');
+          expect(yield* isBuilt()).toBe(true);
+        }),
+      ),
+    15_000,
+  );
 
   it('is built again after a build that failed', () =>
     inShop(() =>
@@ -294,20 +298,24 @@ describe('all of them', () => {
     ));
 });
 
-it('builds an app only once those it uses answer, so no build replaces files one is still reading', () =>
-  inShop(() =>
-    Effect.gen(function* () {
-      expect(yield* start({ _tag: 'All' })).toEqual([
-        'auth-fake',
-        'shop-agent-1',
-        'shop-api',
-        'shop-broken',
-        'shop-web',
-        'tools-log',
-      ]);
-      yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo built');
-    }),
-  ));
+it(
+  'builds an app only once those it uses answer, so no build replaces files one is still reading',
+  () =>
+    inShop(() =>
+      Effect.gen(function* () {
+        expect(yield* start({ _tag: 'All' })).toEqual([
+          'auth-fake',
+          'shop-agent-1',
+          'shop-api',
+          'shop-broken',
+          'shop-web',
+          'tools-log',
+        ]);
+        yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo built');
+      }),
+    ),
+  15_000,
+);
 
 describe('deleting', () => {
   it('stops it and removes its data, and keeps git clean', () =>

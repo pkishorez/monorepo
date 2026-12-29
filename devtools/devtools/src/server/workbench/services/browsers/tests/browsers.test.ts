@@ -147,7 +147,7 @@ it('follows the address of its page, and says so when Chrome ends by itself', ()
     Effect.gen(function* () {
       const browsers = yield* Browsers;
       const id = yield* openOne;
-      yield* Effect.sleep('20 millis');
+      yield* opened[0]!.moved;
       expect(yield* browsers.list).toMatchObject([
         { status: 'Open', url: 'https://web/orders' },
       ]);
@@ -181,16 +181,16 @@ it('reloads every browser of one Instance', () =>
   ));
 
 it('keeps what its pages said, from the time it opened', () =>
-  withBrowsers(() =>
+  withBrowsers(({ opened }) =>
     Effect.gen(function* () {
       const browsers = yield* Browsers;
       const said = '[page] https://web/orders\n[error] No stock\n';
       const id = yield* openOne;
-      yield* Effect.sleep('20 millis');
+      yield* opened[0]!.logged;
       expect(yield* browsers.log(id)).toEqual({ text: said, end: said.length });
       yield* browsers.close(id);
       yield* openOne;
-      yield* Effect.sleep('20 millis');
+      yield* opened[1]!.logged;
       expect((yield* browsers.log(id)).text).toBe(said);
     }),
   ));

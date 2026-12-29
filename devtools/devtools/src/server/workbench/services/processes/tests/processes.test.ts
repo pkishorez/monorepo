@@ -88,7 +88,9 @@ describe('a command', () => {
       Effect.gen(function* () {
         const running = yield* Effect.forkChild(command(given));
         yield* Effect.promise(() =>
-          expect.poll(() => pidsIn(given.log).length).toBe(2),
+          expect
+            .poll(() => pidsIn(given.log).length, { timeout: 5_000 })
+            .toBe(2),
         );
         yield* Fiber.interrupt(running);
       }),

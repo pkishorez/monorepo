@@ -18,3 +18,7 @@
 - The Sidebar lists every Kabuki app that is connected, web pages and programs alike, each with a dot for Connected or Reconnecting. Its page is the Kabuki Inspector, and waits for an app that is gone.
 - DevTools can be reached from your own production pages: `--token` guards every dial, `--host` names a tunnel it is reached at, and `--no-evaluate` refuses to run code in a page.
 - The MCP tools gain `js_eval` and `kabuki_instance`.
+
+**Patch**
+
+- Scenarios play through a bounded parallel pool across sections (starting the longest previous runs first), reuse the play's git tree snapshot and cached worktree/Chromium lookups, serve hashed static `/assets/` as immutable, skip the worktree build turn when an app is already built, and wait for dependent apps before building.

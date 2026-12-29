@@ -159,13 +159,14 @@ it('says what there is when asked for what is not', () =>
   ));
 
 it('opens a browser on a web app, looks at it, uses it and closes it', () =>
-  inShop(({ main: folder }) =>
+  inShop(({ main: folder, chromium }) =>
     Effect.gen(function* () {
       const browser = 'browser-1.web.shop.main.shop';
       yield* call('workbench_start', { folder, what: 'shop/web' });
       expect(
         yield* call('workbench_browser_open', { folder, instance: 'shop-web' }),
       ).toContain(`${browser}  Open  https://web`);
+      yield* chromium.opened[0]!.moved;
       expect(yield* call('workbench_apps', { folder })).toContain(
         `    ${browser}  Open  https://web/orders  [no Kabuki Session]`,
       );
@@ -180,6 +181,7 @@ it('opens a browser on a web app, looks at it, uses it and closes it', () =>
       expect(yield* call('workbench_browser_run', asked)).toBe('ran return 1');
       const said = '[page] https://web/orders\n[error] No stock';
       const end = said.length + 1;
+      yield* chromium.opened[0]!.logged;
       expect(yield* call('workbench_browser_log', { browser })).toBe(
         `${said}\n\n[after: ${end}]`,
       );

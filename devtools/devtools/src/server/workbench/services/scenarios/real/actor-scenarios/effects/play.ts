@@ -24,10 +24,19 @@ export const play = (self: Self, id: string) =>
   Effect.gen(function* () {
     const { state } = yield* self.get;
     if (state._tag !== 'Playing') return;
-    const { batch } = state;
-    const chosen = batch.chosen.find((one) => one.id === id);
+    const chosen = state.active.find((one) => one.id === id);
     if (chosen === undefined) return;
-    const { project, worktree, scenario, path, file, folder } = chosen;
+    const {
+      project,
+      worktree,
+      scenario,
+      path,
+      file,
+      folder,
+      since,
+      tree,
+      rebuild,
+    } = chosen;
     const log = join(folder, 'log');
     const problem = yield* Effect.gen(function* () {
       yield* emptied(folder, log);
@@ -42,9 +51,9 @@ export const play = (self: Self, id: string) =>
         answer: answer(self, {
           id,
           at: { project, worktree },
-          since: batch.since,
-          tree: batch.tree,
-          rebuild: batch.rebuild,
+          since,
+          tree,
+          rebuild,
         }),
       });
       if (found === null) yield* removeOwn(id);

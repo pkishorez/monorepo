@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { Downloads } from '@kestack/cli-platform';
@@ -29,15 +30,24 @@ const downloadsLayer = Layer.suspend(() =>
   CliPlatform.layer({ app: 'devtools', environment: 'browsers' }),
 );
 
+let programCache: string | null = null;
+
+const cachedProgram = () =>
+  programCache !== null && existsSync(programCache) ? programCache : null;
+
 export const isDownloaded =
   wanted === null
     ? Effect.succeed(true)
-    : Effect.gen(function* () {
-        const kept = yield* (yield* Downloads).list;
-        return kept.some(({ sha256 }) => sha256 === wanted.sha256);
-      }).pipe(
-        Effect.provide(downloadsLayer),
-        Effect.orElseSucceed(() => false),
+    : Effect.suspend(() =>
+        cachedProgram() !== null
+          ? Effect.succeed(true)
+          : Effect.gen(function* () {
+              const kept = yield* (yield* Downloads).list;
+              return kept.some(({ sha256 }) => sha256 === wanted.sha256);
+            }).pipe(
+              Effect.provide(downloadsLayer),
+              Effect.orElseSucceed(() => false),
+            ),
       );
 
 export const download =
@@ -47,19 +57,25 @@ export const download =
           message: 'DevTools opens browsers on a Mac only, for now.',
         }),
       )
-    : Effect.gen(function* () {
-        const downloads = yield* Downloads;
-        const folder = yield* downloads.getUnpacked(wanted);
-        yield* Effect.ignore(downloads.cleanUp({ unusedFor: UNUSED }));
-        return join(
-          folder,
-          `chrome-mac-${process.arch}`,
-          `${NAME}.app`,
-          'Contents',
-          'MacOS',
-          NAME,
+    : Effect.suspend(() => {
+        const cached = cachedProgram();
+        if (cached !== null) return Effect.succeed(cached);
+        return Effect.gen(function* () {
+          const downloads = yield* Downloads;
+          const folder = yield* downloads.getUnpacked(wanted);
+          yield* Effect.ignore(downloads.cleanUp({ unusedFor: UNUSED }));
+          const binary = join(
+            folder,
+            `chrome-mac-${process.arch}`,
+            `${NAME}.app`,
+            'Contents',
+            'MacOS',
+            NAME,
+          );
+          if (existsSync(binary)) programCache = binary;
+          return binary;
+        }).pipe(
+          Effect.provide(downloadsLayer),
+          Effect.mapError(({ message }) => new ChromiumFailed({ message })),
         );
-      }).pipe(
-        Effect.provide(downloadsLayer),
-        Effect.mapError(({ message }) => new ChromiumFailed({ message })),
-      );
+      });

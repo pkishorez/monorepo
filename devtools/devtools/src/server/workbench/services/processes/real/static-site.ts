@@ -133,9 +133,12 @@ const sendFile = async (
   }
   const file = isThere ? asked : join(files, 'index.html');
   const bytes = await readFile(file);
+  const isAsset = isThere && pathname.startsWith('/assets/');
   answer.writeHead(200, {
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-    'cache-control': 'no-cache',
+    'cache-control': isAsset
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
   });
   answer.end(bytes);
 };

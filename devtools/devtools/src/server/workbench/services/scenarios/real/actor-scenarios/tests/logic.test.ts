@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps, StoryRecord } from '@kestack/kabuki/fake/types';
 import { Scenarios } from '../index.js';
-import type { Batch, Chosen } from '../index.js';
+import type { Chosen } from '../index.js';
 
 const chosen = (scenario: string): Chosen => ({
   id: `shop/main/${scenario}`,
@@ -14,30 +14,23 @@ const chosen = (scenario: string): Chosen => ({
   path: '/shop',
   file: `scenarios/${scenario}.ts`,
   folder: `/shop/.workbench/scenarios/${scenario}`,
+  since: 1,
+  tree: 'a-tree',
+  rebuild: false,
 });
 
 const [A, B, C] = [chosen('a'), chosen('b'), chosen('c')];
 
-const alone = (one: Chosen): Batch => ({
-  since: 1,
-  tree: 'a-tree',
-  rebuild: false,
-  chosen: [one],
-});
+const story = (play: (s: Steps<typeof Scenarios>) => void, limit = 2) =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.map(Story.make(Scenarios, { input: { limit } }), play),
+    ),
+  );
 
-const story = (play: (s: Steps<typeof Scenarios>) => void) =>
-  Effect.runPromise(Effect.scoped(Effect.map(Story.make(Scenarios), play)));
-
-const chose = {
-  _tag: 'Chose',
-  batches: [alone(A), alone(B)],
-  now: 1,
-} as const;
-const choseTogether = {
-  _tag: 'Chose',
-  batches: [{ ...alone(A), chosen: [A, B] }, alone(C)],
-  now: 1,
-} as const;
+const choseOne = { _tag: 'Chose', chosen: [A], now: 1 } as const;
+const choseTwo = { _tag: 'Chose', chosen: [A, B], now: 1 } as const;
+const choseThree = { _tag: 'Chose', chosen: [A, B, C], now: 1 } as const;
 const began = {
   _tag: 'StepBegan',
   id: A.id,
@@ -56,10 +49,13 @@ const stop = { _tag: 'StopAsked', now: 3 } as const;
 const results = (s: Steps<typeof Scenarios>) =>
   s.model.ended.map(({ scenario, status }) => `${scenario} ${status}`);
 
-it('plays the next Batch once one ends', () =>
+it('plays the next waiting Scenario as soon as one ends', () =>
   story((s) => {
-    s.send(chose);
-    expect(s.state).toMatchObject({ _tag: 'Playing', batch: alone(A) });
+    s.send(choseTwo);
+    expect(s.state).toMatchObject({
+      _tag: 'Playing',
+      runs: [{ scenario: 'a', status: 'Playing', startedAt: 1 }],
+    });
     s.send(began);
     s.send({
       _tag: 'StepEnded',
@@ -72,52 +68,56 @@ it('plays the next Batch once one ends', () =>
     expect(results(s)).toEqual(['a Passed']);
     expect(s.state).toMatchObject({
       _tag: 'Playing',
-      batch: alone(B),
       runs: [{ scenario: 'b', status: 'Playing', startedAt: 3 }],
     });
     s.expectRunning('keep');
-  }));
+  }, 1));
 
-it('plays those of one Batch at the same time, and goes on once all of them ended', () =>
+it('plays up to its limit at once, and starts waiting ones as each slot frees', () =>
   story((s) => {
-    s.send(choseTogether).send(began).send(failed);
+    s.send(choseThree).send(began).send(failed);
+    expect(results(s)).toEqual(['a Failed']);
     expect(s.state).toMatchObject({
       _tag: 'Playing',
       runs: [
-        {
-          scenario: 'a',
-          status: 'Failed',
-          steps: [{ name: 'Sign in', status: 'Failed' }],
-        },
         { scenario: 'b', status: 'Playing', steps: [] },
+        { scenario: 'c', status: 'Playing', startedAt: 3 },
       ],
     });
-    s.send({ ...passed, id: B.id });
-    expect(results(s)).toEqual(['a Failed', 'b Passed']);
-    expect(s.state).toMatchObject({ _tag: 'Playing', batch: alone(C) });
-    s.expectRunning('keep').expectRunning('keep');
-  }));
+    expect(s.model.waiting).toEqual([]);
+    s.send({ ...passed, id: B.id }).send({ ...passed, id: C.id });
+    expect(results(s)).toEqual(['a Failed', 'b Passed', 'c Passed']);
+    expect(s.state._tag).toBe('Idle');
+    s.expectRunning('keep').expectRunning('keep').expectRunning('keep');
+  }, 2));
 
 it('stops what plays and what waits', () =>
   story((s) => {
-    s.send(choseTogether).send(began).send(passed).send(stop);
+    s.send(choseThree).send(began).send(stop);
     expect(s.state._tag).toBe('Idle');
-    expect(results(s)).toEqual(['a Passed', 'b Stopped', 'c Stopped']);
-    s.expectRunning('keep').expectRunning('keep');
-  }));
+    expect(results(s)).toEqual(['a Stopped', 'b Stopped', 'c Stopped']);
+    s.expectRunning('keep');
+  }, 2));
 
 const invariant = ({ model, state }: StoryRecord<typeof Scenarios>) =>
   (state._tag !== 'Idle' || model.waiting.length === 0) &&
   (state._tag !== 'Playing' ||
-    state.runs.some(({ status }) => status === 'Playing'));
+    (state.runs.length > 0 &&
+      state.runs.length <= model.limit &&
+      state.active.length === state.runs.length &&
+      state.runs.every(({ status }) => status === 'Playing')));
 
-it('always has one that plays, and never waits while nothing does, in every order of four events: never closed, as each run adds a step or a result', () => {
+it('never exceeds its limit and never waits while idle, in every order of four events: never closed, as each run adds a step or a result', () => {
   expect(
-    Story.explore(Scenarios, undefined, {
-      invariant,
-      commands: { keep: [] },
-      messages: [chose, choseTogether, began, passed, failed, stop],
-      depth: 4,
-    }).closed,
+    Story.explore(
+      Scenarios,
+      { input: { limit: 2 } },
+      {
+        invariant,
+        commands: { keep: [{ _tag: 'Kept', ids: [A.id] }] },
+        messages: [choseOne, choseThree, began, passed, failed, stop],
+        depth: 4,
+      },
+    ).closed,
   ).toBe(false);
 });

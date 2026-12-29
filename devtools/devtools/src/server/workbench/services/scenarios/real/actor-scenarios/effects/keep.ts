@@ -18,5 +18,6 @@ export const keep = Command.make('keep', {
         writeFileSync(`${file}.next`, JSON.stringify(run, null, 2));
         renameSync(`${file}.next`, file);
       }
+      return { _tag: 'Kept' as const, ids: kept.map(({ run }) => run.id) };
     }),
 });

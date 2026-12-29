@@ -394,9 +394,12 @@ const make = ({ devtools, token }: InstancesOptions) =>
           const place = yield* placeAt({ project, worktree });
           const definition = yield* definitionIn(place);
           const asked = yield* toStart(definition, place, rowsIn(place), what);
-          const tree = Option.getOrNull(
-            yield* Effect.option(worktrees.tree(place.path)),
-          );
+          const tree =
+            how.playedBy !== undefined
+              ? how.playedBy.tree
+              : Option.getOrNull(
+                  yield* Effect.option(worktrees.tree(place.path)),
+                );
           const started = yield* Effect.forEach(asked, (one) =>
             Effect.result(
               oneStart.withPermit(

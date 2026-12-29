@@ -69,26 +69,25 @@ const buildAndRun = (self: Self, plan: Plan) =>
     yield* Effect.sync(() => writeFileSync(log, ''));
     if (build === null) yield* waitForOthers(plan);
     else {
-      const code = yield* builds.inTurn(worktree)(
-        Effect.gen(function* () {
-          yield* waitForOthers(plan);
-          return yield* builds.ifChanged({
-            worktree,
-            app,
-            from: JSON.stringify([build, folder, env]),
-            rebuild: plan.rebuild,
-            play: plan.play,
-          })(
-            Effect.andThen(
-              say(log, `$ ${build}`),
-              processes.command({ command: build, folder, env, log }),
-            ),
-          );
-        }),
+      const code = yield* builds.ifChanged({
+        worktree,
+        app,
+        from: JSON.stringify([build, folder, env]),
+        rebuild: plan.rebuild,
+        play: plan.play,
+      })(
+        Effect.andThen(
+          waitForOthers(plan),
+          Effect.andThen(
+            say(log, `$ ${build}`),
+            processes.command({ command: build, folder, env, log }),
+          ),
+        ),
       );
-      if (code === 'Unchanged')
+      if (code === 'Unchanged') {
         yield* say(log, 'Built already, and no code changed since');
-      else if (code !== 0) return `The build failed, with code ${code}.`;
+        yield* waitForOthers(plan);
+      } else if (code !== 0) return `The build failed, with code ${code}.`;
     }
     if (address !== null) yield* addresses.open(address);
     yield* self.send({ _tag: 'Built' });
@@ -154,5 +153,9 @@ export const answer = (self: Self) =>
 export const stop = (self: Self) =>
   Effect.gen(function* () {
     yield* self.send({ _tag: 'StopAsked' });
-    yield* settle(self);
+    yield* Effect.asVoid(
+      self.until(
+        ({ state }) => state._tag === 'Stopped' || state._tag === 'Failed',
+      ),
+    );
   });

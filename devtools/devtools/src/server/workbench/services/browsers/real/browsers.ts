@@ -53,8 +53,15 @@ const make = (token: string | null) =>
     const { root } = yield* Runtime.scoped(BrowsersActor, {
       layer: Layer.succeedContext(services),
     });
-    const held = (id: string) => root.child('browsers', id);
-    const rows = () => root.children.browsers.map(row);
+    const active = () => new Set(root.model.browsers.map(({ id }) => id));
+    const held = (id: string) =>
+      active().has(id) ? root.child('browsers', id) : undefined;
+    const rows = () => {
+      const ids = active();
+      return root.children.browsers
+        .filter(({ model }) => ids.has(model.chosen.id))
+        .map(row);
+    };
     const rowsIn = (folder: string) =>
       rows().filter((one) => one.folder === folder);
     const close = (id: string) =>
