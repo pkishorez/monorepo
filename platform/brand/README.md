@@ -22,21 +22,24 @@ It is private to this monorepo: add `"@kestack/brand": "workspace:*"`.
 
 ### `@kestack/brand`
 
-| Export        | What it does                                                                |
-| ------------- | --------------------------------------------------------------------------- |
-| `MARKS`       | Every mark by id: its name, what its picture is, and the picture as SVG.    |
-| `MARK_IDS`    | Every mark's id, in order.                                                  |
-| `TILE_RADIUS` | The corner radius a tile has on a page, on the 20 × 20 grid.                |
-| `radiusOf`    | A theme's corner radius in rem as a tile's corner radius on the grid.       |
-| `tileSvg`     | A mark on its tile as SVG text, in two colours, as a favicon is.            |
-| `appIconSvg`  | A mark on a tile inside a margin as SVG text, as a macOS app icon is drawn. |
-| `maskableSvg` | A mark with room around it as SVG text, as Android's maskable icon needs.   |
+| Export            | What it does                                                                |
+| ----------------- | --------------------------------------------------------------------------- |
+| `MARKS`           | Every mark by id: its name, what its picture is, and the picture as SVG.    |
+| `MARK_IDS`        | Every mark's id, in order.                                                  |
+| `TILE_RADIUS`     | The corner radius a tile has on a page, on the 20 × 20 grid.                |
+| `poweredByBody`   | "Powered by ke stack" as SVG text, in two colours, for a splash screen.     |
+| `POWERED_BY_SIZE` | How wide and tall that is.                                                  |
+| `radiusOf`        | A theme's corner radius in rem as a tile's corner radius on the grid.       |
+| `tileSvg`         | A mark on its tile as SVG text, in two colours, as a favicon is.            |
+| `appIconSvg`      | A mark on a tile inside a margin as SVG text, as a macOS app icon is drawn. |
+| `maskableSvg`     | A mark with room around it as SVG text, as Android's maskable icon needs.   |
 
 ### `@kestack/brand/react`
 
-| Export | What it does                                                                                       |
-| ------ | -------------------------------------------------------------------------------------------------- |
-| `Mark` | A mark on its tile in the page's theme, or `bare`, the picture alone in the text colour, as a tab. |
+| Export      | What it does                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| `Mark`      | A mark on its tile in the page's theme, or `bare`, the picture alone in the text colour, as a tab. |
+| `PoweredBy` | "Powered by ke stack" in the page's theme, for the foot of a loading screen.                       |
 
 ## Usage
 
@@ -66,6 +69,7 @@ pnpm --filter @kestack/brand brand
 
 - A site gets `favicon-<theme>.svg` for every theme, `favicon.svg`, the PNGs a browser, a phone and a PWA ask for, and `favicon.ico`. All but the first are the light theme's, for a page before the theme runtime runs.
 - A Mac app gets its `.icns`: the tile is 824 of 1024, with the corners Apple's icon grid gives.
+- Connect also gets its splash screens for iOS and Android, and an icon for staging: ink on an off-white tile.
 - Android's maskable icon keeps the picture inside the middle 80%, as a phone may cut off the rest.
 - A theme's `oklch(…)` colours are written as `#rrggbb`, which every SVG renderer reads.
 - A new mark is one entry in `src/marks.ts`; a new app is one line in `scripts/generate.ts`.

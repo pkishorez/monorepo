@@ -47,7 +47,7 @@ describe('PageMessage', () => {
     expect(bar?.getAttribute('aria-label')).toBe('Downloading');
     draw(<PageMessage icon={<svg />} title="Downloading" progress />);
     expect(host.querySelector('[role=progressbar]')).toBeNull();
-    expect(host.querySelector('.animate-spin')).not.toBeNull();
+    expect(host.querySelector('.animate-pair-front')).not.toBeNull();
   });
 
   it('keeps room for an action it does not have', () => {

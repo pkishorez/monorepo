@@ -68,8 +68,8 @@ export const MARKS = {
   },
   connect: {
     name: 'ke connect',
-    picture: 'two ends joined',
-    body: `<circle cx="5" cy="10" r="2.5" ${solid}/><circle cx="15" cy="10" r="2.5" ${solid}/><rect x="7" y="9.25" width="6" height="1.5" ${solid}/>`,
+    picture: 'two dots, one resting on the other',
+    body: `<circle cx="12.12" cy="10" r="3.56" ${solid} opacity=".45"/><circle cx="7.88" cy="10" r="3.56" ${solid}/>`,
   },
   devtools: {
     name: 'ke devtools',

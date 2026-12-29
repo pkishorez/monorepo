@@ -1,10 +1,11 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 import {
-  BREATHE,
+  BUSY_CLASS,
   DOT_CLASS,
   DOT_SIZE,
-  STALE_OPACITY,
+  PAIR_CLASS,
+  STALE_CLASS,
   TONE_CLASS,
 } from './styles.ts';
 import type { StatusTone } from './styles.ts';
@@ -24,23 +25,21 @@ export function StatusDot({
   size = 'default',
   className,
 }: StatusDotProps) {
-  const still = useReducedMotion() === true;
-  const breathes = tone === 'busy' && !stale && !still;
+  const isBusy = tone === 'busy' && !stale;
   return (
-    <motion.span
+    <span
       aria-hidden
       data-tone={tone}
       data-stale={stale || undefined}
-      {...(breathes
-        ? {
-            animate: { opacity: BREATHE.opacity },
-            transition: BREATHE.transition,
-          }
-        : {
-            animate: { opacity: stale ? STALE_OPACITY : 1 },
-            transition: { duration: 0 },
-          })}
-      className={cn(DOT_CLASS, DOT_SIZE[size], TONE_CLASS[tone], className)}
-    />
+      className={cn(
+        DOT_CLASS,
+        DOT_SIZE[size],
+        isBusy ? BUSY_CLASS : TONE_CLASS[tone],
+        stale && STALE_CLASS,
+        className,
+      )}
+    >
+      {isBusy && <Spinner aria-hidden className={PAIR_CLASS} />}
+    </span>
   );
 }

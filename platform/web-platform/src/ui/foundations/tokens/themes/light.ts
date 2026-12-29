@@ -24,6 +24,7 @@ export const light: ThemeDefinition<'light'> = {
     destructive: 'oklch(0.577 0.245 27.325)',
     success: 'oklch(0.53 0.13 152)',
     warning: 'oklch(0.55 0.115 68)',
+    staging: 'oklch(0.75 0.1 72)',
     border: 'oklch(0.922 0 0)',
     input: 'oklch(0.922 0 0)',
     ring: 'oklch(0.708 0 0)',

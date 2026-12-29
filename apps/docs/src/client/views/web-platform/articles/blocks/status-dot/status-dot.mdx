@@ -31,8 +31,8 @@ is added last, so it wins over the dot's own classes.
 
 Ready is green, waiting is amber and failed is red. Busy is a muted dot,
 as something on its way needs nobody. Idle is a hollow ring, for stopped,
-offline or unknown. A busy dot breathes, fading down and back
-every 1.6 seconds. That is its only animation.
+offline or unknown. A busy dot is a small [spinner](/web-platform/spinner),
+two dots that come together and part. That is its only animation.
 
 `STATUS_TONES` lists the five in order, for a legend or a picker.
 
@@ -62,12 +62,12 @@ you. When everything is well, say nothing: a page of green dots is noise.
 
 When the app can't reach what it is reporting on, the dot still shows
 the last state it knew, faded to 45% and held still. Turn the phone
-offline: every dot fades, the busy one stops breathing, and the words
+offline: every dot fades, the busy one becomes one still dot, and the words
 beside them switch to when each was last seen.
 
 <Stale />
 
 ## Motion
 
-A busy dot holds still under reduced motion. It also holds still when
+Under reduced motion a busy dot pulses in place. It holds still when
 stale, since it is no longer live.

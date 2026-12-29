@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { spinnerClass } from './styles.ts';
+import { BACK_CLASS, FRONT_CLASS, spinnerClass } from './styles.ts';
 import type { SpinnerSize } from './styles.ts';
 
 export type SpinnerProps = Omit<
@@ -15,7 +15,7 @@ export type SpinnerProps = Omit<
 };
 
 /**
- * A ring that turns, for work under way with no known end.
+ * Two dots that part and come together, for work under way with no known end.
  *
  * On its own it is a status screen readers name, "Loading" unless told
  * otherwise. Inside something that already says it is busy, give it
@@ -35,6 +35,9 @@ export function Spinner({
       aria-label={hidden ? undefined : label}
       {...props}
       className={spinnerClass(size, className)}
-    />
+    >
+      <span className={BACK_CLASS} />
+      <span className={FRONT_CLASS} />
+    </span>
   );
 }

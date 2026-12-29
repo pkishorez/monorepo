@@ -24,6 +24,7 @@ export const paper: ThemeDefinition<'paper'> = {
     destructive: 'oklch(0.55 0.19 30)',
     success: 'oklch(0.51 0.105 150)',
     warning: 'oklch(0.53 0.11 65)',
+    staging: 'oklch(0.66 0.1 55)',
     border: 'oklch(0.88 0.02 75)',
     input: 'oklch(0.85 0.025 75)',
     ring: 'oklch(0.6 0.08 60)',

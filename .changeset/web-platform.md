@@ -15,7 +15,7 @@
 - **Breaking:** a `Stack` has no `over` or `onBack`. The list goes in a `StackScreen`, and what is opened from it in a `StackNext`, whose `onOpenChange` says when it closes.
 - **Breaking:** the `line` look of `Tabs` is gone: use the default `pill`, or `highlight` for the one row on a screen that should stand out.
 - **Breaking:** `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`.
-- **Breaking:** a `ThemeDefinition` of your own needs two more colors, `success` and `warning`. Every theme that ships has them.
+- **Breaking:** a `ThemeDefinition` of your own needs three more colors, `success`, `warning` and `staging`. Every theme that ships has them.
 
 **Minor**
 
@@ -35,6 +35,8 @@
 - `app()` writes `/__manifest.json` for an app with an `app.config.ts`: its id, version, build time, entry page, every file with its sha256 and size, and the version of each native plugin the website uses. A new door, `manifest`, gives `AppManifest`, `MANIFEST_PATH` and `ManifestFile`.
 - `app/website` gives `copyWebsite`, which copies the built website into a native app. `app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
+- `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
+- The color `staging` is for a thin line that says an app is not production.
 
 **Patch**
 
@@ -52,3 +54,4 @@
 - A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.
 - The Account menu leaves for Google at once, without the Login Screen.
+- A `Spinner` is two dots that come together and part, in place of a ring that turns. A busy `StatusDot` and an `Activity` draw the same.

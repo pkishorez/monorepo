@@ -70,6 +70,38 @@ export const DURATIONS = [
 
 export const LOADING_AFTER = 500;
 
+export const PAIR = {
+  quickMs: 640,
+  together: 0.597,
+  reach: 29.85,
+} as const;
+
+const PAIR_STEPS = 56;
+
+const pull = (progress: number) => progress ** 2.3 * (1 - progress) ** 1.4;
+
+export const PAIR_CURVE: ReadonlyArray<number> = (() => {
+  const between = 50;
+  const total = PAIR_STEPS * between;
+  let gone = 0;
+  const travelled = Array.from({ length: total }, (_, step) => {
+    gone += pull((step + 0.5) / total);
+    return gone;
+  });
+  return Array.from({ length: PAIR_STEPS + 1 }, (_, step) =>
+    step === 0 ? 0 : travelled[step * between - 1]! / gone,
+  );
+})();
+
+export const PUNCH = {
+  markMs: 240,
+  fadeMs: 130,
+  contentMs: 200,
+  contentAfterMs: 100,
+  scale: 9,
+  from: 0.94,
+} as const;
+
 /**
  * The spring for anything that follows a finger, for Motion's
  * `transition`: unlike a curve, it carries on from the speed a drag let

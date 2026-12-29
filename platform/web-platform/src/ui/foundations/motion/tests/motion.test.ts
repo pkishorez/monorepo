@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DURATIONS, EASINGS, exitOf, renderMotionCss } from '../index.ts';
+import {
+  DURATIONS,
+  EASINGS,
+  PAIR_CURVE,
+  PUNCH,
+  exitOf,
+  renderMotionCss,
+} from '../index.ts';
 
 const onDisk = () =>
   readFileSync(new URL('../motion.css', import.meta.url), 'utf8');
@@ -27,6 +34,21 @@ describe('motion', () => {
       expect(ms).toBeLessThanOrEqual(300);
     }
     expect(steps.at(-1)).toBeLessThanOrEqual(400);
+  });
+
+  it('parts the pair smoothly, with no jump in its speed', () => {
+    expect(PAIR_CURVE[0]).toBe(0);
+    expect(PAIR_CURVE.at(-1)).toBeCloseTo(1);
+    const speeds = PAIR_CURVE.slice(1).map((far, at) => far - PAIR_CURVE[at]!);
+    for (const speed of speeds) expect(speed).toBeGreaterThanOrEqual(0);
+    speeds.slice(1).forEach((speed, at) => {
+      expect(Math.abs(speed - speeds[at]!)).toBeLessThan(0.004);
+    });
+  });
+
+  it('is through a punch within 300ms', () => {
+    expect(PUNCH.markMs).toBeLessThanOrEqual(300);
+    expect(PUNCH.contentAfterMs + PUNCH.contentMs).toBeLessThanOrEqual(300);
   });
 
   it('exits on the step below, 20 to 30% quicker', () => {

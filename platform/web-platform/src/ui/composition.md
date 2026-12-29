@@ -442,8 +442,11 @@ Apps compose web-platform's components; they never restyle them.
 
 - **Skeleton when the shape is known, Spinner when it isn't,** or when
   an action is running. A pending Button already shows its own spinner.
+- **Loader for a whole screen,** or an app within one, that would arrive in
+  pieces. It covers the screen until all of it is ready. An app has one
+  `isWholePage` at its root, never one inside another at the same time.
 - **Loading shows late.** A Skeleton fades in only after half a second,
-  so what is quick to load is simply there. Give anything else that says
+  so what is quick to load is simply there, and a Loader waits as long. Give anything else that says
   something is loading `animate-shown-late`, which does the same.
 - **Progress when how much work is known,** such as a count of files,
   with the count in words beside it. It keeps its room before and after

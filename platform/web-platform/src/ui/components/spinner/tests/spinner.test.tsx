@@ -33,9 +33,13 @@ describe('Spinner', () => {
       expect(classes(draw({ size: size.name }))).toContain(size.className);
   });
 
-  it('turns, and pulses instead under reduced motion', () => {
+  it('is two dots that move, and pulses instead under reduced motion', () => {
     const drawn = classes(draw());
-    expect(drawn).toContain('animate-spin');
+    const dots = [...host.querySelectorAll('span > span')].map(classes);
+    expect(dots).toHaveLength(2);
+    expect(dots[0]).toContain('animate-pair-back');
+    expect(dots[1]).toContain('animate-pair-front');
+    for (const dot of dots) expect(dot).toContain('motion-reduce:animate-none');
     expect(drawn).toContain('motion-reduce:animate-pulse');
     expect(drawn).toContain('size-4');
   });

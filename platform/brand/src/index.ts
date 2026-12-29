@@ -1,4 +1,5 @@
 export { MARKS, MARK_IDS } from './marks.ts';
+export { POWERED_BY_SIZE, poweredByBody } from './powered-by.ts';
 export {
   TILE_RADIUS,
   appIconSvg,

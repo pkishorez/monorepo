@@ -113,7 +113,7 @@ describe('Toaster', () => {
   it('shows a spinner while loading, hidden from screen readers', () => {
     mount();
     show(() => toast.loading('Saving…'));
-    const spinner = part('toast')?.querySelector('.animate-spin');
+    const spinner = part('toast')?.querySelector(':has(> .animate-pair-front)');
     expect(spinner?.getAttribute('aria-hidden')).toBe('true');
   });
 

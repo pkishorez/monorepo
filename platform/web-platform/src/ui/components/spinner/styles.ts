@@ -9,8 +9,14 @@ export type SpinnerStyle = {
   readonly uses: ReadonlyArray<string>;
 };
 
-const BASE =
-  'inline-block shrink-0 animate-spin rounded-full border-2 border-current border-e-transparent motion-reduce:animate-pulse';
+const BASE = 'relative inline-block shrink-0 motion-reduce:animate-pulse';
+
+const DOT =
+  'absolute top-[23.83%] left-[23.83%] size-[52.34%] rounded-full bg-current motion-reduce:animate-none';
+
+export const BACK_CLASS = `${DOT} [transform:translateX(29.85%)] animate-pair-back opacity-45`;
+
+export const FRONT_CLASS = `${DOT} [transform:translateX(-29.85%)] animate-pair-front`;
 
 export const SPINNER_SIZES = [
   {

@@ -18,7 +18,7 @@ describe('StatusDot', () => {
         </>,
       ),
     );
-    const dots = [...host.querySelectorAll('span')];
+    const dots = [...host.querySelectorAll<HTMLElement>('[data-tone]')];
     expect(dots.map((dot) => dot.dataset.tone)).toEqual([...STATUS_TONES]);
     dots.forEach((dot, index) => {
       expect(dot.getAttribute('aria-hidden')).toBe('true');

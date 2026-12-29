@@ -82,6 +82,9 @@ import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
   headings as spinnerHeadings,
 } from './components/spinner/spinner.mdx';
+import loader, {
+  headings as loaderHeadings,
+} from './components/loader/loader.mdx';
 import iframe, {
   headings as iframeHeadings,
 } from './components/iframe/iframe.mdx';
@@ -178,6 +181,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   collapsible: page(collapsible, collapsibleHeadings),
   toast: page(toast, toastHeadings),
   spinner: page(spinner, spinnerHeadings),
+  loader: page(loader, loaderHeadings),
   progress: page(progress, progressHeadings),
   iframe: page(iframe, iframeHeadings),
   skeleton: page(skeleton, skeletonHeadings),

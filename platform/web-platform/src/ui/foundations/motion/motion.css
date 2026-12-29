@@ -6,7 +6,8 @@
  * Our curves for Tailwind's `ease-out`, `ease-in-out` and `ease-in`, on
  * the element marked `data-ui-theme` and all inside it. And
  * `animate-shown-late`, for what says something is loading: it fades in
- * only once the wait is long.
+ * only once the wait is long. `animate-pair-*` moves the two dots of a
+ * `Spinner`, and `animate-loader-*` is a `Loader` letting go.
  */
 
 @theme {
@@ -16,6 +17,182 @@
   @keyframes shown-late {
     from {
       opacity: 0;
+    }
+  }
+}
+
+@theme inline {
+  --animate-pair-front: pair-front calc(var(--pair-cycle, 640ms) / 2)
+    linear(
+      0,
+      0,
+      0.0001,
+      0.0004,
+      0.001,
+      0.0021,
+      0.0037,
+      0.006,
+      0.0091,
+      0.0132,
+      0.0182,
+      0.0244,
+      0.0318,
+      0.0405,
+      0.0505,
+      0.0619,
+      0.0748,
+      0.0891,
+      0.105,
+      0.1223,
+      0.1412,
+      0.1615,
+      0.1833,
+      0.2066,
+      0.2312,
+      0.2571,
+      0.2843,
+      0.3126,
+      0.342,
+      0.3724,
+      0.4036,
+      0.4355,
+      0.468,
+      0.501,
+      0.5342,
+      0.5676,
+      0.6009,
+      0.6341,
+      0.6668,
+      0.699,
+      0.7305,
+      0.761,
+      0.7904,
+      0.8185,
+      0.8451,
+      0.8701,
+      0.8932,
+      0.9144,
+      0.9334,
+      0.9501,
+      0.9644,
+      0.9763,
+      0.9857,
+      0.9926,
+      0.9971,
+      0.9994,
+      1
+    )
+    infinite alternate-reverse;
+
+  @keyframes pair-front {
+    from {
+      transform: translateX(0%) scale(0.597);
+    }
+    to {
+      transform: translateX(-29.85%) scale(1);
+    }
+  }
+
+  --animate-pair-back: pair-back calc(var(--pair-cycle, 640ms) / 2)
+    linear(
+      0,
+      0,
+      0.0001,
+      0.0004,
+      0.001,
+      0.0021,
+      0.0037,
+      0.006,
+      0.0091,
+      0.0132,
+      0.0182,
+      0.0244,
+      0.0318,
+      0.0405,
+      0.0505,
+      0.0619,
+      0.0748,
+      0.0891,
+      0.105,
+      0.1223,
+      0.1412,
+      0.1615,
+      0.1833,
+      0.2066,
+      0.2312,
+      0.2571,
+      0.2843,
+      0.3126,
+      0.342,
+      0.3724,
+      0.4036,
+      0.4355,
+      0.468,
+      0.501,
+      0.5342,
+      0.5676,
+      0.6009,
+      0.6341,
+      0.6668,
+      0.699,
+      0.7305,
+      0.761,
+      0.7904,
+      0.8185,
+      0.8451,
+      0.8701,
+      0.8932,
+      0.9144,
+      0.9334,
+      0.9501,
+      0.9644,
+      0.9763,
+      0.9857,
+      0.9926,
+      0.9971,
+      0.9994,
+      1
+    )
+    infinite alternate-reverse;
+
+  @keyframes pair-back {
+    from {
+      transform: translateX(0%) scale(0.597);
+    }
+    to {
+      transform: translateX(29.85%) scale(1);
+    }
+  }
+}
+
+@theme {
+  --animate-loader-mark:
+    loader-rush 240ms cubic-bezier(0.45, 0, 0.85, 0.5) forwards,
+    loader-away 130ms linear 110ms forwards;
+  --animate-loader-away: loader-away 130ms linear forwards;
+  --animate-loader-content:
+    loader-seen 200ms ease-out 100ms backwards,
+    loader-forward 200ms cubic-bezier(0.32, 0.72, 0, 1) 100ms backwards;
+  --animate-loader-seen: loader-seen 200ms ease-out 100ms backwards;
+
+  @keyframes loader-rush {
+    to {
+      transform: scale(9);
+    }
+  }
+  @keyframes loader-away {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes loader-seen {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes loader-forward {
+    from {
+      transform: scale(0.94);
     }
   }
 }

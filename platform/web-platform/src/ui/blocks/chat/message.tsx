@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { elapsed } from './elapsed.ts';
 import {
   ACTIONS_CLASS,
   ACTIVITY_CLASS,
-  ACTIVITY_DOT_CLASS,
   ACTIVITY_TIME_CLASS,
   REPLY_CLASS,
   USER_CLASS,
@@ -72,7 +72,7 @@ export type ActivityProps = {
 export function Activity({ children, since }: ActivityProps) {
   return (
     <p role="status" className={ACTIVITY_CLASS}>
-      <span aria-hidden className={ACTIVITY_DOT_CLASS} />
+      <Spinner aria-hidden />
       <span className="min-w-0 truncate">{children}</span>
       {since !== undefined && <Elapsed since={since} />}
     </p>

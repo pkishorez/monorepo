@@ -302,8 +302,15 @@ replaced it and why.
 - **A scrollbar shows while the pointer is over its area or it scrolls,**
   fading in 150ms, and lets presses through while hidden. On touch it
   shows only while a finger scrolls, as a phone's own does.
-- **A Spinner turns linearly; under reduced motion it pulses,** so it
-  still shows work under way.
+- **A Spinner is two dots that come together and part, every 640ms;** alone on
+  a screen, in a Loader, every 990ms, as what is large moves more slowly. Under
+  reduced motion they stay where they are and pulse, so it still shows work
+  under way. They move as a ball on a rubber band does: gathering speed,
+  fastest past the middle, slowing into rest. CSS has no such curve, so
+  `motion.css` draws it in small steps.
+- **A Loader lets go in about 300ms, from the moment its content is ready.** It
+  never waits for the end of a beat. The dots come together, grow and fade over
+  content that already lies in its place.
 - **A toast enters in 200ms on `ease-out` and leaves in 150ms on
   `ease-in`,** carrying on the way it was swiped. Under reduced motion only
   opacity changes.

@@ -1,8 +1,8 @@
 import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
 import { Sizes } from './components/sizes.tsx';
 
-A spinner is a ring that turns while work is under way and nobody knows
-how long it will take.
+A spinner is two dots that come together and part again while work is under
+way and nobody knows how long it will take.
 
 <ThemeSwitch />
 
@@ -26,9 +26,9 @@ color of the text around it.
 
 ## Sizes
 
-The ring turns at a steady speed. Where someone has asked for less
-motion, it stops turning and pulses instead, so it still shows that
-something is happening.
+Both sizes beat every 0.64 seconds. Where someone has asked for less
+motion, the dots stay where they are and pulse instead, so it still shows
+that something is happening.
 
 ## When to use it
 
@@ -36,7 +36,8 @@ Use a spinner for an action, such as a save, or for content whose shape
 you don't know yet. When you know the shape, use a
 [skeleton](/web-platform/skeleton) instead: the page keeps its layout and
 nothing jumps when the content lands. A button runs its own spinner while
-the Promise from its `onClick` runs, so don't add one to it.
+the Promise from its `onClick` runs, so don't add one to it. For a whole
+screen that is not ready yet, use a [loader](/web-platform/loader).
 
 ## Composing it
 
