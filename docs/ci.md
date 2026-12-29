@@ -1,12 +1,11 @@
 # Verify and ship
 
-Three workflows do everything:
+Two workflows do everything:
 
-| File                                              | What it does                                         |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| [`release.yml`](../.github/workflows/release.yml) | "Verify and ship": the whole flow below              |
-| [`deploy.yml`](../.github/workflows/deploy.yml)   | Deploys one app to one stage; `release.yml` calls it |
-| [`cleanup.yml`](../.github/workflows/cleanup.yml) | Destroys a pull request's previews once it closes    |
+| File                                              | What it does                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`release.yml`](../.github/workflows/release.yml) | "Verify and ship": the whole flow below                                         |
+| [`deploy.yml`](../.github/workflows/deploy.yml)   | Deploys one app to one stage when `release.yml` calls it, and destroys previews |
 
 `release.yml` runs at three moments, and does more at each:
 
@@ -85,11 +84,17 @@ store cache. Jobs wait through GitHub dependencies without polling.
 The required check is still named `Checks`.
 
 Only same-repository PRs outside the Changesets release branch can
-preview. Closing a PR runs `cleanup.yml`. Deployment
-and cleanup share a lock per app and stage. A newer PR update replaces
-the older run. Main keeps the running push and the newest pending push.
+preview. A newer PR update replaces the older run. Main keeps the running push and the newest pending push.
 The plan compares against the last successful run on main to include
 missed changes. The first unified push deploys every app to staging.
+
+**Clean previews**, a job in `deploy.yml`, destroys every preview whose PR is
+closed. It runs when a PR closes, every hour, and by hand. It goes by what
+Alchemy recorded in the staging account, never by the PR's code, so a preview
+goes even when its app, or the workflow that made it, has changed or is gone.
+One that fails turns the run red, and the next hour tries again. What a close
+cannot start, as GitHub runs nothing for a PR with a merge conflict, the hour
+picks up. Run it before moving staging to another account, or removing it.
 
 A pull request that changes a package must bring a changeset, an empty one
 (`pnpm changeset add --empty`) when there is nothing to tell. The release PR
@@ -133,8 +138,10 @@ How workflows are named and written is in
 - **`release-summary.mjs`** writes the text of **Deploy to production**, and what
   each pull request adds to the next release. **`pull-request-body.mjs`** puts
   the latter below what the author wrote.
-- **`preview.sh`** registers app previews for cleanup and checks that
-  the PR is still open and the triggering commit is current.
+- **`preview.sh`** checks that the PR is still open and the triggering commit
+  is current.
+- **`clean-previews.mjs`** destroys the previews of closed PRs, through the
+  stand-in Stack in `clean-previews.run.ts`.
 - **`app-url.sh`** gives the address a Stage serves an app at.
 - **`preview-plan.mjs`** lists every published workspace, which a pull request
   and main put on pkg.pr.new, so a package there depends on its siblings

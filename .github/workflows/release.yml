@@ -67,7 +67,7 @@ jobs:
         include: ${{ fromJSON(needs.scope.outputs.deploys) }}
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     uses: ./.github/workflows/deploy.yml
     with:
       app: ${{ matrix.app }}
@@ -107,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STAGE: ${{ github.event.number && format('pr{0}', github.event.number) || 'staging' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash .github/scripts/preview.sh packages
+        run: bash .github/scripts/preview.sh
 
       # --pnpm packs workspace and catalog dependencies with real versions.
       - name: Publish
@@ -368,7 +368,7 @@ jobs:
         include: ${{ fromJSON(needs.scope.outputs.deploys) }}
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     uses: ./.github/workflows/deploy.yml
     with:
       app: ${{ matrix.app }}
@@ -445,7 +445,7 @@ jobs:
         app: ${{ fromJSON(needs.scope.outputs.ship) }}
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     uses: ./.github/workflows/deploy.yml
     with:
       app: ${{ matrix.app }}
