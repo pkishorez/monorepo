@@ -5,12 +5,14 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   ChatSeen,
   Computer,
+  DecideAsk,
   MessagesOfChat,
+  UseApp,
 } from '../../../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
-import { Went } from '../../../../shared/index.ts';
-import { NewPrompt, NotSent, Why } from '../../shape.ts';
+import { Went, YourApp } from '../../../../shared/index.ts';
+import { AppSwitched, NewPrompt, NotSent, Why } from '../../shape.ts';
 
 const Request = Schema.String.annotate({ examples: ['which-color'] });
 
@@ -21,11 +23,15 @@ const Title = Schema.String.annotate({ examples: ['My todos'] });
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
-  requires: [ConnectServer, ...Replica.requires(MessagesOfChat)],
+  requires: [
+    ConnectServer,
+    ...Replica.requires(MessagesOfChat, UseApp, DecideAsk),
+  ],
   props: {
     account: Account,
     connections: Connections,
     computer: Computer,
+    apps: Schema.Array(YourApp),
     chatId: Schema.String,
     chat: Schema.NullOr(ChatSeen),
     agent: Schema.NullOr(Schema.String),
@@ -68,6 +74,18 @@ export const ChatShape = Actor.define('Chat', {
       description:
         'Answers what the agent asked: for each thing asked, the choices picked and any words, or null to skip it all.',
     }),
+    AppSwitched: AppSwitched.annotate({
+      title: 'Choose the Apps of this chat',
+      description: 'Says whether this chat may use an App, from now on.',
+    }),
+    DecideAsked: Schema.Struct({
+      askId: Schema.String.annotate({ examples: ['use todos'] }),
+      isYes: Schema.Boolean,
+    }).annotate({
+      title: 'Allow or refuse',
+      description:
+        'Says yes or no to what the chat waits for: to use an App, or to delete something.',
+    }),
     RenameAsked: Schema.Struct({ title: Title }).annotate({
       title: 'Rename this chat',
       description: 'Gives this chat another name.',
@@ -78,6 +96,8 @@ export const ChatShape = Actor.define('Chat', {
     }),
     Stopped: {},
     NotStopped: { why: Why },
+    Changed: {},
+    NotChanged: { why: Why },
     Answered: {},
     NotAnswered: { request: Request, why: Why },
   },

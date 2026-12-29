@@ -9,6 +9,7 @@ import type { LiveInstance } from '@kestack/kabuki/types';
 import { makeKey } from '@kestack/rpc-toolkit/rpc/websocket';
 import { about } from './about.ts';
 import { metParts, Server } from './actor-server/index.ts';
+import { toolsForAgent } from './http/for-agent/index.ts';
 import { toolsForAi } from './http/for-ai/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
 import { uiOfLocalApps } from './http/for-connect-ui/index.ts';
@@ -59,6 +60,7 @@ export const routesFor = ({
     forwardingForAppUi(server),
     uiOfLocalApps(server),
     toolsForAi({ key, server }),
+    toolsForAgent(server),
   );
 
 export const runServer = ({ launcher, tunnel, computer }: Given) =>

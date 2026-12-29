@@ -1,4 +1,5 @@
 import { onAgents } from './agents.ts';
+import { onAppsInChat } from './apps-in-chat.ts';
 import { onApps } from './apps.ts';
 import { onAssistant } from './assistant.ts';
 import { onComputers } from './computers.ts';
@@ -29,6 +30,10 @@ export const scenes = [
   scene.opens('Opens Connect to ask the Assistant', {
     ...opensAsAda,
     next: onAssistant,
+  }),
+  scene.opens('Opens Connect to ask the Assistant about its Apps', {
+    ...opensAsAda,
+    next: onAppsInChat,
   }),
   scene.opens('Opens Connect to look after its Computers', {
     ...opensAsAda,

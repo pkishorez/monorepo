@@ -4,6 +4,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { reply } from './replies.ts';
+import { useTool } from './tools.ts';
+import type { Servers } from './tools.ts';
 
 const VERSION = '9.9.9 (pretend)';
 
@@ -39,8 +41,11 @@ const account = () => {
   }
 };
 
+let servers: Servers = {};
+
 const ANSWERS: Record<string, () => object> = {
   initialize: () => ({
+    mcp_servers_applied: true,
     commands: [],
     agents: [],
     output_style: 'default',
@@ -147,11 +152,38 @@ const answer = async (prompt: string, promptId: string) => {
     claude_code_version: VERSION,
   });
   streamed({ type: 'message_start', message: { id } });
-  const isDone = await reply({
+  const use = async (name: string, input: Record<string, unknown>) => {
+    const tool = `toolu_${randomUUID()}`;
+    const part = (type: 'assistant' | 'user', content: object) =>
+      tell({
+        type,
+        message: {
+          id: `msg_${tool}`,
+          type: 'message',
+          role: type,
+          content: [content],
+        },
+      });
+    part('assistant', {
+      type: 'tool_use',
+      id: tool,
+      name: `mcp__connect__${name}`,
+      input,
+    });
+    const result = await useTool(servers, name, input);
+    part('user', {
+      type: 'tool_result',
+      tool_use_id: tool,
+      content: result,
+    });
+    return result;
+  };
+  const problem = await reply({
     prompt,
     earlier: earlier(),
     stopped: stop.signal,
     ask,
+    use,
     write: (more) => {
       text += more;
       streamed({
@@ -161,8 +193,8 @@ const answer = async (prompt: string, promptId: string) => {
       });
     },
   }).then(
-    () => true,
-    () => false,
+    () => undefined,
+    (cause) => String(cause),
   );
   appendFileSync(KEPT, `${prompt}\n`);
   tell({
@@ -177,9 +209,13 @@ const answer = async (prompt: string, promptId: string) => {
   tell({
     type: 'result',
     user_message_uuids: [promptId],
-    ...(isDone
+    ...(problem === undefined
       ? { subtype: 'success', is_error: false, result: text }
-      : { subtype: 'error_during_execution', is_error: true, errors: [] }),
+      : {
+          subtype: 'error_during_execution',
+          is_error: true,
+          errors: [problem],
+        }),
   });
 };
 
@@ -190,6 +226,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     answers.get(said.response.request_id)?.(said.response.response);
   if (said.type !== 'control_request') continue;
   const { request_id, request } = said;
+  if (request.subtype === 'initialize') servers = request.mcpServers ?? {};
   say({
     type: 'control_response',
     response: {

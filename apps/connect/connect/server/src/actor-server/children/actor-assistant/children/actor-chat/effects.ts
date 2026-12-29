@@ -3,6 +3,7 @@ import { interrupted } from '@kestack/ai-toolkit/agent';
 import type { AgentError, StartInput } from '@kestack/ai-toolkit/agent';
 import type { Data } from '@kestack/ai-toolkit/projection';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
+import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import {
   AssistantData,
   NotKept,
@@ -12,11 +13,19 @@ import { CodingAgents } from '../../../../../services/coding-agents/contract/ind
 import type { LiveAgent } from '../../../../../services/coding-agents/contract/index.ts';
 import { isAtRest } from '../../shared/index.ts';
 import type { ChatShape } from './shape.ts';
-import { allUnsent, isAsked, isInterrupted, unsent } from './shared/index.ts';
+import {
+  allUnsent,
+  instructionsFor,
+  isAsked,
+  isInterrupted,
+  toolsPath,
+  unsent,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof ChatShape>;
 
 const PATIENCE = '20 seconds';
+const AS_LONG_AS_A_USER_TAKES = '1 day';
 
 const whyOf = (error: AgentError) =>
   error._tag === 'Failed'
@@ -53,19 +62,37 @@ const agentOf = (self: Self) =>
   });
 
 const inputFor = (
+  self: Self,
   { model, effort }: AgentRecord,
-  cwd: string,
   prompt: string,
-): StartInput => ({
-  cwd,
-  prompt,
-  setup: { defaults: 'user' },
-  policy: { level: 'full' },
-  model: {
-    ...(model === null ? {} : { id: model }),
-    ...(effort === null ? {} : { effort }),
-  },
-});
+): Effect.Effect<StartInput, never, AppKeys | CodingAgents> =>
+  Effect.gen(function* () {
+    const {
+      model: { chatId, connect },
+      props: { computers },
+    } = yield* self.get;
+    const key = yield* (yield* AppKeys).forChat(chatId);
+    return {
+      cwd: (yield* CodingAgents).userHome,
+      prompt,
+      setup: {
+        defaults: 'user',
+        instructions: instructionsFor(computers),
+        mcp: {
+          connect: {
+            url: `${connect}${toolsPath(chatId)}`,
+            headers: { authorization: `Bearer ${key}` },
+            callTimeout: AS_LONG_AS_A_USER_TAKES,
+          },
+        },
+      },
+      policy: { level: 'full' },
+      model: {
+        ...(model === null ? {} : { id: model }),
+        ...(effort === null ? {} : { effort }),
+      },
+    };
+  });
 
 const sayNotBegun = (
   self: Self,
@@ -113,9 +140,9 @@ const hand = (
   live: LiveAgent,
   input: StartInput,
   session: string | null,
+  stops: number,
 ) =>
   Effect.gen(function* () {
-    const { stops } = (yield* self.get).model;
     const begun = yield* Effect.raceFirst(
       Effect.result(
         session === null ? live.start(input) : live.send({ ...input, session }),
@@ -153,7 +180,6 @@ const begin = (self: Self, promptId: string) =>
 
 const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
   Effect.gen(function* () {
-    const { userHome } = yield* CodingAgents;
     let session = (yield* self.get).props.session?.session ?? null;
     while (true) {
       const now = yield* self.until(isAsked);
@@ -195,8 +221,9 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
         session = yield* hand(
           self,
           live,
-          inputFor(agent, userHome, prompt.text),
+          yield* inputFor(self, agent, prompt.text),
           session,
+          stops,
         );
         yield* begin(self, prompt.promptId);
       }

@@ -36,6 +36,7 @@ const CHAT: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
+  without: [],
 };
 
 const said = (prompt: string): Said => ({

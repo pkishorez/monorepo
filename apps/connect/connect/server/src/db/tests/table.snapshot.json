@@ -717,6 +717,15 @@
                 "type": {
                   "type": "string"
                 }
+              },
+              {
+                "name": "without",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "string"
+                  }
+                }
               }
             ]
           }

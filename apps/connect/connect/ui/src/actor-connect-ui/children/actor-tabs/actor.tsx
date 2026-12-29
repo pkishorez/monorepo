@@ -30,6 +30,7 @@ import {
   shownApp,
   startedUpdate,
   waitingUpdates,
+  yourApps,
 } from './shared/index.ts';
 import type { Started } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -170,6 +171,7 @@ export const Tabs = TabsShape.build({
         connections: self.props.connections,
         computer: self.row,
         computers: computersSeen(self),
+        apps: yourApps(self),
         isPrimary: isPrimary(self, self.row),
         chatId:
           shownComputer(self)?.computerId === self.row.computerId

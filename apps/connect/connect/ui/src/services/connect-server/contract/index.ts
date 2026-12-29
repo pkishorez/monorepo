@@ -82,7 +82,10 @@ export class ConnectServer extends Context.Service<
       ) => Stream.Stream<ReadonlyArray<ChatMessage>, ConnectServerUnreachable>;
       readonly start: (
         at: Reach,
-        chat: NewPrompt & { readonly agentId: string },
+        chat: NewPrompt & {
+          readonly agentId: string;
+          readonly without: ReadonlyArray<string>;
+        },
       ) => Asked;
       readonly send: (at: Reach, prompt: NewPrompt) => Asked;
       readonly stop: AskChat;
@@ -91,6 +94,18 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         request: string,
         reply: Reply,
+      ) => Asked;
+      readonly use: (
+        at: Reach,
+        chatId: string,
+        app: string,
+        isOn: boolean,
+      ) => Asked;
+      readonly decide: (
+        at: Reach,
+        chatId: string,
+        askId: string,
+        isYes: boolean,
       ) => Asked;
       readonly rename: (at: Reach, chatId: string, title: string) => Asked;
       readonly remove: AskChat;

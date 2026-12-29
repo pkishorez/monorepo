@@ -1,11 +1,12 @@
-import { Duration, Effect, Queue, Stream } from 'effect';
+import { Duration, Effect, Queue, Redacted, Stream } from 'effect';
+import type { ComputerSeen } from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import type { LiveInstance, SelfOf } from '@kestack/kabuki/types';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
 import type { Server } from './actor.ts';
 import type { AppsSeen } from './children/actor-apps/index.ts';
-import type { Pace, ServerShape } from './shape.ts';
+import type { Computer, Pace, ServerShape } from './shape.ts';
 import {
   checkInWait,
   statusReport,
@@ -63,6 +64,16 @@ export const openTunnel = (self: Self) =>
     orElse(self.send({ _tag: 'TunnelFailed', why: 'The tunnel broke' })),
   );
 
+const othersKeyHidden =
+  (here: string) =>
+  ({ status, ...computer }: ComputerSeen): Computer => ({
+    ...computer,
+    status:
+      status._tag === 'Online' && computer.computerId !== here
+        ? { ...status, key: Redacted.make(status.key) }
+        : { _tag: 'Away' },
+  });
+
 export const checkIn = (self: Self) =>
   Effect.gen(function* () {
     const server = yield* self.get;
@@ -79,6 +90,9 @@ export const checkIn = (self: Self) =>
           _tag: 'CheckedIn',
           told,
           wanted: answer.apps,
+          computers: (answer.computers ?? []).map(
+            othersKeyHidden(server.model.computerId),
+          ),
         });
       case 'Update':
         return yield* self.send({ _tag: 'UpdateAsked', told });

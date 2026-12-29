@@ -19,6 +19,7 @@ const notSent =
     readonly promptId: string;
     readonly text: string;
     readonly agentId: string;
+    readonly without: ReadonlyArray<string>;
   }) =>
   ({ message }: { readonly message: string }) =>
     Effect.succeed({
@@ -27,6 +28,7 @@ const notSent =
       promptId: asked.promptId,
       text: asked.text,
       agentId: asked.agentId,
+      without: asked.without,
       why: message,
     } as const);
 
@@ -42,12 +44,12 @@ export const startChat = Command.make('startChat', {
 
 export const sendPrompt = Command.make('sendPrompt', {
   args: Schema.Struct(NewChat),
-  run: ({ agentId, ...prompt }) =>
+  run: ({ agentId, without, ...prompt }) =>
     Effect.gen(function* () {
       const at = yield* Clock.currentTimeMillis;
       yield* SendToChat.effect.run({ ...prompt, at });
       return { _tag: 'Done' } as const;
-    }).pipe(Effect.catch(notSent({ ...prompt, agentId }))),
+    }).pipe(Effect.catch(notSent({ ...prompt, agentId, without }))),
 });
 
 export const arrived = (self: Self, promptId: string) =>

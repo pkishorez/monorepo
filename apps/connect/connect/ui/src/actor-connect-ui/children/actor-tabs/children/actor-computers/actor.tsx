@@ -136,7 +136,14 @@ export const Computers = ComputersShape.build({
         saidAt: self.props.at,
       },
       command: tellToCheck({
-        computers: computers.flatMap(({ at }) => at ?? []),
+        computers: [
+          ...new Map(
+            [
+              ...computers.flatMap(({ at }) => at ?? []),
+              ...reachable(self),
+            ].map(({ address, key }) => [address, { address, key }]),
+          ).values(),
+        ],
       }),
     }),
     ChangeRefused: ({ why }, { props: { account } }) => ({

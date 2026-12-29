@@ -14,7 +14,13 @@ import {
 } from './effects.ts';
 import { ServerShape } from './shape.ts';
 import type { CheckIn, Pace } from './shape.ts';
-import { metParts, statusSaid, waitAfter } from './shared/index.ts';
+import {
+  isCheckingIn,
+  metParts,
+  namedComputers,
+  statusSaid,
+  waitAfter,
+} from './shared/index.ts';
 
 const afterMeeting = (model: InstanceOf<typeof ServerShape>['model']) => {
   if (model.cloud === null || model.launcher === null)
@@ -56,6 +62,7 @@ export const Server = ServerShape.build({
       launcher: null,
       tunnel: 0,
       wanted: null,
+      computers: [],
       told: null,
       checkIn: { number: 0, after: 0, tries: 0 },
       asked: 0,
@@ -73,6 +80,10 @@ export const Server = ServerShape.build({
         asked: model.asked + 1,
       },
     }),
+    CheckInAsked: (_, { model }) =>
+      isCheckingIn(model)
+        ? {}
+        : { model: { checkIn: nextCheckIn(model.checkIn, 0) } },
     CheckedWithCloud: (_, { model: { tries } }) => ({
       model: { tries: { ...tries, check: 0 } },
     }),
@@ -82,10 +93,18 @@ export const Server = ServerShape.build({
   },
   operations: {
     checkWithCloud: (self) => Effect.asVoid(self.send({ _tag: 'CheckAsked' })),
+    checkIn: (self) =>
+      Effect.gen(function* () {
+        yield* self.send({ _tag: 'CheckInAsked' });
+        yield* self.until(({ model }) => !isCheckingIn(model));
+      }),
   },
   children: {
     agents: Actor.child(Agents),
-    assistant: Actor.child(Assistant),
+    assistant: Actor.child(Assistant, {
+      input: ({ model }) => ({ connect: model.connect }),
+      props: ({ model }) => ({ computers: namedComputers(model) }),
+    }),
     apps: Actor.child(Apps, {
       while: ({ state }) => state._tag !== 'Stopping',
       input: ({ model }) => ({ connect: model.connect, pace: model.pace }),
@@ -146,10 +165,11 @@ export const Server = ServerShape.build({
     },
     Outdated: {
       on: {
-        CheckedIn: ({ told, wanted }, { model }) => ({
+        CheckedIn: ({ told, wanted, computers }, { model }) => ({
           model: {
             told,
             wanted,
+            computers,
             checkIn: nextCheckIn(model.checkIn, SOMETIMES),
           },
         }),
@@ -168,10 +188,11 @@ export const Server = ServerShape.build({
     },
     Connecting: {
       on: {
-        CheckedIn: ({ told, wanted }, { model }) => ({
+        CheckedIn: ({ told, wanted, computers }, { model }) => ({
           model: {
             told,
             wanted,
+            computers,
             checkIn: nextCheckIn(model.checkIn, SOMETIMES),
           },
         }),
@@ -195,10 +216,11 @@ export const Server = ServerShape.build({
     },
     Online: {
       on: {
-        CheckedIn: ({ told, wanted }, { model }) => ({
+        CheckedIn: ({ told, wanted, computers }, { model }) => ({
           model: {
             told,
             wanted,
+            computers,
             checkIn: nextCheckIn(model.checkIn, SOMETIMES),
           },
         }),
@@ -221,10 +243,11 @@ export const Server = ServerShape.build({
     },
     Stopping: {
       on: {
-        CheckedIn: ({ wanted }, { model }) =>
+        CheckedIn: ({ wanted, computers }, { model }) =>
           afterMeeting({
             ...model,
             wanted,
+            computers,
             told: null,
             checkIn: nextCheckIn(model.checkIn, 0),
           }),

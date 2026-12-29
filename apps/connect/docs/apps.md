@@ -177,6 +177,8 @@ Claude ── signed in ──▶ Cloud /mcp ── Computer's key ──▶ Con
   on to its App, so an App's key stays inside Connect.
 - **Each App server answers its tools** at `/mcp`, with the key of its `Setup`.
   Once an App runs, its App Actor reads which it has.
+- **The Assistant's agents do not come this way.** They ask the Connect server of
+  their own Computer: see [the Apps of a chat](assistant.md#the-apps-of-a-chat).
 - **What an AI changes shows at once** on every open screen, as any change does.
 
 Each Auth Worker knows one Connect, so an AI signs in to production, staging and a

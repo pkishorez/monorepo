@@ -131,7 +131,7 @@ describe('offerTools', () => {
           passedOn,
         ]);
         const near = yield* serving(
-          offerTools([passedOn], SubscriptionRef.changes(list)),
+          offerTools(SubscriptionRef.get(list), SubscriptionRef.changes(list)),
         );
         const [found] = yield* askTools(near);
         expect(found?.name).toBe('far_greet');

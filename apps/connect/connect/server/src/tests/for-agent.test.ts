@@ -1,0 +1,458 @@
+import {
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Redacted,
+  Ref,
+  Schedule,
+  Scope,
+  Stream,
+} from 'effect';
+import { McpSchema } from 'effect/ai';
+import { FetchHttpClient, HttpRouter } from 'effect/http';
+import type { HttpClient } from 'effect/http';
+import { expect, it } from 'vitest';
+import type { NodeProgram } from '@kestack/cli-platform';
+import {
+  askTool,
+  askTools,
+  mcpRoute,
+  offerTools,
+} from '@kestack/connect-contracts/mcp';
+import type { OfferedTool } from '@kestack/connect-contracts/mcp';
+import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
+import { AppKeys } from '../services/app-keys/contract/index.ts';
+import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
+import type {
+  AgentRecord,
+  ChatRecord,
+} from '../services/assistant-data/contract/index.ts';
+import {
+  APP_SECRET,
+  COMPUTER,
+  COMPUTER_ID,
+  CONNECT,
+  connectOnFakeNet,
+  followSetup,
+  wanted,
+} from './connect.ts';
+import type { Started } from './connect.ts';
+
+const MINI_ID = 'ada-mini';
+
+const CHAT: ChatRecord = {
+  chatId: 'errands',
+  list: 'all',
+  title: 'Errands',
+  agentId: 'claude',
+  startedAt: 1,
+  saidAt: 1,
+  removedAt: null,
+  prompts: [],
+  begun: null,
+  session: null,
+  problem: null,
+  without: [],
+};
+
+const CLAUDE: AgentRecord = {
+  agentId: 'claude',
+  list: 'all',
+  kind: 'Claude',
+  name: 'Claude',
+  home: '/Users/ada/.claude',
+  model: null,
+  effort: null,
+  addedAt: 1,
+  firstSince: null,
+  removedAt: null,
+};
+
+const answering = (done: string[], where: string, prefix = '') =>
+  (
+    [
+      ['list', { readOnlyHint: true }],
+      ['add', { destructiveHint: false }],
+      ['delete', { destructiveHint: true }],
+    ] as const
+  ).map(([name, annotations]): OfferedTool => ({
+    tool: new McpSchema.Tool({
+      name: `${prefix}${name}`,
+      annotations,
+      inputSchema: { type: 'object', properties: {} },
+    }),
+    call: (args) =>
+      Effect.sync(() => {
+        const text = `${name} on ${where} ${JSON.stringify(args)}`;
+        done.push(text);
+        return new McpSchema.CallToolResult({
+          content: [{ type: 'text', text }],
+        });
+      }),
+  }));
+
+const appServer = (done: string[]) => (program: NodeProgram) =>
+  Effect.gen(function* () {
+    const { first } = yield* followSetup(
+      program.env['CONNECT_URL'] ?? '',
+      program.env['APP_PASS'] ?? '',
+    );
+    const { port, key } = yield* first;
+    yield* serving(COMPUTER, port, key, answering(done, 'macbook'));
+    return yield* Effect.never;
+  });
+
+const serving = (
+  host: string,
+  port: number | undefined,
+  key: string,
+  tools: ReadonlyArray<OfferedTool>,
+) =>
+  Layer.build(
+    HttpRouter.serve(
+      mcpRoute(offerTools(Effect.succeed(tools), Stream.empty), {
+        name: 'test',
+        version: '1',
+        path: '/mcp',
+        key,
+      }),
+      { disableListenLog: true, disableLogger: true },
+    ).pipe(Layer.provide(netHttpServerLayer(host, port))),
+  );
+
+const here = (apps: ReadonlyArray<string>) => ({
+  computerId: COMPUTER_ID,
+  name: 'Ada-MacBook',
+  apps,
+  status: { _tag: 'Away' } as const,
+});
+
+const mini = (host: string | null, key = 'mini-key') => ({
+  computerId: MINI_ID,
+  name: 'Ada-Mini',
+  apps: ['todos'],
+  status:
+    host === null
+      ? ({ _tag: 'Away' } as const)
+      : ({ _tag: 'Online', address: `http://${host}`, key } as const),
+});
+
+const textOf = ({ content, isError }: McpSchema.CallToolResult) => {
+  const [first] = content;
+  const text = first?.type === 'text' ? first.text : '';
+  return isError === true ? `Failed: ${text}` : text;
+};
+
+interface Asked extends Started {
+  readonly done: string[];
+  readonly names: Effect.Effect<
+    ReadonlyArray<string>,
+    unknown,
+    HttpClient.HttpClient
+  >;
+  readonly tools: Effect.Effect<
+    ReadonlyArray<McpSchema.Tool>,
+    unknown,
+    HttpClient.HttpClient
+  >;
+  readonly ask: (
+    tool: string,
+    args?: Readonly<Record<string, unknown>>,
+  ) => Effect.Effect<string, unknown, HttpClient.HttpClient>;
+  readonly decide: (isYes: boolean) => Effect.Effect<unknown, unknown>;
+}
+
+const asAgent = (
+  options: Omit<
+    Parameters<typeof connectOnFakeNet>[0],
+    'apps' | 'chats' | 'programs'
+  > & { readonly without?: ReadonlyArray<string> },
+  test: (
+    asked: Asked,
+  ) => Effect.Effect<
+    void,
+    unknown,
+    | Scope.Scope
+    | HttpClient.HttpClient
+    | Layer.Services<ReturnType<typeof netHttpServerLayer>>
+  >,
+) => {
+  const done: string[] = [];
+  return Effect.runPromise(
+    connectOnFakeNet(
+      {
+        ...options,
+        apps: [wanted('todos')],
+        agents: [CLAUDE],
+        chats: [{ ...CHAT, without: options.without ?? [] }],
+        programs: { todos: appServer(done), stuck: () => Effect.never },
+      },
+      (started) =>
+        Effect.gen(function* () {
+          const key = yield* Effect.flatMap(AppKeys, (keys) =>
+            keys.forChat(CHAT.chatId),
+          ).pipe(Effect.provide(secretAppKeysLayer(Redacted.make(APP_SECRET))));
+          const address = { url: `${CONNECT}/mcp/chats/errands`, key };
+          const tools = askTools(address);
+          const names = Effect.map(tools, (all) => all.map(({ name }) => name));
+          yield* names.pipe(
+            Effect.filterOrFail((now) => now.includes('todos_list')),
+            Effect.retry(Schedule.spaced('10 millis')),
+          );
+          yield* started.pressAgents('HoldReplies');
+          yield* started.ui['Chats.Send']({
+            chatId: CHAT.chatId,
+            promptId: 'first',
+            text: 'Hello',
+          });
+          yield* test({
+            ...started,
+            done,
+            tools,
+            names,
+            ask: (name, args = {}) =>
+              askTool(
+                address,
+                new McpSchema.Tool({ name, inputSchema: { type: 'object' } }),
+                args,
+              ).pipe(Effect.map(textOf)),
+            decide: (isYes) =>
+              started.ui['Chats.Watch']().pipe(
+                Stream.map(([chat]) => chat?.asks[0]),
+                Stream.filter((ask) => ask !== undefined),
+                Stream.take(1),
+                Stream.runForEach(({ askId }) =>
+                  started.ui['Chats.Decide']({
+                    chatId: CHAT.chatId,
+                    askId,
+                    isYes,
+                  }),
+                ),
+              ),
+          });
+        }).pipe(
+          Effect.timeout('20 seconds'),
+          Effect.provide(FetchHttpClient.layer),
+        ),
+    ),
+  );
+};
+
+const required = (tools: ReadonlyArray<McpSchema.Tool>, name: string) =>
+  tools.find((tool) => tool.name === name)?.inputSchema['required'] ?? [];
+
+it('gives a chat the Apps of its own Computer, and its key opens no other chat', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask, names, tools }) =>
+    Effect.gen(function* () {
+      expect(yield* names).toEqual(['todos_list', 'todos_add', 'todos_delete']);
+      expect(required(yield* tools, 'todos_list')).toEqual([]);
+      expect(yield* ask('todos_add', { title: 'Milk' })).toBe(
+        'add on macbook {"title":"Milk"}',
+      );
+      const key = yield* Effect.flatMap(AppKeys, (keys) =>
+        keys.forChat('errands'),
+      ).pipe(Effect.provide(secretAppKeysLayer(Redacted.make(APP_SECRET))));
+      const other = yield* Effect.exit(
+        askTools({ url: `${CONNECT}/mcp/chats/other`, key }),
+      );
+      expect(other._tag).toBe('Failure');
+    }),
+  ));
+
+it('asks before it deletes, and deletes only after a yes', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask, decide, done, tools }) =>
+    Effect.gen(function* () {
+      expect(required(yield* tools, 'todos_delete')).toEqual(['askFirst']);
+      expect(yield* ask('todos_delete')).toContain('Say askFirst');
+      const remove = (askFirst: string) => ask('todos_delete', { askFirst });
+      const [no] = yield* Effect.all([remove('Delete Milk?'), decide(false)], {
+        concurrency: 2,
+      });
+      expect(no).toContain('Failed: The User said no');
+      expect(done).toEqual([]);
+      const [one, two] = yield* Effect.all(
+        [remove('Delete both?'), remove('Delete both?'), decide(true)],
+        { concurrency: 3 },
+      );
+      expect(done).toEqual(['delete on macbook {}', 'delete on macbook {}']);
+      expect([one, two]).toEqual([
+        'delete on macbook {}',
+        'delete on macbook {}',
+      ]);
+    }),
+  ));
+
+it('asks before it uses an App this chat does without', () =>
+  asAgent(
+    { computers: [here(['todos'])], without: ['todos'] },
+    ({ ask, decide }) =>
+      Effect.gen(function* () {
+        const [allowed] = yield* Effect.all([ask('todos_list'), decide(true)], {
+          concurrency: 2,
+        });
+        expect(allowed).toBe('list on macbook {}');
+        expect(yield* ask('todos_list')).toBe('list on macbook {}');
+      }),
+  ));
+
+it('reaches the Apps of another Computer, once it is said which', () =>
+  asAgent(
+    { computers: [here(['todos']), mini('10.0.0.9')] },
+    ({ ask, tools }) =>
+      Effect.gen(function* () {
+        const done: string[] = [];
+        yield* serving(
+          '10.0.0.9',
+          undefined,
+          'mini-key',
+          answering(done, 'mini', 'todos_'),
+        );
+        expect(required(yield* tools, 'todos_list')).toEqual(['onComputer']);
+        expect(yield* ask('todos_list')).toBe(
+          'Failed: Say onComputer: one of Ada-MacBook, Ada-Mini.',
+        );
+        expect(yield* ask('todos_list', { onComputer: 'Ada-Mini' })).toBe(
+          'list on mini {}',
+        );
+        expect(yield* ask('todos_list', { onComputer: 'Ada-MacBook' })).toBe(
+          'list on macbook {}',
+        );
+      }),
+  ));
+
+it('says that a Computer is away, and still offers it', () =>
+  asAgent({ computers: [here(['todos']), mini(null)] }, ({ ask, tools }) =>
+    Effect.gen(function* () {
+      expect(required(yield* tools, 'todos_list')).toEqual(['onComputer']);
+      expect(yield* ask('todos_add', { onComputer: 'Ada-Mini' })).toContain(
+        'Ada-Mini is away, so nothing was read or changed there',
+      );
+    }),
+  ));
+
+it('checks in for the new address of a Computer that moved, and does a change there once', () =>
+  asAgent(
+    { computers: [here(['todos']), mini('10.0.0.8', 'old-key')] },
+    ({ ask, computers }) =>
+      Effect.gen(function* () {
+        const done: string[] = [];
+        yield* serving(
+          '10.0.0.9',
+          undefined,
+          'mini-key',
+          answering(done, 'mini', 'todos_'),
+        );
+        yield* Ref.set(computers, [here(['todos']), mini('10.0.0.9')]);
+        expect(yield* ask('todos_add', { onComputer: 'Ada-Mini' })).toBe(
+          'add on mini {}',
+        );
+        expect(done).toHaveLength(1);
+      }),
+  ));
+
+it('never does a change again when its Computer broke off halfway', () =>
+  asAgent({ computers: [here(['todos']), mini('10.0.0.9')] }, ({ ask }) =>
+    Effect.gen(function* () {
+      let calls = 0;
+      const breaking = answering([], 'mini', 'todos_').map((offered) => ({
+        ...offered,
+        call: () =>
+          Effect.sync(() => {
+            calls += 1;
+          }).pipe(Effect.andThen(Effect.die('The line broke'))),
+      }));
+      yield* serving('10.0.0.9', undefined, 'mini-key', breaking);
+      expect(yield* ask('todos_add', { onComputer: 'Ada-Mini' })).toContain(
+        'before it said whether this was done',
+      );
+      expect(yield* ask('todos_list', { onComputer: 'Ada-Mini' })).toContain(
+        'Ask it once more',
+      );
+      expect(calls).toBe(2);
+    }),
+  ));
+
+it('offers and calls an App here as before when another Computer has it and it is down there', () =>
+  asAgent(
+    { computers: [here(['todos']), mini('10.0.0.9')] },
+    ({ ask, tools }) =>
+      Effect.gen(function* () {
+        yield* serving('10.0.0.9', undefined, 'mini-key', []);
+        expect(required(yield* tools, 'todos_list')).toEqual(['onComputer']);
+        expect(yield* ask('todos_list', { onComputer: 'Ada-MacBook' })).toBe(
+          'list on macbook {}',
+        );
+        expect(yield* ask('todos_list', { onComputer: 'Ada-Mini' })).toBe(
+          'Failed: todos is not running on Ada-Mini now.',
+        );
+      }),
+  ));
+
+it('takes its question back when the agent stops waiting', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask, done, ui }) =>
+    Effect.gen(function* () {
+      const askSeen = (isOpen: boolean) =>
+        ui['Chats.Watch']().pipe(
+          Stream.filter(([chat]) => (chat?.asks.length ?? 0) > 0 === isOpen),
+          Stream.runHead,
+        );
+      const call = yield* Effect.forkChild(
+        ask('todos_delete', { askFirst: 'Delete Milk?' }),
+      );
+      yield* askSeen(true);
+      yield* Fiber.interrupt(call);
+      yield* askSeen(false);
+      expect(done).toEqual([]);
+    }),
+  ));
+
+it('waits for no App but the one it calls', () =>
+  asAgent(
+    { computers: [here(['todos'])] },
+    ({ ask, appsSeen, ui, wanted: apps }) =>
+      Effect.gen(function* () {
+        yield* Ref.set(apps, [wanted('todos'), wanted('stuck')]);
+        yield* ui['Cloud.Check']();
+        yield* appsSeen(({ apps }) => apps.some(({ id }) => id === 'stuck'));
+        const [took] = yield* Effect.timed(ask('todos_list'));
+        expect(Duration.toMillis(took)).toBeLessThan(2_000);
+      }),
+  ));
+
+it('deletes at the address a Computer has once the User said yes', () =>
+  asAgent(
+    { computers: [here(['todos']), mini('10.0.0.8')] },
+    ({ ask, computers, decide }) =>
+      Effect.gen(function* () {
+        const old: string[] = [];
+        const done: string[] = [];
+        const before = yield* Scope.make();
+        yield* serving(
+          '10.0.0.8',
+          undefined,
+          'mini-key',
+          answering(old, 'mini', 'todos_'),
+        ).pipe(Scope.provide(before));
+        const deleted = yield* Effect.forkChild(
+          ask('todos_delete', {
+            askFirst: 'Delete Milk?',
+            onComputer: 'Ada-Mini',
+          }),
+        );
+        yield* ask('todos_list', { onComputer: 'Ada-Mini' });
+        yield* Effect.sleep('200 millis');
+        yield* Scope.close(before, Exit.void);
+        yield* serving(
+          '10.0.0.9',
+          undefined,
+          'mini-key',
+          answering(done, 'mini', 'todos_'),
+        );
+        yield* Ref.set(computers, [here(['todos']), mini('10.0.0.9')]);
+        yield* decide(true);
+        expect(yield* Fiber.join(deleted)).toBe('delete on mini {}');
+        expect(done).toEqual(['delete on mini {}']);
+      }),
+  ));

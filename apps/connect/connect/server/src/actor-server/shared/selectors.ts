@@ -35,5 +35,8 @@ export const checkInWait = (server: Server) => {
   return news && checkIn.tries === 0 ? 0 : checkIn.after;
 };
 
+export const isCheckingIn = ({ checkIn }: Pick<Server['model'], 'checkIn'>) =>
+  checkIn.after === 0;
+
 export const waitAfter = ({ again, longest }: Pace, tries: number) =>
   tries === 0 ? 0 : Math.min(again * 2 ** (tries - 1), longest);

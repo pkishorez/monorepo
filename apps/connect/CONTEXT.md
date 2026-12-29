@@ -104,6 +104,10 @@ _Avoid_: bot, copilot, AI App
 One conversation with the Assistant. It lives on one Computer and stays with one agent.
 _Avoid_: thread, session, conversation
 
+**Ask**:
+What a chat waits for a yes or no to: using an App switched off for it, or deleting something.
+_Avoid_: permission, approval, confirmation
+
 **Primary**:
 Of a Computer: the one the Assistant always opens on. The first one connected is, until the User chooses another.
 _Avoid_: default, main, used first

@@ -2,10 +2,12 @@ import { Schema } from 'effect';
 import { ReplySchema, SessionSchema } from '@kestack/ai-toolkit/projection';
 import { ChatPrompt } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
+import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
 import { CodingAgents } from '../../../../../services/coding-agents/contract/index.ts';
+import { NamedComputer } from '../../../../shared/index.ts';
 
-const Input = { chatId: Schema.String };
+const Input = { chatId: Schema.String, connect: Schema.String };
 
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
 const Request = Schema.String.annotate({ examples: ['color'] });
@@ -16,9 +18,10 @@ const Stops = Schema.Finite.annotate({ examples: [1, 2] });
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with its agent: hands it each prompt, stop and answer in turn, and keeps every word it says before anyone sees it',
-  requires: [AssistantData, CodingAgents],
+  requires: [AppKeys, AssistantData, CodingAgents],
   input: Input,
   props: {
+    computers: Schema.Array(NamedComputer),
     agentId: Schema.String,
     prompts: Schema.Array(ChatPrompt),
     session: Schema.NullOr(SessionSchema),

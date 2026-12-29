@@ -53,20 +53,22 @@ const connectOn = (id: string, tools: ReadonlyArray<McpSchema.Tool>): Answer =>
   HttpRouter.toWebHandler(
     mcpRoute(
       offerTools(
-        tools.map((offered) => ({
-          tool: offered,
-          call: (args) =>
-            Effect.succeed(
-              new McpSchema.CallToolResult({
-                content: [
-                  {
-                    type: 'text',
-                    text: `${offered.name} on ${id}: ${JSON.stringify(args)}`,
-                  },
-                ],
-              }),
-            ),
-        })),
+        Effect.succeed(
+          tools.map((offered) => ({
+            tool: offered,
+            call: (args) =>
+              Effect.succeed(
+                new McpSchema.CallToolResult({
+                  content: [
+                    {
+                      type: 'text',
+                      text: `${offered.name} on ${id}: ${JSON.stringify(args)}`,
+                    },
+                  ],
+                }),
+              ),
+          })),
+        ),
         Stream.empty,
       ),
       { name: 'connect', version: '1', path: MCP_PATH, key: `key-${id}` },

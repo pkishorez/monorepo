@@ -45,7 +45,7 @@ const running = (s: Steps<typeof App>, start = 1, sha256 = 'aaaa') =>
     .send({ _tag: 'Subscribed', start })
     .emitted({
       _tag: 'Changed',
-      status: { _tag: 'Running', sha256, start, tools: [] },
+      status: { _tag: 'Running', sha256, start, tools: null },
     });
 
 const crashed = (s: Steps<typeof App>, why: string, start = 1) =>

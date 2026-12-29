@@ -37,7 +37,7 @@ export const AppStatus = Schema.Union([
   Schema.TaggedStruct('Running', {
     sha256: Sha256,
     start: Schema.Finite,
-    tools: Tools,
+    tools: Schema.NullOr(Tools),
   }),
   Schema.TaggedStruct('Crashed', {
     sha256: Sha256,
@@ -84,7 +84,7 @@ export const AppShape = Actor.define('App', {
       start: Schema.Finite,
       port: Schema.Finite,
       since: Schema.Finite,
-      tools: Tools,
+      tools: Schema.NullOr(Tools),
     },
     Crashed: {
       sha256: Sha256,

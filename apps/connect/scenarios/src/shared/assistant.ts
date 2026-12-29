@@ -29,6 +29,9 @@ export const ask = (page: Page, text: string) =>
 export const answerWith = (page: Page, text: string) =>
   write(page, 'Reply', text, 'Send reply');
 
+export const toUse = (tool: string, input: Record<string, unknown> = {}) =>
+  `Use todos_${tool} ${JSON.stringify(input)}`;
+
 export const chats = (page: Page) => page.getByRole('list', { name: 'Chats' });
 
 export const openChat = (page: Page, title: string) =>

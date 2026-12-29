@@ -10,5 +10,6 @@ export {
   notReady,
   nowThere,
   openChat,
+  usesLine,
 } from './selectors.ts';
 export { there } from './there.ts';

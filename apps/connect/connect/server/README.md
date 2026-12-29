@@ -23,6 +23,7 @@ src/
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
 │   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
+│   ├── for-agent/       /mcp/chats/<chat>, with that chat's key: the tools of its Apps, on every Computer
 │   ├── for-connect-ui/  /local-apps/<id>/<sha256>.mjs: a Local App's screens, by the SHA-256 of the build in use
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/

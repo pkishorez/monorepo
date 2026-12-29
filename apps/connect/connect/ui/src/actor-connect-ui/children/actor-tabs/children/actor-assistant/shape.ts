@@ -17,7 +17,7 @@ import {
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
-import { Went } from '../../shared/index.ts';
+import { Went, YourApp } from '../../shared/index.ts';
 
 export const ChatId = Schema.String.annotate({
   examples: ['a-chat', 'another'],
@@ -34,12 +34,22 @@ export const NewPrompt = Schema.Struct({
 
 const AgentId = Schema.String.annotate({ examples: ['claude', 'codex'] });
 
+const AppId = Schema.String.annotate({ examples: ['todos', 'library'] });
+
+export const AppSwitched = Schema.Struct({
+  app: AppId,
+  isOn: Schema.Boolean,
+});
+
+const Without = Schema.Array(AppId);
+
 const PromptId = NewPrompt.fields.promptId;
 
 export const NotSent = Schema.Struct({
   chatId: ChatId,
   ...NewPrompt.fields,
   agentId: AgentId,
+  without: Without,
   why: Why,
 });
 
@@ -66,11 +76,13 @@ export const AssistantShape = Actor.define('Assistant', {
     connections: Connections,
     computer: Computer,
     computers: Schema.Array(Computer),
+    apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
     chatId: Schema.NullOr(Schema.String),
   },
   model: {
     agentId: Schema.NullOr(AgentId),
+    without: Without,
     started: Schema.Array(Schema.String),
     unsent: Schema.Array(NotSent),
     refused: Schema.NullOr(Why),
@@ -90,6 +102,11 @@ export const AssistantShape = Actor.define('Assistant', {
       title: 'Choose the agent of a new chat',
       description:
         'The next chat started here works with this agent, and stays with it.',
+    }),
+    AppSwitched: AppSwitched.annotate({
+      title: 'Choose the Apps of a new chat',
+      description:
+        'Says whether the next chat started here uses this App. It uses every App unless told otherwise.',
     }),
     SendAsked: { chatId: ChatId, ...NewPrompt.fields },
     RetryAsked: Schema.Struct({ promptId: PromptId }).annotate({

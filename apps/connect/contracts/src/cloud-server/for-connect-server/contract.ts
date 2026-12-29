@@ -37,7 +37,20 @@ const WantedApp = Schema.Struct({
   }),
 });
 
-const Run = Schema.TaggedStruct('Run', { apps: Schema.Array(WantedApp) });
+const ComputerSeen = Schema.Struct({
+  computerId: Schema.String,
+  name: Schema.String,
+  apps: Schema.Array(AppId),
+  status: Schema.TaggedUnion({
+    Online: { address: Schema.String, key: Schema.String },
+    Away: {},
+  }),
+});
+
+const Run = Schema.TaggedStruct('Run', {
+  apps: Schema.Array(WantedApp),
+  computers: Schema.optionalKey(Schema.Array(ComputerSeen)),
+});
 
 const Update = Schema.TaggedStruct('Update', {});
 
@@ -45,7 +58,7 @@ const Stop = Schema.TaggedStruct('Stop', {});
 
 const Answer = Schema.Union([Run, Update, Stop]);
 
-export { AppId, WantedApp };
+export { AppId, ComputerSeen, WantedApp };
 
 const Computer = RpcGroup.make(
   Rpc.make('CheckIn', {
@@ -61,6 +74,7 @@ export const CloudServerForConnectServer = RpcGroup.make(
 
 export type CheckIn = typeof CheckIn.Type;
 export type CheckInAnswer = typeof Answer.Type;
+export type ComputerSeen = typeof ComputerSeen.Type;
 export type File = typeof File.Type;
 export type Status = typeof Status.Type;
 export type WantedApp = typeof WantedApp.Type;

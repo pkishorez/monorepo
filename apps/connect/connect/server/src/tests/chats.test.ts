@@ -21,6 +21,7 @@ const STORED: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
+  without: [],
 };
 
 const WORKING: Session = {
@@ -58,7 +59,13 @@ const using = ({ ui }: Started) => {
       Effect.timeout('3 seconds'),
     );
   const start = (text: string, chatId = 'todos') =>
-    ui['Chats.Start']({ chatId, agentId: 'claude', promptId: text, text });
+    ui['Chats.Start']({
+      chatId,
+      agentId: 'claude',
+      without: [],
+      promptId: text,
+      text,
+    });
   const send = (text: string, chatId = 'todos') =>
     ui['Chats.Send']({ chatId, promptId: text, text });
   return { seen, is, drawn, start, send };

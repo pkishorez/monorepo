@@ -5,7 +5,7 @@ import type {
   ChatSeen,
   ChatStatus,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { AssistantShape, Chat } from '../shape.ts';
+import type { Ask, AssistantShape, Chat } from '../shape.ts';
 
 type Model = InstanceOf<typeof AssistantShape>['model'];
 
@@ -15,6 +15,11 @@ const LONGEST_TITLE = 60;
 
 export const isAtRest = (session: Session | null) =>
   session === null || interrupted(session, 0).length === 0;
+
+export const isResting = (
+  chat: Pick<Chat, 'prompts' | 'session'> | undefined,
+) =>
+  chat === undefined || (chat.prompts.length === 0 && isAtRest(chat.session));
 
 export const titleFor = (text: string) => {
   const line = text.trim().split('\n')[0] ?? '';
@@ -62,8 +67,39 @@ export const keptPrompts = ({ keeping }: Model, { chatId, prompts }: Chat) => {
       );
 };
 
-const statusOf = ({ prompts, session }: Chat): ChatStatus => {
-  if (session?.status === 'waiting') return 'Waiting';
+type Asks = Pick<Model, 'asks'>;
+
+export const findAsk = (
+  { asks }: Asks,
+  { chatId, askId }: Pick<Ask, 'askId' | 'chatId'>,
+) => asks.find((ask) => ask.chatId === chatId && ask.askId === askId);
+
+export const asksBut = (
+  { asks }: Asks,
+  { chatId, askId }: Pick<Ask, 'askId' | 'chatId'>,
+) => asks.filter((ask) => ask.chatId !== chatId || ask.askId !== askId);
+
+export const asksWithout = ({ asks }: Asks, chatId: string) =>
+  asks.filter((ask) => ask.chatId !== chatId);
+
+const openAsks = ({ asks }: Asks, { chatId }: Chat) =>
+  asks.flatMap(({ answer, ...ask }) =>
+    ask.chatId === chatId && answer === null
+      ? [
+          {
+            askId: ask.askId,
+            app: ask.app,
+            computer: ask.computer,
+            question: ask.question,
+          },
+        ]
+      : [],
+  );
+
+const statusOf = (model: Asks, chat: Chat): ChatStatus => {
+  const { prompts, session } = chat;
+  if (session?.status === 'waiting' || openAsks(model, chat).length > 0)
+    return 'Waiting';
   return prompts.length > 0 ||
     session?.status === 'working' ||
     session?.status === 'starting'
@@ -85,7 +121,9 @@ export const seenChats = (model: Model): ReadonlyArray<ChatSeen> =>
       title: chat.title,
       agentId: chat.agentId,
       saidAt: chat.saidAt,
-      status: statusOf(chat),
+      status: statusOf(model, chat),
       problem: chat.problem,
       prompts: seenPrompts(chat),
+      without: chat.without,
+      asks: openAsks(model, chat),
     }));

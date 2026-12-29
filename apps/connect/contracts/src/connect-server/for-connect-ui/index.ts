@@ -13,6 +13,7 @@ export {
   ChatMessage,
   ChatPrompt,
   ChatsCalls,
+  ChatAsk,
   ChatSeen,
   ChatStatus,
 } from './chats.ts';

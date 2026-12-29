@@ -44,6 +44,8 @@ export const chatsHandlers = (server: RunningServer) => {
               chat?.operations.answer({ request, reply }) ?? Effect.void,
           ),
         ),
+      'Chats.Use': (asked) => answered(operations.use(asked)),
+      'Chats.Decide': (asked) => answered(operations.decide(asked)),
       'Chats.Rename': (chat) => answered(operations.rename(chat)),
       'Chats.Remove': (chat) => answered(operations.remove(chat)),
       'Chats.Restore': (chat) => answered(operations.restore(chat)),

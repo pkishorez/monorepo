@@ -33,6 +33,7 @@ import {
   ChatActions,
   readPrompt,
   Unsent,
+  Uses,
 } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import {
@@ -50,13 +51,14 @@ const keyOf = ({ key }: Line) => key;
 
 export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const { root, state, model, props, data, send } = self;
-  const { chat, computer, agent, isComing } = props;
+  const { chat, computer, agent, apps, isComing } = props;
   const [isNaming, setNaming] = useState(false);
   const [picked, setPicked] = useState<Readonly<Record<string, Picked>>>({});
   const read = data.messages.value;
   const lines = useMemo(
-    () => (chat === null ? [] : linesOf(view(messagesOf({ data })), chat)),
-    [data, chat],
+    () =>
+      chat === null ? [] : linesOf(view(messagesOf({ data })), chat, apps),
+    [data, chat, apps],
   );
   const isHere = reachOf(props) !== null;
   const why = closedWhy(props);
@@ -73,7 +75,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             header={
               <Header>
                 <TrailBack label="Back to your chats" />
-                <HeaderTitle subtitle={agent}>{title}</HeaderTitle>
+                <HeaderTitle>{title}</HeaderTitle>
                 {chat !== null && (
                   <HeaderActions>
                     <Menu>
@@ -109,6 +111,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
               <LoadingLines />
             ) : (
               <Transcript
+                key={read._tag === 'Pending' ? 'what is known' : 'all of it'}
                 items={lines}
                 keyOf={keyOf}
                 pinned={model.pinned}
@@ -124,6 +127,9 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                       setPicked({ ...picked, [request]: picks })
                     }
                     onAnswer={answer}
+                    onDecide={(askId, isYes) =>
+                      send({ _tag: 'DecideAsked', askId, isYes })
+                    }
                   />
                 )}
               </Transcript>
@@ -153,6 +159,19 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                   stopDisabled={state._tag === 'Stopping' || !isHere}
                   sendDisabled={!canSend(props)}
                   reason={why}
+                  chips={
+                    <Uses
+                      title="This chat uses"
+                      computer={computer.name}
+                      agent={agent}
+                      apps={apps}
+                      without={chat.without}
+                      isOff={!isHere}
+                      onApp={(app, isOn) =>
+                        send({ _tag: 'AppSwitched', app, isOn })
+                      }
+                    />
+                  }
                   onStop={() => send({ _tag: 'StopAsked' })}
                   onSend={(form) => {
                     const prompt = readPrompt(form);

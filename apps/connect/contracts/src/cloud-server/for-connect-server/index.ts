@@ -5,6 +5,7 @@ import revisions from './revisions.json' with { type: 'json' };
 export {
   AppId,
   CloudServerForConnectServer,
+  ComputerSeen,
   PATH,
   Refused,
   WantedApp,

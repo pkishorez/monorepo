@@ -97,7 +97,7 @@ export const App = AppShape.build({
                 _tag: 'Running',
                 port: state.port,
                 since: at,
-                tools: [],
+                tools: null,
               })
             : {},
         Reported: ({ start, why }, { state }) =>

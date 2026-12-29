@@ -11,6 +11,13 @@ export const ChatPrompt = Schema.Struct({
 
 export const ChatStatus = Schema.Literals(['Resting', 'Working', 'Waiting']);
 
+export const ChatAsk = Schema.Struct({
+  askId: Schema.String,
+  app: Schema.String,
+  computer: Schema.NullOr(Schema.String),
+  question: Schema.NullOr(Schema.String),
+});
+
 export const ChatSeen = Schema.Struct({
   chatId: Schema.String,
   title: Schema.String,
@@ -19,6 +26,8 @@ export const ChatSeen = Schema.Struct({
   status: ChatStatus,
   problem: Schema.NullOr(Schema.String),
   prompts: Schema.Array(ChatPrompt),
+  without: Schema.Array(Schema.String),
+  asks: Schema.Array(ChatAsk),
 });
 
 export const ChatMessage = Schema.Struct({
@@ -44,13 +53,26 @@ export const ChatsCalls = RpcGroup.make(
     stream: true,
   }),
   Rpc.make('Start', {
-    payload: { ...OneChat, agentId: Schema.String, ...Prompt },
+    payload: {
+      ...OneChat,
+      agentId: Schema.String,
+      without: Schema.Array(Schema.String),
+      ...Prompt,
+    },
     error: Refused,
   }),
   Rpc.make('Send', { payload: { ...OneChat, ...Prompt }, error: Refused }),
   Rpc.make('Stop', { payload: OneChat, error: Refused }),
   Rpc.make('Answer', {
     payload: { ...OneChat, request: Schema.String, reply: ReplySchema },
+    error: Refused,
+  }),
+  Rpc.make('Use', {
+    payload: { ...OneChat, app: Schema.String, isOn: Schema.Boolean },
+    error: Refused,
+  }),
+  Rpc.make('Decide', {
+    payload: { ...OneChat, askId: Schema.String, isYes: Schema.Boolean },
     error: Refused,
   }),
   Rpc.make('Rename', {
@@ -61,6 +83,7 @@ export const ChatsCalls = RpcGroup.make(
   Rpc.make('Restore', { payload: OneChat, error: Refused }),
 ).prefix('Chats.');
 
+export type ChatAsk = typeof ChatAsk.Type;
 export type ChatPrompt = typeof ChatPrompt.Type;
 export type ChatStatus = typeof ChatStatus.Type;
 export type ChatSeen = typeof ChatSeen.Type;

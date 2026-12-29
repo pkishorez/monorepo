@@ -34,6 +34,8 @@ const ANSWERED = {
 
 const NOTHING_SAID = { refused: null, removed: null };
 
+const AS_USUAL = { agentId: null, without: [] };
+
 type Self = Pick<InstanceOf<typeof AssistantShape>, 'props' | 'model' | 'data'>;
 
 const others = <A extends { readonly promptId: string }>(
@@ -48,6 +50,7 @@ const asking = (
     readonly promptId: string;
     readonly text: string;
     readonly agentId: string;
+    readonly without: ReadonlyArray<string>;
   },
 ) => {
   const at = there(self.props);
@@ -57,7 +60,7 @@ const asking = (
   if (chatsSeen(self).some(({ chatId }) => chatId === asked.chatId))
     return { model, command: sendPrompt({ ...at, ...asked }) };
   return {
-    model: { ...model, started: [...started, asked.chatId] },
+    model: { ...model, ...AS_USUAL, started: [...started, asked.chatId] },
     command: startChat({ ...at, ...asked }),
     emit: {
       _tag: 'Went',
@@ -72,7 +75,7 @@ const asking = (
 
 export const Assistant = AssistantShape.build({
   init: () => ({
-    model: { agentId: null, started: [], unsent: [], ...NOTHING_SAID },
+    model: { ...AS_USUAL, started: [], unsent: [], ...NOTHING_SAID },
   }),
   data: {
     agents: KnownAgents.read(({ props }) => ({
@@ -91,6 +94,10 @@ export const Assistant = AssistantShape.build({
   on: {
     Went: ({ to }) => ({ model: NOTHING_SAID, emit: { _tag: 'Went', to } }),
     AgentChosen: ({ agentId }) => ({ model: { agentId } }),
+    AppSwitched: ({ app, isOn }, { model }) => {
+      const others = model.without.filter((one) => one !== app);
+      return { model: { without: isOn ? others : [...others, app] } };
+    },
     StartAsked: (asked, self) => {
       const agent = agentForNew(self);
       return agent === null
@@ -100,6 +107,7 @@ export const Assistant = AssistantShape.build({
             promptId: asked.promptId,
             text: asked.text,
             agentId: agent.agentId,
+            without: self.model.without,
           });
     },
     SendAsked: (asked, self) => {
@@ -113,6 +121,7 @@ export const Assistant = AssistantShape.build({
             promptId: asked.promptId,
             text: asked.text,
             agentId: chat.agentId,
+            without: chat.without,
           });
     },
     RetryAsked: ({ promptId }, self) => {
@@ -129,14 +138,14 @@ export const Assistant = AssistantShape.build({
       model: { started: model.started.filter((id) => id !== chatId) },
     }),
     NotSent: (
-      { chatId, promptId, text, agentId, why },
+      { chatId, promptId, text, agentId, without, why },
       { model: { started, unsent } },
     ) => ({
       model: {
         started: started.filter((id) => id !== chatId),
         unsent: [
           ...others(unsent, promptId),
-          { chatId, promptId, text, agentId, why },
+          { chatId, promptId, text, agentId, without, why },
         ],
       },
       ...(started.includes(chatId)
@@ -225,6 +234,7 @@ export const Assistant = AssistantShape.build({
           account: self.props.account,
           connections: self.props.connections,
           computer: self.props.computer,
+          apps: self.props.apps,
           chatId: self.row,
           chat,
           agent:
