@@ -1,0 +1,918 @@
+{
+  "This is a real web page, standing in the scene.": {
+    "file": "/voice/4e0e8c57e504.m4a",
+    "seconds": 2.718,
+    "words": [0.06, 0.27, 0.34, 0.52, 0.79, 0.99, 1.65, 2.11, 2.21, 2.32]
+  },
+  "It takes light and moves like everything else.": {
+    "file": "/voice/b68d1e969bb3.m4a",
+    "seconds": 2.328,
+    "words": [0.05, 0.17, 0.52, 1, 1.12, 1.45, 1.62, 2]
+  },
+  "Come closer, when something matters.": {
+    "file": "/voice/c303d3767c0e.m4a",
+    "seconds": 1.94,
+    "words": [0.05, 0.3, 0.95, 1.12, 1.45]
+  },
+  "Go around it, to show how deep it is.": {
+    "file": "/voice/d5074fadfbf5.m4a",
+    "seconds": 2.087,
+    "words": [0.04, 0.26, 0.61, 0.89, 1.04, 1.29, 1.51, 1.71, 1.81]
+  },
+  "Look from above, to show where things stand.": {
+    "file": "/voice/f5a4c92a423a.m4a",
+    "seconds": 2.145,
+    "words": [0.09, 0.29, 0.44, 0.99, 1.11, 1.31, 1.49, 1.74]
+  },
+  "Focus on the one small thing.": {
+    "file": "/voice/a72e88f3e42b.m4a",
+    "seconds": 1.725,
+    "words": [0.1, 0.62, 0.76, 0.87, 1.09, 1.38]
+  },
+  "Follow it, when it moves.": {
+    "file": "/voice/f83ca4991b53.m4a",
+    "seconds": 1.33,
+    "words": [0.13, 0.5, 0.63, 0.75, 0.85]
+  },
+  "And step back, to see it all.": {
+    "file": "/voice/647e2426b31b.m4a",
+    "seconds": 1.668,
+    "words": [0.06, 0.21, 0.51, 0.94, 1.06, 1.26, 1.41]
+  },
+  "What is an Effect?": {
+    "file": "/voice/df0117dee68a.m4a",
+    "seconds": 1.305,
+    "words": [0.19, 0.46, 0.61, 0.71]
+  },
+  "Let us start with a plain function.": {
+    "file": "/voice/ba309d33b505.m4a",
+    "seconds": 1.765,
+    "words": [0.09, 0.26, 0.39, 0.74, 0.84, 0.91, 1.24]
+  },
+  "You give it an ID.": {
+    "file": "/voice/066df670cb34.m4a",
+    "seconds": 1.18,
+    "words": [0.09, 0.24, 0.39, 0.49, 0.64]
+  },
+  "And you get back a user.": {
+    "file": "/voice/528b0123e0ba.m4a",
+    "seconds": 1.37,
+    "words": [0.09, 0.24, 0.36, 0.54, 0.79, 0.89]
+  },
+  "And if there is no user?": {
+    "file": "/voice/24bca1fe6dca.m4a",
+    "seconds": 1.676,
+    "words": [0.14, 0.24, 0.39, 0.59, 0.84, 1.16]
+  },
+  "Then it throws an error.": {
+    "file": "/voice/8e57e9b8acd3.m4a",
+    "seconds": 1.388,
+    "words": [0.08, 0.26, 0.43, 0.78, 0.96]
+  },
+  "But look at the type. It only says user.": {
+    "file": "/voice/3be54bf7a848.m4a",
+    "seconds": 2.427,
+    "words": [0.07, 0.22, 0.37, 0.45, 0.55, 1.27, 1.42, 1.72, 1.97]
+  },
+  "Nobody warned you.": {
+    "file": "/voice/d301d41777cc.m4a",
+    "seconds": 1.125,
+    "words": [0.12, 0.59, 0.92]
+  },
+  "Can the type warn me?": {
+    "file": "/voice/6de75fecdbea.m4a",
+    "seconds": 1.488,
+    "words": [0.14, 0.31, 0.46, 0.91, 1.29]
+  },
+  "It can, with an Effect. It says what you get.": {
+    "file": "/voice/6b4c18c4303b.m4a",
+    "seconds": 2.691,
+    "words": [0.06, 0.21, 0.58, 0.73, 0.83, 1.68, 1.81, 2.06, 2.23, 2.36]
+  },
+  "It says how it can fail.": {
+    "file": "/voice/07eb69c37828.m4a",
+    "seconds": 1.368,
+    "words": [0.06, 0.21, 0.46, 0.64, 0.74, 0.96]
+  },
+  "And it says what it needs, like a database.": {
+    "file": "/voice/75a43463b41c.m4a",
+    "seconds": 2.379,
+    "words": [0.06, 0.19, 0.29, 0.54, 0.66, 0.76, 1.44, 1.61, 1.71]
+  },
+  "Three things, and none of them is hidden.": {
+    "file": "/voice/cc2ce28122ea.m4a",
+    "seconds": 2.108,
+    "words": [0.11, 0.41, 1.06, 1.21, 1.36, 1.43, 1.63, 1.78]
+  },
+  "So when does it run?": {
+    "file": "/voice/550ed6d14563.m4a",
+    "seconds": 1.328,
+    "words": [0.12, 0.35, 0.55, 0.77, 0.95]
+  },
+  "Not yet. An Effect is only a plan.": {
+    "file": "/voice/38a32b7e9dc1.m4a",
+    "seconds": 2.256,
+    "words": [0.11, 0.38, 0.93, 1.03, 1.41, 1.51, 1.76, 1.83]
+  },
+  "Nothing happens, until you run it.": {
+    "file": "/voice/dbc850c3603c.m4a",
+    "seconds": 2.035,
+    "words": [0.1, 0.5, 1.2, 1.5, 1.63, 1.88]
+  },
+  "Why is that useful?": {
+    "file": "/voice/23f1c8ab95c4.m4a",
+    "seconds": 1.4,
+    "words": [0.19, 0.46, 0.61, 0.86]
+  },
+  "Because you can still change it. Try three times.": {
+    "file": "/voice/49180056454c.m4a",
+    "seconds": 2.804,
+    "words": [0.05, 0.33, 0.45, 0.63, 0.9, 1.28, 1.75, 2.05, 2.25]
+  },
+  "And give up after one second.": {
+    "file": "/voice/8a74025a088b.m4a",
+    "seconds": 1.545,
+    "words": [0.06, 0.21, 0.39, 0.59, 0.89, 1.14]
+  },
+  "And the database?": {
+    "file": "/voice/a43fb5d22a04.m4a",
+    "seconds": 1.204,
+    "words": [0.19, 0.31, 0.46]
+  },
+  "You hand it over last. In your tests, a fake one.": {
+    "file": "/voice/2e3c728ea639.m4a",
+    "seconds": 2.941,
+    "words": [0.07, 0.19, 0.44, 0.54, 0.79, 1.57, 1.67, 1.84, 2.29, 2.42, 2.72]
+  },
+  "In your app, the real one.": {
+    "file": "/voice/367b84a10e33.m4a",
+    "seconds": 1.415,
+    "words": [0.11, 0.21, 0.39, 0.74, 0.86, 1.16]
+  },
+  "The plan itself never changes.": {
+    "file": "/voice/58d2247efca3.m4a",
+    "seconds": 1.831,
+    "words": [0.04, 0.14, 0.46, 0.94, 1.21]
+  },
+  "Can we run it now?": {
+    "file": "/voice/94dd1fc6fb19.m4a",
+    "seconds": 1.388,
+    "words": [0.14, 0.36, 0.56, 0.81, 0.96]
+  },
+  "Yes. Now nothing is missing.": {
+    "file": "/voice/8ae0ff8633aa.m4a",
+    "seconds": 1.752,
+    "words": [0.11, 0.61, 0.86, 1.19, 1.34]
+  },
+  "And out comes your user.": {
+    "file": "/voice/68033972d4c4.m4a",
+    "seconds": 1.359,
+    "words": [0.09, 0.31, 0.59, 0.84, 0.96]
+  },
+  "So, what is an Effect?": {
+    "file": "/voice/f2d40eb43248.m4a",
+    "seconds": 1.386,
+    "words": [0.14, 0.42, 0.59, 0.72, 0.82]
+  },
+  "A plan that tells you everything, before it starts.": {
+    "file": "/voice/df4e0a7bb806.m4a",
+    "seconds": 2.8,
+    "words": [0.06, 0.18, 0.58, 0.73, 0.98, 1.13, 1.93, 2.23, 2.33]
+  },
+  "How does a page get its data?": {
+    "file": "/voice/5b71b846927d.m4a",
+    "seconds": 1.797,
+    "words": [0.11, 0.29, 0.41, 0.54, 1.06, 1.19, 1.41]
+  },
+  "It asks for it. The page is the client.": {
+    "file": "/voice/d2181a8a4e8e.m4a",
+    "seconds": 2.436,
+    "words": [0.07, 0.27, 0.62, 0.77, 1.22, 1.32, 1.72, 1.84, 1.94]
+  },
+  "Whatever answers is the server.": {
+    "file": "/voice/2b8562560015.m4a",
+    "seconds": 1.771,
+    "words": [0.05, 0.48, 1.1, 1.23, 1.38]
+  },
+  "The client asks for user seven.": {
+    "file": "/voice/974de033fd66.m4a",
+    "seconds": 1.824,
+    "words": [0.06, 0.16, 0.58, 0.98, 1.13, 1.46]
+  },
+  "And the server sends back Ada.": {
+    "file": "/voice/acde8c2b7e61.m4a",
+    "seconds": 1.711,
+    "words": [0.06, 0.16, 0.29, 0.71, 1.06, 1.36]
+  },
+  "How do they know what to say?": {
+    "file": "/voice/407b4197c251.m4a",
+    "seconds": 1.626,
+    "words": [0.14, 0.39, 0.51, 0.69, 0.94, 1.11, 1.29]
+  },
+  "They share a contract. Here is one, for a call named Find.": {
+    "file": "/voice/ed370fdf6cf7.m4a",
+    "seconds": 3.522,
+    "words": [
+      0.06, 0.2, 0.42, 0.52, 1.52, 1.69, 1.8, 2.14, 2.34, 2.5, 2.75, 3.04
+    ]
+  },
+  "You send an ID.": {
+    "file": "/voice/7d6ecc61df82.m4a",
+    "seconds": 1.172,
+    "words": [0.06, 0.26, 0.52, 0.64]
+  },
+  "You get back a user.": {
+    "file": "/voice/cd0c9c78bce9.m4a",
+    "seconds": 1.171,
+    "words": [0.07, 0.22, 0.4, 0.65, 0.72]
+  },
+  "Or you hear that nobody was found.": {
+    "file": "/voice/33c681dd5776.m4a",
+    "seconds": 1.863,
+    "words": [0.05, 0.25, 0.42, 0.65, 0.87, 1.3, 1.47]
+  },
+  "Both sides read the same contract. So nobody has to guess.": {
+    "file": "/voice/216c248af49b.m4a",
+    "seconds": 3.691,
+    "words": [0.08, 0.43, 0.86, 1.03, 1.13, 1.43, 2.43, 2.61, 3.03, 3.23, 3.33]
+  },
+  "What if there are many users?": {
+    "file": "/voice/db51103920b8.m4a",
+    "seconds": 1.712,
+    "words": [0.07, 0.25, 0.44, 0.69, 0.77, 1.03]
+  },
+  "Then the answer is a stream. You ask once.": {
+    "file": "/voice/b2212a8dcefb.m4a",
+    "seconds": 2.445,
+    "words": [0.07, 0.19, 0.34, 0.74, 0.84, 0.92, 1.64, 1.77, 2.07]
+  },
+  "And they come back one by one, as soon as each is ready.": {
+    "file": "/voice/8d7a772947ba.m4a",
+    "seconds": 3.212,
+    "words": [
+      0.06, 0.16, 0.31, 0.56, 0.86, 1.09, 1.34, 1.96, 2.11, 2.26, 2.41, 2.71,
+      2.86
+    ]
+  },
+  "Does it have to be HTTP?": {
+    "file": "/voice/af7d478b3157.m4a",
+    "seconds": 2.09,
+    "words": [0.07, 0.22, 0.27, 0.52, 0.65, 1.07]
+  },
+  "No. The contract only says what is said.": {
+    "file": "/voice/78b2734e3e27.m4a",
+    "seconds": 2.415,
+    "words": [0.12, 0.7, 0.8, 1.35, 1.6, 1.85, 2, 2.15]
+  },
+  "How it travels is the protocol.": {
+    "file": "/voice/5332840a3ad6.m4a",
+    "seconds": 1.825,
+    "words": [0.07, 0.25, 0.35, 0.97, 1.1, 1.2]
+  },
+  "It can be a WebSocket, or a worker.": {
+    "file": "/voice/c4a0f8dcdad8.m4a",
+    "seconds": 1.986,
+    "words": [0.05, 0.13, 0.28, 0.39, 0.5, 1.29, 1.4, 1.52]
+  },
+  "The contract stays the same.": {
+    "file": "/voice/0b2401146ed3.m4a",
+    "seconds": 1.534,
+    "words": [0.06, 0.16, 0.71, 1.03, 1.18]
+  },
+  "So what does RPC Toolkit add?": {
+    "file": "/voice/0adc08f3de3b.m4a",
+    "seconds": 2.37,
+    "words": [0.11, 0.31, 0.48, 0.78, 1.51, 2.03]
+  },
+  "Rules. Say our app can also remove users.": {
+    "file": "/voice/7fde58be8b57.m4a",
+    "seconds": 2.809,
+    "words": [0.09, 0.92, 1.07, 1.24, 1.49, 1.62, 1.94, 2.34]
+  },
+  "Right now, anybody can do that.": {
+    "file": "/voice/551c36a1cd73.m4a",
+    "seconds": 1.836,
+    "words": [0.08, 0.33, 0.83, 1.26, 1.38, 1.51]
+  },
+  "So we write a rule, called Signed In.": {
+    "file": "/voice/505887118c90.m4a",
+    "seconds": 2.009,
+    "words": [0.1, 0.23, 0.35, 0.53, 0.63, 1.15, 1.48, 1.8]
+  },
+  "And we put it on Remove.": {
+    "file": "/voice/13ec9dbc7bc7.m4a",
+    "seconds": 1.254,
+    "words": [0.06, 0.16, 0.29, 0.44, 0.54, 0.71]
+  },
+  "Now a guest who tries it is turned away.": {
+    "file": "/voice/50e1157c18f4.m4a",
+    "seconds": 2.046,
+    "words": [0.09, 0.36, 0.46, 0.76, 0.91, 1.24, 1.31, 1.46, 1.69]
+  },
+  "Do I repeat that on every call?": {
+    "file": "/voice/ac9232f6a130.m4a",
+    "seconds": 2.004,
+    "words": [0.06, 0.21, 0.36, 0.81, 1.04, 1.26, 1.59]
+  },
+  "No. Put it around the whole group.": {
+    "file": "/voice/75c4ddb96168.m4a",
+    "seconds": 1.856,
+    "words": [0.14, 0.67, 0.82, 0.97, 1.19, 1.29, 1.52]
+  },
+  "Every call inside follows it.": {
+    "file": "/voice/0a21611f2048.m4a",
+    "seconds": 1.766,
+    "words": [0.05, 0.35, 0.65, 1.15, 1.62]
+  },
+  "What if one call should be open?": {
+    "file": "/voice/bbac2f5f4a58.m4a",
+    "seconds": 1.802,
+    "words": [0.14, 0.34, 0.49, 0.74, 1.06, 1.21, 1.39]
+  },
+  "Then you say so, right on that call.": {
+    "file": "/voice/723df28a452c.m4a",
+    "seconds": 2.085,
+    "words": [0.08, 0.25, 0.4, 0.68, 1.25, 1.48, 1.58, 1.78]
+  },
+  "The nearest rule wins. So a guest can see the list.": {
+    "file": "/voice/243b25e23656.m4a",
+    "seconds": 2.968,
+    "words": [0.05, 0.17, 0.57, 0.87, 1.62, 1.75, 1.82, 2.15, 2.32, 2.5, 2.6]
+  },
+  "But still cannot remove anybody.": {
+    "file": "/voice/aa8e3a9e6cf7.m4a",
+    "seconds": 1.902,
+    "words": [0.02, 0.22, 0.59, 0.94, 1.37]
+  },
+  "So it is all in one place?": {
+    "file": "/voice/227a28dfa826.m4a",
+    "seconds": 1.695,
+    "words": [0.09, 0.27, 0.37, 0.57, 0.84, 0.99, 1.27]
+  },
+  "Yes. One contract.": {
+    "file": "/voice/e4848d1f9f10.m4a",
+    "seconds": 1.464,
+    "words": [0.11, 0.59, 0.84]
+  },
+  "What you can ask, what comes back, and who may ask.": {
+    "file": "/voice/dea6e7a8c134.m4a",
+    "seconds": 2.806,
+    "words": [0.06, 0.21, 0.33, 0.51, 1.16, 1.31, 1.58, 1.96, 2.06, 2.18, 2.41]
+  },
+  "A piece here. A piece there.": {
+    "file": "/voice/7709c384e0f4.m4a",
+    "seconds": 1.8,
+    "words": [0.16, 0.29, 0.64, 0.99, 1.11, 1.51]
+  },
+  "You ask a question. And you expect an answer.": {
+    "file": "/voice/67a227b8d174.m4a",
+    "seconds": 2.439,
+    "words": [0.05, 0.18, 0.4, 0.48, 1.15, 1.28, 1.4, 1.83, 1.93]
+  },
+  "But sometimes, it falls.": {
+    "file": "/voice/6e1391e38294.m4a",
+    "seconds": 1.278,
+    "words": [0.05, 0.2, 0.75, 0.85]
+  },
+  "So you try again.": {
+    "file": "/voice/ee994ede0ef5.m4a",
+    "seconds": 1.032,
+    "words": [0.06, 0.19, 0.31, 0.61]
+  },
+  "And again.": {
+    "file": "/voice/9687085fa25a.m4a",
+    "seconds": 0.648,
+    "words": [0.05, 0.17]
+  },
+  "And again. ": {
+    "file": "/voice/aaef2f82830d.m4a",
+    "seconds": 0.648,
+    "words": [0.05, 0.17]
+  },
+  "Until it gets there.": {
+    "file": "/voice/89d05a62de88.m4a",
+    "seconds": 1.053,
+    "words": [0.05, 0.35, 0.45, 0.75]
+  },
+  "In Effect, all of this is one word. Retry.": {
+    "file": "/voice/0572ed38a740.m4a",
+    "seconds": 2.594,
+    "words": [0.07, 0.19, 0.62, 0.79, 0.87, 1.07, 1.22, 1.47, 1.97]
+  },
+  "You are a message. You carry one number.": {
+    "file": "/voice/81b0cea88924.m4a",
+    "seconds": 2.745,
+    "words": [0.09, 0.24, 0.34, 0.44, 1.14, 1.27, 1.57, 1.82]
+  },
+  "At the first door, they ask: is it really a number?": {
+    "file": "/voice/fa183a794520.m4a",
+    "seconds": 3.45,
+    "words": [0.09, 0.19, 0.34, 0.67, 0.97, 1.19, 1.72, 1.87, 2.02, 2.34, 2.44]
+  },
+  "It is.": {
+    "file": "/voice/758aa1002dda.m4a",
+    "seconds": 0.798,
+    "words": [0.15, 0.45]
+  },
+  "At the second: are you signed in?": {
+    "file": "/voice/f4e3facad3b3.m4a",
+    "seconds": 2.647,
+    "words": [0.12, 0.25, 0.42, 0.95, 1.07, 1.32, 1.77]
+  },
+  "You are.": {
+    "file": "/voice/767bd80717ce.m4a",
+    "seconds": 0.768,
+    "words": [0.15, 0.47]
+  },
+  "Only then do you reach the server.": {
+    "file": "/voice/695f2ca9edc6.m4a",
+    "seconds": 2.542,
+    "words": [0.09, 0.44, 0.72, 0.84, 0.97, 1.27, 1.44]
+  },
+  "And you go home, as an answer.": {
+    "file": "/voice/91971f5b86e2.m4a",
+    "seconds": 2.476,
+    "words": [0.11, 0.21, 0.34, 0.56, 1.14, 1.26, 1.41]
+  },
+  "A hundred people open your app.": {
+    "file": "/voice/f5e34834f493.m4a",
+    "seconds": 1.628,
+    "words": [0.05, 0.15, 0.43, 0.8, 1.08, 1.2]
+  },
+  "Ninety-nine of them get their page.": {
+    "file": "/voice/4f0c84448af9.m4a",
+    "seconds": 1.767,
+    "words": [0.07, 0.6, 0.67, 0.85, 0.97, 1.15]
+  },
+  "One does not.": {
+    "file": "/voice/93376e2fae58.m4a",
+    "seconds": 0.948,
+    "words": [0.04, 0.24, 0.49]
+  },
+  "And your code never told you about that one.": {
+    "file": "/voice/45a2bb57881f.m4a",
+    "seconds": 2.426,
+    "words": [0.05, 0.14, 0.25, 0.72, 1.02, 1.32, 1.41, 1.66, 1.91]
+  },
+  "An Effect does. It has a name for it.": {
+    "file": "/voice/323ec39230be.m4a",
+    "seconds": 2.05,
+    "words": [0.05, 0.17, 0.52, 0.92, 1, 1.12, 1.2, 1.5, 1.72]
+  },
+  "Watch this.": {
+    "file": "/voice/473ba25b0d3e.m4a",
+    "seconds": 0.929,
+    "words": [0.14, 0.56]
+  },
+  "Too late. It already ran.": {
+    "file": "/voice/f69ccf095871.m4a",
+    "seconds": 1.733,
+    "words": [0.06, 0.29, 0.76, 0.91, 1.29]
+  },
+  "So you can still add the missing piece.": {
+    "file": "/voice/de6b5fa71231.m4a",
+    "seconds": 2.163,
+    "words": [0.09, 0.24, 0.37, 0.59, 1.04, 1.29, 1.39, 1.74]
+  },
+  "And now, run it.": {
+    "file": "/voice/74193e353367.m4a",
+    "seconds": 1.2,
+    "words": [0.16, 0.31, 0.79, 1.06]
+  },
+  "Hello. I am a function.": {
+    "file": "/voice/ad16539443a1.m4a",
+    "seconds": 2.298,
+    "words": [0.1, 0.6, 0.85, 0.97, 1.12]
+  },
+  "I told you I always give you a user.": {
+    "file": "/voice/80ec3af37b5f.m4a",
+    "seconds": 2.756,
+    "words": [0.11, 0.31, 0.61, 0.74, 0.89, 1.31, 1.54, 1.66, 1.79]
+  },
+  "I lied.": {
+    "file": "/voice/dc91d815632b.m4a",
+    "seconds": 0.871,
+    "words": [0.15, 0.4]
+  },
+  "Sometimes there is no user, and I just blow up.": {
+    "file": "/voice/25393eec4997.m4a",
+    "seconds": 3.545,
+    "words": [0.12, 0.69, 0.84, 0.99, 1.24, 1.82, 1.94, 2.09, 2.42, 2.72]
+  },
+  "I am an Effect now. I tell you everything.": {
+    "file": "/voice/3c3468faf822.m4a",
+    "seconds": 3.069,
+    "words": [0.12, 0.38, 0.44, 0.52, 0.93, 1.36, 1.55, 1.76, 1.86]
+  },
+  "What you get.": {
+    "file": "/voice/56d76f28a085.m4a",
+    "seconds": 1.052,
+    "words": [0.14, 0.39, 0.59]
+  },
+  "And what can go wrong.": {
+    "file": "/voice/bbb830208efe.m4a",
+    "seconds": 1.748,
+    "words": [0.14, 0.29, 0.52, 0.72, 1.04]
+  },
+  "That is an Effect.": {
+    "file": "/voice/0682ab37e0de.m4a",
+    "seconds": 1.277,
+    "words": [0.11, 0.39, 0.54, 0.66]
+  },
+  "It runs when you let go.": {
+    "file": "/voice/3b6ebbfd11b7.m4a",
+    "seconds": 1.661,
+    "words": [0.16, 0.34, 0.79, 0.91, 1.04, 1.29]
+  },
+  "Like that.": {
+    "file": "/voice/77b7959dbd36.m4a",
+    "seconds": 0.88,
+    "words": [0.16, 0.46]
+  },
+  "Same ball. New ending.": {
+    "file": "/voice/124eb54211ad.m4a",
+    "seconds": 1.616,
+    "words": [0.15, 0.45, 0.95, 1.2]
+  },
+  "Say you are building a marble run.": {
+    "file": "/voice/a76ac4a8bd56.m4a",
+    "seconds": 2.155,
+    "words": [0.12, 0.32, 0.42, 0.6, 1.17, 1.32, 1.82]
+  },
+  "Nothing moves yet. It is a plan.": {
+    "file": "/voice/cd885f6c402f.m4a",
+    "seconds": 2.302,
+    "words": [0.11, 0.51, 0.89, 1.41, 1.56, 1.69, 1.81]
+  },
+  "So let us go back.": {
+    "file": "/voice/60cafb704ce2.m4a",
+    "seconds": 1.327,
+    "words": [0.13, 0.38, 0.53, 0.7, 0.93]
+  },
+  "An Effect waits right here.": {
+    "file": "/voice/91163148f0a5.m4a",
+    "seconds": 1.648,
+    "words": [0.16, 0.29, 0.69, 1.04, 1.34]
+  },
+  "The most powerful thing you own is sitting on a desk.": {
+    "file": "/voice/2c90e410385b.m4a",
+    "seconds": 3.653,
+    "words": [0, 0.26, 0.5, 1.12, 1.48, 1.7, 1.98, 2.5, 2.72, 2.98, 3.14]
+  },
+  "And it only works when you're there.": {
+    "file": "/voice/bc5856fbaaa7.m4a",
+    "seconds": 2.246,
+    "words": [0.56, 0.74, 0.86, 1.02, 1.34, 1.6, 1.76]
+  },
+  "What if it came with you?": {
+    "file": "/voice/2a6b89ec2019.m4a",
+    "seconds": 1.538,
+    "words": [0.38, 0.7, 0.82, 0.9, 1.02, 1.2]
+  },
+  "This is Connect.": {
+    "file": "/voice/d45561e3ba61.m4a",
+    "seconds": 1.486,
+    "words": [0.43, 0.73, 0.91]
+  },
+  "Your apps run on your own computer, and open on your phone.": {
+    "file": "/voice/9d0f3027f3b9.m4a",
+    "seconds": 3.628,
+    "words": [0.06, 0.2, 0.4, 0.64, 0.8, 0.92, 1.12, 2.18, 2.44, 2.68, 2.84, 3]
+  },
+  "Tick it here. It's done there.": {
+    "file": "/voice/8d9895d48ad2.m4a",
+    "seconds": 2.209,
+    "words": [0.24, 0.3, 0.42, 1.34, 1.58, 1.74]
+  },
+  "Send it a job from the train.": {
+    "file": "/voice/5d0ef9a3d240.m4a",
+    "seconds": 1.553,
+    "words": [0.02, 0.24, 0.36, 0.54, 0.72, 0.92, 1.1]
+  },
+  "Home does the work.": {
+    "file": "/voice/a6b55bd54328.m4a",
+    "seconds": 0.931,
+    "words": [0.04, 0.2, 0.36, 0.54]
+  },
+  "By your stop, it's ready.": {
+    "file": "/voice/40b2522b6c12.m4a",
+    "seconds": 1.68,
+    "words": [0, 0.14, 0.28, 0.98, 1.24]
+  },
+  "Have an idea? Make it an app.": {
+    "file": "/voice/181a1fa58bc8.m4a",
+    "seconds": 2.846,
+    "words": [0.68, 0.8, 0.92, 1.98, 2.16, 2.28, 2.44]
+  },
+  "Use it from anywhere in the world, as long as your computer is on.": {
+    "file": "/voice/5b415f28f728.m4a",
+    "seconds": 3.723,
+    "words": [
+      0, 0.24, 0.36, 0.5, 0.86, 1.1, 1.2, 2.2, 2.34, 2.52, 2.66, 2.8, 3.14, 3.32
+    ]
+  },
+  "Connect. Your computer, everywhere.": {
+    "file": "/voice/ff8a9a0a5623.m4a",
+    "seconds": 3.272,
+    "words": [0.21, 1.47, 1.65, 2.79]
+  },
+  "You know this view.": {
+    "file": "/voice/85babb8927f9.m4a",
+    "seconds": 1.107,
+    "words": [0, 0.16, 0.36, 0.6]
+  },
+  "The sun moves. The days move. You don't.": {
+    "file": "/voice/744e37cd0dbb.m4a",
+    "seconds": 4.187,
+    "words": [0, 0.18, 0.42, 1.68, 1.78, 2, 3.42, 3.72]
+  },
+  "Because everything you work with lives in this one machine.": {
+    "file": "/voice/7e9850cb4156.m4a",
+    "seconds": 4.052,
+    "words": [0.15, 0.61, 0.99, 1.31, 1.57, 1.99, 2.47, 2.81, 2.97, 3.33]
+  },
+  "And the phone in your pocket can only do a little of it.": {
+    "file": "/voice/11938a82633d.m4a",
+    "seconds": 2.989,
+    "words": [
+      0, 0.19, 0.29, 0.47, 0.63, 0.77, 1.09, 1.63, 1.85, 2.11, 2.31, 2.45, 2.69
+    ]
+  },
+  "So you stay.": {
+    "file": "/voice/b9d8f4dba261.m4a",
+    "seconds": 1.169,
+    "words": [0, 0.25, 0.71]
+  },
+  "But what if you could go, and your computer kept working?": {
+    "file": "/voice/4db524aaf872.m4a",
+    "seconds": 3.82,
+    "words": [0.29, 0.49, 0.69, 0.85, 1.01, 1.19, 2.01, 2.17, 2.31, 2.71, 3.11]
+  },
+  "Your apps stay at home, on your own computer. Their screens come with you.": {
+    "file": "/voice/d5d0648095a4.m4a",
+    "seconds": 5.004,
+    "words": [
+      0, 0.25, 0.53, 0.91, 1.03, 1.29, 1.85, 1.99, 2.19, 3.55, 3.59, 4.05, 4.41,
+      4.63
+    ]
+  },
+  "See something on the way? Send it home.": {
+    "file": "/voice/3334ef8ccf39.m4a",
+    "seconds": 2.537,
+    "words": [0, 0.24, 0.48, 0.68, 0.8, 1.82, 2, 2.16]
+  },
+  "Your computer does the heavy work, while you look out of the window.": {
+    "file": "/voice/9d7118325506.m4a",
+    "seconds": 3.795,
+    "words": [
+      0.14, 0.38, 0.7, 1, 1.2, 1.4, 2.16, 2.44, 2.64, 2.94, 3.12, 3.26, 3.36
+    ]
+  },
+  "By the time you reach the tunnel, it's on your phone.": {
+    "file": "/voice/4d293455f0c0.m4a",
+    "seconds": 3.079,
+    "words": [0.2, 0.42, 0.56, 0.74, 0.94, 1.12, 1.36, 2.06, 2.28, 2.38, 2.54]
+  },
+  "No signal. It plays anyway.": {
+    "file": "/voice/407c4da59449.m4a",
+    "seconds": 2.135,
+    "words": [0, 0.2, 1.2, 1.36, 1.56]
+  },
+  "Tick it off here, and it's done at home, the same second.": {
+    "file": "/voice/ffb3528befd2.m4a",
+    "seconds": 3.807,
+    "words": [
+      0.25, 0.45, 0.57, 0.71, 1.37, 1.61, 1.81, 1.99, 2.13, 2.83, 2.97, 3.23
+    ]
+  },
+  "The light is still on. The work gets done. And you're not there.": {
+    "file": "/voice/2ce3701031f1.m4a",
+    "seconds": 4.447,
+    "words": [
+      0, 0.14, 0.32, 0.48, 0.68, 1.66, 1.84, 2.04, 2.24, 3.58, 3.72, 3.86, 4
+    ]
+  },
+  "Connect. Leave the desk.": {
+    "file": "/voice/ef84a9340c38.m4a",
+    "seconds": 2.1,
+    "words": [0.27, 1.39, 1.53, 1.77]
+  },
+  "Most software is rented.": {
+    "file": "/voice/0932b61a1a8d.m4a",
+    "seconds": 2.667,
+    "words": [0, 0.7, 1.34, 1.96]
+  },
+  "Everybody gets the same rooms. And you can't move a wall.": {
+    "file": "/voice/e6ca8412ab72.m4a",
+    "seconds": 4.078,
+    "words": [0, 0.41, 0.75, 1.01, 1.23, 2.55, 2.75, 2.93, 3.25, 3.41, 3.61]
+  },
+  "You came to learn one thing.": {
+    "file": "/voice/289a2e115d32.m4a",
+    "seconds": 1.731,
+    "words": [0, 0.18, 0.38, 0.58, 0.76, 1.1]
+  },
+  "Two hours later, you can't remember what it was.": {
+    "file": "/voice/c6539e225fab.m4a",
+    "seconds": 2.914,
+    "words": [0, 0.19, 0.43, 1.15, 1.59, 1.87, 2.11, 2.35, 2.45]
+  },
+  "So build a place of your own.": {
+    "file": "/voice/794a7054c52c.m4a",
+    "seconds": 2.193,
+    "words": [0.01, 0.31, 0.87, 1.09, 1.31, 1.51, 1.65]
+  },
+  "Say what you want.": {
+    "file": "/voice/9b400a6af4c2.m4a",
+    "seconds": 1.108,
+    "words": [0, 0.29, 0.47, 0.63]
+  },
+  "And it takes shape.": {
+    "file": "/voice/f7224bec9a21.m4a",
+    "seconds": 0.976,
+    "words": [0, 0.14, 0.26, 0.46]
+  },
+  "Too much? Make it one a day.": {
+    "file": "/voice/bde4a3e0bf71.m4a",
+    "seconds": 2.682,
+    "words": [0, 0.26, 1.22, 1.4, 1.62, 2.12, 2.3]
+  },
+  "Want to write things down? Add a desk.": {
+    "file": "/voice/8e2e21e41e97.m4a",
+    "seconds": 2.641,
+    "words": [0, 0.22, 0.36, 0.54, 0.8, 1.96, 2.02, 2.14]
+  },
+  "The screen, the server, the data. You can change all of it.": {
+    "file": "/voice/e74820ad24ef.m4a",
+    "seconds": 4.689,
+    "words": [
+      0.04, 0.14, 1.16, 1.2, 2.22, 2.36, 3.5, 3.64, 3.78, 4.02, 4.28, 4.42
+    ]
+  },
+  "It runs on your own computer, and opens anywhere you are.": {
+    "file": "/voice/e850133d4708.m4a",
+    "seconds": 3.675,
+    "words": [0, 0.17, 0.37, 0.59, 0.71, 0.93, 1.63, 2.21, 2.51, 2.97, 3.25]
+  },
+  "Then build the next one.": {
+    "file": "/voice/a34479328e84.m4a",
+    "seconds": 1.094,
+    "words": [0.06, 0.2, 0.36, 0.52, 0.7]
+  },
+  "Connect. Software that fits you.": {
+    "file": "/voice/3b1022692017.m4a",
+    "seconds": 3.099,
+    "words": [0.16, 1.86, 1.86, 2.44, 2.64]
+  },
+  "Your work is on this computer. Your files. Your programs.": {
+    "file": "/voice/1bf9b25f792b.m4a",
+    "seconds": 5.28,
+    "words": [0, 0.28, 0.7, 1.08, 1.26, 1.46, 2.86, 2.94, 4.32, 4.44]
+  },
+  "But you're not always here.": {
+    "file": "/voice/d9a2c2972dff.m4a",
+    "seconds": 1.554,
+    "words": [0, 0.15, 0.35, 0.57, 0.99]
+  },
+  "So we put our apps on somebody else's servers. And our data went with them.": {
+    "file": "/voice/a01fc738be8d.m4a",
+    "seconds": 6.363,
+    "words": [
+      0.1, 0.4, 0.56, 0.74, 0.94, 1.16, 1.54, 1.98, 2.44, 3.82, 4.02, 4.16,
+      4.42, 4.68, 4.88
+    ]
+  },
+  "Connect does it the other way round.": {
+    "file": "/voice/f2851bf13037.m4a",
+    "seconds": 3.029,
+    "words": [1, 1.06, 1.68, 1.86, 1.98, 2.24, 2.44]
+  },
+  "Run one small command on your own computer.": {
+    "file": "/voice/a55b0cd514bc.m4a",
+    "seconds": 3.481,
+    "words": [0.59, 0.87, 1.19, 1.67, 2.09, 2.49, 2.63, 2.81]
+  },
+  "Now your apps run right here.": {
+    "file": "/voice/3dc7f3c43f0a.m4a",
+    "seconds": 1.838,
+    "words": [0, 0.21, 0.39, 0.63, 0.93, 1.25]
+  },
+  "And open on any screen you have. In a browser, with nothing to install.": {
+    "file": "/voice/e113f02ebb9d.m4a",
+    "seconds": 5.588,
+    "words": [
+      0.02, 0.16, 0.52, 0.9, 1.26, 1.6, 1.8, 3, 3.1, 3.22, 4.24, 4.38, 4.68, 5
+    ]
+  },
+  "Tick it on the phone, and the computer has it, the same second.": {
+    "file": "/voice/e24ca026e12b.m4a",
+    "seconds": 4.81,
+    "words": [
+      0.6, 0.82, 0.98, 1.12, 1.26, 2.16, 2.28, 2.42, 2.74, 3.04, 3.78, 3.98,
+      4.24
+    ]
+  },
+  "Have another computer, across the city? Run it there, too.": {
+    "file": "/voice/d063c6e49efa.m4a",
+    "seconds": 4.672,
+    "words": [0.66, 0.84, 1.16, 1.98, 2.3, 2.54, 3.76, 3.88, 4.02, 4.24]
+  },
+  "Both show up in one app. See everything together, or one computer at a time.": {
+    "file": "/voice/7310cf9f6be2.m4a",
+    "seconds": 6.488,
+    "words": [
+      0.66, 1, 1.26, 1.48, 1.8, 2.04, 3.28, 3.5, 3.92, 4.92, 5.16, 5.48, 5.8,
+      5.96, 6.1
+    ]
+  },
+  "Now one of them goes offline.": {
+    "file": "/voice/3f61c7906527.m4a",
+    "seconds": 1.616,
+    "words": [0, 0.2, 0.44, 0.56, 0.72, 0.94]
+  },
+  "What you've already opened is still on your phone.": {
+    "file": "/voice/90ea49885848.m4a",
+    "seconds": 2.246,
+    "words": [0, 0.17, 0.37, 0.63, 0.97, 1.23, 1.47, 1.65, 1.77]
+  },
+  "It comes back, and your phone catches up, by itself.": {
+    "file": "/voice/c68c4b929b0e.m4a",
+    "seconds": 4.045,
+    "words": [0, 0.16, 0.4, 1.36, 1.6, 1.72, 1.98, 2.34, 2.8, 3.38]
+  },
+  "Your computers. Your data. On every screen.": {
+    "file": "/voice/38ae9a66ca03.m4a",
+    "seconds": 4.191,
+    "words": [0.02, 0.3, 1.8, 1.96, 3.16, 3.28, 3.64]
+  },
+  "You wanted to learn one thing tonight.": {
+    "file": "/voice/df7ca4317dcb.m4a",
+    "seconds": 3.283,
+    "words": [0, 0.44, 0.72, 1.1, 1.4, 1.9, 2.46]
+  },
+  "But this app wasn't made for that. It was made to keep you here.": {
+    "file": "/voice/ea07b1a329c7.m4a",
+    "seconds": 4.693,
+    "words": [
+      0, 0.22, 0.58, 0.82, 1.28, 1.54, 1.78, 2.74, 2.92, 3.04, 3.26, 3.54, 3.86,
+      4.14
+    ]
+  },
+  "An hour later, you're still scrolling.": {
+    "file": "/voice/9229cf871862.m4a",
+    "seconds": 2.536,
+    "words": [0.08, 0.18, 0.44, 1.24, 1.5, 1.76]
+  },
+  "And you can't change it, because it isn't yours.": {
+    "file": "/voice/415dfd5b5915.m4a",
+    "seconds": 3.396,
+    "words": [0.28, 0.6, 0.82, 1.16, 1.34, 1.82, 2.26, 2.54, 2.8]
+  },
+  "So make one that is.": {
+    "file": "/voice/9fa61d92916d.m4a",
+    "seconds": 1.754,
+    "words": [0, 0.28, 0.78, 1.04, 1.24]
+  },
+  "Tell your AI what you need, in your own words.": {
+    "file": "/voice/7be4888271e0.m4a",
+    "seconds": 3.886,
+    "words": [0.45, 0.73, 0.99, 1.35, 1.65, 1.91, 2.65, 2.83, 2.99, 3.21]
+  },
+  "It writes the app, in a folder on your own computer.": {
+    "file": "/voice/61f5d7bf874c.m4a",
+    "seconds": 3.375,
+    "words": [0, 0.24, 0.6, 0.84, 1.08, 1.58, 1.7, 2.04, 2.36, 2.52, 2.7]
+  },
+  "Connect builds it, and runs it.": {
+    "file": "/voice/84270562c3cb.m4a",
+    "seconds": 2.107,
+    "words": [0.34, 0.38, 0.82, 1.28, 1.52, 1.72]
+  },
+  "One topic. Three videos. No feed.": {
+    "file": "/voice/2be6e1bb5387.m4a",
+    "seconds": 3.42,
+    "words": [0.02, 0.26, 1.3, 1.64, 2.76, 2.96]
+  },
+  "Still too much? Make it one a day.": {
+    "file": "/voice/7d3e3adbd6c1.m4a",
+    "seconds": 2.541,
+    "words": [0, 0.25, 0.41, 1.39, 1.51, 1.67, 1.97, 2.11]
+  },
+  "Want to take notes? Just ask.": {
+    "file": "/voice/39da4ba3f768.m4a",
+    "seconds": 2.136,
+    "words": [0.01, 0.17, 0.31, 0.45, 1.41, 1.63]
+  },
+  "It's on your phone, too. The same app, the same notes.": {
+    "file": "/voice/f3f762784057.m4a",
+    "seconds": 3.772,
+    "words": [0, 0.22, 0.36, 0.5, 0.8, 1.78, 1.9, 2.14, 2.9, 2.94, 3.24]
+  },
+  "The screen, the server, the data: all of it is yours to change.": {
+    "file": "/voice/fd47a397d8d4.m4a",
+    "seconds": 5.424,
+    "words": [
+      0, 0.14, 1.02, 1.16, 2.12, 2.24, 3.4, 3.6, 3.74, 3.88, 4.16, 4.44, 4.88
+    ]
+  }
+}

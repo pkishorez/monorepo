@@ -99,6 +99,7 @@ export default defineConfig({
           'apps/docs/src/client/views/kabuki/demos/opening-an-app/app.tsx',
           'apps/docs/src/client/views/kabuki/demos/opening-an-app/story/**',
           'apps/docs/src/client/views/std-toolkit/articles/entities/board/**',
+          'apps/films/films/**',
         ],
         rules: { 'monoverse/no-comments': 'off' },
       },

@@ -19,6 +19,9 @@ std-toolkit are the first principles the Web Platform builds on.
   [AGENTS.md](replica-toolkit/AGENTS.md).
 - `ai-toolkit/`: coding agent harnesses (Claude Code, Codex, OpenCode and
   more) as Effect Services, each with a fake.
+- `film-toolkit/`: short 3D films written as code, played live and saved as
+  a video. It is the exception to the line above: it draws, so it runs in a
+  browser only. It is private, and has no version yet.
 
 ## Dependencies
 
@@ -29,7 +32,7 @@ std-toolkit are the first principles the Web Platform builds on.
   imports `auth-toolkit`.
 - `replica-toolkit` uses `kabuki`, and `std-toolkit` as an optional peer
   (its OPFS SQLite pool and the `std-toolkit` door's ESchemas).
-- `ai-toolkit` uses nothing here.
+- `ai-toolkit` and `film-toolkit` use nothing here.
 - A Toolkit never imports `@kestack/web-platform` or anything above it.
 
 ## Rules
@@ -44,6 +47,6 @@ std-toolkit are the first principles the Web Platform builds on.
   [ADR 0005](../../docs/adr/0005-three-toolkits-three-doors.md).
 - A stored shape never changes in place. Evolve its ESchema with a new
   version, and keep the table's snapshot test passing.
-- The five Toolkits release in one version with `web-platform`.
+- The five published Toolkits release in one version with `web-platform`.
 - Before changing a Toolkit, read its `CONTEXT.md` and `docs/adr/` where it
   has them. std-toolkit keeps a `CONTEXT.md` per module under `src/`.

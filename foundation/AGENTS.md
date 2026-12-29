@@ -8,7 +8,7 @@ that is not kestack, and `platform/` and `apps/` are built on them.
 - `kabuki/`: `@kestack/kabuki`. An app as one tree of Actors on Effect,
   drawn by React, or by another renderer. The Toolkits and everything above build on it. Its words
   are in [kabuki/CONTEXT.md](kabuki/CONTEXT.md).
-- `toolkits/`: one area of an app each: data, RPC, auth and AI. Read
+- `toolkits/`: one area of an app each: data, RPC, auth, AI and films. Read
   [toolkits/AGENTS.md](toolkits/AGENTS.md).
 - `web/`: small pieces for the web, each standing alone: `use-gesture`
   (touch gestures for React), `use-effect-ts` (React hooks for Effect),

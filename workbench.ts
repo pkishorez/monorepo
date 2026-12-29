@@ -48,4 +48,14 @@ const ui = app({
   env: { VITE_AUTH_URL: auth.url, VITE_CLOUD_URL: '/cloud' },
 });
 
-export default workbench({ auth, connect: { cloud, launcher, ui } });
+const films = app({
+  folder: 'apps/films',
+  build: 'pnpm build',
+  staticSite: { files: 'dist' },
+});
+
+export default workbench({
+  auth,
+  connect: { cloud, launcher, ui },
+  films,
+});

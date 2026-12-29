@@ -12,6 +12,7 @@ What ships: each app is a product, deployed or released on its own, built on
   [connect/AGENTS.md](connect/AGENTS.md).
 - `auth/`: the one Auth Worker every kestack app signs in through.
 - `slides/`: a macOS app for presenting in a video call.
+- `films/`: short 3D films, played live beside the code that wrote them.
 
 ## What belongs here
 
