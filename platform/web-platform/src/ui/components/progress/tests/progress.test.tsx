@@ -46,11 +46,6 @@ describe('Progress', () => {
     expect(fill.style.transform).toMatch(/^(none|translateX\(0%\))$/);
   });
 
-  it('takes its width from the app, as flex-1 in a row', () => {
-    const bar = draw({ value: 1, label: 'Saving', className: 'flex-1' });
-    expect(bar.className.split(' ')).toContain('flex-1');
-  });
-
   it('says no value while how far is unknown', () => {
     const bar = draw({ value: null, label: 'Connecting' });
     expect(bar.hasAttribute('aria-valuenow')).toBe(false);

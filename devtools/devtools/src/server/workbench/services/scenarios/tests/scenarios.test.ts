@@ -1,9 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Redacted } from 'effect';
 import { expect, it } from 'vitest';
+import type { Run } from '@kestack/workbench/scenario';
 import { Instances } from '../../instances/contract/index.js';
 import { inShop } from '../../instances/tests/shop.js';
+import { pretendPlayer } from '../../player/tests/pretend.js';
 import { Secrets } from '../../secrets/contract/index.js';
 import { Scenarios } from '../contract/index.js';
 
@@ -13,11 +15,7 @@ const MAIN = { project: 'shop', worktree: 'main' };
 
 const ALL = { id: 'all', name: 'All', about: 'Every one.' };
 
-const written = (
-  main: string,
-  files: Readonly<Record<string, string>>,
-  folder = 'scenarios',
-) => {
+const written = (main: string, files: Readonly<Record<string, string>>) => {
   for (const each of ['scenarios', 'more-scenarios']) {
     mkdirSync(join(main, each), { recursive: true });
     if (!existsSync(join(main, each, 'index.ts')))
@@ -25,12 +23,12 @@ const written = (
   }
   for (const [name, body] of Object.entries(files))
     writeFileSync(
-      join(main, folder, `${name}.ts`),
+      join(main, 'scenarios', `${name}.ts`),
       `import { scenario } from ${JSON.stringify(API)};\nexport default scenario('${name}', async (run) => {\n${body}\n});\n`,
     );
   const names = Object.keys(files);
   writeFileSync(
-    join(main, folder, 'index.ts'),
+    join(main, 'scenarios', 'index.ts'),
     `${names.map((name) => `import ${name} from './${name}.ts';`).join('\n')}
 export default {
   all: { name: 'All', about: 'Every one.', scenarios: { ${names.join(', ')} } },
@@ -52,11 +50,13 @@ await run.step('Find nothing from before', async () => {
 if (!(await api.log()).includes('DEVTOOLS=')) throw new Error('no log');
 `;
 
-const FAILS = `
-const [, web] = await run.start('shop/agent', 'shop/web');
-await run.browser(web).catch(() => undefined);
-await run.step('Look for it', async () => { throw new Error('not there'); });
-`;
+const passes = () => Promise.resolve();
+
+const fails = async (run: Run) => {
+  const [, web] = await run.start('shop/agent', 'shop/web');
+  await run.browser(web).catch(() => undefined);
+  await run.step('Look for it', () => Promise.reject(new Error('not there')));
+};
 
 const played = (scenarios: ReadonlyArray<string>, rebuild = false) =>
   Effect.gen(function* () {
@@ -108,16 +108,16 @@ it(
   30_000,
 );
 
-it(
-  'leaves what one that fails opened until it plays again, and goes on with the next group',
-  () =>
-    inShop(({ main }) =>
+it('leaves what one that fails opened until it plays again, and goes on with the next group', () => {
+  const player = pretendPlayer();
+  return inShop(
+    () =>
       Effect.gen(function* () {
-        written(main, { fails: FAILS });
-        written(main, { next: '' }, 'more-scenarios');
+        player.holds('scenarios', { fails });
+        player.holds('more-scenarios', { next: passes });
         for (const _ of [1, 2]) {
-          const [fails, next] = yield* played(['fails', 'next']);
-          expect(fails).toMatchObject({
+          const [failed, next] = yield* played(['fails', 'next']);
+          expect(failed).toMatchObject({
             status: 'Failed',
             problem: 'not there',
             steps: [{ name: 'Look for it', status: 'Failed' }],
@@ -135,9 +135,9 @@ it(
           ]);
         }
       }),
-    ),
-  30_000,
-);
+    { player: player.layer },
+  );
+}, 30_000);
 
 it(
   'never stops an app of the user, nor the way it runs',
@@ -195,13 +195,13 @@ it(
   30_000,
 );
 
-it(
-  'plays the Scenarios of every folder, and refuses two of one name',
-  () =>
-    inShop(({ main }) =>
+it('plays the Scenarios of every folder, and refuses two of one name', () => {
+  const player = pretendPlayer();
+  return inShop(
+    () =>
       Effect.gen(function* () {
-        written(main, { first: '' });
-        written(main, { second: '' }, 'more-scenarios');
+        player.holds('scenarios', { first: passes });
+        player.holds('more-scenarios', { second: passes });
         const service = yield* Scenarios;
         expect(yield* service.list(MAIN)).toEqual([
           { id: 'first', name: 'first', group: 'shop', section: ALL },
@@ -209,51 +209,42 @@ it(
         ]);
         const [second] = yield* played(['second']);
         expect(second).toMatchObject({ status: 'Passed' });
-        written(main, { first: '' }, 'more-scenarios');
+        player.holds('more-scenarios', { first: passes });
         const refused = yield* Effect.flip(service.list(MAIN));
         expect(refused.message).toBe(
           'Two Scenarios are named first: in scenarios/index.ts and in more-scenarios/index.ts.',
         );
       }),
-    ),
-  30_000,
-);
+    { player: player.layer },
+  );
+}, 30_000);
 
-const PID = `
-const log = await run.start('tools/log');
-const agent = await run.start('shop/agent');
-const { appendFileSync } = await import('node:fs');
-appendFileSync(FILE, agent.name + ' ' + log.name + '\\n');
-`;
-
-const MEETS = `
-const { existsSync, writeFileSync } = await import('node:fs');
-writeFileSync(FILE + '.' + OWN, '');
-while (!existsSync(FILE + '.' + OTHER)) await new Promise((done) => setTimeout(done, 20));
-`;
-
-it(
-  'plays a group together, and starts an app again only when code changed',
-  () =>
-    inShop(({ main, dataFolder }) =>
+it('plays a group together, and starts an app again only when code changed', () => {
+  const player = pretendPlayer();
+  return inShop(
+    ({ main }) =>
       Effect.gen(function* () {
-        const file = `${dataFolder}-said`;
-        const meets = (own: string, other: string) =>
-          `${MEETS}${PID}`
-            .replaceAll('FILE', JSON.stringify(file))
-            .replaceAll('OWN', JSON.stringify(own))
-            .replaceAll('OTHER', JSON.stringify(other));
-        written(
-          main,
-          { left: meets('left', 'right'), right: meets('right', 'left') },
-          'more-scenarios',
-        );
+        const arrived = new Set<string>();
+        const said: Array<string> = [];
+        const meets = (own: string, other: string) => async (run: Run) => {
+          arrived.add(own);
+          await expect
+            .poll(() => arrived.has(other), { timeout: 10_000 })
+            .toBe(true);
+          const log = await run.start('tools/log');
+          const agent = await run.start('shop/agent');
+          said.push(`${agent.name} ${log.name}`);
+        };
+        player.holds('more-scenarios', {
+          left: meets('left', 'right'),
+          right: meets('right', 'left'),
+        });
         const { list } = yield* Instances;
         const startedAt = Effect.map(
           list,
           (all) => all.find(({ name }) => name === 'tools-log')?.startedAt,
         );
-        const passes = (rebuild = false) =>
+        const plays = (rebuild = false) =>
           Effect.gen(function* () {
             const runs = yield* played(['left', 'right'], rebuild);
             expect(runs.map((run) => run?.status)).toEqual([
@@ -263,34 +254,35 @@ it(
             expect(yield* upIn('main')).toContain('tools-log');
             return yield* startedAt;
           });
-        const first = yield* passes();
-        expect(
-          readFileSync(file, 'utf8').trim().split('\n').toSorted(),
-        ).toEqual(['shop-agent-1 tools-log', 'shop-agent-2 tools-log']);
-        expect(yield* passes()).toBe(first);
-        const rebuilt = yield* passes(true);
+        const first = yield* plays();
+        expect(said.toSorted()).toEqual([
+          'shop-agent-1 tools-log',
+          'shop-agent-2 tools-log',
+        ]);
+        expect(yield* plays()).toBe(first);
+        const rebuilt = yield* plays(true);
         expect(rebuilt).not.toBe(first);
         writeFileSync(join(main, 'new.ts'), 'new');
-        expect(yield* passes()).not.toBe(rebuilt);
+        expect(yield* plays()).not.toBe(rebuilt);
       }),
-    ),
-  60_000,
-);
+    { player: player.layer },
+  );
+}, 60_000);
 
-it(
-  'builds and starts an app once in a play, whatever is saved meanwhile',
-  () =>
-    inShop(({ main }) =>
+it('builds and starts an app once in a play, whatever is saved meanwhile', () => {
+  const player = pretendPlayer();
+  return inShop(
+    ({ main }) =>
       Effect.gen(function* () {
-        const saves = (text: string) => `
-const { writeFileSync } = await import('node:fs');
-await run.start('shop/api', 'shop/agent');
-writeFileSync(${JSON.stringify(join(main, 'new.ts'))}, '${text}');
-const agent = await run.start('shop/agent');
-if ((await agent.log()).includes('$ echo built')) throw new Error('built again');
-`;
-        written(main, { first: saves('one') });
-        written(main, { second: saves('two') }, 'more-scenarios');
+        const saves = (text: string) => async (run: Run) => {
+          await run.start('shop/api', 'shop/agent');
+          writeFileSync(join(main, 'new.ts'), text);
+          const agent = await run.start('shop/agent');
+          if ((await agent.log()).includes('$ echo built'))
+            throw new Error('built again');
+        };
+        player.holds('scenarios', { first: saves('one') });
+        player.holds('more-scenarios', { second: saves('two') });
         const instances = yield* Instances;
         yield* instances.start({
           ...MAIN,
@@ -314,6 +306,6 @@ if ((await agent.log()).includes('$ echo built')) throw new Error('built again')
         expect(yield* plays()).not.toBe(after);
         yield* plays(true);
       }),
-    ),
-  60_000,
-);
+    { player: player.layer },
+  );
+}, 60_000);

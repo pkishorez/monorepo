@@ -8,16 +8,9 @@ const valid = {
 };
 
 describe('defineApp', () => {
-  it('hands back a valid config', () => {
+  it('hands back a valid config as it was given', () => {
+    const full = { ...valid, mobile: { build: 3 }, desktop: { build: 1 } };
     expect(defineApp(valid)).toBe(valid);
-  });
-
-  it('keeps the mobile and desktop parts as they were given', () => {
-    const full = {
-      ...valid,
-      mobile: { build: 3 },
-      desktop: { build: 1 },
-    };
     expect(defineApp(full)).toBe(full);
   });
 

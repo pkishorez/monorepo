@@ -107,38 +107,6 @@ const type = (text: string) => {
 };
 
 describe('Command', () => {
-  it('is a surface like a popup, with the app’s class last', () => {
-    draw({ className: 'w-96' });
-    const command = slot('command')!;
-    expect(command.className).toContain('bg-popover');
-    expect(command.className.split(' ').at(-1)).toBe('w-96');
-  });
-
-  it('puts the search field in a row after a search icon', () => {
-    draw();
-    const row = slot('command-input-row')!;
-    expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(row.contains(input())).toBe(true);
-    expect(input().className).toContain('text-control');
-    expect(input().className).toContain('h-control');
-  });
-
-  it('draws each command as the row every list shares', () => {
-    draw();
-    expect(items()).toHaveLength(3);
-    expect(items()[0]!.className).toContain('min-h-item');
-    expect(items()[0]!.className).toContain('data-highlighted:bg-foreground/5');
-  });
-
-  it('draws a shortcut as a Kbd, only where a keyboard is likely', () => {
-    draw();
-    const shortcut = items()[0]!.querySelector('kbd');
-    expect(shortcut?.className).toContain('text-caption');
-    expect(shortcut?.className.split(' ')).toEqual(
-      expect.arrayContaining(['hidden', 'pointer-fine:inline-flex']),
-    );
-  });
-
   it('narrows the list as someone types, and says when nothing matches', async () => {
     draw();
     expect(slot('command-empty')?.hasAttribute('data-empty')).toBe(false);

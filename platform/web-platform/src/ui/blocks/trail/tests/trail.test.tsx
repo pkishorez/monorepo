@@ -11,6 +11,19 @@ import {
   useTrailOpen,
 } from '../index.ts';
 
+vi.hoisted(() =>
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+      'Date',
+    ],
+  }),
+);
+
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let host: HTMLDivElement;
@@ -116,7 +129,7 @@ const later = () => get('[data-slot=stack-over]');
 const shift = () => later()!.style.transform;
 const wait = (ms: number) =>
   act(async () => {
-    await new Promise((done) => setTimeout(done, ms));
+    await vi.advanceTimersByTimeAsync(ms);
   });
 const move = (to: string, clientX = 100) =>
   act(async () => {
@@ -289,22 +302,16 @@ describe('Trail', () => {
     expect(content()).toBe(1);
   });
 
-  it('brings the newest back to the front when another row is opened', async () => {
+  it('brings the newest back to the front when a row is opened, another or the open one', async () => {
     await show(1000);
-    await move('#first');
-    await wait(MEANT_MS);
-    expect(front()).toBe('0');
-    await click('#another');
-    expect(front()).toBe('1');
-  });
-
-  it('brings the newest back to the front for a click on the row that is open', async () => {
-    await show(1000);
-    await move('#first');
-    await wait(MEANT_MS);
-    expect(front()).toBe('0');
-    await click('#first');
-    expect(front()).toBe('1');
+    for (const row of ['#another', '#first']) {
+      await move('#second', 700);
+      await move('#first');
+      await wait(MEANT_MS);
+      expect(front(), `before ${row}`).toBe('0');
+      await click(row);
+      expect(front(), `after ${row}`).toBe('1');
+    }
   });
 
   it('closes what was opened from a screen for a right-click on it', async () => {

@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Scope, Stream } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { OnOutdated } from '@kestack/std-toolkit/eschema';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBuild, type NewBuildState } from '../index.ts';
 import { MOVING, RELOAD_AFTER } from '../layer.ts';
 
@@ -20,7 +20,12 @@ const page = () => {
   return seen;
 };
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -51,20 +56,19 @@ const newer = (world: World) =>
     ),
   );
 
-const eventually = (assertion: () => void) =>
-  Effect.promise(() =>
-    vi.waitFor(assertion, { timeout: RELOAD_AFTER * 3, interval: 20 }),
-  );
+const pass = (ms: number) =>
+  Effect.promise(() => vi.advanceTimersByTimeAsync(ms));
 
 describe('the New build fake', () => {
   it('waits for a newer build, then moves to it and reloads', () =>
     run((world, toNewest, seen) =>
       Effect.gen(function* () {
         yield* toNewest;
-        yield* Effect.sleep(50);
+        yield* pass(RELOAD_AFTER);
         expect(seen).toEqual({ said: [], reloads: 0 });
         yield* world.control('newBuild', 'PutOutNewerBuild', {});
-        yield* eventually(() => expect(seen.reloads).toBe(1));
+        yield* pass(RELOAD_AFTER);
+        expect(seen.reloads).toBe(1);
         expect(seen.said).toEqual([MOVING]);
         expect(yield* newer(world)).toBe(false);
       }),
@@ -76,10 +80,11 @@ describe('the New build fake', () => {
         yield* world.control('newBuild', 'PutOutNewerBuild', {});
         yield* toNewest;
         yield* toNewest;
-        yield* eventually(() => expect(seen.reloads).toBe(1));
+        yield* pass(RELOAD_AFTER);
+        expect(seen.reloads).toBe(1);
         yield* world.control('newBuild', 'PutOutNewerBuild', {});
         yield* toNewest;
-        yield* Effect.sleep(RELOAD_AFTER + 100);
+        yield* pass(RELOAD_AFTER);
         expect(seen.reloads).toBe(1);
         expect(yield* newer(world)).toBe(true);
       }),

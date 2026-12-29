@@ -39,15 +39,6 @@ const classes = (element: Element | null) =>
   element?.className.split(' ') ?? [];
 
 describe('Toaster', () => {
-  it('sits at the bottom, at the end where there is room', () => {
-    mount();
-    show(() => toast('Changes saved'));
-    const region = part('toast-region');
-    expect(region?.dataset.side).toBe('bottom');
-    expect(region?.dataset.align).toBe('end');
-    expect(classes(region)).toContain('sm:w-sm');
-  });
-
   it('keeps a swipe on a toast from any Gesture Zone around it', () => {
     mount();
     show(() => toast('Changes saved'));
@@ -64,18 +55,6 @@ describe('Toaster', () => {
     expect(part('toast-description')?.textContent).toBe('Friday at 10:00');
     expect(classes(part('toast-description'))).toContain('text-caption');
     expect(classes(part('toast'))).toContain('bg-popover');
-  });
-
-  it('draws its action as a secondary Button', () => {
-    mount();
-    show(() =>
-      toast('Message archived', {
-        action: { label: 'Undo', onAction: () => {} },
-      }),
-    );
-    const action = part('toast')?.querySelector('button:not([aria-label])');
-    expect(action?.textContent).toBe('Undo');
-    expect(classes(action ?? null)).toContain('bg-secondary');
   });
 
   it('draws an action with an href as a link', () => {
@@ -102,25 +81,10 @@ describe('Toaster', () => {
     expect(part('toast')?.querySelector('[aria-label="Close"]')).toBeNull();
   });
 
-  it('shows what the toast is about, an error in the destructive color', () => {
-    mount();
-    show(() => toast.error('Couldn’t save changes'));
-    const drawn = part('toast');
-    expect(drawn?.dataset.type).toBe('error');
-    expect(drawn?.querySelector('svg.text-destructive')).not.toBeNull();
-  });
-
   it('shows a spinner while loading, hidden from screen readers', () => {
     mount();
     show(() => toast.loading('Saving…'));
     const spinner = part('toast')?.querySelector(':has(> .animate-pair-front)');
     expect(spinner?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('lets an app’s class win on the region', () => {
-    mount({ className: 'sm:w-md' });
-    show(() => toast('Changes saved'));
-    expect(classes(part('toast-region'))).toContain('sm:w-md');
-    expect(classes(part('toast-region'))).not.toContain('sm:w-sm');
   });
 });

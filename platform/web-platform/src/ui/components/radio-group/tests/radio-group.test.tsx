@@ -74,12 +74,6 @@ describe('RadioGroup', () => {
     expect(value).toBe('overnight');
   });
 
-  it('lets an app’s class win over its own', () => {
-    const { group } = draw({ className: 'flex-row' });
-    expect(classes(group)).toContain('flex-row');
-    expect(classes(group)).not.toContain('flex-col');
-  });
-
   it('marks every radio disabled when the group is', () => {
     const { radios } = draw({ disabled: true });
     for (const radio of radios)

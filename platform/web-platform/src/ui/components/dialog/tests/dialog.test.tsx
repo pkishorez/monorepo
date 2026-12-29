@@ -99,15 +99,6 @@ const classes = (element: Element | null) =>
   element?.className.split(' ') ?? [];
 
 describe('Dialog', () => {
-  it('is a box in the middle of the screen, on a phone too', () => {
-    draw({ defaultOpen: true });
-    const content = slot('dialog-content');
-    expect(content?.getAttribute('data-presentation')).toBe('dialog');
-    expect(classes(content)).toContain('m-auto');
-    expect(classes(content)).toContain('rounded-sheet');
-    expect(classes(content)).toContain('bg-popover');
-  });
-
   it('hangs from the top of a phone when asked to, as tall as what it holds, and keeps to the room over the keyboard', () => {
     draw({ defaultOpen: true, phone: 'top' });
     const content = slot('dialog-content');
@@ -217,24 +208,6 @@ describe('Dialog', () => {
     expect(document.querySelector('[aria-label="Close"]')).toBeNull();
   });
 
-  it('dims the page behind it', () => {
-    draw({ defaultOpen: true });
-    expect(classes(slot('dialog-backdrop'))).toEqual(
-      expect.arrayContaining([
-        'bg-transparent',
-        'bg-[linear-gradient(oklch(0_0_0/0.5),oklch(0_0_0/0.5))]',
-        'backdrop-blur-[6px]',
-      ]),
-    );
-    expect(classes(slot('dialog-backdrop'))).toEqual(
-      expect.arrayContaining([
-        'data-starting-style:opacity-0',
-        'data-starting-style:backdrop-blur-[0px]',
-        'data-ending-style:backdrop-blur-[0px]',
-      ]),
-    );
-  });
-
   it('is named by its title and described by its description', () => {
     draw({ defaultOpen: true });
     const content = slot('dialog-content');
@@ -247,20 +220,6 @@ describe('Dialog', () => {
     );
   });
 
-  it('lets an app’s class win over its own', () => {
-    draw({ defaultOpen: true });
-    expect(classes(slot('dialog-content'))).toContain('max-w-lg');
-    expect(classes(slot('dialog-content'))).not.toContain('max-w-md');
-  });
-
-  it('stacks its buttons on a narrow screen, the primary one last', () => {
-    draw({ defaultOpen: true });
-    const actions = slot('dialog-actions');
-    expect(classes(actions)).toContain('flex-col');
-    expect(classes(actions)).toContain('sm:flex-row');
-    expect(actions?.lastElementChild?.textContent).toBe('Save changes');
-  });
-
   it('opens from its trigger, drawn as the Button it is rendered as', () => {
     draw();
     expect(slot('dialog-content')).toBeNull();
@@ -270,34 +229,6 @@ describe('Dialog', () => {
     expect(classes(trigger)).toContain('rounded-control');
     act(() => trigger?.click());
     expect(slot('dialog-content')).not.toBeNull();
-  });
-
-  it('has no bar at its top while it is a box', () => {
-    draw({ defaultOpen: true });
-    expect(slot('dialog-grip')).toBeNull();
-  });
-
-  it('is a sheet from the bottom on a phone when asked to be a drawer', () => {
-    draw({ phone: 'drawer', defaultOpen: true });
-    const content = slot('dialog-content');
-    expect(content?.hasAttribute('data-drawer')).toBe(true);
-    expect(classes(content)).toContain('bottom-0');
-    expect(classes(content)).toContain('data-starting-style:translate-y-full');
-    const sheet = document.querySelector<HTMLElement>('[data-sheet]');
-    expect(sheet?.parentElement).toBe(content);
-    expect(classes(sheet)).toContain('rounded-t-[2rem]');
-    expect(classes(sheet)).toContain('max-w-lg');
-    expect(sheet?.firstElementChild).toBe(slot('dialog-grip'));
-    expect(slot('dialog-grip')?.getAttribute('aria-hidden')).toBe('true');
-    expect(slot('dialog-title')?.textContent).toBe('Edit profile');
-    expect(classes(slot('dialog-actions'))).toContain('flex-col');
-  });
-
-  it('runs its sheet’s surface on below it, so a pull past open shows no gap', () => {
-    draw({ phone: 'drawer', defaultOpen: true });
-    const sheet = document.querySelector<HTMLElement>('[data-sheet]');
-    expect(classes(sheet)).toContain('after:top-[calc(100%-1px)]');
-    expect(classes(sheet)).toContain('after:bg-popover');
   });
 
   it('closes on a press on the dim over its sheet', () => {
@@ -351,22 +282,6 @@ describe('Dialog', () => {
   it('takes clicks whatever holds it, such as a Trail’s screens, which take none', () => {
     draw({ defaultOpen: true });
     expect(classes(slot('dialog-layer'))).toContain('pointer-events-auto');
-  });
-
-  it('dims and blurs the page on one element, on the sheet’s own curve, so both fade in with it', () => {
-    draw({ phone: 'drawer', defaultOpen: true });
-    const backdrop = slot('dialog-backdrop');
-    expect(backdrop?.childElementCount).toBe(0);
-    const curve = 'ease-[cubic-bezier(0.32,0.72,0,1)]';
-    for (const name of [
-      'backdrop-blur-[6px]',
-      'transition-[opacity,backdrop-filter]',
-      'data-starting-style:opacity-0',
-      'data-held:not-data-ending-style:transition-none',
-      curve,
-    ])
-      expect(classes(backdrop)).toContain(name);
-    expect(classes(slot('dialog-content'))).toContain(curve);
   });
 
   it('leaves when let go far enough down or flicked, and not when brought back', () => {

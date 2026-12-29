@@ -15,19 +15,16 @@ describe('tokens', () => {
     expect(onDisk()).toBe(renderTokensCss());
   });
 
-  it('lists each token once', () => {
+  it('lists each token and names each theme once', () => {
     expect(new Set(TOKENS).size).toBe(TOKENS.length);
+    expect(new Set(THEMES).size).toBe(THEMES.length);
   });
 
-  it.each(THEME_DEFINITIONS)(
-    'the $name theme gives every token a value',
-    (theme) => {
-      expect(Object.keys(theme.values).sort()).toEqual([...TOKENS].sort());
-      for (const token of TOKENS) expect(theme.values[token]).not.toBe('');
-    },
-  );
-
-  it('names each theme once', () => {
-    expect(new Set(THEMES).size).toBe(THEMES.length);
+  it('gives every token a value in every theme', () => {
+    for (const { name, values } of THEME_DEFINITIONS) {
+      expect(Object.keys(values).toSorted(), name).toEqual(TOKENS.toSorted());
+      for (const token of TOKENS)
+        expect(values[token], `${token} in ${name}`).not.toBe('');
+    }
   });
 });

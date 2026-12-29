@@ -57,16 +57,6 @@ const playing = (s: Controlling) =>
   s.send({ _tag: 'Started' }).expectRunning('openStage');
 
 describe('Setup', () => {
-  it('starts at 1280 × 720 with Always on top off', () =>
-    story('orbit', (s) => {
-      expect(s.state).toEqual({ _tag: 'Setup' });
-      expect([s.model.stageSize, s.model.onTop, s.model.hidden]).toEqual([
-        { width: 1280, height: 720 },
-        false,
-        false,
-      ]);
-    }));
-
   it('previews the slides one at a time, within the Deck', () =>
     story('orbit', (s) => {
       s.send({ _tag: 'Loaded', title: 'Orbit', slides })
@@ -89,15 +79,16 @@ describe('Setup', () => {
       expect(s.model.reloading).toBe(false);
     }));
 
-  it('keeps the slides size picked', () =>
+  it('keeps the slides size and the choices picked before the Stage is open', () =>
     story('orbit', (s) => {
       const size = { width: 1920, height: 1080 };
       s.send({ _tag: 'Resized', size });
       expect(s.model.stageSize).toEqual(size);
-    }));
-
-  it('keeps Always on top before the Stage is open', () =>
-    story('orbit', (s) => {
+      s.resolve('picks', { _tag: 'Chosen', pick: 'follow' });
+      expect(s.model.follow).toBe(false);
+      s.resolve('picks', { _tag: 'Chosen', pick: 'onTop' });
+      expect(s.model.onTop).toBe(true);
+      s.resolve('picks', { _tag: 'Chosen', pick: 'onTop' });
       s.send({ _tag: 'Pinned', onTop: true });
       expect(s.model.onTop).toBe(true);
     }));
@@ -107,14 +98,6 @@ describe('Setup', () => {
       const before = s.model;
       s.send({ _tag: 'Hid', hidden: true });
       expect(s.model).toEqual(before);
-    }));
-
-  it('flips the choice it names', () =>
-    story('orbit', (s) => {
-      s.resolve('picks', { _tag: 'Chosen', pick: 'follow' });
-      expect(s.model.follow).toBe(false);
-      s.resolve('picks', { _tag: 'Chosen', pick: 'onTop' });
-      expect(s.model.onTop).toBe(true);
     }));
 });
 

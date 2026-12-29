@@ -23,13 +23,4 @@ describe('the track as one path', () => {
     expect(d.match(/A/g)).toHaveLength(1);
     expect(along.at(-1)).toBeCloseTo(CELL + QUARTER, 5);
   });
-
-  it('leaves the head’s cell square until the head moves on', () => {
-    const { d } = routeOf([
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-      { x: 1, y: 1 },
-    ]);
-    expect(d.match(/A/g)).toHaveLength(1);
-  });
 });

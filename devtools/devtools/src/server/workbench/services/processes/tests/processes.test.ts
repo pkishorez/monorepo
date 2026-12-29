@@ -9,7 +9,7 @@ import { Effect, Fiber } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Processes } from '../contract/index.js';
 import { processesLayer } from '../real/index.js';
-import { KEEPER } from '../real/keeper.js';
+import { keeperProgram } from '../real/keeper.js';
 
 const folder = () => mkdtempSync(join(tmpdir(), 'processes-'));
 
@@ -105,7 +105,7 @@ describe('a command', () => {
       [
         '-e',
         `const { spawn } = require('node:child_process');
-        spawn(process.execPath, ['-e', ${JSON.stringify(KEEPER)}, process.argv[1]], { detached: true, stdio: ['pipe', 'inherit', 'inherit'] });`,
+        spawn(process.execPath, ['-e', ${JSON.stringify(keeperProgram(200))}, process.argv[1]], { detached: true, stdio: ['pipe', 'inherit', 'inherit'] });`,
         given.command,
       ],
       { stdio: ['ignore', 'pipe', 'inherit'] },
@@ -115,7 +115,7 @@ describe('a command', () => {
     expect(pids.every(isAlive)).toBe(true);
     parent.kill('SIGKILL');
     await expect.poll(() => pids.some(isAlive), { timeout: 9000 }).toBe(false);
-  }, 12_000);
+  });
 
   it('fails when its folder is not there', async () => {
     const given = { ...asked('true'), folder: '/not/there' };

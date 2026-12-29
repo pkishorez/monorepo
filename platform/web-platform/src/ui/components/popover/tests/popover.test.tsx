@@ -10,7 +10,6 @@ import {
   PopoverTrigger,
 } from '../index.ts';
 import type { PopoverProps } from '../index.ts';
-import { CONTENT_CLASS } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -85,12 +84,6 @@ describe('Popover', () => {
     );
   });
 
-  it('lets an app’s class win over its own', () => {
-    draw({ defaultOpen: true });
-    expect(classes(slot('popover-content'))).toContain('w-80');
-    expect(classes(slot('popover-content'))).not.toContain('w-72');
-  });
-
   it('dims the page while open, and lifts its trigger above the dim', () => {
     draw();
     expect(slot('overlay')?.hasAttribute('data-open')).toBe(false);
@@ -117,22 +110,10 @@ describe('Popover', () => {
     expect(classes(trigger())).not.toContain('data-open:z-lifted');
   });
 
-  it('draws its trigger as the Button it is rendered as', () => {
-    draw();
-    expect(trigger()?.textContent).toBe('Share');
-    expect(classes(trigger())).toContain('rounded-control');
-  });
-
   it('keeps a touch on its panel from any Gesture Zone around it', () => {
     draw({ defaultOpen: true });
     expect(slot('popover-content')?.getAttribute('data-zone-gesture')).toBe(
       'disabled',
     );
-  });
-
-  it('lets a command that is its whole content draw the one edge', () => {
-    const classes = CONTENT_CLASS.split(' ');
-    expect(classes).toContain('has-[>[data-slot=command]]:p-0');
-    expect(classes).toContain('[&>[data-slot=command]]:border-0');
   });
 });

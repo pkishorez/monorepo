@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { join, relative } from 'node:path';
+import { expect, it } from 'vitest';
 import { PACKAGES } from '../../content/index.ts';
 
 const mdx = (dir: string): Array<string> =>
@@ -21,17 +21,16 @@ const PATHS = new Set([
   ]),
 ]);
 
-describe('docs links', () => {
-  const articles = PACKAGES.map((pkg) =>
-    join(import.meta.dirname, pkg.id, 'articles'),
+it('links only to pages that are on the site', () => {
+  const files = PACKAGES.flatMap((pkg) =>
+    mdx(join(import.meta.dirname, pkg.id, 'articles')),
   );
-  for (const file of articles.flatMap(mdx)) {
-    it(file.slice(import.meta.dirname.length + 1), () => {
-      const links = [
-        ...readFileSync(file, 'utf8').matchAll(/\]\((\/[^)\s#]*)/g),
-      ];
-      for (const [, path] of links)
-        expect(PATHS, `${path} is not on the site`).toContain(path);
-    });
-  }
+  expect(files).not.toEqual([]);
+  const bad = files.flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/\]\((\/[^)\s#]*)/g)]
+      .map(([, path = '']) => path)
+      .filter((path) => !PATHS.has(path))
+      .map((path) => `${relative(import.meta.dirname, file)}: ${path}`),
+  );
+  expect(bad).toEqual([]);
 });

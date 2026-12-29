@@ -17,6 +17,19 @@ import {
   useStackOpen,
 } from '../index.ts';
 
+vi.hoisted(() =>
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+      'Date',
+    ],
+  }),
+);
+
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let host: HTMLDivElement;
@@ -61,7 +74,9 @@ function Kept() {
 
 const get = (selector: string) => host.querySelector<HTMLElement>(selector)!;
 const wait = (ms: number) =>
-  act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 const isOpen = (name: string) => get(`#${name}`).dataset.open === 'true';
 const sheetOf = (name: string) =>
   get(`#${name}`).closest<HTMLElement>('[data-slot=stack-over]')!;

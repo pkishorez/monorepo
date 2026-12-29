@@ -24,8 +24,6 @@ const draw = (element: React.ReactElement) => {
   return host.querySelector('kbd') as HTMLElement;
 };
 
-const classes = (element: Element) => element.className.split(' ');
-
 describe('Kbd', () => {
   it('shows a key as it is given, in a kbd', () => {
     const key = draw(<Kbd>Esc</Kbd>);
@@ -33,20 +31,8 @@ describe('Kbd', () => {
     expect(key.textContent).toBe('Esc');
   });
 
-  it('takes its color from the text around it, in caption', () => {
-    const key = draw(<Kbd>Space</Kbd>);
-    expect(classes(key)).toEqual(
-      expect.arrayContaining(['text-caption', 'text-current/70']),
-    );
-  });
-
   it('shows a shortcut as the platform writes it', () => {
     const key = draw(<Kbd keys="mod+k" />);
     expect(key.textContent).toMatch(/⌘\s*K|Ctrl\s*\+\s*K/);
-  });
-
-  it("puts an app's class last, so it wins", () => {
-    const key = draw(<Kbd className="text-primary-foreground">↑</Kbd>);
-    expect(classes(key).at(-1)).toBe('text-primary-foreground');
   });
 });

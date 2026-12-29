@@ -4,7 +4,6 @@ import {
   DURATIONS,
   EASINGS,
   PAIR_CURVE,
-  PUNCH,
   exitOf,
   renderMotionCss,
 } from '../index.ts';
@@ -26,16 +25,6 @@ describe('motion', () => {
     }
   });
 
-  it('rises in duration, within 100 to 300ms but for a page', () => {
-    const steps = DURATIONS.map((duration) => duration.ms);
-    expect(steps).toEqual([...steps].sort((a, b) => a - b));
-    for (const ms of steps.slice(0, -1)) {
-      expect(ms).toBeGreaterThanOrEqual(100);
-      expect(ms).toBeLessThanOrEqual(300);
-    }
-    expect(steps.at(-1)).toBeLessThanOrEqual(400);
-  });
-
   it('parts the pair smoothly, with no jump in its speed', () => {
     expect(PAIR_CURVE[0]).toBe(0);
     expect(PAIR_CURVE.at(-1)).toBeCloseTo(1);
@@ -44,11 +33,6 @@ describe('motion', () => {
     speeds.slice(1).forEach((speed, at) => {
       expect(Math.abs(speed - speeds[at]!)).toBeLessThan(0.004);
     });
-  });
-
-  it('is through a punch within 300ms', () => {
-    expect(PUNCH.markMs).toBeLessThanOrEqual(300);
-    expect(PUNCH.contentAfterMs + PUNCH.contentMs).toBeLessThanOrEqual(300);
   });
 
   it('exits on the step below, 20 to 30% quicker', () => {

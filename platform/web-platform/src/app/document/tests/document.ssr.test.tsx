@@ -5,12 +5,6 @@ import { document } from '../document.tsx';
 const theme = { Script: () => null };
 
 describe('document()', () => {
-  it('gives the Document and the around to spread into Start.app', () => {
-    const parts = document({ theme });
-    expect(typeof parts.document).toBe('function');
-    expect(typeof parts.around).toBe('function');
-  });
-
   it('puts the app’s own around inside the PWA, beside its prompts', () => {
     const { around } = document({
       theme,

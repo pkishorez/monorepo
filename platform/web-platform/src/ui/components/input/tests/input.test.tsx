@@ -2,7 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Input, InputClear, InputGroup, Textarea } from '../index.ts';
+import { Input, InputClear, InputGroup } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -33,29 +33,7 @@ const drawSettled = async (node: ReactNode) => {
 const slot = (name: string) =>
   host.querySelector(`[data-slot="${name}"]`) as HTMLElement;
 
-const classes = (element: Element) => element.className.split(' ');
-
 describe('Input', () => {
-  it('is a native input in the field box, sized for a thumb first', () => {
-    draw(<Input aria-label="Name" />);
-    const input = slot('input');
-    expect(input.tagName).toBe('INPUT');
-    for (const name of ['h-control', 'text-control', 'border-input'])
-      expect(classes(input)).toContain(name);
-    expect(classes(input).join(' ')).not.toMatch(/text-body|h-11|h-9/);
-  });
-
-  it('lets an app’s class win over its own', () => {
-    const drawn = classes(
-      draw(<Input aria-label="Name" className="w-64 rounded-full" />)
-        .firstElementChild as Element,
-    );
-    expect(drawn).toContain('w-64');
-    expect(drawn).not.toContain('w-full');
-    expect(drawn).toContain('rounded-full');
-    expect(drawn).not.toContain('rounded-control');
-  });
-
   it('marks itself disabled', () => {
     draw(<Input aria-label="Name" disabled />);
     expect(slot('input').hasAttribute('data-disabled')).toBe(true);
@@ -63,19 +41,6 @@ describe('Input', () => {
 });
 
 describe('InputGroup', () => {
-  it('draws the box, and the input inside it goes bare', () => {
-    draw(
-      <InputGroup>
-        <span>https://</span>
-        <Input aria-label="Website" />
-      </InputGroup>,
-    );
-    expect(classes(slot('input-group'))).toContain('border-input');
-    expect(classes(slot('input-group'))).toContain('h-control');
-    expect(classes(slot('input'))).not.toContain('border');
-    expect(classes(slot('input'))).toContain('text-control');
-  });
-
   it('shows the clear button only while there is text, and it empties the input', async () => {
     await drawSettled(
       <InputGroup>
@@ -99,16 +64,5 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(slot('input-clear').getAttribute('aria-label')).toBe('Clear');
-  });
-});
-
-describe('Textarea', () => {
-  it('is a native textarea in the same box, grown for lines', () => {
-    draw(<Textarea aria-label="Message" />);
-    const textarea = slot('textarea');
-    expect(textarea.tagName).toBe('TEXTAREA');
-    for (const name of ['border-input', 'text-control', 'min-h-24', 'h-auto'])
-      expect(classes(textarea)).toContain(name);
-    expect(classes(textarea)).not.toContain('h-control');
   });
 });

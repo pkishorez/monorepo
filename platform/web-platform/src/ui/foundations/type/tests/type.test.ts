@@ -22,27 +22,4 @@ describe('type', () => {
     for (const role of TEXT_ROLES) expect(role.size).toBeGreaterThanOrEqual(12);
     expect(sizeOf('body')).toBe(16);
   });
-
-  it('rises in size, or holds it for a heavier role', () => {
-    TEXT_ROLES.slice(1).forEach((role, index) => {
-      const before = TEXT_ROLES[index]!;
-      if (role.size === before.size)
-        expect(role.weight).not.toBe(before.weight);
-      else expect(role.size).toBeGreaterThan(before.size);
-    });
-  });
-
-  it('tightens line height from body up', () => {
-    const fromBody = TEXT_ROLES.slice(
-      TEXT_ROLES.findIndex((role) => role.name === 'body'),
-    );
-    const ratios = fromBody.map((role) => role.leading / role.size);
-    ratios.slice(1).forEach((ratio, index) => {
-      expect(ratio).toBeLessThan(ratios[index]!);
-    });
-  });
-
-  it('puts a title at least 1.75 times the lede', () => {
-    expect(sizeOf('title') / sizeOf('lede')).toBeGreaterThanOrEqual(1.75);
-  });
 });

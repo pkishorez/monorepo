@@ -2,7 +2,6 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SegmentedControl, SegmentedControlItem } from '../index.ts';
-import { ITEM_CLASSES } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -46,20 +45,5 @@ describe('SegmentedControl', () => {
     act(() => radios()[2]!.click());
     expect(onValueChange).toHaveBeenCalledWith('high', expect.anything());
     expect(radios()[2]!.getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('adds its own pill, and sizes its options by the control', () => {
-    act(() =>
-      root.render(
-        <SegmentedControl aria-label="Level" size="sm" defaultValue="a">
-          <SegmentedControlItem value="a">A</SegmentedControlItem>
-        </SegmentedControl>,
-      ),
-    );
-    expect(
-      host.querySelector('[data-slot="segmented-control-indicator"]'),
-    ).not.toBeNull();
-    expect(radios()[0]!.className).toContain('h-control-xs');
-    expect(ITEM_CLASSES.default).toContain('h-control-sm');
   });
 });

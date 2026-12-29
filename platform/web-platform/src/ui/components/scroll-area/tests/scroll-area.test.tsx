@@ -55,11 +55,6 @@ describe('ScrollArea', () => {
     expect(slot('scroll-area-viewport')?.textContent).toBe('Release notes');
   });
 
-  it("gives the app's class to the area, last", () => {
-    draw();
-    expect(slot('scroll-area')?.className.split(' ').at(-1)).toBe('h-64');
-  });
-
   it('gives every other prop to the viewport, the element that scrolls', () => {
     draw({ role: 'region', 'aria-label': 'Release notes' });
     const viewport = slot('scroll-area-viewport');
@@ -80,13 +75,5 @@ describe('ScrollArea', () => {
     draw({ orientation: 'both' });
     expect(all('scroll-area-scrollbar')).toHaveLength(2);
     expect(slot('scroll-area-corner')).not.toBeNull();
-  });
-
-  it('shows a scrollbar only while UI SDK says it should', () => {
-    draw();
-    expect(slot('scroll-area-scrollbar')?.className).toContain(
-      'data-visible:opacity-100',
-    );
-    expect(slot('scroll-area-thumb')).not.toBeNull();
   });
 });

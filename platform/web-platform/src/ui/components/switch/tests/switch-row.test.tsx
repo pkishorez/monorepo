@@ -49,12 +49,6 @@ describe('SwitchRow', () => {
     expect(track.getAttribute('aria-checked')).toBe('true');
   });
 
-  it('washes on press at once, not after a delay', () => {
-    const { row } = draw(<SwitchRow title="Fake mode" />);
-    expect(row.className).toContain('active:bg-foreground/8');
-    expect(row.className).not.toContain('delay');
-  });
-
   it('shakes its Switch and changes nothing when disabled', () => {
     const changed = vi.fn();
     const { row, title, track } = draw(

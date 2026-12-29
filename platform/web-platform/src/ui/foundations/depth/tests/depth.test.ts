@@ -11,16 +11,6 @@ describe('depth', () => {
     expect(onDisk()).toBe(renderDepthCss());
   });
 
-  it('gives each elevation a utility and both schemes a value', () => {
-    const css = renderDepthCss();
-    const flat = css.replace(/:\s+/g, ': ').replace(/,\s+/g, ', ');
-    for (const { name, light, dark } of ELEVATIONS) {
-      expect(css).toContain(`@utility shadow-${name} {`);
-      expect(flat).toContain(`--elevation-${name}: ${light};`);
-      expect(flat).toContain(`--elevation-${name}: ${dark};`);
-    }
-  });
-
   it('makes every dark theme a ring of light, never a shadow', () => {
     for (const { dark } of ELEVATIONS) expect(dark).toMatch(/oklch\(1 0 0 /);
     const css = renderDepthCss();

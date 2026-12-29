@@ -1,5 +1,5 @@
-export const KEEPER = `
-const GRACE = 5000;
+export const keeperProgram = (graceMillis: number) => `
+const GRACE = ${graceMillis};
 const { spawn } = require('node:child_process');
 const child = spawn('/bin/sh', ['-c', process.argv[1]], {
   detached: true,

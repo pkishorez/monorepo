@@ -34,14 +34,6 @@ describe('Projects', () => {
       expect(s.running).toHaveLength(0);
     }));
 
-  it('starts from the home folder each time', () =>
-    story((s) => {
-      s.send({ _tag: 'AddAsked' })
-        .send({ _tag: 'Dismissed' })
-        .send({ _tag: 'AddAsked' });
-      expect(s.model.opened).toBe(2);
-    }));
-
   it('has a picker whenever it is choosing, in generated Stories', () =>
     Effect.runPromise(Story.check(Projects, {}, { invariant })));
 

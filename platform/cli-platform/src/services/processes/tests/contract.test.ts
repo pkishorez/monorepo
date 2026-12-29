@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Context, Deferred, Effect, Fiber, Option } from 'effect';
-import type { Layer, Scope } from 'effect';
+import type { Duration, Layer, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Processes } from '../contract/index.ts';
@@ -14,9 +14,11 @@ interface Subject {
   readonly layer: Layer.Layer<Processes>;
   readonly keepsRunning: NodeProgram;
   readonly endsByItself: NodeProgram;
+  readonly quiet: Duration.Input;
 }
 
-const QUIET = '300 millis';
+const REAL_QUIET = '300 millis';
+const FAKE_QUIET = '50 millis';
 
 const BASICS = { passOn: ['PATH'], stopWithin: '5 seconds' } as const;
 
@@ -25,13 +27,18 @@ const run = <A, E>(
   checks: Effect.Effect<A, E, Processes | Scope.Scope>,
 ) => Effect.runPromise(checks.pipe(Effect.scoped, Effect.provide(layer)));
 
-const keepsTheContract = ({ layer, keepsRunning, endsByItself }: Subject) => {
+const keepsTheContract = ({
+  layer,
+  keepsRunning,
+  endsByItself,
+  quiet,
+}: Subject) => {
   it('keeps a program running until it ends', () =>
     run(
       layer,
       Effect.gen(function* () {
         const { ended } = yield* (yield* Processes).start(keepsRunning);
-        expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(ended, quiet)).toEqual(
           Option.none(),
         );
       }),
@@ -58,7 +65,7 @@ const keepsTheContract = ({ layer, keepsRunning, endsByItself }: Subject) => {
         expect(
           yield* Effect.timeoutOption(
             Effect.raceFirst(first.ended, second.ended),
-            QUIET,
+            quiet,
           ),
         ).toEqual(Option.none());
       }),
@@ -87,6 +94,7 @@ describe('real', () => {
     layer: processesLayer,
     keepsRunning: program('todos', 'setInterval(() => {}, 1000);'),
     endsByItself: program('broken', 'process.exit(1);'),
+    quiet: REAL_QUIET,
   });
 
   it('passes on only the names asked, the env given, and keeps its last words', () =>
@@ -141,6 +149,7 @@ describe('fake', () => {
     layer: world.layer,
     keepsRunning,
     endsByItself: { ...keepsRunning, name: 'broken', file: 'broken.mjs' },
+    quiet: FAKE_QUIET,
   });
 
   const press = (control: string, payload: object = {}) =>
@@ -181,7 +190,7 @@ describe('fake', () => {
         ).toContain('broken on purpose');
         yield* press('StartWell');
         const { ended } = yield* start(keepsRunning);
-        expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(ended, FAKE_QUIET)).toEqual(
           Option.none(),
         );
       }),
@@ -194,12 +203,12 @@ describe('fake', () => {
         const { start } = yield* Processes;
         yield* press('HoldAnswers');
         const held = yield* Effect.forkChild(start(keepsRunning));
-        expect(yield* Effect.timeoutOption(Fiber.join(held), QUIET)).toEqual(
-          Option.none(),
-        );
+        expect(
+          yield* Effect.timeoutOption(Fiber.join(held), FAKE_QUIET),
+        ).toEqual(Option.none());
         yield* press('LetAnswersGo');
         const { ended } = yield* Fiber.join(held);
-        expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(ended, FAKE_QUIET)).toEqual(
           Option.none(),
         );
       }),

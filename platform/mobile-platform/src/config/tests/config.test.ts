@@ -5,10 +5,6 @@ import { defineMobile, mobileAppOf } from '../config.ts';
 const valid = { build: 3 };
 
 describe('defineMobile', () => {
-  it('hands back a valid config', () => {
-    expect(defineMobile(valid)).toEqual(valid);
-  });
-
   it.each([
     [{ build: 0 }, /build/],
     [{ allowNavigation: ['https://auth.example.app'] }, /host/],
@@ -16,11 +12,12 @@ describe('defineMobile', () => {
     expect(() => defineMobile({ ...valid, ...change })).toThrow(message);
   });
 
-  it('accepts the hosts it may go to', () => {
+  it('hands back a valid config, with the hosts it may go to', () => {
     const own = {
       ...valid,
       allowNavigation: ['auth.example.app', '*.example.app'],
     };
+    expect(defineMobile(valid)).toEqual(valid);
     expect(defineMobile(own)).toEqual(own);
   });
 });

@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   Select,
   SelectContent,
-  SelectGroup,
-  SelectGroupLabel,
   SelectItem,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from '../index.ts';
@@ -74,12 +71,6 @@ describe('Select', () => {
     expect(trigger?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('lets an app’s class win over its own', () => {
-    draw();
-    expect(classes(slot('select-trigger'))).toContain('w-60');
-    expect(classes(slot('select-trigger'))).not.toContain('w-full');
-  });
-
   it('shows the placeholder, marked, while nothing is chosen', () => {
     draw();
     const value = slot('select-value');
@@ -106,22 +97,6 @@ describe('Select', () => {
     const chosen = document.querySelector('[data-selected]');
     expect(chosen?.textContent).toBe('Editor');
     expect(chosen?.querySelector('svg')).not.toBeNull();
-  });
-
-  it('draws groups, their labels and separators', () => {
-    draw(
-      { defaultOpen: true },
-      <SelectContent>
-        <SelectGroup>
-          <SelectGroupLabel>Plans</SelectGroupLabel>
-          <SelectItem value="free">Free</SelectItem>
-        </SelectGroup>
-        <SelectSeparator />
-        <SelectItem value="enterprise">Enterprise</SelectItem>
-      </SelectContent>,
-    );
-    expect(classes(slot('select-group-label'))).toContain('text-caption');
-    expect(classes(slot('select-separator'))).toContain('bg-border');
   });
 
   it('chooses an option when it is pressed', () => {

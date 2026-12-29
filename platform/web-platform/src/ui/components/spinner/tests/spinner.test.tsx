@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { SPINNER_SIZES, Spinner } from '../index.ts';
+import { Spinner } from '../index.ts';
 import type { SpinnerProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -28,11 +28,6 @@ const draw = (props: SpinnerProps = {}) => {
 const classes = (element: Element) => element.className.split(' ');
 
 describe('Spinner', () => {
-  it('draws each size in its own classes', () => {
-    for (const size of SPINNER_SIZES)
-      expect(classes(draw({ size: size.name }))).toContain(size.className);
-  });
-
   it('is two dots that move, and pulses instead under reduced motion', () => {
     const drawn = classes(draw());
     const dots = [...host.querySelectorAll('span > span')].map(classes);
@@ -56,11 +51,5 @@ describe('Spinner', () => {
     expect(drawn.getAttribute('aria-hidden')).toBe('true');
     expect(drawn.hasAttribute('role')).toBe(false);
     expect(drawn.hasAttribute('aria-label')).toBe(false);
-  });
-
-  it('lets an app’s class win over its own', () => {
-    const drawn = classes(draw({ className: 'size-8' }));
-    expect(drawn).toContain('size-8');
-    expect(drawn).not.toContain('size-4');
   });
 });

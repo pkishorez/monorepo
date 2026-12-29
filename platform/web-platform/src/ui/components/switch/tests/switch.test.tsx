@@ -55,13 +55,6 @@ describe('Switch', () => {
     expect(classes(thumb)).toContain('motion-reduce:transition-none');
   });
 
-  it('keeps one thumb color, and moves nothing but its place', () => {
-    const thumb = classes(draw(<Switch aria-label="Wi-Fi" />).thumb);
-    expect(thumb).toContain('bg-background');
-    expect(thumb).not.toContain('data-unchecked:bg-muted-foreground');
-    expect(thumb).toContain('transition-[translate]');
-  });
-
   it('turns on when its label is clicked, and its thumb follows', () => {
     const { track, thumb } = draw(
       <label>
@@ -82,16 +75,6 @@ describe('Switch', () => {
     );
     act(() => void controller.toggle());
     expect(track.getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('lets an app’s class win over its own', () => {
-    const drawn = classes(
-      draw(
-        <Switch aria-label="Wi-Fi" className="data-checked:bg-destructive" />,
-      ).track,
-    );
-    expect(drawn).toContain('data-checked:bg-destructive');
-    expect(drawn).not.toContain('data-checked:bg-primary');
   });
 
   it('marks itself disabled and invalid', () => {

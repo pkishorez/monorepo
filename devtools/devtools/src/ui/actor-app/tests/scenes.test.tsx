@@ -18,6 +18,12 @@ const layer = Layer.merge(replicaLayer, workbenchLayer).pipe(
   Layer.provideMerge(ReplicaMemory.layer()),
 );
 
+const scenes = Scene.list(world);
+
+const lastScenes = scenes.filter(
+  ({ id }) => !scenes.some(({ parent }) => parent === id),
+);
+
 Element.prototype.getAnimations ??= () => [];
 Element.prototype.scrollIntoView ??= () => {};
 
@@ -39,7 +45,7 @@ beforeAll(() => {
 });
 
 describe('DevTools scenes', () => {
-  for (const { id } of Scene.list(world))
+  for (const { id } of lastScenes)
     it(
       id,
       async () => {

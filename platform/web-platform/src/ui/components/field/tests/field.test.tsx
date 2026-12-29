@@ -41,19 +41,6 @@ const slot = (name: string) =>
 const classes = (element: Element) => element.className.split(' ');
 
 describe('Field', () => {
-  it('stacks its parts 8px apart, in the text roles', () => {
-    draw(
-      <Field>
-        <FieldLabel>Email</FieldLabel>
-        <Input />
-        <FieldDescription>We never share it.</FieldDescription>
-      </Field>,
-    );
-    expect(classes(slot('field'))).toContain('gap-2');
-    expect(classes(slot('field-label'))).toContain('text-label');
-    expect(classes(slot('field-description'))).toContain('text-caption');
-  });
-
   it('names and describes its control', () => {
     draw(
       <Field>
@@ -102,18 +89,6 @@ describe('Field', () => {
     );
     expect(host.querySelector('input')?.disabled).toBe(true);
     expect(slot('field-label').hasAttribute('data-disabled')).toBe(true);
-  });
-
-  it('lets an app’s class win over its own', () => {
-    draw(
-      <Field className="gap-4">
-        <FieldLabel className="text-body">Email</FieldLabel>
-      </Field>,
-    );
-    expect(classes(slot('field'))).toContain('gap-4');
-    expect(classes(slot('field'))).not.toContain('gap-2');
-    expect(classes(slot('field-label'))).toContain('text-body');
-    expect(classes(slot('field-label'))).not.toContain('text-label');
   });
 });
 

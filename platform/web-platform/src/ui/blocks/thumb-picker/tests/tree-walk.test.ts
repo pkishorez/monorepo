@@ -41,11 +41,8 @@ const walkThrough = (
 };
 
 describe('a Tree Walk showing', () => {
-  it('shows nothing short of the reveal distance', () => {
+  it('shows from the reveal distance on, before any move', () => {
     expect(walkThrough([[0, REVEAL - 1]]).walk.shown).toBe(false);
-  });
-
-  it('shows from the reveal distance, before any move', () => {
     const { walk, events } = walkThrough([[0, REVEAL]]);
     expect(walk.shown).toBe(true);
     expect(events).toEqual([]);
@@ -89,15 +86,17 @@ describe('a Tree Walk showing', () => {
 });
 
 describe('a Tree Walk Stepping up and down', () => {
-  it('Steps once each step distance, either way', () => {
-    expect(walkThrough([[0, STEP - 1]]).path).toEqual([1]);
-    expect(walkThrough([[0, STEP]]).path).toEqual([2]);
-    expect(walkThrough([[0, -STEP]]).path).toEqual([0]);
-    expect(walkThrough([[0, 2 * STEP]]).path).toEqual([3]);
-  });
-
-  it('tells each Step of a fast move', () => {
-    expect(walkThrough([[0, 2 * STEP]]).events).toEqual(['step', 'step']);
+  it('Steps once each step distance, either way, and tells each Step', () => {
+    const stepped = [STEP - 1, STEP, -STEP, 2 * STEP].map((y) => {
+      const { path, events } = walkThrough([[0, y]]);
+      return { y, path, events };
+    });
+    expect(stepped).toEqual([
+      { y: STEP - 1, path: [1], events: [] },
+      { y: STEP, path: [2], events: ['step'] },
+      { y: -STEP, path: [0], events: ['step'] },
+      { y: 2 * STEP, path: [3], events: ['step', 'step'] },
+    ]);
   });
 
   it('turns back at once, from where it turned, even past an end', () => {
@@ -109,59 +108,53 @@ describe('a Tree Walk Stepping up and down', () => {
     ).toEqual([2]);
   });
 
-  it('starts where it was told, else on the first', () => {
-    expect(begin(TREE, ['about']).path).toEqual([3]);
-    expect(begin(TREE, ['nowhere']).path).toEqual([0]);
-  });
-
-  it('starts deep, with each list on the way open, as far as the ids lead', () => {
-    expect(begin(TREE, ['settings', 'keys']).path).toEqual([2, 1]);
-    expect(begin(TREE, ['settings', 'nowhere']).path).toEqual([2]);
-    expect(begin(TREE, ['nowhere', 'general']).path).toEqual([0]);
+  it('starts where it was told, however deep, as far as the ids lead, else on the first', () => {
+    const starts = [
+      ['about'],
+      ['nowhere'],
+      ['settings', 'keys'],
+      ['settings', 'nowhere'],
+      ['nowhere', 'general'],
+    ];
+    expect(starts.map((ids) => [ids, begin(TREE, ids).path])).toEqual([
+      [['about'], [3]],
+      [['nowhere'], [0]],
+      [
+        ['settings', 'keys'],
+        [2, 1],
+      ],
+      [['settings', 'nowhere'], [2]],
+      [['nowhere', 'general'], [0]],
+    ]);
   });
 });
 
 describe('a Tree Walk going sideways', () => {
-  it('opens a choice with choices inside, on the first', () => {
-    const { path, events } = walkThrough([
-      [0, STEP],
-      [STEP, STEP],
-    ]);
-    expect(path).toEqual([2, 0]);
-    expect(events).toEqual(['step', 'open']);
-  });
-
-  it('Steps through the opened choices from where it turned', () => {
-    expect(
-      walkThrough([
-        [0, STEP],
-        [STEP, STEP],
-        [STEP, 2 * STEP],
-      ]).path,
-    ).toEqual([2, 1]);
-  });
-
-  it('goes back, keeping the choice it had marked', () => {
-    const { path, events } = walkThrough([
+  it('opens on the first choice, Steps from where it turned, goes back, and opens again where it was', () => {
+    const walked: ReadonlyArray<readonly [number, number]> = [
       [0, STEP],
       [STEP, STEP],
       [STEP, 2 * STEP],
       [0, 2 * STEP],
+      [STEP, 2 * STEP],
+    ];
+    const after = [2, 3, 4, 5].map((moves) => {
+      const { path, events } = walkThrough(walked.slice(0, moves));
+      return { path, last: events.at(-1) };
+    });
+    expect(after).toEqual([
+      { path: [2, 0], last: 'open' },
+      { path: [2, 1], last: 'step' },
+      { path: [2], last: 'back' },
+      { path: [2, 1], last: 'open' },
     ]);
-    expect(path).toEqual([2]);
-    expect(events).toEqual(['step', 'open', 'step', 'back']);
-  });
-
-  it('opens again on the choice last marked there', () => {
-    expect(
-      walkThrough([
-        [0, STEP],
-        [STEP, STEP],
-        [STEP, 2 * STEP],
-        [0, 2 * STEP],
-        [STEP, 2 * STEP],
-      ]).path,
-    ).toEqual([2, 1]);
+    expect(walkThrough(walked).events).toEqual([
+      'step',
+      'open',
+      'step',
+      'back',
+      'open',
+    ]);
   });
 
   it('opens on where the swipe began, when it began inside', () => {
@@ -170,24 +163,18 @@ describe('a Tree Walk going sideways', () => {
     ]);
   });
 
-  it('goes wrong once a push where there is nothing to open', () => {
+  it('goes wrong once a push where there is nothing to open, and turns from it at once', () => {
     expect(
       walkThrough([
         [STEP, 0],
         [3 * STEP, 0],
       ]).events,
     ).toEqual(['wrong']);
-  });
-
-  it('turns from a wrong push at once, from where it turned', () => {
-    const { path, events } = walkThrough(
-      [
-        [-100, 0],
-        [-100, STEP],
-        [-100 + STEP, STEP],
-      ],
-      ['entries'],
-    );
+    const { path, events } = walkThrough([
+      [-100, 0],
+      [-100, STEP],
+      [-100 + STEP, STEP],
+    ]);
     expect(events).toEqual(['wrong', 'step', 'open']);
     expect(path).toEqual([2, 0]);
   });
@@ -275,7 +262,7 @@ describe('the columns a Tree Walk shows', () => {
 });
 
 describe('every list a Tree Walk can open', () => {
-  it('lists each before the lists inside it, with the ids columns give', () => {
+  it('lists each before the lists inside it, marking where the swipe began only on the way to it', () => {
     expect(
       lists(TREE, ['settings', 'keys']).map((list) => ({
         ...list,
@@ -285,27 +272,10 @@ describe('every list a Tree Walk can open', () => {
       { id: '', choices: ['home', 'entries', 'settings', 'about'], here: 2 },
       { id: 'settings', choices: ['general', 'keys', 'gestures'], here: 1 },
     ]);
-  });
-
-  it('marks where the swipe began only on the way to it', () => {
     expect(lists(TREE, ['entries']).map((list) => list.here)).toEqual([
       1,
       undefined,
     ]);
-  });
-
-  it('agrees with the columns of a walk that opened them', () => {
-    const { walk } = walkThrough(
-      [
-        [0, STEP],
-        [STEP, STEP],
-      ],
-      ['entries'],
-    );
-    const ids = lists(TREE, ['entries']).map((list) => list.id);
-    for (const column of columns(walk, TREE, ['entries'])) {
-      expect(ids).toContain(column.id);
-    }
   });
 
   it('finds the choice a path ends on', () => {

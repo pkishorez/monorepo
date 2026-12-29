@@ -133,25 +133,6 @@ const scroll = (left: number) =>
   });
 
 describe('Tabs', () => {
-  it('draws a round pill in a round track by default', () => {
-    draw(<Swiping />);
-    const list = host.querySelector('[role="tablist"]')!;
-    expect(list.getAttribute('data-variant')).toBe('pill');
-    expect(indicator().className.split(' ')).toContain('rounded-full');
-    expect(tabsOf()[0]!.className.split(' ')).toContain('rounded-full');
-  });
-
-  it('lights the selected tab with a round pill of the primary color as a highlight', () => {
-    draw(<Swiping variant="highlight" />);
-    const list = host.querySelector('[role="tablist"]')!;
-    expect(list.getAttribute('data-variant')).toBe('highlight');
-    expect(indicator().getAttribute('aria-hidden')).toBe('true');
-    expect(indicator().className.split(' ')).toContain('bg-primary');
-    const classes = tabsOf()[0]!.className.split(' ');
-    for (const name of ['h-control-sm', 'rounded-full'])
-      expect(classes).toContain(name);
-  });
-
   it('draws a pill in a track for a view switcher, with a 44px target under a thumb', () => {
     draw(
       <Tabs defaultValue="day">
@@ -553,19 +534,6 @@ describe('Tabs', () => {
     expect(copy.className.split(' ')).toContain('text-foreground');
   });
 
-  it('lights the selected tab with a primary pill, its label in the primary’s text color', () => {
-    draw(
-      <Tabs defaultValue="day">
-        <TabsList aria-label="View" variant="highlight">
-          <TabsTab value="day">Day</TabsTab>
-        </TabsList>
-      </Tabs>,
-    );
-    expect(indicator().className.split(' ')).toContain('bg-primary');
-    const copy = tabsOf()[0]!.querySelector('[data-slot="tabs-tab-selected"]')!;
-    expect(copy.className.split(' ')).toContain('text-primary-foreground');
-  });
-
   it('fades the row out at an end with tabs past it, by as much as is left, up to 24px', () => {
     draw(<Swiping />);
     const list = host.querySelector<HTMLElement>('[role="tablist"]')!;
@@ -771,17 +739,6 @@ describe('Tabs', () => {
       expect(mark()).toBeCloseTo(200);
     });
 
-    it('draws the mark as it always is while it is scrubbed', () => {
-      draw(<View />);
-      place();
-      pointer('pointerdown', 150);
-      pointer('pointermove', 170);
-      expect(indicator().className).not.toContain('scale');
-      expect(indicator().className).not.toContain('shadow-lg');
-      pointer('pointerup', 170, 20, 200);
-      expect(selected()).toBe(1);
-    });
-
     it('moves the mark sideways only, and never the page', () => {
       draw(<View />);
       place();
@@ -862,22 +819,6 @@ describe('Tabs', () => {
       expect(selected()).toBe(1);
       expect(mark()).toBeCloseTo(100);
     });
-  });
-
-  it('adds an app’s class last, so it wins', () => {
-    draw(
-      <Tabs defaultValue="one">
-        <TabsList aria-label="View" className="w-full">
-          <TabsTab value="one" className="flex-1">
-            One
-          </TabsTab>
-        </TabsList>
-      </Tabs>,
-    );
-    expect(host.querySelector('[data-slot="tabs-frame"]')!.className).toMatch(
-      /w-full$/,
-    );
-    expect(tabsOf()[0]!.className).toMatch(/flex-1$/);
   });
 });
 

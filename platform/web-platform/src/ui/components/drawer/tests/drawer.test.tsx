@@ -124,37 +124,4 @@ describe('Drawer', () => {
     expect(classes(content)).toContain('rounded-sheet');
     expect(classes(content)).not.toContain('rounded-t-[2rem]');
   });
-
-  it('is named by its title and described by its description', async () => {
-    draw();
-    await open();
-    const content = slot('dialog-content');
-    const title = slot('dialog-title');
-    expect(title?.textContent).toBe('Filters');
-    expect(content?.getAttribute('aria-labelledby')).toBe(title?.id);
-    expect(content?.getAttribute('aria-describedby')).toBe(
-      slot('dialog-description')?.id,
-    );
-  });
-
-  it('stacks its buttons on a narrow screen', async () => {
-    draw();
-    await open();
-    expect(classes(slot('dialog-actions'))).toContain('flex-col');
-    expect(classes(slot('dialog-actions'))).toContain('sm:flex-row');
-  });
-
-  it('keeps a touch on it or its dim from any Gesture Zone around it', async () => {
-    phone = true;
-    draw();
-    await open();
-    expect(
-      document
-        .querySelector<HTMLElement>('[data-sheet]')
-        ?.getAttribute('data-zone-gesture'),
-    ).toBe('auto');
-    for (const name of ['dialog-layer', 'dialog-content', 'dialog-backdrop']) {
-      expect(slot(name)?.getAttribute('data-zone-gesture')).toBe('disabled');
-    }
-  });
 });

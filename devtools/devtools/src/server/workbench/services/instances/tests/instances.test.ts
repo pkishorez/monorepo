@@ -83,7 +83,7 @@ describe('one app', () => {
           yield* start(oneApp('shop/api'));
           yield* logSays('shop-api', 'IN=api.shop.main.shop TOKEN=a-token.');
         }),
-      'a-token',
+      { token: 'a-token' },
     ));
 
   it('stays in the list with its log once stopped, and starts again', () =>
@@ -126,26 +126,18 @@ describe('one app', () => {
     15_000,
   );
 
-  it('is built again after a build that failed', () =>
+  it('says why its build failed, and is built again after it', () =>
     inShop(() =>
       Effect.gen(function* () {
-        const { log } = yield* Instances;
+        const { list, log } = yield* Instances;
         for (const _ of [1, 2]) {
           yield* start(oneApp('shop/broken'));
           const { text } = yield* log({ ...MAIN, name: 'shop-broken' });
           expect(text).toContain('$ echo no');
+          expect(yield* list).toMatchObject([
+            { status: 'Failed', problem: 'The build failed, with code 2.' },
+          ]);
         }
-      }),
-    ));
-
-  it('says why its build failed', () =>
-    inShop(() =>
-      Effect.gen(function* () {
-        const { list } = yield* Instances;
-        yield* start(oneApp('shop/broken'));
-        expect(yield* list).toMatchObject([
-          { status: 'Failed', problem: 'The build failed, with code 2.' },
-        ]);
       }),
     ));
 
@@ -159,27 +151,19 @@ describe('one app', () => {
 });
 
 describe('many Instances', () => {
-  it('each have a number and a data folder of their own', () =>
+  it('share one build, and each have a number and a data folder of their own', () =>
     inShop(({ main }) =>
       Effect.gen(function* () {
         const instances = yield* Instances;
         yield* start(oneApp('shop/agent'));
+        yield* logSays('shop-agent-1', '$ echo built');
         yield* start(oneApp('shop/agent'));
+        yield* logSays('shop-agent-2', 'Built already');
         const data = join(main, '.workbench', 'shop-agent-2', 'data');
         yield* logSays('shop-agent-2', data);
         yield* instances.remove({ ...MAIN, name: 'shop-agent-2' });
         expect(existsSync(data)).toBe(false);
         expect(yield* statuses).toEqual({ 'main shop-agent-1': 'Running' });
-      }),
-    ));
-
-  it('share one build', () =>
-    inShop(() =>
-      Effect.gen(function* () {
-        yield* start(oneApp('shop/agent'));
-        yield* logSays('shop-agent-1', '$ echo built');
-        yield* start(oneApp('shop/agent'));
-        yield* logSays('shop-agent-2', 'Built already');
       }),
     ));
 });

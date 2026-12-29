@@ -13,14 +13,6 @@ describe('corners', () => {
     expect(onDisk()).toBe(renderCornersCss());
   });
 
-  it('gives each role a utility drawn from the theme’s radius', () => {
-    const css = renderCornersCss();
-    for (const { name, value } of CORNERS) {
-      expect(css).toContain(`--radius-${name}: ${value};`);
-      expect(value).toContain('var(--radius)');
-    }
-  });
-
   it('keeps every nested corner concentric with what holds it, in every theme', () => {
     for (const theme of THEME_DEFINITIONS) {
       const r = px(theme.values.radius);

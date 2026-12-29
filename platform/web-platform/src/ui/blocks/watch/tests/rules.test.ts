@@ -15,27 +15,31 @@ const GEOMETRY: Geometry = {
 };
 
 describe('passes', () => {
-  it('goes past 35% of the way, let go slowly', () => {
-    expect(passes(240, release(240, 0), 660)).toBe(true);
-    expect(passes(200, release(200, 0), 660)).toBe(false);
-  });
-
-  it('goes on a flick, however short', () => {
-    expect(passes(30, release(30, 600), 660)).toBe(true);
-  });
-
-  it('counts where momentum would carry it', () => {
-    expect(passes(180, release(180, 0), 660)).toBe(false);
-    expect(passes(180, release(180, 400), 660)).toBe(true);
-  });
-
-  it('stays when moving back, however far it went', () => {
-    expect(passes(500, release(500, -200), 660)).toBe(false);
-  });
-
-  it('stays when the finger came back from the furthest it went', () => {
-    expect(passes(400, release(400, 0, 430), 660)).toBe(false);
-    expect(passes(400, release(400, 0, 408), 660)).toBe(true);
+  it('goes far, or on a flick or momentum, but not when the finger turned back', () => {
+    const releases = {
+      'past 35% of the way, slowly': release(240, 0),
+      'short of 35%, slowly': release(200, 0),
+      'a flick, however short': release(30, 600),
+      'short, at rest': release(180, 0),
+      'short, carried past by momentum': release(180, 400),
+      'far, moving back': release(500, -200),
+      'come back from the furthest it went': release(400, 0, 430),
+      'barely come back': release(400, 0, 408),
+    };
+    const goes = Object.entries(releases).map(([name, one]) => [
+      name,
+      passes(one.offset, one, 660),
+    ]);
+    expect(Object.fromEntries(goes)).toEqual({
+      'past 35% of the way, slowly': true,
+      'short of 35%, slowly': false,
+      'a flick, however short': true,
+      'short, at rest': false,
+      'short, carried past by momentum': true,
+      'far, moving back': false,
+      'come back from the furthest it went': false,
+      'barely come back': true,
+    });
   });
 });
 

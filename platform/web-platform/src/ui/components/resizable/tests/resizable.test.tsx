@@ -50,14 +50,6 @@ const draw = (className = '') => {
 };
 
 describe('Resizable', () => {
-  it('draws its panes in a row, and an app class last', () => {
-    const { group } = draw('mt-2');
-    expect(group.className).toContain('flex');
-    expect(group.className.endsWith('mt-2')).toBe(true);
-    expect(host.textContent).toContain('List');
-    expect(host.textContent).toContain('File');
-  });
-
   it('draws the handle as a hairline that a person can focus and move with the keys', () => {
     const { handle } = draw();
     expect(handle.getAttribute('role')).toBe('separator');

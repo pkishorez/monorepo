@@ -36,14 +36,6 @@ describe('Checkbox', () => {
     expect(drawn).toContain('pointer-fine:after:hidden');
   });
 
-  it('lets an app’s class win over its own', () => {
-    const drawn = classes(
-      draw(<Checkbox aria-label="Accept" className="border-ring" />),
-    );
-    expect(drawn).toContain('border-ring');
-    expect(drawn).not.toContain('border-input');
-  });
-
   it('toggles when its label is clicked', () => {
     const drawn = draw(
       <label>

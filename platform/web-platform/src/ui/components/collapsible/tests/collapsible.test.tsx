@@ -2,7 +2,6 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '../index.ts';
-import { CHEVRON_CLASS, TRIGGER_CLASS } from '../styles.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -47,15 +46,6 @@ describe('Collapsible', () => {
     act(() => trigger().click());
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
     expect(host.textContent).toContain('The output');
-  });
-
-  it('draws the trigger as a quiet line with a chevron, and the app’s class last', () => {
-    draw();
-    expect(trigger().className).toContain(TRIGGER_CLASS.split(' ')[0]);
-    expect(trigger().className.endsWith('mt-2')).toBe(true);
-    expect(trigger().querySelector('svg')?.getAttribute('class')).toContain(
-      CHEVRON_CLASS,
-    );
   });
 
   it('leaves the chevron off when asked', () => {

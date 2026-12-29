@@ -10,6 +10,7 @@ import { browsersLayer } from '../../browsers/real/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
 import { buildsLayer } from '../../builds/real/index.js';
 import { pretendChromium } from '../../chromium/tests/pretend.js';
+import type { Player } from '../../player/contract/index.js';
 import { playerLayer } from '../../player/real/index.js';
 import { processesLayer } from '../../processes/real/index.js';
 import { Projects } from '../../projects/contract/index.js';
@@ -131,7 +132,13 @@ type Needs =
 
 export const inShop = <A, E>(
   play: (shop: ReturnType<typeof makeShop>) => Effect.Effect<A, E, Needs>,
-  token: string | null = null,
+  {
+    token = null,
+    player = playerLayer({ conditions: ['@kestack/source'] }),
+  }: {
+    readonly token?: string | null;
+    readonly player?: Layer.Layer<Player>;
+  } = {},
 ) => {
   const shop = makeShop();
   const { dataFolder, chromium } = shop;
@@ -155,7 +162,7 @@ export const inShop = <A, E>(
                 certificate: Effect.succeed(null),
               }),
               buildsLayer.pipe(Layer.provide(worktreesLayer)),
-              playerLayer({ conditions: ['@kestack/source'] }),
+              player,
               chromium.layer,
               processesLayer,
               projectsLayer({ dataFolder }),

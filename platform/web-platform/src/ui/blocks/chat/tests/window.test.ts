@@ -28,26 +28,19 @@ describe('topsOf', () => {
 describe('spanOf', () => {
   const tops = topsOf(keys, new Map(), 100);
 
-  it('is the items that meet the band', () => {
-    expect(spanOf(tops, { top: 150, bottom: 420 })).toEqual({
-      from: 1,
-      to: 4,
-    });
-  });
-
-  it('leaves out an item that starts at the band’s bottom', () => {
-    expect(spanOf(tops, { top: 0, bottom: 300 })).toEqual({ from: 0, to: 2 });
-  });
-
-  it('keeps to the list past either end', () => {
-    expect(spanOf(tops, { top: -500, bottom: 50 })).toEqual({
-      from: 0,
-      to: 0,
-    });
-    expect(spanOf(tops, { top: 950, bottom: 5000 })).toEqual({
-      from: 9,
-      to: 9,
-    });
+  it('is the items that meet the band, within the list', () => {
+    const bands = [
+      { top: 150, bottom: 420 },
+      { top: 0, bottom: 300 },
+      { top: -500, bottom: 50 },
+      { top: 950, bottom: 5000 },
+    ];
+    expect(bands.map((band) => ({ ...band, ...spanOf(tops, band) }))).toEqual([
+      { top: 150, bottom: 420, from: 1, to: 4 },
+      { top: 0, bottom: 300, from: 0, to: 2 },
+      { top: -500, bottom: 50, from: 0, to: 0 },
+      { top: 950, bottom: 5000, from: 9, to: 9 },
+    ]);
   });
 
   it('is nothing for an empty list', () => {
@@ -74,13 +67,14 @@ describe('nextSpan', () => {
     expect(nextSpan(tops, drawn, view, 500)).toBe(drawn);
   });
 
-  it('draws anew once the view nears an end of what is drawn', () => {
-    const drawn = { from: 45, to: 56 };
-    expect(nextSpan(tops, drawn, view, 500)).toEqual({ from: 45, to: 59 });
-  });
-
-  it('draws anew once what is drawn reaches too far', () => {
-    const drawn = { from: 20, to: 59 };
-    expect(nextSpan(tops, drawn, view, 500)).toEqual({ from: 45, to: 59 });
+  it('draws anew once the view nears an end of what is drawn, or that reaches too far', () => {
+    for (const drawn of [
+      { from: 45, to: 56 },
+      { from: 20, to: 59 },
+    ])
+      expect(
+        nextSpan(tops, drawn, view, 500),
+        `drawn ${drawn.from} to ${drawn.to}`,
+      ).toEqual({ from: 45, to: 59 });
   });
 });

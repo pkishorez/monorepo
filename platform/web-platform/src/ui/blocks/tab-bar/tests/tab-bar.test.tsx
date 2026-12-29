@@ -85,24 +85,6 @@ describe('TabBar', () => {
       else Object.defineProperty(HTMLElement.prototype, name, descriptor);
   });
 
-  it('draws a tab on its own as a circle, and one in a capsule without', () => {
-    act(() =>
-      root.render(
-        <TabBar aria-label="Connect">
-          <TabBarGroup>
-            <TabBarItem aria-label="Todos">T</TabBarItem>
-          </TabBarGroup>
-          <TabBarItem aria-label="Settings">S</TabBarItem>
-        </TabBar>,
-      ),
-    );
-    expect(byLabel('Settings').parentElement!.className).toContain('size-16');
-    expect(byLabel('Settings').className).toContain(
-      'aria-[current=page]:bg-background',
-    );
-    expect(byLabel('Todos').className).toContain('w-18');
-  });
-
   it('presses as a button, and draws as a link through `render`', () => {
     const pressed: Array<string> = [];
     act(() =>

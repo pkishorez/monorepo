@@ -5,10 +5,6 @@ import { defineDesktop, desktopAppOf } from '../config.ts';
 const valid = { build: 3 };
 
 describe('defineDesktop', () => {
-  it('hands back a valid config', () => {
-    expect(defineDesktop(valid)).toEqual(valid);
-  });
-
   it.each([
     [{ build: 0 }, /build/],
     [{ updateUrl: 'http://notes.example.app/download' }, /updateUrl/],
@@ -18,7 +14,7 @@ describe('defineDesktop', () => {
     expect(() => defineDesktop({ ...valid, ...change })).toThrow(message);
   });
 
-  it('accepts its icon, window, permissions and category', () => {
+  it('hands back a valid config, with its icon, window, permissions and category', () => {
     const full = {
       ...valid,
       icon: 'public/icon.icns',
@@ -30,6 +26,7 @@ describe('defineDesktop', () => {
       permissions: ['notifications'],
       category: 'public.app-category.productivity',
     };
+    expect(defineDesktop(valid)).toEqual(valid);
     expect(defineDesktop(full)).toEqual(full);
   });
 });

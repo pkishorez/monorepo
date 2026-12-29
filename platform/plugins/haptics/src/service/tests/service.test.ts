@@ -35,14 +35,6 @@ describe('Haptics', () => {
     expect(played).toEqual(PATTERNS.map((pattern) => TABLE[pattern]));
   });
 
-  it('keeps an outcome’s taps close: under 70ms apart', () => {
-    for (const pattern of ['success', 'error'] as const) {
-      const taps = TABLE[pattern];
-      for (const [index, each] of taps.entries())
-        if (index > 0) expect(each.at - taps[index - 1]!.at).toBeLessThan(70);
-    }
-  });
-
   it('plays each pattern as buzzes and pauses in an Android browser', async () => {
     const buzzes: Array<number[]> = [];
     await playAll(

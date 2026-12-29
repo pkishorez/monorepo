@@ -3,10 +3,12 @@ import { closeSync, openSync } from 'node:fs';
 import { Effect } from 'effect';
 import { ProcessFailed } from '../contract/index.js';
 import type { CommandAsked } from '../contract/index.js';
-import { KEEPER } from './keeper.js';
+import { keeperProgram } from './keeper.js';
 
 const DEVTOOLS_OWN =
   /^(NODE_ENV|NODE_OPTIONS|TSX_TSCONFIG_PATH|DEVTOOLS_PORT|KABUKI_DEVTOOLS_.*|npm_.*)$/;
+
+const KEEPER = keeperProgram(5000);
 
 const envForPrograms = () =>
   Object.fromEntries(

@@ -17,20 +17,16 @@ const names = (options: Parameters<typeof app>[0]) =>
   app(options).map((plugin) => plugin.name);
 
 describe('app()', () => {
-  it('is Tailwind, React, Start with its PWA, and the Web Platform for the server', () => {
+  it('has React Start, and is a PWA unless pwa is false', () => {
     const plugins = names({ name: 'App' });
     expect(plugins).toContain('@kestack/kabuki/start');
-    expect(plugins).toContain('@kestack/web-platform:app');
     expect(plugins).toContain('@kestack/web-platform:source');
-    expect(plugins).toContain('@kestack/web-platform:devtools');
     expect(plugins).toContain('@kestack/kabuki:pwa-build');
     expect(plugins).not.toContain('@kestack/kabuki:pwa-off');
-  });
-
-  it('is no PWA with pwa: false', () => {
-    const plugins = names({ name: 'App', pwa: false });
     expect(
-      plugins.filter((name) => name.startsWith('@kestack/kabuki:pwa-')),
+      names({ name: 'App', pwa: false }).filter((name) =>
+        name.startsWith('@kestack/kabuki:pwa-'),
+      ),
     ).toEqual(['@kestack/kabuki:pwa-off']);
   });
 

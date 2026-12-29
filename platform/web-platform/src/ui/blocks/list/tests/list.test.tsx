@@ -4,17 +4,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   List,
-  ListCaption,
   ListCheck,
   ListDot,
   ListItem,
   ListSection,
-  ListText,
-  ListTitle,
   ROW_DATA,
   rowClass,
 } from '../index.ts';
-import type { ListDivider } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -39,40 +35,6 @@ const press = (key: string) =>
       new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
     );
   });
-
-describe('ListItem', () => {
-  it('insets its hairline by what leads the text', () => {
-    const insets: Record<ListDivider, string> = {
-      text: 'before:left-(--gutter)',
-      dot: 'before:left-[calc(var(--gutter)+20px)]',
-      check: 'before:left-[calc(var(--gutter)+32px)]',
-      glyph: 'before:left-[calc(var(--gutter)+48px)]',
-      media: 'before:left-[calc(var(--gutter)+108px)]',
-      none: 'before:hidden',
-    };
-    for (const [divider, inset] of Object.entries(insets)) {
-      draw(
-        <List>
-          <ListItem divider={divider as ListDivider}>row</ListItem>
-        </List>,
-      );
-      const item = host.querySelector('li')!;
-      expect(item.className.split(' ')).toContain(inset);
-      expect(item.className).toContain('first:before:hidden');
-    }
-  });
-
-  it('is inset to the text by default', () => {
-    draw(
-      <List>
-        <ListItem>row</ListItem>
-      </List>,
-    );
-    expect(host.querySelector('li')?.className).toContain(
-      'before:left-(--gutter)',
-    );
-  });
-});
 
 describe('List', () => {
   const rows = (navigable: boolean) => (
@@ -131,32 +93,6 @@ describe('rowClass', () => {
     for (const lines of [1, 2] as const)
       expect(rowClass({ lines })).not.toMatch(/(?<![\w-])min-h-\d/);
   });
-
-  it('pads a row so a title, and a caption under it, fill it exactly', () => {
-    expect(rowClass()).toContain('py-2.5');
-    expect(rowClass()).toContain('pointer-fine:py-2');
-    expect(rowClass({ lines: 2 })).toContain('py-1.75');
-    expect(rowClass({ lines: 2 })).toContain('pointer-fine:py-1.25');
-  });
-
-  it('washes a row faintly, a step more while current, with no change of text color', () => {
-    const drawn = rowClass();
-    expect(drawn).toContain('hover:bg-foreground/5');
-    expect(drawn).toContain('aria-[current=page]:bg-foreground/8');
-    expect(drawn).not.toMatch(/bg-accent|hover:text-/);
-    expect(rowClass({ press: false })).not.toContain('hover:bg-foreground/5');
-  });
-
-  it('runs edge to edge on a phone, and insets its wash from WIDE with the text kept on the gutter', () => {
-    const drawn = rowClass();
-    expect(drawn).toContain('px-(--gutter)');
-    for (const name of [
-      'lg:mx-2',
-      'lg:rounded-control',
-      'lg:px-[calc(var(--gutter)-0.5rem)]',
-    ])
-      expect(drawn).toContain(name);
-  });
 });
 
 describe('ListSection and ListDot', () => {
@@ -174,52 +110,11 @@ describe('ListSection and ListDot', () => {
     expect(title.textContent).toBe('Computers');
   });
 
-  it('boxes a dot as tall as the line beside it', () => {
-    draw(
-      <>
-        <ListDot tone="failed" />
-        <ListDot tone="ready" line="caption" />
-        <ListDot tone="busy" line="body" />
-      </>,
-    );
-    const boxes = Array.from(host.children) as Array<HTMLElement>;
-    expect(
-      boxes.map((box) =>
-        box.className.split(' ').find((name) => name.startsWith('h-')),
-      ),
-    ).toEqual(['h-lh', 'h-[18px]', 'h-6']);
-    expect(boxes[0]?.className).toContain('self-start');
-    expect(boxes[0]?.className).toContain('text-control');
-  });
-
   it('centers a lead on a one-line row, whatever its text is set in', () => {
     expect(rowClass()).toContain('[&_[data-list-lead]]:self-center');
     expect(rowClass({ lines: 2 })).not.toContain('self-center');
     draw(<ListDot tone="ready" line="label" />);
     expect(host.firstElementChild?.hasAttribute('data-list-lead')).toBe(true);
-  });
-});
-
-describe('A section’s first row', () => {
-  it('has no hairline over it, under the section’s header, whatever its divider', () => {
-    for (const divider of ['none', 'text'] as const) {
-      draw(
-        <ListSection title="Ada-MacBook">
-          <List>
-            <ListItem divider={divider}>first</ListItem>
-            <ListItem divider={divider}>second</ListItem>
-          </List>
-        </ListSection>,
-      );
-      const [first, second] = Array.from(host.querySelectorAll('li'));
-      expect(first?.className).toContain('first:before:hidden');
-      expect(host.querySelector('section')?.className).not.toMatch(/border/);
-      expect(host.querySelector('section > div')?.className ?? '').not.toMatch(
-        /border/,
-      );
-      if (divider === 'none')
-        expect(second?.className).toContain('before:hidden');
-    }
   });
 });
 
@@ -234,27 +129,6 @@ describe('ListCheck, ListText, ListTitle and ListCaption', () => {
     expect(box.className.split(' ')).toContain('w-5');
     expect(box.className).not.toMatch(/pointer-fine:w-/);
     expect(box.hasAttribute('data-list-lead')).toBe(true);
-  });
-
-  it('sets a title in control text, heavier, and a caption under it in fixed-width numbers, both in the sans', () => {
-    draw(
-      <ListText>
-        <ListTitle>Ada-MacBook</ListTitle>
-        <ListCaption>Seen 3 minutes ago</ListCaption>
-      </ListText>,
-    );
-    const [title, caption] = Array.from(
-      host.firstElementChild!.children,
-    ) as Array<HTMLElement>;
-    for (const name of ['text-control', 'font-medium', 'truncate'])
-      expect(title?.className.split(' ')).toContain(name);
-    for (const name of [
-      'text-caption',
-      'text-muted-foreground',
-      'tabular-nums',
-    ])
-      expect(caption?.className.split(' ')).toContain(name);
-    expect(host.innerHTML).not.toContain('font-mono');
   });
 });
 

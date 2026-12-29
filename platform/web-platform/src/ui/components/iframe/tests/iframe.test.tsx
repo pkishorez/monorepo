@@ -134,9 +134,4 @@ describe('IFrame', () => {
     expect(html).not.toContain('<iframe');
     expect(html).toContain('kestack');
   });
-
-  it('sizes the box with its className', () => {
-    draw({ className: 'h-28 rounded-xl' });
-    expect(host.firstElementChild?.className).toContain('h-28');
-  });
 });

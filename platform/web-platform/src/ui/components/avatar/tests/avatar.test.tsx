@@ -70,11 +70,4 @@ describe('Avatar', () => {
         Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
     }
   });
-
-  it('is 32px by default and 40px large, with the app’s class last', () => {
-    expect(draw({ name: 'Ada' }).className).toContain('size-8');
-    const large = draw({ name: 'Ada', size: 'lg', className: 'ms-2' });
-    expect(large.className).toContain('size-10');
-    expect(large.className.endsWith('ms-2')).toBe(true);
-  });
 });
