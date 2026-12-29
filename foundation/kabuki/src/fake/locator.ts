@@ -77,6 +77,12 @@ const roleOf = (element: Element): string | undefined => {
   return TEXTBOX.has(type) ? 'textbox' : undefined;
 };
 
+const spoken = (node: Node): string => {
+  if (node.nodeType === node.TEXT_NODE) return node.nodeValue ?? '';
+  if ((node as Element).getAttribute?.('aria-hidden') === 'true') return '';
+  return [...node.childNodes].map(spoken).join('');
+};
+
 const labelOf = (element: Element): string | undefined => {
   const aria = element.getAttribute('aria-label');
   if (aria) return clean(aria);
@@ -103,7 +109,7 @@ const nameOf = (element: Element): string => {
     BUTTON.has((element.getAttribute('type') ?? '').toLowerCase())
   )
     return clean((element as HTMLInputElement).value);
-  return clean(element.textContent);
+  return clean(spoken(element));
 };
 
 const matches = (element: Element, locator: Locator): boolean => {
