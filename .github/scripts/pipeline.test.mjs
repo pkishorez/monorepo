@@ -24,9 +24,9 @@ test('a pull request previews only the apps it affects', () => {
     deploys: [{ app: 'docs', stage: 'pr168' }],
   });
 });
-test('a pull request that reaches Auth only plans its production', () => {
+test('a pull request that reaches Auth only plans its staging', () => {
   assert.deepEqual(plan({ ...pr, reached: ['/repo/apps/auth'] }).deploys, [
-    { app: 'auth', stage: 'prod' },
+    { app: 'auth', stage: 'staging' },
   ]);
 });
 test('forks and release PRs run checks without previews or credentials', () => {

@@ -87,7 +87,7 @@ pnpm -F auth-worker dev
 Only CI deploys them, through `.github/workflows/release.yml` and
 `deploy.yml`. A push to `main` deploys staging. Production ships with a release
 ([docs/ci.md](../../docs/ci.md#staging-and-production)), and a pull
-request that reaches it prints production's plan to its summary.
+request that reaches it prints staging's plan to its summary.
 A replaced or deleted `authv2` or `AuthSecret` would sign every User out, so
 both are protected: a plan that would do either fails.
 
@@ -96,10 +96,12 @@ The Google client's redirect addresses must hold each Auth Worker's
 
 It needs, in this repository's GitHub settings:
 
-| Kind     | Name                    | What it is                                   |
-| -------- | ----------------------- | -------------------------------------------- |
-| Secret   | `CLOUDFLARE_API_TOKEN`  | The account holding `KishoreAuth`'s state    |
-| Secret   | `CLOUDFLARE_ACCOUNT_ID` | That account                                 |
-| Variable | `GOOGLE_CLIENT_ID`      | The Google OAuth Web client                  |
-| Secret   | `GOOGLE_CLIENT_SECRET`  | Its secret                                   |
-| Secret   | `BETTER_AUTH_API_KEY`   | better-auth's dashboard key, production only |
+| Kind     | Name                            | What it is                                   |
+| -------- | ------------------------------- | -------------------------------------------- |
+| Secret   | `CLOUDFLARE_API_TOKEN`          | Production's account                         |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`         | That account                                 |
+| Secret   | `STAGING_CLOUDFLARE_API_TOKEN`  | The account of staging and previews          |
+| Secret   | `STAGING_CLOUDFLARE_ACCOUNT_ID` | That account                                 |
+| Variable | `GOOGLE_CLIENT_ID`              | The Google OAuth Web client                  |
+| Secret   | `GOOGLE_CLIENT_SECRET`          | Its secret                                   |
+| Secret   | `BETTER_AUTH_API_KEY`           | better-auth's dashboard key, production only |

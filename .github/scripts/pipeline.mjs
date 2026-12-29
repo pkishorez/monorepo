@@ -99,7 +99,7 @@ export function plan({ event, payload, files, reached, changesets }) {
     if (!eligible || (manual ? target !== name : !changed)) continue;
     result.deploys.push({
       app: name,
-      stage: pr && name === 'auth' ? 'prod' : stage,
+      stage: pr && name === 'auth' ? 'staging' : stage,
     });
   }
   return result;

@@ -276,7 +276,7 @@ const productionUrls = () =>
 
 const previewUrls = () =>
   JSON.parse(process.env.DEPLOYS ?? '[]')
-    .filter(({ stage }) => stage !== 'prod')
+    .filter(({ stage }) => /^pr\d+$/.test(stage))
     .map(({ app, stage }) => readUrl(app, stage));
 
 function collect(base) {
