@@ -10,12 +10,26 @@ describe('a role found by its name', () => {
     ).toBe(document.querySelector('button'));
   });
 
-  it('leaves out what is kept but not visible, as nobody can see it', () => {
+  it('leaves out what is kept closed, inert and not visible', () => {
+    document.body.innerHTML =
+      '<div inert style="visibility: hidden"><button>Send</button></div>';
+    expect(
+      find(document.body, Locator.role('button', { name: 'Send' })),
+    ).toBeUndefined();
+  });
+
+  it('finds what is inert behind something open, as it is still seen', () => {
+    document.body.innerHTML = '<div inert><button>Send</button></div>';
+    expect(
+      find(document.body, Locator.role('button', { name: 'Send' })),
+    ).toBeDefined();
+  });
+
+  it('finds what a stylesheet shows again, with no stylesheet there', () => {
     document.body.innerHTML =
       '<div style="visibility: hidden"><button>Send</button></div>';
-    const send = Locator.role('button', { name: 'Send' });
-    expect(find(document.body, send)).toBeUndefined();
-    document.querySelector('div')!.removeAttribute('style');
-    expect(find(document.body, send)).toBeDefined();
+    expect(
+      find(document.body, Locator.role('button', { name: 'Send' })),
+    ).toBeDefined();
   });
 });

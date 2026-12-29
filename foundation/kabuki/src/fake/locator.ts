@@ -127,9 +127,13 @@ const matches = (element: Element, locator: Locator): boolean => {
   );
 };
 
+const isKeptClosed = (element: Element) =>
+  element.closest('[inert]') !== null &&
+  getComputedStyle(element).visibility === 'hidden';
+
 const hidden = (element: Element) =>
   element.closest('[hidden], [aria-hidden="true"]') !== null ||
-  getComputedStyle(element).visibility === 'hidden';
+  isKeptClosed(element);
 
 export const find = (
   screen: ParentNode,

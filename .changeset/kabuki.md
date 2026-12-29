@@ -31,4 +31,4 @@
 - In `vite dev`, Start works beside a plugin that takes Vite's `ssr` environment, such as Cloudflare's, and the App Shell no longer flashes unstyled while the page loads.
 - Each Instance and its subscriptions use less memory and time: what they need is made when first used.
 - Plain structs, lists and unions are checked against their Schema faster, with the same answers and errors.
-- In a Scene, the name `Locator.role` finds something by leaves out what is `aria-hidden` in it, as a screen reader does. What its style makes `visibility: hidden` is not found at all. Finding things on the screen is several times faster in jsdom.
+- In a Scene, the name `Locator.role` finds something by leaves out what is `aria-hidden` in it, as a screen reader does. What is kept closed, `inert` and `visibility: hidden`, is not found at all. Finding things on the screen is several times faster in jsdom.

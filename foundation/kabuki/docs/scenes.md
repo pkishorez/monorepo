@@ -221,7 +221,8 @@ scene('renames it', {
   `checkbox`, `heading` (`<h1>`–`<h6>`), `dialog` and `status` (`<output>`).
   The name is `aria-label`, else `aria-labelledby`, else its `<label>`, else
   its text, without what is `aria-hidden`. Spaces are made single, and hidden
-  elements are left out. It is
+  elements are left out, and so is what is kept closed, `inert` and
+  `visibility: hidden`. It is
   no full accessibility engine: find things the simple way.
 - **`see`** lists what must be on the screen: a Locator alone means it is
   there; `.disabled()`, `.absent()`, `.hasText(text)` and `.hasValue(value)`
