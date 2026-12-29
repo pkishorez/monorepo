@@ -1,7 +1,8 @@
 name: 🚀 deploy
 
 # Deploys one app to one stage. release.yml calls it once for each app.
-# On a pull request, prod is only planned, never deployed.
+# The caller gives the Cloudflare account: production's, or the one of every other stage.
+# On a pull request, auth's staging is only planned, never deployed.
 on:
   workflow_call:
     inputs:
@@ -39,7 +40,7 @@ jobs:
     env:
       APP: ${{ inputs.app }}
       STAGE: ${{ inputs.stage }}
-      DEPLOYS: ${{ github.event_name != 'pull_request' || inputs.stage != 'prod' }}
+      DEPLOYS: ${{ github.event_name != 'pull_request' || inputs.app != 'auth' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.

@@ -29,7 +29,7 @@ Plan ─┬─ Lint ──────────┐
 **Plan** is the first job, not a file: it looks at which files changed, and
 chooses the tests and deploys. **Preview** runs beside the checks, on a pull
 request only, so an app is online first. On `main` nothing deploys before every
-check has passed. Auth has no previews: a pull request only plans its production. The jobs beside each other run at once. A failed one fails
+check has passed. Auth has no previews: a pull request only plans its staging. The jobs beside each other run at once. A failed one fails
 `Checks`, which stops the merge and the release, but for **Test
 packages** and **Release summary**.
 
@@ -51,7 +51,9 @@ from the new build instead, so it never holds back a fix.
 
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
-accounts and cookies are apart from production's. Every package is on
+accounts and cookies are apart from production's. They run in a Cloudflare
+account of their own, whose keys are the `STAGING_CLOUDFLARE_*` secrets; only
+the production job is given production's keys. Every package is on
 pkg.pr.new at the commit deployed.
 
 **Production** ships when **Deploy to production**, the release PR, merges.
