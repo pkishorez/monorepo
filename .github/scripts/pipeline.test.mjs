@@ -108,10 +108,9 @@ test('only a current open preview can deploy, with no production from a PR', () 
         '-c',
         `
       gh() {
-        if [[ "$2" == -X ]]; then return 0; fi
         printf '%s\\n' "$RESPONSE"
       }
-      source .github/scripts/preview.sh docs
+      source .github/scripts/preview.sh
     `,
       ],
       {

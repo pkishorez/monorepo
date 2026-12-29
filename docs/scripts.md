@@ -62,9 +62,9 @@ then runs each package's `lint:tsc`. So every package needs a `lint:tsc`.
 
 ## GitHub Actions
 
-- **There are three workflows**: `release.yml`, "Verify and ship", which npm
-  trusts by its name, `deploy.yml` and `cleanup.yml`. New work is a job in one
-  of them, never a workflow for one app.
+- **There are two workflows**: `release.yml`, "Verify and ship", which npm
+  trusts by its name, and `deploy.yml`. New work is a job in one of them, never
+  a workflow for one app.
 - **It runs the scripts above**, never a copy of what one does. Alchemy's own
   commands (`plan`, `deploy`, `destroy`, `state`) are the exception: only CI
   deploys, so no package has a script for them.

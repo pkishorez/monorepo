@@ -27,10 +27,14 @@
     "version": "changeset version && vp fmt"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
+    "@kestack/std-toolkit": "workspace:*",
     "@kestack/workbench": "workspace:*",
+    "alchemy": "catalog:",
     "del-cli": "catalog:",
+    "effect": "catalog:",
     "pkg-pr-new": "catalog:",
     "syncpack": "catalog:",
     "tsx": "catalog:",

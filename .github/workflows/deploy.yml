@@ -1,10 +1,22 @@
 name: 🚀 deploy
 
-# Deploys one app to one stage. release.yml calls it once for each app.
+# Puts apps online, and takes previews down again.
+#
+# Deploy: one app to one stage. release.yml calls it once for each app.
+# Clean previews: destroys every preview whose pull request is closed. It goes
+# by what Alchemy recorded in the staging account, so the app, its code and this
+# file may have changed since. The hourly run picks up what a close missed:
+# GitHub starts nothing for a pull request with a merge conflict.
+#
 # Its keys are in GitHub's environments: production's, which only main may use,
 # and staging's, which previews use too. Both hold the same names.
 # On a pull request, auth's staging is only planned, never deployed.
 on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
   workflow_call:
     inputs:
       app:
@@ -16,18 +28,18 @@ on:
         required: true
         type: string
 
-concurrency:
-  group: ${{ inputs.app }}-${{ inputs.stage }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 jobs:
   deploy:
+    if: inputs.app
     name: ${{ inputs.app }} to ${{ inputs.stage }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ inputs.app }}-${{ inputs.stage }}
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.stage == 'prod' && 'production' || 'staging' }}
       deployment: false
@@ -47,12 +59,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Validate target and mark preview
+      - name: Validate target
         if: env.DEPLOYS == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash .github/scripts/preview.sh "$APP"
+        run: bash .github/scripts/preview.sh
 
       - name: Set up workspace
         uses: ./.github/actions/setup
@@ -99,3 +111,38 @@ jobs:
           path=$([ "$APP" = auth ] && echo /api/auth/ok || echo /)
           curl --fail --silent --show-error --output /dev/null --retry 20 --retry-delay 10 --retry-all-errors "$url$path"
           echo "### $url" >> "$GITHUB_STEP_SUMMARY"
+
+  clean-previews:
+    # A fork gets no preview, and no keys.
+    if: ${{ !inputs.app && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    name: Clean previews
+    runs-on: ubuntu-latest
+    concurrency:
+      group: clean-previews
+      cancel-in-progress: false
+    environment:
+      name: staging
+      deployment: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # The branch the pull request was for, never its own code, which may be broken.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.base_ref }}
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter '{.}...'
+
+      - name: Build std-toolkit
+        run: pnpm --filter '@kestack/std-toolkit...' run build
+
+      - name: Destroy previews of closed pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/clean-previews.mjs
