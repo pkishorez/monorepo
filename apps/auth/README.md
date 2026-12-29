@@ -103,3 +103,4 @@ of its own:
 | Secret   | `CLOUDFLARE_ACCOUNT_ID` | That account                         |
 | Variable | `GOOGLE_CLIENT_ID`      | The Google OAuth Web client          |
 | Secret   | `GOOGLE_CLIENT_SECRET`  | Its secret                           |
+| Secret   | `BETTER_AUTH_API_KEY`   | better-auth's dashboard key          |
