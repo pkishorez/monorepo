@@ -247,7 +247,7 @@ describe('a schedule', () => {
           });
           const all = yield* first(
             ui['Chats.Messages']({ chatId: chat?.chatId ?? '', after: null }),
-            (found) => found.length > 0,
+            (found) => partsOf(found, 'prompt').length > 0,
           );
           expect(partsOf(all, 'prompt')).toMatchObject([
             { text: 'Clean up my todos', due: MONDAY },
