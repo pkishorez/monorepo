@@ -2,10 +2,18 @@
 '@kestack/replica-toolkit': patch
 ---
 
-A slow mutation no longer holds back its list: rows that sync brings while the backend works show at once, and only the answer itself is swapped in as one step. A mutation that fails undoes its own changes and never another mutation's.
+**Breaking**
 
-In a Collection or Single without `version`, a mutation's answer that is left out because sync changed its row meanwhile now makes the source refresh, so a saved change no longer goes from the screen until the next sync.
+- **Breaking:** install `effect` `^4.2.2`, from `^4.1.5`.
+- **Breaking:** `@tanstack/db` must be `^1.0.0-rc.1.10`, and `@sqlite.org/sqlite-wasm` `3.55.0-build1`.
 
-A Single has `effect.latest(args)`: it fetches again, waits for the answer and gives it. A `snapshot` right after a `refresh` could still give the old value.
+**Minor**
 
-`Sync.oldToNew` can be given `subscribe` alone, for a backend whose stream begins with every row after `after`: the first batch is the catch-up, so no `fetch` that says the same is needed.
+- `@kestack/replica-toolkit/rpc` serves Replica storage through an RPC group you already have. Every call of `ReplicaRpc.group` may fail, so whoever answers it can refuse any of them.
+- A Single has `effect.latest(args)`: it fetches again, waits for the answer and gives it.
+- `Sync.oldToNew` can be given `subscribe` alone, for a backend whose stream begins with every row after `after`.
+
+**Patch**
+
+- A slow mutation no longer holds back its list: rows that sync brings while the backend works show at once. A mutation that fails undoes its own changes and never another mutation's.
+- In a Collection or Single without `version`, a saved change no longer goes from the screen until the next sync when sync changed its row meanwhile.

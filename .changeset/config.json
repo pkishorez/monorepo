@@ -13,9 +13,14 @@
     [
       "@kestack/ai-toolkit",
       "@kestack/auth-toolkit",
+      "@kestack/cli-platform",
+      "@kestack/desktop-platform",
+      "@kestack/kabuki",
+      "@kestack/mobile-platform",
       "@kestack/replica-toolkit",
       "@kestack/rpc-toolkit",
       "@kestack/std-toolkit",
+      "@kestack/use-gesture",
       "@kestack/web-platform"
     ]
   ],
