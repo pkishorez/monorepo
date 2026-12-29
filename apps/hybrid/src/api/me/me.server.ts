@@ -16,14 +16,13 @@ const handlers = HttpApiBuilder.group(MeApi, 'me', (handlers) =>
 
 interface Where {
   readonly authUrl: string;
-  readonly siteUrl: string;
   readonly origin: string;
 }
 
 const made = new Map<string, (request: Request) => Promise<Response>>();
 
-export const me = ({ authUrl, siteUrl, origin }: Where) => {
-  const key = [authUrl, siteUrl, origin].join(' ');
+export const me = ({ authUrl, origin }: Where) => {
+  const key = [authUrl, origin].join(' ');
   const known = made.get(key);
   if (known !== undefined) return known;
   const answer = serve(
@@ -32,7 +31,7 @@ export const me = ({ authUrl, siteUrl, origin }: Where) => {
       authWorker: authUrl,
       address: origin,
       callers: {
-        websites: siteUrl === '' ? [] : [new URL(siteUrl).origin],
+        websites: [origin],
         apps: ['hybrid-app'],
         thirdParties: 'none',
       },

@@ -41,8 +41,9 @@ Route with `Router.mount`, and `app.tsx` starts what that gives.
 Every page is drawn at the build, from `static.server.ts`, so its HTML shows
 before any code loads. It shows only what is the same for every visitor: what
 depends on the account or the device draws as not known yet, and fills in once
-the page's Actors run in the browser. The site is its built files alone, with no
-Worker in front: a path with no page is answered with `404.html`. The Service
+the page's Actors run in the browser. The site's Worker
+answers only `/api`; every other path is a built file, or `404.html` where there
+is none. The Service
 Worker answers every visit after the first with the App Shell, which draws the
 sidebar, and the header and page as Skeletons, until the app starts.
 
@@ -121,7 +122,5 @@ One import is let through, as an exception:
 
 - **The service worker runs in dev too**, because it is half of what this app
   shows.
-- **The server has one name in dev for every checkout**, without the branch in
-  front, as the `dev` script sets it.
 - **`vite.config.ts` lets in the host names** that Portless and its Tailscale
   share pass on.

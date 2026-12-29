@@ -7,7 +7,7 @@ export const Person = Schema.Struct({
   email: Schema.String,
 });
 
-const whoami = HttpApiEndpoint.get('whoami', '/me', {
+const whoami = HttpApiEndpoint.get('whoami', '/api/me', {
   success: Person,
 }).pipe(Authz.required);
 
