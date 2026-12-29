@@ -381,6 +381,7 @@ describe('an AI', () => {
           'read_summary',
           'read_transcript',
           'retry_video',
+          'show_videos',
         ]);
         expect(yield* askTool('read_summary', { videoId: ONE })).toMatchObject({
           isError: true,

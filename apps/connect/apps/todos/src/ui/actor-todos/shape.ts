@@ -4,6 +4,7 @@ import {
   AppServers,
   Computers,
   Screen,
+  Things,
   Updates,
 } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
@@ -28,6 +29,7 @@ export const TodosShape = Actor.define('Todos', {
     Computers,
     AppServers,
     Screen,
+    Things,
     Updates,
     ...Replica.requires(TodoList, AddTodo, UpdateTodo, DeleteTodo),
   ],
@@ -36,6 +38,7 @@ export const TodosShape = Actor.define('Todos', {
     computers: Computers.data,
     release: Updates.data,
     todos: Computers.eachData(TodoList),
+    thing: Things.data,
   },
   state: {
     Listing: {},

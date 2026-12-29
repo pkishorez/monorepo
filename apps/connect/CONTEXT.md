@@ -108,6 +108,10 @@ _Avoid_: thread, session, conversation
 What a chat waits for a yes or no to: using an App switched off for it, deleting something, or doing something later.
 _Avoid_: permission, approval, confirmation
 
+**Card**:
+One thing of an App shown in a chat, by its title, a line and a picture. Pressing it opens the App there.
+_Avoid_: widget, embed, preview
+
 **Schedule**:
 Something a chat does by itself at a time, once or every week. It belongs to its chat.
 _Avoid_: job, cron, routine, automation, reminder

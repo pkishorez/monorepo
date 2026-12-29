@@ -11,6 +11,7 @@ import {
   starts,
   text,
 } from './shared.ts';
+import { Locator } from '@kestack/kabuki/fake';
 import type { World } from './shared.ts';
 import type { Computer } from '../fakes/index.ts';
 
@@ -53,12 +54,56 @@ const listed = text(JSON.stringify({ rows: [MILK], total: 1 }));
 const deletesMilk = (where: object = {}) =>
   use('delete_todo', { todoId: 'milk', askFirst: DELETE, ...where });
 
+const showsMilk = (where: object = {}) =>
+  use('show_todos', { todoIds: ['milk'], ...where });
+
+const chat = Locator.role('log');
+
+const GONE = text('This todo isn’t there any more.');
+
+const card = button('Milk');
+
+const opensTheCard = scene.click(card);
+
+const milkIsOpen = [text('Milk'), button('Delete Milk'), chat.absent()];
+
 const nothing = text(JSON.stringify({ rows: [], total: 0 }));
 
 const switchesTodos = pressText('What to do, kept on your own Computer');
 
 const runsTodos = (computer: Computer) => (_: unknown, world: World) =>
   computerIn(world, computer).runs.includes('todos');
+
+const withTheCard = [
+  scene('opens it', {
+    steps: [opensTheCard],
+    see: milkIsOpen,
+    next: [
+      scene('goes back', {
+        steps: [device.pressesBack],
+        see: [chat, card],
+      }),
+      scene('deletes it there, and is in the chat again', {
+        steps: [press('Delete Milk'), press('Delete')],
+        see: [chat, card],
+        next: [
+          scene('opens it once more, and it is gone', {
+            steps: [opensTheCard],
+            see: [GONE, chat.absent()],
+          }),
+        ],
+      }),
+      scene('goes to the whole list, and closes nothing by it', {
+        steps: [press('Todos'), press('Delete Milk'), press('Delete')],
+        see: [text('Nothing to do'), GONE.absent(), chat.absent()],
+      }),
+    ],
+  }),
+  scene('has one shown that is not there', {
+    steps: says(use('show_todos', { todoIds: ['bread'] })),
+    see: [text('None has such a todoId')],
+  }),
+];
 
 const beforeItDeletes = [
   scene('says yes', {
@@ -117,6 +162,11 @@ const withMilk = [
     ],
     see: [text('Let this chat use Todos?')],
     next: withoutTodos,
+  }),
+  scene('has it shown, as a card', {
+    steps: says(showsMilk()),
+    see: [card, text(`On ${ADA}`).absent()],
+    next: withTheCard,
   }),
 ];
 
@@ -194,6 +244,23 @@ export const onAppsInChat = [
         steps: starts(addsMilk({ onComputer: MINI })),
         see: [added, button('Send reply')],
         next: onBoth,
+      }),
+      scene('has something there shown, as a card', {
+        steps: [
+          ...starts(addsMilk({ onComputer: MINI })),
+          ...says(showsMilk({ onComputer: MINI })),
+        ],
+        see: [card, text(`On ${MINI}`)],
+        next: [
+          scene('opens it, and sees where it is', {
+            steps: [opensTheCard],
+            see: [...milkIsOpen, text(MINI)],
+          }),
+          scene('opens it while that Computer is away', {
+            steps: [computers.goOffline(MINI), opensTheCard],
+            see: [text(`This todo shows once ${MINI} is back.`), chat.absent()],
+          }),
+        ],
       }),
       scene('does not say which, and nothing is added', {
         steps: starts(addsMilk()),

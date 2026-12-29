@@ -1,10 +1,35 @@
-import { computerForNew, rowsTogether } from '@kestack/connect-sdk/ui';
+import {
+  computerForNew,
+  howIsThing,
+  rowsTogether,
+  thingLine,
+} from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { TodosShape } from '../shape.ts';
 
 type Seen = Pick<InstanceOf<typeof TodosShape>, 'data' | 'state'>;
 
 export const isBlank = (title: string) => title.trim() === '';
+
+export const isThing = (
+  { data }: Pick<Seen, 'data'>,
+  computerId: string,
+  todoId: string,
+) =>
+  data.thing.value?.computerId === computerId && data.thing.value.id === todoId;
+
+export const problemWithThing = ({ data }: Pick<Seen, 'data'>) => {
+  const thing = data.thing.value;
+  const computers = data.computers.value;
+  if (thing === null) return null;
+  const how = howIsThing(
+    thing,
+    computers,
+    data.todos.value,
+    ({ todoId }) => todoId,
+  );
+  return thingLine(how, 'todo', thing, computers);
+};
 
 export const hasNoComputer = ({ data }: Pick<Seen, 'data'>) =>
   data.computers.value?.all.length === 0;

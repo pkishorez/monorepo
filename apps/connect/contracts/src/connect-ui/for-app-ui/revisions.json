@@ -24,7 +24,9 @@
       "Replica.Send",
       "Replica.Write",
       "Screen.HoldUntilBack",
-      "Screen.Watch"
+      "Screen.Watch",
+      "Things.Leave",
+      "Things.Watch"
     ],
     "deprecated": [],
     "changes": {
@@ -51,7 +53,9 @@
         "Replica.Send",
         "Replica.Write",
         "Screen.HoldUntilBack",
-        "Screen.Watch"
+        "Screen.Watch",
+        "Things.Leave",
+        "Things.Watch"
       ]
     }
   }

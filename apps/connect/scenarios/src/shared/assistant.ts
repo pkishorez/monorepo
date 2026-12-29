@@ -42,6 +42,11 @@ export const openChat = (page: Page, title: string) =>
 export const seeSaid = (page: Page, text: string) =>
   see(page.getByRole('log').getByText(text));
 
+export const namesSaid = async (page: Page) =>
+  /Say onComputer: one of (.+?), (.+?)\./
+    .exec((await page.getByRole('log').textContent()) ?? '')
+    ?.slice(1) ?? [];
+
 export const toSchedule = (what: string, when: object) =>
   `Use schedule ${JSON.stringify({ what, ...when })}`;
 

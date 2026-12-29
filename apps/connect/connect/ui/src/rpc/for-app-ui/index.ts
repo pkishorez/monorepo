@@ -10,6 +10,7 @@ import type {
   FileName,
   KeptFile,
   SafeArea,
+  Thing,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
@@ -31,6 +32,13 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
     ConnectUiForAppUiAnswers.toLayerHandler(
       'Screen.HoldUntilBack',
       () => host.untilBack,
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Things.Watch', () =>
+      Stream.map(host.thing, (thing) => ({ thing })),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler(
+      'Things.Leave',
+      () => host.leaveThing,
     ),
     ConnectUiForAppUiAnswers.toLayerHandler(
       'Release.Watch',
@@ -80,6 +88,8 @@ export interface AppHost<R> {
   ) => Effect.Effect<void, Refused, R>;
   readonly forgetFile: (file: FileName) => Effect.Effect<void, Refused, R>;
   readonly openKeptFile: (file: FileName) => Effect.Effect<Blob, Refused, R>;
+  readonly thing: Stream.Stream<Thing | null>;
+  readonly leaveThing: Effect.Effect<void>;
   readonly release: Stream.Stream<AppRelease>;
   readonly checkRelease: Effect.Effect<void>;
   readonly startUpdate: Effect.Effect<void>;

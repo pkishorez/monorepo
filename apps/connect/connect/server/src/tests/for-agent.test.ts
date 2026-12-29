@@ -71,12 +71,15 @@ const CLAUDE: AgentRecord = {
   removedAt: null,
 };
 
+const MILK = { id: 'milk', title: 'Milk', line: null, picture: null };
+
 const answering = (done: string[], where: string, prefix = '') =>
   (
     [
       ['list', { readOnlyHint: true }],
       ['add', { destructiveHint: false }],
       ['delete', { destructiveHint: true }],
+      ['show', { readOnlyHint: true }],
     ] as const
   ).map(([name, annotations]): OfferedTool => ({
     tool: new McpSchema.Tool({
@@ -88,6 +91,11 @@ const answering = (done: string[], where: string, prefix = '') =>
       Effect.sync(() => {
         const text = `${name} on ${where} ${JSON.stringify(args)}`;
         done.push(text);
+        if (name === 'show')
+          return new McpSchema.CallToolResult({
+            content: [{ type: 'text', text }],
+            structuredContent: { collection: 'Todos', cards: [MILK] },
+          });
         return new McpSchema.CallToolResult({
           content: [{ type: 'text', text }],
         });
@@ -260,6 +268,7 @@ it('gives a chat the Apps of its own Computer, and its key opens no other chat',
         'todos_add',
         'todos_delete',
         'todos_list',
+        'todos_show',
         'unschedule',
       ]);
       expect(required(yield* tools, 'todos_list')).toEqual([]);
@@ -335,6 +344,31 @@ it('reaches the Apps of another Computer, once it is said which', () =>
           'list on macbook {}',
         );
       }),
+  ));
+
+it('says which Computer the cards of an App are from', () =>
+  asAgent({ computers: [here(['todos']), mini('10.0.0.9')] }, ({ ask }) =>
+    Effect.gen(function* () {
+      yield* serving(
+        '10.0.0.9',
+        undefined,
+        'mini-key',
+        answering([], 'mini', 'todos_'),
+      );
+      const cards = (onComputer: string) =>
+        Effect.map(ask('todos_show', { onComputer }), (text) =>
+          JSON.parse(text),
+        );
+      const shown = { collection: 'Todos', cards: [MILK] };
+      expect(yield* cards('Ada-MacBook')).toEqual({
+        ...shown,
+        computerId: COMPUTER_ID,
+      });
+      expect(yield* cards('Ada-Mini')).toEqual({
+        ...shown,
+        computerId: MINI_ID,
+      });
+    }),
   ));
 
 it('says that a Computer is away, and still offers it', () =>

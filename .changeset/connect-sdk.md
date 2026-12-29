@@ -35,3 +35,5 @@ A list no longer misses a change saved in the instant an App opens it.
 An App can be used from its own folder: in Connect, **Add** and then **From a folder** builds it on your Computer and runs it, with nothing published. `AppTitle` then shows its builds and **Reload** in place of updates, and takes `onStop`, to stop a build; `Updates.stop` does it. `connect.local` in its `package.json` says how to build one that is built another way.
 
 A `single` or a `mutation` with no input no longer stops the App from starting when an AI may use it.
+
+A `collection` takes a `card`: the title, line and picture of one row, which the Assistant shows in a chat. An AI gets a `show_` tool for it. The new Service `Things` says which one the User pressed, and `Things.leave` goes back to the chat; `howIsThing` and `thingLine` say when it is gone or away. `fakeConnect` has `OpenThing`.

@@ -1,15 +1,16 @@
 import { Schema } from 'effect';
 import type { KeptFile } from '@kestack/connect-sdk/ui';
 import {
+  clock,
   toolsFor,
   VideoRow,
-  youtubeLink,
+  titleWords,
 } from '../../../server/rpc/library/contract/index.ts';
 import type {
   ToolSeen,
   VideoFile,
 } from '../../../server/rpc/library/contract/index.ts';
-import { clock, spell, statusWords } from './words.ts';
+import { spell, statusWords } from './words.ts';
 
 export const Place = Schema.Struct({
   computerId: Schema.String,
@@ -48,7 +49,7 @@ export const playsOffline = (
   );
 
 export const videoTitle = ({ title, youtubeId }: VideoRow) =>
-  title ?? youtubeLink(youtubeId).replace('https://www.', '');
+  titleWords(title, youtubeId);
 
 export const toolMissing = (
   { status }: VideoRow,

@@ -1,5 +1,6 @@
 import type { Sections } from '@kestack/workbench/scenario';
 import useYourApps from './ai/use-your-apps.ts';
+import cards from './assistant/cards.ts';
 import chooseApps from './assistant/choose-apps.ts';
 import firstChat from './assistant/first-chat.ts';
 import memory from './assistant/memory.ts';
@@ -56,6 +57,7 @@ export default {
       'primary-computer': primaryComputer,
       'choose-apps': chooseApps,
       'several-computers': severalComputers,
+      cards,
       schedules,
       missed,
       memory,

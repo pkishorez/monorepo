@@ -13,3 +13,5 @@ Library says under its title when an update changes it. About says whether it is
 Library marks what waits for you in amber, such as a tool to install or sign in to, and keeps red for what failed.
 
 Added from a folder, it can stop a build of its own.
+
+The Assistant shows videos as cards, with their picture. Pressing one opens the video.

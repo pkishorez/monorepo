@@ -1,7 +1,9 @@
 import {
   computerForNew,
+  howIsThing,
   rowsTogether,
   shownComputers,
+  thingLine,
 } from '@kestack/connect-sdk/ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import {
@@ -121,6 +123,36 @@ export const openedVideo = ({ data, model }: Opened) =>
       computer.computerId === model.opened?.computerId &&
       row.videoId === model.opened.videoId,
   );
+
+const howIsIt = ({ data }: Pick<Seen, 'data'>) =>
+  data.thing.value === null
+    ? null
+    : howIsThing(
+        data.thing.value,
+        data.computers.value,
+        data.videos.value,
+        ({ videoId }) => videoId,
+      );
+
+export const thingToOpen = (seen: Pick<Seen, 'data'>) =>
+  seen.data.thing.value === null ? [] : [JSON.stringify(seen.data.thing.value)];
+
+export const isThingThere = (seen: Pick<Seen, 'data'>) =>
+  howIsIt(seen) === 'there';
+
+export const isThingOpen = ({ data, model }: Opened) =>
+  data.thing.value !== null &&
+  model.isVideoOpen &&
+  model.opened?.computerId === data.thing.value.computerId &&
+  model.opened.videoId === data.thing.value.id;
+
+export const problemWithThing = (seen: Pick<Seen, 'data'>) => {
+  const thing = seen.data.thing.value;
+  const how = howIsIt(seen);
+  return thing === null || how === null
+    ? null
+    : thingLine(how, 'video', thing, seen.data.computers.value);
+};
 
 export const hasNoComputer = ({ data }: Pick<Seen, 'data'>) =>
   data.computers.value?.all.length === 0;

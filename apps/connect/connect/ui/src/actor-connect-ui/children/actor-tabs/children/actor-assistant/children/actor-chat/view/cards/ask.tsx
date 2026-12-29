@@ -4,11 +4,11 @@ import {
   whenLine,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { When } from '../../../../../../../../replica/index.ts';
-import type { YourApp } from '../../../../../shared/index.ts';
-import { WhenDrawer } from '../../../view/shared/index.ts';
-import { nameOf } from '../shared/index.ts';
-import type { Line } from '../shared/index.ts';
+import type { When } from '../../../../../../../../../replica/index.ts';
+import type { YourApp } from '../../../../../../shared/index.ts';
+import { WhenDrawer } from '../../../../view/shared/index.ts';
+import { nameOf } from '../../shared/index.ts';
+import type { Line } from '../../shared/index.ts';
 import { Card } from './card.tsx';
 
 type Asked = Extract<Line, { readonly kind: 'Ask' }>['ask'];

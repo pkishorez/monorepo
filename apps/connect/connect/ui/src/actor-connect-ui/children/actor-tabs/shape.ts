@@ -54,6 +54,7 @@ export const TabsShape = Actor.define('Tabs', {
     }),
     Updated: { which: Which },
     NotUpdated: { which: Which, why: Why },
+    ThingLeft: {},
     ChatGone: { chatId: Schema.String.annotate({ examples: ['a-chat'] }) },
     AppGone: { app: Schema.String.annotate({ examples: ['todos', 'notes'] }) },
   },

@@ -66,6 +66,11 @@
       "types": "./dist/compatibility/index.d.ts",
       "default": "./dist/compatibility/index.js"
     },
+    "./cards": {
+      "@kestack/source": "./cards/index.ts",
+      "types": "./dist/cards/index.d.ts",
+      "default": "./dist/cards/index.js"
+    },
     "./mcp": {
       "@kestack/source": "./mcp/index.ts",
       "types": "./dist/mcp/index.d.ts",

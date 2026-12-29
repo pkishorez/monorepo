@@ -189,7 +189,7 @@ export const Computers = ComputersShape.build({
         UpdateAsked: ({ app }) => ({ _tag: 'UpdateAsked', which: app }),
         AppOpened: ({ app }) => ({
           _tag: 'Went',
-          to: { _tag: 'OpenApp', app },
+          to: { _tag: 'OpenApp', app, thing: null },
         }),
         AppAdded: ({ app }, computerId) => ({
           _tag: 'AppAdded',

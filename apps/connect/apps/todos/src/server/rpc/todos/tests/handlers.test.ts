@@ -102,6 +102,7 @@ describe('the todos server', () => {
         const { tools, askTool } = yield* openAppServer(todosServer);
         expect(tools.map(({ name }) => name)).toEqual([
           'list_todos',
+          'show_todos',
           'add_todo',
           'update_todo',
           'delete_todo',
@@ -120,6 +121,15 @@ describe('the todos server', () => {
           (yield* askTool('update_todo', { todoId, done: true }))
             .structuredContent,
         ).toMatchObject({ title: 'Buy milk', done: true });
+        expect(
+          (yield* askTool('show_todos', { todoIds: [todoId] }))
+            .structuredContent,
+        ).toEqual({
+          collection: 'Todos',
+          cards: [
+            { id: todoId, title: 'Buy milk', line: 'Done', picture: null },
+          ],
+        });
         for (const [name, args] of [
           ['add_todo', { title: ' ' }],
           ['update_todo', { todoId, title: '' }],

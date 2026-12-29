@@ -58,6 +58,8 @@ export const OpenApp = OpenAppShape.build({
         ? { emit: { _tag: 'UpdateAsked' } }
         : asksToBuild(self, 'Reload'),
     StopBuildAsked: (_, self) => asksToBuild(self, 'Stop'),
+    ThingClosed: (_, { props: { thing } }) =>
+      thing === null ? {} : { emit: { _tag: 'ThingLeft' } },
     BuildAnswered: ({ notBuilt }) => ({ model: { notBuilt } }),
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },

@@ -11,7 +11,12 @@ import {
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { toolsWanted, videoTitle, videoToDelete } from '../shared/index.ts';
+import {
+  problemWithThing,
+  toolsWanted,
+  videoTitle,
+  videoToDelete,
+} from '../shared/index.ts';
 import pkg from '../../../../package.json' with { type: 'json' };
 import type { LibraryShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
@@ -28,6 +33,7 @@ export function Body({
 }) {
   const { root, state, model, data, send } = self;
   const asked = videoToDelete(self);
+  const lost = problemWithThing(self);
   return (
     <GestureProvider>
       <div {...root} className="flex h-full">
@@ -35,6 +41,19 @@ export function Body({
           <TrailScreen name="Library">
             <Page
               notices={[
+                lost === null
+                  ? null
+                  : {
+                      id: 'thing',
+                      content: (
+                        <p
+                          role="status"
+                          className="pt-3 text-label text-pretty text-muted-foreground"
+                        >
+                          {lost}.
+                        </p>
+                      ),
+                    },
                 model.problem === null
                   ? null
                   : {

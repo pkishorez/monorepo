@@ -24,6 +24,7 @@ import {
   ConnectUiForAppUi,
   ConnectRefused,
   KeptFile,
+  Thing,
 } from '../connect/index.ts';
 import type { AppServer, FileName } from '../connect/index.ts';
 import { fileUrl } from '../app-contract/index.ts';
@@ -48,6 +49,7 @@ const State = Schema.Struct({
   isHoldingFiles: Schema.Boolean,
   keptFiles: Schema.Array(KeptFile),
   holds: Schema.Array(Schema.Int),
+  thing: Schema.NullOr(Thing),
   update: Schema.NullOr(AppUpdate),
   haptics: Schema.Array(Schema.String),
 });
@@ -82,6 +84,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
       isHoldingFiles: false,
       keptFiles: [],
       holds: [],
+      thing: null,
       update: null,
       haptics: [],
     },
@@ -131,6 +134,15 @@ const connectFake = <Parts extends AppParts, Name extends string>(
             ...now,
             isHoldingFiles: false,
           })),
+      ),
+      OpenThing: Fake.control(
+        State,
+        Thing.annotate({
+          description:
+            'Opens one thing in the App, as a card in a chat with the Assistant does.',
+        }),
+        (thing, state) =>
+          SubscriptionRef.update(state, (now) => ({ ...now, thing })),
       ),
       ReleaseUpdate: Fake.control(
         State,
@@ -372,6 +384,18 @@ const connectFake = <Parts extends AppParts, Name extends string>(
                 }),
                 Stream.never,
               ),
+            ),
+            ConnectUiForAppUi.toLayerHandler('Things.Watch', () =>
+              SubscriptionRef.changes(state).pipe(
+                Stream.map(({ thing }) => ({ thing })),
+                Stream.changesWith((was, now) => was.thing === now.thing),
+              ),
+            ),
+            ConnectUiForAppUi.toLayerHandler('Things.Leave', () =>
+              SubscriptionRef.update(state, (now) => ({
+                ...now,
+                thing: null,
+              })),
             ),
             ConnectUiForAppUi.toLayerHandler('Haptics.Play', ({ pattern }) =>
               SubscriptionRef.update(state, (now) => ({

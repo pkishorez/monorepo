@@ -1,3 +1,4 @@
+export { ShownCards } from '@kestack/connect-contracts/cards';
 export { askTool, askTools, mcpRoute } from '@kestack/connect-contracts/mcp';
 export {
   AppManifest,
@@ -22,6 +23,7 @@ export {
   KeptFile,
   Refused as ConnectRefused,
   REVISION as APP_UI_REVISION,
+  Thing,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 export type { Setup } from '@kestack/connect-contracts/connect-server/for-app-server';
 export type {

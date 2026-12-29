@@ -6,6 +6,7 @@ import { FilesCalls } from './files.ts';
 import { HapticsCalls } from './haptics.ts';
 import { ReleaseCalls } from './release.ts';
 import { ScreenCalls } from './screen.ts';
+import { ThingsCalls } from './things.ts';
 
 export const HANDSHAKE = 'connect/for-app-ui';
 
@@ -17,5 +18,6 @@ export const ConnectUiForAppUi = RpcGroup.make(AboutCall).merge(
   FilesCalls,
   ReleaseCalls,
   HapticsCalls,
+  ThingsCalls,
   ReplicaRpc.group,
 );

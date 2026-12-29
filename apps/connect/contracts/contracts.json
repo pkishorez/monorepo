@@ -3733,6 +3733,90 @@
             }
           ]
         }
+      },
+      "Things.Leave": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Things.Watch": {
+        "kind": "stream",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "thing",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "collection",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "computerId",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "id",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
       }
     },
     "deprecated": {}

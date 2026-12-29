@@ -4,7 +4,13 @@ import { Story } from '@kestack/kabuki/fake';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../shared/index.ts';
 import { Chat } from '../index.ts';
-import { closedWhy, duesIn, linesOf, ranLine } from '../shared/index.ts';
+import {
+  closedWhy,
+  duesIn,
+  linesOf,
+  ranLine,
+  shownFrom,
+} from '../shared/index.ts';
 
 const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   chatId: 'a-chat',
@@ -40,6 +46,7 @@ const props = (
     lastHeardAt: '2026-01-01T00:00:00.000Z',
     apps: [],
   },
+  computers: [],
   apps: [
     {
       id: 'todos',
@@ -408,6 +415,90 @@ describe('what a chat shows', () => {
       ['4', 'Planned'],
       ['5', 'Remembered'],
     ]);
+  });
+
+  const cards = (computerId: string) => ({
+    collection: 'Items',
+    computerId,
+    cards: [
+      { id: 'one', title: 'A video', line: '9 min', picture: 'a b.jpg' },
+      { id: 'two', title: 'Another', line: null, picture: null },
+    ],
+  });
+
+  it('shows the things an App shows as cards, each time it does', () => {
+    const show = (id: string) => own(id, 'todos_show_items', cards('ada-mini'));
+    expect(lines([show('1'), show('2')])).toEqual(
+      ['1', '2'].map((key) => ({
+        key,
+        kind: 'Shown',
+        app: 'todos',
+        shown: cards('ada-mini'),
+      })),
+    );
+  });
+
+  const from = (
+    computerId: string,
+    link: Connection['link'] = 'Online',
+    apps = props().apps,
+  ) => {
+    const given = props();
+    const running = {
+      id: 'todos',
+      serverSha256: null,
+      status: { _tag: 'Running' as const, key: 'k 1' },
+      local: null,
+    };
+    return shownFrom(
+      {
+        ...given,
+        apps,
+        connections: {
+          connectServer: 'connect-1',
+          computers: {
+            'ada-mini': { link, seen: { apps: [running], leftBehind: [] } },
+          },
+        },
+        computers: [
+          given.computer,
+          { ...given.computer, computerId: 'ada-macbook', name: 'Ada-MacBook' },
+        ],
+      },
+      { key: '1', kind: 'Shown', app: 'todos', shown: cards(computerId) },
+    );
+  };
+
+  it('has the pictures of cards from their Computer, while it is here', () => {
+    expect(from('ada-mini')).toMatchObject({
+      label: 'From Todos',
+      isOpenable: true,
+      elsewhere: null,
+      rows: [
+        {
+          thing: { collection: 'Items', id: 'one', computerId: 'ada-mini' },
+          hasPicture: true,
+          address: 'https://ada-mini.test/apps/todos/files/a%20b.jpg?key=k%201',
+        },
+        { hasPicture: false, address: null },
+      ],
+    });
+    expect(from('ada-mini', 'Unreached').rows[0]).toMatchObject({
+      hasPicture: true,
+      address: null,
+    });
+  });
+
+  it('names the Computer of cards when it is another one', () => {
+    expect(from('ada-macbook').elsewhere).toBe('Ada-MacBook');
+    expect(from('gone').elsewhere).toBe('a Computer that was removed');
+  });
+
+  it('opens no card of an App that runs nowhere', () => {
+    expect(from('ada-mini', 'Online', [])).toMatchObject({
+      label: 'From todos',
+      isOpenable: false,
+    });
   });
 
   it('shows a step in plain words when nothing came of it', () => {

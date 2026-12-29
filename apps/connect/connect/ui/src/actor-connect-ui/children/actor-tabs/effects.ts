@@ -24,7 +24,10 @@ export const goBack = (self: Self) =>
   Effect.gen(function* () {
     yield* (yield* Back).pressed;
     const { model } = yield* self.get;
-    yield* self.send({ _tag: 'Went', to: placeAbove(model.at) });
+    yield* self.send({
+      _tag: 'Went',
+      to: placeAbove(model.at, model.assistant),
+    });
   }).pipe(Effect.ignoreCause({ log: true }));
 
 export const keepCode = (self: Self, which: string) =>

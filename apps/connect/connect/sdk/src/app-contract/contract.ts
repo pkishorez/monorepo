@@ -18,11 +18,21 @@ export class Refused extends Schema.TaggedError<Refused>()('Refused', {
   }
 }
 
+/** How one row looks as a card in a chat with the Assistant. */
+export interface AppCard {
+  readonly title: string;
+  /** One short line under the title. */
+  readonly line?: string | null;
+  /** The path of a picture, one of the files the App's server lets its UI read. */
+  readonly picture?: string | null;
+}
+
 /** Rows an App's server keeps, which its UI follows as they change. */
 export interface Collection<E extends Entity = Entity> {
   readonly kind: 'collection';
   readonly entity: E;
   readonly mcp: string | null;
+  readonly card: ((row: never) => AppCard) | null;
 }
 
 /** One value an App's server gives: asked for, or followed as it changes when `live`. */
@@ -58,15 +68,23 @@ interface MutationMcp {
  * Rows of `entity`, kept on the device and followed by the UI.
  *
  * `mcp` describes them to an AI, which may then list them; without it only the
- * UI reads them.
+ * UI reads them. `card` says how one looks in a chat, where the Assistant may
+ * then show it and a press opens it in the App.
  */
 export const collection = <E extends Entity>({
   entity,
   mcp,
+  card,
 }: {
   readonly entity: E;
   readonly mcp?: string;
-}): Collection<E> => ({ kind: 'collection', entity, mcp: mcp ?? null });
+  readonly card?: (row: E['Type']) => AppCard;
+}): Collection<E> => ({
+  kind: 'collection',
+  entity,
+  mcp: mcp ?? null,
+  card: card ?? null,
+});
 
 type InputIn<Options> = Options extends {
   readonly input: infer I extends Input;

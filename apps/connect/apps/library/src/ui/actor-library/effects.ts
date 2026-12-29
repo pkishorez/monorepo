@@ -5,11 +5,33 @@ import { changeFailed, Files, Screen } from '@kestack/connect-sdk/ui';
 import { AddVideo, rememberChoice, VideoNotes } from '../replica/index.ts';
 import { Settings } from '../../server/rpc/library/contract/index.ts';
 import type { LibraryShape } from './shape.ts';
-import { readFileChore, readNotesWanted } from './shared/index.ts';
+import {
+  isThingThere,
+  readFileChore,
+  readNotesWanted,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof LibraryShape>;
 
 const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
+
+export const openThing = (self: Self) =>
+  Effect.gen(function* () {
+    const {
+      data,
+      model: { opened },
+    } = yield* self.get;
+    const thing = data.thing.value;
+    const now = yield* self.until(
+      (seen) => isThingThere(seen) || seen.model.opened !== opened,
+    );
+    if (thing !== null && now.model.opened === opened)
+      yield* self.send({
+        _tag: 'VideoOpened',
+        computerId: thing.computerId,
+        videoId: thing.id,
+      });
+  });
 
 export const showTitleDrawer = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'TitleClosed' }));

@@ -20,6 +20,7 @@ export const TodosContract = defineAppContract({
   Todos: collection({
     entity: Todo,
     mcp: 'Everything there is to do on this Computer, done or not.',
+    card: ({ title, done }) => ({ title, line: done ? 'Done' : null }),
   }),
   AddTodo: mutation({
     input: {

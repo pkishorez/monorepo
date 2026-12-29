@@ -20,6 +20,7 @@ import { computersSeen } from '../../shared/index.ts';
 import { forget, goBack, keepCode, update } from './effects.ts';
 import { TabsShape } from './shape.ts';
 import {
+  backKey,
   appFiles,
   goneApps,
   isPrimary,
@@ -28,6 +29,7 @@ import {
   shownChat,
   shownComputer,
   shownApp,
+  shownThing,
   startedUpdate,
   waitingUpdates,
   yourApps,
@@ -67,7 +69,7 @@ export const Tabs = TabsShape.build({
   workers: {
     back: {
       each: ({ model: { at } }) =>
-        at._tag === 'Computers' ? [] : [JSON.stringify(at)],
+        at._tag === 'Computers' ? [] : [backKey(at)],
       run: goBack,
     },
     forget: { each: goneApps, run: forget },
@@ -84,6 +86,10 @@ export const Tabs = TabsShape.build({
             : opened,
       },
     }),
+    ThingLeft: (_, { model: { at, assistant } }) =>
+      at._tag === 'OpenApp' && at.thing !== null
+        ? { model: { at: assistant } }
+        : {},
     ChatGone: ({ chatId }, { model: { at, assistant } }) => {
       if (assistant.chatId !== chatId) return {};
       const closed = { ...assistant, chatId: null };
@@ -192,6 +198,7 @@ export const Tabs = TabsShape.build({
         downloads: self.props.downloads,
         app: self.row,
         isShown: shownApp(self.model) === self.row.id,
+        thing: shownThing(self.model, self.row),
         release: releaseOf(
           self,
           self.props.connections,
@@ -201,6 +208,7 @@ export const Tabs = TabsShape.build({
       }),
       emits: {
         UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', which: app }),
+        ThingLeft: () => ({ _tag: 'ThingLeft' }),
       },
     }),
   },

@@ -108,6 +108,8 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to check for updates. For an App built from a folder it shows its builds instead, with **Reload**. |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                                                                                   |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                                                                                |
+| `Things`                                                                               | The Service that says which thing the User opened from a card in a chat, and goes back there; `data`, `read` and `leave` are ready for an Actor.                                                                                     |
+| `howIsThing`, `thingLine`                                                              | Whether that thing is there, gone, or away with its Computer, and the sentence that says so.                                                                                                                                         |
 | `Updates`                                                                              | The Service that says whether this App has an update, and starts it, or how its builds went and builds it again; `data`, `read`, `check`, `start` and `stop` are ready for an Actor.                                                 |
 | `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                                                                                     |
 | `AppUi`                                                                                | Draws a UI definition on a MessagePort the Connect UI serves, as Connect's frame and a fake do.                                                                                                                                      |
@@ -148,6 +150,7 @@ export const TodosContract = defineAppContract({
   Todos: collection({
     entity: Todo,
     mcp: 'Everything there is to do on this Computer, done or not.',
+    card: ({ title, done }) => ({ title, line: done ? 'Done' : null }),
   }),
   AddTodo: mutation({
     input: {
@@ -167,6 +170,9 @@ export const TodosContract = defineAppContract({
   and `AddTodo` becomes `add_todo`. `does: 'delete'` warns the AI's user first.
 - **Its description is all an AI knows**, so say what it does, how long it takes,
   and where to look for how it went.
+- **`card` puts a collection in the Assistant's chats**, and adds `show_todos`: the AI
+  gives ids, and each shows with its `title`, `line` and `picture`, a path your `files`
+  answers. It needs `mcp`. Then open the thing it names: see `Things` below.
 - What makes a good contract is in
   [docs/apps.md](../../docs/apps.md#3-what-an-app-can-do).
 
@@ -296,6 +302,11 @@ StopAsked: () => ({ command: Updates.stop({}) }),
   are replica-toolkit's.
 - A call, or a mutation, fails with `Refused` at once when the Computer cannot be reached, and
   when it goes away before it answers.
+- An App with a `card` has `thing: Things.data`, read with `Things.read()`: the
+  `{ collection, id, computerId }` pressed in a chat, or `null`. Show it, say
+  `thingLine(howIsThing(…), 'todo', thing, computers)` when there is one, and run
+  `Things.leave({})` when the person closes or deletes it. An App that
+  shows another Computer switches to its one.
 - `Files`, `Haptics` and `Screen` are Services, for a Command or a Worker:
   `Effect.flatMap(Files, (files) => files.keep({ computerId, path, title }))`.
   `files.open({ computerId, path })` gives an address for a `<video>` for as
@@ -325,8 +336,8 @@ world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 
 - Two Computers, `ada-macbook` and `ada-mini`, each run the real server with
   data of its own. `GoAway` and `ComeBack` take one away and back,
-  `HoldFiles` and `LetFilesGo` hold what is being kept, and `PressBack`
-  presses Back.
+  `HoldFiles` and `LetFilesGo` hold what is being kept, `PressBack` presses Back,
+  and `OpenThing` opens a thing as a card does.
 - Each build of `layer` is the App opened once more on the same device.
 - For the handlers alone, `openAppServer(todosServer)` gives `calls` and
   `askTool('add_todo', { title: 'Buy milk' })`.

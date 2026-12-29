@@ -19,6 +19,7 @@ about/               the one call they all share, which never changes
 connect/             the Connect number an App is built for
 compatibility/       says whether a provider must be updated first
 mcp/                 how one part offers tools for an AI, and another passes them on
+cards/               what an App's tool answers for the cards of a chat
 generate/            works out each new revision, and refuses a break
 contracts.json       the exact shape of every call, generated
 connect.json         each Connect number and the two revisions Apps get with it, generated
@@ -158,6 +159,8 @@ Any call but `About` may fail with `Refused`, saying why.
 | `Release.Check`        | Asks Cloud again whether this App has an update. `Release.Watch` says what came of it.                                                                                                                                                                                                                     |
 | `Release.Update`       | Moves this App alone to its newest, on every Computer. Builds a Local App again.                                                                                                                                                                                                                           |
 | `Release.StopBuild`    | Stops a Local App's build.                                                                                                                                                                                                                                                                                 |
+| `Things.Watch`         | `{ thing }`: what the User opened from a chat, by its collection, id and Computer, or `null`. It is `null` again once they go elsewhere.                                                                                                                                                                   |
+| `Things.Leave`         | Goes back to that chat, when the User closed the thing.                                                                                                                                                                                                                                                    |
 | `Replica.*`            | The App's own storage on this device, from `@kestack/replica-toolkit/rpc`.                                                                                                                                                                                                                                 |
 
 A file is named by its Computer and its path, never by an address, because

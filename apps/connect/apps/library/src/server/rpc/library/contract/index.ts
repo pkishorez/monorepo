@@ -162,6 +162,14 @@ export const LibraryContract = defineAppContract({
   Videos: collection({
     entity: Video,
     mcp: 'The YouTube videos kept on this Computer, with how far each is and what was made of it.',
+    card: ({ title, youtubeId, channel, seconds, picture }) => ({
+      title: titleWords(title, youtubeId),
+      line:
+        [channel, seconds === null ? null : clock(seconds)]
+          .filter((part) => part !== null)
+          .join(' · ') || null,
+      picture,
+    }),
   }),
   Tools: single({
     output: Schema.Struct({ tools: Schema.Array(ToolSeen) }),
@@ -263,6 +271,19 @@ export const youtubeId = (link: string): string | null => {
 
 export const youtubeLink = (id: string) =>
   `https://www.youtube.com/watch?v=${id}`;
+
+export const titleWords = (title: string | null, id: string) =>
+  title ?? youtubeLink(id).replace('https://www.', '');
+
+export const clock = (seconds: number) => {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor(whole / 60) % 60;
+  const rest = `${whole % 60}`.padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${`${minutes}`.padStart(2, '0')}:${rest}`
+    : `${minutes}:${rest}`;
+};
 
 const TOOLS_FOR: Readonly<Record<Step, ReadonlyArray<Tool>>> = {
   Describe: ['yt-dlp', 'ffmpeg'],
