@@ -156,7 +156,8 @@ and shows both to the user, and its MCP tools do the same for you.
 ## Shipping
 
 Merging to `main` updates staging. Merging the pull request
-**Deploy to production** publishes the packages and ships every app to production. How is in
+**Deploy to production** publishes the packages and ships Docs, Auth and Connect to
+production. How is in
 [docs/ci.md](docs/ci.md#staging-and-production).
 
 - Never merge **Deploy to production** unless the user asks for it.

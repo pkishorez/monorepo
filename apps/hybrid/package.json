@@ -1,6 +1,6 @@
 {
   "name": "hybrid",
-  "description": "One app on the web and in three shells (Android, iOS and desktop) on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kishore.app.",
+  "description": "One app on the web and in three shells (Android, iOS and desktop) on the same live site, showing background downloads, background sync and sign-in through the same Effect services, published at hybrid.kestack.dev.",
   "private": true,
   "type": "module",
   "sideEffects": false,

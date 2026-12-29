@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { apps } from './pipeline.mjs';
+import { production } from './pipeline.mjs';
 
 const BREAKING = '**Breaking:** ';
 
@@ -271,8 +271,7 @@ const readUrl = (app, stage) =>
     env: { ...process.env, STAGE: stage },
   }).trim();
 
-const productionUrls = () =>
-  Object.keys(apps).map((app) => readUrl(app, 'prod'));
+const productionUrls = () => production.map((app) => readUrl(app, 'prod'));
 
 const previewUrls = () =>
   JSON.parse(process.env.DEPLOYS ?? '[]')

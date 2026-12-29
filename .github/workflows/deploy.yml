@@ -1,7 +1,8 @@
 name: 🚀 deploy
 
 # Deploys one app to one stage. release.yml calls it once for each app.
-# The caller gives the Cloudflare account: production's, or the one of every other stage.
+# Production's keys are the secrets of the production environment, which only
+# main may use. The caller gives every other stage its keys.
 # On a pull request, auth's staging is only planned, never deployed.
 on:
   workflow_call:
@@ -37,6 +38,7 @@ jobs:
   deploy:
     name: ${{ inputs.app }} to ${{ inputs.stage }}
     runs-on: ubuntu-latest
+    environment: ${{ inputs.stage == 'prod' && 'production' || '' }}
     env:
       APP: ${{ inputs.app }}
       STAGE: ${{ inputs.stage }}
@@ -84,7 +86,7 @@ jobs:
         if: inputs.app == 'auth'
         shell: bash
         run: |
-          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_API_KEY; do
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET $([ "$STAGE" = prod ] && echo BETTER_AUTH_API_KEY); do
             if [ -z "${!key}" ]; then
               echo "::error::Missing $key"
               exit 1

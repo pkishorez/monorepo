@@ -1,6 +1,6 @@
 # hybrid
 
-One app on the web and in three shells (Android, iOS and desktop) on the same live site, published at hybrid.kishore.app.
+One app on the web and in three shells (Android, iOS and desktop) on the same live site, published at hybrid.kestack.dev.
 
 ## Big picture
 
@@ -19,7 +19,7 @@ downloaded, and checks for, downloads and switches to a new one. **Auth**
 calling. Sign-in leaves the page and comes back, so it works in a browser;
 inside the shells it waits for the sign-in plugin to return.
 
-Beside the site is one API Worker, at `api-hybrid.kishore.app`
+Beside the site is one API Worker, at `api-hybrid.kestack.dev`
 (`pr<N>-api-hybrid.kestack.dev` on a PR's stage). It answers one call,
 `GET /me`: who the signed-in caller is. It stores nothing.
 
@@ -78,7 +78,7 @@ needs a secure origin, which Portless's HTTPS gives.
 the dev server, so run `pnpm dev` first. `pnpm package:desktop` makes
 `Hybrid.app` in `.shell/desktop-app`, registered for the app's scheme so
 the browser's sign-in comes back to it; it loads
-`https://hybrid.kishore.app` unless `SHELL_URL` names another site, such
+`https://hybrid.kestack.dev` unless `SHELL_URL` names another site, such
 as a PR's preview:
 
 ```bash
@@ -90,7 +90,7 @@ If Electron says it failed to install, run `pnpm rebuild electron` once.
 ### Build the Android and iOS apps
 
 `pnpm sync:mobile` points both shells at a live site and syncs every
-plugin's native half into them. The site is `https://hybrid.kishore.app`
+plugin's native half into them. The site is `https://hybrid.kestack.dev`
 unless `SHELL_URL` names another, such as a PR's preview; its pages call
 the API Worker and Auth Worker that site was deployed with:
 
@@ -152,5 +152,5 @@ pnpm --filter hybrid deploy        # your own stage, at its workers.dev URLs
 `.github/workflows/release.yml` calls `deploy.yml` to deploy `staging` from `main`, at
 `https://hybrid.kestack.dev`, and a `pr<N>` stage for each pull request, at
 `https://pr<N>-hybrid.kestack.dev`; `cleanup.yml` destroys it once the
-pull request closes. Production, at `https://hybrid.kishore.app`, ships
-with a release: see [docs/ci.md](../../docs/ci.md#staging-and-production).
+pull request closes. It is a demo, so it has no production: see
+[docs/ci.md](../../docs/ci.md#staging-and-production).

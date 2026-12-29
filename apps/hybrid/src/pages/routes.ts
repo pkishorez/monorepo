@@ -1,7 +1,7 @@
 import { Route, Router } from '@kestack/kabuki/routing';
 import type { Metadata } from '@kestack/kabuki/routing/types';
 
-const SITE = 'https://hybrid.kishore.app';
+const SITE = 'https://hybrid.kestack.dev';
 
 const about = (
   path: string,

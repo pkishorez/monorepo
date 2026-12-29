@@ -14,7 +14,7 @@ Three workflows do everything:
 | ------------------------------ | --------------------------------------------------------------------------- |
 | Open or change a pull request  | Checks, previews                                                            |
 | Merge it to `main`             | Checks, then staging, then opens or updates the PR **Deploy to production** |
-| Merge **Deploy to production** | Checks, packages to npm, then every app to production                       |
+| Merge **Deploy to production** | Checks, packages to npm, then Docs, Auth and Connect to production          |
 
 ```text
 Plan ─┬─ Lint ──────────┐
@@ -44,16 +44,17 @@ from the new build instead, so it never holds back a fix.
 
 ## Staging and production
 
-| You merge                             | What gets it                                       |
-| ------------------------------------- | -------------------------------------------------- |
-| Your pull request                     | Staging: the changed apps, and package test builds |
-| The PR named **Deploy to production** | Production: packages to npm, then every app        |
+| You merge                             | What gets it                                             |
+| ------------------------------------- | -------------------------------------------------------- |
+| Your pull request                     | Staging: the changed apps, and package test builds       |
+| The PR named **Deploy to production** | Production: packages to npm, then Docs, Auth and Connect |
 
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
 accounts and cookies are apart from production's. They run in a Cloudflare
-account of their own, whose keys are the `STAGING_CLOUDFLARE_*` secrets; only
-the production job is given production's keys. Every package is on
+account of their own, whose keys are the `STAGING_CLOUDFLARE_*` secrets; production's
+are the secrets of the `production` environment, which only `main` may use.
+Hybrid is a demo and stays on staging. Every package is on
 pkg.pr.new at the commit deployed.
 
 **Production** ships when **Deploy to production**, the release PR, merges.
