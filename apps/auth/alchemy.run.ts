@@ -60,8 +60,6 @@ const settings = Effect.gen(function* () {
       AUTH_URL: `https://${domain}`,
       COOKIE_DOMAIN: `.${zone}`,
       CONNECT_API: `https://connect.${zone}/mcp`,
-      BETTER_AUTH_API_KEY:
-        stage === 'prod' ? yield* Config.Redacted('BETTER_AUTH_API_KEY') : '',
       AUTH_SECRET: authSecret,
       GOOGLE_CLIENT_ID: yield* Config.String('GOOGLE_CLIENT_ID'),
       GOOGLE_CLIENT_SECRET: yield* Config.Redacted('GOOGLE_CLIENT_SECRET'),
