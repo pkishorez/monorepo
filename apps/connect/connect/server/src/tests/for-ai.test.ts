@@ -27,7 +27,7 @@ const greet = new McpSchema.Tool({
   inputSchema: { type: 'object', properties: { name: { type: 'string' } } },
 });
 
-const greeter = (program: NodeProgram) =>
+const greeter = (program: NodeProgram, listensAfter = 0) =>
   Effect.gen(function* () {
     const { first } = yield* followSetup(
       program.env['CONNECT_URL'] ?? '',
@@ -35,19 +35,20 @@ const greeter = (program: NodeProgram) =>
     );
     const { port, key } = yield* first;
     const tools = offerTools(
-      [
+      Effect.succeed([
         {
           tool: greet,
-          call: ({ name }) =>
+          call: ({ name }: Readonly<Record<string, unknown>>) =>
             Effect.succeed(
               new McpSchema.CallToolResult({
                 content: [{ type: 'text', text: `Hello ${name}` }],
               }),
             ),
         },
-      ],
+      ]),
       Stream.empty,
     );
+    yield* Effect.sleep(listensAfter);
     yield* Layer.build(
       HttpRouter.serve(
         mcpRoute(tools, { name: 'app', version: '1', path: '/mcp', key }),
@@ -85,6 +86,20 @@ it('offers the tools of every App that runs, under its name, and passes a call o
           expect(yield* askTool(connect, tool!, { name: 'Ada' })).toMatchObject(
             { content: [{ text: 'Hello Ada' }] },
           );
+        }).pipe(Effect.provide(FetchHttpClient.layer)),
+    ),
+  ));
+
+it('waits for an App that is still starting before it says which tools there are', () =>
+  Effect.runPromise(
+    connectOnFakeNet(
+      {
+        apps: [wanted('todos')],
+        programs: { todos: (program) => greeter(program, 300) },
+      },
+      () =>
+        Effect.gen(function* () {
+          expect(yield* toolNames).toEqual(['todos_greet']);
         }).pipe(Effect.provide(FetchHttpClient.layer)),
     ),
   ));

@@ -1,6 +1,10 @@
 export {
+  asksBut,
+  asksWithout,
   awakeChats,
+  findAsk,
   isAtRest,
+  isResting,
   keptPrompts,
   latestWith,
   liveChats,

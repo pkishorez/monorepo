@@ -10,13 +10,18 @@ import { sameKey } from '@kestack/rpc-toolkit/rpc/websocket';
 
 const BEARER = 'Bearer ';
 
+export const hasKey = (key: string) =>
+  Effect.map(HttpServerRequest.HttpServerRequest, ({ headers }) => {
+    const offered = headers['authorization'] ?? '';
+    return (
+      offered.startsWith(BEARER) && sameKey(offered.slice(BEARER.length), key)
+    );
+  });
+
 const guard = (key: string) =>
   HttpRouter.middleware((answer) =>
     Effect.gen(function* () {
-      const { headers } = yield* HttpServerRequest.HttpServerRequest;
-      const offered = headers['authorization'] ?? '';
-      return offered.startsWith(BEARER) &&
-        sameKey(offered.slice(BEARER.length), key)
+      return (yield* hasKey(key))
         ? yield* answer
         : HttpServerResponse.empty({ status: 401 });
     }).pipe(HttpMiddleware.withLoggerDisabled),

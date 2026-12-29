@@ -38,3 +38,7 @@ The agents on a Computer: open a Computer to see its Claude and Codex accounts, 
 The Assistant: ask for anything in a chat, and Claude or Codex on one of your Computers does it, also while Connect is closed. A chat goes on from any device, can be stopped, renamed and removed with Undo, and shows what the agent does and asks. Each Computer has chats of its own, and the Assistant opens on the one you choose.
 
 Each word of an agent is kept in `connect.sqlite` before anyone sees it, so a chat survives a crash.
+
+A chat uses the Apps on all your Computers: it adds, reads and changes what you ask, and says when a Computer is away. Choose which Apps a chat may use, in the chat or before it begins. It asks before it deletes anything in an App, and before it uses an App you switched off.
+
+An App that is still starting is waited for, so an AI no longer misses the tools of an App just added.

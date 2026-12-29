@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { ChevronDownIcon } from 'lucide-react';
 import {
   Composer,
   ComposerTextarea,
 } from '@kestack/web-platform/ui/blocks/chat';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  Radio,
+  RadioGroup,
+} from '@kestack/web-platform/ui/components/radio-group';
 import type { AgentSeen } from '../../../../../../replica/index.ts';
-import { Choice } from '../../../view/shared/index.ts';
+import type { YourApp } from '../../../shared/index.ts';
 import { notReady } from '../shared/index.ts';
-import { readPrompt } from './shared/index.ts';
+import { readPrompt, Uses } from './shared/index.ts';
 
 export function NewChat({
   computer,
@@ -16,7 +17,10 @@ export function NewChat({
   isHere,
   agents,
   agent,
+  apps,
+  without,
   onAgent,
+  onApp,
   onSetUp,
   onStart,
 }: {
@@ -25,7 +29,10 @@ export function NewChat({
   readonly isHere: boolean;
   readonly agents: ReadonlyArray<AgentSeen> | null;
   readonly agent: AgentSeen | null;
+  readonly apps: ReadonlyArray<YourApp>;
+  readonly without: ReadonlyArray<string>;
   readonly onAgent: (agentId: string) => void;
+  readonly onApp: (app: string, isOn: boolean) => void;
   readonly onSetUp: (agentId: string | null) => void;
   readonly onStart: (chat: {
     readonly chatId: string;
@@ -33,7 +40,6 @@ export function NewChat({
     readonly text: string;
   }) => void;
 }) {
-  const [isChoosing, setChoosing] = useState(false);
   const missing =
     agents === null
       ? null
@@ -55,55 +61,52 @@ export function NewChat({
       </>
     ));
   return (
-    <>
-      <Composer
-        reason={reason}
-        sendLabel="Start a chat"
-        sendDisabled={!isHere || agent === null}
-        chips={
-          agent !== null && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              aria-label={`This chat uses ${agent.name}`}
-              onClick={() => setChoosing(true)}
+    <Composer
+      reason={reason}
+      sendLabel="Start a chat"
+      sendDisabled={!isHere || agent === null}
+      chips={
+        agent !== null && (
+          <Uses
+            title="A new chat uses"
+            computer={computer}
+            agent={agent.name}
+            apps={apps}
+            without={without}
+            isOff={false}
+            onApp={onApp}
+          >
+            <RadioGroup
+              aria-label="Agent"
+              className="gap-0 pointer-fine:gap-0"
+              value={agent.agentId}
+              onValueChange={(picked) => onAgent(`${picked}`)}
             >
-              {agent.name}
-              <ChevronDownIcon aria-hidden />
-            </Button>
-          )
-        }
-        onSend={(form) => {
-          const prompt = readPrompt(form);
-          if (prompt !== null)
-            onStart({ chatId: crypto.randomUUID(), ...prompt });
-        }}
-      >
-        <ComposerTextarea
-          name="text"
-          aria-label="Ask the Assistant"
-          placeholder="Ask anything…"
-          disabled={reason !== null}
-        />
-      </Composer>
-      {agent !== null && (
-        <Choice
-          isOpen={isChoosing}
-          title="This chat uses"
-          line="A chat stays with the agent it began with."
-          chosen={agent.agentId}
-          options={(agents ?? []).map(({ agentId, name }) => ({
-            value: agentId,
-            name,
-          }))}
-          onClose={() => setChoosing(false)}
-          onChoose={(agentId) => {
-            if (agentId !== null) onAgent(agentId);
-          }}
-        />
-      )}
-    </>
+              {(agents ?? []).map(({ agentId, name }) => (
+                <label
+                  key={agentId}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 text-control select-none"
+                >
+                  <Radio value={agentId} />
+                  {name}
+                </label>
+              ))}
+            </RadioGroup>
+          </Uses>
+        )
+      }
+      onSend={(form) => {
+        const prompt = readPrompt(form);
+        if (prompt !== null)
+          onStart({ chatId: crypto.randomUUID(), ...prompt });
+      }}
+    >
+      <ComposerTextarea
+        name="text"
+        aria-label="Ask the Assistant"
+        placeholder="Ask anything…"
+        disabled={reason !== null}
+      />
+    </Composer>
   );
 }

@@ -1,7 +1,12 @@
 import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
+import type { YourApp } from '../../../../../shared/index.ts';
 
 export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
+
+type Apps = ReadonlyArray<Pick<YourApp, 'id' | 'name'>>;
+
+type Ask = ChatSeen['asks'][number];
 
 interface Step {
   readonly id: string;
@@ -18,6 +23,7 @@ export type Line = { readonly key: string } & (
     }
   | { readonly kind: 'Steps'; readonly steps: ReadonlyArray<Step> }
   | { readonly kind: 'Asked'; readonly item: QuestionItem }
+  | { readonly kind: 'Ask'; readonly ask: Ask; readonly app: string }
   | {
       readonly kind: 'Note';
       readonly text: string;
@@ -32,16 +38,35 @@ const ENDED = {
   failed: 'The agent gave up before this was done.',
 } as const;
 
+const CONNECT = 'connect';
+
 export const promptKey = (index: number) => `prompt/${index}`;
 
-const stepOf = (item: ChatItem, agents: Chat['agents']): Step | null => {
+const nameOf = (apps: Apps, app: string) =>
+  apps.find(({ id }) => id === app)?.name ?? app;
+
+type ToolItem = Extract<ChatItem, { readonly type: 'tool' }>;
+
+const toolTitle = ({ tool }: ToolItem, apps: Apps) => {
+  if (tool.kind !== 'mcp' || tool.server !== CONNECT) return tool.title;
+  const app = apps.find(({ id }) => tool.tool.startsWith(`${id}_`));
+  return app === undefined
+    ? tool.title
+    : `${app.name}: ${tool.tool.slice(app.id.length + 1).replaceAll('_', ' ')}`;
+};
+
+const stepOf = (
+  item: ChatItem,
+  agents: Chat['agents'],
+  apps: Apps,
+): Step | null => {
   switch (item.type) {
     case 'tool':
       return item.tool.kind === 'question'
         ? null
         : {
             id: item.id,
-            title: item.tool.title,
+            title: toolTitle(item, apps),
             isFailed: item.status === 'failed',
           };
     case 'agent':
@@ -57,9 +82,9 @@ const stepOf = (item: ChatItem, agents: Chat['agents']): Step | null => {
   }
 };
 
-const doing = (last: ChatItem | undefined): string | null => {
+const doing = (last: ChatItem | undefined, apps: Apps): string | null => {
   if (last?.type === 'tool' && last.status === 'running')
-    return last.tool.title;
+    return toolTitle(last, apps);
   return last?.type === 'text' && last.channel === 'reasoning'
     ? 'Thinking…'
     : null;
@@ -78,7 +103,8 @@ export const isBegun = (
 
 export const linesOf = (
   { items, agents }: Pick<Chat, 'items' | 'agents'>,
-  { status, prompts }: Pick<ChatSeen, 'status' | 'prompts'>,
+  { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
+  apps: Apps,
 ): ReadonlyArray<Line> => {
   const lines: Array<Line> = [];
   const isWorking = status === 'Working';
@@ -86,7 +112,7 @@ export const linesOf = (
   let steps: Array<Step> | null = null;
   let said = 0;
   for (const item of items) {
-    const step = stepOf(item, agents);
+    const step = stepOf(item, agents, apps);
     if (step !== null) {
       if (steps === null) {
         steps = [];
@@ -141,8 +167,15 @@ export const linesOf = (
       lines.push({ key: promptKey(said), kind: 'Said', text: prompt.text });
       said += 1;
     }
+  for (const ask of asks)
+    lines.push({
+      key: `ask/${ask.askId}`,
+      kind: 'Ask',
+      ask,
+      app: nameOf(apps, ask.app),
+    });
   const newest = lines.at(-1);
   if (isWorking && !(newest?.kind === 'Reply' && newest.isWriting))
-    lines.push({ key: 'doing', kind: 'Doing', text: doing(last) });
+    lines.push({ key: 'doing', kind: 'Doing', text: doing(last, apps) });
   return lines;
 };

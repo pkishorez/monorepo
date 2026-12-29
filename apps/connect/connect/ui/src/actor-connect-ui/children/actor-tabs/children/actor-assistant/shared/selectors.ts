@@ -1,5 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { AgentSeen, ChatSeen } from '../../../../../../replica/index.ts';
+import type { YourApp } from '../../../shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 
 type Self = InstanceOf<typeof AssistantShape>;
@@ -80,4 +81,20 @@ export const chatLine = (
   if (status === 'Waiting') return 'Waiting for your answer';
   if (status === 'Working') return 'Working…';
   return problem ?? agent?.name ?? 'Its agent was removed';
+};
+
+export const usesLine = (
+  agent: string | null,
+  apps: ReadonlyArray<Pick<YourApp, 'id' | 'name'>>,
+  without: ReadonlyArray<string>,
+) => {
+  const used = apps.filter(({ id }) => !without.includes(id));
+  const names =
+    used.length > 2
+      ? `${used.length} Apps`
+      : used.map(({ name }) => name).join(', ');
+  return [
+    agent ?? 'No agent',
+    ...(apps.length === 0 ? [] : [names === '' ? 'no Apps' : names]),
+  ].join(' · ');
 };

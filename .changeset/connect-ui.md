@@ -49,3 +49,5 @@ The calls to Cloud and to a Computer read the same as their contracts, one file 
 The agents on a Computer: open a Computer to see its Claude and Codex accounts, who is signed in to each, and what to do when nobody is. Each has a name, a home folder, a model and how much it thinks, and one is used first. Another account is added by picking its home folder.
 
 The Assistant: ask for anything in a chat, and Claude or Codex on one of your Computers does it, also while Connect is closed. A chat goes on from any device, can be stopped, renamed and removed with Undo, and shows what the agent does and asks. Each Computer has chats of its own, and the Assistant opens on the one you choose.
+
+A chat uses the Apps on all your Computers: it adds, reads and changes what you ask, and says when a Computer is away. Choose which Apps a chat may use, in the chat or before it begins. It asks before it deletes anything in an App, and before it uses an App you switched off.

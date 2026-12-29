@@ -105,6 +105,11 @@ export function Body({
                   isHere={isHere}
                   agents={agentsSeen(self)}
                   agent={agentForNew(self)}
+                  apps={props.apps}
+                  without={model.without}
+                  onApp={(app, isOn) =>
+                    send({ _tag: 'AppSwitched', app, isOn })
+                  }
                   onAgent={(agentId) => send({ _tag: 'AgentChosen', agentId })}
                   onSetUp={(agent) =>
                     send({

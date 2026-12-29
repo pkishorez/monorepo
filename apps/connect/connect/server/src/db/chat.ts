@@ -14,6 +14,7 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
   begun: Schema.NullOr(ChatPrompt),
   session: Schema.NullOr(SessionSchema),
   problem: Schema.NullOr(Schema.String),
+  without: Schema.Array(Schema.String),
 }).build();
 
 export type ChatRecord = typeof ChatRecord.Type;

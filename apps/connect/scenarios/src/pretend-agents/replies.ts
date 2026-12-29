@@ -5,11 +5,17 @@ export interface Turn {
   readonly earlier: ReadonlyArray<string>;
   readonly stopped: AbortSignal;
   readonly write: (text: string) => void;
+  readonly use: (
+    tool: string,
+    input: Record<string, unknown>,
+  ) => Promise<string>;
   readonly ask: (
     question: string,
     choices: ReadonlyArray<string>,
   ) => Promise<string>;
 }
+
+const USE = /^Use (\S+)(?: (\{.*\}))?$/;
 
 const COUNT = /^Count to (\d+)/;
 
@@ -26,6 +32,8 @@ export const reply = async (turn: Turn) => {
   const { prompt, earlier, write, ask } = turn;
   const to = COUNT.exec(prompt)?.[1];
   if (to !== undefined) return count(turn, Number(to));
+  const [, tool, input = '{}'] = USE.exec(prompt) ?? [];
+  if (tool !== undefined) return write(await turn.use(tool, JSON.parse(input)));
   if (prompt === 'Ask me for a color')
     return write(`You chose ${await ask('Which color?', ['Red', 'Blue'])}.`);
   if (prompt === 'What did I say first?')

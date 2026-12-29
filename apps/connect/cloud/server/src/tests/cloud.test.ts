@@ -16,6 +16,13 @@ const OLD = built('1', app('todos'));
 const NEW = built('1', app('todos', '2'), app('notes'));
 
 const MACBOOK = 'macbook';
+const MINI = 'mini';
+
+const AT_MINI = {
+  _tag: 'Online',
+  address: 'https://mini.trycloudflare.com',
+  key: 'the-key-of-mini',
+} as const;
 
 const fileAt = (sha256: string) => ({
   url: `${SITE}/releases/${fileKey(sha256)}`,
@@ -67,6 +74,18 @@ const askCloud = Effect.gen(function* () {
       launcherVersion: '1.0.0',
       problem: null,
     }),
+    miniChecksIn: launcher['Computer.CheckIn']({
+      computerId: MINI,
+      name: 'Mini',
+      launcherVersion: '1.0.0',
+      problem: null,
+    }),
+    miniIsOnline: (serverSha256: string) =>
+      connectServer['Computer.CheckIn']({
+        computerId: MINI,
+        serverSha256,
+        status: AT_MINI,
+      }),
     connectChecksIn: (serverSha256: string) =>
       connectServer['Computer.CheckIn']({
         computerId: MACBOOK,
@@ -153,6 +172,14 @@ it('adds an App to one computer, which is told where its file is', () =>
             },
           },
         ],
+        computers: [
+          {
+            computerId: MACBOOK,
+            name: 'MacBook',
+            apps: ['todos'],
+            status: { _tag: 'Away' },
+          },
+        ],
       });
       expect((yield* ask['Computers.Get']()).computers).toMatchObject([
         {
@@ -165,6 +192,35 @@ it('adds an App to one computer, which is told where its file is', () =>
         now: [{ id: 'todos', ui: fileAt(release.apps[0]!.ui) }],
         afterUpdate: [],
       });
+    }),
+  ));
+
+it('tells each computer how to reach the others, until one is stopped or removed', () =>
+  signedIn((ask) =>
+    Effect.gen(function* () {
+      const { release } = yield* releaseBuilt(OLD);
+      const others = Effect.map(
+        ask.connectChecksIn(release.connect.server),
+        (answer) =>
+          answer._tag === 'Run'
+            ? answer.computers?.filter(({ computerId }) => computerId === MINI)
+            : null,
+      );
+      yield* ask.launcherChecksIn;
+      expect(yield* others).toEqual([]);
+      yield* ask.miniChecksIn;
+      yield* ask['Apps.Add']({ computerId: MINI, appId: 'todos' });
+      const mini = { computerId: MINI, name: 'Mini', apps: ['todos'] };
+      expect(yield* others).toEqual([{ ...mini, status: { _tag: 'Away' } }]);
+      yield* ask.miniIsOnline(release.connect.server);
+      expect(yield* others).toEqual([{ ...mini, status: AT_MINI }]);
+      yield* ask['Apps.Stop']({ computerId: MINI, appId: 'todos' });
+      yield* ask['Computers.Stop']({ computerId: MINI });
+      expect(yield* others).toEqual([
+        { ...mini, apps: [], status: { _tag: 'Away' } },
+      ]);
+      yield* ask['Computers.Remove']({ computerId: MINI });
+      expect(yield* others).toEqual([]);
     }),
   ));
 

@@ -8,6 +8,7 @@ import {
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import type { Line } from '../shared/index.ts';
+import { Ask } from './ask.tsx';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
 import { Steps } from './steps.tsx';
@@ -19,6 +20,7 @@ export function ChatLine({
   picked,
   onPick,
   onAnswer,
+  onDecide,
 }: {
   readonly line: Line;
   readonly isHere: boolean;
@@ -26,6 +28,7 @@ export function ChatLine({
   readonly picked: Readonly<Record<string, Picked>>;
   readonly onPick: (request: string, picked: Picked) => void;
   readonly onAnswer: (request: string, reply: Reply) => void;
+  readonly onDecide: (askId: string, isYes: boolean) => void;
 }) {
   switch (line.kind) {
     case 'Said':
@@ -33,7 +36,9 @@ export function ChatLine({
     case 'Reply':
       return (
         <Message from="reply">
-          <Markdown streaming={line.isWriting}>{line.text}</Markdown>
+          <Markdown className="wrap-anywhere" streaming={line.isWriting}>
+            {line.text}
+          </Markdown>
           {!line.isWriting && (
             <MessageActions>
               <CopyButton
@@ -60,6 +65,17 @@ export function ChatLine({
             picked={picked[line.item.question.request] ?? {}}
             onPick={(picks) => onPick(line.item.question.request, picks)}
             onAnswer={(reply) => onAnswer(line.item.question.request, reply)}
+          />
+        </Message>
+      );
+    case 'Ask':
+      return (
+        <Message from="reply">
+          <Ask
+            ask={line.ask}
+            app={line.app}
+            isOff={!isHere}
+            onDecide={(isYes) => onDecide(line.ask.askId, isYes)}
           />
         </Message>
       );

@@ -20,8 +20,13 @@ const FIRST = { promptId: 'first', text: 'Hello', at: 1 };
 const SECOND = { promptId: 'second', text: 'Again', at: 5 };
 
 const OPTIONS = {
-  input: { chatId: 'todos' },
-  props: { agentId: 'claude', prompts: [FIRST, SECOND], session: null },
+  input: { chatId: 'todos', connect: 'http://connect.test' },
+  props: {
+    computers: [],
+    agentId: 'claude',
+    prompts: [FIRST, SECOND],
+    session: null,
+  },
 };
 
 const story = (play: (s: Steps<typeof Chat>) => void) =>

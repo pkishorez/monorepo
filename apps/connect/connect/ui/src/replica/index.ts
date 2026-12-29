@@ -501,11 +501,12 @@ export const StartChat = Replica.mutation('StartChat', {
     ...OneChat,
     ...NewPrompt,
     agentId: Schema.String,
+    without: Schema.Array(Schema.String),
     at: Schema.Finite,
   }),
   error: NotDone,
   optimistic: (
-    { account, computer, chatId, agentId, promptId, text, at },
+    { account, computer, chatId, agentId, without, promptId, text, at },
     { chats },
   ) => {
     chats.at({ account, computer }).insert({
@@ -516,11 +517,16 @@ export const StartChat = Replica.mutation('StartChat', {
       status: 'Working',
       problem: null,
       prompts: [{ promptId, text, at }],
+      without,
+      asks: [],
     });
   },
-  run: ({ address, key, chatId, agentId, promptId, text }) =>
+  run: ({ address, key, chatId, agentId, without, promptId, text }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.start({ address, key }, { chatId, agentId, promptId, text }),
+      chats.start(
+        { address, key },
+        { chatId, agentId, without, promptId, text },
+      ),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -542,6 +548,46 @@ export const SendToChat = Replica.mutation('SendToChat', {
   run: ({ address, key, chatId, promptId, text }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
       chats.send({ address, key }, { chatId, promptId, text }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const UseApp = Replica.mutation('UseApp', {
+  requires: { chats: Chats },
+  args: Schema.Struct({
+    ...OneChat,
+    app: Schema.String,
+    isOn: Schema.Boolean,
+  }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, app, isOn }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      const others = chat.without.filter((one) => one !== app);
+      chat.without = isOn ? others : [...others, app];
+    });
+  },
+  run: ({ address, key, chatId, app, isOn }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.use({ address, key }, chatId, app, isOn),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const DecideAsk = Replica.mutation('DecideAsk', {
+  requires: { chats: Chats },
+  args: Schema.Struct({
+    ...OneChat,
+    askId: Schema.String,
+    isYes: Schema.Boolean,
+  }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, askId }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.asks = chat.asks.filter((ask) => ask.askId !== askId);
+      if (chat.asks.length === 0) chat.status = 'Working';
+    });
+  },
+  run: ({ address, key, chatId, askId, isYes }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.decide({ address, key }, chatId, askId, isYes),
     ).pipe(Effect.mapError(notDone)),
 });
 

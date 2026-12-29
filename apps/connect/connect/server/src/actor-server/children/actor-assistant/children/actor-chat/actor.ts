@@ -2,9 +2,9 @@ import { operations, recover, talk } from './effects.ts';
 import { ChatShape } from './shape.ts';
 
 export const Chat = ChatShape.build({
-  init: ({ chatId }) => ({
+  init: (input) => ({
     model: {
-      chatId,
+      ...input,
       begun: [],
       prompted: null,
       stops: 0,

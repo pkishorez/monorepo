@@ -30,3 +30,5 @@ An AI you use, such as Claude or Codex, may use the Apps on your computers: it c
 Cloud keeps a Local App for the one Computer it was added on: its id, name, icon, description and folder. Its code never comes to Cloud.
 
 One Computer is primary: the first one connected, until the User chooses another.
+
+Cloud tells each Computer how to reach the User's others, so they can use each other's Apps directly.

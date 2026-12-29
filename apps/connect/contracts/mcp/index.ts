@@ -1,6 +1,15 @@
 export { MCP_PATH } from './path.ts';
-export { offerTools } from './offer.ts';
+export { offerTools, sayWhenToolsChange } from './offer.ts';
 export { askTool, askTools } from './remote.ts';
-export { mcpRoute } from './route.ts';
+export { hasKey, mcpRoute } from './route.ts';
+export {
+  askingWhich,
+  failed,
+  nameApart,
+  sayWhich,
+  whichAsked,
+  withArgument,
+} from './which-computer.ts';
 export type { OfferedTool } from './offer.ts';
 export type { McpAddress } from './remote.ts';
+export type { NamedComputer } from './which-computer.ts';

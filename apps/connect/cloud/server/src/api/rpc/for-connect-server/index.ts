@@ -7,10 +7,30 @@ import {
   Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/cloud-server/for-connect-server';
-import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import type {
+  ComputerSeen,
+  WantedApp,
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { Computers } from '../../../services/computers/contract/index.ts';
+import type { Computer } from '../../../services/computers/contract/index.ts';
 import { Releases } from '../../../services/releases/contract/index.ts';
 import { about, signedInComputer } from '../shared/index.ts';
+
+const seen = ({
+  computerId,
+  name,
+  state,
+  connect,
+  apps,
+}: Computer): ComputerSeen => ({
+  computerId,
+  name,
+  apps: apps.flatMap((app) => (app.state === 'Running' ? [app.id] : [])),
+  status:
+    state === 'Running' && connect?.status._tag === 'Online'
+      ? connect.status
+      : { _tag: 'Away' },
+});
 
 const handlers = CloudServerForConnectServerAnswers.toLayer({
   About: () => Effect.succeed({ ...about, ...PROVIDED }),
@@ -21,10 +41,8 @@ const handlers = CloudServerForConnectServerAnswers.toLayer({
         return yield* new Refused({
           why: 'Only a computer that signed in may check in',
         });
-      const { state, apps } = yield* (yield* Computers).connectCheckedIn(
-        by,
-        said,
-      );
+      const computers = yield* Computers;
+      const { state, apps } = yield* computers.connectCheckedIn(by, said);
       if (state !== 'Running') return { _tag: 'Stop' } as const;
       const releases = yield* Releases;
       const release = yield* releases.join(by.userId);
@@ -36,6 +54,7 @@ const handlers = CloudServerForConnectServerAnswers.toLayer({
       );
       return {
         _tag: 'Run',
+        computers: (yield* computers.list(by.userId)).map(seen),
         apps: apps.flatMap(({ id, state, local }): ReadonlyArray<WantedApp> => {
           if (local !== null)
             return [

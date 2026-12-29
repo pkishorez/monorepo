@@ -1,12 +1,18 @@
 import { Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
-import { askTool, askTools, MCP_PATH } from '@kestack/connect-contracts/mcp';
+import {
+  askTool,
+  askTools,
+  failed,
+  MCP_PATH,
+  nameApart,
+} from '@kestack/connect-contracts/mcp';
 import type { McpAddress } from '@kestack/connect-contracts/mcp';
 import { Computers } from '../../computers/contract/index.ts';
 import type { Computer } from '../../computers/contract/index.ts';
 import { ComputerTools } from '../contract/index.ts';
 import type { OfferedTool } from '../contract/index.ts';
-import { failed, onePerName } from './one-per-name.ts';
+import { onePerName } from './one-per-name.ts';
 import type { ToolOnComputer } from './one-per-name.ts';
 
 const TUNNEL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
@@ -28,25 +34,18 @@ interface Reached {
   readonly address: McpAddress;
 }
 
-const reached = (
-  computers: ReadonlyArray<Computer>,
-): ReadonlyArray<Reached> => {
-  const isShared = ({ name }: Computer) =>
-    computers.filter((other) => other.name === name).length > 1;
-  return computers.flatMap((computer) => {
+const reached = (computers: ReadonlyArray<Computer>): ReadonlyArray<Reached> =>
+  computers.flatMap((computer) => {
     const status = computer.connect?.status;
     if (computer.state !== 'Running' || status?._tag !== 'Online') return [];
     if (!isComputer(status.address)) return [];
     return [
       {
-        name: isShared(computer)
-          ? `${computer.name} (${computer.computerId.slice(0, 8)})`
-          : computer.name,
+        name: nameApart(computers, computer),
         address: { url: `${status.address}${MCP_PATH}`, key: status.key },
       },
     ];
   });
-};
 
 const toolsOn = ({
   name,

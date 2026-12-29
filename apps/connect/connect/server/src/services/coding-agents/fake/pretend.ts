@@ -9,6 +9,7 @@ import {
   SubscriptionRef,
 } from 'effect';
 import type { Scope } from 'effect';
+import { FetchHttpClient } from 'effect/http';
 import { Failed, NoRequest, NoSession } from '@kestack/ai-toolkit/agent';
 import { project } from '@kestack/ai-toolkit/projection';
 import type {
@@ -18,6 +19,8 @@ import type {
   Reply,
   Session,
 } from '@kestack/ai-toolkit/projection';
+import type { StartInput } from '@kestack/ai-toolkit/agent';
+import { askTool, askTools } from '@kestack/connect-contracts/mcp';
 import { Fake } from '@kestack/kabuki/fake';
 import type { LiveAgent } from '../contract/index.ts';
 import type { State } from './state.ts';
@@ -57,6 +60,29 @@ const wordsOf = (reply: Reply) =>
   Object.values(reply ?? {})
     .flatMap(({ choices, text }) => [...choices, ...(text ? [text] : [])])
     .join(', ') || 'nothing';
+
+const USE = /^Use (\S+)(?: (\{.*\}))?$/;
+
+const CONNECT = 'connect';
+
+const used = ({ setup }: StartInput, name: string, args: string) =>
+  Effect.gen(function* () {
+    const server = setup?.mcp?.[CONNECT];
+    if (server === undefined || !('url' in server)) return 'I have no tools.';
+    const address = {
+      url: server.url,
+      key: server.headers?.['authorization']?.replace('Bearer ', '') ?? '',
+    };
+    const tool = (yield* askTools(address)).find((one) => one.name === name);
+    if (tool === undefined) return `I have no ${name}.`;
+    const { content } = yield* askTool(address, tool, JSON.parse(args));
+    return content
+      .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+      .join('\n');
+  }).pipe(
+    Effect.catch(({ message }) => Effect.succeed(message)),
+    Effect.provide(FetchHttpClient.layer),
+  );
 
 interface Talk {
   readonly id: string;
@@ -137,14 +163,52 @@ export const pretendAgent = (
         return `You chose ${wordsOf(reply)}. `;
       });
 
-    const reply = (talk: Talk, run: string, prompt: string) =>
+    const use = (
+      talk: Talk,
+      run: string,
+      input: StartInput,
+      [, name = '', args = '{}']: ReadonlyArray<string | undefined>,
+    ) =>
       Effect.gen(function* () {
+        const id = crypto.randomUUID();
+        const tell = (type: 'assistant' | 'user', part: object) =>
+          say(talk.id, run, {
+            type: 'raw',
+            record: {
+              type,
+              message: { id, role: type, content: [part] },
+              parent_tool_use_id: null,
+              session_id: talk.id,
+              uuid: crypto.randomUUID(),
+            },
+          });
+        yield* tell('assistant', {
+          type: 'tool_use',
+          id,
+          name: `mcp__${CONNECT}__${name}`,
+          input: JSON.parse(args),
+        });
+        const result = yield* used(input, name, args);
+        yield* tell('user', {
+          type: 'tool_result',
+          tool_use_id: id,
+          content: result,
+        });
+        return result;
+      });
+
+    const reply = (talk: Talk, run: string, input: StartInput) =>
+      Effect.gen(function* () {
+        const { prompt } = input;
+        const asked = USE.exec(prompt);
         const { asksFirst } = yield* SubscriptionRef.get(state);
         yield* SubscriptionRef.update(state, (now) => ({
           ...now,
           asksFirst: false,
         }));
-        const first = `${asksFirst ? yield* ask(talk, run) : ''}You said: `;
+        const first = `${asksFirst ? yield* ask(talk, run) : ''}${asked === null ? 'You said: ' : ''}`;
+        const last =
+          asked === null ? prompt : yield* use(talk, run, input, asked);
         const text = (offset: number, words: string) =>
           say(talk.id, run, {
             type: 'text',
@@ -160,7 +224,7 @@ export const pretendAgent = (
           (seen) => !seen.repliesHeld || whyNotReady(seen, home) !== null,
         );
         const error = whyNotReady(now, home);
-        if (error === null) yield* text(first.length, prompt);
+        if (error === null) yield* text(first.length, last);
         yield* say(talk.id, run, {
           type: 'ended',
           ...(error === null
@@ -174,8 +238,9 @@ export const pretendAgent = (
         Effect.ensuring(show(talk.id, 'idle')),
       );
 
-    const begin = (talk: Talk, prompt: string) =>
+    const begin = (talk: Talk, input: StartInput) =>
       Effect.gen(function* () {
+        const { prompt } = input;
         const now = yield* Fake.until(state, ({ startsHeld }) => !startsHeld);
         const message = whyNotReady(now, home);
         if (message !== null) return yield* new Failed({ message });
@@ -185,7 +250,7 @@ export const pretendAgent = (
         yield* say(talk.id, run, { type: 'prompted', prompt, images: [] });
         yield* show(talk.id, 'working');
         talk.fiber = yield* Effect.forkIn(
-          Effect.asVoid(talk.turn.withPermit(reply(talk, run, prompt))),
+          Effect.asVoid(talk.turn.withPermit(reply(talk, run, input))),
           scope,
         );
         return { session: talk.id, run };
@@ -201,9 +266,9 @@ export const pretendAgent = (
     return {
       harness,
       events: Stream.fromQueue(events),
-      start: ({ prompt }) => begin(newTalk(crypto.randomUUID()), prompt),
-      send: ({ session, prompt }) =>
-        begin(talks.get(session) ?? newTalk(session), prompt),
+      start: (input) => begin(newTalk(crypto.randomUUID()), input),
+      send: ({ session, ...input }) =>
+        begin(talks.get(session) ?? newTalk(session), input),
       respond: (session, request, answer) =>
         Effect.gen(function* () {
           const asked = talks.get(session)?.answers.get(request);

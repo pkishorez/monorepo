@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Redacted } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import { Story } from '@kestack/kabuki/fake';
@@ -8,7 +8,7 @@ import type {
   StoryRecord,
 } from '@kestack/kabuki/fake/types';
 import { Server } from '../index.ts';
-import { checkInWait } from '../shared/index.ts';
+import { isCheckingIn, checkInWait } from '../shared/index.ts';
 
 const mounted = {
   input: {
@@ -52,6 +52,19 @@ const OPENING = said({
 });
 const ONLINE = said({ _tag: 'Online', address: ADDRESS });
 const MINUTE = 60 * 1000;
+
+const MINI_KEY = 'the-key-of-mini';
+
+const MINI = {
+  computerId: 'mini',
+  name: 'Ada-Mini',
+  apps: ['todos'],
+  status: {
+    _tag: 'Online',
+    address: 'https://mini.test',
+    key: Redacted.make(MINI_KEY),
+  },
+} as const;
 
 const story = (play: (s: Steps<typeof Server>) => void) =>
   Effect.runPromise(
@@ -142,7 +155,12 @@ describe('Online', () => {
       expect(s.state).toEqual({ _tag: 'Online', address: ADDRESS });
       s.expectRunning('checkIn', `${ONLINE}#0`);
       expect(checkInWait(s)).toBe(0);
-      s.resolve('checkIn', { _tag: 'CheckedIn', told: ONLINE, wanted: [] });
+      s.resolve('checkIn', {
+        _tag: 'CheckedIn',
+        told: ONLINE,
+        wanted: [],
+        computers: [],
+      });
       s.expectRunning('checkIn', `${ONLINE}#1`);
       expect(checkInWait(s)).toBe(5 * MINUTE);
     }));
@@ -155,6 +173,37 @@ describe('Online', () => {
       expect(checkInWait(s)).toBe(100);
       s.send({ _tag: 'CheckAsked' });
       expect(checkInWait(s)).toBe(0);
+    }));
+
+  it('hears of the others at once when asked, and asks only once at a time', () =>
+    story((s) => {
+      met(s).resolve('checkIn', {
+        _tag: 'CheckedIn',
+        told: OPENING,
+        wanted: [],
+        computers: [MINI],
+      });
+      expect(s.children.assistant).toMatchObject({
+        props: { computers: [{ name: 'Ada-Mini', isHere: false }] },
+      });
+      s.send({ _tag: 'CheckInAsked' });
+      expect(isCheckingIn(s.model)).toBe(true);
+      const { number } = s.model.checkIn;
+      s.send({ _tag: 'CheckInAsked' });
+      expect(s.model.checkIn.number).toBe(number);
+      s.resolve('checkIn', { _tag: 'NotCheckedIn' });
+      expect(isCheckingIn(s.model)).toBe(false);
+    }));
+
+  it('never shows the key of another Computer', () =>
+    story((s) => {
+      met(s).resolve('checkIn', {
+        _tag: 'CheckedIn',
+        told: OPENING,
+        wanted: [],
+        computers: [MINI],
+      });
+      expect(JSON.stringify(s.model)).not.toContain(MINI_KEY);
     }));
 
   it('passes a check it is asked for on to the Launcher, until it is heard', () =>
@@ -173,6 +222,7 @@ describe('Online', () => {
         _tag: 'CheckedIn',
         told: OPENING,
         wanted: [TODOS],
+        computers: [],
       });
       expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
     }));
@@ -184,6 +234,7 @@ describe('Online', () => {
           _tag: 'CheckedIn',
           told: OPENING,
           wanted: [TODOS],
+          computers: [],
         })
         .resolve('checkIn', { _tag: 'UpdateAsked', told: OPENING });
       expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
@@ -235,7 +286,12 @@ describe('Stopping', () => {
     story((s) => {
       met(s)
         .resolve('checkIn', { _tag: 'StopAsked', why: STOPPED })
-        .resolve('checkIn', { _tag: 'CheckedIn', told: '', wanted: [TODOS] });
+        .resolve('checkIn', {
+          _tag: 'CheckedIn',
+          told: '',
+          wanted: [TODOS],
+          computers: [],
+        });
       expect(s.state._tag).toBe('Connecting');
       expect(s.children.apps).toMatchObject({ props: { wanted: [TODOS] } });
       expect(checkInWait(s)).toBe(0);
@@ -267,6 +323,7 @@ const workers = {
       _tag: 'CheckedIn',
       told: keyOf(key).slice(0, keyOf(key).lastIndexOf('#')),
       wanted: [TODOS],
+      computers: [],
     },
     {
       _tag: 'UpdateAsked',

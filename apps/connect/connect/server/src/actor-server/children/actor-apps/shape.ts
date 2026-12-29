@@ -26,8 +26,14 @@ const Seen = Schema.Union([
   Schema.TaggedStruct('NotBuilt', {}),
   Schema.TaggedStruct('Downloading', {}),
   Schema.TaggedStruct('Starting', {}),
-  Schema.TaggedStruct('Running', { start: Schema.Finite, tools: Tools }),
-  Schema.TaggedStruct('Updating', { start: Schema.Finite, tools: Tools }),
+  Schema.TaggedStruct('Running', {
+    start: Schema.Finite,
+    tools: Schema.NullOr(Tools),
+  }),
+  Schema.TaggedStruct('Updating', {
+    start: Schema.Finite,
+    tools: Schema.NullOr(Tools),
+  }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Stopped', {}),
 ]);

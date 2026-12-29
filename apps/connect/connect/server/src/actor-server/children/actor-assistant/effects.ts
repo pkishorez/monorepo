@@ -2,8 +2,8 @@ import { Clock, Effect, Schedule, Stream } from 'effect';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
-import type { AssistantShape } from './shape.ts';
-import { liveChats, seenChats, titleFor } from './shared/index.ts';
+import type { Asked, AssistantShape } from './shape.ts';
+import { findAsk, liveChats, seenChats, titleFor } from './shared/index.ts';
 
 type Self = SelfOf<typeof AssistantShape>;
 
@@ -77,6 +77,25 @@ const onceKept = (self: Self, chatId: string) =>
     if (why !== undefined) return yield* refuse(why);
   });
 
+const allowed = (self: Self, ask: Asked) =>
+  Effect.gen(function* () {
+    const call = crypto.randomUUID();
+    yield* self.send({ _tag: 'LeaveAsked', ask, call });
+    const { model } = yield* self
+      .until(({ model }) => findAsk(model, ask)?.answer !== null)
+      .pipe(
+        Effect.onInterrupt(() =>
+          self.send({
+            _tag: 'CallDropped',
+            chatId: ask.chatId,
+            askId: ask.askId,
+            call,
+          }),
+        ),
+      );
+    return findAsk(model, ask)?.answer ?? false;
+  });
+
 const agentHere = (agentId: string) =>
   Effect.gen(function* () {
     const agents = yield* (yield* AssistantData).agents.pipe(
@@ -103,7 +122,7 @@ export const operations = {
       ),
       Stream.toQueue({ capacity: 'unbounded' }),
     ),
-  start: (self, { chatId, agentId, promptId, text }) =>
+  start: (self, { chatId, agentId, without, promptId, text }) =>
     Effect.gen(function* () {
       yield* said(text);
       yield* ready(self);
@@ -123,6 +142,7 @@ export const operations = {
           begun: null,
           session: null,
           problem: null,
+          without,
         },
       });
       yield* onceKept(self, chatId);
@@ -136,6 +156,43 @@ export const operations = {
         chatId,
         prompt: { promptId, text, at: yield* Clock.currentTimeMillis },
       });
+      yield* onceKept(self, chatId);
+    }),
+  use: (self, { chatId, app, isOn }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      yield* self.send({ _tag: 'UseAsked', chatId, app, isOn });
+      yield* onceKept(self, chatId);
+    }),
+  mayUse: (self, { chatId, app }) =>
+    Effect.gen(function* () {
+      const { without } = yield* chatAt(self, chatId);
+      if (!without.includes(app)) return true;
+      const isAllowed = yield* allowed(self, {
+        askId: `use ${app}`,
+        chatId,
+        app,
+        computer: null,
+        question: null,
+      });
+      if (isAllowed) yield* onceKept(self, chatId);
+      return isAllowed;
+    }),
+  mayDo: (self, { chatId, app, computer, question }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      return yield* allowed(self, {
+        askId: JSON.stringify([app, computer, question]),
+        chatId,
+        app,
+        computer,
+        question,
+      });
+    }),
+  decide: (self, { chatId, askId, isYes }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      yield* self.send({ _tag: 'Decided', chatId, askId, isYes });
       yield* onceKept(self, chatId);
     }),
   settled: (self, { chatId }) => onceKept(self, chatId),

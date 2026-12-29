@@ -14,6 +14,8 @@ const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   status,
   problem: null,
   prompts: [],
+  without: [],
+  asks: [],
 });
 
 const props = (
@@ -38,6 +40,15 @@ const props = (
     lastHeardAt: '2026-01-01T00:00:00.000Z',
     apps: [],
   },
+  apps: [
+    {
+      id: 'todos',
+      name: 'Todos',
+      icon: 'check',
+      description: '',
+      released: null,
+    },
+  ],
   chatId: 'a-chat',
   chat: seen,
   agent: 'Claude',
@@ -111,6 +122,35 @@ describe('Chat', () => {
     s.send(answer).expectRunning('answerChat');
   });
 
+  it('decides only what is asked now, and says when that failed', () => {
+    const ask = {
+      askId: 'use todos',
+      app: 'todos',
+      computer: null,
+      question: null,
+    };
+    const yes = {
+      _tag: 'DecideAsked',
+      askId: 'use todos',
+      isYes: true,
+    } as const;
+    const before = start(chat('Working'));
+    before.send(yes);
+    expect(commands(before)).not.toContain('DecideAsk.run');
+    const s = start({ ...chat('Waiting'), asks: [ask] });
+    s.send(yes).expectRunning('DecideAsk.run');
+    s.send({ _tag: 'NotChanged', why: 'No room' });
+    expect(s.model.refused).toBe('No room');
+  });
+
+  it('switches no App while its Computer is away', () => {
+    const off = { _tag: 'AppSwitched', app: 'todos', isOn: false } as const;
+    const away = start(chat(), 'Unreached');
+    away.send(off);
+    expect(commands(away)).not.toContain('UseApp.run');
+    start().send(off).expectRunning('UseApp.run');
+  });
+
   it('is Stopping only while it stops something, in Stories of 3 steps, as what it is asked grows without end', () => {
     Story.explore(
       Chat,
@@ -182,7 +222,7 @@ const lines = (
   items: ReadonlyArray<ChatItem>,
   seen: Partial<ChatSeen> = {},
   agents: Talk['agents'] = {},
-) => linesOf({ items, agents }, { ...chat(), ...seen });
+) => linesOf({ items, agents }, { ...chat(), ...seen }, props().apps);
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
@@ -240,6 +280,47 @@ describe('what a chat shows', () => {
       text: said,
       isProblem,
     });
+  });
+
+  it('names an App’s tool as a person would, and leaves any other as it is', () => {
+    const tool = (name: string, server = 'connect'): ChatItem => ({
+      ...at(name),
+      type: 'tool',
+      status: 'running',
+      tool: {
+        type: 'tool',
+        id: name,
+        name,
+        title: `${server}: ${name}`,
+        kind: 'mcp',
+        server,
+        tool: name,
+        input: {},
+      },
+    });
+    const titleOf = (name: string, server?: string) =>
+      lines([tool(name, server)], { status: 'Working' }).at(-1);
+    expect(titleOf('todos_list_todos')).toMatchObject({
+      text: 'Todos: list todos',
+    });
+    expect(titleOf('notes_find')).toMatchObject({
+      text: 'connect: notes_find',
+    });
+    expect(titleOf('todos_sync', 'mine')).toMatchObject({
+      text: 'mine: todos_sync',
+    });
+  });
+
+  it('ends with what waits for a yes or no, and says nothing is being done', () => {
+    const ask = {
+      askId: 'use todos',
+      app: 'todos',
+      computer: null,
+      question: null,
+    };
+    expect(
+      lines([prompt('p', 'Go')], { status: 'Waiting', asks: [ask] }).at(-1),
+    ).toEqual({ key: 'ask/use todos', kind: 'Ask', ask, app: 'Todos' });
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {

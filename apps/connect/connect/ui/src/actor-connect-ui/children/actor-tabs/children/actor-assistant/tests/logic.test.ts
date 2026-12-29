@@ -26,6 +26,7 @@ const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
     },
     computer,
     computers: [computer],
+    apps: [],
     isPrimary: true,
     chatId,
   };
@@ -36,6 +37,7 @@ const ASKED = {
   promptId: 'first',
   text: 'What is on my list?',
   agentId: 'claude',
+  without: ['library'],
 };
 
 const UNSENT = { ...ASKED, why: 'No room' };
@@ -52,6 +54,8 @@ const CHAT = {
   status: 'Resting' as const,
   problem: null,
   prompts: [],
+  without: [],
+  asks: [],
 };
 
 const place = (chatId: string | null) =>
@@ -107,9 +111,32 @@ describe('Assistant', () => {
 
   it('starts nothing before it knows which agents are there', () => {
     const s = Story.start(Assistant, { props: props(null) });
-    const { agentId: _, ...asked } = ASKED;
+    const { agentId: _, without: __, ...asked } = ASKED;
     s.send({ _tag: 'StartAsked', ...asked });
     expect(commands(s)).not.toContain('startChat');
+  });
+
+  it('switches the Apps of the next chat, each on its own', () => {
+    const s = Story.start(Assistant, { props: props(null) });
+    const switched = (app: string, isOn: boolean) =>
+      s.send({ _tag: 'AppSwitched', app, isOn });
+    switched('todos', false);
+    switched('library', false);
+    switched('todos', false);
+    expect(s.model.without).toEqual(['library', 'todos']);
+    switched('library', true);
+    expect(s.model.without).toEqual(['todos']);
+  });
+
+  it('starts the next chat as usual again, and a retry as it was asked', () => {
+    const s = Story.start(Assistant, { props: props(null) });
+    s.send({ _tag: 'AppSwitched', app: 'todos', isOn: false });
+    s.send({ _tag: 'AgentChosen', agentId: 'codex' });
+    s.send(NOT_SENT).send(AGAIN).emitted(place('a-chat'));
+    expect(s.model).toMatchObject({ agentId: null, without: [] });
+    s.resolve('startChat', NOT_SENT);
+    s.emitted({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.unsent).toEqual([UNSENT]);
   });
 
   it('says why something was refused, until the User goes on', () => {

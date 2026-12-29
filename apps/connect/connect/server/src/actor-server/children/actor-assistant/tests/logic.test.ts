@@ -7,6 +7,7 @@ import { Assistant } from '../index.ts';
 import type { Chat } from '../shape.ts';
 import {
   awakeChats,
+  findAsk,
   keptPrompts,
   seenChats,
   titleFor,
@@ -24,6 +25,7 @@ const CHAT: Chat = {
   begun: null,
   session: null,
   problem: null,
+  without: [],
 };
 
 const FIRST = { promptId: 'first', text: 'Hello', at: 1 };
@@ -39,8 +41,34 @@ const session = (status: Session['status']): Session => ({
   jobs: [],
 });
 
+const OPTIONS = {
+  input: { connect: 'http://connect.test' },
+  props: { computers: [] },
+};
+
+const USE = {
+  askId: 'use todos',
+  chatId: 'todos',
+  app: 'todos',
+  computer: null,
+  question: null,
+};
+
+const DELETE = { ...USE, askId: 'delete', question: 'Delete 3 todos?' };
+
+const leave = (ask: typeof USE | typeof DELETE, call = 'one') =>
+  ({ _tag: 'LeaveAsked', ask, call }) as const;
+
+const drop = ({ chatId, askId }: typeof USE | typeof DELETE, call = 'one') =>
+  ({ _tag: 'CallDropped', chatId, askId, call }) as const;
+
+const asksSeen = (s: Steps<typeof Assistant>) =>
+  seenChats(s.model)[0]?.asks.map(({ askId }) => askId);
+
 const story = (play: (s: Steps<typeof Assistant>) => void) =>
-  Effect.runPromise(Effect.scoped(Effect.map(Story.make(Assistant, {}), play)));
+  Effect.runPromise(
+    Effect.scoped(Effect.map(Story.make(Assistant, OPTIONS), play)),
+  );
 
 const recovered = (
   s: Steps<typeof Assistant>,
@@ -232,45 +260,195 @@ describe('Ready', () => {
     }));
 });
 
+describe('What it asks the User first', () => {
+  const working = { ...CHAT, session: session('working'), without: ['todos'] };
+
+  it('lets a chat use an App from the moment the User allows it', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(USE));
+      expect(seenChats(s.model)[0]).toMatchObject({
+        status: 'Waiting',
+        asks: [{ askId: 'use todos' }],
+      });
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'use todos',
+        isYes: true,
+      });
+      kept(s, 1);
+      expect(findAsk(s.model, USE)?.answer).toBe(true);
+      expect(seenChats(s.model)[0]).toMatchObject({
+        status: 'Working',
+        without: [],
+        asks: [],
+      });
+    }));
+
+  it('takes the switch of an App as the answer, and asks again once it is off', () =>
+    story((s) => {
+      const use = (isOn: boolean) =>
+        s.send({ _tag: 'UseAsked', chatId: 'todos', app: 'todos', isOn });
+      recovered(s, [working]).send(leave(USE));
+      use(true);
+      expect(findAsk(s.model, USE)?.answer).toBe(true);
+      use(false);
+      expect(findAsk(s.model, USE)).toBeUndefined();
+      expect(only(s).without).toEqual(['todos']);
+    }));
+
+  it('asks the same question once, and keeps the answer until the chat rests', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(DELETE));
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'delete',
+        isYes: false,
+      });
+      s.send(leave(DELETE));
+      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+      expect(asksSeen(s)).toEqual([]);
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'delete',
+        isYes: true,
+      });
+      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+      s.send({
+        _tag: 'SessionChanged',
+        chatId: 'todos',
+        session: session('idle'),
+        at: 5,
+      });
+      expect(findAsk(s.model, DELETE)).toBeUndefined();
+    }));
+
+  it('forgets an answer when the next message begins, and not a question still open', () =>
+    story((s) => {
+      recovered(s, [{ ...working, prompts: [SECOND] }]);
+      s.send(leave(USE));
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'use todos',
+        isYes: true,
+      });
+      s.send(leave(DELETE));
+      s.send({ _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' });
+      expect(s.model.asks).toMatchObject([DELETE]);
+    }));
+
+  it('takes an ask away with the last call that waits for it', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(DELETE, 'one'));
+      s.send(leave(DELETE, 'two'));
+      s.send(drop(DELETE, 'one'));
+      expect(asksSeen(s)).toEqual(['delete']);
+      s.send(drop(DELETE, 'two'));
+      expect(asksSeen(s)).toEqual([]);
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'delete',
+        isYes: true,
+      });
+      s.send(leave(DELETE, 'three'));
+      expect(findAsk(s.model, DELETE)?.answer).toBeNull();
+    }));
+
+  it('keeps an answer when its call is dropped after it', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(DELETE));
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'delete',
+        isYes: false,
+      });
+      s.send(drop(DELETE));
+      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+    }));
+
+  it('asks nothing for a chat at rest', () =>
+    story((s) => {
+      recovered(s, [{ ...working, session: session('idle') }]);
+      s.send(leave(DELETE));
+      expect(s.model.asks).toEqual([]);
+      expect(seenChats(s.model)[0]?.status).toBe('Resting');
+    }));
+
+  it('forgets that an App is allowed when that could not be kept', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(USE));
+      s.send({
+        _tag: 'Decided',
+        chatId: 'todos',
+        askId: 'use todos',
+        isYes: true,
+      });
+      notKept(s, 1);
+      expect(findAsk(s.model, USE)).toBeUndefined();
+      expect(only(s).without).toEqual(['todos']);
+    }));
+
+  it('asks nothing more for a chat that broke or was removed', () =>
+    story((s) => {
+      recovered(s, [working]).send(leave(DELETE));
+      s.send({ _tag: 'ChatBroke', chatId: 'todos', why: 'full' });
+      expect(s.model.asks).toEqual([]);
+      s.send(leave(DELETE));
+      s.send({ _tag: 'RemoveAsked', chatId: 'todos', at: 5 });
+      expect(s.model.asks).toEqual([]);
+    }));
+});
+
 describe('every order of events', () => {
   it('keeps its rules in every Story, which never ends, as each change is another turn', () => {
-    Story.explore(
-      Assistant,
-      {},
-      {
-        invariant: ({ state, model }) => {
-          if (state._tag === 'Recovering') return;
-          const ids = model.chats.map(({ chatId }) => chatId);
-          expect(new Set(ids).size).toBe(ids.length);
-          expect(model.latest.length).toBeLessThanOrEqual(3);
-          for (const chat of awakeChats(model)) {
-            expect(chat.removedAt).toBeNull();
-            for (const prompt of keptPrompts(model, chat))
-              expect(chat.prompts).toContain(prompt);
-          }
-        },
-        workers: {
-          recover: [{ _tag: 'Recovered', chats: [CHAT] }],
-          keep: (key = '') => {
-            const [chatId = '', turn = ''] = key.split('#');
-            return [
-              { _tag: 'Kept', chatId, turn: Number(turn) },
-              { _tag: 'NotKept', chatId, turn: Number(turn), why: 'full' },
-            ];
-          },
-        },
-        messages: [
-          {
-            _tag: 'StartAsked',
-            chat: { ...CHAT, chatId: 'videos', prompts: [FIRST] },
-          },
-          { _tag: 'SendAsked', chatId: 'todos', prompt: SECOND },
-          { _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' },
-          { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
-          { _tag: 'RestoreAsked', chatId: 'todos' },
-        ],
-        depth: 4,
+    Story.explore(Assistant, OPTIONS, {
+      invariant: ({ state, model }) => {
+        if (state._tag === 'Recovering') return;
+        const ids = model.chats.map(({ chatId }) => chatId);
+        expect(new Set(ids).size).toBe(ids.length);
+        const asks = model.asks.map((ask) => `${ask.chatId} ${ask.askId}`);
+        expect(new Set(asks).size).toBe(asks.length);
+        expect(model.latest.length).toBeLessThanOrEqual(3);
+        for (const chat of awakeChats(model)) {
+          expect(chat.removedAt).toBeNull();
+          for (const prompt of keptPrompts(model, chat))
+            expect(chat.prompts).toContain(prompt);
+        }
       },
-    );
+      workers: {
+        recover: [{ _tag: 'Recovered', chats: [CHAT] }],
+        keep: (key = '') => {
+          const [chatId = '', turn = ''] = key.split('#');
+          return [
+            { _tag: 'Kept', chatId, turn: Number(turn) },
+            { _tag: 'NotKept', chatId, turn: Number(turn), why: 'full' },
+          ];
+        },
+      },
+      messages: [
+        {
+          _tag: 'StartAsked',
+          chat: { ...CHAT, chatId: 'videos', prompts: [FIRST] },
+        },
+        { _tag: 'SendAsked', chatId: 'todos', prompt: SECOND },
+        { _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' },
+        { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
+        { _tag: 'RestoreAsked', chatId: 'todos' },
+        leave(USE),
+        drop(USE),
+        {
+          _tag: 'Decided',
+          chatId: 'todos',
+          askId: 'use todos',
+          isYes: true,
+        },
+      ],
+      depth: 4,
+    });
   });
 });

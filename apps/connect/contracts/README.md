@@ -190,13 +190,17 @@ web-platform's theme script in the frame, which hears it from the page.
 How an App server offers tools for an AI, the Connect server passes on those of
 every App, and Cloud those of every Computer.
 
-| Export       | What it does                                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MCP_PATH`   | Where the Connect server and Cloud answer them: `/mcp`.                                                                                                        |
-| `mcpRoute`   | Answers a Toolkit's tools at a path to whoever offers the `key` as a Bearer token, and any other request with a 401. It keeps no sessions and logs no request. |
-| `askTools`   | Lists the tools such a route has now.                                                                                                                          |
-| `askTool`    | Calls one of them. A tool that says it failed is an answer, not a failure.                                                                                     |
-| `offerTools` | Offers a first list of tools, then the newest one and none that left it. Clients that listen hear of each change.                                              |
+| Export                                               | What it does                                                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_PATH`                                           | Where the Connect server and Cloud answer them: `/mcp`.                                                                                            |
+| `mcpRoute`                                           | Answers tools at a path to whoever offers the `key` as a Bearer token, and any other request with a 401. It keeps no sessions and logs no request. |
+| `askTools`                                           | Lists the tools such a route has now.                                                                                                              |
+| `askTool`                                            | Calls one of them. A tool that says it failed is an answer, not a failure.                                                                         |
+| `offerTools`                                         | Offers the tools there are at the moment it is asked, and tells clients that listen of each change.                                                |
+| `sayWhenToolsChange`                                 | Only the telling, for a part that answers the tools itself.                                                                                        |
+| `hasKey`                                             | Whether a request offers the key.                                                                                                                  |
+| `askingWhich`, `whichAsked`, `sayWhich`, `nameApart` | The field `onComputer` of a tool that several Computers have: put on, taken off, asked for, and the name of each Computer.                         |
+| `failed`                                             | The answer of a tool that did nothing, with why.                                                                                                   |
 
 ## Usage
 

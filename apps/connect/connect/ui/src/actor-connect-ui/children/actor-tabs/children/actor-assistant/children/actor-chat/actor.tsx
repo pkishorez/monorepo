@@ -1,10 +1,20 @@
 import { View } from '@kestack/kabuki/react';
-import { MessagesOfChat } from '../../../../../../../replica/index.ts';
+import {
+  DecideAsk,
+  MessagesOfChat,
+  UseApp,
+} from '../../../../../../../replica/index.ts';
 import { there } from '../../shared/index.ts';
 import { answerChat, stopChat } from './effects.ts';
 import { ChatShape } from './shape.ts';
 import { canSend, isRunning, nextPrompt } from './shared/index.ts';
 import { Body } from './view/index.ts';
+
+const CHANGED = {
+  done: () => ({ _tag: 'Changed' }) as const,
+  failed: ({ message }: { readonly message: string }) =>
+    ({ _tag: 'NotChanged', why: message }) as const,
+};
 
 export const Chat = ChatShape.build({
   init: () => ({
@@ -60,6 +70,32 @@ export const Chat = ChatShape.build({
         answered: model.answered.filter((one) => one !== request),
       },
     }),
+    AppSwitched: ({ app, isOn }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: { refused: null },
+            command: UseApp.run(
+              { ...at, chatId: props.chatId, app, isOn },
+              CHANGED,
+            ),
+          };
+    },
+    DecideAsked: ({ askId, isYes }, { props }) => {
+      const at = there(props);
+      return at === null || !props.chat?.asks.some((ask) => ask.askId === askId)
+        ? {}
+        : {
+            model: { refused: null },
+            command: DecideAsk.run(
+              { ...at, chatId: props.chatId, askId, isYes },
+              CHANGED,
+            ),
+          };
+    },
+    Changed: () => ({}),
+    NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
     RemoveAsked: () => ({ emit: { _tag: 'Removed' } }),
   },

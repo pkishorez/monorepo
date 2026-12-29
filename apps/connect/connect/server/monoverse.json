@@ -18,6 +18,10 @@
       "for": [".."],
       "why": "What the real service and its Fake both do."
     },
+    "src/http/shared": {
+      "for": ["src/http"],
+      "why": "An AI is offered the tools of the Apps here in two ways."
+    },
     "src/services/*/contract": {
       "for": ["../../.."],
       "why": "How the Actors reach the other parts."

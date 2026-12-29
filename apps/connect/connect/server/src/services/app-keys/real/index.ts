@@ -31,25 +31,22 @@ export const secretAppKeysLayer = (secret: Redacted.Redacted<string>) =>
           ['sign'],
         ),
       );
-      const signed = (purpose: string, { id, start }: AppStart) =>
+      const signed = (...said: ReadonlyArray<string | number>) =>
         Effect.map(
           Effect.promise(() =>
-            crypto.subtle.sign(
-              'HMAC',
-              signing,
-              encoder.encode(`${purpose}:${id}:${start}`),
-            ),
+            crypto.subtle.sign('HMAC', signing, encoder.encode(said.join(':'))),
           ),
           base64Url,
         );
       const pass = (start: AppStart) =>
         Effect.map(
-          signed('pass', start),
+          signed('pass', start.id, start.start),
           (mac) => `${start.id}.${start.start}.${mac}`,
         );
       return {
         pass,
-        key: (start) => signed('key', start),
+        key: ({ id, start }) => signed('key', id, start),
+        forChat: (chatId) => signed('chat', chatId),
         isPass: (start, given) =>
           Effect.map(pass(start), (expected) => sameText(given, expected)),
         claimedStart: (given) => {

@@ -6,8 +6,12 @@ import { keep, operations, recover } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Chat as ChatRow } from './shape.ts';
 import {
+  asksBut,
+  asksWithout,
   awakeChats,
+  findAsk,
   isAtRest,
+  isResting,
   keptPrompts,
   latestWith,
   put,
@@ -53,11 +57,24 @@ const happened = (
   };
 };
 
+const used = (model: Model, chatId: string, app: string, isOn: boolean) => ({
+  ...asked(model, chatId, ({ without }) => ({
+    without: [...without.filter((one) => one !== app), ...(isOn ? [] : [app])],
+  })),
+  asks: model.asks.flatMap((ask) => {
+    if (ask.chatId !== chatId || ask.app !== app || ask.question !== null)
+      return [ask];
+    return isOn ? [{ ...ask, answer: true }] : [];
+  }),
+});
+
 export const Assistant = AssistantShape.build({
-  init: () => ({
+  init: ({ connect }) => ({
     model: {
+      connect,
       chats: [],
       latest: [],
+      asks: [],
       keeping: {},
       refused: {},
       turn: 0,
@@ -105,8 +122,61 @@ export const Assistant = AssistantShape.build({
         RenameAsked: ({ chatId, title }, { model }) => ({
           model: asked(model, chatId, () => ({ title })),
         }),
+        UseAsked: ({ chatId, app, isOn }, { model }) => ({
+          model: used(model, chatId, app, isOn),
+        }),
+        LeaveAsked: ({ ask, call }, { model }) => {
+          if (isResting(find(model, ask.chatId))) return {};
+          const { calls, answer } = findAsk(model, ask) ?? {
+            calls: [],
+            answer: null,
+          };
+          return {
+            model: {
+              asks: [
+                ...asksBut(model, ask),
+                {
+                  ...ask,
+                  answer,
+                  calls: [...calls.filter((one) => one !== call), call],
+                },
+              ],
+            },
+          };
+        },
+        CallDropped: ({ chatId, askId, call }, { model }) => {
+          const ask = findAsk(model, { chatId, askId });
+          if (ask === undefined || ask.answer !== null) return {};
+          const calls = ask.calls.filter((one) => one !== call);
+          return {
+            model: {
+              asks:
+                calls.length === 0
+                  ? asksBut(model, ask)
+                  : model.asks.map((one) =>
+                      one === ask ? { ...ask, calls } : one,
+                    ),
+            },
+          };
+        },
+        Decided: ({ chatId, askId, isYes }, { model }) => {
+          const ask = findAsk(model, { chatId, askId });
+          if (ask === undefined || ask.answer !== null) return {};
+          if (isYes && ask.question === null)
+            return { model: used(model, chatId, ask.app, true) };
+          return {
+            model: {
+              asks: model.asks.map((one) =>
+                one === ask ? { ...one, answer: isYes } : one,
+              ),
+            },
+          };
+        },
         RemoveAsked: ({ chatId, at }, { model }) => ({
-          model: asked(model, chatId, () => ({ removedAt: at })),
+          model: {
+            ...asked(model, chatId, () => ({ removedAt: at })),
+            asks: asksWithout(model, chatId),
+          },
         }),
         RestoreAsked: ({ chatId }, { model }) => ({
           model: asked(model, chatId, () => ({ removedAt: null })),
@@ -118,17 +188,26 @@ export const Assistant = AssistantShape.build({
               begun: prompts.find((one) => one.promptId === promptId) ?? begun,
             })),
             latest: latestWith(model.latest, chatId),
+            asks: model.asks.filter(
+              (ask) => ask.chatId !== chatId || ask.answer === null,
+            ),
           },
         }),
         SessionChanged: ({ chatId, session, at }, { model }) => ({
-          model: happened(model, chatId, (chat) => ({
-            session,
-            saidAt:
-              isAtRest(session) && !isAtRest(chat.session) ? at : chat.saidAt,
-          })),
+          model: {
+            ...happened(model, chatId, (chat) => ({
+              session,
+              saidAt:
+                isAtRest(session) && !isAtRest(chat.session) ? at : chat.saidAt,
+            })),
+            asks: isAtRest(session) ? asksWithout(model, chatId) : model.asks,
+          },
         }),
         ChatBroke: ({ chatId, why }, { model }) => ({
-          model: happened(model, chatId, () => ({ prompts: [], problem: why })),
+          model: {
+            ...happened(model, chatId, () => ({ prompts: [], problem: why })),
+            asks: asksWithout(model, chatId),
+          },
         }),
         Kept: ({ chatId, turn }, { model }) =>
           model.keeping[chatId]?.turn === turn
@@ -141,6 +220,12 @@ export const Assistant = AssistantShape.build({
             model: {
               keeping: settled(model, chatId),
               refused: refusedFor(model, chatId, why),
+              asks: model.asks.filter(
+                (ask) =>
+                  ask.chatId !== chatId ||
+                  ask.question !== null ||
+                  ask.answer === null,
+              ),
               chats:
                 keeping.before === null
                   ? model.chats.filter((one) => one.chatId !== chatId)
@@ -156,8 +241,12 @@ export const Assistant = AssistantShape.build({
         chats: Actor.child(Chat, {
           each: ({ model }) => awakeChats(model),
           key: (chat) => chat.chatId,
-          input: ({ row }) => ({ chatId: row.chatId }),
-          props: ({ model, row }) => ({
+          input: ({ model, row }) => ({
+            chatId: row.chatId,
+            connect: model.connect,
+          }),
+          props: ({ model, props, row }) => ({
+            computers: props.computers,
             agentId: row.agentId,
             prompts: keptPrompts(model, row),
             session: row.session,

@@ -14,7 +14,10 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import { Socket } from 'effect/socket';
-import type { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import type {
+  ComputerSeen,
+  WantedApp,
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { checkAbout } from '@kestack/connect-contracts/compatibility';
 import {
   ConnectServerForAppServer,
@@ -61,6 +64,8 @@ import { Tunnel } from '../services/tunnel/contract/index.ts';
 export const COMPUTER = '10.0.0.3';
 export const CONNECT = `http://${COMPUTER}`;
 export const KEY = 'the-connect-ui-key';
+export const COMPUTER_ID = 'ada-macbook';
+export const APP_SECRET = 'the-app-secret';
 
 export const wanted = (
   id: string,
@@ -91,11 +96,13 @@ const about = (name: string) =>
 
 export const standIns = ({
   apps,
+  computers,
   withData,
   files,
   dataFolder,
 }: {
   readonly apps: Ref.Ref<ReadonlyArray<WantedApp>>;
+  readonly computers: Ref.Ref<ReadonlyArray<ComputerSeen>>;
   readonly withData: ReadonlyArray<string>;
   readonly files: (app: AppServer) => string;
   readonly dataFolder: (id: string) => string;
@@ -110,7 +117,13 @@ export const standIns = ({
     Layer.succeed(Cloud)({
       about: Effect.succeed(about('Cloud')),
       checkIn: () =>
-        Effect.map(Ref.get(apps), (wanted) => ({ _tag: 'Run', apps: wanted })),
+        Effect.gen(function* () {
+          return {
+            _tag: 'Run',
+            apps: yield* Ref.get(apps),
+            computers: yield* Ref.get(computers),
+          };
+        }),
     }),
     Layer.succeed(Launcher)({
       about: Effect.succeed(about('Launcher')),
@@ -141,7 +154,7 @@ export const standIns = ({
       removeData: () => Effect.void,
       removeServer: () => Effect.void,
     }),
-    secretAppKeysLayer(Redacted.make('the-app-secret')),
+    secretAppKeysLayer(Redacted.make(APP_SECRET)),
   );
 };
 
@@ -213,6 +226,7 @@ export const echoApp = (program: NodeProgram) =>
 
 export interface Started {
   readonly wanted: Ref.Ref<ReadonlyArray<WantedApp>>;
+  readonly computers: Ref.Ref<ReadonlyArray<ComputerSeen>>;
   readonly ui: RpcClient.FromGroup<
     typeof ConnectServerForConnectUi,
     RpcClientError.RpcClientError
@@ -238,6 +252,7 @@ export interface Started {
 export const connectOnFakeNet = <A, E>(
   options: {
     readonly apps: ReadonlyArray<WantedApp>;
+    readonly computers?: ReadonlyArray<ComputerSeen>;
     readonly withData?: ReadonlyArray<string>;
     readonly agents?: ReadonlyArray<AgentRecord>;
     readonly chats?: ReadonlyArray<ChatRecord>;
@@ -264,12 +279,14 @@ export const connectOnFakeNet = <A, E>(
   ]);
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
+    const computers = yield* Ref.make(options.computers ?? []);
     const services = yield* Layer.build(
       appToolsLayer.pipe(
         Layer.provideMerge(
           Layer.mergeAll(
             standIns({
               apps: wantedApps,
+              computers,
               withData: options.withData ?? [],
               files: ({ id, server }) => `app-${id}-${server.sha256}`,
               dataFolder: (id) => `/data/${id}`,
@@ -289,7 +306,7 @@ export const connectOnFakeNet = <A, E>(
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
-        computerId: 'ada-macbook',
+        computerId: COMPUTER_ID,
         sha256: 'connect',
         connect: CONNECT,
         pace: { again: 20, longest: 200 },
@@ -326,6 +343,7 @@ export const connectOnFakeNet = <A, E>(
       }).pipe(Effect.timeout('5 seconds'), Effect.orDie);
     return yield* test({
       wanted: wantedApps,
+      computers,
       ui,
       appsSeen,
       press: (control, payload = {}) =>

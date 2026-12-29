@@ -1,17 +1,39 @@
 import { Schema } from 'effect';
 import { SessionSchema } from '@kestack/ai-toolkit/projection';
 import {
+  ChatAsk,
   ChatPrompt,
   ChatSeen,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
+import { NamedComputer } from '../../shared/index.ts';
 
 const Id = Schema.String.annotate({ examples: ['todos', 'videos'] });
 const Turn = Schema.Finite.annotate({ examples: [1, 2] });
 const At = Schema.Finite.annotate({ examples: [1, 5] });
 const Title = Schema.String.annotate({ examples: ['My todos'] });
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
+
+const App = Schema.String.annotate({ examples: ['todos', 'library'] });
+const AskId = Schema.String.annotate({ examples: ['use todos'] });
+
+const Input = { connect: Schema.String };
+
+const Call = Schema.String.annotate({ examples: ['one', 'two'] });
+
+const Asked = Schema.Struct({
+  ...ChatAsk.fields,
+  askId: AskId,
+  app: App,
+  chatId: Id,
+});
+
+const Ask = Schema.Struct({
+  ...Asked.fields,
+  calls: Schema.Array(Call),
+  answer: Schema.NullOr(Schema.Boolean),
+});
 
 const Chat = Schema.Struct({
   chatId: Id,
@@ -25,6 +47,7 @@ const Chat = Schema.Struct({
   begun: Schema.NullOr(ChatPrompt),
   session: Schema.NullOr(SessionSchema),
   problem: Schema.NullOr(Schema.String),
+  without: Schema.Array(App),
 });
 
 const Keeping = Schema.Struct({
@@ -40,11 +63,15 @@ const Prompt = { promptId: Schema.String, text: Schema.String };
 
 export const AssistantShape = Actor.define('Assistant', {
   description:
-    'The chats on this Computer: what each is called, the agent it stays with, what was asked and not begun yet, and how its agent is doing',
+    'The chats on this Computer: what each is called, the agent it stays with, the Apps it does without, what was asked and not begun yet, how its agent is doing, and what it waits for the User to allow',
   requires: [AssistantData],
+  input: Input,
+  props: { computers: Schema.Array(NamedComputer) },
   model: {
+    ...Input,
     chats: Schema.Array(Chat),
     latest: Schema.Array(Schema.String),
+    asks: Schema.Array(Ask),
     keeping: Schema.Record(Schema.String, Keeping),
     refused: Schema.Record(Schema.String, Schema.String),
     turn: Schema.Finite,
@@ -59,6 +86,10 @@ export const AssistantShape = Actor.define('Assistant', {
     RestoreAsked: { chatId: Id },
     PromptBegun: { chatId: Id, promptId: PromptId },
     SessionChanged: { chatId: Id, session: SessionSchema, at: At },
+    UseAsked: { chatId: Id, app: App, isOn: Schema.Boolean },
+    LeaveAsked: { ask: Asked, call: Call },
+    CallDropped: { chatId: Id, askId: AskId, call: Call },
+    Decided: { chatId: Id, askId: AskId, isYes: Schema.Boolean },
     ChatBroke: { chatId: Id, why: Schema.String },
     Kept: { chatId: Id, turn: Turn },
     NotKept: { chatId: Id, turn: Turn, why: Schema.String },
@@ -66,12 +97,42 @@ export const AssistantShape = Actor.define('Assistant', {
   operations: {
     chats: { args: {}, stream: Schema.Array(ChatSeen) },
     start: {
-      args: { ...OneChat, agentId: Schema.String, ...Prompt },
+      args: {
+        ...OneChat,
+        agentId: Schema.String,
+        without: Schema.Array(Schema.String),
+        ...Prompt,
+      },
       result: Schema.Void,
       error: Refused,
     },
     send: {
       args: { ...OneChat, ...Prompt },
+      result: Schema.Void,
+      error: Refused,
+    },
+    use: {
+      args: { ...OneChat, app: Schema.String, isOn: Schema.Boolean },
+      result: Schema.Void,
+      error: Refused,
+    },
+    mayUse: {
+      args: { ...OneChat, app: Schema.String },
+      result: Schema.Boolean,
+      error: Refused,
+    },
+    mayDo: {
+      args: {
+        ...OneChat,
+        app: Schema.String,
+        computer: Schema.NullOr(Schema.String),
+        question: Schema.String,
+      },
+      result: Schema.Boolean,
+      error: Refused,
+    },
+    decide: {
+      args: { ...OneChat, askId: Schema.String, isYes: Schema.Boolean },
       result: Schema.Void,
       error: Refused,
     },
@@ -86,4 +147,6 @@ export const AssistantShape = Actor.define('Assistant', {
   },
 });
 
+export type Ask = typeof Ask.Type;
+export type Asked = typeof Asked.Type;
 export type Chat = typeof Chat.Type;

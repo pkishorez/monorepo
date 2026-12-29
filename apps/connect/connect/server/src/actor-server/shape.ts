@@ -1,5 +1,8 @@
 import { Schema } from 'effect';
-import { WantedApp } from '@kestack/connect-contracts/cloud-server/for-connect-server';
+import {
+  ComputerSeen,
+  WantedApp,
+} from '@kestack/connect-contracts/cloud-server/for-connect-server';
 import { CheckedAbout } from '@kestack/connect-contracts/compatibility';
 import { Actor } from '@kestack/kabuki';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -27,6 +30,19 @@ const CheckIn = Schema.Struct({
   tries: Schema.Finite,
 });
 
+const Computer = Schema.Struct({
+  ...ComputerSeen.fields,
+  status: Schema.TaggedUnion({
+    Online: {
+      address: Schema.String,
+      key: Schema.Redacted(Schema.String),
+    },
+    Away: {},
+  }),
+});
+
+const Computers = Schema.Array(Computer);
+
 export const ServerShape = Actor.define('Server', {
   description:
     'Connect on this Computer: reachable through a tunnel, known to Cloud, and running the Apps Cloud wants on it',
@@ -38,6 +54,7 @@ export const ServerShape = Actor.define('Server', {
     launcher: Schema.NullOr(CheckedAbout),
     tunnel: Schema.Finite,
     wanted: Schema.NullOr(Schema.Array(WantedApp)),
+    computers: Computers,
     told: Schema.NullOr(Schema.String),
     checkIn: CheckIn,
     asked: Schema.Finite,
@@ -58,7 +75,12 @@ export const ServerShape = Actor.define('Server', {
     TunnelOpened: { address: Schema.String },
     TunnelFailed: { why: Schema.String },
     TunnelClosed: { why: Schema.String },
-    CheckedIn: { told: Schema.String, wanted: Schema.Array(WantedApp) },
+    CheckedIn: {
+      told: Schema.String,
+      wanted: Schema.Array(WantedApp),
+      computers: Computers,
+    },
+    CheckInAsked: {},
     UpdateAsked: { told: Schema.String },
     NotCheckedIn: {},
     StopAsked: { why: Schema.String },
@@ -66,8 +88,12 @@ export const ServerShape = Actor.define('Server', {
     CheckFailed: {},
     CheckAsked: {},
   },
-  operations: { checkWithCloud: { result: Schema.Void } },
+  operations: {
+    checkWithCloud: { result: Schema.Void },
+    checkIn: { result: Schema.Void },
+  },
 });
 
 export type CheckIn = typeof CheckIn.Type;
+export type Computer = typeof Computer.Type;
 export type Pace = typeof Pace.Type;

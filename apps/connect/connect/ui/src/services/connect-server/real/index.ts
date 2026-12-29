@@ -132,6 +132,14 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.Answer']({ chatId, request, reply }),
           ),
+        use: (at, chatId, app, isOn) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.Use']({ chatId, app, isOn }),
+          ),
+        decide: (at, chatId, askId, isYes) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.Decide']({ chatId, askId, isYes }),
+          ),
         rename: (at, chatId, title) =>
           asked(at, TO_READ, (server) =>
             server['Chats.Rename']({ chatId, title }),

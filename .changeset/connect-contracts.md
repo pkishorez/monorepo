@@ -40,3 +40,5 @@ New calls: `LocalApps.Add` on Cloud; `LocalApps.Reload`, `LocalApps.Stop` and `F
 New calls of the Connect server: `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.Remove` and `.Restore`. **Breaking:** `Folders.Get` takes `lookingFor`, and a folder may be the home of an agent.
 
 New calls: `Chats.Watch`, `.Messages`, `.Start`, `.Send`, `.Stop`, `.Answer`, `.Rename`, `.Remove` and `.Restore` of the Connect server, and `Computers.MakePrimary` of Cloud, whose Computers may say `isPrimary`.
+
+New calls: `Chats.Use` and `Chats.Decide` of the Connect server, whose chats say which Apps they do `without` and what they ask. Cloud answers the Connect server's `Computer.CheckIn` with all the User's Computers. `mcp`'s **`offerTools`** reads its tools each time it is asked; `hasKey`, `sayWhenToolsChange` and the helpers for `onComputer` are new.

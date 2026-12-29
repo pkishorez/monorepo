@@ -112,7 +112,7 @@ export const device = {
   pressesBack: here('PressBack'),
 };
 
-type World = { readonly [fake: string]: unknown };
+export type World = { readonly [fake: string]: unknown };
 
 const Device = Schema.Struct({
   keeps: Schema.Array(Schema.String),
