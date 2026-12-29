@@ -6,7 +6,7 @@ import type {
   PermissionMode,
   SDKMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import { Effect } from 'effect';
+import { Duration, Effect } from 'effect';
 import {
   type ClaudeError,
   type ClaudeOptions,
@@ -57,6 +57,9 @@ const mcpOf = (server: McpServer): McpServerConfig =>
         ...(server.headers === undefined
           ? {}
           : { headers: { ...server.headers } }),
+        ...(server.callTimeout === undefined
+          ? {}
+          : { timeout: Duration.toMillis(server.callTimeout) }),
       }
     : {
         type: 'stdio',

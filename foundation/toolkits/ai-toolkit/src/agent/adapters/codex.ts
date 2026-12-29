@@ -1,4 +1,4 @@
-import { Effect, PlatformError, Stream } from 'effect';
+import { Duration, Effect, PlatformError, Stream } from 'effect';
 import {
   type ApprovalsReviewer,
   type AskForApproval,
@@ -118,6 +118,9 @@ const mcpOf = (server: McpServer): Config[string] =>
         ...(server.headers === undefined
           ? {}
           : { http_headers: { ...server.headers } }),
+        ...(server.callTimeout === undefined
+          ? {}
+          : { tool_timeout_sec: Duration.toSeconds(server.callTimeout) }),
       }
     : {
         command: server.command,

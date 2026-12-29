@@ -373,7 +373,11 @@ describe('the Agent over the fake Codex', () => {
             skills: ['/skills/root'],
             mcp: {
               fixture: { command: 'node', args: ['mcp.mjs'] },
-              remote: { url: 'https://mcp.test', headers: { a: 'b' } },
+              remote: {
+                url: 'https://mcp.test',
+                headers: { a: 'b' },
+                callTimeout: '1 hour',
+              },
             },
             instructions: 'Be brief.',
           },
@@ -390,6 +394,7 @@ describe('the Agent over the fake Codex', () => {
         'mcp_servers.remote': {
           url: 'https://mcp.test',
           http_headers: { a: 'b' },
+          tool_timeout_sec: 3600,
         },
       });
       const skills = config['skills.config'] as unknown as ReadonlyArray<{

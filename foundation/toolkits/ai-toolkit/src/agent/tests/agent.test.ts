@@ -487,7 +487,11 @@ describe('the Agent over the fake Claude', () => {
         input('create', {
           setup: {
             skills: ['/skills/root'],
-            mcp: { kept: { command: 'kept' }, both: { command: 'setup' } },
+            mcp: {
+              kept: { command: 'kept' },
+              both: { command: 'setup' },
+              remote: { url: 'https://mcp.test', callTimeout: '1 hour' },
+            },
           },
           native: {
             plugins: [{ type: 'local', path: '/native' }],
@@ -503,6 +507,7 @@ describe('the Agent over the fake Claude', () => {
       expect(options[0]?.mcpServers).toEqual({
         kept: { type: 'stdio', command: 'kept' },
         both: { command: 'native' },
+        remote: { type: 'http', url: 'https://mcp.test', timeout: 3_600_000 },
       });
     }).pipe(Effect.scoped),
   );

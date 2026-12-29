@@ -30,6 +30,7 @@ import {
   type Status,
 } from '../contract/index.js';
 import { ClaudeDriver, type Connection, type Control } from './driver.js';
+import { failed } from './failed.js';
 import { makeFeed, type Feed } from './feed.js';
 import { Out, Own } from './out.js';
 import { makeTasks } from './tasks.js';
@@ -118,7 +119,9 @@ const endingOf = (run: Run): Ending => {
   return {
     status: 'failed',
     error:
-      result.subtype === 'success' ? result.result : result.errors.join('\n'),
+      (result.subtype === 'success'
+        ? result.result
+        : result.errors.join('\n')) || 'Claude Code stopped with an error',
   };
 };
 
@@ -471,8 +474,7 @@ export const makeInstance = (
           );
           yield* Effect.tryPromise({
             try: () => connection.control.initializationResult(),
-            catch: (cause) =>
-              new ClaudeError({ message: 'Claude Code did not start', cause }),
+            catch: failed('Claude Code did not start'),
           }).pipe(
             Effect.matchEffect({
               onSuccess: () =>

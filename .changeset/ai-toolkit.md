@@ -19,3 +19,7 @@ Codex's protocol types are those of Codex 0.177.3, from 0.164.0. **Breaking:** t
 `makeClaude` takes `env`: what Claude Code runs with, on top of the env of the program that starts it. A name set to `undefined` is left out.
 
 `makeCodex` takes a name set to `undefined` in its `env`, which is left out, and a Codex Agent's `status` fails with why when Codex is there and does not start, where it said it was not installed.
+
+A Claude Code too old for the SDK fails with the version to update to, where it said it did not start.
+
+An MCP server with a `url` in `setup.mcp` takes a `callTimeout`: how long Claude Code and Codex wait for one of its tools.

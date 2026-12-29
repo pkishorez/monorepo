@@ -1,4 +1,4 @@
-import type { Effect } from 'effect';
+import type { Duration, Effect } from 'effect';
 import type {
   Antigravity,
   ConfigValue,
@@ -65,6 +65,7 @@ export type McpServer =
   | {
       readonly url: string;
       readonly headers?: Readonly<Record<string, string>>;
+      readonly callTimeout?: Duration.Input;
     };
 
 export interface Setup {

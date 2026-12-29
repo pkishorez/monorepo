@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Fiber, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -52,6 +55,33 @@ const idOf = (outs: ReadonlyArray<Out>): string => {
 
 const tags = (outs: ReadonlyArray<Out>) =>
   outs.map((out) => out._tag).filter((tag) => tag !== 'Record');
+
+const NEVER_HEARD_OF_IT = `
+console.error("error: unknown option '--await-initialize'");
+process.exit(1);
+`;
+
+const DOES_NOT_READ_ITS_SERVERS = `
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const { type, request_id } = JSON.parse(line);
+  if (type === 'control_request')
+    console.log(JSON.stringify({
+      type: 'control_response',
+      response: { subtype: 'success', request_id, response: { commands: [] } },
+    }));
+});
+`;
+
+const programOf = (code: string) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const folder = mkdtempSync(join(tmpdir(), 'old-claude-'));
+      const program = join(folder, 'claude');
+      writeFileSync(program, `#!${process.execPath}\n${code}`, { mode: 0o755 });
+      return { folder, program };
+    }),
+    ({ folder }) => Effect.sync(() => rmSync(folder, { recursive: true })),
+  );
 
 const until = (id: string, test: (live: Live) => boolean) =>
   Effect.gen(function* () {
@@ -187,6 +217,28 @@ describe('Claude on the fake driver', () => {
       const claude = yield* makeReal({ executable: '/nowhere/claude' });
       expect(claude.harness).toBe('claude');
       expect(yield* claude.live).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live.each([
+    { how: 'never heard of it', code: NEVER_HEARD_OF_IT },
+    { how: 'does not read its servers', code: DOES_NOT_READ_ITS_SERVERS },
+  ])('a Claude Code too old for the SDK says so: $how', ({ code }) =>
+    Effect.gen(function* () {
+      const { folder, program } = yield* programOf(code);
+      const claude = yield* makeReal({ executable: program });
+      const failure = yield* collect(
+        claude.run({
+          cwd: folder,
+          prompt: 'Hello',
+          options: {
+            mcpServers: { app: { type: 'http', url: 'http://127.0.0.1:1' } },
+          },
+        }),
+      ).pipe(Effect.flip);
+      expect(failure.message).toMatch(
+        /^Claude Code is too old: update it to \d+\.\d+\.\d+ or newer$/,
+      );
     }).pipe(Effect.scoped),
   );
 
