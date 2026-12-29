@@ -1,5 +1,6 @@
 {
   "name": "public-monorepo",
+  "description": "test A",
   "description": "My monorepo",
   "keywords": [],
   "license": "MIT",
