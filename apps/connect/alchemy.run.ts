@@ -33,7 +33,10 @@ export const Database = Cloudflare.D1.Database(
 
 export const Releases = Cloudflare.R2.Bucket(
   'Releases',
-  Effect.map(Stage, (stage) => ({ name: `connect-releases-${stage}` })),
+  Effect.map(Stage, (stage) => ({
+    name: `connect-releases-${stage}`,
+    forceDestroy: /^pr\d+$/.test(stage),
+  })),
 );
 
 const throughRestarts = Effect.retry({

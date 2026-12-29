@@ -75,7 +75,7 @@ jobs:
       - name: Look for the stage
         id: lookup
         run: |
-          if ! stages=$(pnpm -C "apps/$APP" exec alchemy state list "$STACK" 2>&1); then
+          if ! stages=$(pnpm -C "apps/$APP" exec alchemy state list "$STACK" --backend cloudflare 2>&1); then
             echo "::warning::Could not list stages for the $STACK stack — attempting destroy anyway."
             echo "$stages"
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -94,13 +94,7 @@ jobs:
 
       - name: State tree
         if: steps.lookup.outputs.exists == 'true'
-        run: pnpm -C "apps/$APP" exec alchemy state list --recursive || true
-
-      - name: Force-clear orphaned state on destroy failure
-        if: steps.destroy.outcome == 'failure'
-        run: |
-          echo "::warning::alchemy destroy failed for stage '$STAGE' — force-clearing alchemy state so the stage does not linger. Some cloud resources may need manual cleanup."
-          pnpm -C "apps/$APP" exec alchemy state delete "$STACK/$STAGE" --recursive
+        run: pnpm -C "apps/$APP" exec alchemy state list "$STACK/$STAGE" --recursive --backend cloudflare || true
 
       - name: Remove preview label
         if: steps.destroy.outcome != 'failure'
@@ -108,9 +102,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X DELETE "repos/${{ github.repository }}/issues/${STAGE#pr}/labels/preview:$APP" --silent || true
 
+      # Its state stays, so running this again for the same PR finishes it.
       - name: Fail if destroy failed
         if: steps.destroy.outcome == 'failure'
-        run: exit 1
+        run: |
+          echo "::error::Could not destroy all of '$STAGE'. Fix the cause, then run this workflow for PR ${STAGE#pr}."
+          exit 1
 
       - name: Job summary
         if: always()
@@ -119,7 +116,7 @@ jobs:
         run: |
           case "$DESTROY_OUTCOME" in
             success) status="🗑️ destroyed" ;;
-            failure) status="❌ destroy failed (state force-cleared)" ;;
+            failure) status="❌ destroy failed, run it again" ;;
             *) status="⏭️ no stage to destroy" ;;
           esac
           {
