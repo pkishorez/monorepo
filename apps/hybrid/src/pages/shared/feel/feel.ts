@@ -10,7 +10,7 @@ export const Settings = Schema.Struct({
 
 export type Settings = typeof Settings.Type;
 
-export const DEFAULTS: Settings = { haptics: true, sounds: true };
+export const DEFAULTS: Settings = { haptics: true, sounds: false };
 
 const Kept = Schema.fromJsonString(Settings);
 

@@ -20,7 +20,7 @@ export const DIVIDER_CLASS = {
   none: 'before:hidden',
   text: 'before:left-(--gutter)',
   dot: 'before:left-[calc(var(--gutter)+20px)]',
-  check: 'before:left-[calc(var(--gutter)+32px)]',
+  check: 'before:left-[calc(var(--gutter)+36px)]',
   glyph: 'before:left-[calc(var(--gutter)+48px)]',
   media: 'before:left-[calc(var(--gutter)+108px)]',
 } as const satisfies Record<ListDivider, string>;
@@ -46,7 +46,7 @@ export const LEAD_LINE_CLASS = {
   body: 'h-6',
 } as const;
 
-export const CHECK_CLASS = 'w-5';
+export const CHECK_CLASS = 'w-6';
 
 export const GLYPH_CLASS =
   'grid size-9 shrink-0 place-items-center rounded-control bg-foreground/7 [&_svg]:size-5';

@@ -48,7 +48,7 @@ export type FieldGroupProps = Styled<
 export type LabelProps = Styled<ComponentProps<typeof LabelPrimitive>>;
 
 const LIVE_TOGGLE =
-  ':is([role=checkbox], [role=radio], [role=switch]):not([data-disabled])';
+  ':is([role=checkbox], [role=radio], [role=switch]):not([data-disabled], [data-readonly])';
 
 /** A control with its label, description and errors. */
 export function Field({ className, ...props }: FieldProps) {

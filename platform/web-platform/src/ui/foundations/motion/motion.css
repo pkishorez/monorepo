@@ -254,7 +254,7 @@
     filter 250ms cubic-bezier(0.32, 0.72, 0, 1),
     scale 420ms var(--ease-land);
 
-  &[data-pressed] {
+  &:is([data-pressed], :focus-visible:active) {
     filter: brightness(calc(1 + var(--press-depth, -0.05) * 2));
     transition-duration: 70ms;
     transition-timing-function: ease-out;

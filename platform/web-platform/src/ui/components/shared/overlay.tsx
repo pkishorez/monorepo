@@ -77,6 +77,10 @@ const DimSource = createContext<Source | undefined>(undefined);
 
 export const useDimSource = () => useContext(DimSource);
 
+export const NoDimSource = ({ children }: { readonly children: ReactNode }) => (
+  <DimSource value={undefined}>{children}</DimSource>
+);
+
 export function Dimmed({
   open,
   dims,

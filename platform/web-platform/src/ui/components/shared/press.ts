@@ -39,7 +39,12 @@ export const answerPress =
       control.hasAttribute('disabled')
     )
       return shake(control);
-    if (event.button !== 0 || control.hasAttribute('data-pending')) return;
+    if (
+      event.button !== 0 ||
+      control.hasAttribute('data-pending') ||
+      control.hasAttribute('data-readonly')
+    )
+      return;
     hold(control);
     onPress?.();
   };

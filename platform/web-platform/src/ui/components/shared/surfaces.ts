@@ -16,11 +16,9 @@ export const CONTROL = cn(
   'data-disabled:cursor-not-allowed data-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-50',
 );
 
-/** For what is tapped but is no Button: under a finger it sinks, to `--sink`, 97% unless set. */
 export const SINK =
-  'transition-[color,background-color,scale] duration-150 ease-out motion-safe:pointer-coarse:active:scale-[var(--sink,0.97)] pointer-coarse:active:duration-75';
+  'transition-[color,background-color,scale] duration-150 ease-out motion-safe:pointer-coarse:active:scale-[var(--sink,0.97)] motion-reduce:pointer-coarse:active:bg-foreground/5 pointer-coarse:active:duration-75';
 
-/** For a row that also starts a scroll: it waits a moment before it sinks. */
 export const ROW_PRESS = cn(
   SINK,
   'pointer-coarse:active:delay-50 pointer-coarse:not-active:duration-300',

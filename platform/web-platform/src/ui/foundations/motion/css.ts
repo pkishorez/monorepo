@@ -125,7 +125,7 @@ const press = (): string => {
     `    filter 250ms cubic-bezier(${OUT}),`,
     `    scale ${PRESS.landMs}ms var(--ease-land);`,
     '',
-    '  &[data-pressed] {',
+    '  &:is([data-pressed], :focus-visible:active) {',
     `    filter: brightness(calc(1 + ${depth} * 2));`,
     `    transition-duration: ${PRESS.downMs}ms;`,
     '    transition-timing-function: ease-out;',

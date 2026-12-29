@@ -119,14 +119,14 @@ describe('ListSection and ListDot', () => {
 });
 
 describe('ListCheck, ListText, ListTitle and ListCaption', () => {
-  it('boxes a checkbox 20px wide at every pointer, so the text after it starts 32px past the gutter', () => {
+  it('boxes a checkbox 24px wide at every pointer, so the text after it starts 36px past the gutter', () => {
     draw(
       <ListCheck>
         <input type="checkbox" aria-label="Done" />
       </ListCheck>,
     );
     const box = host.firstElementChild as HTMLElement;
-    expect(box.className.split(' ')).toContain('w-5');
+    expect(box.className.split(' ')).toContain('w-6');
     expect(box.className).not.toMatch(/pointer-fine:w-/);
     expect(box.hasAttribute('data-list-lead')).toBe(true);
   });

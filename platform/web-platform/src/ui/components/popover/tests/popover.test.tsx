@@ -84,6 +84,17 @@ describe('Popover', () => {
     },
   );
 
+  it('leaves zooming with the wheel to the browser while open', () => {
+    draw({ open: true });
+    const zoom = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+    host.dispatchEvent(zoom);
+    expect(zoom.defaultPrevented).toBe(false);
+  });
+
   it('lets the page scroll when not modal', () => {
     draw({ open: true, modal: false });
     expect(isRefused('wheel', host)).toBe(false);

@@ -240,10 +240,9 @@ Apps compose web-platform's components; they never restyle them.
 - **`rowClass({ lines })` sizes the row.** One line is `min-h-row`, two
   `min-h-row-2`, and a row of a title over a caption fills them exactly.
   A row with a thumbnail is a two-line row.
-- **A checkbox leads in a `ListCheck`,** 20px wide at every pointer, so
-  the text after it starts 32px past the gutter, 48px from a phone's
-  edge, whether the checkbox is drawn at 20px or 16px. Its `ListItem`
-  takes `divider="check"`.
+- **A checkbox leads in a `ListCheck`,** 24px wide at every pointer, so
+  the text after it starts 36px past the gutter, whether the checkbox is
+  drawn at 24px or 16px. Its `ListItem` takes `divider="check"`.
 - **A dot centers on the first line.** In a one-line row it centers on
   the row, whatever the text is set in.
 - **The keys run through a page.** Every `navigable` list in one

@@ -7,7 +7,7 @@ import type { ComponentProps, MouseEvent, ReactNode, RefObject } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
 import { Menu, MenuContent } from '../menu/index.ts';
 import type { MenuProps } from '../menu/index.ts';
-import { useDimSource } from '../shared/index.ts';
+import { NoDimSource, useDimSource } from '../shared/index.ts';
 import { slideFrom } from './slide.ts';
 import { AREA_CLASS } from './styles.ts';
 
@@ -111,7 +111,7 @@ export function ContextMenu({
         className={cn(AREA_CLASS, className)}
         render={render}
       >
-        {children}
+        <NoDimSource>{children}</NoDimSource>
       </Area>
       <MenuContent align={align} aria-label={label}>
         {items}

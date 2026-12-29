@@ -1,7 +1,7 @@
 export { Beside, Besides, useBesides, WithinScreen } from './beside.tsx';
 export { CLOSES, nearly, OPENS } from './arrive.ts';
 export { useLayer } from './layer.ts';
-export { Dimmed, useDimSource } from './overlay.tsx';
+export { Dimmed, NoDimSource, useDimSource } from './overlay.tsx';
 export {
   matches,
   SELECTABLE,

@@ -32,5 +32,7 @@ export const playMoment = (moment: Moment, settings: Settings) =>
     if (settings.haptics && haptics._tag === 'Available')
       yield* Effect.forkChild(haptics.play(PATTERN[moment]));
     if (settings.sounds)
-      yield* Effect.ignore(Effect.tryPromise(() => playSound(moment)));
+      yield* Effect.forkChild(
+        Effect.ignore(Effect.tryPromise(() => playSound(moment))),
+      );
   });
