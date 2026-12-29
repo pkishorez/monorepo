@@ -1,11 +1,24 @@
-import { createMenuController, MenuContextTrigger } from '@ui-sdk/react/menu';
+import { bindHold } from '@ui-sdk/core';
+import { createMenuController } from '@ui-sdk/react/menu';
+import { renderElement } from '@ui-sdk/react/primitive';
+import type { RenderProp } from '@ui-sdk/react/primitive';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
 import { Menu, MenuContent } from '../menu/index.ts';
 import type { MenuProps } from '../menu/index.ts';
 import { slideFrom } from './slide.ts';
 import { AREA_CLASS } from './styles.ts';
+
+const HOLD_MS = 350;
+
+const pointOf = ({
+  clientX: x,
+  clientY: y,
+}: {
+  readonly clientX: number;
+  readonly clientY: number;
+}) => ({ x, y });
 
 export type ContextMenuProps = Omit<MenuProps, 'children' | 'items'> & {
   /** What the thing is called, which names its menu for screen readers. */
@@ -19,7 +32,7 @@ export type ContextMenuProps = Omit<MenuProps, 'children' | 'items'> & {
   /** Places the area. */
   readonly className?: string;
   /** What the area is drawn as: a `div` by default. */
-  readonly render?: ComponentProps<typeof MenuContextTrigger>['render'];
+  readonly render?: RenderProp;
   /** Which edge of its trigger the menu lines up with: `end` for a "⋯" at the end of a row. */
   readonly align?: 'start' | 'end';
 };
@@ -47,53 +60,71 @@ export function ContextMenu({
   const [own] = useState(() => createMenuController<unknown, string>());
   const menu = controller ?? own;
   const area = useRef<HTMLDivElement>(null);
-  const finger = useRef<PointerEvent>(null);
   const stopSlide = useRef(() => {});
-  const holding = () => area.current?.hasAttribute('data-holding') === true;
+  const [opened, setOpened] = useState(props.defaultOpen ?? false);
 
   useEffect(() => {
     const element = area.current;
-    if (element === null) return;
+    if (element === null || disabled) return;
+    const letGo = bindHold(element, {
+      delay: HOLD_MS,
+      keys: [],
+      onPress: ({ input }) => input === 'touch',
+      onHold: ({ event }) => {
+        const finger = event as PointerEvent;
+        feedback('pass');
+        void menu.open({ event, anchor: pointOf(finger), focus: 'popup' });
+        stopSlide.current();
+        stopSlide.current = slideFrom(finger, () => menu.close());
+      },
+    });
     const keepPageStillWhileHeld = (event: TouchEvent) => {
       if (element.hasAttribute('data-held') && event.cancelable)
         event.preventDefault();
     };
-    const remember = (event: PointerEvent) => {
-      finger.current = event;
-    };
-    element.addEventListener('pointerdown', remember, true);
     element.addEventListener('touchmove', keepPageStillWhileHeld, {
       passive: false,
     });
     return () => {
+      letGo();
       stopSlide.current();
-      element.removeEventListener('pointerdown', remember, true);
       element.removeEventListener('touchmove', keepPageStillWhileHeld);
     };
-  }, []);
+  }, [disabled, menu]);
+
+  const openAt = (event: MouseEvent<HTMLElement>) => {
+    if (disabled) return;
+    event.preventDefault();
+    if (event.currentTarget.hasAttribute('data-holding')) return;
+    const fromKeys = event.button !== 2 && !event.ctrlKey;
+    void menu.open({
+      event: event.nativeEvent,
+      anchor: fromKeys ? (event.target as Element) : pointOf(event),
+      focus: fromKeys ? 'first' : 'popup',
+    });
+  };
 
   return (
     <Menu
       {...props}
       controller={menu}
       onOpenChange={(open, details) => {
-        if (open && holding()) {
-          feedback('pass');
-          stopSlide.current();
-          if (finger.current !== null)
-            stopSlide.current = slideFrom(finger.current, () => menu.close());
-        }
         onOpenChange?.(open, details);
+        if (!details.canceled) setOpened(open);
       }}
     >
-      <MenuContextTrigger
-        ref={area}
-        disabled={disabled}
-        className={cn(AREA_CLASS, className)}
-        {...(render && { render })}
-      >
-        {children}
-      </MenuContextTrigger>
+      {renderElement(
+        'div',
+        {
+          ref: area,
+          'data-slot': 'context-menu',
+          'data-open': (props.open ?? opened) ? '' : undefined,
+          onContextMenu: openAt,
+          className: cn(AREA_CLASS, className),
+          children,
+        },
+        render,
+      )}
       <MenuContent align={align} aria-label={label}>
         {items}
       </MenuContent>

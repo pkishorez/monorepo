@@ -20,6 +20,7 @@ import {
 import type { ComponentProps, FocusEvent, ReactNode } from 'react';
 import { cn } from '../../foundations/index.ts';
 import { Button } from '../button/index.ts';
+import { useLayer } from '../shared/index.ts';
 import {
   ACTIONS_CLASS,
   BACKDROP_CLASS,
@@ -80,17 +81,11 @@ export type DialogProps = Omit<PrimitiveProps, 'presentation'> & {
 export function Dialog({ phone = 'dialog', ...props }: DialogProps) {
   const wanted =
     useSyncExternalStore(watchPhone, onPhone, onServer) && phone === 'drawer';
-  const [opened, setOpened] = useState(props.defaultOpen ?? false);
-  const open = props.open ?? opened;
+  const { open, onOpenChange } = useLayer(props);
   const [sheet, setSheet] = useState(wanted);
   if (!open && sheet !== wanted) setSheet(wanted);
   const [own] = useState(() => createDialogController());
   const controller = props.controller ?? own;
-
-  const onOpenChange: DialogProps['onOpenChange'] = (next, details) => {
-    props.onOpenChange?.(next, details);
-    if (!details.canceled) setOpened(next);
-  };
 
   const swipeAway = () => {
     if (props.dismissible === false) {

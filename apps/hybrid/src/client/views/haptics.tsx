@@ -5,7 +5,7 @@ import { DOCS } from './shared/docs/index.ts';
 import { Card, Feature, Hint, Section } from './shared/index.ts';
 
 const GROUPS = [
-  { title: 'Taps', patterns: ['tick', 'light', 'medium', 'heavy'] },
+  { title: 'Taps', patterns: ['soft', 'tick', 'light', 'medium', 'heavy'] },
   { title: 'Outcomes', patterns: ['success', 'attention', 'error'] },
 ] as const;
 
@@ -18,7 +18,7 @@ export const HapticsView = View.make(
     return (
       <Feature
         title="Haptics"
-        subtitle="Seven patterns you feel, the same on every phone."
+        subtitle="Eight patterns you feel, the same on every phone."
         support={model.support}
         doc={DOCS.haptics}
       >

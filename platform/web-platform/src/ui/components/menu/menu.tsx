@@ -9,11 +9,13 @@ import {
   MenuSeparator as SeparatorPrimitive,
   MenuSubContent as SubContentPrimitive,
   MenuSubTrigger as SubTriggerPrimitive,
+  MenuTrigger as TriggerPrimitive,
 } from '@ui-sdk/react/menu';
 import type { MenuProps as PrimitiveProps } from '@ui-sdk/react/menu';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
+import { Overlay, useLayer } from '../shared/index.ts';
 import {
   CHECK_ITEM_CLASS,
   CONTENT_CLASS,
@@ -24,6 +26,7 @@ import {
   SEPARATOR_CLASS,
   SUB_ARROW_CLASS,
   SUB_TRIGGER_CLASS,
+  TRIGGER_CLASS,
 } from './styles.ts';
 
 export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
@@ -31,11 +34,49 @@ export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
 /**
  * Holds the trigger and the menu, which opens beside it and holds the page still.
  *
- * `modal={false}` lets the page scroll. The trigger is left undrawn:
- * render it as a Button.
+ * The page is dimmed all but the trigger. `modal={false}` leaves it usable
+ * and undimmed.
  */
 export function Menu({ modal = true, ...props }: MenuProps) {
-  return <Primitive {...props} modal={modal} presentation="popover" />;
+  const layer = useLayer(props);
+  return (
+    <>
+      <Primitive
+        {...props}
+        modal={modal}
+        presentation="popover"
+        onOpenChange={layer.onOpenChange}
+        onCheckedChange={(checked, details) => {
+          feedback('change');
+          props.onCheckedChange?.(checked, details);
+        }}
+        onValueChange={(value, details) => {
+          feedback('change');
+          props.onValueChange?.(value, details);
+        }}
+      />
+      {modal === true ? <Overlay open={layer.open} /> : null}
+    </>
+  );
+}
+
+export type MenuTriggerProps = Omit<
+  ComponentProps<typeof TriggerPrimitive>,
+  'className'
+> & {
+  /** Added last, so it wins over the trigger's own classes. */
+  readonly className?: string;
+};
+
+/**
+ * The button that opens the menu, undrawn: render it as a Button.
+ *
+ * While the menu is open, it stays bright above the dim.
+ */
+export function MenuTrigger({ className, ...props }: MenuTriggerProps) {
+  return (
+    <TriggerPrimitive {...props} className={cn(TRIGGER_CLASS, className)} />
+  );
 }
 
 export type MenuContentProps = Omit<
@@ -68,7 +109,16 @@ export type MenuItemProps = Omit<
  * `"mod+d"`, shows its keys where a keyboard is likely.
  */
 export function MenuItem({ className, ...props }: MenuItemProps) {
-  return <ItemPrimitive {...props} className={cn(ITEM_CLASS, className)} />;
+  return (
+    <ItemPrimitive
+      {...props}
+      onSelect={(event, details) => {
+        feedback('change');
+        return props.onSelect?.(event, details);
+      }}
+      className={cn(ITEM_CLASS, className)}
+    />
+  );
 }
 
 export type MenuCheckboxItemProps = Omit<
@@ -195,9 +245,4 @@ export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
   );
 }
 
-export {
-  MenuGroup,
-  MenuRadioGroup,
-  MenuSub,
-  MenuTrigger,
-} from '@ui-sdk/react/menu';
+export { MenuGroup, MenuRadioGroup, MenuSub } from '@ui-sdk/react/menu';

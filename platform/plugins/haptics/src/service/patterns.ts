@@ -1,6 +1,7 @@
 import type { Tap } from '../contract/index.ts';
 
 export const PATTERNS = [
+  'soft',
   'tick',
   'light',
   'medium',
@@ -19,6 +20,7 @@ const tap = (at: number, intensity: number, sharpness: number): Tap => ({
 });
 
 export const TABLE: Record<Pattern, ReadonlyArray<Tap>> = {
+  soft: [tap(0, 0.3, 0.1)],
   tick: [tap(0, 0.35, 0.9)],
   light: [tap(0, 0.45, 0.7)],
   medium: [tap(0, 0.7, 0.6)],

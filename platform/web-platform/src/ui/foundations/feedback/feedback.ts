@@ -2,15 +2,15 @@
  * Every moment a person is told of, each one name for how it looks, feels
  * and sounds.
  *
- * `press`: a finger is on a button. `change`: a switch, a checkbox, a radio
- * or a tab took a new value. `pass`: a finger crossed the point where letting
- * go will act. `sent`: what they wrote is on its way. `done`: work they
- * waited for went well. `ask`: the app waits for their answer. `fail`:
- * something went wrong.
+ * `press`: a finger is on a button. `change`: a new value, or a picked option.
+ * `open`: a dialog, a menu or the like came up. `pass`: a finger crossed the
+ * point where letting go will act. `sent`: what they wrote is on its way.
+ * `done`: it went well. `ask`: the app waits for an answer. `fail`: it went wrong.
  */
 export const MOMENTS = [
   'press',
   'change',
+  'open',
   'pass',
   'sent',
   'done',
@@ -37,7 +37,7 @@ export const onFeedback = (
 /**
  * Says that a moment has come.
  *
- * The components say `press`, `change`, `pass`, `done` and `fail` themselves;
+ * The components say `press`, `change`, `open`, `pass`, `done` and `fail` themselves;
  * an app says the rest. With nobody listening only `pass` is felt, as a short
  * buzz in a browser that can.
  */

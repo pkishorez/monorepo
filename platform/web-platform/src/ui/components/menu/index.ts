@@ -24,4 +24,5 @@ export type {
   MenuSeparatorProps,
   MenuSubContentProps,
   MenuSubTriggerProps,
+  MenuTriggerProps,
 } from './menu.tsx';

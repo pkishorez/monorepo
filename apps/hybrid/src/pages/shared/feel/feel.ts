@@ -1,17 +1,33 @@
 import type { Stream } from 'effect';
-import { Context, Schema, type Effect } from 'effect';
+import { Context, Effect, Option, Schema } from 'effect';
 
-export const PRESSES = ['Sink', 'Lift'] as const;
-
-export const SOUNDS = ['Off', 'Soft', 'Softer', 'Softest'] as const;
+const KEPT_AT = 'hybrid:feel';
 
 export const Settings = Schema.Struct({
-  press: Schema.Literals(PRESSES),
-  sound: Schema.Literals(SOUNDS),
-  isTapping: Schema.Boolean,
+  haptics: Schema.Boolean,
+  sounds: Schema.Boolean,
 });
 
 export type Settings = typeof Settings.Type;
+
+export const DEFAULTS: Settings = { haptics: true, sounds: true };
+
+const Kept = Schema.fromJsonString(Settings);
+
+export const readSettings: Effect.Effect<Settings> = Effect.try(() =>
+  localStorage.getItem(KEPT_AT),
+).pipe(
+  Effect.flatMap(Schema.decodeUnknownEffect(Kept)),
+  Effect.option,
+  Effect.map(Option.getOrElse(() => DEFAULTS)),
+);
+
+export const keepSettings = (settings: Settings): Effect.Effect<void> =>
+  Effect.ignore(
+    Effect.try(() =>
+      localStorage.setItem(KEPT_AT, Schema.encodeSync(Kept)(settings)),
+    ),
+  );
 
 export class Feel extends Context.Service<
   Feel,

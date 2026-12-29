@@ -6,10 +6,10 @@ import {
   PopoverTrigger as TriggerPrimitive,
 } from '@ui-sdk/react/popover';
 import type { PopoverProps as PrimitiveProps } from '@ui-sdk/react/popover';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext } from 'react';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { Overlay } from '../shared/index.ts';
+import { Overlay, useLayer } from '../shared/index.ts';
 import {
   CONTENT_CLASS,
   DESCRIPTION_CLASS,
@@ -28,8 +28,7 @@ export type PopoverProps = Omit<PrimitiveProps, 'presentation'>;
  * usable and undimmed, for a popover beside work going on.
  */
 export function Popover(props: PopoverProps) {
-  const [opened, setOpened] = useState(props.defaultOpen ?? false);
-  const open = props.open ?? opened;
+  const layer = useLayer(props);
   const modal = props.modal ?? true;
   const dims = modal === true;
   return (
@@ -38,12 +37,9 @@ export function Popover(props: PopoverProps) {
         {...props}
         modal={modal}
         presentation="popover"
-        onOpenChange={(next, details) => {
-          props.onOpenChange?.(next, details);
-          if (!details.canceled) setOpened(next);
-        }}
+        onOpenChange={layer.onOpenChange}
       />
-      {dims ? <Overlay open={open} /> : null}
+      {dims ? <Overlay open={layer.open} /> : null}
     </Dims>
   );
 }

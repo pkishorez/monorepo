@@ -11,11 +11,8 @@ import { HapticsView } from './haptics.tsx';
 import { OverviewView } from './overview.tsx';
 import { UpdatesView } from './updates.tsx';
 
-const AppView = View.make(Pages.AppLive, ({ root, model, children }) => (
+const AppView = View.make(Pages.AppLive, ({ root, children }) => (
   <div {...root} className="contents">
-    {model.feel.press === 'Lift' && (
-      <style>{':root { --press-depth: 0.05; }'}</style>
-    )}
     <Toaster toaster={toast} />
     <Shell account={<AccountSwitcherRail instance={children.account} />}>
       <Router.Outlet />

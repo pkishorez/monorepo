@@ -1,5 +1,5 @@
 import { useSidebar } from '@kestack/use-gesture';
-import { motion, useTransform } from 'motion/react';
+import { motion, useMotionValueEvent, useTransform } from 'motion/react';
 import type { MotionStyle, MotionValue } from 'motion/react';
 import {
   createContext,
@@ -27,6 +27,7 @@ import { isUnder, useDrawerMotion, usePageMotion } from './effects.ts';
 import type { SidebarEffect } from './effects.ts';
 import {
   COLUMN,
+  CONTENT_ASIDE_CLASS,
   CONTENT_CLASS,
   CONTENT_FLAT,
   CONTENT_INNER_CLASS,
@@ -338,6 +339,8 @@ export function SidebarContent({
   const { open, setOpen, x, progress, wide, breakpoint, travel, effect } =
     useShared('SidebarContent');
   const moving = usePageMotion(effect, x, progress, travel);
+  const [aside, setAside] = useState(() => progress.get() > 0);
+  useMotionValueEvent(progress, 'change', (p) => setAside(p > 0));
   const shown = useTransform(progress, (p) => (p > 0 ? 'visible' : 'hidden'));
   return (
     <motion.div
@@ -347,6 +350,7 @@ export function SidebarContent({
       className={cn(
         CONTENT_CLASS,
         isUnder(effect) && CONTENT_UNDER_CLASS,
+        isUnder(effect) && aside && CONTENT_ASIDE_CLASS,
         CONTENT_FLAT[breakpoint],
         className,
       )}

@@ -1,13 +1,13 @@
 # @kestack/plugin-haptics
 
-Touch feedback as an Effect service: seven named patterns, tick to error, played the same way by the iOS app, the Android app and Android browsers.
+Touch feedback as an Effect service: eight named patterns, soft to error, played the same way by the iOS app, the Android app and Android browsers.
 
 ## Big picture
 
 A button that taps back tells the person something happened without them
 looking. This package is one Effect service, `Haptics`, with one method:
-`play` a pattern by name. Four are single taps (`tick`, `light`,
-`medium`, `heavy`) and three say how something went: `success`, a soft
+`play` a pattern by name. Five are single taps (`soft`, `tick`,
+`light`, `medium`, `heavy`) and three say how something went: `success`, a soft
 crisp tap then a full one, `attention`, two even taps apart enough to
 count, and `error`, three dull strong taps. The taps of `success` and
 `error` are under 70ms apart, close enough to feel as one.
@@ -46,7 +46,7 @@ pnpm add @kestack/plugin-haptics @kestack/web-platform @capacitor/core effect
 | --------------- | ------------------------------------------------------------------------------------ |
 | `Haptics`       | The service: `Available` with `play(pattern)`, or `Unavailable` with its `reason`.   |
 | `Haptics.layer` | Provides the service: the native plugin in the apps, the Vibration API in a browser. |
-| `PATTERNS`      | The seven pattern names, lightest first.                                             |
+| `PATTERNS`      | The eight pattern names, lightest first.                                             |
 | `Pattern`       | One of them, as a type.                                                              |
 
 ## Usage

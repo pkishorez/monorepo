@@ -28,35 +28,28 @@ import {
   DialogTrigger,
 } from '@kestack/web-platform/ui/components/dialog';
 import { Label } from '@kestack/web-platform/ui/components/field';
-import { MenuItem } from '@kestack/web-platform/ui/components/menu';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from '@kestack/web-platform/ui/components/menu';
 import {
   Radio,
   RadioGroup,
 } from '@kestack/web-platform/ui/components/radio-group';
 import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@kestack/web-platform/ui/components/segmented-control';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kestack/web-platform/ui/components/select';
 import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
 import { toast } from '@kestack/web-platform/ui/components/toast';
 import { feedback } from '@kestack/web-platform/ui/foundations';
-import { PRESSES, Pages, SOUNDS } from '../../pages/index.ts';
+import { Pages } from '../../pages/index.ts';
 import { Card, Hint, Screen, Section } from './shared/index.ts';
-
-function Setting({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <p className="text-control">{title}</p>
-      {children}
-    </div>
-  );
-}
 
 function Pressing() {
   return (
@@ -118,7 +111,7 @@ function Changing() {
     <Card className="space-y-5">
       <SwitchRow
         title="Wi-Fi"
-        caption="Hold it: it stretches"
+        caption="Press anywhere on the row"
         className="-mx-2 rounded-control px-2"
       />
       <div className="flex flex-wrap gap-x-6 gap-y-4">
@@ -144,7 +137,9 @@ function Changing() {
           <Radio value="large" /> Large
         </Label>
       </RadioGroup>
-      <Hint>A light tap for every new value. No sound.</Hint>
+      <Hint>
+        The box and its words sink as one. A light tap for every new value.
+      </Hint>
     </Card>
   );
 }
@@ -192,10 +187,42 @@ function Moving({
         </p>
       </ContextMenu>
       <Hint>
-        Swipe a note left. It turns red with a firm tap at the point where
-        letting go deletes it. Pull it back before you let go, and it stays.
+        Swipe a note left. The red fills up as you go. When it reaches the note
+        you feel a firm tap, and letting go deletes it. Pull it back, and it
+        stays.
       </Hint>
     </div>
+  );
+}
+
+function Opening() {
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Menu>
+          <MenuTrigger render={<Button variant="secondary" />}>
+            Actions
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem>Rename</MenuItem>
+            <MenuItem>Share</MenuItem>
+          </MenuContent>
+        </Menu>
+        <Select defaultValue="day">
+          <SelectTrigger aria-label="How often" className="w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="day">Every day</SelectItem>
+            <SelectItem value="week">Every week</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <Hint>
+        The page dims behind anything that opens, with the faintest tap. Picking
+        an option is a light one.
+      </Hint>
+    </Card>
   );
 }
 
@@ -240,7 +267,7 @@ function Outcomes() {
           Finish
         </Button>
       </Outcome>
-      <Outcome title="Needs you" about="Two even taps, the same note twice">
+      <Outcome title="Needs you" about="Two even taps, one long note">
         <Dialog onOpenChange={(open) => open && feedback('ask')}>
           <DialogTrigger render={<Button size="sm" variant="destructive" />}>
             Remove
@@ -261,7 +288,7 @@ function Outcomes() {
           </DialogContent>
         </Dialog>
       </Outcome>
-      <Outcome title="Failed" about="Three dull taps, two notes going down">
+      <Outcome title="Failed" about="Three dull taps, a quick double note">
         <Button
           size="sm"
           variant="secondary"
@@ -283,54 +310,29 @@ export const FeedbackView = View.make(
     return (
       <Screen
         title="Feedback"
-        subtitle="How the app answers a finger. Pick a feel, then try everything below."
+        subtitle="How the app answers a finger. Try everything below."
       >
         <div {...root} className="space-y-10">
           {settings !== null && (
-            <Section title="The feel, in the whole app">
-              <Card className="space-y-5">
-                <Setting title="A press">
-                  <SegmentedControl
-                    aria-label="A press"
-                    value={settings.press}
-                    onValueChange={(press) =>
-                      press !== null &&
-                      send({ _tag: 'Chosen', settings: { ...settings, press } })
-                    }
-                  >
-                    {PRESSES.map((press) => (
-                      <SegmentedControlItem key={press} value={press}>
-                        {press}
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
-                </Setting>
-                <Setting title="Sound">
-                  <SegmentedControl
-                    aria-label="Sound"
-                    value={settings.sound}
-                    onValueChange={(sound) =>
-                      sound !== null &&
-                      send({ _tag: 'Chosen', settings: { ...settings, sound } })
-                    }
-                  >
-                    {SOUNDS.map((sound) => (
-                      <SegmentedControlItem key={sound} value={sound}>
-                        {sound}
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
-                </Setting>
+            <Section title="On or off, in the whole app">
+              <Card className="divide-y divide-border p-0 sm:p-0">
                 <SwitchRow
-                  title="Buttons tap back"
-                  className="-mx-2 rounded-control px-2"
-                  caption="A faint tick as you touch one"
-                  checked={settings.isTapping}
-                  onCheckedChange={(isTapping) =>
+                  title="Haptics"
+                  className="px-4"
+                  checked={settings.haptics}
+                  onCheckedChange={(haptics) =>
                     send({
                       _tag: 'Chosen',
-                      settings: { ...settings, isTapping },
+                      settings: { ...settings, haptics },
                     })
+                  }
+                />
+                <SwitchRow
+                  title="Sounds"
+                  className="px-4"
+                  checked={settings.sounds}
+                  onCheckedChange={(sounds) =>
+                    send({ _tag: 'Chosen', settings: { ...settings, sounds } })
                   }
                 />
               </Card>
@@ -345,6 +347,9 @@ export const FeedbackView = View.make(
           </Section>
           <Section title="Changing">
             <Changing />
+          </Section>
+          <Section title="Opening">
+            <Opening />
           </Section>
           <Section title="Moving">
             <Moving

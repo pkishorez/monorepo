@@ -11,10 +11,9 @@ import {
 } from '@ui-sdk/react/select';
 import type { SelectProps as PrimitiveProps } from '@ui-sdk/react/select';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
-import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
-import { Overlay, answerPress } from '../shared/index.ts';
+import { Overlay, answerPress, useLayer } from '../shared/index.ts';
 import {
   CHEVRON_CLASS,
   CONTENT_CLASS,
@@ -41,21 +40,27 @@ export function Select<
   T = string,
   Multiple extends boolean | undefined = false,
 >(props: SelectProps<T, Multiple>) {
-  const [opened, setOpened] = useState(props.defaultOpen ?? false);
-  const open = props.open ?? opened;
+  const layer = useLayer(props);
+  const tell = props.onValueChange as
+    | ((...change: ReadonlyArray<unknown>) => void)
+    | undefined;
+  const heard = {
+    ...props,
+    onValueChange: (...change: ReadonlyArray<unknown>) => {
+      feedback('change');
+      tell?.(...change);
+    },
+  } as SelectProps<T, Multiple>;
   const modal = props.modal ?? true;
   return (
     <>
       <Primitive<T, Multiple>
-        {...props}
+        {...heard}
         modal={modal}
         presentation="popover"
-        onOpenChange={(next, details) => {
-          setOpened(next);
-          props.onOpenChange?.(next, details);
-        }}
+        onOpenChange={layer.onOpenChange}
       />
-      {modal === false ? null : <Overlay open={open} />}
+      {modal === false ? null : <Overlay open={layer.open} />}
     </>
   );
 }

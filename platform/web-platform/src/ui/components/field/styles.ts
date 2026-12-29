@@ -16,4 +16,4 @@ export const FIELD_LEGEND_CLASS =
 export const FIELD_GROUP_CLASS = 'flex flex-col gap-4';
 
 export const LABEL_CLASS =
-  'inline-flex items-center gap-2 text-label text-foreground has-data-disabled:cursor-not-allowed has-data-disabled:text-muted-foreground';
+  'press [--press-weight:1.5] inline-flex items-center gap-2 text-label text-foreground has-data-disabled:cursor-not-allowed has-data-disabled:text-muted-foreground';

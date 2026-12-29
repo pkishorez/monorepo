@@ -7,7 +7,8 @@ const CHECKED = 'data-checked:border-foreground data-checked:bg-foreground';
 
 const HOVER = 'not-data-disabled:data-unchecked:hover:bg-accent';
 
-const PRESS = 'press [--press-weight:3]';
+const PRESS =
+  'press [--press-weight:3] in-[label[data-pressed]]:[--press-weight:0]';
 
 const DOT = cn(
   "before:block before:size-2.5 before:rounded-full before:bg-background before:content-[''] pointer-fine:before:size-1.5",

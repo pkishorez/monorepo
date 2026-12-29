@@ -8,7 +8,8 @@ const CHECKED =
 
 const HOVER = 'not-data-disabled:data-unchecked:hover:bg-accent';
 
-const PRESS = 'press [--press-weight:3]';
+const PRESS =
+  'press [--press-weight:3] in-[label[data-pressed]]:[--press-weight:0]';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';

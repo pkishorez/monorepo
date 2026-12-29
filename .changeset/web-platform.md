@@ -62,7 +62,9 @@
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.
 - The Account menu leaves for Google at once, without the Login Screen.
 - A `Spinner` is two dots that come together and part, in place of a ring that turns. A busy `StatusDot` and an `Activity` draw the same.
-- A press is seen, even the quickest tap: a button sinks at once and springs back. A `Switch` stretches while held, a `Checkbox` draws its check, and on touch both, and a `Radio`, are larger.
-- A `SwipeRow` fills with solid color once letting go will act.
+- A press is seen, even the quickest tap: a button sinks at once and springs back. A `Checkbox` draws its check, and on touch it, a `Radio` and a `Switch` are larger. In a `Label`, a checkbox or a radio sinks with its words.
+- A `SwipeRow` fills with solid color as the finger goes, full where letting go will act.
+- A `Menu` and a `ContextMenu` dim the page, as a `Select` and a `Popover` do, and what opened them stays bright. Under a `Sidebar` with `stage` it does too, where it was dimmed with the page.
+- A long press opens a `ContextMenu` in 350ms, where it took 500ms.
 - In the dark theme, menus, dialogs and toasts stand clear of what is under them: a lighter fill, an edge of light and a deeper shadow.
 - Red, quiet text and the focus ring have more contrast in the light theme, and red in paper. A toast's success and warning icons have their color.

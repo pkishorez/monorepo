@@ -2,6 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Checkbox } from '../../checkbox/index.ts';
 import { Input } from '../../input/index.ts';
 import {
   Field,
@@ -131,5 +132,24 @@ describe('Label', () => {
     expect(label.tagName).toBe('LABEL');
     expect(label.htmlFor).toBe('terms');
     expect(classes(label)).toContain('text-label');
+  });
+
+  it('answers a press as one with the checkbox in it, and not around a text field', () => {
+    const pressed = (control: ReactNode) => {
+      act(() => root.render(<Label>Milk {control}</Label>));
+      const label = host.querySelector('label')!;
+      act(
+        () =>
+          void label.dispatchEvent(
+            new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+          ),
+      );
+      const answered = label.hasAttribute('data-pressed');
+      act(() => root.render(null));
+      return answered;
+    };
+    expect(pressed(<Checkbox />)).toBe(true);
+    expect(pressed(<Checkbox disabled />)).toBe(false);
+    expect(pressed(<Input />)).toBe(false);
   });
 });

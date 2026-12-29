@@ -1,5 +1,5 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
-import { Actor } from '@kestack/kabuki';
+import { Actor, Command } from '@kestack/kabuki';
 import { Navigation, Router } from '@kestack/kabuki/routing';
 import { parseShellPath, shellOpens } from '@kestack/web-platform/shell';
 import {
@@ -13,7 +13,15 @@ import { ColorLive } from './color.ts';
 import { FeedbackLive } from './feedback.ts';
 import { HapticsLive } from './haptics.ts';
 import { OverviewLive } from './overview.ts';
-import { Feel, Settings, moments, playMoment } from './shared/feel/index.ts';
+import {
+  DEFAULTS,
+  Feel,
+  Settings,
+  keepSettings,
+  moments,
+  playMoment,
+  readSettings,
+} from './shared/feel/index.ts';
 import { UpdatesLive } from './updates.ts';
 
 const AUTH_WORKER_MAX_ACCOUNTS = 5;
@@ -27,17 +35,18 @@ const placeFor = (path: string) => {
       : null;
 };
 
+const keep = Command.make('keep', { args: Settings, run: keepSettings });
+
 const AppLive = Actor.define('App', {
   requires: [Navigation, Haptics],
   model: { feel: Settings },
   message: {
     DeepLinked: { path: Schema.String },
+    FeelRead: { feel: Settings },
     FeelChosen: { feel: Settings },
   },
 }).build({
-  init: () => ({
-    model: { feel: { press: 'Sink', sound: 'Softer', isTapping: true } },
-  }),
+  init: () => ({ model: { feel: DEFAULTS } }),
   provides: {
     capabilities: [...CurrentAccount.capabilities, Feel],
     layer: (self) =>
@@ -60,6 +69,12 @@ const AppLive = Actor.define('App', {
     }),
   },
   workers: {
+    feel: {
+      run: (self) =>
+        Effect.flatMap(readSettings, (feel) =>
+          self.send({ _tag: 'FeelRead', feel }),
+        ),
+    },
     feedback: {
       run: (self) =>
         Stream.runForEach(moments, (moment) =>
@@ -79,7 +94,8 @@ const AppLive = Actor.define('App', {
     },
   },
   on: {
-    FeelChosen: ({ feel }) => ({ model: { feel } }),
+    FeelRead: ({ feel }) => ({ model: { feel } }),
+    FeelChosen: ({ feel }) => ({ model: { feel }, command: keep(feel) }),
     DeepLinked: ({ path }) => {
       const place = placeFor(path);
       return place === null ? {} : { command: Router.push(place) };

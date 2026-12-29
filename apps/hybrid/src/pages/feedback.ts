@@ -18,8 +18,8 @@ export const FeedbackPage = Actor.define('Feedback', {
   message: {
     SettingsRead: { settings: Settings },
     Chosen: Schema.Struct({ settings: Settings }).annotate({
-      title: 'Choose the feel',
-      description: 'Set how a press moves, whether it taps, and the sounds.',
+      title: 'Turn feedback on or off',
+      description: 'Turn every haptic, or every sound, on or off.',
     }),
     NoteSwiped: Schema.Struct({ note: Schema.String }).annotate({
       title: 'Swipe a note away',

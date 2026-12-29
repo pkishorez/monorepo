@@ -298,11 +298,12 @@ replaced it and why.
 - **A segmented control's pill is drawn once,** behind every option, and
   slides to the checked one, moving and changing width only. It is placed
   at once the first time, and under reduced motion.
-- **A switch's thumb stretches while it is held, and lands with `ease-land`.**
-  The spring starts fast, so taps in a row still answer at once. Its width
-  changes, which nothing else here does: it is one small shape with nothing
-  beside it to move. Under reduced motion the thumb jumps and only the color
-  fades.
+- **A switch's thumb only slides, in 250ms on `ease-out`,** and the track
+  changes color on the same time and curve, so they read as one thing. It once
+  stretched while held and landed with a spring; that looked loose. Under
+  reduced motion the thumb jumps and only the color fades.
+- **A checkbox or a radio sinks with its words.** The whole `Label` answers the
+  press, wherever it is touched, and the box does not sink again inside it.
 - **A checkbox's check draws itself** as the box springs back from the press.
 - **A scrollbar shows while the pointer is over its area or it scrolls,**
   fading in 150ms, and lets presses through while hidden. On touch it
@@ -353,8 +354,8 @@ replaced it and why.
   theme, like a shadow, not a token. Black at 40% alone was too faint to
   set the page aside, above all in the dark themes, where black on
   near-black barely shows; the blur does that in any theme. One dim,
-  in `shared/`, behind every popup that holds the page still: a popover,
-  a select, a dialog and a sheet.
+  in `shared/`, behind every popup that holds the page still: a menu, a
+  context menu, a popover, a select, a dialog and a sheet.
 - **The blur fades in with the dark,** from sharp and clear, on the
   popup's own timing, so the page softens rather than snapping out of
   focus. Behind a sheet it runs on the sheet's own curve, and follows the

@@ -45,6 +45,7 @@ describe('Haptics', () => {
       }),
     );
     expect(buzzes).toEqual([
+      [15],
       [16],
       [18],
       [23],

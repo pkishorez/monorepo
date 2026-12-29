@@ -7,6 +7,7 @@ import { playSound } from './sounds.ts';
 const PATTERN: Record<Moment, Pattern> = {
   press: 'tick',
   change: 'light',
+  open: 'soft',
   pass: 'heavy',
   sent: 'medium',
   done: 'success',
@@ -28,12 +29,8 @@ export const moments: Stream.Stream<Moment> = Stream.callback<Moment>((queue) =>
 export const playMoment = (moment: Moment, settings: Settings) =>
   Effect.gen(function* () {
     const haptics = yield* Haptics;
-    if (
-      haptics._tag === 'Available' &&
-      (moment !== 'press' || settings.isTapping)
-    )
+    if (settings.haptics && haptics._tag === 'Available')
       yield* Effect.forkChild(haptics.play(PATTERN[moment]));
-    yield* Effect.ignore(
-      Effect.tryPromise(() => playSound(moment, settings.sound)),
-    );
+    if (settings.sounds)
+      yield* Effect.ignore(Effect.tryPromise(() => playSound(moment)));
   });

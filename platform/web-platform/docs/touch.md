@@ -123,12 +123,13 @@ Whoever opens a Picker chooses its Picker Mode for touch:
   scrolls instead, wherever the finger lands, a Session row included.
 - Swipe down closes a Drawer.
 - A long press on a thing opens its actions, through `ContextMenu`: it darkens
-  and sinks while it is held, and the menu opens after half a second. Once the
+  and sinks while it is held, and the menu opens after 350ms. Once the
   menu is open, the finger still down neither scrolls nor swipes.
 - That same finger may slide to an action, which is marked under it, and lift
   to run it, so hold, slide and lift is one movement. Lifted away from the
   menu it closes, and lifted where it was the menu stays, to be tapped.
-- The long press is timed by UI SDK: 500ms, dropped past 10px of movement,
+- The long press is 350ms, timed by UI SDK's `bindHold` as its own menu holds
+  for 500ms, which felt slow. It is dropped past 10px of movement,
   and its release never also clicks. The area waits 100ms before it darkens,
   so a scroll or a tap never flashes it, and it buzzes where a page can. While
   the menu is open the area stays marked, so it is clear whose menu it is.

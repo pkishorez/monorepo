@@ -2,6 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onFeedback, type Moment } from '../../../foundations/index.ts';
 import { Button } from '../../button/index.ts';
 import {
   Menu,
@@ -135,5 +136,39 @@ describe('Menu', () => {
     ).not.toBeNull();
     expect(classes(slot('menu-separator'))).toContain('bg-border');
     expect(classes(slot('menu-group-label'))).toContain('text-caption');
+  });
+
+  it('dims the page while open, unless not modal', () => {
+    draw({ defaultOpen: true }, <MenuItem value="rename">Rename</MenuItem>);
+    expect(slot('overlay')?.hasAttribute('data-open')).toBe(true);
+    draw({ modal: false }, <MenuItem value="rename">Rename</MenuItem>);
+    expect(slot('overlay')).toBeNull();
+  });
+
+  it('says that it opened, then each pick, once', () => {
+    const heard: Array<Moment> = [];
+    const stop = onFeedback((moment) => heard.push(moment));
+    draw(
+      {},
+      <>
+        <MenuItem>Rename</MenuItem>
+        <MenuCheckboxItem value="pinned" closeOnSelect={false}>
+          Pinned
+        </MenuCheckboxItem>
+        <MenuRadioGroup defaultValue="day">
+          <MenuRadioItem value="week" closeOnSelect={false}>
+            Week
+          </MenuRadioItem>
+        </MenuRadioGroup>
+      </>,
+    );
+    act(() => trigger()?.click());
+    expect(heard).toEqual(['open']);
+    for (const name of ['menu-checkbox-item', 'menu-radio-item', 'menu-item']) {
+      heard.length = 0;
+      act(() => slot(name)?.click());
+      expect(heard, name).toEqual(['change']);
+    }
+    stop();
   });
 });

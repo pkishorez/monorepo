@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 const area = () =>
-  host.querySelector<HTMLElement>('[data-slot="menu-context-trigger"]')!;
+  host.querySelector<HTMLElement>('[data-slot="context-menu"]')!;
 const thing = () => host.querySelector('button')!;
 const menu = () => document.querySelector('[data-slot="menu-content"]');
 
@@ -115,7 +115,7 @@ describe('ContextMenu', () => {
     draw();
     touch('pointerdown');
     expect(area().hasAttribute('data-holding')).toBe(true);
-    await wait(450);
+    await wait(300);
     expect(menu()).toBeNull();
     await wait(100);
     expect(menu()).not.toBeNull();

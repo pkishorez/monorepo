@@ -40,8 +40,10 @@ export const DRAWER_UNDER_CLASS =
 
 export const CONTENT_CLASS = `${ROOM_SURFACE} relative flex min-w-0 flex-col overflow-hidden bg-background`;
 
+export const CONTENT_ASIDE_CLASS = 'z-sticky';
+
 export const CONTENT_UNDER_CLASS =
-  'z-sticky outline outline-transparent backface-hidden';
+  'outline outline-transparent backface-hidden';
 
 export const CONTENT_FLAT = {
   md: 'md:transform-none! md:rounded-none! md:shadow-none',

@@ -2,6 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { onFeedback, type Moment } from '../../../foundations/index.ts';
 import {
   Select,
   SelectContent,
@@ -101,10 +102,14 @@ describe('Select', () => {
 
   it('chooses an option when it is pressed', () => {
     draw({ defaultOpen: true });
+    const heard: Array<Moment> = [];
+    const stop = onFeedback((moment) => heard.push(moment));
     const editor = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="select-item"]'),
     ].find((option) => option.textContent === 'Editor');
     act(() => editor?.click());
+    stop();
     expect(slot('select-value')?.textContent).toBe('Editor');
+    expect(heard).toEqual(['change']);
   });
 });

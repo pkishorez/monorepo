@@ -59,7 +59,8 @@ How the Sidebar block behaves, and why. The swipes are in
   read from a hidden element padded by the safe areas, again as the
   screen turns or resizes.
 - Under `stage`, the page has no perspective while shut, so at rest it has no
-  transform at all.
+  transform at all. It takes a layer, over the drawer, only while it is aside:
+  at rest one would keep the button a menu opened from under the menu's dim.
 - Under every effect but `overlay`, the page tints as it moves aside with a
   wash of its ink, 6% in a light theme and 9% in a dark one, so its edge stays
   plain against the room around it.

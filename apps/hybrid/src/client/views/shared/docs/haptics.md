@@ -1,7 +1,7 @@
 ## What it is
 
-Touch feedback, as seven named patterns. Four are taps: tick, light, medium
-and heavy. Three say how something went: success, attention and error. Every
+Touch feedback, as eight named patterns. Five are taps: soft, tick, light,
+medium and heavy. Three say how something went: success, attention and error. Every
 platform plays the same table, so a success feels like a success on any
 phone.
 

@@ -1,5 +1,6 @@
 export { Beside, Besides, useBesides, WithinScreen } from './beside.tsx';
 export { CLOSES, nearly, OPENS } from './arrive.ts';
+export { useLayer } from './layer.ts';
 export { OVERLAY_CLASS, Overlay } from './overlay.tsx';
 export {
   matches,

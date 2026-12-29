@@ -10,6 +10,7 @@ import {
 import { Label as LabelPrimitive } from '@ui-sdk/react/label';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
+import { answerPress } from '../shared/index.ts';
 import {
   FIELD_CLASS,
   FIELD_DESCRIPTION_CLASS,
@@ -45,6 +46,9 @@ export type FieldGroupProps = Styled<
   ComponentProps<typeof FieldGroupPrimitive>
 >;
 export type LabelProps = Styled<ComponentProps<typeof LabelPrimitive>>;
+
+const LIVE_TOGGLE =
+  ':is([role=checkbox], [role=radio], [role=switch]):not([data-disabled])';
 
 /** A control with its label, description and errors. */
 export function Field({ className, ...props }: FieldProps) {
@@ -127,8 +131,19 @@ export function FieldGroup({ className, ...props }: FieldGroupProps) {
 /**
  * Names a control outside a Field, by `htmlFor` or by wrapping it, as with a checkbox and its text.
  *
- * A press on it reaches the control.
+ * A press on it reaches the control, and around a checkbox, a radio or a
+ * switch it sinks with it, as one thing.
  */
 export function Label({ className, ...props }: LabelProps) {
-  return <LabelPrimitive {...props} className={cn(LABEL_CLASS, className)} />;
+  return (
+    <LabelPrimitive
+      {...props}
+      onPointerDown={(event) => {
+        if (event.currentTarget.querySelector(LIVE_TOGGLE) === null)
+          props.onPointerDown?.(event);
+        else answerPress(props.onPointerDown)(event);
+      }}
+      className={cn(LABEL_CLASS, className)}
+    />
+  );
 }
