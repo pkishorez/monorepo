@@ -12,9 +12,15 @@ import {
 
 export function NoAssistant({
   isLoading,
+  failure,
+  isReading,
+  onReload,
   onConnect,
 }: {
   readonly isLoading: boolean;
+  readonly failure: string | null;
+  readonly isReading: boolean;
+  readonly onReload: () => void;
   readonly onConnect: () => void;
 }) {
   return (
@@ -25,7 +31,21 @@ export function NoAssistant({
         </Header>
       }
     >
-      {!isLoading && (
+      {failure !== null && (
+        <Empty className="pt-16">
+          <EmptyIcon>
+            <MessageCircleIcon />
+          </EmptyIcon>
+          <EmptyTitle>Couldn’t find your Computers</EmptyTitle>
+          <EmptyDescription role="alert">{failure}.</EmptyDescription>
+          <EmptyActions>
+            <Button variant="secondary" disabled={isReading} onClick={onReload}>
+              Try again
+            </Button>
+          </EmptyActions>
+        </Empty>
+      )}
+      {!isLoading && failure === null && (
         <Empty className="pt-16">
           <EmptyIcon>
             <MessageCircleIcon />

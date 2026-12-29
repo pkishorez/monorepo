@@ -21,6 +21,8 @@ type Args = Readonly<Record<string, unknown>>;
 
 const ASK = 'askFirst';
 
+const LONGEST_START = '8 seconds';
+
 const awayNow = (computer: string) =>
   `${computer} is away, so nothing was read or changed there. Say so.`;
 
@@ -39,7 +41,9 @@ const askingFirst = (tool: McpSchema.Tool) =>
 
 export const listTools = (server: RunningServer) =>
   Effect.gen(function* () {
-    const here = (yield* onceStarted(server)).map(({ tool }) => tool);
+    const here = (yield* onceStarted(server, LONGEST_START)).map(
+      ({ tool }) => tool,
+    );
     const places = namedComputers(server.model);
     const known = yield* Effect.forEach(
       places,
@@ -88,7 +92,7 @@ export const callTool = (
       return failed(
         `The User keeps this chat from using ${app}. Go on without it, and say so.`,
       );
-    const tools = yield* onceStarted(server, app);
+    const tools = yield* onceStarted(server, LONGEST_START, app);
     const here = tools.find(({ tool }) => tool.name === name);
     const places = namedComputers(server.model).filter(({ apps, isHere }) =>
       isHere ? here !== undefined : apps.includes(app),

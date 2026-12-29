@@ -49,7 +49,7 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
   again and tries the new address. Still nothing, and the agent hears that it is
   away. A call that broke off midway is never made again by Connect, as it may have
   been done.
-- **An App that is still starting is waited for**, up to four seconds, so an App just
+- **An App that is still starting is waited for**, up to eight seconds, so an App just
   added is there for the first question.
 
 ### What waits for the User

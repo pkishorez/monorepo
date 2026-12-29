@@ -12,7 +12,10 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 import type { TabsShape } from '../shape.ts';
 import {
   CONNECT,
+  failureMessage,
   isLoading,
+  isReading,
+  isUnknown,
   shownApp,
   shownChat,
   shownComputer,
@@ -159,6 +162,9 @@ export function Body({
           ) : (
             <NoAssistant
               isLoading={isLoading({ data })}
+              failure={isUnknown({ data }) ? failureMessage({ data }) : null}
+              isReading={isReading({ data })}
+              onReload={() => send({ _tag: 'ReloadAsked' })}
               onConnect={go({ _tag: 'Computers' })}
             />
           )}
