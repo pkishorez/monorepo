@@ -8,6 +8,10 @@ import type {
   ChatSeen,
   FolderList,
   LookingFor,
+  MemorySeen,
+  ScheduleChange,
+  ScheduleSeen,
+  When,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { Reply } from '@kestack/ai-toolkit/projection';
 
@@ -36,6 +40,10 @@ type Asked = Effect.Effect<void, AskRefused | ConnectServerUnreachable>;
 type AskAgent = (at: Reach, agentId: string) => Asked;
 
 type AskChat = (at: Reach, chatId: string) => Asked;
+
+type AskSchedule = (at: Reach, scheduleId: string) => Asked;
+
+type AskMemory = (at: Reach, memoryId: string) => Asked;
 
 type ChangeBuild = (
   at: Reach,
@@ -106,10 +114,30 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         askId: string,
         isYes: boolean,
+        when: When | null,
       ) => Asked;
       readonly rename: (at: Reach, chatId: string, title: string) => Asked;
       readonly remove: AskChat;
       readonly restore: AskChat;
+    };
+    readonly schedules: {
+      readonly watch: (
+        at: Reach,
+      ) => Stream.Stream<ReadonlyArray<ScheduleSeen>, ConnectServerUnreachable>;
+      readonly change: (
+        at: Reach,
+        scheduleId: string,
+        change: ScheduleChange,
+      ) => Asked;
+      readonly remove: AskSchedule;
+      readonly restore: AskSchedule;
+    };
+    readonly memories: {
+      readonly watch: (
+        at: Reach,
+      ) => Stream.Stream<ReadonlyArray<MemorySeen>, ConnectServerUnreachable>;
+      readonly forget: AskMemory;
+      readonly restore: AskMemory;
     };
     readonly appData: {
       readonly delete: (

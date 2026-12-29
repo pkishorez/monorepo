@@ -41,4 +41,6 @@ Each word of an agent is kept in `connect.sqlite` before anyone sees it, so a ch
 
 A chat uses the Apps on all your Computers: it adds, reads and changes what you ask, and says when a Computer is away. Choose which Apps a chat may use, in the chat or before it begins. It asks before it deletes anything in an App, and before it uses an App you switched off.
 
+The Assistant does things by itself: say “every Monday at 9, clean up my todos”, say yes, and it does so in that chat. Pause, change or remove what is scheduled under **Scheduled**. A Computer that was asleep does it once when it wakes, and says it was late. Tell it something to remember, and every chat on that Computer knows it.
+
 An App that is still starting is waited for, so an AI no longer misses the tools of an App just added.

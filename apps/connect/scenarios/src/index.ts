@@ -2,7 +2,10 @@ import type { Sections } from '@kestack/workbench/scenario';
 import useYourApps from './ai/use-your-apps.ts';
 import chooseApps from './assistant/choose-apps.ts';
 import firstChat from './assistant/first-chat.ts';
+import memory from './assistant/memory.ts';
+import missed from './assistant/missed.ts';
 import primaryComputer from './assistant/primary-computer.ts';
+import schedules from './assistant/schedules.ts';
 import setUpAgents from './assistant/set-up-agents.ts';
 import severalComputers from './assistant/several-computers.ts';
 import removeAComputer from './cleaning-up/remove-a-computer.ts';
@@ -53,6 +56,9 @@ export default {
       'primary-computer': primaryComputer,
       'choose-apps': chooseApps,
       'several-computers': severalComputers,
+      schedules,
+      missed,
+      memory,
     },
   },
   'local-apps': {

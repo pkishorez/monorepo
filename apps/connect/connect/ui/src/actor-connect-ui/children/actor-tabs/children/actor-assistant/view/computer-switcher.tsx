@@ -43,7 +43,7 @@ export function ComputerSwitcher({
           content: (
             <>
               <p className="pt-2 pb-3 text-body text-pretty text-muted-foreground">
-                Each Computer keeps its own chats.
+                Each Computer keeps its own chats, and what is scheduled there.
               </p>
               <RadioGroup
                 aria-label="Computer"

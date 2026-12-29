@@ -1,4 +1,5 @@
 import {
+  Clock,
   Context,
   Deferred,
   Effect,
@@ -10,7 +11,12 @@ import {
   Stream,
 } from 'effect';
 import type { Scope } from 'effect';
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
+import {
+  FetchHttpClient,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import { Socket } from 'effect/socket';
@@ -50,6 +56,8 @@ import { AssistantData } from '../services/assistant-data/contract/index.ts';
 import type {
   AgentRecord,
   ChatRecord,
+  MemoryRecord,
+  ScheduleRecord,
 } from '../services/assistant-data/contract/index.ts';
 import { assistantData } from '../services/assistant-data/fake/index.ts';
 import { CodingAgents } from '../services/coding-agents/contract/index.ts';
@@ -249,6 +257,23 @@ export interface Started {
   readonly pressData: (control: string) => Effect.Effect<void, unknown>;
 }
 
+const clockSetTo = (startsAt: number) =>
+  Effect.map(Clock.Clock, (real): Clock.Clock => {
+    const ahead = startsAt - real.currentTimeMillisUnsafe();
+    const now = () => real.currentTimeMillisUnsafe() + ahead;
+    const nanos = () =>
+      real.currentTimeNanosUnsafe() + BigInt(ahead) * 1_000_000n;
+    return {
+      currentTimeMillisUnsafe: now,
+      currentTimeMillis: Effect.sync(now),
+      currentTimeNanosUnsafe: nanos,
+      currentTimeNanos: Effect.sync(nanos),
+      monotonicTimeNanosUnsafe: () => real.monotonicTimeNanosUnsafe(),
+      monotonicTimeNanos: real.monotonicTimeNanos,
+      sleep: (duration) => real.sleep(duration),
+    };
+  });
+
 export const connectOnFakeNet = <A, E>(
   options: {
     readonly apps: ReadonlyArray<WantedApp>;
@@ -256,6 +281,9 @@ export const connectOnFakeNet = <A, E>(
     readonly withData?: ReadonlyArray<string>;
     readonly agents?: ReadonlyArray<AgentRecord>;
     readonly chats?: ReadonlyArray<ChatRecord>;
+    readonly schedules?: ReadonlyArray<ScheduleRecord>;
+    readonly memories?: ReadonlyArray<MemoryRecord>;
+    readonly startsAt?: number;
     readonly programs?: Parameters<typeof processes>[0]['programs'];
   },
   test: (
@@ -295,6 +323,7 @@ export const connectOnFakeNet = <A, E>(
             Layer.effect(AppFolders)(Effect.service(AppFolders)),
             Layer.effect(AssistantData)(Effect.service(AssistantData)),
             Layer.effect(CodingAgents)(Effect.service(CodingAgents)),
+            Layer.effect(FetchHttpClient.Fetch)(FetchHttpClient.Fetch),
             relayForwardingLayer,
           ),
         ),
@@ -303,6 +332,8 @@ export const connectOnFakeNet = <A, E>(
     const data = Context.get(services, AssistantData);
     yield* Effect.forEach(options.agents ?? [], data.keepAgent);
     yield* Effect.forEach(options.chats ?? [], data.keepChat);
+    yield* Effect.forEach(options.schedules ?? [], data.keepSchedule);
+    yield* Effect.forEach(options.memories ?? [], data.keepMemory);
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
@@ -354,5 +385,12 @@ export const connectOnFakeNet = <A, E>(
         world.control('codingAgents', control, payload),
       pressData: (control) => world.control('assistantData', control, {}),
     });
-  }).pipe(Effect.scoped, Effect.provide(world.layer));
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(world.layer),
+    Effect.provideServiceEffect(
+      Clock.Clock,
+      clockSetTo(options.startsAt ?? Date.now()),
+    ),
+  );
 };

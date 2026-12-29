@@ -5,7 +5,7 @@ import type {
   ChatSeen,
   ChatStatus,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { Ask, AssistantShape, Chat } from '../shape.ts';
+import type { AssistantShape, Chat } from '../shape.ts';
 
 type Model = InstanceOf<typeof AssistantShape>['model'];
 
@@ -69,31 +69,23 @@ export const keptPrompts = ({ keeping }: Model, { chatId, prompts }: Chat) => {
 
 type Asks = Pick<Model, 'asks'>;
 
-export const findAsk = (
-  { asks }: Asks,
-  { chatId, askId }: Pick<Ask, 'askId' | 'chatId'>,
-) => asks.find((ask) => ask.chatId === chatId && ask.askId === askId);
+interface OneAsk {
+  readonly chatId: string;
+  readonly askId: string;
+}
 
-export const asksBut = (
-  { asks }: Asks,
-  { chatId, askId }: Pick<Ask, 'askId' | 'chatId'>,
-) => asks.filter((ask) => ask.chatId !== chatId || ask.askId !== askId);
+export const findAsk = ({ asks }: Asks, { chatId, askId }: OneAsk) =>
+  asks.find((one) => one.chatId === chatId && one.ask.askId === askId);
+
+export const asksBut = ({ asks }: Asks, { chatId, askId }: OneAsk) =>
+  asks.filter((one) => one.chatId !== chatId || one.ask.askId !== askId);
 
 export const asksWithout = ({ asks }: Asks, chatId: string) =>
   asks.filter((ask) => ask.chatId !== chatId);
 
 const openAsks = ({ asks }: Asks, { chatId }: Chat) =>
-  asks.flatMap(({ answer, ...ask }) =>
-    ask.chatId === chatId && answer === null
-      ? [
-          {
-            askId: ask.askId,
-            app: ask.app,
-            computer: ask.computer,
-            question: ask.question,
-          },
-        ]
-      : [],
+  asks.flatMap((one) =>
+    one.chatId === chatId && one.answer === null ? [one.ask] : [],
   );
 
 const statusOf = (model: Asks, chat: Chat): ChatStatus => {
@@ -107,7 +99,7 @@ const statusOf = (model: Asks, chat: Chat): ChatStatus => {
     : 'Resting';
 };
 
-const keptChats = ({ chats, keeping }: Model) =>
+export const keptChats = ({ chats, keeping }: Model) =>
   chats.flatMap((chat) => {
     const kept = keeping[chat.chatId];
     return (kept === undefined ? chat : kept.before) ?? [];

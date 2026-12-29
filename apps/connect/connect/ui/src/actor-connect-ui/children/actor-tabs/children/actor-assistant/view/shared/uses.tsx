@@ -77,6 +77,9 @@ export function Uses({
               ))}
             </ListSection>
           )}
+          <p className="pt-3 text-caption text-pretty text-muted-foreground">
+            Scheduling and memory are always there.
+          </p>
           <DrawerActions>
             <DrawerClose render={<Button />}>Done</DrawerClose>
           </DrawerActions>

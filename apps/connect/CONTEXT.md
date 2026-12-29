@@ -105,8 +105,16 @@ One conversation with the Assistant. It lives on one Computer and stays with one
 _Avoid_: thread, session, conversation
 
 **Ask**:
-What a chat waits for a yes or no to: using an App switched off for it, or deleting something.
+What a chat waits for a yes or no to: using an App switched off for it, deleting something, or doing something later.
 _Avoid_: permission, approval, confirmation
+
+**Schedule**:
+Something a chat does by itself at a time, once or every week. It belongs to its chat.
+_Avoid_: job, cron, routine, automation, reminder
+
+**Memory**:
+One sentence every chat on a Computer starts with, because the User asked for it.
+_Avoid_: note, preference, instruction
 
 **Primary**:
 Of a Computer: the one the Assistant always opens on. The first one connected is, until the User chooses another.

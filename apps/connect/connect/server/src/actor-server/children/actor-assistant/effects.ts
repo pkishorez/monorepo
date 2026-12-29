@@ -1,7 +1,10 @@
 import { Clock, Effect, Schedule, Stream } from 'effect';
+import { momentLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
+import { nextAfter, PASSED } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape } from './shape.ts';
 import { findAsk, liveChats, seenChats, titleFor } from './shared/index.ts';
 
@@ -77,23 +80,26 @@ const onceKept = (self: Self, chatId: string) =>
     if (why !== undefined) return yield* refuse(why);
   });
 
-const allowed = (self: Self, ask: Asked) =>
+const decided = (self: Self, asked: Asked) =>
   Effect.gen(function* () {
     const call = crypto.randomUUID();
-    yield* self.send({ _tag: 'LeaveAsked', ask, call });
+    const which = { chatId: asked.chatId, askId: asked.ask.askId };
+    yield* self.send({ _tag: 'LeaveAsked', asked, call });
     const { model } = yield* self
-      .until(({ model }) => findAsk(model, ask)?.answer !== null)
+      .until(({ model }) => findAsk(model, which)?.answer !== null)
       .pipe(
         Effect.onInterrupt(() =>
-          self.send({
-            _tag: 'CallDropped',
-            chatId: ask.chatId,
-            askId: ask.askId,
-            call,
-          }),
+          self.send({ _tag: 'CallDropped', ...which, call }),
         ),
       );
-    return findAsk(model, ask)?.answer ?? false;
+    const found = findAsk(model, which);
+    return found?.answer === true ? found.ask : null;
+  });
+
+const timeAhead = (when: When) =>
+  Effect.gen(function* () {
+    const at = nextAfter(when, yield* Clock.currentTimeMillis);
+    return at ?? (yield* refuse(PASSED));
   });
 
 const agentHere = (agentId: string) =>
@@ -138,7 +144,7 @@ export const operations = {
           startedAt: at,
           saidAt: at,
           removedAt: null,
-          prompts: [{ promptId, text, at }],
+          prompts: [{ promptId, text, at, due: null }],
           begun: null,
           session: null,
           problem: null,
@@ -154,7 +160,12 @@ export const operations = {
       yield* self.send({
         _tag: 'SendAsked',
         chatId,
-        prompt: { promptId, text, at: yield* Clock.currentTimeMillis },
+        prompt: {
+          promptId,
+          text,
+          at: yield* Clock.currentTimeMillis,
+          due: null,
+        },
       });
       yield* onceKept(self, chatId);
     }),
@@ -168,31 +179,51 @@ export const operations = {
     Effect.gen(function* () {
       const { without } = yield* chatAt(self, chatId);
       if (!without.includes(app)) return true;
-      const isAllowed = yield* allowed(self, {
-        askId: `use ${app}`,
-        chatId,
-        app,
-        computer: null,
-        question: null,
-      });
+      const isAllowed =
+        (yield* decided(self, {
+          chatId,
+          ask: { _tag: 'Use', askId: `use ${app}`, app },
+        })) !== null;
       if (isAllowed) yield* onceKept(self, chatId);
       return isAllowed;
     }),
   mayDo: (self, { chatId, app, computer, question }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
-      return yield* allowed(self, {
-        askId: JSON.stringify([app, computer, question]),
+      const ask = yield* decided(self, {
         chatId,
-        app,
-        computer,
-        question,
+        ask: {
+          _tag: 'Delete',
+          askId: JSON.stringify([app, computer, question]),
+          app,
+          computer,
+          question,
+        },
       });
+      return ask !== null;
     }),
-  decide: (self, { chatId, askId, isYes }) =>
+  mayPlan: (self, { chatId, what, when }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
-      yield* self.send({ _tag: 'Decided', chatId, askId, isYes });
+      const next = yield* timeAhead(when);
+      const ask = yield* decided(self, {
+        chatId,
+        ask: {
+          _tag: 'Schedule',
+          askId: JSON.stringify([what, when]),
+          what,
+          when,
+          first: momentLine(new Date(next)),
+        },
+      });
+      return ask?._tag === 'Schedule' ? ask.when : null;
+    }),
+  decide: (self, { chatId, askId, isYes, when }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      const ask = findAsk((yield* self.get).model, { chatId, askId })?.ask;
+      if (isYes && ask?._tag === 'Schedule') yield* timeAhead(when ?? ask.when);
+      yield* self.send({ _tag: 'Decided', chatId, askId, isYes, when });
       yield* onceKept(self, chatId);
     }),
   settled: (self, { chatId }) => onceKept(self, chatId),

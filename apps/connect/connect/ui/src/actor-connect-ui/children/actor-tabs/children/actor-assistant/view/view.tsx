@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Header } from '@kestack/web-platform/ui/blocks/header';
+import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
@@ -13,6 +13,13 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsPanels,
+  TabsTab,
+} from '@kestack/web-platform/ui/components/tabs';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
 import { awayLine, linkTo, reachOf } from '../../../../../shared/index.ts';
 import {
@@ -27,11 +34,23 @@ import {
   agentsSeen,
   chatsRead,
   chatsSeen,
+  memoriesSeen,
+  removedLine,
+  schedulesSeen,
 } from '../shared/index.ts';
-import { ChatRows, LoadingChats } from './chat-rows.tsx';
+import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
+import { Memory } from './memory.tsx';
 import { NewChat } from './new-chat.tsx';
-import { Unsent } from './shared/index.ts';
+import { ScheduledRows } from './scheduled-rows.tsx';
+import { LoadingRows, Unsent } from './shared/index.ts';
+
+type Shown = 'Chats' | 'Scheduled';
+
+const PLACEHOLDER = {
+  Chats: 'Ask anything…',
+  Scheduled: 'What should I do, and when?',
+} as const;
 
 export function Body({
   chat,
@@ -44,7 +63,13 @@ export function Body({
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
+  const [shown, setShown] = useState<Shown>('Chats');
   const chats = chatsSeen(self);
+  const schedules =
+    schedulesSeen(self)?.filter(({ state }) => state !== 'Done') ?? null;
+  const memories = memoriesSeen(self);
+  const { removed } = model;
+  const undo = () => send({ _tag: 'UndoAsked' });
   const isPending = chatsRead(self)._tag === 'Pending';
   const isHere = reachOf(props) !== null;
   const away =
@@ -68,13 +93,9 @@ export function Body({
                     'refused',
                     `That didn’t work: ${model.refused}`,
                   ),
-              model.removed === null
+              removed === null
                 ? null
-                : removedNotice(
-                    `“${model.removed.title}” is removed.`,
-                    () => send({ _tag: 'UndoAsked' }),
-                    !isHere,
-                  ),
+                : removedNotice(removedLine(removed), undo, !isHere),
             ]}
             header={
               <Header>
@@ -86,6 +107,23 @@ export function Body({
                   onChoose={(picked) => open(picked, null)}
                   onMakePrimary={() => send({ _tag: 'PrimaryAsked' })}
                 />
+                {(chats.length > 0 || (memories?.length ?? 0) > 0) && (
+                  <HeaderActions>
+                    <Memory
+                      computer={name}
+                      memories={memories}
+                      away={away}
+                      forgotten={
+                        removed?._tag === 'Memory' ? removedLine(removed) : null
+                      }
+                      isOff={!isHere}
+                      onForget={(memoryId) =>
+                        send({ _tag: 'ForgetAsked', memoryId })
+                      }
+                      onUndo={undo}
+                    />
+                  </HeaderActions>
+                )}
               </Header>
             }
             dock={
@@ -101,6 +139,9 @@ export function Body({
                 />
                 <NewChat
                   computer={name}
+                  placeholder={
+                    PLACEHOLDER[chats.length === 0 ? 'Chats' : shown]
+                  }
                   away={away}
                   isHere={isHere}
                   agents={agentsSeen(self)}
@@ -122,7 +163,7 @@ export function Body({
               </>
             }
           >
-            {isPending && isHere && <LoadingChats />}
+            {isPending && isHere && <LoadingRows />}
             {isPending && !isHere && away !== null && (
               <p className="pt-3 text-body text-pretty text-muted-foreground">
                 Its chats show here once {name} is back.
@@ -138,20 +179,67 @@ export function Body({
               </Empty>
             )}
             {chats.length > 0 && (
-              <ChatRows
-                chats={chats}
-                open={chatId}
-                isHere={isHere}
-                agentOf={(agentId) => agentOf(self, agentId)}
-                onOpen={(opened) => open(computerId, opened)}
-                onRename={(renamed) => {
-                  setNaming(renamed);
-                  setIsNaming(true);
-                }}
-                onRemove={(removed) =>
-                  send({ _tag: 'RemoveAsked', chatId: removed })
+              <Tabs
+                className="pt-2"
+                value={shown}
+                onValueChange={(picked) =>
+                  setShown(picked === 'Scheduled' ? 'Scheduled' : 'Chats')
                 }
-              />
+              >
+                <TabsList aria-label="Assistant">
+                  <TabsTab value="Chats">Chats</TabsTab>
+                  <TabsTab value="Scheduled">Scheduled</TabsTab>
+                </TabsList>
+                <TabsPanels>
+                  <TabsPanel value="Chats">
+                    <ChatRows
+                      chats={chats}
+                      open={chatId}
+                      isHere={isHere}
+                      agentOf={(agentId) => agentOf(self, agentId)}
+                      onOpen={(opened) => open(computerId, opened)}
+                      onRename={(renamed) => {
+                        setNaming(renamed);
+                        setIsNaming(true);
+                      }}
+                      onRemove={(removed) =>
+                        send({ _tag: 'RemoveAsked', chatId: removed })
+                      }
+                    />
+                  </TabsPanel>
+                  <TabsPanel value="Scheduled">
+                    {schedules === null && away === null && <LoadingRows />}
+                    {schedules === null && away !== null && (
+                      <p className="pt-2 text-body text-pretty text-muted-foreground">
+                        What is scheduled shows here once {name} is back.
+                      </p>
+                    )}
+                    {schedules?.length === 0 && (
+                      <p className="pt-2 text-body text-pretty text-muted-foreground">
+                        Nothing is scheduled. Say when you want something, such
+                        as “Every Monday at 9, clean up my todos”.
+                      </p>
+                    )}
+                    {schedules !== null && schedules.length > 0 && (
+                      <ScheduledRows
+                        schedules={schedules}
+                        isHere={isHere}
+                        onOpen={(opened) => open(computerId, opened)}
+                        onChange={(scheduleId, change) =>
+                          send({
+                            _tag: 'ScheduleChangeAsked',
+                            scheduleId,
+                            change,
+                          })
+                        }
+                        onRemove={(scheduleId) =>
+                          send({ _tag: 'ScheduleRemoveAsked', scheduleId })
+                        }
+                      />
+                    )}
+                  </TabsPanel>
+                </TabsPanels>
+              </Tabs>
             )}
           </Page>
         </TrailScreen>

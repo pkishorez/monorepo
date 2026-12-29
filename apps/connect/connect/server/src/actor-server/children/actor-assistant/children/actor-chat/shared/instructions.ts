@@ -1,10 +1,25 @@
 import type { NamedComputer } from '../../../../../shared/index.ts';
 
+interface Known {
+  readonly computers: ReadonlyArray<NamedComputer>;
+  readonly memories: ReadonlyArray<{
+    readonly memoryId: string;
+    readonly text: string;
+  }>;
+  readonly isScheduled: boolean;
+}
+
 const WHO =
   'You are the Assistant in Connect. The person you talk with is its User, who may read you on a phone: answer in a few plain words.';
 
 const APPS =
   "The User's Apps are the tools of the MCP server `connect`. The name of a tool begins with its App. For what an App holds, always use its tools, never its files.";
+
+const OWN =
+  'The tools of `connect` with no App in their name are your own. When the User wants something done later or again and again, use `schedule`, never a timer, cron or a reminder of your own. When they tell you something to keep in mind in every chat, use `remember`. Change or stop either with your tools too. The User sees each as a card, so add at most one short sentence.';
+
+const ALONE =
+  'This message was scheduled by the User and sent by itself, so nobody may be reading along. Do it now with what you know, ask nothing you can do without, and say in a line or two what you did. Do not schedule it again.';
 
 const SEVERAL =
   'The User has several computers, and an App keeps other data on each. When asked about all of it, ask every computer that has the App, and say which computer a thing is on. Add something new on this computer when it has the App, unless the User names another. A computer can be away: then say that what it holds is not included.';
@@ -12,12 +27,21 @@ const SEVERAL =
 const appsOn = ({ name, apps, isHere }: NamedComputer) =>
   `- ${name}${isHere ? ' (this computer)' : ''}: ${apps.length === 0 ? 'no Apps' : apps.join(', ')}`;
 
-export const instructionsFor = (computers: ReadonlyArray<NamedComputer>) =>
+export const instructionsFor = ({ computers, memories, isScheduled }: Known) =>
   [
     WHO,
     APPS,
+    OWN,
+    ...(isScheduled ? [ALONE] : []),
     ...(computers.length > 1 ? [SEVERAL] : []),
     ...(computers.length > 0
       ? [`The Apps now:\n${computers.map(appsOn).join('\n')}`]
+      : []),
+    ...(memories.length > 0
+      ? [
+          `What the User asked you to remember, each with its memoryId:\n${memories
+            .map(({ memoryId, text }) => `- ${text} (${memoryId})`)
+            .join('\n')}`,
+        ]
       : []),
   ].join('\n\n');

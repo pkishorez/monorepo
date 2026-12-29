@@ -10,7 +10,6 @@ import {
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { AgentSeen, ChatSeen } from '../../../../../../replica/index.ts';
 import { chatLine } from '../shared/index.ts';
 import { ChatActions } from './shared/index.ts';
@@ -35,7 +34,7 @@ export function ChatRows({
   readonly onRemove: (chatId: string) => void;
 }) {
   return (
-    <List aria-label="Chats" navigable className="pt-2">
+    <List aria-label="Chats" navigable>
       {chats.map((chat) => {
         const { chatId, title, status, saidAt } = chat;
         const tone = DOTS[status];
@@ -77,23 +76,6 @@ export function ChatRows({
           </ListItem>
         );
       })}
-    </List>
-  );
-}
-
-export function LoadingChats() {
-  return (
-    <List aria-hidden className="pt-2">
-      {[0, 1, 2].map((key) => (
-        <ListItem key={key}>
-          <div className={rowClass({ lines: 2, press: false })}>
-            <span className="flex flex-col gap-1.5">
-              <Skeleton className="h-4 w-44" />
-              <Skeleton className="h-3 w-20" />
-            </span>
-          </div>
-        </ListItem>
-      ))}
     </List>
   );
 }

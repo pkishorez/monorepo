@@ -21,6 +21,16 @@ export const adds = (
   computer: Computer = 'Ada-MacBook',
 ) => [press(`Add an App to ${computer}`), press(`Add ${app}`)];
 
+export const starts = (prompt: string) => [
+  scene.type(Locator.label('Ask the Assistant'), prompt),
+  press('Start a chat'),
+];
+
+export const says = (prompt: string) => [
+  scene.type(Locator.label('Reply'), prompt),
+  press('Send reply'),
+];
+
 export const checksForUpdates = [
   press('Computers'),
   press('Connect'),
@@ -84,6 +94,8 @@ export const computers = {
   askFirst: onComputer('AskFirst'),
   fillDisk: onComputer('FillDisk'),
   freeDisk: onComputer('FreeDisk'),
+  sleepFor: (computer: Computer, days: number) =>
+    Scene.control('Computers', 'SleepFor', { computer, days }),
   signOutOfAgent: onAgent('SignOutOfAgent'),
   uninstallAgent: onAgent('UninstallAgent'),
   breakAgent: onAgent('BreakAgent'),

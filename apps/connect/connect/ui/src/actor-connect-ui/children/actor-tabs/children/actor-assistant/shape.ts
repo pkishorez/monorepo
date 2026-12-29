@@ -2,15 +2,25 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  ChangeSchedule,
   ChatSeen,
   Computer,
+  ForgetMemory,
   KnownAgents,
   KnownChats,
+  KnownMemories,
+  KnownSchedules,
   MakePrimary,
+  MemorySeen,
   MessagesOfChat,
   RemoveChat,
+  RemoveSchedule,
   RenameChat,
   RestoreChat,
+  RestoreMemory,
+  RestoreSchedule,
+  ScheduleChange,
+  ScheduleSeen,
   SendToChat,
   StartChat,
 } from '../../../../../replica/index.ts';
@@ -53,9 +63,47 @@ export const NotSent = Schema.Struct({
   why: Why,
 });
 
+const ScheduleId = Schema.String.annotate({ examples: ['cleanup'] });
+
+const MemoryId = Schema.String.annotate({ examples: ['short'] });
+
+export const ScheduleChangeAsked = Schema.Struct({
+  scheduleId: ScheduleId,
+  change: ScheduleChange.annotate({
+    examples: [{ isOn: false }, { isOn: true }],
+  }),
+}).annotate({
+  title: 'Change something scheduled',
+  description: 'Pauses it, turns it on again, or gives it another time.',
+});
+
+export const ScheduleRemoveAsked = Schema.Struct({
+  scheduleId: ScheduleId,
+}).annotate({
+  title: 'Remove from Scheduled',
+  description: 'Never does this again, until Undo puts it back.',
+});
+
+export const ForgetAsked = Schema.Struct({ memoryId: MemoryId }).annotate({
+  title: 'Forget',
+  description:
+    'Leaves this out of every new chat on this Computer, until Undo puts it back.',
+});
+
+export const UndoAsked = Schema.Struct({}).annotate({
+  title: 'Undo',
+  description: 'Puts back what was just removed or forgotten.',
+});
+
+export const Removed = Schema.TaggedUnion({
+  Chat: { chat: ChatSeen, hadSchedules: Schema.Boolean },
+  Schedule: { schedule: ScheduleSeen },
+  Memory: { memory: MemorySeen },
+});
+
 export const AssistantShape = Actor.define('Assistant', {
   description:
-    'The Assistant on one Computer: its chats, a new one started with the first thing written, the one that is open, and what could not be sent',
+    'The Assistant on one Computer: its chats, a new one started with the first thing written, the one that is open, what could not be sent, what is scheduled and what it remembers',
   requires: [
     Cloud,
     ConnectServer,
@@ -68,6 +116,13 @@ export const AssistantShape = Actor.define('Assistant', {
       RenameChat,
       RemoveChat,
       RestoreChat,
+      KnownSchedules,
+      ChangeSchedule,
+      RemoveSchedule,
+      RestoreSchedule,
+      KnownMemories,
+      ForgetMemory,
+      RestoreMemory,
       MakePrimary,
     ),
   ],
@@ -86,7 +141,7 @@ export const AssistantShape = Actor.define('Assistant', {
     started: Schema.Array(Schema.String),
     unsent: Schema.Array(NotSent),
     refused: Schema.NullOr(Why),
-    removed: Schema.NullOr(ChatSeen),
+    removed: Schema.NullOr(Removed),
   },
   message: {
     Went,
@@ -128,10 +183,10 @@ export const AssistantShape = Actor.define('Assistant', {
       title: 'Remove a chat',
       description: 'Takes a chat off the list, until Undo puts it back.',
     }),
-    UndoAsked: Schema.Struct({}).annotate({
-      title: 'Undo',
-      description: 'Puts back the chat that was just removed.',
-    }),
+    ScheduleChangeAsked,
+    ScheduleRemoveAsked,
+    ForgetAsked,
+    UndoAsked,
     PrimaryAsked: Schema.Struct({}).annotate({
       title: 'Always open here',
       description:
@@ -142,9 +197,16 @@ export const AssistantShape = Actor.define('Assistant', {
     Arrived: { promptId: PromptId },
     Done: {},
     Refused: { why: Why },
-    NotRemoved: { chatId: ChatId, why: Why },
-    NotRestored: { chat: ChatSeen, why: Why },
+    NotRemoved: { id: Schema.String, why: Why },
+    NotRestored: { removed: Removed, why: Why },
   },
   emits: { Went, ChatGone: { chatId: ChatId } },
-  data: { agents: KnownAgents.data, chats: KnownChats.data },
+  data: {
+    agents: KnownAgents.data,
+    chats: KnownChats.data,
+    schedules: KnownSchedules.data,
+    memories: KnownMemories.data,
+  },
 });
+
+export type Removed = typeof Removed.Type;

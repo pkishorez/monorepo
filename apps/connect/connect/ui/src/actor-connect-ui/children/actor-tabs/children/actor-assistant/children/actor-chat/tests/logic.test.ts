@@ -4,7 +4,7 @@ import { Story } from '@kestack/kabuki/fake';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../shared/index.ts';
 import { Chat } from '../index.ts';
-import { closedWhy, linesOf } from '../shared/index.ts';
+import { closedWhy, duesIn, linesOf, ranLine } from '../shared/index.ts';
 
 const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   chatId: 'a-chat',
@@ -56,6 +56,9 @@ const props = (
   isComing: false,
   unsent: [],
   refused: null,
+  removed: null,
+  schedules: [],
+  memories: [],
 });
 
 const start = (...given: Parameters<typeof props>) =>
@@ -123,16 +126,12 @@ describe('Chat', () => {
   });
 
   it('decides only what is asked now, and says when that failed', () => {
-    const ask = {
-      askId: 'use todos',
-      app: 'todos',
-      computer: null,
-      question: null,
-    };
+    const ask = { _tag: 'Use', askId: 'use todos', app: 'todos' } as const;
     const yes = {
       _tag: 'DecideAsked',
       askId: 'use todos',
       isYes: true,
+      when: null,
     } as const;
     const before = start(chat('Working'));
     before.send(yes);
@@ -141,6 +140,27 @@ describe('Chat', () => {
     s.send(yes).expectRunning('DecideAsk.run');
     s.send({ _tag: 'NotChanged', why: 'No room' });
     expect(s.model.refused).toBe('No room');
+  });
+
+  it.each([
+    [
+      { _tag: 'ScheduleChangeAsked', scheduleId: 'c', change: { isOn: false } },
+      { _tag: 'ScheduleChanged', scheduleId: 'c', change: { isOn: false } },
+    ],
+    [
+      { _tag: 'ScheduleRemoveAsked', scheduleId: 'c' },
+      { _tag: 'ScheduleRemoved', scheduleId: 'c' },
+    ],
+    [
+      { _tag: 'ForgetAsked', memoryId: 'm' },
+      { _tag: 'Forgotten', memoryId: 'm' },
+    ],
+    [{ _tag: 'UndoAsked' }, { _tag: 'Undone' }],
+  ] as const)('leaves %j to the Assistant', (asked, emitted) => {
+    const s = start();
+    s.send({ _tag: 'NotChanged', why: 'No room' });
+    s.send(asked).emitted(emitted);
+    expect(s.model.refused).toBeNull();
   });
 
   it('switches no App while its Computer is away', () => {
@@ -222,7 +242,8 @@ const lines = (
   items: ReadonlyArray<ChatItem>,
   seen: Partial<ChatSeen> = {},
   agents: Talk['agents'] = {},
-) => linesOf({ items, agents }, { ...chat(), ...seen }, props().apps);
+  dues: ReadonlyMap<string, number> = new Map(),
+) => linesOf({ items, agents }, { ...chat(), ...seen }, props().apps, dues);
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
@@ -312,19 +333,16 @@ describe('what a chat shows', () => {
   });
 
   it('ends with what waits for a yes or no, and says nothing is being done', () => {
-    const ask = {
-      askId: 'use todos',
-      app: 'todos',
-      computer: null,
-      question: null,
-    };
+    const ask = { _tag: 'Use', askId: 'use todos', app: 'todos' } as const;
     expect(
       lines([prompt('p', 'Go')], { status: 'Waiting', asks: [ask] }).at(-1),
-    ).toEqual({ key: 'ask/use todos', kind: 'Ask', ask, app: 'Todos' });
+    ).toEqual({ key: 'ask/use todos', kind: 'Ask', ask });
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {
-    const asked = { prompts: [{ promptId: '1', text: 'Go', at: 9 }] };
+    const asked = {
+      prompts: [{ promptId: '1', text: 'Go', at: 9, due: null }],
+    };
     const before = lines([], asked);
     const after = lines([prompt('p', 'Go')], asked);
     expect(before).toEqual([{ key: 'prompt/0', kind: 'Said', text: 'Go' }]);
@@ -332,10 +350,120 @@ describe('what a chat shows', () => {
   });
 
   it('shows the same words asked a second time', () => {
-    const again = { prompts: [{ promptId: '2', text: 'Go', at: 20 }] };
+    const again = {
+      prompts: [{ promptId: '2', text: 'Go', at: 20, due: null }],
+    };
     expect(kinds([prompt('p', 'Go'), end('completed')], again)).toEqual([
       'Said',
       'Said',
     ]);
+  });
+
+  const own = (
+    id: string,
+    tool: string,
+    output: unknown,
+    status: 'completed' | 'failed' = 'completed',
+  ): ChatItem => ({
+    ...at(id),
+    type: 'tool',
+    status,
+    tool: {
+      type: 'tool',
+      id,
+      name: tool,
+      title: `connect: ${tool}`,
+      kind: 'mcp',
+      server: 'connect',
+      tool,
+      input: {},
+    },
+    result: {
+      type: 'result',
+      call: id,
+      output: JSON.stringify(output),
+      truncated: false,
+      error: false,
+    },
+  });
+
+  const planned = (scheduleId: string, time: string) => ({
+    scheduleId,
+    what: 'Clean up',
+    when: `Every Monday at ${time}`,
+  });
+
+  const memory = { memoryId: 'm', text: 'Short' };
+
+  it('shows what was scheduled and remembered as a card, each once, where it last changed', () => {
+    const shown = lines([
+      own('1', 'schedule', planned('a', '09:00')),
+      own('2', 'schedule', planned('b', '10:00')),
+      own('3', 'remember', memory),
+      own('4', 'reschedule', planned('a', '11:00')),
+      own('5', 'forget', memory),
+    ]);
+    expect(shown.map(({ key, kind }) => [key, kind])).toEqual([
+      ['2', 'Planned'],
+      ['4', 'Planned'],
+      ['5', 'Remembered'],
+    ]);
+  });
+
+  it('shows a step in plain words when nothing came of it', () => {
+    expect(
+      lines([
+        own('1', 'schedule', planned('a', '09:00'), 'failed'),
+        own('2', 'remember', { what: 'else' }),
+        own('3', 'schedules', []),
+      ]),
+    ).toMatchObject([
+      {
+        kind: 'Steps',
+        steps: [
+          { title: 'Schedule something', isFailed: true },
+          { title: 'Remember something', isFailed: false },
+          { title: 'Look at what is scheduled', isFailed: false },
+        ],
+      },
+    ]);
+  });
+
+  it('shows what it did by itself as a run, before and after it began', () => {
+    const waiting = { prompts: [{ promptId: '1', text: 'Go', at: 9, due: 5 }] };
+    expect(lines([], waiting)).toEqual([
+      { key: 'prompt/0', kind: 'Run', text: 'Go', due: 5, at: 9 },
+    ]);
+    expect(
+      lines([prompt('p', 'Go')], waiting, {}, new Map([['p', 5]])),
+    ).toEqual([{ key: 'prompt/0', kind: 'Run', text: 'Go', due: 5, at: 10 }]);
+  });
+});
+
+describe('when it did something by itself', () => {
+  it('is said once, and that it was late only when it was', () => {
+    const due = new Date(2026, 0, 5, 9, 0).getTime();
+    const minutes = (count: number) => due + count * 60_000;
+    expect(ranLine(due, minutes(5))).not.toContain('late');
+    expect(ranLine(due, minutes(6))).toMatch(/09:00 · done late, .*09:06/);
+  });
+
+  it('is known from what it was told, once that is known', () => {
+    const read = (value: unknown) =>
+      ({ messages: { value } }) as unknown as Parameters<
+        typeof duesIn
+      >[0]['data'];
+    expect(duesIn({ data: read({ _tag: 'Pending' }) }).size).toBe(0);
+    expect([
+      ...duesIn({
+        data: read({
+          _tag: 'Success',
+          value: [
+            { id: 'p', due: 5 },
+            { id: 'q', due: null },
+          ],
+        }),
+      }),
+    ]).toEqual([['p', 5]]);
   });
 });

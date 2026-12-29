@@ -1,7 +1,13 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { AgentSeen, ChatSeen } from '../../../../../../replica/index.ts';
+import type {
+  AgentSeen,
+  ChatSeen,
+  MemorySeen,
+  ScheduleSeen,
+} from '../../../../../../replica/index.ts';
 import type { YourApp } from '../../../shared/index.ts';
-import type { AssistantShape } from '../shape.ts';
+import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { AssistantShape, Removed } from '../shape.ts';
 
 type Self = InstanceOf<typeof AssistantShape>;
 
@@ -10,6 +16,53 @@ type Seen = Pick<Self, 'data'>;
 export const agentsSeen = ({ data }: Seen): ReadonlyArray<AgentSeen> | null => {
   const read = data.agents.value;
   return read._tag === 'Pending' ? null : (read.value?.agents ?? null);
+};
+
+export const schedulesSeen = ({
+  data,
+}: Seen): ReadonlyArray<ScheduleSeen> | null => {
+  const read = data.schedules.value;
+  return read._tag === 'Pending' ? null : (read.value?.schedules ?? null);
+};
+
+export const memoriesSeen = ({
+  data,
+}: Seen): ReadonlyArray<MemorySeen> | null => {
+  const read = data.memories.value;
+  return read._tag === 'Pending' ? null : (read.value?.memories ?? null);
+};
+
+export const removedId = (removed: Removed) => {
+  switch (removed._tag) {
+    case 'Chat':
+      return removed.chat.chatId;
+    case 'Schedule':
+      return removed.schedule.scheduleId;
+    case 'Memory':
+      return removed.memory.memoryId;
+  }
+};
+
+export const removedLine = (removed: Removed) => {
+  switch (removed._tag) {
+    case 'Chat':
+      return `“${removed.chat.title}” is removed${removed.hadSchedules ? ', with what it had scheduled' : ''}.`;
+    case 'Schedule':
+      return `“${removed.schedule.what}” is not scheduled any more.`;
+    case 'Memory':
+      return `“${removed.memory.text}” is forgotten.`;
+  }
+};
+
+export const scheduleLine = ({ state, when }: ScheduleSeen) => {
+  switch (state) {
+    case 'On':
+      return whenLine(when);
+    case 'Paused':
+      return `Paused · ${whenLine(when)}`;
+    case 'Done':
+      return 'Done';
+  }
 };
 
 export const chatsRead = ({ data }: Seen) => data.chats.value;

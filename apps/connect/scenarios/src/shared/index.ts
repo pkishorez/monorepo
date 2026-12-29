@@ -21,6 +21,8 @@ export {
   openChat,
   seeSaid,
   setUpClaude,
+  soon,
+  toSchedule,
   toUse,
 } from './assistant.ts';
 export { crash, savedOn } from './computer.ts';

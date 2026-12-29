@@ -54,7 +54,7 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
 
 ### What waits for the User
 
-Two things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
+Three things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
 agent's call stays open until the User answers on any device, and the chat is **Waiting**.
 
 - **An App switched off for this chat**, when the agent wants it. Allowing it
@@ -63,16 +63,48 @@ agent's call stays open until the User answers on any device, and the chat is **
   `askFirst`, which every such tool must be given. Calls with the same question are
   asked once.
 
+- **Anything to be scheduled.** The User sees what and when, and may choose another time
+  with the yes.
+
 An ask goes with the call that waits for it: when the chat is stopped, the agent stops
 waiting or Connect restarts, nothing was done.
 
 This covers the Apps of Connect. An agent also has the User's files, terminal and own MCP
 servers, and Connect asks nothing about those.
 
+## Scheduled
+
+A chat can have things done later, once or on days of the week. The agent schedules them with
+a tool of its own, beside those of the Apps, and the User pauses, changes or removes them under
+**Scheduled**, in the chat, or by saying so.
+
+- **Each belongs to its chat, and to the Computer of that chat.** Its answers land there, it
+  uses the agent and Apps of that chat, and it goes when the chat is removed.
+- **Each time starts afresh.** The agent gets only the words that were scheduled and what it
+  remembers, never the chat before. What the User writes next goes on from there.
+- **The time is a time of day on that Computer**, so it stays 09:00 when the clocks change.
+  A Computer taken to another time zone goes by the new one from the next time Connect
+  starts.
+- **Missed is done once.** A Computer that slept through three Mondays does it once when it
+  wakes, and the chat says that it was late.
+- **Never lost, never twice.** A run has an id made of its schedule and its time. The next time
+  is kept only once the chat has kept that run, and a chat takes the same run once. So after a
+  crash in between, it is handed over again and changes nothing.
+- **One cut short is not begun again.** The chat says that Connect restarted, as for any
+  message.
+- **One at a time.** While its last run still waits for its chat, the next waits too. Pausing
+  or removing it drops a run that has not begun.
+
+## What it remembers
+
+Short sentences the User asked it to keep in mind, one list for each Computer. Every chat there
+starts with them, and an open chat hears of a change with its next message. The User sees them
+all behind one button, and can have each forgotten, with Undo.
+
 ## What Connect keeps
 
-Two kinds of table in `connect.sqlite`: one row for each chat, and one table of messages for
-each chat, exactly as the agent said them. What is shown is worked out from those, never kept.
+In `connect.sqlite`: a row for each chat, each thing scheduled and each thing remembered, and
+the messages of each chat, exactly as the agent said them. What is shown is worked out from those, never kept.
 
 - A prompt is kept before it is handed over, so one asked just before a crash is
   asked again when Connect starts. A crash in the moment between handing it over and

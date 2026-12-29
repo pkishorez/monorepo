@@ -1,5 +1,5 @@
 import type { Context } from 'effect';
-import { Effect, Layer } from 'effect';
+import { Clock, Effect, Layer } from 'effect';
 import { fakeDeviceSigning, signIn } from '@kestack/auth-toolkit/fake';
 import { Downloads, Folder, Processes } from '@kestack/cli-platform';
 import { cliPlatform, processes } from '@kestack/cli-platform/fake';
@@ -20,6 +20,7 @@ import {
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
 import { netHttpServerLayer, netServices } from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
+import { clock, ComputerClock } from './clock.ts';
 
 const runApp =
   (address: string) =>
@@ -45,6 +46,7 @@ export const computer = (address: string) => [
   appFolders,
   assistantData,
   codingAgents,
+  clock,
   processes({
     host: address,
     gives: netServices,
@@ -57,6 +59,7 @@ export const computer = (address: string) => [
       AppFolders,
       AssistantData,
       CodingAgents,
+      ComputerClock,
       Folder,
       Downloads,
       Processes,
@@ -67,6 +70,7 @@ export const computer = (address: string) => [
           | AppFolders
           | AssistantData
           | CodingAgents
+          | ComputerClock
           | Folder
           | Downloads
           | Processes
@@ -83,7 +87,7 @@ export const computer = (address: string) => [
               relayForwardingLayer,
               Layer.succeedContext(machine),
             ),
-        });
+        }).pipe(Effect.provideServiceEffect(Clock.Clock, ComputerClock));
       }).pipe(Effect.provide(netHttpServerLayer(address))),
   }),
 ];

@@ -5,7 +5,9 @@ import type { ConnectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
 import { forgetChat, keepChat, readChats } from './chats.ts';
+import { forgetMemory, keepMemory, readMemories } from './memories.ts';
 import { readMessages, say } from './messages.ts';
+import { forgetSchedule, keepSchedule, readSchedules } from './schedules.ts';
 
 const notKept = ({ reason }: DatabaseError) =>
   new NotKept({
@@ -29,7 +31,13 @@ export const assistantDataOn = <E, R>(
         chats: kept(readChats),
         keepChat: (chat) => kept(keepChat(chat)),
         forgetChat: (chatId) => kept(forgetChat(chatId)),
-        say: (chatId, said) => kept(say(chatId, said)),
+        schedules: kept(readSchedules),
+        keepSchedule: (schedule) => kept(keepSchedule(schedule)),
+        forgetSchedule: (scheduleId) => kept(forgetSchedule(scheduleId)),
+        memories: kept(readMemories),
+        keepMemory: (memory) => kept(keepMemory(memory)),
+        forgetMemory: (memoryId) => kept(forgetMemory(memoryId)),
+        say: (chatId, said, due) => kept(say(chatId, said, due)),
         messages: (chatId, after) =>
           readMessages(chatId, after).pipe(
             Stream.provideContext(table),

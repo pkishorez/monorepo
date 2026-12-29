@@ -16,8 +16,8 @@ const IDLE: Session = {
   jobs: [],
 };
 
-const FIRST = { promptId: 'first', text: 'Hello', at: 1 };
-const SECOND = { promptId: 'second', text: 'Again', at: 5 };
+const FIRST = { promptId: 'first', text: 'Hello', at: 1, due: null };
+const SECOND = { promptId: 'second', text: 'Again', at: 5, due: null };
 
 const OPTIONS = {
   input: { chatId: 'todos', connect: 'http://connect.test' },

@@ -108,6 +108,10 @@ describe('fake', () => {
           type: 'ended',
           status: 'cancelled',
         });
+        yield* live.close(session);
+        yield* until('stopped');
+        const next = yield* live.start({ cwd: '/', prompt: 'Fresh' });
+        expect(next.session).not.toBe(session);
         yield* press('Uninstall', { home: CLAUDE.home });
         expect(
           yield* Effect.flip(live.start({ cwd: '/', prompt: 'Hello' })),

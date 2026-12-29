@@ -2,12 +2,11 @@ import { Effect } from 'effect';
 import { connectServerTable } from '../../../db/index.ts';
 import type { ChatRecord } from '../contract/index.ts';
 import { EVERY_ROW } from './every-row.ts';
+import { SURE } from './sure.ts';
 
 const { chats, messages } = connectServerTable.entities;
 
 const LIST = 'all';
-
-const SURE = 'I KNOW WHAT I AM DOING';
 
 export const readChats = Effect.map(
   chats.query('primary', { pk: { list: LIST }, '>=': null }, EVERY_ROW),

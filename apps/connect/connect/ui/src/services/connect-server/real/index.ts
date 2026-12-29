@@ -136,9 +136,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.Use']({ chatId, app, isOn }),
           ),
-        decide: (at, chatId, askId, isYes) =>
+        decide: (at, chatId, askId, isYes, when) =>
           asked(at, TO_READ, (server) =>
-            server['Chats.Decide']({ chatId, askId, isYes }),
+            server['Chats.Decide']({ chatId, askId, isYes, when }),
           ),
         rename: (at, chatId, title) =>
           asked(at, TO_READ, (server) =>
@@ -148,6 +148,32 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) => server['Chats.Remove']({ chatId })),
         restore: (at, chatId) =>
           asked(at, TO_READ, (server) => server['Chats.Restore']({ chatId })),
+      },
+      schedules: {
+        watch: (at) => watch(at, (server) => server['Schedules.Watch']()),
+        change: (at, scheduleId, change) =>
+          asked(at, TO_READ, (server) =>
+            server['Schedules.Change']({ scheduleId, change }),
+          ),
+        remove: (at, scheduleId) =>
+          asked(at, TO_READ, (server) =>
+            server['Schedules.Remove']({ scheduleId }),
+          ),
+        restore: (at, scheduleId) =>
+          asked(at, TO_READ, (server) =>
+            server['Schedules.Restore']({ scheduleId }),
+          ),
+      },
+      memories: {
+        watch: (at) => watch(at, (server) => server['Memories.Watch']()),
+        forget: (at, memoryId) =>
+          asked(at, TO_READ, (server) =>
+            server['Memories.Forget']({ memoryId }),
+          ),
+        restore: (at, memoryId) =>
+          asked(at, TO_READ, (server) =>
+            server['Memories.Restore']({ memoryId }),
+          ),
       },
       appData: {
         delete: (at, appId) =>

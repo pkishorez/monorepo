@@ -343,7 +343,9 @@ describe('a chat once Connect starts again', () => {
           {
             ...STORED,
             session: WORKING,
-            prompts: [{ promptId: 'next', text: 'And then?', at: 2 }],
+            prompts: [
+              { promptId: 'next', text: 'And then?', at: 2, due: null },
+            ],
           },
         ],
       },

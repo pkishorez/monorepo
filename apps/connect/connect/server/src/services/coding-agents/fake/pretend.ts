@@ -65,6 +65,14 @@ const USE = /^Use (\S+)(?: (\{.*\}))?$/;
 
 const CONNECT = 'connect';
 
+const RECALL = 'What do you remember?';
+
+const recalled = ({ setup }: StartInput) =>
+  (setup?.instructions?.split('memoryId:\n')[1] ?? 'Nothing.')
+    .split('\n')
+    .map((line) => line.replace(/^- | \([^(]*\)$/g, ''))
+    .join(' ');
+
 const used = ({ setup }: StartInput, name: string, args: string) =>
   Effect.gen(function* () {
     const server = setup?.mcp?.[CONNECT];
@@ -207,8 +215,9 @@ export const pretendAgent = (
           asksFirst: false,
         }));
         const first = `${asksFirst ? yield* ask(talk, run) : ''}${asked === null ? 'You said: ' : ''}`;
+        const said = prompt === RECALL ? recalled(input) : prompt;
         const last =
-          asked === null ? prompt : yield* use(talk, run, input, asked);
+          asked === null ? said : yield* use(talk, run, input, asked);
         const text = (offset: number, words: string) =>
           say(talk.id, run, {
             type: 'text',
@@ -282,6 +291,13 @@ export const pretendAgent = (
           const fiber = talks.get(session)?.fiber;
           if (fiber === undefined) return yield* new NoSession({ session });
           yield* Fiber.interrupt(fiber);
+        }),
+      close: (session) =>
+        Effect.gen(function* () {
+          const fiber = talks.get(session)?.fiber;
+          if (fiber !== undefined) yield* Fiber.interrupt(fiber);
+          talks.delete(session);
+          yield* show(session, 'stopped');
         }),
     };
   });

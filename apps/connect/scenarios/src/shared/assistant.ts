@@ -41,3 +41,18 @@ export const openChat = (page: Page, title: string) =>
 
 export const seeSaid = (page: Page, text: string) =>
   see(page.getByRole('log').getByText(text));
+
+export const toSchedule = (what: string, when: object) =>
+  `Use schedule ${JSON.stringify({ what, ...when })}`;
+
+const ENOUGH_TO_SAY_YES_MS = 20_000;
+
+const two = (count: number) => `${count}`.padStart(2, '0');
+
+export const soon = () => {
+  const at = new Date(Date.now() + ENOUGH_TO_SAY_YES_MS + 60_000);
+  return {
+    day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
+    time: `${two(at.getHours())}:${two(at.getMinutes())}`,
+  };
+};

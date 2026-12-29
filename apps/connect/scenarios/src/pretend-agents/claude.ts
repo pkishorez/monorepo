@@ -43,6 +43,8 @@ const account = () => {
 
 let servers: Servers = {};
 
+let told = '';
+
 const ANSWERS: Record<string, () => object> = {
   initialize: () => ({
     mcp_servers_applied: true,
@@ -181,6 +183,7 @@ const answer = async (prompt: string, promptId: string) => {
   const problem = await reply({
     prompt,
     earlier: earlier(),
+    told,
     stopped: stop.signal,
     ask,
     use,
@@ -226,7 +229,10 @@ for await (const line of createInterface({ input: process.stdin })) {
     answers.get(said.response.request_id)?.(said.response.response);
   if (said.type !== 'control_request') continue;
   const { request_id, request } = said;
-  if (request.subtype === 'initialize') servers = request.mcpServers ?? {};
+  if (request.subtype === 'initialize') {
+    servers = request.mcpServers ?? {};
+    told = request.appendSystemPrompt ?? '';
+  }
   say({
     type: 'control_response',
     response: {

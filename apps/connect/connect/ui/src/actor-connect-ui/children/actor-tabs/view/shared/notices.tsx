@@ -18,7 +18,10 @@ export const removedNotice = (
   id: 'removed',
   content: (
     <div className="mt-3 flex min-h-14 items-center gap-3 rounded-card bg-muted py-2 pr-2 pl-4 text-label">
-      <p role="status" className="flex-1 text-pretty">
+      <p
+        role="status"
+        className="line-clamp-2 min-w-0 flex-1 text-pretty wrap-anywhere"
+      >
         {line}
       </p>
       <Button variant="surface" size="sm" disabled={isOff} onClick={onUndo}>

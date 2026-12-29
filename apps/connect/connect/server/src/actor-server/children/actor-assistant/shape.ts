@@ -4,6 +4,7 @@ import {
   ChatAsk,
   ChatPrompt,
   ChatSeen,
+  When,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
@@ -22,12 +23,7 @@ const Input = { connect: Schema.String };
 
 const Call = Schema.String.annotate({ examples: ['one', 'two'] });
 
-const Asked = Schema.Struct({
-  ...ChatAsk.fields,
-  askId: AskId,
-  app: App,
-  chatId: Id,
-});
+const Asked = Schema.Struct({ chatId: Id, ask: ChatAsk });
 
 const Ask = Schema.Struct({
   ...Asked.fields,
@@ -81,15 +77,21 @@ export const AssistantShape = Actor.define('Assistant', {
     Recovered: { chats: Schema.Array(Chat) },
     StartAsked: { chat: Chat },
     SendAsked: { chatId: Id, prompt: ChatPrompt },
+    RunsDropped: { chatId: Id, scheduleId: Schema.String },
     RenameAsked: { chatId: Id, title: Title },
     RemoveAsked: { chatId: Id, at: At },
     RestoreAsked: { chatId: Id },
     PromptBegun: { chatId: Id, promptId: PromptId },
     SessionChanged: { chatId: Id, session: SessionSchema, at: At },
     UseAsked: { chatId: Id, app: App, isOn: Schema.Boolean },
-    LeaveAsked: { ask: Asked, call: Call },
+    LeaveAsked: { asked: Asked, call: Call },
     CallDropped: { chatId: Id, askId: AskId, call: Call },
-    Decided: { chatId: Id, askId: AskId, isYes: Schema.Boolean },
+    Decided: {
+      chatId: Id,
+      askId: AskId,
+      isYes: Schema.Boolean,
+      when: Schema.NullOr(When),
+    },
     ChatBroke: { chatId: Id, why: Schema.String },
     Kept: { chatId: Id, turn: Turn },
     NotKept: { chatId: Id, turn: Turn, why: Schema.String },
@@ -131,8 +133,18 @@ export const AssistantShape = Actor.define('Assistant', {
       result: Schema.Boolean,
       error: Refused,
     },
+    mayPlan: {
+      args: { ...OneChat, what: Schema.String, when: When },
+      result: Schema.NullOr(When),
+      error: Refused,
+    },
     decide: {
-      args: { ...OneChat, askId: Schema.String, isYes: Schema.Boolean },
+      args: {
+        ...OneChat,
+        askId: Schema.String,
+        isYes: Schema.Boolean,
+        when: Schema.NullOr(When),
+      },
       result: Schema.Void,
       error: Refused,
     },

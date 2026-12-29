@@ -18,7 +18,18 @@ export const todo = (page: Page, title: string, app?: string) =>
 export const addTodo = (page: Page, app?: string) =>
   todos(page, app).getByRole('button', { name: 'Add', exact: true });
 
-export const openTab = (page: Page, name: string) => tab(page, name).click();
+const nextDrawn = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((drawn) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => drawn()));
+      }),
+  );
+
+export const openTab = async (page: Page, name: string) => {
+  await tab(page, name).click();
+  await nextDrawn(page);
+};
 
 export const seeTab = (page: Page, name: string) => see(tab(page, name));
 

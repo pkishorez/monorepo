@@ -5,6 +5,7 @@ import { onAssistant } from './assistant.ts';
 import { onComputers } from './computers.ts';
 import { onLocalApps } from './local-apps.ts';
 import { ada, computers, scene, signIn, text } from './shared.ts';
+import { onSchedules } from './schedules.ts';
 import { accounts, signedOut } from './signing-in.ts';
 import { onUpdates } from './updates.ts';
 
@@ -34,6 +35,10 @@ export const scenes = [
   scene.opens('Opens Connect to ask the Assistant about its Apps', {
     ...opensAsAda,
     next: onAppsInChat,
+  }),
+  scene.opens('Opens Connect to have the Assistant do things by itself', {
+    ...opensAsAda,
+    next: onSchedules,
   }),
   scene.opens('Opens Connect to look after its Computers', {
     ...opensAsAda,

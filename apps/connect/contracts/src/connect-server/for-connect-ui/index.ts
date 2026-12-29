@@ -26,7 +26,25 @@ export {
 } from './contract.ts';
 export { FolderList, FoldersCalls, LookingFor } from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
+export { MemoriesCalls, MemorySeen } from './memories.ts';
 export { Refused } from './refused.ts';
+export {
+  ScheduleChange,
+  ScheduledAnswer,
+  ScheduleSeen,
+  SchedulesCalls,
+} from './schedules.ts';
+export {
+  dayLine,
+  momentLine,
+  momentAt,
+  repeatFor,
+  Weekday,
+  WEEKDAYS,
+  When,
+  whenLine,
+} from './when.ts';
 
 export type { AppSeen, AppStatus, Build } from './apps.ts';
 export type { AppFound, FoundFolder } from './folders.ts';
+export type { Repeat } from './when.ts';

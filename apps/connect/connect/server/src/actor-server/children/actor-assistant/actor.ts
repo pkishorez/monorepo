@@ -2,6 +2,8 @@ import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
 import { Chat } from './children/actor-chat/index.ts';
+import { Memories } from './children/actor-memories/index.ts';
+import { isRunFor, Schedules } from './children/actor-schedules/index.ts';
 import { keep, operations, recover } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Chat as ChatRow } from './shape.ts';
@@ -12,8 +14,10 @@ import {
   findAsk,
   isAtRest,
   isResting,
+  keptChats,
   keptPrompts,
   latestWith,
+  liveChats,
   put,
   seenPrompts,
 } from './shared/index.ts';
@@ -61,10 +65,10 @@ const used = (model: Model, chatId: string, app: string, isOn: boolean) => ({
   ...asked(model, chatId, ({ without }) => ({
     without: [...without.filter((one) => one !== app), ...(isOn ? [] : [app])],
   })),
-  asks: model.asks.flatMap((ask) => {
-    if (ask.chatId !== chatId || ask.app !== app || ask.question !== null)
-      return [ask];
-    return isOn ? [{ ...ask, answer: true }] : [];
+  asks: model.asks.flatMap((one) => {
+    if (one.chatId !== chatId || one.ask._tag !== 'Use' || one.ask.app !== app)
+      return [one];
+    return isOn ? [{ ...one, answer: true }] : [];
   }),
 });
 
@@ -82,6 +86,35 @@ export const Assistant = AssistantShape.build({
     state: { _tag: 'Recovering' },
   }),
   operations,
+  children: {
+    memories: Actor.child(Memories),
+    schedules: Actor.child(Schedules, {
+      props: ({ model, state }) => ({
+        chats:
+          state._tag === 'Ready'
+            ? liveChats({ chats: keptChats(model) }).map(
+                ({ chatId, prompts, begun }) => ({
+                  chatId,
+                  prompts: prompts.map(({ promptId }) => promptId),
+                  begun: begun?.promptId ?? null,
+                }),
+              )
+            : null,
+      }),
+      emits: {
+        RunDue: ({ chatId, runId, what, due, at }) => ({
+          _tag: 'SendAsked',
+          chatId,
+          prompt: { promptId: runId, text: what, at, due },
+        }),
+        RunsDropped: ({ chatId, scheduleId }) => ({
+          _tag: 'RunsDropped',
+          chatId,
+          scheduleId,
+        }),
+      },
+    }),
+  },
   states: {
     Recovering: {
       on: {
@@ -119,26 +152,39 @@ export const Assistant = AssistantShape.build({
                   latest: latestWith(model.latest, chatId),
                 },
               },
+        RunsDropped: ({ chatId, scheduleId }, { model }) => {
+          const isRun = ({ promptId }: ChatRow['prompts'][number]) =>
+            isRunFor(scheduleId, promptId);
+          return find(model, chatId)?.prompts.some(isRun)
+            ? {
+                model: asked(model, chatId, ({ prompts }) => ({
+                  prompts: prompts.filter((one) => !isRun(one)),
+                })),
+              }
+            : {};
+        },
         RenameAsked: ({ chatId, title }, { model }) => ({
           model: asked(model, chatId, () => ({ title })),
         }),
         UseAsked: ({ chatId, app, isOn }, { model }) => ({
           model: used(model, chatId, app, isOn),
         }),
-        LeaveAsked: ({ ask, call }, { model }) => {
-          if (isResting(find(model, ask.chatId))) return {};
-          const { calls, answer } = findAsk(model, ask) ?? {
+        LeaveAsked: ({ asked: { chatId, ask }, call }, { model }) => {
+          if (isResting(find(model, chatId))) return {};
+          const which = { chatId, askId: ask.askId };
+          const left = findAsk(model, which) ?? {
+            chatId,
+            ask,
             calls: [],
             answer: null,
           };
           return {
             model: {
               asks: [
-                ...asksBut(model, ask),
+                ...asksBut(model, which),
                 {
-                  ...ask,
-                  answer,
-                  calls: [...calls.filter((one) => one !== call), call],
+                  ...left,
+                  calls: [...left.calls.filter((one) => one !== call), call],
                 },
               ],
             },
@@ -152,22 +198,25 @@ export const Assistant = AssistantShape.build({
             model: {
               asks:
                 calls.length === 0
-                  ? asksBut(model, ask)
+                  ? asksBut(model, { chatId, askId })
                   : model.asks.map((one) =>
                       one === ask ? { ...ask, calls } : one,
                     ),
             },
           };
         },
-        Decided: ({ chatId, askId, isYes }, { model }) => {
-          const ask = findAsk(model, { chatId, askId });
-          if (ask === undefined || ask.answer !== null) return {};
-          if (isYes && ask.question === null)
+        Decided: ({ chatId, askId, isYes, when }, { model }) => {
+          const found = findAsk(model, { chatId, askId });
+          if (found === undefined || found.answer !== null) return {};
+          const { ask } = found;
+          if (isYes && ask._tag === 'Use')
             return { model: used(model, chatId, ask.app, true) };
+          const decided =
+            ask._tag === 'Schedule' && when !== null ? { ...ask, when } : ask;
           return {
             model: {
               asks: model.asks.map((one) =>
-                one === ask ? { ...one, answer: isYes } : one,
+                one === found ? { ...one, ask: decided, answer: isYes } : one,
               ),
             },
           };
@@ -221,10 +270,10 @@ export const Assistant = AssistantShape.build({
               keeping: settled(model, chatId),
               refused: refusedFor(model, chatId, why),
               asks: model.asks.filter(
-                (ask) =>
-                  ask.chatId !== chatId ||
-                  ask.question !== null ||
-                  ask.answer === null,
+                (one) =>
+                  one.chatId !== chatId ||
+                  one.ask._tag !== 'Use' ||
+                  one.answer === null,
               ),
               chats:
                 keeping.before === null
