@@ -5,8 +5,8 @@ name: 🚀 deploy
 # Deploy: one app to one stage. release.yml calls it once for each app.
 # Clean previews: destroys every preview whose pull request is closed. It goes
 # by what Alchemy recorded in the staging account, so the app, its code and this
-# file may have changed since. The hourly run picks up what a close missed:
-# GitHub starts nothing for a pull request with a merge conflict.
+# file may have changed since. GitHub starts nothing for a pull request closed
+# with a merge conflict: the next one to close takes its previews too.
 #
 # Its keys are in GitHub's environments: production's, which only main may use,
 # and staging's, which previews use too. Both hold the same names.
@@ -14,8 +14,6 @@ name: 🚀 deploy
 on:
   pull_request:
     types: [closed]
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
   workflow_call:
     inputs:
