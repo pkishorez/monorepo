@@ -70,6 +70,7 @@ const program = Effect.gen(function* () {
 - `ask` is one question and one answer: its session is closed after, and is not in `events`. Every request goes through `onRequest`; there is no default answer. Interrupting it, as a timeout does, cancels the Run.
 - A skill root is a folder holding `skills/<name>/SKILL.md`.
 - `answer.text` is the main agent's last text.
+- Claude Code gives up on a tool call after a minute, and may make it again. An MCP server with a `url` whose tools take longer, such as one that asks a person, gives a `callTimeout`. Claude and Codex use it; the others ignore it.
 - `native` takes the harness's own options, typed for the harness the agent drives, and is applied last: it adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, and wins by name.
 - Every `start`, `send` and `fork` carries the full settings. What is left out is the default, not what the session had.
 

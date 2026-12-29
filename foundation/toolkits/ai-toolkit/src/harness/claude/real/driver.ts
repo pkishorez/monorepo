@@ -11,6 +11,7 @@ import { ChildProcessSpawner } from 'effect/process';
 import { ClaudeError } from '../contract/index.js';
 import {
   ClaudeDriver,
+  failed,
   type Driver,
   type Connection,
   type Sessions,
@@ -50,10 +51,7 @@ const connect = (live: Query, write: Connection['write']): Connection => {
     readonly cancelQueued: boolean;
   }) => Promise<unknown> = live.interrupt.bind(live);
   return {
-    messages: Stream.fromAsyncIterable(
-      live,
-      (cause) => new ClaudeError({ message: 'Claude Code exited', cause }),
-    ),
+    messages: Stream.fromAsyncIterable(live, failed('Claude Code exited')),
     write,
     control: {
       initializationResult: live.initializationResult.bind(live),
@@ -90,8 +88,7 @@ const driverOf = (sessions: Sessions): Driver => ({
                 live: query({ prompt: prompt.iterable, options }),
               };
             },
-            catch: (cause) =>
-              new ClaudeError({ message: 'Claude Code did not start', cause }),
+            catch: failed('Claude Code did not start'),
           }),
           ({ prompt, live }) =>
             Effect.sync(() => {
