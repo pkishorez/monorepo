@@ -134,17 +134,12 @@ const howIsIt = ({ data }: Pick<Seen, 'data'>) =>
         ({ videoId }) => videoId,
       );
 
-export const thingToOpen = (seen: Pick<Seen, 'data'>) =>
-  seen.data.thing.value === null ? [] : [JSON.stringify(seen.data.thing.value)];
+export const thingToFollow = (seen: Pick<Seen, 'data'>) => [
+  JSON.stringify(seen.data.thing.value),
+];
 
 export const isThingThere = (seen: Pick<Seen, 'data'>) =>
   howIsIt(seen) === 'there';
-
-export const isThingOpen = ({ data, model }: Opened) =>
-  data.thing.value !== null &&
-  model.isVideoOpen &&
-  model.opened?.computerId === data.thing.value.computerId &&
-  model.opened.videoId === data.thing.value.id;
 
 export const problemWithThing = (seen: Pick<Seen, 'data'>) => {
   const thing = seen.data.thing.value;

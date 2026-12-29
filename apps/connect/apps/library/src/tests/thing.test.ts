@@ -46,7 +46,7 @@ const run = <A, E>(
   );
 
 it.each(['VideoClosed', 'VideoDeleted'] as const)(
-  'opens the video of a card, and is back in the chat after %s',
+  'opens the video of a card, and is back in the list after %s',
   (left) =>
     run(
       Effect.gen(function* () {
@@ -67,6 +67,34 @@ it.each(['VideoClosed', 'VideoDeleted'] as const)(
       }),
     ),
 );
+
+it('names the video the User opens, and closes it once they go Back', () =>
+  run(
+    Effect.gen(function* () {
+      const videoId = crypto.randomUUID();
+      yield* addsVideo(videoId);
+      const root = yield* opensLibrary;
+      yield* root.until(({ data }) =>
+        (data.videos.value ?? []).some(
+          ({ read }) =>
+            read._tag !== 'Pending' &&
+            read.value?.some((one) => one.videoId === videoId),
+        ),
+      );
+      root.send({ _tag: 'VideoOpened', computerId, videoId });
+      const { data } = yield* root.until(
+        ({ data }) => data.thing.value !== null,
+      );
+      expect(data.thing.value).toEqual({
+        collection: 'Videos',
+        id: videoId,
+        computerId,
+      });
+      yield* world.control('connect', 'LeaveThing', {});
+      const { model } = yield* root.until(({ model }) => !model.isVideoOpen);
+      expect(model.opened).toEqual({ computerId, videoId });
+    }),
+  ));
 
 it('never takes the User out of a video they opened while the one of the card was awaited', () =>
   run(

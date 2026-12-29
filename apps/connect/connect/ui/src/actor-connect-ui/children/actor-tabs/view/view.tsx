@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MessageCircleIcon, MonitorSmartphoneIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { StackOver } from '@kestack/web-platform/ui/blocks/stack';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
   TabBar,
@@ -38,9 +39,9 @@ const FLOATING_CLASS = 'absolute inset-x-0 bottom-0 z-sticky';
 const AWAY_CLASS =
   'pointer-events-none invisible translate-y-full duration-200 motion-reduce:translate-none motion-reduce:opacity-0';
 
-const UPDATE = 'Update available';
+const ABOVE_BAR_CLASS = 'not-keyboard-open:[--safe-bottom:0px]';
 
-const EMPTY_LINE = 'Your Apps go here';
+const UPDATE = 'Update available';
 
 export function Body({
   fullScreen,
@@ -64,14 +65,14 @@ export function Body({
   const apps = yourApps({ data });
   const shown = apps.find(({ id }) => id === shownApp(model));
   const isAssistant = model.at._tag === 'Assistant';
+  const isComing =
+    model.at._tag === 'OpenApp' && shown === undefined && isLoading(self);
   const isAway =
-    !isWide &&
-    (isAssistant
-      ? shownChat(self) !== null
-      : shown !== undefined && fullScreen.includes(shown.id));
+    !isWide && shown !== undefined && fullScreen.includes(shown.id);
+  const isCovered = !isWide && isAssistant && shownChat(self) !== null;
+  const [over, setOver] = useState<HTMLElement | null>(null);
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
-  const isEmpty = apps.length === 0 && !isLoading({ data });
   const updates = waitingUpdates(self);
   const go = (to: Place) => () => send({ _tag: 'Went', to });
   const tabs = [
@@ -79,7 +80,7 @@ export function Body({
       id: 'computers',
       name: 'Computers',
       icon: <MonitorSmartphoneIcon aria-hidden />,
-      isCurrent: shown === undefined && !isAssistant,
+      isCurrent: shown === undefined && !isAssistant && !isComing,
       news: updateOf(updates, CONNECT) === null ? null : UPDATE,
       onPress: go({ _tag: 'Computers' }),
     },
@@ -92,6 +93,7 @@ export function Body({
       onPress: go({
         _tag: 'Assistant',
         computerId: shownComputer(self)?.computerId ?? null,
+        tab: model.assistant.tab,
         chatId: isAssistant ? null : shownChat(self),
       }),
     },
@@ -117,23 +119,19 @@ export function Body({
           {tabs.map(({ id, ...tab }) => (
             <RailTab key={id} {...tab} />
           ))}
-          {isEmpty && (
-            <span className="px-1 pt-2 text-center text-caption text-muted-foreground">
-              {EMPTY_LINE}
-            </span>
-          )}
         </TabRail>
       ) : (
         <TabBar
           ref={bar}
           aria-label="Connect"
+          inert={isCovered}
           className={cn(
             BAR_CLASS,
             !isDocked && FLOATING_CLASS,
             isAway && AWAY_CLASS,
           )}
         >
-          <TabBarGroup className={isEmpty ? 'mr-0' : undefined}>
+          <TabBarGroup>
             {tabs.map(({ id, name, icon, isCurrent, news, onPress }) => (
               <TabBarItem
                 key={id}
@@ -147,18 +145,20 @@ export function Body({
               </TabBarItem>
             ))}
           </TabBarGroup>
-          {isEmpty && (
-            <span className="min-w-0 flex-1 text-caption text-muted-foreground">
-              {EMPTY_LINE}
-            </span>
-          )}
         </TabBar>
       )}
-      <main className="relative min-h-0 min-w-0 flex-1">
-        <Panel isShown={shown === undefined && !isAssistant}>{computers}</Panel>
+      <main
+        className={cn(
+          'relative min-h-0 min-w-0 flex-1',
+          !isWide && isDocked && ABOVE_BAR_CLASS,
+        )}
+      >
+        <Panel isShown={shown === undefined && !isAssistant && !isComing}>
+          {computers}
+        </Panel>
         <Panel isShown={isAssistant}>
           {assistant.length > 0 ? (
-            assistant
+            <StackOver element={over}>{assistant}</StackOver>
           ) : (
             <NoAssistant
               isLoading={isLoading({ data })}
@@ -175,6 +175,7 @@ export function Body({
           </Panel>
         ))}
       </main>
+      {!isWide && <div ref={setOver} hidden={!isAssistant} />}
     </div>
   );
 }

@@ -75,6 +75,8 @@ apart from it.
    a picture, the path of one of the App's own files. The
    [Assistant](assistant.md#cards) shows it in a chat, and pressing it opens the App with
    that thing in `Things`. The App shows the thing, or says that it is gone.
+10. **A thing the App opens itself has an [address](addresses.md) too**: the App says which with
+    `Things.show`, and `Things.leave` once it is closed.
 
 ## 4. How an App is released
 

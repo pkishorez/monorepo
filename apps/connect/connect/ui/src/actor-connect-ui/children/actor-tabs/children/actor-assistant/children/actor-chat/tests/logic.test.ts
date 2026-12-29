@@ -284,8 +284,15 @@ describe('what a chat shows', () => {
     const working = { status: 'Working' as const };
     expect(lines([prompt('p', 'Go')], working).at(-1)).toMatchObject({
       kind: 'Doing',
-      text: null,
+      text: 'Thinking…',
+      since: 10,
     });
+    expect(
+      lines([], {
+        ...working,
+        prompts: [{ promptId: 'p', text: 'Go', at: 5, due: null }],
+      }).at(-1),
+    ).toMatchObject({ kind: 'Doing', text: 'Starting…', since: 5 });
     expect(
       lines([prompt('p', 'Go'), read('a.txt', 'running')], working).at(-1),
     ).toMatchObject({ kind: 'Doing', text: 'Read a.txt' });

@@ -6,27 +6,41 @@ import {
   KnownComputers,
   KnownNews,
 } from '../../../replica/index.ts';
+import { Address } from '../../../services/address/contract/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
-import { Back } from '../../../services/back/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
 import { Connections, Downloads, Who } from '../../shared/index.ts';
-import { AssistantPlace, Place, Started, Went, Which } from './shared/index.ts';
+import {
+  AssistantPlace,
+  Place,
+  Started,
+  ThingOrNone,
+  Went,
+  Which,
+} from './shared/index.ts';
+
+const AppId = Schema.String.annotate({ examples: ['todos', 'notes'] });
 
 const Why = Schema.String.annotate({ examples: ['Cloud can’t be reached'] });
 
 export const TabsShape = Actor.define('Tabs', {
   description:
-    'Where the signed-in User is: on the Computers tab, in the settings, with the Assistant, or on the tab of one of their Apps. The Assistant of every Computer goes on while something else is shown, and is left as it was. An App opened once keeps running behind the others. It also updates Connect or an App, whichever Update was pressed for',
+    'Where the signed-in User is: on the Computers tab, in the settings, with the Assistant, or on the tab of one of their Apps. The Assistant of every Computer goes on while something else is shown, and is left as it was. An App opened once keeps running behind the others. The address of the page always says where, and Back and Forward go there. It also updates Connect or an App, whichever Update was pressed for',
   requires: [
+    Address,
     AppCode,
-    Back,
     Cloud,
     CloudUi,
     ConnectServer,
     ...Replica.requires(KnownComputers, KnownApps, KnownNews),
   ],
+  input: {
+    address: Schema.String.annotate({
+      examples: ['/', '/assistant', '/apps/todos'],
+    }),
+  },
   props: {
     account: Who.fields.account,
     accounts: Who.fields.accounts,
@@ -42,6 +56,7 @@ export const TabsShape = Actor.define('Tabs', {
   model: {
     at: Place,
     assistant: AssistantPlace,
+    justClosed: Schema.NullOr(Schema.String),
     opened: Schema.Array(Schema.String),
     notUpdated: Schema.NullOr(Schema.Struct({ which: Which, why: Why })),
   },
@@ -58,9 +73,10 @@ export const TabsShape = Actor.define('Tabs', {
     }),
     Updated: { which: Which },
     NotUpdated: { which: Which, why: Why },
-    ThingLeft: {},
+    ThingShown: Schema.Struct({ app: AppId, thing: ThingOrNone }),
+    JustClosedLeft: {},
     ChatGone: { chatId: Schema.String.annotate({ examples: ['a-chat'] }) },
-    AppGone: { app: Schema.String.annotate({ examples: ['todos', 'notes'] }) },
+    AppGone: { app: AppId },
   },
   data: {
     computers: KnownComputers.data,

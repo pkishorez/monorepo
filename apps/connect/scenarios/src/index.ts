@@ -25,6 +25,10 @@ import loseTheNetwork from './offline/lose-the-network.ts';
 import openAgain from './offline/open-again.ts';
 import realClaude from './real-agents/claude.ts';
 import realCodex from './real-agents/codex.ts';
+import aVideo from './routing/a-video.ts';
+import backAndForward from './routing/back-and-forward.ts';
+import links from './routing/links.ts';
+import movingAround from './routing/moving-around.ts';
 import addAnApp from './starting/add-an-app.ts';
 import firstTime from './starting/first-time.ts';
 import newVersion from './updates/new-version.ts';
@@ -42,6 +46,17 @@ export default {
       'two-devices': twoDevices,
       'apps-everywhere': appsEverywhere,
       'two-computers': twoComputers,
+    },
+  },
+  routing: {
+    name: 'Routing',
+    about:
+      'Every place has an address: Back, Forward, a reload and a link all land where they say.',
+    scenarios: {
+      'back-and-forward': backAndForward,
+      links,
+      'moving-around': movingAround,
+      'a-video': aVideo,
     },
   },
   ai: {

@@ -85,6 +85,10 @@ const inAChat = [
       }),
     ],
   }),
+  scene('goes back to the chats, and finds it there', {
+    steps: [press('Close')],
+    see: [text(ASKED), Locator.label('Reply').absent()],
+  }),
   scene('renames it, and goes back with the phone’s own Back', {
     steps: [
       press('More for this chat'),
@@ -174,9 +178,17 @@ const whatGoesWrong = [
   }),
   scene('the Computer is away', {
     steps: [computers.goOffline(ADA)],
-    see: [
-      text(`${ADA} is away`),
-      Locator.label('Ask the Assistant').disabled(),
+    see: [text(`${ADA} is away`)],
+    next: [
+      scene('writes meanwhile, and sends it once it is back', {
+        about: 'Only Send is off, and what was written stays.',
+        steps: [
+          scene.type(Locator.label('Ask the Assistant'), ASKED),
+          computers.comeBack(ADA),
+          press('Start a chat'),
+        ],
+        see: [answered],
+      }),
     ],
   }),
 ];
@@ -207,10 +219,20 @@ export const onAssistant = [
         see: [answered, button('Send reply')],
         next: inAChat,
       }),
-      scene('asks, and sees half of a slow reply', {
-        steps: [computers.holdReplies(ADA), ...asks],
-        see: [text('You said:'), button('Stop the Assistant')],
-        next: whileItReplies,
+      scene('asks, and the agent is slow to start', {
+        steps: [computers.holdStarts(ADA), computers.holdReplies(ADA), ...asks],
+        see: [text('Starting…'), button('Stop the Assistant')],
+        next: [
+          scene('it starts, and half of its reply is there', {
+            steps: [computers.letStartsGo(ADA)],
+            see: [
+              text('You said:'),
+              text('Starting…').absent(),
+              button('Stop the Assistant'),
+            ],
+            next: whileItReplies,
+          }),
+        ],
       }),
       scene('asks, and is asked something first', {
         steps: [computers.askFirst(ADA), ...asks],

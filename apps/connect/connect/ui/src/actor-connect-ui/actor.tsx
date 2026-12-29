@@ -14,9 +14,10 @@ export const ConnectUi = ConnectUiShape.build({
     Opening: {
       workers: { open: { run: open } },
       on: {
-        Opened: ({ who, connectServer }) => ({
+        Opened: ({ address, who, connectServer }) => ({
           state: {
             _tag: 'Open',
+            address,
             who,
             connections: { connectServer, computers: {} },
             downloads: [],
@@ -70,6 +71,7 @@ export const ConnectUi = ConnectUiShape.build({
           },
         }),
         tabs: Actor.child(Tabs, {
+          input: ({ state: { address } }) => ({ address }),
           props: ({ state: { who, connections, downloads } }) => ({
             account: who.account,
             accounts: who.accounts,

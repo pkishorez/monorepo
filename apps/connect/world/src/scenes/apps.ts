@@ -36,7 +36,7 @@ const keepingFiles = [
           press('Remove from Ada-MacBook'),
         ],
         expect: (_, world) => filesIn(world) === 0,
-        see: [text('Your Apps go here')],
+        see: [button('Notes').absent()],
       }),
     ],
   }),
@@ -136,6 +136,6 @@ export const onApps = [
   }),
   scene('Cloud goes away, and adds Todos', {
     steps: [cloud.goesAway, ...adds('Todos')],
-    see: [text('Your Apps go here')],
+    see: [button('Todos').absent()],
   }),
 ];

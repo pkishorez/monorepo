@@ -46,7 +46,11 @@ export type Line = { readonly key: string } & (
       readonly text: string;
       readonly isProblem: boolean;
     }
-  | { readonly kind: 'Doing'; readonly text: string | null }
+  | {
+      readonly kind: 'Doing';
+      readonly text: string;
+      readonly since: number | null;
+    }
 );
 
 const ENDED = {
@@ -185,12 +189,21 @@ const stepOf = (
   }
 };
 
-const doing = (last: ChatItem | undefined, apps: Apps): string | null => {
-  if (last?.type === 'tool' && last.status === 'running')
-    return toolTitle(last, apps);
-  return last?.type === 'text' && last.channel === 'reasoning'
-    ? 'Thinking…'
-    : null;
+const doing = (last: ChatItem | undefined, apps: Apps) =>
+  last?.type === 'tool' && last.status === 'running'
+    ? toolTitle(last, apps)
+    : 'Thinking…';
+
+const workingSince = (
+  items: ReadonlyArray<ChatItem>,
+  waiting: ChatSeen['prompts'][number] | undefined,
+) => {
+  if (waiting !== undefined) return waiting.at;
+  const from = items.findLastIndex(
+    ({ type }) => type === 'prompt' || type === 'question',
+  );
+  const asked = items[from];
+  return (asked?.type === 'question' ? items[from + 1] : asked)?.at ?? null;
 };
 
 export const isBegun = (
@@ -280,12 +293,17 @@ export const linesOf = (
         break;
     }
   }
-  for (const prompt of prompts)
-    if (!isBegun(prompt, items)) say(prompt.text, prompt.at, prompt.due);
+  const waiting = prompts.filter((prompt) => !isBegun(prompt, items));
+  for (const prompt of waiting) say(prompt.text, prompt.at, prompt.due);
   for (const ask of asks)
     lines.push({ key: `ask/${ask.askId}`, kind: 'Ask', ask });
   const newest = lines.at(-1);
   if (isWorking && !(newest?.kind === 'Reply' && newest.isWriting))
-    lines.push({ key: 'doing', kind: 'Doing', text: doing(last, apps) });
+    lines.push({
+      key: 'doing',
+      kind: 'Doing',
+      text: waiting.length > 0 ? 'Starting…' : doing(last, apps),
+      since: workingSince(items, waiting[0]),
+    });
   return withNewestCards(lines);
 };

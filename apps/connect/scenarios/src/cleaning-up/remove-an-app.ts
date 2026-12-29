@@ -8,6 +8,8 @@ import {
   removeTodos,
   savedOn,
   see,
+  seeNoTab,
+  seeTab,
   todo,
   until,
   writeTodo,
@@ -49,7 +51,8 @@ export default scenario(
     );
     await run.step('It stays gone after a reload', async () => {
       await Promise.all([laptop.reload(), phone.reload()]);
-      await see(laptop.getByText('Your Apps go here'));
+      await seeTab(laptop, 'Assistant');
+      await seeNoTab(laptop, 'Todos');
       await until(kept(laptop)).toEqual([]);
       await until(kept(phone)).toEqual([]);
     });

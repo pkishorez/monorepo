@@ -172,6 +172,8 @@ export const LibraryShape = Actor.define('Library', {
       title: 'Keep the video',
       description: 'Closes the question without deleting anything',
     }),
+    ThingFound: OneVideo,
+    ThingLeft: {},
     VideoDeleted: OneVideo,
     AddFailed: {
       computerId: COMPUTER_ID,

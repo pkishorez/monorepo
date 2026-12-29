@@ -9,6 +9,11 @@ const Kept = Schema.Struct({
   isFull: Schema.Boolean,
 });
 
+const Address = Schema.Struct({
+  history: Schema.Array(Schema.String),
+  at: Schema.Int,
+});
+
 const Page = Schema.Struct({ reloads: Schema.Int });
 
 const HOSTS = [
@@ -33,12 +38,15 @@ export const device = Fake.group({
     keeps: Schema.Array(Schema.String),
     isFull: Schema.Boolean,
     reloads: Schema.Int,
+    address: Schema.String,
   }),
   now: (fakes) => {
     const { files, isFull } = Schema.decodeUnknownSync(Kept)(
       fakes['downloads'],
     );
+    const { history, at } = Schema.decodeUnknownSync(Address)(fakes['address']);
     return {
+      address: history[at] ?? '/',
       keeps: files.map(({ id }) => id),
       isFull,
       reloads: Schema.decodeUnknownSync(Page)(fakes['page']).reloads,
@@ -73,8 +81,18 @@ export const device = Fake.group({
       'Makes this device refuse to delete files.',
     ),
     PressBack: does('Presses Back on the phone.', () => [
-      Scene.control('back', 'PressBack', {}),
+      Scene.control('address', 'PressBack', {}),
     ]),
+    PressForward: does('Presses Forward in the browser.', () => [
+      Scene.control('address', 'PressForward', {}),
+    ]),
+    OpenLink: Fake.steps(
+      Schema.Struct({ address: Schema.String }).annotate({
+        description:
+          'Follows a link to a place in Connect, before Connect is open.',
+      }),
+      ({ address }) => [Scene.control('address', 'OpenLink', { address })],
+    ),
     ShowHomeBar: does(
       'Covers the bottom of the screen with a home bar.',
       () => [

@@ -44,9 +44,12 @@ const unanswered = {
 };
 
 const assistantWhen = (computers: object) => {
-  const { model, state } = Story.start(Tabs, { props }).send({
+  const { model, state } = Story.start(Tabs, {
+    input: { address: '/' },
+    props,
+  }).send({
     _tag: 'Went',
-    to: { _tag: 'Assistant', computerId: null, chatId: null },
+    to: { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
   });
   const data = {
     computers,

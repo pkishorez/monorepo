@@ -1,5 +1,12 @@
 import { scenario } from '@kestack/workbench/scenario';
-import { approve, button, newPerson, see, signIn } from '../shared/index.ts';
+import {
+  approve,
+  button,
+  newPerson,
+  see,
+  seeTab,
+  signIn,
+} from '../shared/index.ts';
 
 export default scenario('First time', async (run) => {
   const [auth, , cloudUi] = await run.start(
@@ -19,6 +26,6 @@ export default scenario('First time', async (run) => {
   const computer = await run.start('connect/launcher');
   await run.step('Connect a Computer, and Connect opens', async () => {
     await approve(page, computer);
-    await see(page.getByText('Your Apps go here'));
+    await seeTab(page, 'Assistant');
   });
 });

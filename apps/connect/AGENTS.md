@@ -175,7 +175,7 @@ haptics are no calls.
 `connect-ui/for-app-ui` is what the Connect UI does for an App, whose frame can do
 none of it, by category: `Computers.*`, the ones that run it and how to reach
 each; `Screen.*`, its edges and Back; `Files.*`, its files on this device;
-`Haptics.*`; `Release.*`, whether it has an update, checking for one, and starting it; `Things.*`, the thing the User opened from a chat, and going back to it; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
+`Haptics.*`; `Release.*`, whether it has an update, checking for one, and starting it; `Things.*`, the thing the address names, and saying which one the App shows, or none; and `Replica.*`, its rows on this device. Each call is in the [contracts' README](contracts/README.md#kestackconnect-contractsconnect-uifor-app-ui). An App names a file by its Computer and path, never by an address.
 
 - **Cloud holds what should run; the Connect server makes it so.** Every change
   goes to Cloud first, then the Computer is told to `Cloud.Check`. A Connect
@@ -587,6 +587,14 @@ updates**. Connect is updated right there, and an App from its own tab or tile.
 - Change how releases or revisions are worked out, compared or approved, or anything in
   `.github/`.
 - Deploy to production, approve a deploy, or act as the user's admin account.
+
+## Addresses
+
+The table and the rules are in [docs/addresses.md](docs/addresses.md).
+
+- **A new place gets its address** in `address.ts` and its row in that table, and a line in
+  `scenarios/src/routing/places.ts`, which plays Back, Forward, a reload and a link on it.
+- **Never touch the history anywhere but in the `Address` Service.**
 
 ## Not now
 

@@ -7,18 +7,18 @@ import type {
 import { Downloads } from '@kestack/plugin-downloads';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { drawConnectUi } from './draw.tsx';
+import { browserAddressLayer } from './services/address/real/index.ts';
 import { sandboxedAppFramesLayer } from './services/app-frames/real/index.ts';
-import { historyBackLayer } from './services/back/real/index.ts';
 import { deviceHapticsLayer } from './services/haptics/real/index.ts';
 import { deviceScreenEdgesLayer } from './services/screen-edges/real/index.ts';
 import styles from './styles.css?inline';
 
 const device = Layer.mergeAll(
+  browserAddressLayer,
   Downloads.layer,
   ReplicaIdb.layer({ prefix: DEVICE.storage }),
   deviceHapticsLayer,
   deviceScreenEdgesLayer,
-  historyBackLayer,
   sandboxedAppFramesLayer,
 );
 

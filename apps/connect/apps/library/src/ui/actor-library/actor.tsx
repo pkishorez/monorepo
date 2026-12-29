@@ -20,7 +20,7 @@ import { Video, VideoView } from './children/actor-video/index.ts';
 import { Picture, PictureView } from './children/shared/actor-picture/index.ts';
 import {
   add,
-  openThing,
+  followThing,
   refreshNotes,
   updateFile,
   showAddDialog,
@@ -30,12 +30,11 @@ import {
 import { LibraryShape } from './shape.ts';
 import {
   filesWanted,
-  isThingOpen,
   linkProblem,
   notesWanted,
   openedVideo,
   picturedVideos,
-  thingToOpen,
+  thingToFollow,
   toolsOn,
   videoKey,
 } from './shared/index.ts';
@@ -68,16 +67,25 @@ export const Library = LibraryShape.build({
         opened: { computerId, videoId },
         isVideoOpen: true,
       },
+      command: Things.show({ collection: 'Videos', id: videoId, computerId }),
     }),
-    VideoClosed: (_, self) => ({
+    VideoClosed: () => ({
       model: { isVideoOpen: false },
-      command: isThingOpen(self) ? Things.leave({}) : [],
+      command: Things.leave({}),
     }),
-    VideoDeleted: ({ computerId, videoId }, self) => ({
+    ThingFound: ({ computerId, videoId }) => ({
+      model: {
+        problem: null,
+        opened: { computerId, videoId },
+        isVideoOpen: true,
+      },
+    }),
+    ThingLeft: () => ({ model: { isVideoOpen: false } }),
+    VideoDeleted: ({ computerId, videoId }) => ({
       model: { problem: null, opened: null, isVideoOpen: false },
       command: [
         DeleteVideo.run({ computerId, videoId }, { failed: changeFailed }),
-        ...(isThingOpen(self) ? [Things.leave({})] : []),
+        Things.leave({}),
       ],
     }),
     ToolsChecked: ({ computerId }) => ({
@@ -95,7 +103,7 @@ export const Library = LibraryShape.build({
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
   },
   workers: {
-    thing: { each: thingToOpen, run: openThing },
+    thing: { each: thingToFollow, run: followThing },
     notes: { each: notesWanted, run: refreshNotes },
     files: { each: filesWanted, run: updateFile },
   },

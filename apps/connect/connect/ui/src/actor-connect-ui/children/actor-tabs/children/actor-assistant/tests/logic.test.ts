@@ -37,6 +37,8 @@ const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
     apps: [],
     isPrimary: true,
     chatId,
+    tab: 'chats' as const,
+    justClosed: null,
   };
 };
 
@@ -84,7 +86,7 @@ const SHORT = {
 const place = (chatId: string | null) =>
   ({
     _tag: 'Went',
-    to: { _tag: 'Assistant', computerId: 'ada-mini', chatId },
+    to: { _tag: 'Assistant', computerId: 'ada-mini', tab: 'chats', chatId },
   }) as const;
 
 const commands = (s: {
@@ -209,7 +211,12 @@ describe('Assistant', () => {
     s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });
     const away = {
       _tag: 'Went',
-      to: { _tag: 'Assistant', computerId: 'other', chatId: null },
+      to: {
+        _tag: 'Assistant',
+        computerId: 'other',
+        tab: 'chats',
+        chatId: null,
+      },
     } as const;
     s.send(away).emitted(away);
     expect(s.model.removed).toBeNull();

@@ -1,5 +1,6 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
 import type { ConnectUiShape } from './shape.ts';
 
@@ -14,7 +15,12 @@ export const open = (self: Self) =>
     const who = yield* Stream.runHead(accounts.watch).pipe(
       Effect.flatMap(Effect.fromOption),
     );
-    yield* self.send({ _tag: 'Opened', who, connectServer: serverSha256 });
+    yield* self.send({
+      _tag: 'Opened',
+      address: yield* (yield* Address).now,
+      who,
+      connectServer: serverSha256,
+    });
   }).pipe(
     Effect.catch(({ message }) =>
       self.send({ _tag: 'OpenFailed', why: message }),

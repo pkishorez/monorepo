@@ -108,7 +108,7 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to check for updates. For an App built from a folder it shows its builds instead, with **Reload**. |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                                                                                   |
 | `Haptics`                                                                              | The Service that plays a haptic on the User's device.                                                                                                                                                                                |
-| `Things`                                                                               | The Service that says which thing the User opened from a card in a chat, and goes back there; `data`, `read` and `leave` are ready for an Actor.                                                                                     |
+| `Things`                                                                               | The Service that says which thing the address names, as a card, a link, Back or Forward opened it, and is told which one the App shows; `data`, `read`, `show` and `leave` are ready for an Actor.                                   |
 | `howIsThing`, `thingLine`                                                              | Whether that thing is there, gone, or away with its Computer, and the sentence that says so.                                                                                                                                         |
 | `Updates`                                                                              | The Service that says whether this App has an update, and starts it, or how its builds went and builds it again; `data`, `read`, `check`, `start` and `stop` are ready for an Actor.                                                 |
 | `Screen`                                                                               | The Service whose `untilBack` hides a phone's tabs while it runs, and ends when the person presses Back or leaves the App's tab.                                                                                                     |
@@ -303,10 +303,14 @@ StopAsked: () => ({ command: Updates.stop({}) }),
 - A call, or a mutation, fails with `Refused` at once when the Computer cannot be reached, and
   when it goes away before it answers.
 - An App with a `card` has `thing: Things.data`, read with `Things.read()`: the
-  `{ collection, id, computerId }` pressed in a chat, or `null`. Show it, say
+  `{ collection, id, computerId }` the address names, or `null`. Show it, say
   `thingLine(howIsThing(…), 'todo', thing, computers)` when there is one, and run
-  `Things.leave({})` when the person closes or deletes it. An App that
-  shows another Computer switches to its one.
+  `Things.leave({})` when the person closes or deletes it, as a notice
+  would else say that it is gone. They stay in the App. An App that shows
+  another Computer switches to its one.
+- An App that opens a thing on a screen of its own runs `Things.show(thing)` when
+  the person opens it, so the page's address names it: a link or a reload opens
+  it, and Back closes it. When `thing` changes, open or close that screen, and run neither.
 - `Files`, `Haptics` and `Screen` are Services, for a Command or a Worker:
   `Effect.flatMap(Files, (files) => files.keep({ computerId, path, title }))`.
   `files.open({ computerId, path })` gives an address for a `<video>` for as
@@ -337,7 +341,8 @@ world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 - Two Computers, `ada-macbook` and `ada-mini`, each run the real server with
   data of its own. `GoAway` and `ComeBack` take one away and back,
   `HoldFiles` and `LetFilesGo` hold what is being kept, `PressBack` presses Back,
-  and `OpenThing` opens a thing as a card does.
+  `OpenThing` opens a thing as a card or a link does, and `LeaveThing` leaves it as
+  Back does.
 - Each build of `layer` is the App opened once more on the same device.
 - For the handlers alone, `openAppServer(todosServer)` gives `calls` and
   `askTool('add_todo', { title: 'Buy milk' })`.

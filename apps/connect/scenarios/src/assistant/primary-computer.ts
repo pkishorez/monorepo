@@ -71,6 +71,9 @@ export default scenario('The Computer the Assistant opens on', async (run) => {
     await see(phone.getByText(/ is away$/).first());
     await expect(
       phone.getByRole('textbox', { name: 'Ask the Assistant' }),
+    ).toBeEditable();
+    await expect(
+      phone.getByRole('button', { name: / is away$/ }),
     ).toBeDisabled();
     await expect(chats(phone)).toContainText(ON_SECOND);
     await switchToTheOther(phone);

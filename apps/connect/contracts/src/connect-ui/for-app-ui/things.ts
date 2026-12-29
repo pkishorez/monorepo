@@ -14,6 +14,7 @@ export const ThingsCalls = RpcGroup.make(
     error: Refused,
     stream: true,
   }),
+  Rpc.make('Show', { payload: { thing: Thing }, error: Refused }),
   Rpc.make('Leave', { error: Refused }),
 ).prefix('Things.');
 

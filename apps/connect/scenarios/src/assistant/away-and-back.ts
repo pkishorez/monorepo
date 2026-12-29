@@ -73,7 +73,10 @@ export default scenario('Things go away while it works', async (run) => {
       await openChat(page, FIRST);
       await seeSaid(page, `You said: ${FIRST}`);
       await see(away);
-      await expect(button(page, 'Send reply')).toBeDisabled();
+      await expect(page.getByLabel('Reply', { exact: true })).toBeEditable();
+      await expect(
+        page.getByRole('button', { name: / is away$/ }).last(),
+      ).toBeDisabled();
     },
   );
   await run.step('It is on again, and the chat goes on', async () => {

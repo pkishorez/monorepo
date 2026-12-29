@@ -12,6 +12,7 @@ const ada = {
 const who = { account: ada, accounts: [ada], switchingTo: null, problem: null };
 
 const opened = {
+  address: '/',
   _tag: 'Open',
   who,
   connections: { connectServer: 'connect-1', computers: {} },
@@ -22,7 +23,12 @@ const start = () => Story.start(ConnectUi, {});
 
 const open = () => {
   const s = start();
-  s.resolve('open', { _tag: 'Opened', who, connectServer: 'connect-1' });
+  s.resolve('open', {
+    _tag: 'Opened',
+    address: '/',
+    who,
+    connectServer: 'connect-1',
+  });
   return s;
 };
 

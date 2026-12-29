@@ -15,19 +15,20 @@ type Self = SelfOf<typeof LibraryShape>;
 
 const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
 
-export const openThing = (self: Self) =>
+export const followThing = (self: Self) =>
   Effect.gen(function* () {
     const {
       data,
       model: { opened },
     } = yield* self.get;
     const thing = data.thing.value;
+    if (thing === null) return yield* self.send({ _tag: 'ThingLeft' });
     const now = yield* self.until(
       (seen) => isThingThere(seen) || seen.model.opened !== opened,
     );
-    if (thing !== null && now.model.opened === opened)
+    if (now.model.opened === opened)
       yield* self.send({
-        _tag: 'VideoOpened',
+        _tag: 'ThingFound',
         computerId: thing.computerId,
         videoId: thing.id,
       });

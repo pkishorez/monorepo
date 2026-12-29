@@ -1,4 +1,5 @@
-export { isPrimary, shownChat, shownComputer } from './assistant.ts';
+export { addressOf, placeAt, trailTo } from './address.ts';
+export { closedBy, isPrimary, shownChat, shownComputer } from './assistant.ts';
 export {
   addableApps,
   allApps,
@@ -15,8 +16,21 @@ export {
   YourApp,
   yourApps,
 } from './known.ts';
-export { goneApps, openedApps, shownApp, shownThing } from './opened.ts';
-export { AssistantPlace, backKey, Place, placeAbove, Went } from './place.ts';
+export {
+  goneApps,
+  openedApps,
+  placeInstead,
+  shownApp,
+  shownThing,
+} from './opened.ts';
+export {
+  AssistantPlace,
+  AssistantTab,
+  Place,
+  placeAbove,
+  ThingOrNone,
+  Went,
+} from './place.ts';
 export {
   AppRelease,
   CONNECT,

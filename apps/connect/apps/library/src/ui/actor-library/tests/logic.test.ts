@@ -38,6 +38,8 @@ const COMMANDS = {
   'CheckTools.run': FAILED,
   'DeleteVideo.run': FAILED,
   'Computers.choose': [],
+  'Things.show': [],
+  'Things.leave': [],
 };
 
 interface Seen {
@@ -47,6 +49,9 @@ interface Seen {
     readonly args?: unknown;
   }>;
 }
+
+const commands = ({ running }: Seen) =>
+  running.filter(({ kind }) => kind === 'command').map(({ name }) => name);
 
 const addsOnlyVideos = ({ running }: Seen) =>
   running.every(
@@ -110,7 +115,7 @@ describe('Library', () => {
         _tag: 'Adding',
         problem: expect.stringContaining('isn’t a link'),
       });
-      expect(s.running.filter(({ kind }) => kind === 'command')).toEqual([]);
+      expect(commands(s)).toEqual([]);
     }));
 
   it('closes the dialog without adding', () =>
@@ -119,7 +124,7 @@ describe('Library', () => {
         .send({ _tag: 'LinkChanged', link: LINK })
         .send({ _tag: 'AddClosed' });
       expect(s.state).toEqual({ _tag: 'Listing' });
-      expect(s.running).toEqual([]);
+      expect(commands(s)).toEqual([]);
     }));
 
   it('opens the dialog again as it was when the video was not added', () =>
@@ -146,7 +151,7 @@ describe('Library', () => {
       s.send({ _tag: 'RetryAsked', ...VIDEO });
       s.expectRunning('RetryVideo.run').resolve('RetryVideo.run');
       s.send({ _tag: 'DeleteOpened', ...VIDEO }).send({ _tag: 'DeleteClosed' });
-      expect(s.running).toEqual([]);
+      expect(commands(s)).toEqual([]);
       s.send({ _tag: 'DeleteOpened', ...VIDEO }).send({
         _tag: 'DeleteConfirmed',
       });
@@ -156,19 +161,36 @@ describe('Library', () => {
 
   it('keeps the video that was closed, until another is opened', () =>
     story((s) => {
-      s.send({ _tag: 'VideoOpened', ...VIDEO }).send({ _tag: 'VideoClosed' });
+      const opens = (one: typeof VIDEO) =>
+        s
+          .send({ _tag: 'VideoOpened', ...one })
+          .expectRunning('Things.show')
+          .resolve('Things.show');
+      opens(VIDEO);
+      s.send({ _tag: 'VideoClosed' })
+        .expectRunning('Things.leave')
+        .resolve('Things.leave');
       expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: false });
-      s.send({ _tag: 'VideoOpened', ...VIDEO });
+      opens(VIDEO);
       expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: true });
       const other = { ...VIDEO, videoId: 'other' };
-      s.send({ _tag: 'VideoOpened', ...other });
+      opens(other);
       expect(s.model).toMatchObject({ opened: other, isVideoOpen: true });
+    }));
+
+  it('shows the video the address names, and names none itself', () =>
+    story((s) => {
+      s.send({ _tag: 'ThingFound', ...VIDEO });
+      expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: true });
+      s.send({ _tag: 'ThingLeft' });
+      expect(s.model).toMatchObject({ opened: VIDEO, isVideoOpen: false });
+      expect(commands(s)).toEqual([]);
     }));
 
   it('leaves a video as it is deleted, and says why when that failed', () =>
     story((s) => {
-      s.send({ _tag: 'VideoOpened', ...VIDEO });
-      s.send({ _tag: 'VideoDeleted', ...VIDEO });
+      s.send({ _tag: 'VideoOpened', ...VIDEO }).resolve('Things.show');
+      s.send({ _tag: 'VideoDeleted', ...VIDEO }).resolve('Things.leave');
       expect(s.model).toMatchObject({ opened: null, isVideoOpen: false });
       s.resolve('DeleteVideo.run', { _tag: 'ChangeFailed', why: WHY });
       expect(s.model.problem).toBe(WHY);
@@ -190,7 +212,7 @@ describe('Library', () => {
         {},
         {
           depth: 4,
-          states: 20_000,
+          states: 60_000,
           commands: COMMANDS,
           invariant: addsOnlyVideos,
         },

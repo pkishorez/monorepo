@@ -4,14 +4,15 @@ import { onApps } from './apps.ts';
 import { onAssistant } from './assistant.ts';
 import { onComputers } from './computers.ts';
 import { onLocalApps } from './local-apps.ts';
-import { ada, computers, scene, signIn, text } from './shared.ts';
+import { ada, button, computers, scene, signIn, text } from './shared.ts';
+import { routing } from './routing.ts';
 import { onSchedules } from './schedules.ts';
 import { accounts, signedOut } from './signing-in.ts';
 import { onUpdates } from './updates.ts';
 
 const opensAsAda = {
   steps: [signIn.already(ada), computers.signIn('Ada-MacBook')],
-  see: [text('Ada-MacBook'), text('Your Apps go here')],
+  see: [text('Ada-MacBook'), button('Assistant')],
 };
 
 export const scenes = [
@@ -52,4 +53,5 @@ export const scenes = [
     ...opensAsAda,
     next: accounts,
   }),
+  ...routing,
 ];

@@ -29,7 +29,7 @@ src/
 | **Sign-in**     | sign in as someone, wait for an answer, be closed                                                                                                   |
 | **Cloud**       | go away, slow down, publish Connect, Todos or Notes again, or a Connect that cannot open                                                            |
 | **Computers**   | sign in, go offline, slow down, hold or damage a download, crash an App, change or break the code of Habits, an App in a folder, and hold its build |
-| **This device** | go offline, hold or break downloads, be full, refuse to delete, press Back, show a home bar                                                         |
+| **This device** | go offline, hold or break downloads, be full, refuse to delete, open a link, press Back or Forward, show a home bar                                 |
 
 The words are in [CONTEXT.md](../CONTEXT.md), and the rules in
 [AGENTS.md](../AGENTS.md).

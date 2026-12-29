@@ -1,4 +1,5 @@
 import { Actor } from '@kestack/kabuki';
+import type { InstanceOf } from '@kestack/kabuki/types';
 import { View, useChildren } from '@kestack/kabuki/react';
 import {
   KnownApps,
@@ -17,14 +18,25 @@ import {
   OpenAppView,
 } from './children/actor-open-app/index.ts';
 import { computersSeen } from '../../shared/index.ts';
-import { forget, goBack, keepCode, update } from './effects.ts';
+import {
+  followAddress,
+  forget,
+  goInstead,
+  keepCode,
+  leaveJustClosed,
+  showAddress,
+  update,
+} from './effects.ts';
 import { TabsShape } from './shape.ts';
 import {
-  backKey,
+  addressOf,
+  closedBy,
   appFiles,
   goneApps,
   isPrimary,
   openedApps,
+  placeAt,
+  placeInstead,
   releaseOf,
   shownChat,
   shownComputer,
@@ -34,8 +46,10 @@ import {
   waitingUpdates,
   yourApps,
 } from './shared/index.ts';
-import type { Started } from './shared/index.ts';
+import type { Place, Started } from './shared/index.ts';
 import { Body } from './view/index.ts';
+
+type Model = InstanceOf<typeof TabsShape>['model'];
 
 const without = (
   started: ReadonlyArray<typeof Started.Type>,
@@ -47,14 +61,34 @@ const without = (
     : ({ _tag: 'Updating', started: left } as const);
 };
 
+const NOWHERE_YET = {
+  at: { _tag: 'Computers' },
+  assistant: {
+    _tag: 'Assistant',
+    computerId: null,
+    tab: 'chats',
+    chatId: null,
+  },
+  justClosed: null,
+  opened: [],
+} as const;
+
+const wentTo = (
+  { assistant, opened }: Pick<Model, 'assistant' | 'opened'>,
+  to: Place,
+): Omit<Model, 'notUpdated'> => ({
+  at: to,
+  assistant: to._tag === 'Assistant' ? to : assistant,
+  justClosed: closedBy(assistant, to),
+  opened:
+    to._tag === 'OpenApp' && !opened.includes(to.app)
+      ? [...opened, to.app]
+      : opened,
+});
+
 export const Tabs = TabsShape.build({
-  init: () => ({
-    model: {
-      at: { _tag: 'Computers' },
-      assistant: { _tag: 'Assistant', computerId: null, chatId: null },
-      opened: [],
-      notUpdated: null,
-    },
+  init: ({ address }) => ({
+    model: { ...wentTo(NOWHERE_YET, placeAt(address)), notUpdated: null },
     state: { _tag: 'Still' },
   }),
   data: {
@@ -67,36 +101,39 @@ export const Tabs = TabsShape.build({
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
   },
   workers: {
-    back: {
-      each: ({ model: { at } }) =>
-        at._tag === 'Computers' ? [] : [backKey(at)],
-      run: goBack,
+    showAddress: {
+      each: ({ model: { at } }) => [addressOf(at)],
+      run: showAddress,
+    },
+    followAddress: { run: followAddress },
+    goInstead: {
+      each: (self) =>
+        placeInstead(self) === null ? [] : [addressOf(self.model.at)],
+      run: goInstead,
+    },
+    leaveJustClosed: {
+      each: ({ model: { justClosed } }) =>
+        justClosed === null ? [] : [justClosed],
+      run: leaveJustClosed,
     },
     forget: { each: goneApps, run: forget },
     keepCode: { each: appFiles, run: keepCode },
   },
   on: {
-    Went: ({ to }, { model: { opened } }) => ({
-      model: {
-        at: to,
-        ...(to._tag === 'Assistant' ? { assistant: to } : {}),
-        opened:
-          to._tag === 'OpenApp' && !opened.includes(to.app)
-            ? [...opened, to.app]
-            : opened,
-      },
-    }),
+    Went: ({ to }, { model }) => ({ model: wentTo(model, to) }),
     ReloadAsked: (_, { props: { account } }) => ({
       command: [
         KnownComputers.refresh({ account: account.id }),
         KnownApps.refresh({ account: account.id }),
       ],
     }),
-    ThingLeft: (_, { model: { at, assistant } }) =>
-      at._tag === 'OpenApp' && at.thing !== null
-        ? { model: { at: assistant } }
+    ThingShown: ({ app, thing }, { model }) =>
+      shownApp(model) === app
+        ? { model: { at: { _tag: 'OpenApp', app, thing } } }
         : {},
-    ChatGone: ({ chatId }, { model: { at, assistant } }) => {
+    JustClosedLeft: () => ({ model: { justClosed: null } }),
+    ChatGone: ({ chatId }, { model: { at, assistant, justClosed } }) => {
+      if (justClosed === chatId) return { model: { justClosed: null } };
       if (assistant.chatId !== chatId) return {};
       const closed = { ...assistant, chatId: null };
       return {
@@ -189,6 +226,11 @@ export const Tabs = TabsShape.build({
           shownComputer(self)?.computerId === self.row.computerId
             ? shownChat(self)
             : null,
+        tab: self.model.assistant.tab,
+        justClosed:
+          shownComputer(self)?.computerId === self.row.computerId
+            ? self.model.justClosed
+            : null,
       }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
@@ -214,7 +256,7 @@ export const Tabs = TabsShape.build({
       }),
       emits: {
         UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', which: app }),
-        ThingLeft: () => ({ _tag: 'ThingLeft' }),
+        ThingShown: ({ thing }, app) => ({ _tag: 'ThingShown', app, thing }),
       },
     }),
   },

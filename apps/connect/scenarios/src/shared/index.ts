@@ -1,3 +1,4 @@
+export { addressNow, openLink, seeAddress } from './address.ts';
 export { connectAi } from './ai.ts';
 export {
   addButtons,

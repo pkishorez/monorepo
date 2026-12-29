@@ -458,7 +458,7 @@ describe('the device', () => {
     ));
 });
 
-describe('a thing opened from a chat', () => {
+describe('the thing the address names', () => {
   const MILK = { collection: 'Notes', id: 'milk', computerId: 'ada-mini' };
 
   it('is told, shows its Computer, and is left again', () =>
@@ -480,6 +480,24 @@ describe('a thing opened from a chat', () => {
           );
           yield* seen(computers.changes, ({ chosen }) => chosen === 'ada-mini');
           yield* things.leave;
+          yield* seen(things.changes, (now) => now === null);
+        }).pipe(Effect.provideContext(app));
+      }),
+    ));
+
+  it('is what the App says it shows, until it is left', () =>
+    run(
+      Effect.gen(function* () {
+        const { world, open } = yield* device;
+        const app = yield* open;
+        yield* Effect.gen(function* () {
+          const things = yield* Things;
+          yield* things.show(MILK);
+          yield* connectState(world, ({ thing }) => thing !== null);
+          expect(yield* seen(things.changes, (now) => now !== null)).toEqual(
+            MILK,
+          );
+          yield* world.control('connect', 'LeaveThing', {});
           yield* seen(things.changes, (now) => now === null);
         }).pipe(Effect.provideContext(app));
       }),

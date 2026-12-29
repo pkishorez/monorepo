@@ -27,6 +27,7 @@ import {
   removedNotice,
   Rename,
 } from '../../../view/shared/index.ts';
+import type { AssistantPlace } from '../../../shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 import {
   agentForNew,
@@ -46,9 +47,11 @@ import { NewMemory } from './new-memory.tsx';
 import { ScheduledRows } from './scheduled-rows.tsx';
 import { LoadingRows, Unsent } from './shared/index.ts';
 
-const TABS = ['Chats', 'Scheduled', 'Memory'] as const;
-
-type Shown = (typeof TABS)[number];
+const TABS = [
+  { id: 'chats', name: 'Chats' },
+  { id: 'scheduled', name: 'Scheduled' },
+  { id: 'memory', name: 'Memory' },
+] as const;
 
 const LINE_CLASS = 'pt-2 text-body text-pretty text-muted-foreground';
 
@@ -63,7 +66,6 @@ export function Body({
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
-  const [picked, setPicked] = useState<Shown>('Chats');
   const chats = chatsSeen(self);
   const schedules =
     schedulesSeen(self)?.filter(({ state }) => state !== 'Done') ?? null;
@@ -74,16 +76,16 @@ export function Body({
   const hasTabs =
     !isPending &&
     [chats, schedules, memories].some((all) => (all?.length ?? 0) > 0);
-  const shown = hasTabs ? picked : 'Chats';
+  const shown = hasTabs ? props.tab : 'chats';
   const isHere = reachOf(props) !== null;
   const away =
     linkTo(connections, computer) === 'Connecting'
       ? null
       : awayLine(connections, computer);
-  const open = (at: string, opened: string | null) =>
+  const go = (to: Partial<Omit<typeof AssistantPlace.Type, '_tag'>>) =>
     send({
       _tag: 'Went',
-      to: { _tag: 'Assistant', computerId: at, chatId: opened },
+      to: { _tag: 'Assistant', computerId, tab: shown, chatId: null, ...to },
     });
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
@@ -108,7 +110,7 @@ export function Body({
                   computers={computers}
                   connections={connections}
                   isPrimary={isPrimary}
-                  onChoose={(picked) => open(picked, null)}
+                  onChoose={(picked) => go({ computerId: picked })}
                   onMakePrimary={() => send({ _tag: 'PrimaryAsked' })}
                 />
               </Header>
@@ -124,7 +126,7 @@ export function Body({
                   onRetry={(promptId) => send({ _tag: 'RetryAsked', promptId })}
                   onDrop={(promptId) => send({ _tag: 'DropAsked', promptId })}
                 />
-                {shown === 'Memory' ? (
+                {shown === 'memory' ? (
                   <NewMemory
                     away={away}
                     isHere={isHere}
@@ -136,7 +138,7 @@ export function Body({
                   <NewChat
                     computer={name}
                     placeholder={
-                      shown === 'Scheduled'
+                      shown === 'scheduled'
                         ? 'What should I do, and when?'
                         : 'Ask anything…'
                     }
@@ -183,19 +185,19 @@ export function Body({
               <Tabs
                 className="pt-2"
                 value={shown}
-                onValueChange={(tab) =>
-                  setPicked(TABS.find((one) => one === tab) ?? 'Chats')
+                onValueChange={(picked) =>
+                  go({ tab: TABS.find(({ id }) => id === picked)?.id ?? shown })
                 }
               >
                 <TabsList aria-label="Assistant">
-                  {TABS.map((tab) => (
-                    <TabsTab key={tab} value={tab}>
-                      {tab}
+                  {TABS.map(({ id, name }) => (
+                    <TabsTab key={id} value={id}>
+                      {name}
                     </TabsTab>
                   ))}
                 </TabsList>
-                <TabsPanels>
-                  <TabsPanel value="Chats">
+                <TabsPanels anywhere>
+                  <TabsPanel value="chats">
                     {!isPending && chats.length === 0 && (
                       <p className={LINE_CLASS}>
                         No chats now. Ask for anything below.
@@ -206,7 +208,7 @@ export function Body({
                       open={chatId}
                       isHere={isHere}
                       agentOf={(agentId) => agentOf(self, agentId)}
-                      onOpen={(opened) => open(computerId, opened)}
+                      onOpen={(opened) => go({ chatId: opened })}
                       onRename={(renamed) => {
                         setNaming(renamed);
                         setIsNaming(true);
@@ -216,7 +218,7 @@ export function Body({
                       }
                     />
                   </TabsPanel>
-                  <TabsPanel value="Scheduled">
+                  <TabsPanel value="scheduled">
                     {schedules === null && away === null && <LoadingRows />}
                     {schedules === null && away !== null && (
                       <p className={LINE_CLASS}>
@@ -234,7 +236,7 @@ export function Body({
                         schedules={schedules}
                         chats={chats}
                         isHere={isHere}
-                        onOpen={(opened) => open(computerId, opened)}
+                        onOpen={(opened) => go({ chatId: opened })}
                         onChange={(scheduleId, change) =>
                           send({
                             _tag: 'ScheduleChangeAsked',
@@ -248,7 +250,7 @@ export function Body({
                       />
                     )}
                   </TabsPanel>
-                  <TabsPanel value="Memory">
+                  <TabsPanel value="memory">
                     {memories === null && away === null && <LoadingRows />}
                     {memories === null && away !== null && (
                       <p className={LINE_CLASS}>
@@ -280,7 +282,12 @@ export function Body({
             )}
           </Page>
         </TrailScreen>
-        <TrailNext onOpenChange={() => open(computerId, null)}>
+        <TrailNext
+          open={chatId !== null}
+          onOpenChange={(isOpen) =>
+            go({ chatId: isOpen ? props.justClosed : null })
+          }
+        >
           {chat}
         </TrailNext>
       </Trail>

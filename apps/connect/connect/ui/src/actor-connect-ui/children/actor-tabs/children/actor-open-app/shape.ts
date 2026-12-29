@@ -8,17 +8,16 @@ import {
   KnownApps,
   WantedFiles,
 } from '../../../../../replica/index.ts';
-import { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Downloads as DeviceDownloads } from '@kestack/plugin-downloads';
+import { Address } from '../../../../../services/address/contract/index.ts';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
-import { Back } from '../../../../../services/back/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { Account, Connections, Downloads } from '../../../../shared/index.ts';
-import { AppRelease, YourApp } from '../../shared/index.ts';
+import { AppRelease, ThingOrNone, YourApp } from '../../shared/index.ts';
 
 const Sha256 = Schema.String.annotate({
   examples: ['todos-ui-1', 'todos-ui-2'],
@@ -35,14 +34,16 @@ const NotBuilt = Schema.Struct({
   examples: [{ why: 'Connect didn’t answer', lastBuiltAt: null }],
 });
 
+const ThingShown = Schema.Struct({ thing: ThingOrNone });
+
 export const OpenAppShape = Actor.define('OpenApp', {
   description:
     'The tab of one App: its own UI in a frame, told about every Computer the App runs on',
   requires: [
+    Address,
     AppCode,
     AppFrames,
     AppStorage,
-    Back,
     ConnectServer,
     DeviceDownloads,
     Haptics,
@@ -61,7 +62,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
     downloads: Downloads,
     app: YourApp,
     isShown: Schema.Boolean,
-    thing: Schema.NullOr(Thing),
+    thing: ThingOrNone,
     release: AppRelease,
   },
   model: { notBuilt: Schema.NullOr(NotBuilt) },
@@ -88,14 +89,14 @@ export const OpenAppShape = Actor.define('OpenApp', {
       title: 'Stop the build',
       description: 'Ends the build of a Local App that is under way.',
     }),
-    ThingClosed: {},
+    ThingShown,
     BuildAnswered: { notBuilt: Schema.NullOr(NotBuilt) },
     TryAsked: Schema.Struct({}).annotate({
       title: 'Try again',
       description: 'Opens the App again after its screens could not be shown.',
     }),
   },
-  emits: { UpdateAsked: {}, ThingLeft: {} },
+  emits: { UpdateAsked: {}, ThingShown },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,

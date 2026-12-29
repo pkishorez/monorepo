@@ -21,6 +21,7 @@ export default scenario('Two Computers', async (run) => {
   });
   const second = await run.start('connect/launcher');
   await run.step('Connect a second Computer', async () => {
+    await openTab(page, 'Computers');
     await approve(page, second);
     await expect(addButtons(page)).toHaveCount(2);
   });

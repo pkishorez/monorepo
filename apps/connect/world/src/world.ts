@@ -28,7 +28,7 @@ import {
 } from './fakes/index.ts';
 import type { Computer } from './fakes/index.ts';
 import {
-  back,
+  address,
   computer,
   launcherOn,
   page,
@@ -46,7 +46,7 @@ import { connectUiInPageLayer } from './page/connect-ui.tsx';
 import { scenes } from './scenes/index.ts';
 
 export const world = FakeWorld.make(
-  [net, signInFake(), published, back, downloads, screenEdges, page],
+  [net, signInFake(), published, address, downloads, screenEdges, page],
   {
     machines: {
       'ada-macbook': computer(COMPUTERS['Ada-MacBook'].address),

@@ -9,10 +9,10 @@ import {
   WantedFiles,
 } from '../../../../../replica/index.ts';
 import { serveAppUi } from '../../../../../rpc/for-app-ui/index.ts';
+import { Address } from '../../../../../services/address/contract/index.ts';
 import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
-import { Back } from '../../../../../services/back/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { downloadName, isFilePath } from '../../../../shared/index.ts';
 import type { OpenAppShape } from './shape.ts';
@@ -136,7 +136,7 @@ export const showFrame = (self: Self, sha256: string) =>
     const code = yield* (yield* AppCode).get({ folder, name, ui });
     const into = yield* elementNamed(frameElement(id));
     const { port1, port2 } = yield* channel;
-    const { pressed } = yield* Back;
+    const { untilBack } = yield* Address;
     const safeArea = (yield* ScreenEdges).covering(into);
     const immersed = yield* SubscriptionRef.make(0);
     const left = following(self, ({ props }) => props.isShown).pipe(
@@ -155,11 +155,11 @@ export const showFrame = (self: Self, sha256: string) =>
               SubscriptionRef.update(immersed, (open) => open + 1),
               () => SubscriptionRef.update(immersed, (open) => open - 1),
             ),
-            Stream.fromEffectDrain(Effect.race(pressed, left)),
+            Stream.fromEffectDrain(Effect.race(untilBack, left)),
           ),
         ),
         thing: following(self, ({ props }) => props.thing),
-        leaveThing: self.send({ _tag: 'ThingClosed' }),
+        showThing: (thing) => self.send({ _tag: 'ThingShown', thing }),
         release: following(self, releaseSeen),
         checkRelease: self.send({ _tag: 'CheckAsked' }),
         startUpdate: self.send({ _tag: 'UpdateAsked' }),

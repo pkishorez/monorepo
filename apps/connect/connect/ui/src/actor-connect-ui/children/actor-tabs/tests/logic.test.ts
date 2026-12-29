@@ -2,7 +2,14 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Tabs } from '../index.ts';
-import { backKey, placeAbove, shownThing } from '../shared/index.ts';
+import {
+  addressOf,
+  placeAbove,
+  placeAt,
+  shownThing,
+  trailTo,
+} from '../shared/index.ts';
+import type { Place } from '../shared/index.ts';
 
 const ada = {
   id: 'ada',
@@ -20,12 +27,15 @@ const props = {
   downloads: [],
 };
 
+const HOME = { address: '/' };
+
 const todos = { _tag: 'OpenApp', app: 'todos', thing: null } as const;
 const notes = { _tag: 'OpenApp', app: 'notes', thing: null } as const;
 
 const chat = {
   _tag: 'Assistant',
   computerId: 'ada-mini',
+  tab: 'chats',
   chatId: 'a-chat',
 } as const;
 
@@ -45,7 +55,7 @@ const updatesOnlyWhenAsked = ({
 
 describe('Tabs', () => {
   it('goes back to Computers when the App on the screen is gone', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: todos });
     s.send({ _tag: 'AppGone', app: 'todos' });
     expect(s.model.at).toEqual({ _tag: 'Computers' });
@@ -53,7 +63,7 @@ describe('Tabs', () => {
   });
 
   it('stays on its tab when an App behind it is gone', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: todos }).send({ _tag: 'Went', to: notes });
     s.send({ _tag: 'AppGone', app: 'todos' });
     expect(s.model.at).toEqual(notes);
@@ -62,34 +72,103 @@ describe('Tabs', () => {
 
   it('goes back from an agent to its Computer, and from there to Computers', () => {
     const page = { _tag: 'Computer', computerId: 'ada-mini' } as const;
-    expect(placeAbove({ ...page, agent: 'claude' }, chat)).toEqual({
+    expect(placeAbove({ ...page, agent: 'claude' })).toEqual({
       ...page,
       agent: null,
     });
-    expect(placeAbove({ ...page, agent: null }, chat)).toEqual({
+    expect(placeAbove({ ...page, agent: null })).toEqual({
       _tag: 'Computers',
     });
-    expect(placeAbove(todos, chat)).toEqual({ _tag: 'Computers' });
+    expect(placeAbove(todos)).toEqual({ _tag: 'Computers' });
   });
 
   it('goes back from a chat to the chats of its Computer, and from there to Computers', () => {
-    expect(placeAbove(chat, chat)).toEqual({ ...chat, chatId: null });
-    expect(placeAbove({ ...chat, chatId: null }, chat)).toEqual({
+    expect(placeAbove(chat)).toEqual({ ...chat, chatId: null });
+    expect(placeAbove({ ...chat, chatId: null })).toEqual({
       _tag: 'Computers',
     });
   });
 
-  it('goes back from a thing to the chat that showed it, however it is left', () => {
-    expect(placeAbove(milk, chat)).toEqual(chat);
-    const s = Story.start(Tabs, { props });
+  it('is in the App itself once a card opened it, and stays there when the thing is closed', () => {
+    expect(placeAbove(milk)).toEqual(todos);
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: milk });
-    s.send({ _tag: 'ThingLeft' });
-    expect(s.model.at).toEqual(chat);
+    s.send({ _tag: 'ThingShown', app: 'todos', thing: null });
+    expect(s.model.at).toEqual(todos);
+    expect(s.model.assistant).toEqual(chat);
   });
 
-  it('takes Back once for an App, whether or not it shows a thing', () => {
-    expect(backKey(milk)).toBe(backKey(todos));
-    expect(backKey(milk)).not.toBe(backKey(notes));
+  it('is where an App says it is, and only while that App is on the screen', () => {
+    const s = Story.start(Tabs, { input: HOME, props });
+    const shows = {
+      _tag: 'ThingShown',
+      app: 'todos',
+      thing: milk.thing,
+    } as const;
+    s.send({ _tag: 'Went', to: todos }).send(shows);
+    expect(s.model.at).toEqual(milk);
+    s.send({ _tag: 'Went', to: notes }).send(shows);
+    expect(s.model.at).toEqual(notes);
+  });
+
+  it('gives every place an address of its own, and reads it back', () => {
+    const all: ReadonlyArray<[Place, string]> = [
+      [{ _tag: 'Computers' }, '/'],
+      [{ _tag: 'Settings' }, '/settings'],
+      [
+        { _tag: 'Computer', computerId: 'ada-mini', agent: null },
+        '/computers/ada-mini',
+      ],
+      [
+        { _tag: 'Computer', computerId: 'ada-mini', agent: 'my claude/2' },
+        '/computers/ada-mini/agents/my%20claude%2F2',
+      ],
+      [
+        { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
+        '/assistant',
+      ],
+      [{ ...chat, chatId: null }, '/assistant/ada-mini'],
+      [{ ...chat, tab: 'memory', chatId: null }, '/assistant/ada-mini/memory'],
+      [chat, '/assistant/ada-mini/chats/a-chat'],
+      [{ ...chat, tab: 'scheduled' }, '/assistant/ada-mini/scheduled/a-chat'],
+      [todos, '/apps/todos'],
+      [milk, '/apps/todos/ada-mini/Todos/milk'],
+    ];
+    for (const [place, address] of all) {
+      expect(addressOf(place)).toBe(address);
+      expect(placeAt(address)).toEqual(place);
+    }
+  });
+
+  it('is on the Computers page for an address that names nothing', () => {
+    for (const address of ['/nowhere', '/assistant/ada-mini/pictures', '/apps'])
+      expect(placeAt(address)).toEqual({ _tag: 'Computers' });
+  });
+
+  it('has everything above a place on the way to it', () => {
+    expect(trailTo(milk)).toEqual([
+      '/',
+      '/apps/todos',
+      '/apps/todos/ada-mini/Todos/milk',
+    ]);
+    expect(trailTo(chat)).toEqual([
+      '/',
+      '/assistant/ada-mini',
+      '/assistant/ada-mini/chats/a-chat',
+    ]);
+  });
+
+  it('opens where its address says', () => {
+    const opensAt = (address: string) =>
+      Story.start(Tabs, { input: { address }, props }).model;
+    expect(opensAt('/apps/todos/ada-mini/Todos/milk')).toMatchObject({
+      at: milk,
+      opened: ['todos'],
+    });
+    expect(opensAt('/assistant/ada-mini/chats/a-chat')).toMatchObject({
+      at: chat,
+      assistant: chat,
+    });
   });
 
   it('tells a thing only to its own App', () => {
@@ -98,22 +177,15 @@ describe('Tabs', () => {
     expect(shownThing({ at: chat }, { id: 'todos' })).toBeNull();
   });
 
-  it('stays in an App opened from its tab when something in it is closed', () => {
-    const s = Story.start(Tabs, { props });
-    s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: milk });
-    s.send({ _tag: 'Went', to: todos }).send({ _tag: 'ThingLeft' });
-    expect(s.model.at).toEqual(todos);
-  });
-
   it('remembers where the Assistant was while something else is on the screen', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: todos });
     expect(s.model.at).toEqual(todos);
     expect(s.model.assistant).toEqual(chat);
   });
 
   it('closes a chat that is gone, and leaves the User where they are', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: chat });
     s.send({ _tag: 'ChatGone', chatId: 'another' });
     expect(s.model.at).toEqual(chat);
@@ -125,8 +197,24 @@ describe('Tabs', () => {
     expect(s.model.assistant).toEqual({ ...chat, chatId: null });
   });
 
+  it('brings a chat just closed back, until something else is done', () => {
+    const s = Story.start(Tabs, { input: HOME, props });
+    const chats = { _tag: 'Went', to: { ...chat, chatId: null } } as const;
+    const closed = () => s.send({ _tag: 'Went', to: chat }).send(chats);
+    closed();
+    expect(s.model.justClosed).toBe('a-chat');
+    s.resolve('leaveJustClosed', 'a-chat', { _tag: 'JustClosedLeft' });
+    expect(s.model.justClosed).toBeNull();
+    closed().send({ _tag: 'Went', to: todos });
+    expect(s.model.justClosed).toBeNull();
+    closed().send({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.justClosed).toBeNull();
+    closed().send({ _tag: 'Went', to: { ...chat, computerId: 'ada-macbook' } });
+    expect(s.model.justClosed).toBeNull();
+  });
+
   it('says why it did not update, until it is asked again', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'UpdateAsked', which: 'todos' });
     s.resolve('update', 'todos', {
       _tag: 'NotUpdated',
@@ -142,7 +230,7 @@ describe('Tabs', () => {
   });
 
   it('updates two at once, each on its own', () => {
-    const s = Story.start(Tabs, { props });
+    const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'UpdateAsked', which: 'todos' });
     s.send({ _tag: 'UpdateAsked', which: 'Connect' });
     s.send({ _tag: 'UpdateAsked', which: 'todos' });
@@ -159,7 +247,7 @@ describe('Tabs', () => {
     Effect.runPromise(
       Story.check(
         Tabs,
-        { props },
+        { input: HOME, props },
         { invariant: updatesOnlyWhenAsked, runs: 100 },
       ),
     ));
@@ -167,7 +255,7 @@ describe('Tabs', () => {
   it('updates only when asked, in Stories of 3 steps, as what it opens grows without end', () => {
     Story.explore(
       Tabs,
-      { props },
+      { input: HOME, props },
       { invariant: updatesOnlyWhenAsked, depth: 3 },
     );
   });

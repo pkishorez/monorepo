@@ -25,7 +25,7 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { reachOf } from '../../../../../../../shared/index.ts';
+import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
 import { Rename } from '../../../../../view/shared/index.ts';
 import {
   AboveComposer,
@@ -64,6 +64,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   );
   const isHere = reachOf(props) !== null;
   const why = closedWhy(props);
+  const away = awayLine(props.connections, computer);
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (
@@ -75,7 +76,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             header={
               <Header>
                 <TrailBack label="Back to your chats" />
-                <HeaderTitle>{title}</HeaderTitle>
+                <HeaderTitle subtitle={away}>{title}</HeaderTitle>
                 {chat !== null && (
                   <HeaderActions>
                     <Menu>
@@ -104,7 +105,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             }
           >
             {chat === null && !isComing ? (
-              <p className="px-(--gutter) pt-3 text-body text-pretty text-muted-foreground">
+              <p className="mx-auto w-full max-w-3xl px-4 pt-4 text-body text-pretty text-muted-foreground md:px-8">
                 This chat isn’t on {computer.name} any more.
               </p>
             ) : lines.length === 0 && read._tag === 'Pending' ? (
@@ -150,8 +151,8 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                 )}
                 <Composer
                   running={isRunning(props)}
-                  sendLabel="Send reply"
-                  stopLabel="Stop the Assistant"
+                  sendLabel={away ?? 'Send reply'}
+                  stopLabel={away ?? 'Stop the Assistant'}
                   stopDisabled={state._tag === 'Stopping' || !isHere}
                   sendDisabled={!canSend(props)}
                   reason={why}

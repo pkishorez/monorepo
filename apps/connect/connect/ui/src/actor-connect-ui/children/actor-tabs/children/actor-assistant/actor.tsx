@@ -28,11 +28,11 @@ import {
   agentOf,
   agentsSeen,
   chatsRead,
+  chatSeen,
   chatsSeen,
   listedNow,
   memoriesSeen,
   nowThere,
-  openChat,
   removedId,
   schedulesSeen,
   there,
@@ -108,6 +108,7 @@ const asking = (
       to: {
         _tag: 'Assistant',
         computerId: at.computer,
+        tab: self.props.tab,
         chatId: asked.chatId,
       },
     },
@@ -335,10 +336,13 @@ export const Assistant = AssistantShape.build({
   },
   children: {
     chat: Actor.child(Chat, {
-      each: ({ props }) => (props.chatId === null ? [] : [props.chatId]),
+      each: ({ props }) => {
+        const drawn = props.chatId ?? props.justClosed;
+        return drawn === null ? [] : [drawn];
+      },
       key: (chatId) => chatId,
       props: (self) => {
-        const chat = openChat(self);
+        const chat = chatSeen(self, self.row);
         return {
           account: self.props.account,
           connections: self.props.connections,

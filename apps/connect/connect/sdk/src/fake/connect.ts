@@ -139,10 +139,19 @@ const connectFake = <Parts extends AppParts, Name extends string>(
         State,
         Thing.annotate({
           description:
-            'Opens one thing in the App, as a card in a chat with the Assistant does.',
+            'Opens one thing in the App, as a card in a chat or a link does.',
         }),
         (thing, state) =>
           SubscriptionRef.update(state, (now) => ({ ...now, thing })),
+      ),
+      LeaveThing: Fake.control(
+        State,
+        Schema.Struct({}).annotate({
+          description:
+            'Goes from the thing to the App itself, as Back in the browser does.',
+        }),
+        (_, state) =>
+          SubscriptionRef.update(state, (now) => ({ ...now, thing: null })),
       ),
       ReleaseUpdate: Fake.control(
         State,
@@ -390,6 +399,9 @@ const connectFake = <Parts extends AppParts, Name extends string>(
                 Stream.map(({ thing }) => ({ thing })),
                 Stream.changesWith((was, now) => was.thing === now.thing),
               ),
+            ),
+            ConnectUiForAppUi.toLayerHandler('Things.Show', ({ thing }) =>
+              SubscriptionRef.update(state, (now) => ({ ...now, thing })),
             ),
             ConnectUiForAppUi.toLayerHandler('Things.Leave', () =>
               SubscriptionRef.update(state, (now) => ({

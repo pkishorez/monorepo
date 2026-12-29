@@ -22,7 +22,7 @@ export default scenario(
     await run.step(
       'Add Todos on the laptop, and the phone has it',
       async () => {
-        await see(phone.getByText('Your Apps go here'));
+        await seeTab(phone, 'Assistant');
         await addTodos(laptop);
         await seeTab(phone, 'Todos');
         await openTab(phone, 'Todos');

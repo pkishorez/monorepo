@@ -1,6 +1,6 @@
 import { computersSeen } from '../../../shared/index.ts';
 import type { Known } from '../../../shared/index.ts';
-import type { AssistantPlace } from './place.ts';
+import type { AssistantPlace, Place } from './place.ts';
 
 type Tabs = Known & {
   readonly model: { readonly assistant: typeof AssistantPlace.Type };
@@ -24,6 +24,14 @@ export const shownComputer = (tabs: Tabs) => {
     null
   );
 };
+
+export const closedBy = (
+  { computerId, chatId }: typeof AssistantPlace.Type,
+  to: Place,
+) =>
+  to._tag === 'Assistant' && to.computerId === computerId && to.chatId === null
+    ? chatId
+    : null;
 
 export const shownChat = (tabs: Tabs) => {
   const { computerId, chatId } = tabs.model.assistant;

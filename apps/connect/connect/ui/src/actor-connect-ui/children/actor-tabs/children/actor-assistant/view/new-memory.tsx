@@ -17,8 +17,7 @@ export function NewMemory({
 }) {
   return (
     <Composer
-      reason={away}
-      sendLabel="Remember"
+      sendLabel={away ?? 'Remember'}
       sendDisabled={!isHere}
       onSend={(form) => {
         const said = readPrompt(form);
@@ -31,7 +30,6 @@ export function NewMemory({
         aria-label="What to remember"
         placeholder="What should every chat know?"
         maxLength={LONGEST_MEMORY}
-        disabled={away !== null}
       />
     </Composer>
   );

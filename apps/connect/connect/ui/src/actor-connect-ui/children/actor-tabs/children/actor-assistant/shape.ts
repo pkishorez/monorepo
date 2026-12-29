@@ -29,7 +29,7 @@ import {
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
-import { Went, YourApp } from '../../shared/index.ts';
+import { AssistantTab, Went, YourApp } from '../../shared/index.ts';
 
 export const ChatId = Schema.String.annotate({
   examples: ['a-chat', 'another'],
@@ -141,7 +141,9 @@ export const AssistantShape = Actor.define('Assistant', {
     computers: Schema.Array(Computer),
     apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
+    tab: AssistantTab,
     chatId: Schema.NullOr(Schema.String),
+    justClosed: Schema.NullOr(Schema.String),
   },
   model: {
     agentId: Schema.NullOr(AgentId),

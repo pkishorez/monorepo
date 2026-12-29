@@ -36,9 +36,11 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
     ConnectUiForAppUiAnswers.toLayerHandler('Things.Watch', () =>
       Stream.map(host.thing, (thing) => ({ thing })),
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler(
-      'Things.Leave',
-      () => host.leaveThing,
+    ConnectUiForAppUiAnswers.toLayerHandler('Things.Show', ({ thing }) =>
+      host.showThing(thing),
+    ),
+    ConnectUiForAppUiAnswers.toLayerHandler('Things.Leave', () =>
+      host.showThing(null),
     ),
     ConnectUiForAppUiAnswers.toLayerHandler(
       'Release.Watch',
@@ -89,7 +91,7 @@ export interface AppHost<R> {
   readonly forgetFile: (file: FileName) => Effect.Effect<void, Refused, R>;
   readonly openKeptFile: (file: FileName) => Effect.Effect<Blob, Refused, R>;
   readonly thing: Stream.Stream<Thing | null>;
-  readonly leaveThing: Effect.Effect<void>;
+  readonly showThing: (thing: Thing | null) => Effect.Effect<void>;
   readonly release: Stream.Stream<AppRelease>;
   readonly checkRelease: Effect.Effect<void>;
   readonly startUpdate: Effect.Effect<void>;

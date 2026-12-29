@@ -96,8 +96,8 @@ export const nowThere = (self: Seen & Pick<Self, 'model'>) => {
     .filter((promptId) => there.includes(promptId));
 };
 
-export const openChat = (self: Seen & Pick<Self, 'props'>) =>
-  chatsSeen(self).find(({ chatId }) => chatId === self.props.chatId) ?? null;
+export const chatSeen = (seen: Seen, which: string) =>
+  chatsSeen(seen).find(({ chatId }) => chatId === which) ?? null;
 
 export const needsAnswer = (seen: Seen) =>
   chatsSeen(seen).some(({ status }) => status === 'Waiting');

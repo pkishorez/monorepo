@@ -79,23 +79,29 @@ const withTheCard = [
     steps: [opensTheCard],
     see: milkIsOpen,
     next: [
-      scene('goes back', {
-        steps: [device.pressesBack],
+      scene('goes to the Assistant, and is in the same chat', {
+        steps: [press('Assistant')],
         see: [chat, card],
       }),
-      scene('deletes it there, and is in the chat again', {
-        steps: [press('Delete Milk'), press('Delete')],
-        see: [chat, card],
+      scene('presses Back on the phone, and is in the App itself', {
+        steps: [device.pressesBack],
+        see: [button('Delete Milk'), chat.absent()],
         next: [
-          scene('opens it once more, and it is gone', {
-            steps: [opensTheCard],
-            see: [GONE, chat.absent()],
+          scene('presses it again, and is not in the chat either', {
+            steps: [device.pressesBack],
+            see: [button('More for Ada-MacBook'), chat.absent()],
           }),
         ],
       }),
-      scene('goes to the whole list, and closes nothing by it', {
-        steps: [press('Todos'), press('Delete Milk'), press('Delete')],
+      scene('deletes it there, and stays in the list', {
+        steps: [press('Delete Milk'), press('Delete')],
         see: [text('Nothing to do'), GONE.absent(), chat.absent()],
+        next: [
+          scene('opens it once more from the chat, and it is gone', {
+            steps: [press('Assistant'), opensTheCard],
+            see: [GONE, chat.absent()],
+          }),
+        ],
       }),
     ],
   }),

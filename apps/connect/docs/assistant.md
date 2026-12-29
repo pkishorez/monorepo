@@ -86,11 +86,19 @@ one opens the App on that thing.
   tool, and the App answers from its own rows.
 - **A card keeps what was true when it was shown.** Its App has what is true now.
 - **It opens on its own Computer.** An App that was showing another one switches to it, and
-  stays there. Closing the thing in the App, or Back on a phone, is the chat again.
-  Pressing a tab goes there and forgets the thing.
+  stays there.
 - **Gone or away, the App says so**, over its list: “This todo isn’t there any more”, or
   “This todo shows once Ada-Mini is back”. When the App runs on no Computer any more, its
   cards can be read and not pressed.
+
+### From a chat to an App, and back
+
+- **A card is a link.** Pressing it goes to the App's own tab, on that thing. From there it is
+  the App as its tab opens it.
+- **Back stays in the App.** From a video it is the list of videos, never the chat: Back
+  [goes up](addresses.md), so a swipe always shows what lies under the finger.
+- **A tab keeps its place.** Pressing **Assistant** is the same chat, where it was left.
+- **Only the User moves.** An agent adds, changes and shows things, and never opens an App.
 
 ## Scheduled
 

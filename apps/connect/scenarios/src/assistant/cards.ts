@@ -84,8 +84,8 @@ export default scenario('Cards that open the thing', async (run) => {
     await seeOpened(phone, BREAD);
     if (usual !== null) await phone.setViewportSize(usual);
   });
-  await run.step('Back is the chat', async () => {
-    await phone.goBack();
+  await run.step('The Assistant’s tab is that chat again', async () => {
+    await openAssistant(phone);
     await see(card(phone, BREAD));
     await expect(todo(phone, BREAD)).toBeHidden();
   });
@@ -105,10 +105,11 @@ export default scenario('Cards that open the thing', async (run) => {
     await todos(page)
       .getByRole('button', { name: 'Delete', exact: true })
       .click();
-    await see(card(page, BREAD));
+    await see(todo(page, MILK));
+    await expect(todos(page).getByText(GONE)).toHaveCount(0);
     await card(phone, BREAD).click();
     await see(todos(phone).getByText(GONE));
-    await phone.goBack();
+    await openAssistant(phone);
     await see(card(phone, MILK));
   });
   const second = await run.start('connect/launcher-with-pretend-agents');

@@ -89,6 +89,8 @@ export const computers = {
   letBuildsEnd: onComputer('LetBuildsEnd'),
   holdAgents: onComputer('HoldAgents'),
   letAgentsSay: onComputer('LetAgentsSay'),
+  holdStarts: onComputer('HoldStarts'),
+  letStartsGo: onComputer('LetStartsGo'),
   holdReplies: onComputer('HoldReplies'),
   letRepliesGo: onComputer('LetRepliesGo'),
   askFirst: onComputer('AskFirst'),
@@ -122,6 +124,9 @@ export const device = {
   makesRoom: here('MakeRoom'),
   refusesToDelete: here('RefuseToDelete'),
   pressesBack: here('PressBack'),
+  pressesForward: here('PressForward'),
+  opensLink: (address: string) =>
+    Scene.control('This device', 'OpenLink', { address }),
 };
 
 export type World = { readonly [fake: string]: unknown };
@@ -129,6 +134,7 @@ export type World = { readonly [fake: string]: unknown };
 const Device = Schema.Struct({
   keeps: Schema.Array(Schema.String),
   reloads: Schema.Int,
+  address: Schema.String,
 });
 
 const Computers = Schema.Record(
@@ -141,6 +147,11 @@ const Computers = Schema.Record(
 
 export const deviceIn = (world: World) =>
   Schema.decodeUnknownSync(Device)(world['This device']);
+
+export const isAt = (where: string | RegExp) => (_: unknown, world: World) => {
+  const { address } = deviceIn(world);
+  return typeof where === 'string' ? address === where : where.test(address);
+};
 
 export const filesIn = (world: World) =>
   deviceIn(world).keeps.filter((id) => id.includes('/file/')).length;

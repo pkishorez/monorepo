@@ -37,6 +37,7 @@ export default scenario(
       where.getByRole('button', { name: /^Todos on / });
     let place = 0;
     await run.step('Run Todos on a second one too', async () => {
+      await openTab(page, 'Computers');
       await approve(page, second);
       await expect(addButtons(page)).toHaveCount(2);
       await expect(todosOn(page)).toHaveCount(1);

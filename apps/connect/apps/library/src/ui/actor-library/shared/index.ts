@@ -7,7 +7,6 @@ export {
 } from './chores.ts';
 export {
   hasNoComputer,
-  isThingOpen,
   isThingThere,
   linkProblem,
   openedVideo,
@@ -15,7 +14,7 @@ export {
   placeForNew,
   problemWithThing,
   settingsForNew,
-  thingToOpen,
+  thingToFollow,
   toolsOn,
   toolsWanted,
   videoKey,

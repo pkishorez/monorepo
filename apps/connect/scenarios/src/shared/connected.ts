@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from 'playwright-core';
 import type { Run, Started } from '@kestack/workbench/scenario';
-import { button, see, until } from './page.ts';
+import { seeTab } from './apps.ts';
+import { button, until } from './page.ts';
 
 export interface Person {
   readonly as: string;
@@ -62,7 +63,7 @@ export const connected = async (
   await run.step('Sign in, and connect a Computer', async () => {
     await signIn(page, person, { auth, cloudUi });
     await approve(page, computer);
-    await see(page.getByText('Your Apps go here'));
+    await seeTab(page, 'Assistant');
   });
   return { person, auth, cloud, cloudUi, page, computer };
 };

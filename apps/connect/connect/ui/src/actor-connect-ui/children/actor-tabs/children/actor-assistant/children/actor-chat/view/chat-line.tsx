@@ -4,7 +4,6 @@ import {
   Activity,
   Message,
   MessageActions,
-  Writing,
 } from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
@@ -201,11 +200,9 @@ export function ChatLine({
     case 'Doing':
       return (
         <Message from="reply">
-          {line.text === null ? (
-            <Writing label="The Assistant is working" />
-          ) : (
-            <Activity>{line.text}</Activity>
-          )}
+          <Activity {...(line.since === null ? {} : { since: line.since })}>
+            {line.text}
+          </Activity>
         </Message>
       );
   }

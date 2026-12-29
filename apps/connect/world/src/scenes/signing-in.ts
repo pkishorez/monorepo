@@ -37,7 +37,7 @@ export const signedOut = scene.opens('Opens Connect signed out', {
           next: [
             scene('runs Connect on her MacBook, and it opens by itself', {
               steps: [computers.signIn('Ada-MacBook')],
-              see: [text('Ada-MacBook'), text('Your Apps go here')],
+              see: [text('Ada-MacBook'), button('Assistant')],
             }),
             scene('Cloud can’t be reached while it waits', {
               steps: [cloud.goesAway],

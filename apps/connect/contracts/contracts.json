@@ -3757,6 +3757,59 @@
           ]
         }
       },
+      "Things.Show": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "thing",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "collection",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "computerId",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "id",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
       "Things.Watch": {
         "kind": "stream",
         "payload": null,

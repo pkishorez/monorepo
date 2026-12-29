@@ -1,14 +1,20 @@
-import { Effect, Schedule } from 'effect';
+import { Effect, Schedule, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { AppGroup, KnownApps, KnownNews } from '../../../replica/index.ts';
+import { Address } from '../../../services/address/contract/index.ts';
 import { AppCode } from '../../../services/app-code/contract/index.ts';
-import { Back } from '../../../services/back/contract/index.ts';
 import { Cloud } from '../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../services/connect-server/contract/index.ts';
 import { reachable } from '../../shared/index.ts';
 import type { TabsShape } from './shape.ts';
-import { appAt, CONNECT, placeAbove } from './shared/index.ts';
+import {
+  appAt,
+  CONNECT,
+  placeAt,
+  placeInstead,
+  trailTo,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof TabsShape>;
 
@@ -17,18 +23,35 @@ const TRY_AGAIN = Schedule.min([
   Schedule.spaced('10 minutes'),
 ]);
 
+const BRINGS_BACK_FOR = '10 seconds';
+
+export const leaveJustClosed = (self: Self) =>
+  Effect.andThen(
+    Effect.sleep(BRINGS_BACK_FOR),
+    self.send({ _tag: 'JustClosedLeft' }),
+  );
+
 export const forget = (self: Self, app: string) =>
   self.send({ _tag: 'AppGone', app });
 
-export const goBack = (self: Self) =>
+export const showAddress = (self: Self) =>
   Effect.gen(function* () {
-    yield* (yield* Back).pressed;
     const { model } = yield* self.get;
-    yield* self.send({
-      _tag: 'Went',
-      to: placeAbove(model.at, model.assistant),
-    });
-  }).pipe(Effect.ignoreCause({ log: true }));
+    yield* (yield* Address).show(trailTo(model.at));
+  });
+
+export const followAddress = (self: Self) =>
+  Effect.flatMap(Address, ({ moves }) =>
+    Stream.runForEach(moves, (address) =>
+      self.send({ _tag: 'Went', to: placeAt(address) }),
+    ),
+  );
+
+export const goInstead = (self: Self) =>
+  Effect.gen(function* () {
+    const to = placeInstead(yield* self.get);
+    if (to !== null) yield* self.send({ _tag: 'Went', to });
+  });
 
 export const keepCode = (self: Self, which: string) =>
   Effect.gen(function* () {

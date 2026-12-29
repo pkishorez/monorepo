@@ -178,14 +178,12 @@ describe('OpenApp', () => {
     s.emitted({ _tag: 'UpdateAsked' });
   });
 
-  it('says a thing was closed only while one is open from a chat', () => {
-    const closed = { _tag: 'ThingClosed' } as const;
-    const left = { _tag: 'ThingLeft' } as const;
-    expect(() => start().send(closed).emitted(left)).toThrow();
+  it('says which thing its App shows, and that it shows none', () => {
     const thing = { collection: 'Todos', id: 'milk', computerId: 'ada-mini' };
-    Story.start(OpenApp, { props: { ...props, thing } })
-      .send(closed)
-      .emitted(left);
+    const shows = { _tag: 'ThingShown', thing } as const;
+    const showsNone = { _tag: 'ThingShown', thing: null } as const;
+    start().send(shows).emitted(shows);
+    start().send(showsNone).emitted(showsNone);
   });
 
   it('asks Cloud again when its App checks for updates', () => {

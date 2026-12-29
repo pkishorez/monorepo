@@ -15,7 +15,8 @@ handed: its calls to Cloud leave from there, signed. Everything else it does
 itself: updates, downloads, rows and files on this device, Back and haptics. It
 talks to each Computer directly, over a WebSocket, but only to one
 that runs its own release's Connect server. How it is designed is in
-[DESIGN.md](DESIGN.md).
+[DESIGN.md](DESIGN.md), and how its places have addresses in
+[docs/addresses.md](../../docs/addresses.md).
 
 ```
 src/
@@ -33,7 +34,8 @@ src/
 │   ├── app-code/                  each App's UI, kept on this device
 │   ├── app-frames/                draws an App in its sandboxed frame
 │   ├── app-storage/               each App's rows, apart from every other's
-│   └── …                          Back, haptics, and what of the screen the phone covers
+│   ├── address/                   the browser's address, Back and Forward
+│   └── …                          haptics, and what of the screen the phone covers
 └── replica/                   the Computers, the Apps and every change to them
 ```
 

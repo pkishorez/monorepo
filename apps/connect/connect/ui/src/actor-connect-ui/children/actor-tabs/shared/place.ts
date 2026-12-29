@@ -1,8 +1,18 @@
 import { Schema } from 'effect';
 import { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 
+export const ThingOrNone = Schema.NullOr(Thing).annotate({
+  examples: [
+    { collection: 'Todos', id: 'milk', computerId: 'ada-macbook' },
+    null,
+  ],
+});
+
+export const AssistantTab = Schema.Literals(['chats', 'scheduled', 'memory']);
+
 export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
+  tab: AssistantTab,
   chatId: Schema.NullOr(Schema.String),
 });
 
@@ -16,7 +26,7 @@ export const Place = Schema.Union([
   AssistantPlace,
   Schema.TaggedStruct('OpenApp', {
     app: Schema.String,
-    thing: Schema.NullOr(Thing),
+    thing: ThingOrNone,
   }),
 ]).annotate({
   examples: [
@@ -24,8 +34,19 @@ export const Place = Schema.Union([
     { _tag: 'Settings' },
     { _tag: 'Computer', computerId: 'ada-macbook', agent: null },
     { _tag: 'Computer', computerId: 'ada-macbook', agent: 'claude' },
-    { _tag: 'Assistant', computerId: null, chatId: null },
-    { _tag: 'Assistant', computerId: 'ada-macbook', chatId: 'a-chat' },
+    { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      tab: 'scheduled',
+      chatId: null,
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      tab: 'chats',
+      chatId: 'a-chat',
+    },
     { _tag: 'OpenApp', app: 'todos', thing: null },
     {
       _tag: 'OpenApp',
@@ -35,25 +56,21 @@ export const Place = Schema.Union([
   ],
 });
 
+export type AssistantTab = typeof AssistantTab.Type;
+
 export type Place = typeof Place.Type;
 
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer or one of its agents, Connect’s own settings, the Assistant on a Computer or one of its chats, or an App, perhaps on one thing of it that a chat showed.',
+    'Shows the Computers page, one Computer or one of its agents, Connect’s own settings, the Assistant on a Computer, one of its tabs or one of its chats, or an App, perhaps on one thing of it.',
 });
 
-export const backKey = (at: Place) =>
-  JSON.stringify(at._tag === 'OpenApp' ? at.app : at);
-
-export const placeAbove = (
-  at: Place,
-  assistant: typeof AssistantPlace.Type,
-): Place => {
-  if (at._tag === 'OpenApp' && at.thing !== null) return assistant;
+export const placeAbove = (at: Place): Place => {
   if (at._tag === 'Computer' && at.agent !== null)
     return { ...at, agent: null };
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
+  if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };
   return { _tag: 'Computers' };
 };

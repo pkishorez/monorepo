@@ -1,3 +1,4 @@
+import type { Cause } from 'effect';
 import { Context, Effect, Equal, Layer, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import { Thing } from '../../connect/index.ts';
@@ -10,13 +11,15 @@ export type { Thing };
 export class Things extends Context.Service<
   Things,
   {
-    /** The thing the User opened from a chat, or `null` once they went elsewhere. */
+    /** The thing the address of the page names, as a card, a link, Back or Forward opened it, or `null`. */
     readonly changes: Stream.Stream<Thing | null>;
-    /** Goes back to the chat it was opened from. */
+    /** Says that the App opened a thing itself, so that the address of the page names it. */
+    readonly show: (thing: Thing) => Effect.Effect<void>;
+    /** Says that the User closed or deleted it: `changes` is `null` again, and they stay in the App. */
     readonly leave: Effect.Effect<void>;
   }
 >()('ConnectSdk/ui/Things') {
-  /** The Shape's `data` entry: `null` while nothing is opened from a chat. */
+  /** The Shape's `data` entry: `null` while the address names no thing. */
   static readonly data = { schema: Schema.NullOr(Thing), initial: null };
 
   /** The build's `data` entry. */
@@ -27,6 +30,12 @@ export class Things extends Context.Service<
       readonly set: (value: Thing | null) => Effect.Effect<void>;
     }) =>
       Effect.flatMap(Things, ({ changes }) => Stream.runForEach(changes, set)),
+  });
+
+  /** The Command an Update asks for when the User opened a thing in the App. */
+  static readonly show = Command.make('Things.show', {
+    args: Thing.fields,
+    run: (thing) => Effect.flatMap(Things, ({ show }) => show(thing)),
   });
 
   /** The Command an Update asks for when the User closed the thing. */
@@ -55,16 +64,16 @@ export const thingsLayer = Layer.effect(
               ? Effect.void
               : computers.choose(thing.computerId),
           );
+    const orWarn = Effect.catchCause((cause: Cause.Cause<unknown>) =>
+      Effect.logWarning('Connect was not told what the App shows', cause),
+    );
     return {
       changes: told.pipe(
         Stream.changesWith((left, right) => Equal.equals(left, right)),
         Stream.tap(showItsComputer),
       ),
-      leave: connectUi['Things.Leave']().pipe(
-        Effect.catch((error) =>
-          Effect.logWarning('Connect did not go back to the chat', error),
-        ),
-      ),
+      show: (thing) => orWarn(connectUi['Things.Show']({ thing })),
+      leave: orWarn(connectUi['Things.Leave']()),
     };
   }),
 );
@@ -72,7 +81,7 @@ export const thingsLayer = Layer.effect(
 export type HowIsThing = 'there' | 'gone' | 'away' | 'looking';
 
 /**
- * How the thing opened from a chat stands among the rows of its collection:
+ * How the thing the address names stands among the rows of its collection:
  * `there`, `gone` for good, `away` with its Computer while this device does
  * not know it, or `looking` until that is known.
  */

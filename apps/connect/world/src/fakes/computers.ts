@@ -222,6 +222,15 @@ export const computers = Fake.group({
         Scene.control(`${machine}.codingAgents`, 'LetChecksEnd', {}),
       ],
     ),
+    HoldStarts: on(
+      'Makes every agent on this Computer hang when it starts on a prompt.',
+      ({ machine }) => [
+        Scene.control(`${machine}.codingAgents`, 'HoldStarts', {}),
+      ],
+    ),
+    LetStartsGo: on('Starts the agents held there.', ({ machine }) => [
+      Scene.control(`${machine}.codingAgents`, 'LetStartsGo', {}),
+    ]),
     HoldReplies: on(
       'Makes every agent on this Computer stop halfway through its reply.',
       ({ machine }) => [

@@ -49,8 +49,7 @@ export function NewChat({
         ? `${computer} has no agent yet.`
         : notReady(agent, computer);
   const reason =
-    away ??
-    (missing === null ? null : (
+    away !== null || missing === null ? null : (
       <>
         {missing}{' '}
         <button
@@ -61,11 +60,11 @@ export function NewChat({
           Set it up
         </button>
       </>
-    ));
+    );
   return (
     <Composer
       reason={reason}
-      sendLabel="Start a chat"
+      sendLabel={away ?? 'Start a chat'}
       sendDisabled={!isHere || agent === null}
       chips={
         agent !== null && (
@@ -107,7 +106,6 @@ export function NewChat({
         name="text"
         aria-label="Ask the Assistant"
         placeholder={placeholder}
-        disabled={reason !== null}
       />
     </Composer>
   );

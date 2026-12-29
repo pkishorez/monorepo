@@ -3,12 +3,7 @@ import { fileUrl } from '@kestack/connect-sdk/contract';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import {
-  appServer,
-  awayLine,
-  linkTo,
-  reachOf,
-} from '../../../../../../../shared/index.ts';
+import { appServer, reachOf } from '../../../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { isBegun, nameOf, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
@@ -80,18 +75,10 @@ export type ShownFrom = ReturnType<typeof shownFrom>;
 export const isRunning = ({ chat }: Self['props']) =>
   chat !== null && chat.status !== 'Resting';
 
-export const closedWhy = ({
-  connections,
-  computer,
-  agent,
-  hasAgents,
-}: Self['props']) => {
-  if (agent === null && hasAgents)
-    return `The agent of this chat was removed from ${computer.name}. Start a new chat.`;
-  return linkTo(connections, computer) === 'Connecting'
-    ? null
-    : awayLine(connections, computer);
-};
+export const closedWhy = ({ computer, agent, hasAgents }: Self['props']) =>
+  agent === null && hasAgents
+    ? `The agent of this chat was removed from ${computer.name}. Start a new chat.`
+    : null;
 
 export const canSend = (props: Self['props']) =>
   props.chat !== null && !isRunning(props) && reachOf(props) !== null;
