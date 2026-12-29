@@ -1,5 +1,4 @@
 import type { Contents } from './contents.ts';
-import { DUNE_CONTENTS } from './dune.ts';
 import { KABUKI_CONTENTS } from './kabuki.ts';
 import { STD_TOOLKIT_CONTENTS } from './std-toolkit.ts';
 import { WEB_PLATFORM_CONTENTS } from './web-platform.ts';
@@ -15,7 +14,7 @@ export const SHELVES: ReadonlyArray<{
 ];
 
 export type Package = {
-  readonly id: 'kabuki' | 'std-toolkit' | 'web-platform' | 'dune';
+  readonly id: 'kabuki' | 'std-toolkit' | 'web-platform';
   readonly shelf: Shelf;
   readonly name: string;
   readonly kind: string;
@@ -51,15 +50,6 @@ export const PACKAGES: ReadonlyArray<Package> = [
     pitch: 'Every screen, built from a few primitives.',
     code: 'platform/web-platform',
     contents: WEB_PLATFORM_CONTENTS,
-  },
-  {
-    id: 'dune',
-    shelf: 'library',
-    name: 'dune',
-    kind: 'graphics',
-    pitch: 'Real, interactive HTML, lit by shaders.',
-    code: 'foundation/web/dune',
-    contents: DUNE_CONTENTS,
   },
 ];
 

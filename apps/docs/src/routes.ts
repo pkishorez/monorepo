@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { Route, Router } from '@kestack/kabuki/routing';
 import {
-  DUNE_CONTENTS,
   EXAMPLES,
   EXAMPLE_NAMES,
   KABUKI_CONTENTS,
@@ -92,10 +91,6 @@ export const routes = Router.define(
             ),
         }),
       },
-    }),
-    Dune: Route.at('/dune', {
-      metadata: about('/dune', 'dune', packageOf('dune').pitch),
-      children: { Doc: docAt('dune', DUNE_CONTENTS) },
     }),
   },
   {

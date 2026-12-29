@@ -1,7 +1,6 @@
 import { Effect } from 'effect';
 import { Start } from '@kestack/kabuki/start/static';
 import {
-  DUNE_CONTENTS,
   EXAMPLE_NAMES,
   KABUKI_CONTENTS,
   STD_TOOLKIT_CONTENTS,
@@ -21,6 +20,5 @@ export default Start.static(routes, {
       paths: () =>
         Effect.succeed(EXAMPLE_NAMES.map((example) => ({ example }))),
     },
-    'Dune.Doc': { paths: slugs(DUNE_CONTENTS) },
   },
 });
