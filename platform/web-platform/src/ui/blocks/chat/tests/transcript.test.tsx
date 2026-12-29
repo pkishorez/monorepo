@@ -383,6 +383,27 @@ describe('Transcript', () => {
     expect(atEnd()).toBe(true);
   });
 
+  it.each([
+    ['at the end', null],
+    ['where it was read', 3000],
+  ])(
+    'is still %s after it was hidden, as in a tab left for another',
+    (_, at) => {
+      const items = itemsOf(0, 200);
+      show(items);
+      show(items);
+      if (at !== null) scrollTo(at);
+      show(items);
+      const { scrollTop } = scroller();
+      view = 0;
+      show(items);
+      view = VIEW;
+      scrollTo(0);
+      show(items);
+      expect(scroller().scrollTop).toBe(scrollTop);
+    },
+  );
+
   it('goes back to the end on the button', () => {
     show(itemsOf(0, 200));
     scrollTo(3000);

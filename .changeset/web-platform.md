@@ -50,6 +50,7 @@
 - In a frame, a Dialog uses all the room above the keyboard, and a sandboxed frame follows its parent's theme.
 - A `Gallery` item with more than its picture opens fitted to the screen. It opened zoomed in, and off to one side.
 - A `Transcript` stays at the end it opened on, until the reader scrolls or sends. It was left above the end when a card, a picture or newer messages were drawn late.
+- A `Transcript` keeps its place on iPhone after it was hidden, such as in a tab left for another. It came back at the top.
 - A message just sent goes to the top of a `Transcript` also in a screen that is still sliding in, and the view keeps its place when its size changes.
 - A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.

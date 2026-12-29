@@ -177,7 +177,11 @@ export function Transcript<T>({
   const update = (why: 'drawn' | 'resized' | 'scrolled') => {
     const outer = scroller.current;
     const inner = list.current;
-    if (!outer || !inner || outer.clientHeight === 0) return;
+    if (!outer || !inner) return;
+    if (outer.clientHeight === 0) {
+      live.size = '';
+      return;
+    }
     const scale = scaleOf(outer);
     const boxOf = (element: HTMLElement) => {
       const { top, bottom, height } = element.getBoundingClientRect();
@@ -262,13 +266,14 @@ export function Transcript<T>({
     const browserCutToEnd =
       live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
     const size = `${outer.clientWidth} ${outer.clientHeight}`;
+    const isShownAgain = live.size === '';
     const isResized = size !== live.size;
     live.size = size;
     const moved =
       !browserCutToEnd &&
       !isResized &&
       Math.abs(outer.scrollTop - live.seen) >= 1;
-    if (why === 'scrolled') {
+    if (why === 'scrolled' && !isShownAgain) {
       if (moved) record();
     } else {
       if (moved) record();
