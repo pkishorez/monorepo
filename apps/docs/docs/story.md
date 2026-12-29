@@ -18,7 +18,6 @@ client                   how each page looks
       demos              its full-screen demos
     std-toolkit          the same, for std-toolkit
     web-platform         the same, for web-platform
-    dune                 the same, for dune
     field                the cloud of particles behind the first pages
       shapes             what the cloud draws: one file for each shape
     shared               what several packages use
@@ -171,21 +170,3 @@ in a circle.
 - **std-toolkit's examples run on a real table in memory.** Each visit starts
   with an empty one. In the hero, three releases each make their own StdTable
   of the same table, because a StdTable holds each entity once.
-
-### dune's first page
-
-- **Each part is its own canvas.** A canvas cannot hold another, so the words
-  of the first screen span it all, and the app is laid over them in an empty
-  column. A canvas cannot grow with what is in it either, so `lit.tsx` measures
-  the content and sets the height. Each is on the page's own color, so no edge
-  shows.
-- **The to-dos listen to every frame of their animations (`DRAWN`).** Without a
-  listener, Motion hands a fade to the compositor. The canvas never sees that,
-  and would show only the end.
-- **The colors are dark, whatever the site's theme**, as the light looks best
-  there. Text on the accent is dark ink, since white on that orange is too
-  faint. Lamps and the lighting take only hex, so two colors are also kept as
-  hex.
-- **The list always shows the Step it is given**, and a row says only where it
-  should be. So time travel animates it like any change, and a row can turn
-  back halfway.

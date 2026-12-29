@@ -51,7 +51,7 @@ src/
     views/
       home/         the home page
       kabuki/       a package: its landing/, its articles/ and its demos/
-      std-toolkit/  the same, and so are web-platform/ and dune/
+      std-toolkit/  the same, and so is web-platform/
       field/        the particle field behind the home and landing pages, and the Stops its stories are told in
       shared/       the header, sidebar, theme, how MDX is drawn; examples/ holds Picture, Live, Run and Files
   infra/        the Worker and its domain, declared with Alchemy

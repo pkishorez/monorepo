@@ -16,11 +16,6 @@ export const MARKS = {
     picture: 'a tree of Actors',
     body: `<path d="M10 6.5v3M10 9.5 6 13M10 9.5l4 3.5" ${line}/><circle cx="10" cy="5.5" r="2" ${solid}/><circle cx="5.5" cy="14" r="1.8" ${solid}/><circle cx="14.5" cy="14" r="1.8" ${solid}/>`,
   },
-  dune: {
-    name: 'dune',
-    picture: 'a sun over a dune',
-    body: `<circle cx="12.5" cy="7" r="2.2" ${solid}/><path d="M3.5 14.5c3-3.6 6-4.6 9-2.4 1.6 1.2 2.8 1.3 4 .6" ${line}/>`,
-  },
   'use-gesture': {
     name: 'use-gesture',
     picture: 'a touch, rippling',

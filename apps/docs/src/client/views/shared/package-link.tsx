@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/react/routing';
 import type {
-  DuneSlug,
   KabukiSlug,
   Package,
   StdToolkitSlug,
@@ -18,8 +17,6 @@ export const packageRoute = (id: Package['id']): SiteRoute => {
       return routes.StdToolkit();
     case 'web-platform':
       return routes.WebPlatform();
-    case 'dune':
-      return routes.Dune();
   }
 };
 
@@ -31,8 +28,6 @@ export const docRoute = (id: Package['id'], slug: string): SiteRoute => {
       return routes.StdToolkit.Doc({ slug: slug as StdToolkitSlug });
     case 'web-platform':
       return routes.WebPlatform.Doc({ slug: slug as WebPlatformSlug });
-    case 'dune':
-      return routes.Dune.Doc({ slug: slug as DuneSlug });
   }
 };
 
@@ -50,9 +45,7 @@ export const packageAt = (route: SiteRoute | null): Package['id'] | undefined =>
         ? 'std-toolkit'
         : route._tag === 'WebPlatform'
           ? 'web-platform'
-          : route._tag === 'Dune'
-            ? 'dune'
-            : undefined;
+          : undefined;
 
 export const slugAt = (route: SiteRoute | null): string | undefined =>
   route !== null && route._tag !== 'Home' && route.child?._tag === 'Doc'

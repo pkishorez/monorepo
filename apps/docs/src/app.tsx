@@ -6,7 +6,6 @@ import { routes } from './routes.ts';
 import type { SiteRoute } from './routes.ts';
 import { Layout, Theme } from './client/views/shared/index.ts';
 import { HomeView } from './client/views/home/index.ts';
-import { DuneDocView, DuneView } from './client/views/dune/index.ts';
 import {
   DemoView,
   KabukiDocView,
@@ -65,10 +64,6 @@ export const App = Router.mount(routes, {
         Doc: { view: WebPlatformDocView, props: ({ params }) => params },
         Example: { view: ExampleView, props: ({ params }) => params },
       },
-    },
-    Dune: {
-      view: DuneView,
-      routes: { Doc: { view: DuneDocView, props: ({ params }) => params } },
     },
   },
 });

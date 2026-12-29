@@ -11,9 +11,8 @@ that is not kestack, and `platform/` and `apps/` are built on them.
 - `toolkits/`: one area of an app each: data, RPC, auth and AI. Read
   [toolkits/AGENTS.md](toolkits/AGENTS.md).
 - `web/`: small pieces for the web, each standing alone: `use-gesture`
-  (touch gestures for React), `use-effect-ts` (React hooks for Effect),
-  `dune` (HTML drawn into a canvas through shaders) and `opfs-files` (raw
-  files in the browser's private file system).
+  (touch gestures for React), `use-effect-ts` (React hooks for Effect)
+  and `opfs-files` (raw files in the browser's private file system).
 
 ## What belongs here
 
@@ -32,7 +31,6 @@ Backend, a sign-in or a screen for the app, it belongs in `platform/`.
 
 - These packages are published, except `opfs-files`. A change to an export
   is a change for every user: say it in the changeset.
-- `kabuki`, `use-gesture`, `use-effect-ts` and `dune` each keep their own
-  version. `use-effect-ts` keeps its unscoped name.
+- `kabuki`, `use-gesture` and `use-effect-ts` each keep their own version. `use-effect-ts` keeps its unscoped name.
 - A package here has its own `CONTEXT.md` when it has its own words. Use
   them.
