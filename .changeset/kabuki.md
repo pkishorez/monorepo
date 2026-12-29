@@ -59,3 +59,5 @@ A FakeWorld holds Machines: sets of Fakes apart, each named `<machine>.<fake>`, 
 `Fake.group` makes one thing a person would name, such as a computer, out of several Fakes: what it shows of their states, and controls of its own, each made with `Fake.steps` of theirs. `FakeWorld.make(fakes, { groups })` shows and runs only those; the Fakes behind them stay out of sight in DevTools and in Scenes.
 
 An app no longer opens blank after an update that came in the middle of a deploy: the service worker refuses a page the site answers in place of a script, and keeps the version before. One already saved that way is downloaded again.
+
+In a Scene, the name `Locator.role` finds something by leaves out what is `aria-hidden` in it, as a screen reader does.
