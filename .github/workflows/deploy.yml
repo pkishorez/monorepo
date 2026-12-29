@@ -1,8 +1,8 @@
 name: 🚀 deploy
 
 # Deploys one app to one stage. release.yml calls it once for each app.
-# Production's keys are the secrets of the production environment, which only
-# main may use. The caller gives every other stage its keys.
+# Its keys are in GitHub's environments: production's, which only main may use,
+# and staging's, which previews use too. Both hold the same names.
 # On a pull request, auth's staging is only planned, never deployed.
 on:
   workflow_call:
@@ -15,16 +15,6 @@ on:
         description: prod, staging, demo or pr<N>
         required: true
         type: string
-    secrets:
-      CLOUDFLARE_ACCOUNT_ID:
-        required: true
-      CLOUDFLARE_API_TOKEN:
-        required: true
-      AWS_ACCESS_KEY_ID:
-      AWS_ACCOUNT_ID:
-      AWS_SECRET_ACCESS_KEY:
-      BETTER_AUTH_API_KEY:
-      GOOGLE_CLIENT_SECRET:
 
 concurrency:
   group: ${{ inputs.app }}-${{ inputs.stage }}
@@ -38,7 +28,9 @@ jobs:
   deploy:
     name: ${{ inputs.app }} to ${{ inputs.stage }}
     runs-on: ubuntu-latest
-    environment: ${{ inputs.stage == 'prod' && 'production' || '' }}
+    environment:
+      name: ${{ inputs.stage == 'prod' && 'production' || 'staging' }}
+      deployment: false
     env:
       APP: ${{ inputs.app }}
       STAGE: ${{ inputs.stage }}
@@ -48,11 +40,6 @@ jobs:
       # Opt-in required by the accident guard in @kestack/web-platform/app/alchemy.
       ALLOW_DEPLOY: 'true'
       # Each app is given only its own secrets.
-      AWS_ACCESS_KEY_ID: ${{ inputs.app == 'docs' && secrets.AWS_ACCESS_KEY_ID || '' }}
-      AWS_SECRET_ACCESS_KEY: ${{ inputs.app == 'docs' && secrets.AWS_SECRET_ACCESS_KEY || '' }}
-      AWS_REGION: ${{ inputs.app == 'docs' && vars.AWS_REGION || '' }}
-      # Lets Alchemy skip the STS account lookup.
-      AWS_ACCOUNT_ID: ${{ inputs.app == 'docs' && secrets.AWS_ACCOUNT_ID || '' }}
       GOOGLE_CLIENT_ID: ${{ inputs.app == 'auth' && vars.GOOGLE_CLIENT_ID || '' }}
       GOOGLE_CLIENT_SECRET: ${{ inputs.app == 'auth' && secrets.GOOGLE_CLIENT_SECRET || '' }}
       BETTER_AUTH_API_KEY: ${{ inputs.app == 'auth' && secrets.BETTER_AUTH_API_KEY || '' }}
