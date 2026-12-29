@@ -126,6 +126,7 @@ export default scenario('Cards that open the thing', async (run) => {
       .click();
     await button(page, 'Add Todos').click();
     await seeNone(page.getByRole('dialog'));
+    await seeCount(page.getByRole('button', { name: /^Todos on / }), 2);
     await openAssistant(page);
     await openChat(page, 'Use todos_add_todo');
     await answerWith(page, add('cat', CAT));
