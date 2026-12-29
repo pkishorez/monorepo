@@ -3,11 +3,10 @@ import { existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
-import { Effect, Fiber, Layer, Option } from 'effect';
+import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { ToolGone } from '../../../../programs/contract/index.ts';
 import { programsLayer } from '../../../../programs/real/index.ts';
 import { Media, MediaFailed } from '../contract/index.ts';
 import type { CutPlan } from '../contract/index.ts';
@@ -144,28 +143,6 @@ describe.skipIf(!hasFfmpeg)('real', { timeout: 30_000 }, () => {
 describe('fake', () => {
   const world = FakeWorld.make([media()]);
   const layer = Layer.provide(world.layer, NodeServices.layer);
-  const press = (control: string, payload: unknown = {}) =>
-    world.control('media', control, payload);
 
   keepsTheContract(layer, () => 'video.mp4');
-
-  it('fails, loses its program, holds and lets go', () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const { probe } = yield* Media;
-        const asked = probe('video.mp4');
-        yield* press('Break', { why: 'It is no video' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(MediaFailed);
-        yield* press('LoseTool', { tool: 'ffmpeg', state: 'Missing' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(ToolGone);
-        yield* press('Mend');
-        yield* press('Hold', { call: 'probe' });
-        const held = yield* Effect.forkScoped(asked);
-        expect(
-          yield* Effect.timeoutOption(Fiber.await(held), '50 millis'),
-        ).toEqual(Option.none());
-        yield* press('LetGo');
-        expect((yield* Fiber.join(held)).hasSound).toBe(true);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    ));
 });

@@ -13,7 +13,6 @@ import severalComputers from './assistant/several-computers.ts';
 import removeAComputer from './cleaning-up/remove-a-computer.ts';
 import removeAnApp from './cleaning-up/remove-an-app.ts';
 import twoAccounts from './cleaning-up/two-accounts.ts';
-import scenes from './failures/scenes.ts';
 import appsEverywhere from './live/apps-everywhere.ts';
 import twoComputers from './live/two-computers.ts';
 import twoDevices from './live/two-devices.ts';
@@ -121,10 +120,5 @@ export default {
       'remove-a-computer': removeAComputer,
       'two-accounts': twoAccounts,
     },
-  },
-  failures: {
-    name: 'When things go wrong',
-    about: 'The moments that are hard to cause for real, on a fake world.',
-    scenarios: { scenes },
   },
 } satisfies Sections;

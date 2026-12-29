@@ -12,11 +12,7 @@ const found = {
   },
 };
 
-it('names the App from its package, with the Connect its SDK is for', () => {
-  expect(appManifest(found)).toEqual({ ...found.connect, connect: CONNECT });
-});
-
-it('keeps how a Local App is built out of its app.json', () => {
+it('names the App from its package, with the Connect its SDK is for, and not how a Local App is built', () => {
   expect(
     appManifest({
       connect: { ...found.connect, local: { build: 'make', output: 'out' } },

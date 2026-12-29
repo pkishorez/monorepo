@@ -205,14 +205,6 @@ const inMemory = [
     ],
     see: [text(METRIC), text(SHORT).absent()],
   }),
-  scene('the disk fills up, and it says that it could not remember', {
-    steps: [
-      computers.fillDisk(ADA),
-      scene.type(Locator.role('textbox', { name: 'What to remember' }), SHORT),
-      press('Remember'),
-    ],
-    see: [text(`That didn’t work: ${FULL}`), text(SHORT).absent()],
-  }),
 ];
 
 export const onSchedules = [

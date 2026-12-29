@@ -10,41 +10,45 @@ import {
 const ID = 'jNQXAC9IVRw';
 
 describe('youtubeId', () => {
-  for (const link of [
-    `https://www.youtube.com/watch?v=${ID}`,
-    `https://www.youtube.com/watch?list=PL1&v=${ID}&t=10s`,
-    `https://m.youtube.com/watch?v=${ID}`,
-    `https://music.youtube.com/watch?v=${ID}`,
-    `https://youtu.be/${ID}?si=abc`,
-    `https://www.youtube.com/shorts/${ID}`,
-    `https://www.youtube.com/live/${ID}?feature=share`,
-    `https://www.youtube-nocookie.com/embed/${ID}`,
-    `  youtube.com/watch?v=${ID}  `,
-    youtubeLink(ID),
-  ])
-    it(`finds the video in "${link}"`, () => expect(youtubeId(link)).toBe(ID));
+  it('finds the video in each kind of link', () => {
+    for (const link of [
+      `https://www.youtube.com/watch?v=${ID}`,
+      `https://www.youtube.com/watch?list=PL1&v=${ID}&t=10s`,
+      `https://m.youtube.com/watch?v=${ID}`,
+      `https://music.youtube.com/watch?v=${ID}`,
+      `https://youtu.be/${ID}?si=abc`,
+      `https://www.youtube.com/shorts/${ID}`,
+      `https://www.youtube.com/live/${ID}?feature=share`,
+      `https://www.youtube-nocookie.com/embed/${ID}`,
+      `  youtube.com/watch?v=${ID}  `,
+      youtubeLink(ID),
+    ])
+      expect(youtubeId(link), `in "${link}"`).toBe(ID);
+  });
 
-  for (const link of [
-    '',
-    'bees',
-    ID,
-    'https://www.youtube.com/',
-    'https://www.youtube.com/@bees',
-    'https://www.youtube.com/playlist?list=PL1',
-    'https://www.youtube.com/watch?v=short',
-    `https://www.youtube.com/watch?v=${ID}x`,
-    'https://www.youtube.com/watch?v=--exec=evil',
-    'https://www.youtube.com/watch?v=../../../etc',
-    'https://www.youtube.com/watch?v=$(whoami)xx',
-    `https://youtube.com.evil.example/watch?v=${ID}`,
-    `https://evil.example/watch?v=${ID}`,
-    `https://user:pass@www.youtube.com/watch?v=${ID}`,
-    `https://www.youtube.com:8443/watch?v=${ID}`,
-    `file:///watch?v=${ID}`,
-    `javascript:alert("${ID}")`,
-    `--exec https://youtu.be/${ID}`,
-  ])
-    it(`finds none in "${link}"`, () => expect(youtubeId(link)).toBeNull());
+  it('finds none in what is no link to a video', () => {
+    for (const link of [
+      '',
+      'bees',
+      ID,
+      'https://www.youtube.com/',
+      'https://www.youtube.com/@bees',
+      'https://www.youtube.com/playlist?list=PL1',
+      'https://www.youtube.com/watch?v=short',
+      `https://www.youtube.com/watch?v=${ID}x`,
+      'https://www.youtube.com/watch?v=--exec=evil',
+      'https://www.youtube.com/watch?v=../../../etc',
+      'https://www.youtube.com/watch?v=$(whoami)xx',
+      `https://youtube.com.evil.example/watch?v=${ID}`,
+      `https://evil.example/watch?v=${ID}`,
+      `https://user:pass@www.youtube.com/watch?v=${ID}`,
+      `https://www.youtube.com:8443/watch?v=${ID}`,
+      `file:///watch?v=${ID}`,
+      `javascript:alert("${ID}")`,
+      `--exec https://youtu.be/${ID}`,
+    ])
+      expect(youtubeId(link), `in "${link}"`).toBeNull();
+  });
 });
 
 describe('the card of a video', () => {

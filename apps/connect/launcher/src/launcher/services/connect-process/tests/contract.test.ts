@@ -11,6 +11,7 @@ import {
   Option,
   Scope,
 } from 'effect';
+import type { Duration } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { processesLayer } from '@kestack/cli-platform/node';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -23,22 +24,26 @@ interface Subject {
   readonly layer: Layer.Layer<ConnectProcess>;
   readonly keepsRunning: ConnectProgram;
   readonly endsByItself: ConnectProgram;
+  readonly quiet: Duration.Input;
 }
-
-const QUIET = '300 millis';
 
 const run = <A, E>(
   layer: Layer.Layer<ConnectProcess>,
   checks: Effect.Effect<A, E, ConnectProcess | Scope.Scope>,
 ) => Effect.runPromise(checks.pipe(Effect.scoped, Effect.provide(layer)));
 
-const keepsTheContract = ({ layer, keepsRunning, endsByItself }: Subject) => {
+const keepsTheContract = ({
+  layer,
+  keepsRunning,
+  endsByItself,
+  quiet,
+}: Subject) => {
   it('keeps Connect running until it ends', () =>
     run(
       layer,
       Effect.gen(function* () {
         const { ended } = yield* (yield* ConnectProcess).start(keepsRunning);
-        expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(ended, quiet)).toEqual(
           Option.none(),
         );
       }),
@@ -61,7 +66,7 @@ const keepsTheContract = ({ layer, keepsRunning, endsByItself }: Subject) => {
         const first = yield* Scope.make();
         yield* Effect.provideService(start(keepsRunning), Scope.Scope, first);
         const second = Effect.scoped(start(keepsRunning));
-        expect(yield* Effect.timeoutOption(second, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(second, quiet)).toEqual(
           Option.none(),
         );
         yield* Scope.close(first, Exit.void);
@@ -78,7 +83,7 @@ const keepsTheContract = ({ layer, keepsRunning, endsByItself }: Subject) => {
         const { start } = yield* ConnectProcess;
         yield* Effect.scoped(start(keepsRunning));
         const { ended } = yield* start(keepsRunning);
-        expect(yield* Effect.timeoutOption(ended, QUIET)).toEqual(
+        expect(yield* Effect.timeoutOption(ended, quiet)).toEqual(
           Option.none(),
         );
       }),
@@ -96,11 +101,13 @@ describe('real', () => {
     layer: Layer.provide(connectProcessLayer, processesLayer),
     keepsRunning: file('runs.mjs', 'setInterval(() => {}, 1000);'),
     endsByItself: file('ends.mjs', 'process.exit(1);'),
+    quiet: '300 millis',
   });
 });
 
 describe('fake', () => {
   const ENDS = 'ends.mjs';
+  const QUIET = '50 millis';
   const world = FakeWorld.make([
     connectProcess({
       run: ({ file }) =>
@@ -112,6 +119,7 @@ describe('fake', () => {
     layer: world.layer,
     keepsRunning,
     endsByItself: { file: ENDS, env: {} },
+    quiet: QUIET,
   });
 
   const press = (control: string) =>

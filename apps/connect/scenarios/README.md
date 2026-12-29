@@ -10,8 +10,8 @@ a Computer of its own, on the apps that run in your worktree, so they all play a
 the same time and touch nothing of yours.
 
 What goes wrong, and moments that are hard to cause, are Scenes of the
-[fake world](../world/README.md), which the last Scenario plays. Which test goes
-where is in [AGENTS.md](../AGENTS.md#tests).
+[fake world](../world/README.md), played by its own tests. Which test goes where
+is in [AGENTS.md](../AGENTS.md#tests).
 
 They read as a story, one section after another. [src/index.ts](src/index.ts) lists
 them, and DevTools shows them in the same order.
@@ -48,7 +48,6 @@ them, and DevTools shows them in the same order.
 |                                          | [Away and back](src/assistant/away-and-back.ts)                        | the network, Cloud, the Computer or Connect goes away while it works, and nothing is lost                      |
 | **[Real agents](src/real-agents)**       | [Claude](src/real-agents/claude.ts), [Codex](src/real-agents/codex.ts) | the real one adds a todo, shows it as a card, reads the internet, and asks before it deletes it                |
 | **[Apps from a folder](src/local-apps)** | [Build your own](src/local-apps/build-your-own.ts)                     | an App in a folder is built, reloaded, broken and mended, keeps its data, and an AI uses it                    |
-| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                                       | every Scene of the fake world                                                                                  |
 
 They do not cover:
 

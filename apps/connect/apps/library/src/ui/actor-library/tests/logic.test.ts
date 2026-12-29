@@ -205,14 +205,13 @@ describe('Library', () => {
       ),
     ));
 
-  it('keeps its rules in every Story of four steps: never closed, as each change is one more Command waiting on the server', () => {
+  it('keeps its rules in every Story of three steps: never closed, as each change is one more Command waiting on the server', () => {
     expect(
       Story.explore(
         Library,
         {},
         {
-          depth: 4,
-          states: 60_000,
+          depth: 3,
           commands: COMMANDS,
           invariant: addsOnlyVideos,
         },

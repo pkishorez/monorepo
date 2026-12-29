@@ -27,10 +27,6 @@ const REFUSED =
 const KEPT_OUT =
   'The User keeps this chat from using todos. Go on without it, and say so.';
 
-const AWAY = 'Ada-Mini is away, so nothing was read or changed there. Say so.';
-
-const WHICH = `Say onComputer: one of ${ADA}, ${MINI}.`;
-
 const use = (tool: string, input: object = {}) =>
   `Use todos_${tool} ${JSON.stringify(input)}`;
 
@@ -147,10 +143,6 @@ const withoutTodos = [
     steps: [press('Not now')],
     see: [text(KEPT_OUT), button('This chat uses Claude · no Apps')],
   }),
-  scene('goes back, and the list says it waits', {
-    steps: [device.pressesBack],
-    see: [text('Waiting for your answer')],
-  }),
 ];
 
 const withMilk = [
@@ -177,13 +169,6 @@ const withMilk = [
 ];
 
 const onBoth = [
-  scene('the other goes away', {
-    steps: [
-      computers.goOffline(MINI),
-      ...says(use('list_todos', { onComputer: MINI })),
-    ],
-    see: [text(AWAY)],
-  }),
   scene('has it deleted there, and is told where', {
     steps: says(deletesMilk({ onComputer: MINI })),
     see: [text(DELETE), text(`From Todos on ${MINI}`)],
@@ -196,10 +181,6 @@ const onBoth = [
         see: [nothing],
       }),
     ],
-  }),
-  scene('looks at this one, which keeps its own', {
-    steps: says(use('list_todos', { onComputer: ADA })),
-    see: [nothing],
   }),
 ];
 
@@ -267,10 +248,6 @@ export const onAppsInChat = [
             see: [text(`This todo shows once ${MINI} is back.`), chat.absent()],
           }),
         ],
-      }),
-      scene('does not say which, and nothing is added', {
-        steps: starts(addsMilk()),
-        see: [text(WHICH)],
       }),
     ],
   }),

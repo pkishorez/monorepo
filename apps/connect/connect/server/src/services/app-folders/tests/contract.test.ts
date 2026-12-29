@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, Fiber, Option, Stream } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -152,28 +152,25 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
 
   keepsTheContract({ layer, apps: join(folder, 'apps'), habits, into });
 
-  it('keeps the server and the screens apart from the folder, and reads the screens back', async () => {
-    const last = (await builtFrom(layer, { folder: habits, into })).at(-1);
-    if (last?._tag !== 'Built') throw new Error('It was not built');
-    const server = join(into, last.serverSha256, 'server.mjs');
-    expect(readFileSync(server, 'utf8')).toContain('export const server = 1;');
-    expect(await using(layer, ({ ui }) => ui(server))).toBe(
-      'export const ui = 1;',
-    );
-  });
-
-  it('is a new build each time, so the App always starts again', async () => {
-    const hashes = [];
+  it('makes a new build each time, kept apart from the folder, and prints plain text', async () => {
+    const builds = [];
     for (let at = 0; at < 2; at++) {
-      const last = (await builtFrom(layer, { folder: habits, into })).at(-1);
-      hashes.push(last?._tag === 'Built' ? last.serverSha256 : at);
+      const said = await builtFrom(layer, { folder: habits, into });
+      expect(said).toContainEqual({ _tag: 'Line', line: 'building' });
+      const last = said.at(-1);
+      if (last?._tag !== 'Built') throw new Error('It was not built');
+      builds.push(last.serverSha256);
     }
-    expect(new Set(hashes).size).toBe(2);
-  });
-
-  it('prints plain text, with no colors', async () => {
-    const said = await builtFrom(layer, { folder: habits, into });
-    expect(said).toContainEqual({ _tag: 'Line', line: 'building' });
+    expect(new Set(builds).size).toBe(2);
+    for (const build of builds) {
+      const server = join(into, build, 'server.mjs');
+      expect(readFileSync(server, 'utf8')).toContain(
+        'export const server = 1;',
+      );
+      expect(await using(layer, ({ ui }) => ui(server))).toBe(
+        'export const ui = 1;',
+      );
+    }
   });
 
   it('builds with the App’s own command and output first', async () => {
@@ -326,7 +323,6 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
 describe('fake', () => {
   const world = FakeWorld.make([appFolders]);
   const HABITS = '/Users/ada/local-apps/habits';
-  const wanted = { folder: HABITS, into: '/kept' };
 
   keepsTheContract({
     layer: world.layer,
@@ -334,54 +330,4 @@ describe('fake', () => {
     habits: HABITS,
     into: '/kept',
   });
-
-  const HELD = '100 millis';
-
-  const press = (control: string) => world.control('appFolders', control, {});
-
-  const last = Effect.flatMap(AppFolders, ({ build }) =>
-    Effect.map(Stream.runCollect(build(wanted)), (said) => [...said].at(-1)),
-  );
-
-  const uiBuilt = Effect.map(last, (said) =>
-    said?._tag === 'Built' ? said.uiSha256 : null,
-  );
-
-  const played = <A, E>(steps: Effect.Effect<A, E, AppFolders>) =>
-    Effect.runPromise(Effect.provide(steps, world.layer));
-
-  it('fails while there is a mistake in the code', () =>
-    played(
-      Effect.gen(function* () {
-        yield* press('BreakBuilds');
-        expect(yield* Effect.flip(last)).toMatchObject({
-          message: 'pnpm run build failed (1)',
-        });
-        yield* press('FixBuilds');
-        expect((yield* last)?._tag).toBe('Built');
-      }),
-    ));
-
-  it('has other screens once the code changed', () =>
-    played(
-      Effect.gen(function* () {
-        const before = yield* uiBuilt;
-        expect(yield* uiBuilt).toBe(before);
-        yield* press('ChangeCode');
-        expect(yield* uiBuilt).not.toBe(before);
-      }),
-    ));
-
-  it('holds a build until it lets it end', () =>
-    played(
-      Effect.gen(function* () {
-        yield* press('HoldBuilds');
-        const building = yield* Effect.forkChild(last);
-        expect(yield* Effect.timeoutOption(Fiber.join(building), HELD)).toEqual(
-          Option.none(),
-        );
-        yield* press('LetBuildsEnd');
-        expect((yield* last)?._tag).toBe('Built');
-      }),
-    ));
 });

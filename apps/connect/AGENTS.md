@@ -509,8 +509,8 @@ Before you write one, take the first that fits:
 4. It has too many combinations or orders to walk through: a Spec.
 
 - **A new test counts once you broke the code on purpose and saw it fail.**
-- **Play the Scenarios before each push** that changes Connect. CI does not play
-  them yet; it runs the Specs and the Scenes.
+- **Play the Scenarios before each push** that changes Connect. CI never plays
+  them; it runs the Specs and the Scenes.
 - **An App has no Scenes and no fake world.** Its rules have Specs.
 - **What old and new parts may ask each other** is one table of Specs in
   `contracts/`. What an update does to a real Computer is the next one.

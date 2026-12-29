@@ -1,4 +1,3 @@
-import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Connection } from '../index.ts';
@@ -44,15 +43,6 @@ describe('Connection', () => {
     s.send({ _tag: 'Dialled' }).emitted(said('Connecting'));
     expect(s.state).toEqual({ _tag: 'Connecting' });
   });
-
-  it('listens in every State, in random Stories', () =>
-    Effect.runPromise(
-      Story.check(
-        Connection,
-        { props: at },
-        { invariant: listensAlways, runs: 200 },
-      ),
-    ));
 
   it('listens in every State, in every Story', () => {
     expect(

@@ -16,7 +16,9 @@ function Played({ id }: { readonly id: string }) {
     );
     void playing.then(({ failure }) => {
       document.title =
-        failure === null ? 'Passed' : `Failed: ${failure.reason}`;
+        failure === null
+          ? 'Passed'
+          : `Failed in ${failure.scene}: ${failure.reason}`;
     });
   }, [id, runtime]);
   return <Connect />;

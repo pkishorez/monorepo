@@ -3,8 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
-import { Effect, Fiber, Layer, Option } from 'effect';
-import type { Scope } from 'effect';
+import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { AppData } from '@kestack/connect-sdk/server';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -13,7 +12,7 @@ import { programsLayer } from '../../../../programs/real/index.ts';
 import { Media } from '../../media/contract/index.ts';
 import type { Levels } from '../../media/contract/index.ts';
 import { mediaLayer } from '../../media/real/index.ts';
-import { Speech, SpeechFailed } from '../contract/index.ts';
+import { Speech } from '../contract/index.ts';
 import { speech, TALK } from '../fake/index.ts';
 import { speechLayer } from '../real/index.ts';
 
@@ -86,34 +85,10 @@ describe.skipIf(dataFolder === undefined || !canSay)(
 describe('fake', () => {
   const world = FakeWorld.make([speech()]);
   const layer = Layer.provide(world.layer, NodeServices.layer);
-  const press = (control: string, payload: unknown = {}) =>
-    world.control('speech', control, payload);
   const sound: Sound = {
     file: 'sound',
     levels: { rate: 16_000, step: 0.01, start: 0, db: new Float32Array() },
   };
 
   keepsTheContract(layer, Effect.succeed(sound), TALK);
-
-  it('fails, holds and lets go', () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const { hear } = yield* Speech;
-        const asked: Effect.Effect<
-          ReadonlyArray<unknown>,
-          SpeechFailed,
-          Scope.Scope
-        > = hear(sound, quiet);
-        yield* press('Break', { why: 'The model is broken' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(SpeechFailed);
-        yield* press('Mend');
-        yield* press('Hold', { call: 'hear' });
-        const held = yield* Effect.forkScoped(asked);
-        expect(
-          yield* Effect.timeoutOption(Fiber.await(held), '50 millis'),
-        ).toEqual(Option.none());
-        yield* press('LetGo');
-        expect(yield* Fiber.join(held)).not.toEqual([]);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    ));
 });

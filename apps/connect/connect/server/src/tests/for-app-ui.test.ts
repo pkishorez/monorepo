@@ -52,27 +52,6 @@ describe('HTTP', () => {
         }),
       ),
     ));
-
-  it('answers 404 for an App not here', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [wanted('echo')] }, () =>
-        Effect.gen(function* () {
-          expect((yield* ask('/apps/notes/hello')).status).toBe(404);
-        }),
-      ),
-    ));
-
-  it('answers 502 while the App is not running', () =>
-    Effect.runPromise(
-      connectOnFakeNet(
-        { apps: [wanted('echo')], programs: { echo: () => Effect.never } },
-        ({ appsSeen }) =>
-          Effect.gen(function* () {
-            yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Starting');
-            expect((yield* ask('/apps/echo/hello')).status).toBe(502);
-          }),
-      ),
-    ));
 });
 
 describe('WebSocket', () => {
@@ -96,19 +75,21 @@ describe('WebSocket', () => {
         }),
       ),
     ));
-
-  it('refuses the socket with 502 while the App is not running', () =>
-    Effect.runPromise(
-      connectOnFakeNet(
-        { apps: [wanted('echo')], programs: { echo: () => Effect.never } },
-        ({ appsSeen }) =>
-          Effect.gen(function* () {
-            yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Starting');
-            const socket = yield* Socket.makeWebSocket(
-              'ws://10.0.0.3/apps/echo/ws',
-            );
-            expect((yield* Effect.exit(socket.reader))._tag).toBe('Failure');
-          }),
-      ),
-    ));
 });
+
+it('answers 404 for an App not here, and 502 and no socket while one is not running', () =>
+  Effect.runPromise(
+    connectOnFakeNet(
+      { apps: [wanted('echo')], programs: { echo: () => Effect.never } },
+      ({ appsSeen }) =>
+        Effect.gen(function* () {
+          yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Starting');
+          expect((yield* ask('/apps/notes/hello')).status).toBe(404);
+          expect((yield* ask('/apps/echo/hello')).status).toBe(502);
+          const socket = yield* Socket.makeWebSocket(
+            'ws://10.0.0.3/apps/echo/ws',
+          );
+          expect((yield* Effect.exit(socket.reader))._tag).toBe('Failure');
+        }),
+    ),
+  ));

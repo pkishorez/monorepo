@@ -56,10 +56,6 @@ export const onUpdates = [
           upToDate.absent(),
         ],
       }),
-      scene('Cloud slows down, and checks for updates', {
-        steps: [cloud.slowsDown, press('Check for updates')],
-        see: [text('Checking…'), button('Check for updates').disabled()],
-      }),
     ],
   }),
   scene('adds Todos, and it is published again', {

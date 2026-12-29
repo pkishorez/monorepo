@@ -42,10 +42,10 @@ The words are in [CONTEXT.md](../CONTEXT.md), and the rules in
 pnpm -F @kestack/connect-world test
 ```
 
-- It builds the page once and plays every Scene in Chrome, several at a time.
-  A picture of how each ended is in `dist/pictures/`.
-- DevTools plays them too, one step each, as the Scenario **What goes wrong, on
-  a fake world**.
+- It builds the page once and plays every Scene that no other goes on from, in
+  Chrome, several at a time. Playing one plays all before it, so each Scene is
+  checked. A failure names the Scene that broke.
+- A picture of how each ended is in `dist/pictures/`.
 - One Scene alone: `-t` with a part of its id.
 
 ### Use the fake world yourself

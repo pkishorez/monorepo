@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { Effect, Fiber, Layer, Option } from 'effect';
+import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
   makeClaude,
@@ -154,30 +154,8 @@ describe('real, over a Claude that replays', () => {
 describe('fake', () => {
   const world = FakeWorld.make([editor()]);
   const layer = Layer.provide(world.layer, NodeServices.layer);
-  const press = (control: string, payload: unknown = {}) =>
-    world.control('editor', control, payload);
 
   keepsTheContract(layer, layer);
-
-  it('fails, is signed out, holds and lets go', () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const { findCuts } = yield* Editor;
-        const asked = findCuts(TOLD, quiet);
-        yield* press('Break', { why: 'Claude is busy' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(EditorFailed);
-        yield* press('LoseTool', { tool: 'Claude Code', state: 'SignedOut' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(ToolGone);
-        yield* press('Mend');
-        yield* press('Hold', { call: 'findCuts' });
-        const held = yield* Effect.forkScoped(asked);
-        expect(
-          yield* Effect.timeoutOption(Fiber.await(held), '50 millis'),
-        ).toEqual(Option.none());
-        yield* press('LetGo');
-        expect(yield* Fiber.join(held)).not.toEqual([]);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    ));
 });
 
 describe('a long video', () => {

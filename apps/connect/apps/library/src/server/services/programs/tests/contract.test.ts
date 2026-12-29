@@ -65,9 +65,35 @@ const keepsTheContract = ({ layer, removeFfmpeg }: Subject) => {
     ));
 };
 
-describe.skipIf(!hasFfmpeg)('real', () => {
-  afterEach(() => void vi.unstubAllEnvs());
+afterEach(() => void vi.unstubAllEnvs());
 
+describe('what a program is told', () => {
+  it('names the person to a program, as Claude Code finds its sign-in by it', () => {
+    vi.stubEnv('USER', undefined);
+    return runOn(
+      programsLayer,
+      Effect.gen(function* () {
+        const env = yield* (yield* Programs).env;
+        expect(env['USER']).toBe(userInfo().username);
+      }),
+    );
+  });
+
+  it('never gives a program the secrets of the App', () => {
+    vi.stubEnv('APP_PASS', 'the-pass');
+    vi.stubEnv('PATH', '/usr/bin:/bin');
+    return runOn(
+      programsLayer,
+      Effect.gen(function* () {
+        const env = yield* (yield* Programs).env;
+        expect(env).not.toHaveProperty('APP_PASS');
+        expect(env).toMatchObject({ PATH: '/usr/bin:/bin' });
+      }),
+    );
+  });
+});
+
+describe.skipIf(!hasFfmpeg)('real', () => {
   keepsTheContract({
     layer: programsLayer,
     removeFfmpeg: Effect.sync(
@@ -124,30 +150,6 @@ describe.skipIf(!hasFfmpeg)('real', () => {
         expect(running()).toBe(0);
       }),
     ));
-
-  it('names the person to a program, as Claude Code finds its sign-in by it', () => {
-    vi.stubEnv('USER', undefined);
-    return runOn(
-      programsLayer,
-      Effect.gen(function* () {
-        const env = yield* (yield* Programs).env;
-        expect(env['USER']).toBe(userInfo().username);
-      }),
-    );
-  });
-
-  it('never gives a program the secrets of the App', () => {
-    vi.stubEnv('APP_PASS', 'the-pass');
-    vi.stubEnv('PATH', '/usr/bin:/bin');
-    return runOn(
-      programsLayer,
-      Effect.gen(function* () {
-        const env = yield* (yield* Programs).env;
-        expect(env).not.toHaveProperty('APP_PASS');
-        expect(env).toMatchObject({ PATH: '/usr/bin:/bin' });
-      }),
-    );
-  });
 });
 
 describe('fake', () => {

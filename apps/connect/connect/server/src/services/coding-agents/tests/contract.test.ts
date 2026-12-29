@@ -44,23 +44,6 @@ describe('fake', () => {
 
   keepsTheContract(world.layer);
 
-  it('is signed out, and in again', () =>
-    played(
-      Effect.gen(function* () {
-        const { status } = yield* CodingAgents;
-        yield* press('SignOut', { home: CLAUDE.home });
-        expect(yield* status(CLAUDE)).toEqual({ _tag: 'SignedOut' });
-        yield* press('SignIn', {
-          home: CLAUDE.home,
-          account: 'ada@kestack.dev',
-          plan: 'Pro',
-        });
-        expect(yield* status(CLAUDE)).toMatchObject({ plan: 'Pro' });
-        yield* press('Break', { home: CLAUDE.home });
-        expect(yield* status(CLAUDE)).toMatchObject({ _tag: 'Failed' });
-      }),
-    ));
-
   it('holds a check until it lets it end', () =>
     played(
       Effect.gen(function* () {

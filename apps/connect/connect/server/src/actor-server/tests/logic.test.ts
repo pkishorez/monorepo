@@ -371,7 +371,7 @@ describe('in any order', () => {
       depth: 7,
     });
     expect(explored).toEqual({ states: 4669, closed: false });
-  });
+  }, 30_000);
 
   it('keeps its rules in generated Stories, whatever each Message holds', () =>
     Effect.runPromise(

@@ -36,8 +36,14 @@ const addressOf = (id: string) => {
   return url.href;
 };
 
+const scenes = Scene.list(world);
+
+const parents = new Set(scenes.map(({ parent }) => parent));
+
+const lastScenes = scenes.filter(({ id }) => !parents.has(id));
+
 describe.concurrent('Connect scenes', () => {
-  for (const { id } of Scene.list(world))
+  for (const { id } of lastScenes)
     it(
       id,
       async () => {

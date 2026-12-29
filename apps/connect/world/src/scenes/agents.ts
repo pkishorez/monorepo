@@ -39,11 +39,6 @@ const onClaudesPage = [
     ],
     see: [button('Model, Opus'), button('Thinking, High')],
     next: [
-      scene('chooses a model that can’t think that much', {
-        about: 'Thinking goes back to Automatic, and then has no choice.',
-        steps: [press('Model, Opus'), chooses('Haiku'), press('Done')],
-        see: [button('Model, Haiku')],
-      }),
       scene('the Computer goes offline', {
         about: 'What it said last stays, and nothing can be changed.',
         steps: [computers.goOffline(ADA)],

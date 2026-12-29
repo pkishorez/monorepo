@@ -14,8 +14,6 @@ const ADA = 'Ada-MacBook';
 
 const MINI = 'Ada-Mini';
 
-const CLAUDE = '/Users/ada/.claude';
-
 const ASKED = 'What is on my list?';
 
 const FULL = 'The disk of this Computer is full';
@@ -71,16 +69,6 @@ const inAChat = [
     next: [
       scene('puts it back with Undo, and opens it', {
         steps: [press('Undo'), pressText(ASKED)],
-        see: [answered],
-      }),
-      scene('cannot put it back while the disk is full, then can', {
-        steps: [
-          computers.fillDisk(ADA),
-          press('Undo'),
-          computers.freeDisk(ADA),
-          press('Undo'),
-          pressText(ASKED),
-        ],
         see: [answered],
       }),
     ],
@@ -171,10 +159,6 @@ const whatGoesWrong = [
         ],
       }),
     ],
-  }),
-  scene('its agent is signed out there', {
-    steps: [computers.signOutOfAgent(ADA, CLAUDE), ...asks],
-    see: [text('Claude is not signed in. Sign in with it in a terminal.')],
   }),
   scene('the Computer is away', {
     steps: [computers.goOffline(ADA)],

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import type { Connection } from '../../../../../shared/index.ts';
 import { homeStatus } from '../shared/index.ts';
 
@@ -48,15 +48,17 @@ const line = (...links: ReadonlyArray<Connection['link']>) => {
   );
 };
 
-describe('the line under Connect', () => {
-  it.each([
+it('says under Connect how many Computers are connected', () => {
+  for (const [links, tone, said] of [
     [['Online'], 'ready', '1 Computer connected'],
     [['Online', 'Online'], 'ready', '2 Computers connected'],
     [['Online', 'Unreached'], 'ready', '1 of 2 Computers connected'],
     [['Connecting', 'Unreached'], 'busy', 'Connecting…'],
     [['Unreached'], 'idle', 'No Computer connected'],
     [[], 'idle', 'No Computer yet'],
-  ] as const)('of %j', (links, tone, said) => {
-    expect(line(...links)).toEqual({ tone, line: said });
-  });
+  ] as const)
+    expect(line(...links), `of ${JSON.stringify(links)}`).toEqual({
+      tone,
+      line: said,
+    });
 });

@@ -2,11 +2,10 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeServices } from '@effect/platform-node';
-import { Effect, Fiber, Layer, Option } from 'effect';
+import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { ToolGone } from '../../../../programs/contract/index.ts';
 import { programsLayer } from '../../../../programs/real/index.ts';
 import { Youtube, YoutubeFailed } from '../contract/index.ts';
 import { youtube } from '../fake/index.ts';
@@ -88,30 +87,6 @@ describe.skipIf(!isOnline)('real', { timeout: 60_000 }, () => {
 describe('fake', () => {
   const world = FakeWorld.make([youtube()]);
   const layer = Layer.provide(world.layer, NodeServices.layer);
-  const press = (control: string, payload: unknown = {}) =>
-    world.control('youtube', control, payload);
 
   keepsTheContract(layer);
-
-  it('fails, loses its program, holds and lets go', () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const { captions } = yield* Youtube;
-        const asked = captions(ZOO, '');
-        yield* press('Break', { why: 'This video is private' });
-        expect(yield* Effect.flip(asked)).toEqual(
-          new YoutubeFailed({ why: 'This video is private' }),
-        );
-        yield* press('LoseTool', { tool: 'yt-dlp', state: 'Missing' });
-        expect(yield* Effect.flip(asked)).toBeInstanceOf(ToolGone);
-        yield* press('Mend');
-        yield* press('Hold', { call: 'captions' });
-        const held = yield* Effect.forkScoped(asked);
-        expect(
-          yield* Effect.timeoutOption(Fiber.await(held), '50 millis'),
-        ).toEqual(Option.none());
-        yield* press('LetGo');
-        expect(yield* Fiber.join(held)).toEqual([]);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    ));
 });

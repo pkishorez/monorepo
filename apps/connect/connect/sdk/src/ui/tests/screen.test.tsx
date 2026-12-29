@@ -86,13 +86,17 @@ describe('AppTitle', () => {
     expect(document.querySelector('button')).toBeNull();
   });
 
-  it('opens the list, says who is away, and picks one', async () => {
+  it('opens the list, says who is away and where it runs, and picks one', async () => {
     const { chosen, click, line } = await drawn({
       all: [MACBOOK, MINI],
       chosen: null,
     });
     expect(line()).toBe('All Computers · 1 away');
     await click('Todos');
+    await click('About');
+    expect(document.body.textContent).toContain(
+      'Runs onAda-MacBook and Ada-Mini',
+    );
     await click('Ada-MiniCan’t be reached');
     expect(chosen).toEqual(['ada-mini']);
   });
@@ -106,11 +110,6 @@ describe('AppTitle', () => {
     await click('Todos');
     await click('All Computers');
     expect(chosen).toEqual([null]);
-  });
-
-  it('names the only Computer', async () => {
-    const { line } = await drawn({ all: [MACBOOK], chosen: null });
-    expect(line()).toBe('Ada-MacBook');
   });
 
   it('says an update waits, and opens on it', async () => {
@@ -146,8 +145,12 @@ describe('AppTitle', () => {
     );
   });
 
-  it('says it is up to date under About, and checks when asked', async () => {
-    const { asked, click } = await drawn({ all: [MACBOOK], chosen: null });
+  it('names the only Computer, says it is up to date under About, and checks when asked', async () => {
+    const { asked, click, line } = await drawn({
+      all: [MACBOOK],
+      chosen: null,
+    });
+    expect(line()).toBe('Ada-MacBook');
     await click('Todos');
     await click('About');
     expect(document.body.textContent).toContain('Up to dateReleased 5');
@@ -163,15 +166,6 @@ describe('AppTitle', () => {
     await click('Todos');
     await click('About');
     expect(document.body.textContent).not.toContain('Up to date');
-  });
-
-  it('says where it runs, under About', async () => {
-    const { click } = await drawn({ all: [MACBOOK, MINI], chosen: null });
-    await click('Todos');
-    await click('About');
-    expect(document.body.textContent).toContain(
-      'Runs onAda-MacBook and Ada-Mini',
-    );
   });
 });
 

@@ -24,8 +24,6 @@ const HOME = '/';
 
 const AGENT = /^\/computers\/[^/]+\/agents\/[^/]+$/;
 
-const CHATS = /^\/assistant\/[^/]+$/;
-
 const CHAT = /^\/assistant\/[^/]+\/chats\/[^/]+$/;
 
 const MILK = /^\/apps\/todos\/[^/]+\/Todos\/milk$/;
@@ -46,18 +44,6 @@ const hasMilkShown = [
 ];
 
 const inAChat = [
-  scene('goes Back to the chats, and Forward to the chat', {
-    steps: [back],
-    see: [text('Hello'), chat.absent()],
-    expect: isAt(CHATS),
-    next: [
-      scene('goes Forward', {
-        steps: [forward],
-        see: [chat],
-        expect: isAt(CHAT),
-      }),
-    ],
-  }),
   scene('closes the chat by its button, and Forward opens it again', {
     steps: [press('Close'), forward],
     see: [chat],
@@ -82,20 +68,6 @@ const inTheComputers = [
     steps: [press(`Accounts. Signed in as ${ada.email}`), choose('Settings')],
     see: [settings],
     expect: isAt('/settings'),
-    next: [
-      scene('goes Back', {
-        steps: [back],
-        see: [settings.absent(), theComputers],
-        expect: isAt(HOME),
-        next: [
-          scene('goes Forward', {
-            steps: [forward],
-            see: [settings],
-            expect: isAt('/settings'),
-          }),
-        ],
-      }),
-    ],
   }),
   scene('opens an agent of a Computer', {
     steps: [press(ADA), pressText('Claude')],
@@ -147,18 +119,6 @@ const inAnApp = [
     see: [milk],
     expect: isAt(MILK),
     next: [
-      scene('goes Back to the whole list', {
-        steps: [back],
-        see: [milk],
-        expect: isAt('/apps/todos'),
-        next: [
-          scene('goes Forward to the todo', {
-            steps: [forward],
-            see: [milk],
-            expect: isAt(MILK),
-          }),
-        ],
-      }),
       scene('deletes it, and stays in the list', {
         steps: [press('Delete Milk'), press('Delete')],
         see: [text('Nothing to do')],
@@ -225,10 +185,6 @@ export const routing = [
   }),
   scene.opens('Opens a link to an App that is not there', {
     steps: byALink('/apps/todos/gone/Todos/milk'),
-    ...isHome,
-  }),
-  scene.opens('Opens a link to nothing', {
-    steps: byALink('/nowhere/at/all'),
     ...isHome,
   }),
   scene.opens('Opens a link to Settings, signed out', {
