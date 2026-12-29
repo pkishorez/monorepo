@@ -70,8 +70,8 @@ test('a push to main runs every check and deploys staging, never production', ()
     ],
   });
 });
-test('merging the release pull request ships every app', () => {
-  const every = ['docs', 'hybrid', 'auth', 'connect'];
+test('merging the release pull request ships every production app', () => {
+  const every = ['docs', 'auth', 'connect'];
   const release = plan({ ...main, changesets: [] });
   assert.equal(release.needed, true);
   assert.deepEqual(release.ship, every);

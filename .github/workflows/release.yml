@@ -2,7 +2,7 @@ name: Verify and ship
 
 # A pull request: checks and previews.
 # A push to main: checks, then staging, then the pull request "Deploy to production".
-# Merging that pull request: checks, packages to npm, every app to production.
+# Merging that pull request: checks, packages to npm, every production app.
 #
 # Keep this filename for npm trusted publishing and the Checks job for branch protection.
 on:
@@ -76,7 +76,6 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -384,7 +383,6 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -449,6 +447,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run release.yml --ref changeset-release/main -f target=checks
 
+  # The Cloudflare and better-auth keys are secrets of the production
+  # environment, which only main may use. GitHub wants them passed by name
+  # here; deploy.yml's job reads the environment's values.
   production:
     name: Production
     needs: [scope, release]

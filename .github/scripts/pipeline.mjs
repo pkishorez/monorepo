@@ -9,6 +9,8 @@ export const apps = {
   connect: ['apps/connect'],
 };
 
+export const production = ['docs', 'auth', 'connect'];
+
 const reaches = (path, dir) => path.endsWith('/' + dir);
 
 const run = (command, ...args) =>
@@ -70,7 +72,7 @@ export function plan({ event, payload, files, reached, changesets }) {
   const result = {
     needed,
     packages: !manual && eligible,
-    ship: released ? Object.keys(apps) : [],
+    ship: released ? production : [],
     deploys: [],
   };
   if (manual && target !== 'checks') {

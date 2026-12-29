@@ -5,7 +5,7 @@ import { defineApp } from '@kestack/web-platform/config';
 export default defineApp({
   id: 'app.kishore.hybrid',
   name: 'Hybrid',
-  url: 'https://hybrid.kishore.app',
+  url: 'https://hybrid.kestack.dev',
   mobile: defineMobile({ build: 3 }),
   desktop: defineDesktop({ build: 3 }),
 });

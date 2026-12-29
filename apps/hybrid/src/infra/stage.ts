@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 
 export const HYBRID = {
   host: 'hybrid',
-  zone: 'kishore.app',
+  zone: 'kestack.dev',
   testZone: 'kestack.dev',
 } as const;
 
@@ -13,11 +13,7 @@ export const where = Effect.gen(function* () {
   const at = yield* whereOn(HYBRID);
   return {
     ...at,
-    auth: at.dev
-      ? 'https://auth.kishore.computer'
-      : at.stage === 'prod'
-        ? 'https://auth.kishore.app'
-        : 'https://auth.kestack.dev',
+    auth: at.dev ? 'https://auth.kishore.computer' : 'https://auth.kestack.dev',
     url: (api?: string) =>
       at.dev && api !== undefined ? API_DEV_URL : at.url(api),
   };
