@@ -97,3 +97,5 @@ A message just sent goes to the top of a `Transcript` also in a screen that is s
 A `TrailScreen` never grows from nothing as it opens.
 
 `TitleDrawer` takes a `label`, for a title that needs more words read out than shown.
+
+A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. It ran out over both edges.

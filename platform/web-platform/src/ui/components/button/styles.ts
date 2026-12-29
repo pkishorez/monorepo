@@ -39,7 +39,7 @@ const BASE = cn(
 );
 
 export const CONTENT_CLASS =
-  'inline-flex items-center gap-2 group-data-pending/button:opacity-0 pointer-fine:gap-1.5';
+  'min-w-0 inline-flex items-center gap-2 group-data-pending/button:opacity-0 pointer-fine:gap-1.5';
 
 export const SPINNER_CLASS =
   'absolute inset-0 m-auto hidden group-data-pending/button:block';
