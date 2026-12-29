@@ -17,7 +17,6 @@ export default {
       },
       cookieDomain: env.COOKIE_DOMAIN,
       sharedApis: [env.CONNECT_API],
-      dashApiKey: env.BETTER_AUTH_API_KEY,
     });
 
     return handler(request);

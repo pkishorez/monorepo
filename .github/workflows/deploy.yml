@@ -42,7 +42,6 @@ jobs:
       # Each app is given only its own secrets.
       GOOGLE_CLIENT_ID: ${{ inputs.app == 'auth' && vars.GOOGLE_CLIENT_ID || '' }}
       GOOGLE_CLIENT_SECRET: ${{ inputs.app == 'auth' && secrets.GOOGLE_CLIENT_SECRET || '' }}
-      BETTER_AUTH_API_KEY: ${{ inputs.app == 'auth' && secrets.BETTER_AUTH_API_KEY || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -73,7 +72,7 @@ jobs:
         if: inputs.app == 'auth'
         shell: bash
         run: |
-          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET $([ "$STAGE" = prod ] && echo BETTER_AUTH_API_KEY); do
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
             if [ -z "${!key}" ]; then
               echo "::error::Missing $key"
               exit 1
