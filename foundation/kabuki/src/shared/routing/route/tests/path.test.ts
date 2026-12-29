@@ -97,6 +97,11 @@ describe('base', () => {
     });
   });
 
+  it('writes a path for text no URL can hold', () => {
+    const path = based.path(based.Blog.Post({ slug: 'a\ud800' }));
+    expect(path).toBe('/app/blog/a%EF%BF%BD');
+  });
+
   it('prefixes data urls', () => {
     expect(based.dataOf(based.Blog.Post({ slug: 'a' }))).toEqual([
       { name: 'Blog', url: '/app/_data/blog.json' },

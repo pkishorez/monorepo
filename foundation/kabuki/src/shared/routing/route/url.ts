@@ -250,7 +250,7 @@ export const write = (
 };
 
 export const pathOf = ({ segments, search }: Written): string =>
-  `/${segments.map(encodeURIComponent).join('/')}${search ? `?${search}` : ''}`;
+  `/${segments.map((one) => encodeURIComponent(one.toWellFormed())).join('/')}${search ? `?${search}` : ''}`;
 
 export const dataUrl = (
   base: string,

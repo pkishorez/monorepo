@@ -128,7 +128,8 @@ const matches = (element: Element, locator: Locator): boolean => {
 };
 
 const hidden = (element: Element) =>
-  element.closest('[hidden], [aria-hidden="true"]') !== null;
+  element.closest('[hidden], [aria-hidden="true"]') !== null ||
+  getComputedStyle(element).visibility === 'hidden';
 
 export const find = (
   screen: ParentNode,

@@ -25,9 +25,10 @@
 
 **Patch**
 
+- A Route's path for text that holds a lone surrogate, such as `'\uD800'`, is written with `\uFFFD` in its place, and no longer throws "URI malformed".
 - An app no longer opens blank after an update that came in the middle of a deploy: the service worker refuses a page the site answers in place of a script, and keeps the version before. One already saved that way is downloaded again.
 - A keyed Child whose key holds a lone surrogate, such as `'\uD800'`, no longer stops the Runtime with "URI malformed". Every other key is written as before, so saved Snapshots keep working.
 - In `vite dev`, Start works beside a plugin that takes Vite's `ssr` environment, such as Cloudflare's, and the App Shell no longer flashes unstyled while the page loads.
 - Each Instance and its subscriptions use less memory and time: what they need is made when first used.
 - Plain structs, lists and unions are checked against their Schema faster, with the same answers and errors.
-- In a Scene, the name `Locator.role` finds something by leaves out what is `aria-hidden` in it, as a screen reader does. Finding things on the screen is several times faster in jsdom.
+- In a Scene, the name `Locator.role` finds something by leaves out what is `aria-hidden` in it, as a screen reader does. What its style makes `visibility: hidden` is not found at all. Finding things on the screen is several times faster in jsdom.

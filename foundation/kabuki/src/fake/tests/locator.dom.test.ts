@@ -9,4 +9,13 @@ describe('a role found by its name', () => {
       find(document.body, Locator.role('tab', { name: 'Scheduled' })),
     ).toBe(document.querySelector('button'));
   });
+
+  it('leaves out what is kept but not visible, as nobody can see it', () => {
+    document.body.innerHTML =
+      '<div style="visibility: hidden"><button>Send</button></div>';
+    const send = Locator.role('button', { name: 'Send' });
+    expect(find(document.body, send)).toBeUndefined();
+    document.querySelector('div')!.removeAttribute('style');
+    expect(find(document.body, send)).toBeDefined();
+  });
 });
