@@ -30,3 +30,7 @@ A chat uses the Apps on all your Computers: it adds, reads and changes what you 
 The Assistant does things by itself: say “every Monday at 9, clean up my todos”, say yes, and it does so in that chat. Pause, change or remove what is scheduled under **Scheduled**. A Computer that was asleep does it once when it wakes, and says it was late. Tell it something to remember, and every chat on that Computer knows it.
 
 The Assistant shows things of your Apps as cards. Press one, and the App opens on it, on the Computer it is on; close it, and you are back in the chat. One that is gone, or on a Computer that is away, says so.
+
+After Connect starts again on a Computer, its agents, chats and schedules are up to date within seconds, and no longer after up to half a minute.
+
+When Cloud can’t be reached, the Assistant says so, with **Try again**. Before, it said to connect a Computer, as if there were none.

@@ -47,6 +47,10 @@ export const TabsShape = Actor.define('Tabs', {
   },
   message: {
     Went,
+    ReloadAsked: Schema.Struct({}).annotate({
+      title: 'Reload',
+      description: 'Asks Cloud again for the Computers and the Apps.',
+    }),
     UpdateAsked: Schema.Struct({ which: Which }).annotate({
       title: 'Update',
       description:

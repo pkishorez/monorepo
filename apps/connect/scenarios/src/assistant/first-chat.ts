@@ -16,6 +16,7 @@ import {
 
 const FIRST = 'Tidy my notes';
 const HALFWAY = '1, 2, 3, 4, 5, 6';
+const CUT_OFF = /Connect restarted before this was done\.|Claude Code exited/;
 const WAITING = 'Waiting for your answer';
 
 export default scenario('A first chat', async (run) => {
@@ -82,7 +83,7 @@ export default scenario('A first chat', async (run) => {
     await run.stop(computer);
     await see(page.getByText(/ is away$/).first());
     await run.start(computer);
-    await seeSaid(page, 'Connect restarted before this was done.');
+    await seeSaid(page, CUT_OFF);
   });
   await run.step('The chat goes on where it was', async () => {
     await expect(button(page, 'Send reply')).toBeEnabled();

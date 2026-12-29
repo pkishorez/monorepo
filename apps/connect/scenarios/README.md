@@ -16,27 +16,35 @@ where is in [AGENTS.md](../AGENTS.md#tests).
 They read as a story, one section after another. [src/index.ts](src/index.ts) lists
 them, and DevTools shows them in the same order.
 
-| Section                                  | Scenario                                                    | What it proves                                                                                                 |
-| ---------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **[Getting started](src/starting)**      | [First time](src/starting/first-time.ts)                    | from signed out to a Computer connected                                                                        |
-|                                          | [Add an App](src/starting/add-an-app.ts)                    | an App runs, and its files and data are on the Computer                                                        |
-| **[Live](src/live)**                     | [Two devices](src/live/two-devices.ts)                      | what one writes shows on the other within a second                                                             |
-|                                          | [Apps everywhere](src/live/apps-everywhere.ts)              | an App added or removed on one is added or removed on the other                                                |
-|                                          | [Two Computers](src/live/two-computers.ts)                  | a second one joins, goes away without harm to the first, and comes back                                        |
-| **[Offline, and back](src/offline)**     | [Open again](src/offline/open-again.ts)                     | what was downloaded once is not downloaded again                                                               |
-|                                          | [Lose the network](src/offline/lose-the-network.ts)         | a phone drops off, several times, and catches up by itself                                                     |
-|                                          | [The Computer goes away](src/offline/computer-goes-away.ts) | both devices keep what they show, and are live again when it is back                                           |
-|                                          | [Crashes](src/offline/crashes.ts)                           | the App and then Connect are killed, start again, and lose no todo                                             |
-|                                          | [Cloud goes away](src/offline/cloud-goes-away.ts)           | devices still talk to the Computer, and a change that needs Cloud is undone                                    |
-| **[Updates](src/updates)**               | [New version](src/updates/new-version.ts)                   | the Service Worker brings a new page, refuses a broken one, and breaks no open tab                             |
-| **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)           | its storage and files leave every device at once                                                               |
-|                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)   | only its own rows go                                                                                           |
-|                                          | [Two accounts](src/cleaning-up/two-accounts.ts)             | signing out deletes that account's data, and switching deletes nothing                                         |
-| **[Assistant](src/assistant)**           | [Set up agents](src/assistant/set-up-agents.ts)             | two Claude accounts on one Computer: signed out, added, used first, removed, uninstalled                       |
-|                                          | [First chat](src/assistant/first-chat.ts)                   | asked on a laptop, gone on with on a phone, reloaded, stopped, answered, restarted halfway, removed and undone |
-|                                          | [Primary Computer](src/assistant/primary-computer.ts)       | chats stay on their Computer, the Assistant opens on the primary one, and works on when it is away             |
-| **[Apps from a folder](src/local-apps)** | [Build your own](src/local-apps/build-your-own.ts)          | an App in a folder is built, reloaded, broken and mended, keeps its data, and an AI uses it                    |
-| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                            | every Scene of the fake world                                                                                  |
+| Section                                  | Scenario                                                               | What it proves                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **[Getting started](src/starting)**      | [First time](src/starting/first-time.ts)                               | from signed out to a Computer connected                                                                        |
+|                                          | [Add an App](src/starting/add-an-app.ts)                               | an App runs, and its files and data are on the Computer                                                        |
+| **[Live](src/live)**                     | [Two devices](src/live/two-devices.ts)                                 | what one writes shows on the other within a second                                                             |
+|                                          | [Apps everywhere](src/live/apps-everywhere.ts)                         | an App added or removed on one is added or removed on the other                                                |
+|                                          | [Two Computers](src/live/two-computers.ts)                             | a second one joins, goes away without harm to the first, and comes back                                        |
+| **[Offline, and back](src/offline)**     | [Open again](src/offline/open-again.ts)                                | what was downloaded once is not downloaded again                                                               |
+|                                          | [Lose the network](src/offline/lose-the-network.ts)                    | a phone drops off, several times, and catches up by itself                                                     |
+|                                          | [The Computer goes away](src/offline/computer-goes-away.ts)            | both devices keep what they show, and are live again when it is back                                           |
+|                                          | [Crashes](src/offline/crashes.ts)                                      | the App and then Connect are killed, start again, and lose no todo                                             |
+|                                          | [Cloud goes away](src/offline/cloud-goes-away.ts)                      | devices still talk to the Computer, and a change that needs Cloud is undone                                    |
+| **[Updates](src/updates)**               | [New version](src/updates/new-version.ts)                              | the Service Worker brings a new page, refuses a broken one, and breaks no open tab                             |
+| **[Cleaning up](src/cleaning-up)**       | [Remove an App](src/cleaning-up/remove-an-app.ts)                      | its storage and files leave every device at once                                                               |
+|                                          | [Remove a Computer](src/cleaning-up/remove-a-computer.ts)              | only its own rows go                                                                                           |
+|                                          | [Two accounts](src/cleaning-up/two-accounts.ts)                        | signing out deletes that account's data, and switching deletes nothing                                         |
+| **[Assistant](src/assistant)**           | [Set up agents](src/assistant/set-up-agents.ts)                        | two Claude accounts on one Computer: signed out, added, used first, removed, uninstalled                       |
+|                                          | [First chat](src/assistant/first-chat.ts)                              | asked on a laptop, gone on with on a phone, reloaded, stopped, answered, restarted halfway, removed and undone |
+|                                          | [Primary Computer](src/assistant/primary-computer.ts)                  | chats stay on their Computer, the Assistant opens on the primary one, and works on when it is away             |
+|                                          | [Choose the Apps](src/assistant/choose-apps.ts)                        | an App is switched off for a chat, asked for, allowed; a delete waits for a yes, through a reload and a crash  |
+|                                          | [Several Computers](src/assistant/several-computers.ts)                | a chat uses Todos on two Computers, says which, and says when one is away                                      |
+|                                          | [Cards](src/assistant/cards.ts)                                        | a card opens its thing, Back is the chat, and one that is gone or away says so                                 |
+|                                          | [Schedules](src/assistant/schedules.ts)                                | something is scheduled, done by itself, changed, paused and removed                                            |
+|                                          | [Missed](src/assistant/missed.ts)                                      | done once when the Computer is back, and never twice after a crash                                             |
+|                                          | [Memory](src/assistant/memory.ts)                                      | what it is told to remember is known in every chat there, until forgotten                                      |
+|                                          | [Away and back](src/assistant/away-and-back.ts)                        | the network, Cloud, the Computer or Connect goes away while it works, and nothing is lost                      |
+| **[Real agents](src/real-agents)**       | [Claude](src/real-agents/claude.ts), [Codex](src/real-agents/codex.ts) | the real one adds a todo, shows it as a card, and asks before it deletes it                                    |
+| **[Apps from a folder](src/local-apps)** | [Build your own](src/local-apps/build-your-own.ts)                     | an App in a folder is built, reloaded, broken and mended, keeps its data, and an AI uses it                    |
+| **[When things go wrong](src/failures)** | [Scenes](src/failures/scenes.ts)                                       | every Scene of the fake world                                                                                  |
 
 They do not cover:
 
@@ -69,7 +77,7 @@ pnpm -F @kestack/connect-scenarios play add-an-app       # one, by its name
 
 ### Pretend agents
 
-Scenarios of the Assistant use nobody's real account. They run
+Scenarios of the Assistant use nobody's real account, but for **Real agents**. They run
 `connect/launcher-with-pretend-agents`: the same Launcher with a home folder of its own,
 and in it a [program named `claude`](src/pretend-agents/claude.ts) that speaks to
 Connect as the real one does. A Scenario signs it in with `signInToClaude`, or as a
@@ -81,6 +89,13 @@ person would, with `setUpClaude`. It says back what it hears, but for a
 | `Count to 500`          | counts slowly, to stop or cut off halfway |
 | `Ask me for a color`    | asks a question, and says what was chosen |
 | `What did I say first?` | says the first prompt of the chat         |
+
+### Real agents
+
+`connect/real-agents` uses the Claude and the Codex signed in on this Mac, and counts
+towards their plans. With a home folder of its own beside the usual one, such as
+`~/.claude-something`, that account is used. Play it after a change to how Connect talks to
+agents, or to what it tells them.
 
 ### Write one
 

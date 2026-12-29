@@ -1,5 +1,6 @@
 import type { Sections } from '@kestack/workbench/scenario';
 import useYourApps from './ai/use-your-apps.ts';
+import awayAndBack from './assistant/away-and-back.ts';
 import cards from './assistant/cards.ts';
 import chooseApps from './assistant/choose-apps.ts';
 import firstChat from './assistant/first-chat.ts';
@@ -22,6 +23,8 @@ import computerGoesAway from './offline/computer-goes-away.ts';
 import crashes from './offline/crashes.ts';
 import loseTheNetwork from './offline/lose-the-network.ts';
 import openAgain from './offline/open-again.ts';
+import realClaude from './real-agents/claude.ts';
+import realCodex from './real-agents/codex.ts';
 import addAnApp from './starting/add-an-app.ts';
 import firstTime from './starting/first-time.ts';
 import newVersion from './updates/new-version.ts';
@@ -61,7 +64,14 @@ export default {
       schedules,
       missed,
       memory,
+      'away-and-back': awayAndBack,
     },
+  },
+  'real-agents': {
+    name: 'Real agents',
+    about:
+      'The Claude and the Codex signed in on this Mac do one small thing each. It counts towards your plan.',
+    scenarios: { 'real-claude': realClaude, 'real-codex': realCodex },
   },
   'local-apps': {
     name: 'Local Apps',

@@ -11,8 +11,6 @@ type RunningServer = LiveInstance<typeof Server>;
 
 type AppSeenHere = AppsSeenHere['apps'][number];
 
-const LONGEST_START = '4 seconds';
-
 const toolsOf = ({ status }: AppSeenHere) =>
   status._tag === 'Running' || status._tag === 'Updating'
     ? (status.tools ?? [])
@@ -62,7 +60,11 @@ const isStarting = ({ status }: AppSeenHere) =>
   status._tag === 'Building' ||
   (status._tag === 'Running' && status.tools === null);
 
-export const onceStarted = (server: RunningServer, id?: string) =>
+export const onceStarted = (
+  server: RunningServer,
+  patience: '4 seconds' | '8 seconds',
+  id?: string,
+) =>
   toolsHere(server).pipe(
     Stream.takeUntil(
       ({ apps }) =>
@@ -71,7 +73,7 @@ export const onceStarted = (server: RunningServer, id?: string) =>
           (app) => (id === undefined || app.id === id) && isStarting(app),
         ),
     ),
-    Stream.interruptWhen(Effect.sleep(LONGEST_START)),
+    Stream.interruptWhen(Effect.sleep(patience)),
     Stream.runLast,
     Effect.map((last) => (last._tag === 'Some' ? last.value.tools : [])),
   );

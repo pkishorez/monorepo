@@ -86,6 +86,12 @@ export const Tabs = TabsShape.build({
             : opened,
       },
     }),
+    ReloadAsked: (_, { props: { account } }) => ({
+      command: [
+        KnownComputers.refresh({ account: account.id }),
+        KnownApps.refresh({ account: account.id }),
+      ],
+    }),
     ThingLeft: (_, { model: { at, assistant } }) =>
       at._tag === 'OpenApp' && at.thing !== null
         ? { model: { at: assistant } }

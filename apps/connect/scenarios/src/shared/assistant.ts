@@ -39,7 +39,7 @@ export const openChat = (page: Page, title: string) =>
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .click();
 
-export const seeSaid = (page: Page, text: string) =>
+export const seeSaid = (page: Page, text: string | RegExp) =>
   see(page.getByRole('log').getByText(text));
 
 export const namesSaid = async (page: Page) =>

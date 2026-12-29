@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, Stream } from 'effect';
+import { Effect, Layer, Schedule, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
@@ -313,6 +313,8 @@ const reachIn = (account: string, computer: string) =>
     ),
   );
 
+const TO_DIAL_AGAIN = '5 seconds';
+
 const fromComputer = <A>(
   account: string,
   computer: string,
@@ -327,7 +329,7 @@ const fromComputer = <A>(
         ? Stream.never
         : Stream.unwrap(
             Effect.map(ConnectServer, (server) => watch(server, at)),
-          ),
+          ).pipe(Stream.retry(Schedule.spaced(TO_DIAL_AGAIN))),
     ),
   );
 
