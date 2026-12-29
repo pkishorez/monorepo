@@ -72,13 +72,7 @@ jobs:
     with:
       app: ${{ matrix.app }}
       stage: ${{ matrix.stage }}
-    secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+    secrets: inherit
 
   # Every published package on pkg.pr.new, to try before it is on npm.
   test-packages:
@@ -379,13 +373,7 @@ jobs:
     with:
       app: ${{ matrix.app }}
       stage: ${{ matrix.stage }}
-    secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+    secrets: inherit
 
   release:
     needs: [scope, checks, staging]
@@ -447,9 +435,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run release.yml --ref changeset-release/main -f target=checks
 
-  # The Cloudflare and better-auth keys are secrets of the production
-  # environment, which only main may use. GitHub wants them passed by name
-  # here; deploy.yml's job reads the environment's values.
   production:
     name: Production
     needs: [scope, release]
@@ -465,14 +450,7 @@ jobs:
     with:
       app: ${{ matrix.app }}
       stage: prod
-    secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      BETTER_AUTH_API_KEY: ${{ secrets.BETTER_AUTH_API_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+    secrets: inherit
 
   tag-connect-prod:
     name: Tag connect-prod

@@ -105,8 +105,6 @@ First-time setup, once per Cloudflare account:
 1. Have Cloudflare credentials in the environment (`CLOUDFLARE_API_TOKEN`,
    `CLOUDFLARE_ACCOUNT_ID`) for the account that owns the `kishore.app` and
    `kestack.dev` zones.
-   The deploy also needs AWS credentials; see `deploy.yml` for the
-   full list.
 2. Run the first deploy. It creates the Worker and the state store, and uploads the assets.
 3. The custom domain is declared by the Web Platform's `Site`
    (`@kestack/web-platform/app/alchemy`) in `src/infra/website.ts`, so the

@@ -94,14 +94,13 @@ both are protected: a plan that would do either fails.
 The Google client's redirect addresses must hold each Auth Worker's
 `https://<auth>/api/auth/callback/google`.
 
-It needs, in this repository's GitHub settings:
+It needs, in GitHub's `staging` and `production` environments, each with values
+of its own:
 
-| Kind                | Name                            | What it is                                   |
-| ------------------- | ------------------------------- | -------------------------------------------- |
-| `production` secret | `CLOUDFLARE_API_TOKEN`          | Production's account                         |
-| `production` secret | `CLOUDFLARE_ACCOUNT_ID`         | That account                                 |
-| Secret              | `STAGING_CLOUDFLARE_API_TOKEN`  | The account of staging and previews          |
-| Secret              | `STAGING_CLOUDFLARE_ACCOUNT_ID` | That account                                 |
-| Variable            | `GOOGLE_CLIENT_ID`              | The Google OAuth Web client                  |
-| Secret              | `GOOGLE_CLIENT_SECRET`          | Its secret                                   |
-| `production` secret | `BETTER_AUTH_API_KEY`           | better-auth's dashboard key, production only |
+| Kind     | Name                    | What it is                                   |
+| -------- | ----------------------- | -------------------------------------------- |
+| Secret   | `CLOUDFLARE_API_TOKEN`  | The environment's Cloudflare account         |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID` | That account                                 |
+| Variable | `GOOGLE_CLIENT_ID`      | The Google OAuth Web client                  |
+| Secret   | `GOOGLE_CLIENT_SECRET`  | Its secret                                   |
+| Secret   | `BETTER_AUTH_API_KEY`   | better-auth's dashboard key, production only |

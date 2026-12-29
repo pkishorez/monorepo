@@ -52,10 +52,12 @@ from the new build instead, so it never holds back a fix.
 **Staging** is at `<app>.kestack.dev`, the domain previews are on as
 `pr<N>-<app>.kestack.dev`. Both sign in through `auth.kestack.dev`, whose
 accounts and cookies are apart from production's. They run in a Cloudflare
-account of their own, whose keys are the `STAGING_CLOUDFLARE_*` secrets; production's
-are the secrets of the `production` environment, which only `main` may use.
-Hybrid is a demo and stays on staging. Every package is on
-pkg.pr.new at the commit deployed.
+account of their own. Hybrid is a demo and stays on staging. Every package is
+on pkg.pr.new at the commit deployed.
+
+Keys are in two GitHub environments that hold the same names: `production`,
+which only `main` may use, and `staging`, which previews use too. The
+repository itself holds none.
 
 **Production** ships when **Deploy to production**, the release PR, merges.
 That merge is the only button and the only approval. Changesets keeps the PR
