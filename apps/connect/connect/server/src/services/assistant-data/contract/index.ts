@@ -4,26 +4,46 @@ import type {
   AgentRecord as Said,
   Message,
 } from '@kestack/ai-toolkit/projection';
-import type { AgentRecord, ChatRecord } from '../../../db/index.ts';
+import type {
+  AgentRecord,
+  ChatRecord,
+  MemoryRecord,
+  ScheduleRecord,
+} from '../../../db/index.ts';
 
 export class NotKept extends Data.TaggedError('NotKept')<{
   readonly message: string;
 }> {}
 
+type Kept = Effect.Effect<void, NotKept>;
+
+type Rows<A> = Effect.Effect<ReadonlyArray<A>, NotKept>;
+
 export class AssistantData extends Context.Service<
   AssistantData,
   {
-    readonly agents: Effect.Effect<ReadonlyArray<AgentRecord>, NotKept>;
-    readonly keepAgent: (agent: AgentRecord) => Effect.Effect<void, NotKept>;
-    readonly chats: Effect.Effect<ReadonlyArray<ChatRecord>, NotKept>;
-    readonly keepChat: (chat: ChatRecord) => Effect.Effect<void, NotKept>;
-    readonly forgetChat: (chatId: string) => Effect.Effect<void, NotKept>;
-    readonly say: (chatId: string, said: Said) => Effect.Effect<void, NotKept>;
+    readonly agents: Rows<AgentRecord>;
+    readonly keepAgent: (agent: AgentRecord) => Kept;
+    readonly chats: Rows<ChatRecord>;
+    readonly keepChat: (chat: ChatRecord) => Kept;
+    readonly forgetChat: (chatId: string) => Kept;
+    readonly schedules: Rows<ScheduleRecord>;
+    readonly keepSchedule: (schedule: ScheduleRecord) => Kept;
+    readonly forgetSchedule: (scheduleId: string) => Kept;
+    readonly memories: Rows<MemoryRecord>;
+    readonly keepMemory: (memory: MemoryRecord) => Kept;
+    readonly forgetMemory: (memoryId: string) => Kept;
+    readonly say: (chatId: string, said: Said, due: number | null) => Kept;
     readonly messages: (
       chatId: string,
       after: string | null,
-    ) => Stream.Stream<ReadonlyArray<Message>, NotKept>;
+    ) => Stream.Stream<ReadonlyArray<MessageSaid>, NotKept>;
   }
 >()('Server/service/AssistantData') {}
 
-export type { AgentRecord, ChatRecord, Said };
+export interface MessageSaid {
+  readonly due: number | null;
+  readonly message: Message;
+}
+
+export type { AgentRecord, ChatRecord, MemoryRecord, Said, ScheduleRecord };

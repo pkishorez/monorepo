@@ -1,4 +1,3 @@
-import { Locator } from '@kestack/kabuki/fake';
 import {
   adds,
   button,
@@ -7,7 +6,9 @@ import {
   device,
   press,
   pressText,
+  says,
   scene,
+  starts,
   text,
 } from './shared.ts';
 import type { World } from './shared.ts';
@@ -31,16 +32,6 @@ const WHICH = `Say onComputer: one of ${ADA}, ${MINI}.`;
 
 const use = (tool: string, input: object = {}) =>
   `Use todos_${tool} ${JSON.stringify(input)}`;
-
-const starts = (prompt: string) => [
-  scene.type(Locator.label('Ask the Assistant'), prompt),
-  press('Start a chat'),
-];
-
-const says = (prompt: string) => [
-  scene.type(Locator.label('Reply'), prompt),
-  press('Send reply'),
-];
 
 const MILK = {
   list: 'inbox',

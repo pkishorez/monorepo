@@ -13,6 +13,7 @@ import { readPrompt, Uses } from './shared/index.ts';
 
 export function NewChat({
   computer,
+  placeholder,
   away,
   isHere,
   agents,
@@ -25,6 +26,7 @@ export function NewChat({
   onStart,
 }: {
   readonly computer: string;
+  readonly placeholder: string;
   readonly away: string | null;
   readonly isHere: boolean;
   readonly agents: ReadonlyArray<AgentSeen> | null;
@@ -104,7 +106,7 @@ export function NewChat({
       <ComposerTextarea
         name="text"
         aria-label="Ask the Assistant"
-        placeholder="Ask anything…"
+        placeholder={placeholder}
         disabled={reason !== null}
       />
     </Composer>

@@ -1,6 +1,10 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Session } from '@kestack/ai-toolkit/projection';
+import type {
+  ChatAsk,
+  When,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import { Assistant } from '../index.ts';
@@ -28,8 +32,8 @@ const CHAT: Chat = {
   without: [],
 };
 
-const FIRST = { promptId: 'first', text: 'Hello', at: 1 };
-const SECOND = { promptId: 'second', text: 'Again', at: 5 };
+const FIRST = { promptId: 'first', text: 'Hello', at: 1, due: null };
+const SECOND = { promptId: 'second', text: 'Again', at: 5, due: null };
 
 const session = (status: Session['status']): Session => ({
   type: 'session',
@@ -46,21 +50,37 @@ const OPTIONS = {
   props: { computers: [] },
 };
 
-const USE = {
-  askId: 'use todos',
-  chatId: 'todos',
+const USE: ChatAsk = { _tag: 'Use', askId: 'use todos', app: 'todos' };
+
+const DELETE: ChatAsk = {
+  _tag: 'Delete',
+  askId: 'delete',
   app: 'todos',
   computer: null,
-  question: null,
+  question: 'Delete 3 todos?',
 };
 
-const DELETE = { ...USE, askId: 'delete', question: 'Delete 3 todos?' };
+const MONDAYS: When = { _tag: 'Weekly', days: ['Monday'], time: '09:00' };
 
-const leave = (ask: typeof USE | typeof DELETE, call = 'one') =>
-  ({ _tag: 'LeaveAsked', ask, call }) as const;
+const PLAN: ChatAsk = {
+  _tag: 'Schedule',
+  askId: 'plan',
+  what: 'Clean up my todos',
+  when: MONDAYS,
+  first: 'Monday 5 January, 09:00',
+};
 
-const drop = ({ chatId, askId }: typeof USE | typeof DELETE, call = 'one') =>
-  ({ _tag: 'CallDropped', chatId, askId, call }) as const;
+const leave = (ask: ChatAsk, call = 'one') =>
+  ({ _tag: 'LeaveAsked', asked: { chatId: 'todos', ask }, call }) as const;
+
+const drop = ({ askId }: ChatAsk, call = 'one') =>
+  ({ _tag: 'CallDropped', chatId: 'todos', askId, call }) as const;
+
+const decide = ({ askId }: ChatAsk, isYes: boolean, when: When | null = null) =>
+  ({ _tag: 'Decided', chatId: 'todos', askId, isYes, when }) as const;
+
+const found = ({ model }: Steps<typeof Assistant>, { askId }: ChatAsk) =>
+  findAsk(model, { chatId: 'todos', askId });
 
 const asksSeen = (s: Steps<typeof Assistant>) =>
   seenChats(s.model)[0]?.asks.map(({ askId }) => askId);
@@ -270,14 +290,9 @@ describe('What it asks the User first', () => {
         status: 'Waiting',
         asks: [{ askId: 'use todos' }],
       });
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'use todos',
-        isYes: true,
-      });
+      s.send(decide(USE, true));
       kept(s, 1);
-      expect(findAsk(s.model, USE)?.answer).toBe(true);
+      expect(found(s, USE)?.answer).toBe(true);
       expect(seenChats(s.model)[0]).toMatchObject({
         status: 'Working',
         without: [],
@@ -291,53 +306,38 @@ describe('What it asks the User first', () => {
         s.send({ _tag: 'UseAsked', chatId: 'todos', app: 'todos', isOn });
       recovered(s, [working]).send(leave(USE));
       use(true);
-      expect(findAsk(s.model, USE)?.answer).toBe(true);
+      expect(found(s, USE)?.answer).toBe(true);
       use(false);
-      expect(findAsk(s.model, USE)).toBeUndefined();
+      expect(found(s, USE)).toBeUndefined();
       expect(only(s).without).toEqual(['todos']);
     }));
 
   it('asks the same question once, and keeps the answer until the chat rests', () =>
     story((s) => {
       recovered(s, [working]).send(leave(DELETE));
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'delete',
-        isYes: false,
-      });
+      s.send(decide(DELETE, false));
       s.send(leave(DELETE));
-      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+      expect(found(s, DELETE)?.answer).toBe(false);
       expect(asksSeen(s)).toEqual([]);
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'delete',
-        isYes: true,
-      });
-      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+      s.send(decide(DELETE, true));
+      expect(found(s, DELETE)?.answer).toBe(false);
       s.send({
         _tag: 'SessionChanged',
         chatId: 'todos',
         session: session('idle'),
         at: 5,
       });
-      expect(findAsk(s.model, DELETE)).toBeUndefined();
+      expect(found(s, DELETE)).toBeUndefined();
     }));
 
   it('forgets an answer when the next message begins, and not a question still open', () =>
     story((s) => {
       recovered(s, [{ ...working, prompts: [SECOND] }]);
       s.send(leave(USE));
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'use todos',
-        isYes: true,
-      });
+      s.send(decide(USE, true));
       s.send(leave(DELETE));
       s.send({ _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' });
-      expect(s.model.asks).toMatchObject([DELETE]);
+      expect(s.model.asks).toMatchObject([{ ask: DELETE }]);
     }));
 
   it('takes an ask away with the last call that waits for it', () =>
@@ -348,27 +348,28 @@ describe('What it asks the User first', () => {
       expect(asksSeen(s)).toEqual(['delete']);
       s.send(drop(DELETE, 'two'));
       expect(asksSeen(s)).toEqual([]);
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'delete',
-        isYes: true,
-      });
+      s.send(decide(DELETE, true));
       s.send(leave(DELETE, 'three'));
-      expect(findAsk(s.model, DELETE)?.answer).toBeNull();
+      expect(found(s, DELETE)?.answer).toBeNull();
     }));
 
   it('keeps an answer when its call is dropped after it', () =>
     story((s) => {
       recovered(s, [working]).send(leave(DELETE));
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'delete',
-        isYes: false,
-      });
+      s.send(decide(DELETE, false));
       s.send(drop(DELETE));
-      expect(findAsk(s.model, DELETE)?.answer).toBe(false);
+      expect(found(s, DELETE)?.answer).toBe(false);
+    }));
+
+  it('takes the time the User changed it to as the answer', () =>
+    story((s) => {
+      const later: When = { ...MONDAYS, time: '10:00' };
+      recovered(s, [working]).send(leave(PLAN));
+      s.send(decide(PLAN, true, later));
+      expect(found(s, PLAN)).toMatchObject({
+        answer: true,
+        ask: { when: later },
+      });
     }));
 
   it('asks nothing for a chat at rest', () =>
@@ -382,14 +383,9 @@ describe('What it asks the User first', () => {
   it('forgets that an App is allowed when that could not be kept', () =>
     story((s) => {
       recovered(s, [working]).send(leave(USE));
-      s.send({
-        _tag: 'Decided',
-        chatId: 'todos',
-        askId: 'use todos',
-        isYes: true,
-      });
+      s.send(decide(USE, true));
       notKept(s, 1);
-      expect(findAsk(s.model, USE)).toBeUndefined();
+      expect(found(s, USE)).toBeUndefined();
       expect(only(s).without).toEqual(['todos']);
     }));
 
@@ -411,7 +407,7 @@ describe('every order of events', () => {
         if (state._tag === 'Recovering') return;
         const ids = model.chats.map(({ chatId }) => chatId);
         expect(new Set(ids).size).toBe(ids.length);
-        const asks = model.asks.map((ask) => `${ask.chatId} ${ask.askId}`);
+        const asks = model.asks.map((ask) => `${ask.chatId} ${ask.ask.askId}`);
         expect(new Set(asks).size).toBe(asks.length);
         expect(model.latest.length).toBeLessThanOrEqual(3);
         for (const chat of awakeChats(model)) {
@@ -441,12 +437,7 @@ describe('every order of events', () => {
         { _tag: 'RestoreAsked', chatId: 'todos' },
         leave(USE),
         drop(USE),
-        {
-          _tag: 'Decided',
-          chatId: 'todos',
-          askId: 'use todos',
-          isYes: true,
-        },
+        decide(USE, true),
       ],
       depth: 4,
     });

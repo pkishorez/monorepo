@@ -3,16 +3,24 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { View } from '@kestack/kabuki/react';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  ChangeSchedule,
+  ForgetMemory,
   KnownAgents,
   KnownChats,
+  KnownMemories,
+  KnownSchedules,
   MakePrimary,
   RemoveChat,
+  RemoveSchedule,
   RenameChat,
   RestoreChat,
+  RestoreMemory,
+  RestoreSchedule,
 } from '../../../../../replica/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { arrived, forgetChats, sendPrompt, startChat } from './effects.ts';
 import { AssistantShape } from './shape.ts';
+import type { Removed } from './shape.ts';
 import {
   agentForNew,
   agentOf,
@@ -20,8 +28,11 @@ import {
   chatsRead,
   chatsSeen,
   listedNow,
+  memoriesSeen,
   nowThere,
   openChat,
+  removedId,
+  schedulesSeen,
   there,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -30,6 +41,34 @@ const ANSWERED = {
   done: () => ({ _tag: 'Done' }) as const,
   failed: ({ message }: { readonly message: string }) =>
     ({ _tag: 'Refused', why: message }) as const,
+};
+
+const orNotRemoved = (id: string) => ({
+  ...ANSWERED,
+  failed: ({ message }: { readonly message: string }) =>
+    ({ _tag: 'NotRemoved', id, why: message }) as const,
+});
+
+const restore = (
+  at: NonNullable<ReturnType<typeof there>>,
+  removed: Removed,
+) => {
+  const answers = {
+    ...ANSWERED,
+    failed: ({ message }: { readonly message: string }) =>
+      ({ _tag: 'NotRestored', removed, why: message }) as const,
+  };
+  switch (removed._tag) {
+    case 'Chat':
+      return RestoreChat.run({ ...at, chat: removed.chat }, answers);
+    case 'Schedule':
+      return RestoreSchedule.run(
+        { ...at, schedule: removed.schedule },
+        answers,
+      );
+    case 'Memory':
+      return RestoreMemory.run({ ...at, memory: removed.memory }, answers);
+  }
 };
 
 const NOTHING_SAID = { refused: null, removed: null };
@@ -86,13 +125,29 @@ export const Assistant = AssistantShape.build({
       account: props.account.id,
       computer: props.computer.computerId,
     })),
+    schedules: KnownSchedules.read(({ props }) => ({
+      account: props.account.id,
+      computer: props.computer.computerId,
+    })),
+    memories: KnownMemories.read(({ props }) => ({
+      account: props.account.id,
+      computer: props.computer.computerId,
+    })),
   },
   workers: {
     arrived: { each: nowThere, run: arrived },
     forgetChats: { each: listedNow, run: forgetChats },
   },
   on: {
-    Went: ({ to }) => ({ model: NOTHING_SAID, emit: { _tag: 'Went', to } }),
+    Went: ({ to }, { props }) => ({
+      model:
+        to._tag === 'Assistant' &&
+        to.computerId === props.computer.computerId &&
+        to.chatId === null
+          ? { refused: null }
+          : NOTHING_SAID,
+      emit: { _tag: 'Went', to },
+    }),
     AgentChosen: ({ agentId }) => ({ model: { agentId } }),
     AppSwitched: ({ app, isOn }, { model }) => {
       const others = model.without.filter((one) => one !== app);
@@ -169,20 +224,16 @@ export const Assistant = AssistantShape.build({
         : {
             model: {
               refused: null,
-              removed: Replica.value(removed),
+              removed: {
+                _tag: 'Chat',
+                chat: Replica.value(removed),
+                hadSchedules: (schedulesSeen(self) ?? []).some(
+                  (one) => one.chatId === chatId && one.state !== 'Done',
+                ),
+              },
               unsent: self.model.unsent.filter((one) => one.chatId !== chatId),
             },
-            command: RemoveChat.run(
-              { ...at, chatId },
-              {
-                ...ANSWERED,
-                failed: ({ message }) => ({
-                  _tag: 'NotRemoved',
-                  chatId,
-                  why: message,
-                }),
-              },
-            ),
+            command: RemoveChat.run({ ...at, chatId }, orNotRemoved(chatId)),
             emit: { _tag: 'ChatGone', chatId },
           };
     },
@@ -192,16 +243,48 @@ export const Assistant = AssistantShape.build({
         ? {}
         : {
             model: NOTHING_SAID,
-            command: RestoreChat.run(
-              { ...at, chat: removed },
-              {
-                ...ANSWERED,
-                failed: ({ message }) => ({
-                  _tag: 'NotRestored',
-                  chat: removed,
-                  why: message,
-                }),
-              },
+            command: restore(at, removed),
+          };
+    },
+    ScheduleChangeAsked: ({ scheduleId, change }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: NOTHING_SAID,
+            command: ChangeSchedule.run(
+              { ...at, scheduleId, change },
+              ANSWERED,
+            ),
+          };
+    },
+    ScheduleRemoveAsked: ({ scheduleId }, self) => {
+      const at = there(self.props);
+      const schedule = schedulesSeen(self)?.find(
+        (one) => one.scheduleId === scheduleId,
+      );
+      return at === null || schedule === undefined
+        ? {}
+        : {
+            model: { refused: null, removed: { _tag: 'Schedule', schedule } },
+            command: RemoveSchedule.run(
+              { ...at, scheduleId },
+              orNotRemoved(scheduleId),
+            ),
+          };
+    },
+    ForgetAsked: ({ memoryId }, self) => {
+      const at = there(self.props);
+      const memory = memoriesSeen(self)?.find(
+        (one) => one.memoryId === memoryId,
+      );
+      return at === null || memory === undefined
+        ? {}
+        : {
+            model: { refused: null, removed: { _tag: 'Memory', memory } },
+            command: ForgetMemory.run(
+              { ...at, memoryId },
+              orNotRemoved(memoryId),
             ),
           };
     },
@@ -214,14 +297,14 @@ export const Assistant = AssistantShape.build({
     }),
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
-    NotRemoved: ({ chatId, why }, { model: { removed } }) => ({
+    NotRemoved: ({ id, why }, { model: { removed } }) => ({
       model: {
         refused: why,
-        removed: removed?.chatId === chatId ? null : removed,
+        removed: removed === null || removedId(removed) === id ? null : removed,
       },
     }),
-    NotRestored: ({ chat, why }) => ({
-      model: { refused: why, removed: chat },
+    NotRestored: ({ removed, why }) => ({
+      model: { refused: why, removed },
     }),
   },
   children: {
@@ -242,6 +325,9 @@ export const Assistant = AssistantShape.build({
           hasAgents: agentsSeen(self) !== null,
           unsent: self.model.unsent.filter(({ chatId }) => chatId === self.row),
           refused: self.model.refused,
+          removed: self.model.removed,
+          schedules: schedulesSeen(self),
+          memories: memoriesSeen(self),
           isComing:
             self.model.started.includes(self.row) ||
             chatsRead(self)._tag === 'Pending',
@@ -263,6 +349,17 @@ export const Assistant = AssistantShape.build({
           title,
         }),
         Removed: (_, chatId) => ({ _tag: 'RemoveAsked', chatId }),
+        ScheduleChanged: ({ scheduleId, change }) => ({
+          _tag: 'ScheduleChangeAsked',
+          scheduleId,
+          change,
+        }),
+        ScheduleRemoved: ({ scheduleId }) => ({
+          _tag: 'ScheduleRemoveAsked',
+          scheduleId,
+        }),
+        Forgotten: ({ memoryId }) => ({ _tag: 'ForgetAsked', memoryId }),
+        Undone: () => ({ _tag: 'UndoAsked' }),
       },
     }),
   },

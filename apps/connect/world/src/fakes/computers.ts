@@ -199,6 +199,17 @@ export const computers = Fake.group({
         ),
       ],
     ),
+    SleepFor: Fake.steps(
+      Schema.Struct({ computer: Computer, days: Schema.Finite }).annotate({
+        description:
+          'Puts this Computer to sleep for so many days, and wakes it.',
+      }),
+      ({ computer, days }) => [
+        Scene.control(`${COMPUTERS[computer].machine}.clock`, 'SleepFor', {
+          days,
+        }),
+      ],
+    ),
     HoldAgents: on(
       'Keeps the agents on this Computer from saying how they are.',
       ({ machine }) => [

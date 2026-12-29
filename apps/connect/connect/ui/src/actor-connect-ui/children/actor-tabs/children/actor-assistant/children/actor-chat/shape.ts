@@ -6,13 +6,26 @@ import {
   ChatSeen,
   Computer,
   DecideAsk,
+  MemorySeen,
   MessagesOfChat,
+  ScheduleSeen,
   UseApp,
+  When,
 } from '../../../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
-import { AppSwitched, NewPrompt, NotSent, Why } from '../../shape.ts';
+import {
+  AppSwitched,
+  ForgetAsked,
+  NewPrompt,
+  NotSent,
+  Removed,
+  ScheduleChangeAsked,
+  ScheduleRemoveAsked,
+  UndoAsked,
+  Why,
+} from '../../shape.ts';
 
 const Request = Schema.String.annotate({ examples: ['which-color'] });
 
@@ -39,6 +52,9 @@ export const ChatShape = Actor.define('Chat', {
     isComing: Schema.Boolean,
     unsent: Schema.Array(NotSent),
     refused: Schema.NullOr(Why),
+    schedules: Schema.NullOr(Schema.Array(ScheduleSeen)),
+    memories: Schema.NullOr(Schema.Array(MemorySeen)),
+    removed: Schema.NullOr(Removed),
   },
   model: {
     pinned: Schema.NullOr(Schema.String),
@@ -81,10 +97,13 @@ export const ChatShape = Actor.define('Chat', {
     DecideAsked: Schema.Struct({
       askId: Schema.String.annotate({ examples: ['use todos'] }),
       isYes: Schema.Boolean,
+      when: Schema.NullOr(When).annotate({
+        examples: [null, { _tag: 'Once', day: '2027-01-02', time: '09:00' }],
+      }),
     }).annotate({
       title: 'Allow or refuse',
       description:
-        'Says yes or no to what the chat waits for: to use an App, or to delete something.',
+        'Says yes or no to what the chat waits for: to use an App, to delete something, or to schedule something, then perhaps at another time.',
     }),
     RenameAsked: Schema.Struct({ title: Title }).annotate({
       title: 'Rename this chat',
@@ -94,6 +113,10 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Remove this chat',
       description: 'Takes this chat off the list, until Undo puts it back.',
     }),
+    ScheduleChangeAsked,
+    ScheduleRemoveAsked,
+    ForgetAsked,
+    UndoAsked,
     Stopped: {},
     NotStopped: { why: Why },
     Changed: {},
@@ -108,6 +131,10 @@ export const ChatShape = Actor.define('Chat', {
     Dropped: OnePrompt,
     Renamed: { title: Title },
     Removed: {},
+    ScheduleChanged: ScheduleChangeAsked.fields,
+    ScheduleRemoved: ScheduleRemoveAsked.fields,
+    Forgotten: ForgetAsked.fields,
+    Undone: {},
   },
   data: { messages: MessagesOfChat.data },
 });

@@ -21,6 +21,7 @@ import {
   mcpRoute,
   offerTools,
 } from '@kestack/connect-contracts/mcp';
+import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OfferedTool } from '@kestack/connect-contracts/mcp';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import { AppKeys } from '../services/app-keys/contract/index.ts';
@@ -161,7 +162,10 @@ interface Asked extends Started {
     tool: string,
     args?: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<string, unknown, HttpClient.HttpClient>;
-  readonly decide: (isYes: boolean) => Effect.Effect<unknown, unknown>;
+  readonly decide: (
+    isYes: boolean,
+    when?: When | null,
+  ) => Effect.Effect<unknown, unknown>;
 }
 
 const asAgent = (
@@ -218,7 +222,7 @@ const asAgent = (
                 new McpSchema.Tool({ name, inputSchema: { type: 'object' } }),
                 args,
               ).pipe(Effect.map(textOf)),
-            decide: (isYes) =>
+            decide: (isYes, when = null) =>
               started.ui['Chats.Watch']().pipe(
                 Stream.map(([chat]) => chat?.asks[0]),
                 Stream.filter((ask) => ask !== undefined),
@@ -228,6 +232,7 @@ const asAgent = (
                     chatId: CHAT.chatId,
                     askId,
                     isYes,
+                    when,
                   }),
                 ),
               ),
@@ -246,7 +251,17 @@ const required = (tools: ReadonlyArray<McpSchema.Tool>, name: string) =>
 it('gives a chat the Apps of its own Computer, and its key opens no other chat', () =>
   asAgent({ computers: [here(['todos'])] }, ({ ask, names, tools }) =>
     Effect.gen(function* () {
-      expect(yield* names).toEqual(['todos_list', 'todos_add', 'todos_delete']);
+      expect([...(yield* names)].toSorted()).toEqual([
+        'forget',
+        'remember',
+        'reschedule',
+        'schedule',
+        'schedules',
+        'todos_add',
+        'todos_delete',
+        'todos_list',
+        'unschedule',
+      ]);
       expect(required(yield* tools, 'todos_list')).toEqual([]);
       expect(yield* ask('todos_add', { title: 'Milk' })).toBe(
         'add on macbook {"title":"Milk"}',

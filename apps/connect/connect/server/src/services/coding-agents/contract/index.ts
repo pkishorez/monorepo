@@ -26,5 +26,5 @@ export interface AgentHome {
 
 export type LiveAgent = Pick<
   AgentService,
-  'harness' | 'events' | 'start' | 'send' | 'respond' | 'cancel'
+  'harness' | 'events' | 'start' | 'send' | 'respond' | 'cancel' | 'close'
 >;

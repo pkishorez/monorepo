@@ -42,3 +42,5 @@ New calls of the Connect server: `Agents.Watch`, `.Add`, `.Change`, `.Check`, `.
 New calls: `Chats.Watch`, `.Messages`, `.Start`, `.Send`, `.Stop`, `.Answer`, `.Rename`, `.Remove` and `.Restore` of the Connect server, and `Computers.MakePrimary` of Cloud, whose Computers may say `isPrimary`.
 
 New calls: `Chats.Use` and `Chats.Decide` of the Connect server, whose chats say which Apps they do `without` and what they ask. Cloud answers the Connect server's `Computer.CheckIn` with all the User's Computers. `mcp`'s **`offerTools`** reads its tools each time it is asked; `hasKey`, `sayWhenToolsChange` and the helpers for `onComputer` are new.
+
+New calls: `Schedules.Watch`, `.Change`, `.Remove` and `.Restore`, and `Memories.Watch`, `.Forget` and `.Restore` of the Connect server. A chat may ask to schedule something, and `Chats.Decide` may answer it with another time.

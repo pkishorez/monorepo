@@ -1,4 +1,5 @@
-import type { Reply } from '@kestack/ai-toolkit/projection';
+import { ClockIcon } from 'lucide-react';
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Activity,
   Message,
@@ -7,32 +8,105 @@ import {
 } from '@kestack/web-platform/ui/blocks/chat';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
+import { usesLine } from '../../../shared/index.ts';
+import type { ChatShape } from '../shape.ts';
+import { ranLine } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import { Ask } from './ask.tsx';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
+import { Planned } from './planned.tsx';
+import { Remembered } from './remembered.tsx';
 import { Steps } from './steps.tsx';
 
 export function ChatLine({
   line,
+  self: { props, model, send },
   isHere,
-  answered,
   picked,
   onPick,
-  onAnswer,
-  onDecide,
 }: {
   readonly line: Line;
+  readonly self: Pick<
+    ViewPropsOf<typeof ChatShape>,
+    'props' | 'model' | 'send'
+  >;
   readonly isHere: boolean;
-  readonly answered: ReadonlyArray<string>;
   readonly picked: Readonly<Record<string, Picked>>;
   readonly onPick: (request: string, picked: Picked) => void;
-  readonly onAnswer: (request: string, reply: Reply) => void;
-  readonly onDecide: (askId: string, isYes: boolean) => void;
 }) {
+  const { apps, agent, chat, schedules, memories, removed } = props;
   switch (line.kind) {
     case 'Said':
       return <Message from="user">{line.text}</Message>;
+    case 'Run':
+      return (
+        <Message from="reply" className="pt-6">
+          <p className="flex items-start gap-1.5 text-caption text-pretty text-muted-foreground tabular-nums">
+            <ClockIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+            {ranLine(line.due, line.at)}
+          </p>
+          <p className="text-label text-pretty wrap-anywhere">{line.text}</p>
+        </Message>
+      );
+    case 'Planned':
+      return (
+        <Message from="reply">
+          <Planned
+            planned={line.planned}
+            schedule={
+              schedules === null
+                ? undefined
+                : (schedules.find(
+                    ({ scheduleId }) => scheduleId === line.planned.scheduleId,
+                  ) ?? null)
+            }
+            isOff={!isHere}
+            canUndo={
+              removed?._tag === 'Schedule' &&
+              removed.schedule.scheduleId === line.planned.scheduleId
+            }
+            onChange={(change) =>
+              send({
+                _tag: 'ScheduleChangeAsked',
+                scheduleId: line.planned.scheduleId,
+                change,
+              })
+            }
+            onRemove={() =>
+              send({
+                _tag: 'ScheduleRemoveAsked',
+                scheduleId: line.planned.scheduleId,
+              })
+            }
+            onUndo={() => send({ _tag: 'UndoAsked' })}
+          />
+        </Message>
+      );
+    case 'Remembered':
+      return (
+        <Message from="reply">
+          <Remembered
+            text={line.memory.text}
+            isKept={
+              memories === null
+                ? undefined
+                : memories.some(
+                    ({ memoryId }) => memoryId === line.memory.memoryId,
+                  )
+            }
+            isOff={!isHere}
+            canUndo={
+              removed?._tag === 'Memory' &&
+              removed.memory.memoryId === line.memory.memoryId
+            }
+            onForget={() =>
+              send({ _tag: 'ForgetAsked', memoryId: line.memory.memoryId })
+            }
+            onUndo={() => send({ _tag: 'UndoAsked' })}
+          />
+        </Message>
+      );
     case 'Reply':
       return (
         <Message from="reply">
@@ -61,10 +135,18 @@ export function ChatLine({
         <Message from="reply">
           <Asked
             item={line.item}
-            isOff={!isHere || answered.includes(line.item.question.request)}
+            isOff={
+              !isHere || model.answered.includes(line.item.question.request)
+            }
             picked={picked[line.item.question.request] ?? {}}
             onPick={(picks) => onPick(line.item.question.request, picks)}
-            onAnswer={(reply) => onAnswer(line.item.question.request, reply)}
+            onAnswer={(reply) =>
+              send({
+                _tag: 'AnswerAsked',
+                request: line.item.question.request,
+                reply,
+              })
+            }
           />
         </Message>
       );
@@ -73,9 +155,17 @@ export function ChatLine({
         <Message from="reply">
           <Ask
             ask={line.ask}
-            app={line.app}
+            apps={apps}
+            uses={usesLine(agent, apps, chat?.without ?? [])}
             isOff={!isHere}
-            onDecide={(isYes) => onDecide(line.ask.askId, isYes)}
+            onDecide={(isYes, when) =>
+              send({
+                _tag: 'DecideAsked',
+                askId: line.ask.askId,
+                isYes,
+                when: when ?? null,
+              })
+            }
           />
         </Message>
       );

@@ -7,7 +7,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { AssistantData } from '../contract/index.ts';
-import type { AgentRecord, ChatRecord, Said } from '../contract/index.ts';
+import type {
+  AgentRecord,
+  ChatRecord,
+  MemoryRecord,
+  Said,
+  ScheduleRecord,
+} from '../contract/index.ts';
 import { assistantData } from '../fake/index.ts';
 import { databaseAssistantDataLayer } from '../real/index.ts';
 
@@ -32,11 +38,31 @@ const CHAT: ChatRecord = {
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
-  prompts: [{ promptId: 'first', text: 'Hello', at: 1 }],
+  prompts: [{ promptId: 'first', text: 'Hello', at: 1, due: null }],
   begun: null,
   session: null,
   problem: null,
   without: [],
+};
+
+const SCHEDULE: ScheduleRecord = {
+  scheduleId: 'cleanup',
+  list: 'all',
+  chatId: 'todos',
+  what: 'Clean up my todos',
+  when: { _tag: 'Weekly', days: ['Monday'], time: '09:00' },
+  isOn: true,
+  nextAt: 9,
+  addedAt: 1,
+  removedAt: null,
+};
+
+const MEMORY: MemoryRecord = {
+  memoryId: 'short',
+  list: 'all',
+  text: 'Always keep answers short.',
+  addedAt: 1,
+  removedAt: null,
 };
 
 const said = (prompt: string): Said => ({
@@ -73,10 +99,19 @@ const keepsTheContract = (
         const texts = (after: string | null) =>
           messages('todos', after).pipe(
             Stream.map((found) =>
-              found.map(({ id, parts: [part] }) => ({
-                id,
-                text: part?.type === 'prompt' ? part.text : '',
-              })),
+              found.map(
+                ({
+                  due,
+                  message: {
+                    id,
+                    parts: [part],
+                  },
+                }) => ({
+                  id,
+                  due,
+                  text: part?.type === 'prompt' ? part.text : '',
+                }),
+              ),
             ),
           );
         const now = (after: string | null) =>
@@ -85,9 +120,9 @@ const keepsTheContract = (
         yield* keepChat({ ...CHAT, prompts: [] });
         expect(yield* chats).toEqual([{ ...CHAT, prompts: [] }]);
         yield* Effect.forEach(['One', 'Two'], (text) =>
-          say('todos', said(text)),
+          say('todos', said(text), null),
         );
-        yield* say('other', said('Elsewhere'));
+        yield* say('other', said('Elsewhere'), null);
         const all = yield* now(null);
         expect(all.map(({ text }) => text)).toEqual(['One', 'Two']);
         const after = all[1]?.id ?? '';
@@ -100,14 +135,33 @@ const keepsTheContract = (
           Effect.forkChild,
         );
         yield* Effect.sleep('30 millis');
-        yield* say('other', said('Elsewhere'));
-        yield* say('todos', said('Three'));
+        yield* say('other', said('Elsewhere'), null);
+        yield* say('todos', said('Three'), 7);
         expect((yield* Fiber.join(next)).flat()).toMatchObject([
-          { text: 'Three' },
+          { text: 'Three', due: 7 },
         ]);
         yield* forgetChat('todos');
         expect(yield* chats).toEqual([]);
         expect(yield* now(null)).toEqual([]);
+      }),
+    ));
+
+  it('keeps a schedule and a memory, what changed about them, and forgets them', () =>
+    using(
+      Effect.gen(function* () {
+        const data = yield* AssistantData;
+        yield* data.keepSchedule(SCHEDULE);
+        yield* data.keepSchedule({ ...SCHEDULE, isOn: false, nextAt: null });
+        expect(yield* data.schedules).toEqual([
+          { ...SCHEDULE, isOn: false, nextAt: null },
+        ]);
+        yield* data.forgetSchedule(SCHEDULE.scheduleId);
+        expect(yield* data.schedules).toEqual([]);
+        yield* data.keepMemory(MEMORY);
+        yield* data.keepMemory({ ...MEMORY, removedAt: 5 });
+        expect(yield* data.memories).toEqual([{ ...MEMORY, removedAt: 5 }]);
+        yield* data.forgetMemory(MEMORY.memoryId);
+        expect(yield* data.memories).toEqual([]);
       }),
     ));
 
@@ -122,7 +176,7 @@ const keepsTheContract = (
         );
         const many = Array.from({ length: 130 }, (_, index) => `chat-${index}`);
         yield* Effect.forEach(many, (chatId) => keepChat({ ...CHAT, chatId }));
-        yield* Effect.forEach(many, (text) => say('chat-0', said(text)));
+        yield* Effect.forEach(many, (text) => say('chat-0', said(text), null));
         expect(yield* chats).toHaveLength(130);
         expect(yield* count).toBe(130);
         yield* Effect.forEach(many, forgetChat);

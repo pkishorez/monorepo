@@ -23,7 +23,12 @@ export const chatsHandlers = (server: RunningServer) => {
       'Chats.Messages': ({ chatId, after }) =>
         data.messages(chatId, after).pipe(
           Stream.map((messages) =>
-            messages.map((message) => ({ id: message.id, chatId, message })),
+            messages.map(({ due, message }) => ({
+              id: message.id,
+              chatId,
+              due,
+              message,
+            })),
           ),
           Stream.mapError(({ message }) => new Refused({ why: message })),
         ),

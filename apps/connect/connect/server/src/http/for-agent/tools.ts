@@ -11,6 +11,7 @@ import {
 import { namedComputers } from '../../actor-server/index.ts';
 import type { Server } from '../../actor-server/index.ts';
 import { appOf, onceStarted } from '../shared/index.ts';
+import { NO } from './no.ts';
 import { callThere, reach, reachAnew } from './other-computer.ts';
 
 type RunningServer = LiveInstance<typeof Server>;
@@ -18,9 +19,6 @@ type RunningServer = LiveInstance<typeof Server>;
 type Args = Readonly<Record<string, unknown>>;
 
 const ASK = 'askFirst';
-
-const NO =
-  'The User said no, so nothing was changed. Do not ask again unless they bring it up.';
 
 const awayNow = (computer: string) =>
   `${computer} is away, so nothing was read or changed there. Say so.`;

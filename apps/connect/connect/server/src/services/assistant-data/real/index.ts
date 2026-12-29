@@ -17,6 +17,12 @@ const nothingKept = (cause: Cause.Cause<unknown>) => {
     chats: why,
     keepChat: () => why,
     forgetChat: () => why,
+    schedules: why,
+    keepSchedule: () => why,
+    forgetSchedule: () => why,
+    memories: why,
+    keepMemory: () => why,
+    forgetMemory: () => why,
     say: () => why,
     messages: () => Stream.fromEffect(why),
   });

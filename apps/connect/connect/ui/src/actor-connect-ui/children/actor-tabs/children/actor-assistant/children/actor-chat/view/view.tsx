@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { EllipsisIcon } from 'lucide-react';
 import { view } from '@kestack/ai-toolkit/projection';
-import type { Reply } from '@kestack/ai-toolkit/projection';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Composer,
@@ -39,6 +38,7 @@ import type { ChatShape } from '../shape.ts';
 import {
   canSend,
   closedWhy,
+  duesIn,
   isRunning,
   linesOf,
   messagesOf,
@@ -57,14 +57,14 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const read = data.messages.value;
   const lines = useMemo(
     () =>
-      chat === null ? [] : linesOf(view(messagesOf({ data })), chat, apps),
+      chat === null
+        ? []
+        : linesOf(view(messagesOf({ data })), chat, apps, duesIn({ data })),
     [data, chat, apps],
   );
   const isHere = reachOf(props) !== null;
   const why = closedWhy(props);
   const title = chat?.title ?? 'Chat';
-  const answer = (request: string, reply: Reply) =>
-    send({ _tag: 'AnswerAsked', request, reply });
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (
     <div {...root} className="contents">
@@ -120,15 +120,11 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                 {(line) => (
                   <ChatLine
                     line={line}
+                    self={self}
                     isHere={isHere}
-                    answered={model.answered}
                     picked={picked}
                     onPick={(request, picks) =>
                       setPicked({ ...picked, [request]: picks })
-                    }
-                    onAnswer={answer}
-                    onDecide={(askId, isYes) =>
-                      send({ _tag: 'DecideAsked', askId, isYes })
                     }
                   />
                 )}

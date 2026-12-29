@@ -11,6 +11,8 @@ import { chatsHandlers } from './chats.ts';
 import { cloudHandlers } from './cloud.ts';
 import { foldersHandlers } from './folders.ts';
 import { localAppsHandlers } from './local-apps.ts';
+import { memoriesHandlers } from './memories.ts';
+import { schedulesHandlers } from './schedules.ts';
 import type { RunningServer } from './shared.ts';
 
 export const handlersForConnectUi = ({
@@ -30,6 +32,8 @@ export const handlersForConnectUi = ({
       foldersHandlers,
       appDataHandlers(server),
       cloudHandlers(server),
+      memoriesHandlers(server),
+      schedulesHandlers(server),
     ),
     { path: PATH, key },
   );

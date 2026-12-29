@@ -2,6 +2,7 @@ import { Cause, Clock, Effect, Stream } from 'effect';
 import { interrupted } from '@kestack/ai-toolkit/agent';
 import type { AgentError, StartInput } from '@kestack/ai-toolkit/agent';
 import type { Data } from '@kestack/ai-toolkit/projection';
+import type { ChatPrompt } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import {
@@ -41,7 +42,7 @@ export const recover = (self: Self) =>
     yield* Effect.forEach(events, (event) =>
       event.type === 'session'
         ? self.send({ _tag: 'SessionHeard', session: event, at })
-        : Effect.catch(say(model.chatId, event), ({ message }) =>
+        : Effect.catch(say(model.chatId, event, null), ({ message }) =>
             Effect.logWarning(message),
           ),
     );
@@ -64,20 +65,27 @@ const agentOf = (self: Self) =>
 const inputFor = (
   self: Self,
   { model, effort }: AgentRecord,
-  prompt: string,
-): Effect.Effect<StartInput, never, AppKeys | CodingAgents> =>
+  { text, due }: ChatPrompt,
+): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | CodingAgents> =>
   Effect.gen(function* () {
     const {
       model: { chatId, connect },
       props: { computers },
     } = yield* self.get;
     const key = yield* (yield* AppKeys).forChat(chatId);
+    const memories = yield* (yield* AssistantData).memories;
     return {
       cwd: (yield* CodingAgents).userHome,
-      prompt,
+      prompt: text,
       setup: {
         defaults: 'user',
-        instructions: instructionsFor(computers),
+        instructions: instructionsFor({
+          computers,
+          memories: memories
+            .filter(({ removedAt }) => removedAt === null)
+            .toSorted((one, other) => one.addedAt - other.addedAt),
+          isScheduled: due !== null,
+        }),
         mcp: {
           connect: {
             url: `${connect}${toolsPath(chatId)}`,
@@ -97,7 +105,7 @@ const inputFor = (
 const sayNotBegun = (
   self: Self,
   harness: LiveAgent['harness'],
-  prompt: string,
+  { text, due }: ChatPrompt,
   ended: Extract<Data, { readonly type: 'ended' }>,
 ) =>
   Effect.gen(function* () {
@@ -105,17 +113,21 @@ const sayNotBegun = (
     const { say } = yield* AssistantData;
     const run = crypto.randomUUID();
     const at = yield* Clock.currentTimeMillis;
-    const asked: Data = { type: 'prompted', prompt, images: [] };
+    const asked: Data = { type: 'prompted', prompt: text, images: [] };
     yield* Effect.forEach([asked, ended], (data) =>
-      say(model.chatId, {
-        type: 'record',
-        session: props.session?.session ?? model.chatId,
-        run,
-        at,
-        harness,
-        version: null,
-        data,
-      }),
+      say(
+        model.chatId,
+        {
+          type: 'record',
+          session: props.session?.session ?? model.chatId,
+          run,
+          at,
+          harness,
+          version: null,
+          data,
+        },
+        data === asked ? due : null,
+      ),
     );
   });
 
@@ -128,10 +140,14 @@ const follow = (self: Self, live: LiveAgent) =>
           session: event,
           at: yield* Clock.currentTimeMillis,
         });
-      const { model } = yield* self.get;
-      yield* (yield* AssistantData).say(model.chatId, event);
-      if (event.data.type === 'prompted' && event.run !== null)
-        yield* self.send({ _tag: 'Prompted', run: event.run });
+      const here = yield* self.get;
+      const isPrompt = event.data.type === 'prompted' && event.run !== null;
+      yield* (yield* AssistantData).say(
+        here.model.chatId,
+        event,
+        isPrompt ? (unsent(here)?.due ?? null) : null,
+      );
+      if (isPrompt) yield* self.send({ _tag: 'Prompted', run: event.run });
     }),
   );
 
@@ -139,6 +155,7 @@ const hand = (
   self: Self,
   live: LiveAgent,
   input: StartInput,
+  prompt: ChatPrompt,
   session: string | null,
   stops: number,
 ) =>
@@ -153,14 +170,14 @@ const hand = (
       ),
     );
     if (begun === null) {
-      yield* sayNotBegun(self, live.harness, input.prompt, {
+      yield* sayNotBegun(self, live.harness, prompt, {
         type: 'ended',
         status: 'cancelled',
       });
       return session;
     }
     if (begun._tag === 'Failure') {
-      yield* sayNotBegun(self, live.harness, input.prompt, {
+      yield* sayNotBegun(self, live.harness, prompt, {
         type: 'ended',
         status: 'failed',
         error: whyOf(begun.failure),
@@ -191,13 +208,13 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
           yield* live
             .cancel(session)
             .pipe(Effect.timeout(PATIENCE), Effect.ignore);
-        yield* Effect.forEach(allUnsent(now), ({ promptId, text }) =>
+        yield* Effect.forEach(allUnsent(now), (one) =>
           Effect.gen(function* () {
-            yield* sayNotBegun(self, live.harness, text, {
+            yield* sayNotBegun(self, live.harness, one, {
               type: 'ended',
               status: 'cancelled',
             });
-            yield* begin(self, promptId);
+            yield* begin(self, one.promptId);
           }),
         );
         yield* self.send({ _tag: 'Stopped', stops });
@@ -211,20 +228,30 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
         yield* self.until(({ model }) => !model.replies.includes(answer));
       } else if (prompt !== undefined) {
         const agent = yield* agentOf(self);
-        if (agent.home !== opened.home) {
+        const isMoved = agent.home !== opened.home;
+        const isFresh = prompt.due !== null;
+        if (isMoved || isFresh) {
+          const isElse = (here: Parameters<typeof unsent>[0]) =>
+            isInterrupted(here) || unsent(here)?.promptId !== prompt.promptId;
           const next = yield* self.until(
-            (here) => isAtRest(here.props.session) || isInterrupted(here),
+            (here) => isAtRest(here.props.session) || isElse(here),
           );
-          if (isAtRest(next.props.session)) return;
-          continue;
+          if (isElse(next)) continue;
+          if (isMoved) return;
         }
-        session = yield* hand(
-          self,
-          live,
-          yield* inputFor(self, agent, prompt.text),
-          session,
-          stops,
-        );
+        if (isFresh && session !== null)
+          yield* live
+            .close(session)
+            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+        session =
+          (yield* hand(
+            self,
+            live,
+            yield* inputFor(self, agent, prompt),
+            prompt,
+            isFresh ? null : session,
+            stops,
+          )) ?? session;
         yield* begin(self, prompt.promptId);
       }
     }

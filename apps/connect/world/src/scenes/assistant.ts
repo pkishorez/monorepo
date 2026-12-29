@@ -183,7 +183,7 @@ const whatGoesWrong = [
 
 const onTheMini = [
   scene('asks there, and goes back to the first Computer', {
-    about: 'Each Computer keeps its own chats.',
+    about: 'Each Computer keeps its own chats, and what is scheduled there.',
     steps: [...asks, device.pressesBack, ...switchesTo(ADA, MINI)],
     see: [text('What can I do for you?'), text(ASKED).absent()],
   }),

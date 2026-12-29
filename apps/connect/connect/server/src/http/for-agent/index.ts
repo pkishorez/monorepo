@@ -1,25 +1,15 @@
 import { Effect, Layer } from 'effect';
 import { McpProtocol, McpServer } from 'effect/ai';
-import {
-  HttpMiddleware,
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-} from 'effect/http';
+import { HttpMiddleware, HttpRouter, HttpServerResponse } from 'effect/http';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import { hasKey, sayWhenToolsChange } from '@kestack/connect-contracts/mcp';
 import { toolsPath } from '../../actor-server/index.ts';
 import type { Server } from '../../actor-server/index.ts';
 import { AppKeys } from '../../services/app-keys/contract/index.ts';
 import { offeredHere } from '../shared/index.ts';
+import { askingChat } from './asking-chat.ts';
+import { ownTools } from './own-tools.ts';
 import { callTool, listTools } from './tools.ts';
-
-const CHAT = new RegExp(`^${toolsPath('([^/?]+)')}`);
-
-const askingChat = Effect.map(
-  HttpServerRequest.HttpServerRequest,
-  ({ url }) => CHAT.exec(url)?.[1] ?? '',
-);
 
 const onlyItsAgent = Layer.unwrap(
   Effect.map(
@@ -57,6 +47,7 @@ export const toolsForAgent = (server: LiveInstance<typeof Server>) =>
             ),
           owns: () => true,
         }),
+        ownTools(server),
         sayWhenToolsChange(offeredHere(server)),
       ),
     }).pipe(Layer.provide(onlyItsAgent)),

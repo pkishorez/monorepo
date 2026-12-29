@@ -82,14 +82,14 @@ export const Chat = ChatShape.build({
             ),
           };
     },
-    DecideAsked: ({ askId, isYes }, { props }) => {
+    DecideAsked: ({ askId, isYes, when }, { props }) => {
       const at = there(props);
       return at === null || !props.chat?.asks.some((ask) => ask.askId === askId)
         ? {}
         : {
             model: { refused: null },
             command: DecideAsk.run(
-              { ...at, chatId: props.chatId, askId, isYes },
+              { ...at, chatId: props.chatId, askId, isYes, when },
               CHANGED,
             ),
           };
@@ -98,6 +98,22 @@ export const Chat = ChatShape.build({
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
     RemoveAsked: () => ({ emit: { _tag: 'Removed' } }),
+    ScheduleChangeAsked: ({ scheduleId, change }) => ({
+      model: { refused: null },
+      emit: { _tag: 'ScheduleChanged', scheduleId, change },
+    }),
+    ScheduleRemoveAsked: ({ scheduleId }) => ({
+      model: { refused: null },
+      emit: { _tag: 'ScheduleRemoved', scheduleId },
+    }),
+    ForgetAsked: ({ memoryId }) => ({
+      model: { refused: null },
+      emit: { _tag: 'Forgotten', memoryId },
+    }),
+    UndoAsked: () => ({
+      model: { refused: null },
+      emit: { _tag: 'Undone' },
+    }),
   },
   states: {
     Still: {

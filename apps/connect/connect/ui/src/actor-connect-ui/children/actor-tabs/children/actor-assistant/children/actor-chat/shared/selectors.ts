@@ -1,3 +1,4 @@
+import { momentLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -19,6 +20,24 @@ export const messagesOf = ({
     ? []
     : (read.value ?? []).map(({ message }) => message);
 };
+
+export const duesIn = ({
+  data,
+}: Pick<Self, 'data'>): ReadonlyMap<string, number> => {
+  const read = data.messages.value;
+  return new Map(
+    (read._tag === 'Pending' ? [] : (read.value ?? [])).flatMap(({ id, due }) =>
+      due === null ? [] : [[id, due] as const],
+    ),
+  );
+};
+
+const LATE = 5 * 60 * 1000;
+
+export const ranLine = (due: number, at: number) =>
+  at - due > LATE
+    ? `${momentLine(new Date(due))} · done late, ${momentLine(new Date(at))}`
+    : momentLine(new Date(due));
 
 export const isRunning = ({ chat }: Self['props']) =>
   chat !== null && chat.status !== 'Resting';
