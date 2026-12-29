@@ -104,9 +104,6 @@ export default scenario('Cards that open the thing', async (run) => {
     await todos(page)
       .getByRole('button', { name: `Delete ${BREAD}` })
       .click();
-    await todos(page)
-      .getByRole('button', { name: 'Delete', exact: true })
-      .click();
     await see(todo(page, MILK));
     await seeNone(todos(page).getByText(GONE));
     await card(phone, BREAD).click();

@@ -5,5 +5,4 @@ export {
   placeForNew,
   problemWithThing,
   todoRows,
-  todoToDelete,
 } from './selectors.ts';

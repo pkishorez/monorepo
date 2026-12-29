@@ -19,13 +19,13 @@ export function Unsent({
 }) {
   return prompts.map(({ promptId, text, why }) => (
     <AboveComposer key={promptId}>
-      <div className="flex min-h-14 items-center gap-1 rounded-card bg-muted py-2 pr-2 pl-4 text-label">
+      <div className="flex min-h-14 items-center gap-1 rounded-card bg-card py-2 ring-(length:--hairline) ring-border pr-2 pl-4 text-label">
         <div role="alert" className="min-w-0 flex-1 pr-2">
           <p className="truncate">Not sent: “{text}”</p>
           <p className="text-pretty text-muted-foreground">{why}</p>
         </div>
         <Button
-          variant="surface"
+          variant="secondary"
           size="sm"
           disabled={isOff}
           onClick={() => onRetry(promptId)}

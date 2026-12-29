@@ -2,6 +2,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Progress } from '@kestack/web-platform/ui/components/progress';
+import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import {
   FAILED,
   shownProgress,
@@ -24,11 +25,11 @@ export function Status({
   const words = statusWords(status);
   return (
     <>
-      {problem !== null && (
-        <p role="alert" className="text-label font-normal text-destructive">
-          That didn’t work: {problem}.
-        </p>
-      )}
+      <ToastNotice
+        type="error"
+        title={problem === null ? null : `That didn’t work: ${problem}.`}
+        onGone={() => send({ _tag: 'NoticeGone' })}
+      />
       {away !== null && (
         <p
           role="status"
@@ -47,7 +48,7 @@ export function Status({
       {away === null && missing === null && status._tag === 'Failed' && (
         <section
           aria-label="What went wrong"
-          className="flex flex-col gap-3 rounded-card bg-muted p-4"
+          className="flex flex-col gap-3 rounded-card bg-card p-4 ring-(length:--hairline) ring-border"
         >
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-2 text-control font-medium">

@@ -50,8 +50,8 @@ export default scenario('Set up two Claude accounts', async (run) => {
     await work.click();
     await page.getByRole('switch', { name: 'Use this one first' }).click();
     await page.getByRole('button', { name: /^Model, / }).click();
-    await page.getByRole('radio', { name: 'Opus' }).click();
-    await button(page, 'Done').click();
+    await page.getByRole('button', { name: 'Opus' }).click();
+    await seeNone(page.getByRole('dialog'));
     await see(page.getByRole('button', { name: 'Model, Opus' }));
     await close.click();
     await expect(work).toContainText('Used first');

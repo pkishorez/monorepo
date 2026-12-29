@@ -2,12 +2,17 @@ import type { ReactNode } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
-import { Button } from '@kestack/web-platform/ui/components/button';
+import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
   DialogContent,
 } from '@kestack/web-platform/ui/components/dialog';
-import { linkTo, reachOf } from '../../../../../../../shared/index.ts';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  computersSeen,
+  linkTo,
+  reachOf,
+} from '../../../../../../../shared/index.ts';
 import {
   addableApps,
   appsOn,
@@ -34,29 +39,50 @@ export function Body({
   const isStopped = link === 'Stopped';
   const isHere = reachOf({ connections, computer }) !== null;
   const { tone, line } = computerStatus(connections, computer);
+  const isWell = tone === 'ready';
+  const apps = appsOn({ data }, computer);
+  const addApp = (
+    <AddApp
+      computer={name}
+      apps={addableApps({ data }, computer)}
+      coming={comingApps({ data })}
+      isHere={isHere}
+      asButton={apps.length === 0}
+      isNext={isHere && computersSeen({ data }).length === 1}
+      onFolder={() => send({ _tag: 'FolderAsked' })}
+      onAdd={(app) => send({ _tag: 'AppAdded', app })}
+    />
+  );
   return (
-    <section {...root} aria-label={name} className="flex flex-col gap-3">
+    <section
+      {...root}
+      aria-label={name}
+      className="flex flex-col gap-3 rounded-card bg-card p-4 pt-2 ring-(length:--hairline) ring-border"
+    >
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h2 className="-mx-2 min-w-0">
-            <button
-              type="button"
-              className="flex min-h-11 max-w-full items-center gap-1 rounded-control px-2 text-lede font-semibold transition-colors duration-150 ease-out outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-foreground/8 pointer-fine:min-h-9"
+        <div className="min-w-0 flex-1">
+          <h2 className="flex">
+            <Pressable
+              className="-mx-2 flex min-h-11 min-w-0 items-center gap-1 rounded-control px-2 text-lede font-semibold hover:bg-foreground/5 focus-visible:-outline-offset-2 pointer-fine:min-h-9"
               onClick={() => send({ _tag: 'PageAsked' })}
             >
               <span className="truncate">{name}</span>
+              {isWell && <StatusDot tone={tone} className="mx-1" />}
               <ChevronRightIcon
                 aria-hidden
                 className="size-4 shrink-0 text-muted-foreground"
               />
-            </button>
+            </Pressable>
           </h2>
           <p
             role="status"
-            className="flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground"
+            className={cn(
+              'flex items-center gap-1.5 text-caption text-muted-foreground',
+              isWell && 'sr-only',
+            )}
           >
-            <StatusDot tone={tone} />
-            {tone === 'ready' ? <span className="sr-only">{line}</span> : line}
+            {!isWell && <StatusDot tone={tone} />}
+            {line}
           </p>
         </div>
         {isStopped && (
@@ -82,25 +108,21 @@ export function Body({
           {problem}
         </p>
       )}
+      {apps.length === 0 && (
+        <p className="text-label text-pretty text-muted-foreground">
+          No Apps here yet. One runs on this Computer, and gets a tab.
+        </p>
+      )}
       <AppTiles
         computer={name}
         isAway={isStopped || link === 'Unreached'}
-        apps={appsOn({ data }, computer).map((app) => ({
+        apps={apps.map((app) => ({
           ...app,
           isBuilt: isBuilt(connections, computer, app.id),
           state: appState(connections, computer, app.id),
           release: releaseOf({ data }, connections, updates, app.id),
         }))}
-        end={
-          <AddApp
-            computer={name}
-            apps={addableApps({ data }, computer)}
-            coming={comingApps({ data })}
-            isHere={isHere}
-            onFolder={() => send({ _tag: 'FolderAsked' })}
-            onAdd={(app) => send({ _tag: 'AppAdded', app })}
-          />
-        }
+        end={addApp}
         onOpen={(app) => send({ _tag: 'OpenAsked', app })}
         onRemove={(app) => send({ _tag: 'AppRemoved', app })}
         onCheck={() => send({ _tag: 'CheckAsked' })}

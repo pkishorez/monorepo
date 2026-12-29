@@ -19,6 +19,7 @@ describe('the todos server', () => {
         const added = yield* todos.AddTodo({
           todoId: 't1',
           title: 'Buy milk',
+          done: false,
           createdAt: '2026-12-21T09:00:00.000Z',
         });
         expect(added.value).toMatchObject({ title: 'Buy milk', done: false });
@@ -36,6 +37,7 @@ describe('the todos server', () => {
         const added = yield* todos.AddTodo({
           todoId: 't1',
           title: 'Buy milk',
+          done: false,
           createdAt: '2026-12-21T09:00:00.000Z',
         });
         const done = yield* todos.UpdateTodo({ todoId: 't1', done: true });
@@ -64,7 +66,12 @@ describe('the todos server', () => {
     run(
       Effect.gen(function* () {
         const { calls: todos } = yield* openAppServer(todosServer);
-        const todo = { todoId: 't1', title: 'Once', createdAt: '2026-12-21' };
+        const todo = {
+          todoId: 't1',
+          title: 'Once',
+          done: false,
+          createdAt: '2026-12-21',
+        };
         yield* todos.AddTodo(todo);
         const refused = yield* Effect.flip(todos.AddTodo(todo));
         expect(refused._tag).toBe('Refused');
@@ -79,6 +86,7 @@ describe('the todos server', () => {
         yield* todos.AddTodo({
           todoId: 't1',
           title: 'Buy milk',
+          done: false,
           createdAt: '2026-12-21T09:00:00.000Z',
         });
         const live = yield* Effect.forkChild(
@@ -89,6 +97,7 @@ describe('the todos server', () => {
         yield* todos.AddTodo({
           todoId: 't2',
           title: 'Call Ada',
+          done: false,
           createdAt: '2026-12-21T09:01:00.000Z',
         });
         const batches = yield* Fiber.join(live);

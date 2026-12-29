@@ -13,7 +13,6 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import type { PageNotice } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
   TrailBack,
@@ -63,11 +62,9 @@ interface Shown {
 
 export function AgentPage({
   agent,
-  notices,
   ...shown
 }: Shown & {
   readonly agent: AgentSeen | null;
-  readonly notices: ReadonlyArray<PageNotice | null>;
 }) {
   const { computer, away } = shown;
   const name = agent?.name ?? 'Agent';
@@ -75,7 +72,6 @@ export function AgentPage({
     <Trail>
       <TrailScreen name={name}>
         <Page
-          notices={notices}
           header={
             <Header>
               <TrailBack label={`Back to ${computer}`} />
@@ -123,7 +119,7 @@ function Agent({
         onCheck={onCheck}
       />
       <ListSection title="How it works">
-        <List aria-label="How it works">
+        <List card aria-label="How it works">
           <ValueRow
             name="Name"
             value={name}
@@ -156,18 +152,23 @@ function Agent({
               onPress={() => setAsked('Thinking')}
             />
           )}
+          {hasOthers && (
+            <ListItem>
+              <SwitchRow
+                className="px-(--gutter)"
+                title="Use this one first"
+                caption={
+                  isFirst
+                    ? 'Choose another agent to change this'
+                    : 'For new chats'
+                }
+                checked={isFirst}
+                disabled={isFirst || isAway}
+                onCheckedChange={() => onChange({ isFirst: true })}
+              />
+            </ListItem>
+          )}
         </List>
-        {hasOthers && (
-          <SwitchRow
-            title="Use this one first"
-            caption={
-              isFirst ? 'Choose another agent to change this' : 'For new chats'
-            }
-            checked={isFirst}
-            disabled={isFirst || isAway}
-            onCheckedChange={() => onChange({ isFirst: true })}
-          />
-        )}
       </ListSection>
       <div className="pt-7">
         <Button variant="secondary" disabled={isAway} onClick={onRemove}>
@@ -277,8 +278,8 @@ function Account({
       );
     case 'Ready':
       return (
-        <ListSection title="Account">
-          <List aria-label="Account">
+        <ListSection title="Account" className="mt-4">
+          <List card aria-label="Account">
             <ListItem>
               <div className={rowClass({ lines: 2, press: false })}>
                 <ListText>
@@ -329,7 +330,7 @@ function Todo({
   return (
     <section
       aria-label={title}
-      className="mt-3 flex flex-col gap-3 rounded-card p-4 text-label text-pretty text-muted-foreground ring-(length:--hairline) ring-border"
+      className="mt-3 flex flex-col gap-3 rounded-card bg-card p-4 text-label text-pretty text-muted-foreground ring-(length:--hairline) ring-border"
     >
       <h2 className="text-control font-semibold text-foreground">{title}</h2>
       {children}

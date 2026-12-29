@@ -25,13 +25,10 @@ import {
   Dialog,
   DialogContent,
 } from '@kestack/web-platform/ui/components/dialog';
+import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
-import {
-  problemNotice,
-  removedNotice,
-} from '../../../../../view/shared/index.ts';
 import type { ComputerPageShape } from '../shape.ts';
 import { agentAt, agentLine, agentsSeen } from '../shared/index.ts';
 import { AgentPage } from './agent-page.tsx';
@@ -53,22 +50,11 @@ export function Body({
       _tag: 'Went',
       to: { _tag: 'Computer', computerId, agent: agentId },
     });
-  const notices = [
-    model.refused === null
-      ? null
-      : problemNotice('refused', `That didn’t work: ${model.refused}`),
-    model.removed === null
-      ? null
-      : removedNotice(`${model.removed.name} is removed.`, () =>
-          send({ _tag: 'UndoAsked' }),
-        ),
-  ];
   return (
     <div {...root} className="contents">
       <Trail>
         <TrailScreen name={name}>
           <Page
-            notices={notices}
             header={
               <Header>
                 <TrailBack label="Back to Computers" />
@@ -76,10 +62,10 @@ export function Body({
               </Header>
             }
           >
-            <ListSection title="Agents">
-              <List aria-label={`Agents on ${name}`} navigable>
+            <ListSection title="Agents" className="mt-4">
+              <List card aria-label={`Agents on ${name}`} navigable>
                 {seen === null && !isHere && (
-                  <li className="px-(--gutter) py-2 text-label text-pretty text-muted-foreground">
+                  <li className="p-(--gutter) text-label text-pretty text-muted-foreground">
                     Its agents show here once {name} is back.
                   </li>
                 )}
@@ -127,7 +113,6 @@ export function Body({
               seen={seen}
               hasOthers={seen.agents.length > 1}
               away={away}
-              notices={notices}
               onChange={(change) =>
                 send({ _tag: 'AgentChanged', agentId: agent, change })
               }
@@ -147,6 +132,25 @@ export function Body({
       >
         <DialogContent>{chooseHome}</DialogContent>
       </Dialog>
+      <ToastNotice
+        type="error"
+        title={
+          model.refused === null ? null : `That didn’t work: ${model.refused}`
+        }
+        onGone={() => send({ _tag: 'NoticeGone', notice: 'refused' })}
+      />
+      <ToastNotice
+        about={model.removed}
+        title={
+          model.removed === null ? null : `${model.removed.name} is removed.`
+        }
+        action={
+          isHere
+            ? { label: 'Undo', onAction: () => send({ _tag: 'UndoAsked' }) }
+            : null
+        }
+        onGone={() => send({ _tag: 'NoticeGone', notice: 'removed' })}
+      />
     </div>
   );
 }

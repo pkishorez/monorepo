@@ -106,7 +106,7 @@ export function AppTiles({
             />
           </li>
         ))}
-        {end}
+        <li>{end}</li>
       </ul>
       <Drawer open={isOpen} onOpenChange={setOpen}>
         {app !== null && (

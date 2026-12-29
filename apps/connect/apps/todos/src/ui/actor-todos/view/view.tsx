@@ -6,12 +6,18 @@ import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  createToaster,
+  Toaster,
+  ToastNotice,
+} from '@kestack/web-platform/ui/components/toast';
 import pkg from '../../../../package.json' with { type: 'json' };
-import { problemWithThing } from '../shared/index.ts';
+import { problemWithThing, todoRows } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
-import { DeleteDrawer } from './delete-drawer.tsx';
 import { Todos } from './todos.tsx';
+
+const toaster = createToaster();
 
 export function Body(self: ViewPropsOf<typeof TodosShape>) {
   const { root, state, model, data, send } = self;
@@ -36,19 +42,6 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
                         </p>
                       ),
                     },
-                model.problem === null
-                  ? null
-                  : {
-                      id: 'problem',
-                      content: (
-                        <p
-                          role="alert"
-                          className="pt-3 text-label text-pretty text-destructive"
-                        >
-                          That was not saved: {model.problem}.
-                        </p>
-                      ),
-                    },
               ]}
               header={
                 <Header>
@@ -67,17 +60,19 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
                       send({ _tag: 'ComputerChosen', computerId })
                     }
                   />
-                  <HeaderActions className="pr-3">
-                    <Button
-                      disabled={
-                        reachableComputers(data.computers.value).length === 0
-                      }
-                      onClick={() => send({ _tag: 'AddOpened' })}
-                    >
-                      <PlusIcon aria-hidden />
-                      Add
-                    </Button>
-                  </HeaderActions>
+                  {todoRows(self).rows.length > 0 && (
+                    <HeaderActions className="pr-3">
+                      <Button
+                        disabled={
+                          reachableComputers(data.computers.value).length === 0
+                        }
+                        onClick={() => send({ _tag: 'AddOpened' })}
+                      >
+                        <PlusIcon aria-hidden />
+                        Add
+                      </Button>
+                    </HeaderActions>
+                  )}
                 </Header>
               }
             >
@@ -87,8 +82,32 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
             </Page>
           </TrailScreen>
         </Trail>
+        <ToastNotice
+          toaster={toaster}
+          type="error"
+          title={
+            model.problem === null
+              ? null
+              : `That was not saved: ${model.problem}.`
+          }
+          onGone={() => send({ _tag: 'NoticeGone', notice: 'problem' })}
+        />
+        <ToastNotice
+          toaster={toaster}
+          about={model.deleted}
+          title={
+            model.deleted === null
+              ? null
+              : `“${model.deleted.todo.title}” is deleted.`
+          }
+          action={{
+            label: 'Undo',
+            onAction: () => send({ _tag: 'UndoAsked' }),
+          }}
+          onGone={() => send({ _tag: 'NoticeGone', notice: 'deleted' })}
+        />
+        <Toaster toaster={toaster} />
         <AddDialog {...self} />
-        <DeleteDrawer {...self} />
       </div>
     </GestureProvider>
   );

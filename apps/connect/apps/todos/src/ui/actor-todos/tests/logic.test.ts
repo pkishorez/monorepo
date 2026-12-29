@@ -14,6 +14,21 @@ const TODO = '0b6c7d1e-2f4a-4c1b-9d3e-5a6b7c8d9e0f';
 
 const WHY = 'Ada-Mini cannot be reached';
 
+const MILK = {
+  title: 'Buy milk',
+  done: true,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const DELETED = { computerId: COMPUTER, todo: MILK };
+
+const DELETE_MILK = {
+  _tag: 'DeleteAsked',
+  computerId: COMPUTER,
+  todoId: TODO,
+  todo: MILK,
+} as const;
+
 const FAILED = [{ _tag: 'ChangeFailed', why: WHY }] as const;
 
 const ADD_FAILED = {
@@ -23,10 +38,13 @@ const ADD_FAILED = {
   why: WHY,
 } as const;
 
+const DELETE_DONE = { _tag: 'DeleteDone', deleted: DELETED } as const;
+
 const COMMANDS = {
   add: [ADD_FAILED],
   'UpdateTodo.run': FAILED,
-  'DeleteTodo.run': FAILED,
+  'DeleteTodo.run': [...FAILED, DELETE_DONE],
+  putBack: [{ _tag: 'UndoFailed', deleted: DELETED, why: WHY }] as const,
   'Computers.choose': [],
 };
 
@@ -75,19 +93,46 @@ describe('Todos', () => {
       expect(s.running).toEqual([]);
     }));
 
-  it('asks before it deletes a todo', () =>
+  it('deletes a todo at once, and puts it back as it was', () =>
     story((s) => {
-      const asked = {
-        _tag: 'DeleteOpened',
-        computerId: COMPUTER,
-        todoId: TODO,
-      } as const;
-      s.send(asked).send({ _tag: 'DeleteClosed' });
-      expect(s.state).toEqual({ _tag: 'Listing' });
+      s.send(DELETE_MILK).resolve('DeleteTodo.run', DELETE_DONE);
+      expect(s.model.deleted).toEqual(DELETED);
+      s.send({ _tag: 'UndoAsked' });
+      expect(s.model.deleted).toBeNull();
+      expect(s.running.find(({ name }) => name === 'putBack')).toMatchObject({
+        args: { deleted: DELETED },
+      });
+      s.resolve('putBack');
+    }));
+
+  it('has nothing to undo for a todo that was not deleted', () =>
+    story((s) => {
+      s.send(DELETE_MILK).resolve('DeleteTodo.run', {
+        _tag: 'ChangeFailed',
+        why: WHY,
+      });
+      expect(s.model).toEqual({ problem: WHY, deleted: null });
+      s.send({ _tag: 'UndoAsked' });
       expect(s.running).toEqual([]);
-      s.send(asked).send({ _tag: 'DeleteConfirmed' });
-      expect(s.state).toEqual({ _tag: 'Listing' });
-      s.expectRunning('DeleteTodo.run').resolve('DeleteTodo.run');
+    }));
+
+  it('keeps the undo of one todo when another could not be deleted', () =>
+    story((s) => {
+      s.send(DELETE_MILK).resolve('DeleteTodo.run', DELETE_DONE);
+      s.send({ ...DELETE_MILK, todoId: 'another' });
+      s.resolve('DeleteTodo.run', { _tag: 'ChangeFailed', why: WHY });
+      expect(s.model).toEqual({ problem: WHY, deleted: DELETED });
+    }));
+
+  it('may undo again when the todo was not put back', () =>
+    story((s) => {
+      s.send(DELETE_MILK).resolve('DeleteTodo.run', DELETE_DONE);
+      s.send({ _tag: 'UndoAsked' }).resolve('putBack', {
+        _tag: 'UndoFailed',
+        deleted: DELETED,
+        why: WHY,
+      });
+      expect(s.model).toEqual({ problem: WHY, deleted: DELETED });
     }));
 
   it('opens the dialog again as it was when the todo was not saved', () =>
@@ -157,6 +202,7 @@ describe('Todos', () => {
         {},
         {
           depth: 4,
+          states: 30_000,
           commands: COMMANDS,
           invariant: addsOnlyWritten,
         },

@@ -20,7 +20,7 @@ import {
   RestoreSchedule,
 } from '../../../../../replica/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
-import { arrived, forgetChats, sendPrompt, startChat } from './effects.ts';
+import { arrived, ask, forgetChats, sendPrompt, startChat } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Removed } from './shape.ts';
 import {
@@ -32,6 +32,7 @@ import {
   chatsSeen,
   listedNow,
   memoriesSeen,
+  needsAnswer,
   nowThere,
   removedId,
   schedulesSeen,
@@ -140,6 +141,7 @@ export const Assistant = AssistantShape.build({
   workers: {
     arrived: { each: nowThere, run: arrived },
     forgetChats: { each: listedNow, run: forgetChats },
+    ask: { each: (self) => (needsAnswer(self) ? ['now'] : []), run: ask },
   },
   on: {
     Went: ({ to }, { props }) => ({
@@ -324,6 +326,7 @@ export const Assistant = AssistantShape.build({
     }),
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
+    NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
     NotRemoved: ({ id, why }, { model: { removed } }) => ({
       model: {
         refused: why,

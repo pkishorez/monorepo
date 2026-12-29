@@ -20,21 +20,13 @@ export function Shown({
 }: ShownFrom & { readonly onOpen: (thing: Thing) => void }) {
   const hasPictures = rows.some(({ hasPicture }) => hasPicture);
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="overflow-clip rounded-card py-1 ring-(length:--hairline) ring-border"
-    >
+    <div role="group" aria-label={label}>
       {elsewhere !== null && (
-        <p className="truncate px-4 pt-2 pb-1 text-caption text-muted-foreground">
+        <p className="truncate pb-1.5 text-caption text-muted-foreground">
           On {elsewhere}
         </p>
       )}
-      <List
-        aria-label={label}
-        navigable={isOpenable}
-        className="mx-0 @3xl/page:mx-0 @3xl/page:[--gutter:1rem]"
-      >
+      <List card aria-label={label} navigable={isOpenable}>
         {rows.map(({ thing, title, line, address }) => {
           const inside = (
             <>

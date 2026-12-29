@@ -25,7 +25,7 @@ export function FirstComputer({
   return (
     <section
       aria-label="Your first Computer"
-      className="flex flex-col gap-4 pt-3"
+      className="mt-3 flex flex-col gap-4 rounded-card border border-dashed border-foreground/25 p-5"
     >
       <h3 className="text-lede font-semibold text-balance">
         Your first Computer goes here

@@ -16,7 +16,7 @@ export const todo = (page: Page, title: string, app?: string) =>
   todos(page, app).getByRole('checkbox', { name: title, exact: true });
 
 export const addTodo = (page: Page, app?: string) =>
-  todos(page, app).getByRole('button', { name: 'Add', exact: true });
+  todos(page, app).getByRole('button', { name: /^Add( a todo)?$/ });
 
 const nextDrawn = (page: Page) =>
   page.evaluate(
@@ -64,4 +64,10 @@ export const seeAtOnce = (page: Page, title: string) =>
 export const titles = (page: Page) =>
   todos(page)
     .getByRole('checkbox')
-    .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+    .evaluateAll((all) =>
+      all.map(
+        (one) =>
+          document.getElementById(one.getAttribute('aria-labelledby') ?? '')
+            ?.textContent ?? null,
+      ),
+    );

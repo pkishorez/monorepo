@@ -9,8 +9,8 @@ export const TodoList = Todos.all;
 
 export const AddTodo = app.mutation('AddTodo', {
   changes: Todos,
-  optimistic: ({ todoId, title, createdAt }, todos) =>
-    todos.insert({ todoId, title, createdAt, list: INBOX, done: false }),
+  optimistic: ({ todoId, title, done, createdAt }, todos) =>
+    todos.insert({ todoId, title, createdAt, done, list: INBOX }),
 });
 
 export const UpdateTodo = app.mutation('UpdateTodo', {

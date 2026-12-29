@@ -3,9 +3,11 @@ import {
   ComposerTextarea,
 } from '@kestack/web-platform/ui/blocks/chat';
 import {
-  Radio,
   RadioGroup,
+  RadioRow,
 } from '@kestack/web-platform/ui/components/radio-group';
+import { Pressable } from '@kestack/web-platform/ui/components/button';
+import { feedback } from '@kestack/web-platform/ui/foundations';
 import type { AgentSeen } from '../../../../../../replica/index.ts';
 import type { YourApp } from '../../../shared/index.ts';
 import { notReady } from '../shared/index.ts';
@@ -52,13 +54,12 @@ export function NewChat({
     away !== null || missing === null ? null : (
       <>
         {missing}{' '}
-        <button
-          type="button"
+        <Pressable
           className="relative rounded-inset font-medium text-foreground underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3"
           onClick={() => onSetUp(agent?.agentId ?? null)}
         >
           Set it up
-        </button>
+        </Pressable>
       </>
     );
   return (
@@ -84,13 +85,12 @@ export function NewChat({
               onValueChange={(picked) => onAgent(`${picked}`)}
             >
               {(agents ?? []).map(({ agentId, name }) => (
-                <label
+                <RadioRow
                   key={agentId}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 text-control select-none"
-                >
-                  <Radio value={agentId} />
-                  {name}
-                </label>
+                  className="min-h-11 px-(--gutter)"
+                  value={agentId}
+                  title={name}
+                />
               ))}
             </RadioGroup>
           </Uses>
@@ -98,8 +98,9 @@ export function NewChat({
       }
       onSend={(form) => {
         const prompt = readPrompt(form);
-        if (prompt !== null)
-          onStart({ chatId: crypto.randomUUID(), ...prompt });
+        if (prompt === null) return;
+        feedback('sent');
+        onStart({ chatId: crypto.randomUUID(), ...prompt });
       }}
     >
       <ComposerTextarea

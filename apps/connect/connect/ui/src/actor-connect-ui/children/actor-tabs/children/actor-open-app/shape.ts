@@ -4,6 +4,7 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   BuildLocalApp,
   FilesWanted,
+  HapticsSwitch,
   KnownComputers,
   KnownApps,
   WantedFiles,
@@ -52,6 +53,7 @@ export const OpenAppShape = Actor.define('OpenApp', {
       KnownComputers,
       KnownApps,
       FilesWanted,
+      HapticsSwitch,
       WantedFiles,
       BuildLocalApp,
     ),

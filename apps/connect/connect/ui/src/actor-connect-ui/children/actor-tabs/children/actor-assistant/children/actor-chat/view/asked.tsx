@@ -1,11 +1,11 @@
 import { useId } from 'react';
 import type { Reply } from '@kestack/ai-toolkit/projection';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
+import { CheckboxRow } from '@kestack/web-platform/ui/components/checkbox';
 import { Input } from '@kestack/web-platform/ui/components/input';
 import {
-  Radio,
   RadioGroup,
+  RadioRow,
 } from '@kestack/web-platform/ui/components/radio-group';
 import type { QuestionItem } from '../shared/index.ts';
 
@@ -61,7 +61,7 @@ export function Asked({
   return (
     <form
       aria-label={title}
-      className="flex flex-col gap-4 rounded-card p-4 ring-(length:--hairline) ring-border"
+      className="flex flex-col gap-4 rounded-card bg-card p-4 ring-(length:--hairline) ring-border"
       onSubmit={(event) => {
         event.preventDefault();
         onAnswer(picked);
@@ -103,8 +103,7 @@ export function Asked({
   );
 }
 
-const CHOICE_CLASS =
-  'flex min-h-11 cursor-pointer items-center gap-3 text-control select-none';
+const ROW_CLASS = '-mx-2 w-[calc(100%+1rem)] rounded-control px-2';
 
 function OneAsked({
   item: { text, choices, multiple, other, secret },
@@ -118,19 +117,6 @@ function OneAsked({
   readonly onPick: (picks: Picks) => void;
 }) {
   const label = useId();
-  const rows = choices.map(({ id, label: name, description }) => ({
-    id,
-    words: (
-      <span className="flex min-w-0 flex-col py-1">
-        <span>{name}</span>
-        {description !== undefined && (
-          <span className="text-caption text-pretty text-muted-foreground">
-            {description}
-          </span>
-        )}
-      </span>
-    ),
-  }));
   return (
     <div className="flex flex-col gap-1">
       <p id={label} className="text-control font-medium text-pretty">
@@ -138,27 +124,28 @@ function OneAsked({
       </p>
       {multiple ? (
         <div role="group" aria-labelledby={label}>
-          {rows.map(({ id, words }) => (
-            <label key={id} className={CHOICE_CLASS}>
-              <Checkbox
-                disabled={isOff}
-                checked={picks.choices.includes(id)}
-                onCheckedChange={(checked) =>
-                  onPick({
-                    ...picks,
-                    choices: [
-                      ...picks.choices.filter((one) => one !== id),
-                      ...(checked === true ? [id] : []),
-                    ],
-                  })
-                }
-              />
-              {words}
-            </label>
+          {choices.map(({ id, label: name, description }) => (
+            <CheckboxRow
+              key={id}
+              className={ROW_CLASS}
+              title={name}
+              caption={description}
+              disabled={isOff}
+              checked={picks.choices.includes(id)}
+              onCheckedChange={(checked) =>
+                onPick({
+                  ...picks,
+                  choices: [
+                    ...picks.choices.filter((one) => one !== id),
+                    ...(checked === true ? [id] : []),
+                  ],
+                })
+              }
+            />
           ))}
         </div>
       ) : (
-        rows.length > 0 && (
+        choices.length > 0 && (
           <RadioGroup
             aria-labelledby={label}
             className="gap-0 pointer-fine:gap-0"
@@ -166,19 +153,23 @@ function OneAsked({
             value={picks.choices[0] ?? ''}
             onValueChange={(id) => onPick({ choices: [`${id}`] })}
           >
-            {rows.map(({ id, words }) => (
-              <label key={id} className={CHOICE_CLASS}>
-                <Radio value={id} />
-                {words}
-              </label>
+            {choices.map(({ id, label: name, description }) => (
+              <RadioRow
+                key={id}
+                className={ROW_CLASS}
+                value={id}
+                title={name}
+                caption={description}
+                disabled={isOff}
+              />
             ))}
           </RadioGroup>
         )
       )}
-      {(other || rows.length === 0) && (
+      {(other || choices.length === 0) && (
         <Input
-          aria-label={rows.length === 0 ? text : 'Something else'}
-          placeholder={rows.length === 0 ? undefined : 'Something else'}
+          aria-label={choices.length === 0 ? text : 'Something else'}
+          placeholder={choices.length === 0 ? undefined : 'Something else'}
           type={secret ? 'password' : 'text'}
           autoComplete="off"
           disabled={isOff}

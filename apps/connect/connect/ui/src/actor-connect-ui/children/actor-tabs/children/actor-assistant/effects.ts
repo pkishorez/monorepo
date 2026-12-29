@@ -1,6 +1,7 @@
 import { Clock, Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { feedback } from '@kestack/web-platform/ui/foundations';
 import {
   ChatGroup,
   SendToChat,
@@ -10,6 +11,8 @@ import type { AssistantShape } from './shape.ts';
 import { chatsSeen } from './shared/index.ts';
 
 type Self = SelfOf<typeof AssistantShape>;
+
+export const ask = () => Effect.sync(() => feedback('ask'));
 
 const { at: _, ...NewChat } = StartChat.args.fields;
 

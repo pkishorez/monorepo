@@ -111,7 +111,7 @@ export default scenario('Apps on several Computers', async (run) => {
         .click();
       await page.getByRole('button', { name: /^Remove from / }).click();
       await openAssistant(page);
-      await button(page, 'Close').last().click();
+      await button(page, 'Close').first().click();
       await ask(page, list());
       await seeSaid(page, '"total":');
     },

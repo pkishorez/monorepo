@@ -107,10 +107,7 @@ export function Videos({
         </EmptyDescription>
         {reachableComputers(computers).length > 0 && (
           <EmptyActions>
-            <Button
-              variant="secondary"
-              onClick={() => send({ _tag: 'AddOpened' })}
-            >
+            <Button onClick={() => send({ _tag: 'AddOpened' })}>
               Add a video
             </Button>
           </EmptyActions>

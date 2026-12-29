@@ -49,12 +49,3 @@ export const placeForNew = ({ data, state }: Seen) =>
     data.computers.value,
     state._tag === 'Adding' ? state.computerId : null,
   );
-
-export const todoToDelete = ({ data, state }: Seen) =>
-  state._tag === 'Deleting'
-    ? todoRows({ data }).rows.find(
-        ({ computer, row }) =>
-          computer.computerId === state.computerId &&
-          row.todoId === state.todoId,
-      )
-    : undefined;

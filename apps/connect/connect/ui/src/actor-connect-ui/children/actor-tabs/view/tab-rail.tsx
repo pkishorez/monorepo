@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { Pressable } from '@kestack/web-platform/ui/components/button';
 
 export function TabRail({ children }: { readonly children: ReactNode }) {
   return (
@@ -28,13 +29,12 @@ export function RailTab({
   readonly onPress: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Pressable
       title={name}
       aria-description={news ?? undefined}
       aria-current={isCurrent ? 'page' : undefined}
       onClick={onPress}
-      className="flex h-14 w-20 shrink-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-control px-1 text-muted-foreground outline-none select-none transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&_svg]:size-5.5"
+      className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-control px-1 text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/8 aria-[current=page]:text-foreground [&_svg]:size-5.5"
     >
       <span className="relative">
         {icon}
@@ -45,6 +45,6 @@ export function RailTab({
       <span className="max-w-full truncate text-[11px] leading-3.5 font-medium">
         {name}
       </span>
-    </button>
+    </Pressable>
   );
 }

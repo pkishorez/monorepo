@@ -17,8 +17,6 @@ const SIGN_IN = 'claude auth login';
 
 const picks = (name: string) => scene.click(Locator.role('option', { name }));
 
-const chooses = (name: string) => scene.click(Locator.role('radio', { name }));
-
 const opensClaude = [press(ADA), pressText('Claude')];
 
 const addsWork = [
@@ -31,11 +29,9 @@ const onClaudesPage = [
   scene('chooses its model and how much it thinks', {
     steps: [
       press('Model, Automatic'),
-      chooses('Opus'),
-      press('Done'),
+      press('Opus'),
       press('Thinking, Automatic'),
-      chooses('High'),
-      press('Done'),
+      press('High'),
     ],
     see: [button('Model, Opus'), button('Thinking, High')],
     next: [

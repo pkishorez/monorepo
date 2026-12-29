@@ -57,7 +57,7 @@ export function Said(self: ViewPropsOf<typeof VideoShape>) {
   return (
     <div className="flex flex-col">
       {pages.length > 0 && (
-        <List navigable aria-label="More about this video">
+        <List card navigable aria-label="More about this video">
           {pages.map((one) => (
             <ListItem key={one.page} divider="text">
               <button

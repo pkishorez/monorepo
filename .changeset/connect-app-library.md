@@ -9,4 +9,5 @@
 - A video that is closed is kept as it was, paused where it stopped. On a phone a swipe left brings it back.
 - Each video has an address, so a link or a reload opens it, and Back goes to the list.
 - What waits for you, such as a tool to install or sign in to, is marked in amber, and what failed in red.
+- What went wrong says so in a toast, and the button that adds the first video is the one color on its screen.
 - Its page says when an update waits, and whether it is up to date.

@@ -22,6 +22,23 @@ const WHY = Schema.String.annotate({
 
 const TITLE = Schema.String.annotate({ examples: ['Buy milk', '', '  '] });
 
+const MILK = {
+  title: 'Buy milk',
+  done: false,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const Todo = Schema.Struct({
+  title: Schema.String,
+  done: Schema.Boolean,
+  createdAt: Schema.String,
+}).annotate({ examples: [MILK] });
+
+export const Deleted = Schema.Struct({
+  computerId: Schema.String,
+  todo: Todo,
+}).annotate({ examples: [{ computerId: 'ada-macbook', todo: MILK }] });
+
 export const TodosShape = Actor.define('Todos', {
   description:
     'The Todos app: what to do on every Computer shown, ticked off or deleted, and a dialog to add one',
@@ -33,7 +50,10 @@ export const TodosShape = Actor.define('Todos', {
     Updates,
     ...Replica.requires(TodoList, AddTodo, UpdateTodo, DeleteTodo),
   ],
-  model: { problem: Schema.NullOr(Schema.String) },
+  model: {
+    problem: Schema.NullOr(Schema.String),
+    deleted: Schema.NullOr(Deleted),
+  },
   data: {
     computers: Computers.data,
     release: Updates.data,
@@ -48,7 +68,6 @@ export const TodosShape = Actor.define('Todos', {
       computerId: Schema.NullOr(Schema.String),
       problem: Schema.NullOr(Schema.String),
     },
-    Deleting: { computerId: Schema.String, todoId: Schema.String },
   },
   message: {
     TitleOpened: Schema.Struct({}).annotate({
@@ -106,21 +125,21 @@ export const TodosShape = Actor.define('Todos', {
       title: 'Tick a todo',
       description: 'Marks a todo done, or not done again',
     }),
-    DeleteOpened: Schema.Struct({
+    DeleteAsked: Schema.Struct({
       computerId: COMPUTER_ID,
       todoId: TODO_ID,
+      todo: Todo,
     }).annotate({
       title: 'Delete a todo',
-      description: 'Asks before the todo is deleted',
+      description: 'Deletes the todo from its Computer, with a way to undo it',
     }),
-    DeleteConfirmed: Schema.Struct({}).annotate({
-      title: 'Delete it for good',
-      description: 'Deletes the todo from its Computer',
+    UndoAsked: Schema.Struct({}).annotate({
+      title: 'Undo',
+      description: 'Puts back the todo that was deleted last',
     }),
-    DeleteClosed: Schema.Struct({}).annotate({
-      title: 'Keep the todo',
-      description: 'Closes the question without deleting anything',
-    }),
+    DeleteDone: { deleted: Deleted },
+    NoticeGone: { notice: Schema.Literals(['problem', 'deleted']) },
+    UndoFailed: { deleted: Deleted, why: WHY },
     AddFailed: { computerId: COMPUTER_ID, title: TITLE, why: WHY },
     ChangeFailed: { why: WHY },
   },

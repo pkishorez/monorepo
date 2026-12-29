@@ -10,8 +10,20 @@ const Pattern = Schema.Literals([
   'error',
 ]);
 
+const Moment = Schema.Literals([
+  'press',
+  'change',
+  'open',
+  'pass',
+  'sent',
+  'done',
+  'ask',
+  'fail',
+]);
+
 export const HapticsCalls = RpcGroup.make(
   Rpc.make('Play', { payload: { pattern: Pattern }, error: Refused }),
+  Rpc.make('Feel', { payload: { moment: Moment }, error: Refused }),
 ).prefix('Haptics.');
 
 export type Pattern = typeof Pattern.Type;

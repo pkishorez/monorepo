@@ -32,11 +32,11 @@ export const todosHandlersLayer = appHandlersLayer(TodosContract, {
         .pipe(Effect.mapError(refused)),
     notices: todos.subscribe({ list: INBOX }),
   },
-  AddTodo: ({ todoId, title, createdAt }) =>
+  AddTodo: ({ todoId, title, done, createdAt }) =>
     titled(
       title,
       todos
-        .insert({ todoId, list: INBOX, title, done: false, createdAt })
+        .insert({ todoId, list: INBOX, title, done, createdAt })
         .pipe(Effect.mapError(refused)),
     ),
   UpdateTodo: ({ todoId, ...changes }) =>

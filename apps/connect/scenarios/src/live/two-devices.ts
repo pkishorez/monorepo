@@ -33,16 +33,15 @@ export default scenario(
       await writeTodo(phone, 'Feed the cat');
       await seeAtOnce(laptop, 'Feed the cat');
     });
-    await run.step('Tick it on the laptop, and delete the other', async () => {
-      await todo(laptop, 'Feed the cat').click();
-      await expect(todo(phone, 'Feed the cat')).toBeChecked({ timeout: 3_000 });
-      await todos(phone)
+    await run.step('Tick it on the phone, and delete the other', async () => {
+      await todo(phone, 'Feed the cat').click();
+      await expect(todo(laptop, 'Feed the cat')).toBeChecked({
+        timeout: 3_000,
+      });
+      await todos(laptop)
         .getByRole('button', { name: 'Delete Water the plants' })
         .click();
-      await todos(phone)
-        .getByRole('button', { name: 'Delete', exact: true })
-        .click();
-      await expect(todo(laptop, 'Water the plants')).toHaveCount(0, {
+      await expect(todo(phone, 'Water the plants')).toHaveCount(0, {
         timeout: 3_000,
       });
     });

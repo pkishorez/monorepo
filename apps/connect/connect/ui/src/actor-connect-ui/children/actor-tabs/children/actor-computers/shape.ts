@@ -9,6 +9,7 @@ import {
   ChangeComputer,
   DeleteData,
   FoldersThere,
+  HapticsSwitch,
   KnownAgents,
   KnownComputers,
   KnownApps,
@@ -70,6 +71,7 @@ export const ComputersShape = Actor.define('Computers', {
       DeleteData,
       KnownAgents,
       FoldersThere,
+      HapticsSwitch,
       AddAgent,
       ChangeAgent,
       RemoveAgent,
@@ -121,8 +123,14 @@ export const ComputersShape = Actor.define('Computers', {
     ChangeKept: {
       computers: Reached,
     },
+    HapticsSwitched: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Switch haptics',
+      description:
+        'Turns the taps felt on this device on or off, in Connect and its Apps.',
+    }),
     DataDeleted: {},
     ChangeRefused: { why: Why },
+    NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
     AccountAsked,
   },
   emits: { Went, UpdateAsked: { which: Which } },
@@ -130,5 +138,6 @@ export const ComputersShape = Actor.define('Computers', {
     computers: KnownComputers.data,
     apps: KnownApps.data,
     news: KnownNews.data,
+    haptics: HapticsSwitch.data,
   },
 });

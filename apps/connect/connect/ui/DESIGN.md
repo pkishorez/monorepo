@@ -27,14 +27,24 @@ an App       the App itself, on the whole screen
    they stay, so nothing on it moves. Only the App on the screen
    can have it, and Back with it.
 3. **Details open in the Trail.** A setting lies with the thing it changes.
-   Settings holds only what is for all of Connect: the theme and the account.
+   Settings holds only what is for all of Connect: the theme, Haptics and the account.
 4. **An App is opened once, for all its Computers.** Its page stays when they
    are all away, and it is told which one can be reached.
-5. **Color only shows a state.**
+5. **One color on a screen, on its next step.** Connect a Computer when there is
+   none, Add when the only Computer has no Apps, Send when there is something to
+   send. Beside that, color only shows a state.
 6. **An empty screen shows the next step.**
 7. **Computers answers at a glance.** Each Computer shows its name, one or two
    words on how it is, and its Apps. A sentence is there only when the User has
    something to do, and nothing has to be opened to add, open or update an App.
+   Each Computer is one surface. One that is well has a green dot, and no word.
+8. **What was done is a toast, with Undo.** So is what went wrong. A line on the
+   page is only for what is still so, such as a Computer that is away.
+9. **One of a few is one press.** A drawer of choices closes as one is picked.
+   Only one that holds several switches has a **Done**.
+10. **It is felt, never heard.** Presses, changes, swipes, what is sent and what
+    is asked are felt on a phone, in Apps too. **Haptics** in Settings turns it off,
+    for this device. Connect has no sounds.
 
 ## An App from a folder
 

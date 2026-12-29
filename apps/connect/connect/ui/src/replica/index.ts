@@ -141,6 +141,41 @@ export const askedFile = (account: string, file: string) =>
       : read.value?.find(({ id }) => id === file),
   );
 
+const HAPTICS = 'haptics';
+
+export const Switches = Replica.collection('switches', {
+  schema: Schema.Struct({
+    id: Schema.Literal(HAPTICS),
+    isOn: Schema.Boolean,
+  }),
+  id: 'id',
+});
+
+export const HapticsSwitch = Replica.query('HapticsSwitch', {
+  requires: { switches: Switches },
+  query:
+    (_, { switches }) =>
+    (q) =>
+      q.from({ haptics: switches.at() }).findOne(),
+});
+
+export const isHapticsOn = (
+  read:
+    | { readonly _tag: 'Pending' }
+    | {
+        readonly _tag: 'Success' | 'Failure';
+        readonly value?: { readonly isOn: boolean } | null | undefined;
+      },
+) => read._tag === 'Pending' || read.value?.isOn !== false;
+
+export const hapticsOn = Effect.map(
+  HapticsSwitch.effect.snapshot({}),
+  isHapticsOn,
+);
+
+export const switchHaptics = (isOn: boolean) =>
+  Switches.effect.upsert([{ id: HAPTICS, isOn }]);
+
 const withApp =
   (computerId: string, id: string, local: LocalInfo | null) =>
   (computer: Computer): Computer =>
@@ -823,6 +858,7 @@ export const replicaLayer = Layer.mergeAll(
       KnownApps.layer,
       KnownNews.layer,
       WantedFiles.layer,
+      Switches.layer,
       FoldersThere.layer,
     ),
   ),

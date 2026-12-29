@@ -10,17 +10,10 @@ import {
   hasManyComputers,
   reachableComputers,
 } from '@kestack/connect-sdk/ui';
-import {
-  List,
-  ListCaption,
-  ListCheck,
-  ListItem,
-  ListText,
-  ListTitle,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
+import { List, ListItem } from '@kestack/web-platform/ui/blocks/list';
+import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
+import { CheckboxRow } from '@kestack/web-platform/ui/components/checkbox';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import {
   Empty,
@@ -95,10 +88,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
         </EmptyDescription>
         {reachableComputers(computers).length > 0 && (
           <EmptyActions>
-            <Button
-              variant="secondary"
-              onClick={() => send({ _tag: 'AddOpened' })}
-            >
+            <Button onClick={() => send({ _tag: 'AddOpened' })}>
               Add a todo
             </Button>
           </EmptyActions>
@@ -108,75 +98,93 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const namesComputers = hasManyComputers(computers);
   return (
     <List aria-label="Todos">
-      {rows.map(({ computer, row: { todoId, title, done } }) => {
+      {rows.map(({ computer, row: { todoId, title, done, createdAt } }) => {
         const { computerId, name, reachable } = computer;
         const isOpened = isThing(self, computerId, todoId);
-        const askToDelete = () =>
-          send({ _tag: 'DeleteOpened', computerId, todoId });
+        const change = (isDone: boolean) =>
+          send({ _tag: 'DoneChanged', computerId, todoId, done: isDone });
+        const remove = () =>
+          send({
+            _tag: 'DeleteAsked',
+            computerId,
+            todoId,
+            todo: { title, done, createdAt },
+          });
         return (
-          <ListItem key={`${computerId}/${todoId}`} divider="check">
-            <ContextMenu
-              label={title}
-              disabled={!reachable}
-              className={cn(
-                rowClass({ lines: namesComputers ? 2 : 1, press: false }),
-                'py-1 pointer-fine:py-1',
-                isOpened && 'bg-foreground/5',
-              )}
-              items={
-                <MenuItem destructive onClick={askToDelete}>
-                  <Trash2Icon aria-hidden /> Delete
-                </MenuItem>
-              }
+          <ListItem
+            key={`${computerId}/${todoId}`}
+            divider="check"
+            className="before:z-1"
+          >
+            <SwipeRow
+              className="rounded-none"
+              enabled={reachable}
+              onSwipe={remove}
             >
-              <label
-                ref={isOpened ? keepInView : undefined}
-                aria-current={isOpened || undefined}
-                className="flex min-h-11 min-w-0 scroll-my-2 flex-1 items-center gap-3"
+              <SwipeRow
+                className="rounded-none"
+                direction="right"
+                tone="quiet"
+                returns
+                label={done ? 'Not done' : 'Done'}
+                enabled={reachable}
+                onSwipe={() => change(!done)}
               >
-                <ListCheck>
-                  <Checkbox
-                    aria-label={title}
-                    disabled={!reachable}
-                    checked={done}
-                    onCheckedChange={(checked) =>
-                      send({
-                        _tag: 'DoneChanged',
-                        computerId,
-                        todoId,
-                        done: checked === true,
-                      })
-                    }
-                  />
-                </ListCheck>
-                <ListText>
-                  <ListTitle>
-                    <span
-                      className={
-                        done ? 'text-muted-foreground line-through' : ''
-                      }
-                    >
-                      {title}
-                    </span>
-                  </ListTitle>
-                  {namesComputers && (
-                    <ListCaption>
-                      {reachable ? name : `Can’t reach ${name}`}
-                    </ListCaption>
+                <ContextMenu
+                  label={title}
+                  disabled={!reachable}
+                  className={cn(
+                    'flex items-center pr-2 hover:bg-foreground/5',
+                    isOpened && 'bg-foreground/5',
                   )}
-                </ListText>
-              </label>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="-mr-3.5 text-muted-foreground pointer-fine:-mr-2.5"
-                disabled={!reachable}
-                aria-label={`Delete ${title}`}
-                onClick={askToDelete}
-              >
-                <Trash2Icon aria-hidden />
-              </Button>
-            </ContextMenu>
+                  items={
+                    <MenuItem destructive onClick={remove}>
+                      <Trash2Icon aria-hidden /> Delete
+                    </MenuItem>
+                  }
+                >
+                  <div
+                    ref={isOpened ? keepInView : undefined}
+                    aria-current={isOpened || undefined}
+                    className="min-w-0 flex-1 scroll-my-2"
+                  >
+                    <CheckboxRow
+                      className="min-h-row px-(--gutter) not-data-disabled:hover:bg-transparent"
+                      title={
+                        <span
+                          className={cn(
+                            'transition-colors duration-150 ease-out',
+                            done && 'text-muted-foreground line-through',
+                          )}
+                        >
+                          {title}
+                        </span>
+                      }
+                      caption={
+                        namesComputers
+                          ? reachable
+                            ? name
+                            : `Can’t reach ${name}`
+                          : null
+                      }
+                      disabled={!reachable}
+                      checked={done}
+                      onCheckedChange={(checked) => change(checked === true)}
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground pointer-coarse:not-focus-visible:sr-only"
+                    disabled={!reachable}
+                    aria-label={`Delete ${title}`}
+                    onClick={remove}
+                  >
+                    <Trash2Icon aria-hidden />
+                  </Button>
+                </ContextMenu>
+              </SwipeRow>
+            </SwipeRow>
           </ListItem>
         );
       })}

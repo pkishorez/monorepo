@@ -11,7 +11,7 @@ export function Card({
     <div
       role="group"
       aria-label={label}
-      className="flex flex-col gap-4 rounded-card p-4 ring-(length:--hairline) ring-border"
+      className="flex flex-col gap-4 rounded-card bg-card p-4 ring-(length:--hairline) ring-border"
     >
       {children}
     </div>

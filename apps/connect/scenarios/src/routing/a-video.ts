@@ -31,9 +31,7 @@ export default scenario('A video has an address', async (run) => {
     await button(page, 'Add Library').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await openTab(page, 'Library');
-    await libraryOn(page)
-      .getByRole('button', { name: 'Add', exact: true })
-      .click();
+    await libraryOn(page).getByRole('button', { name: 'Add a video' }).click();
     await libraryOn(page).getByRole('textbox').fill(LINK);
     await libraryOn(page).getByRole('button', { name: 'Add video' }).click();
     await see(row(page).first());

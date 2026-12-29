@@ -25,6 +25,7 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
 import { Rename } from '../../../../../view/shared/index.ts';
 import {
@@ -172,7 +173,9 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                   onStop={() => send({ _tag: 'StopAsked' })}
                   onSend={(form) => {
                     const prompt = readPrompt(form);
-                    if (prompt !== null) send({ _tag: 'SendAsked', ...prompt });
+                    if (prompt === null) return;
+                    feedback('sent');
+                    send({ _tag: 'SendAsked', ...prompt });
                   }}
                 >
                   <ComposerTextarea

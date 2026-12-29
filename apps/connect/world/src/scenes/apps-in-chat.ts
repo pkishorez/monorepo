@@ -90,9 +90,18 @@ const withTheCard = [
         ],
       }),
       scene('deletes it there, and stays in the list', {
-        steps: [press('Delete Milk'), press('Delete')],
-        see: [text('Nothing to do'), GONE.absent(), chat.absent()],
+        steps: [press('Delete Milk')],
+        see: [
+          text('Nothing to do'),
+          text('“Milk” is deleted.'),
+          GONE.absent(),
+          chat.absent(),
+        ],
         next: [
+          scene('undoes it', {
+            steps: [press('Undo')],
+            see: milkIsOpen,
+          }),
           scene('opens it once more from the chat, and it is gone', {
             steps: [press('Assistant'), opensTheCard],
             see: [GONE, chat.absent()],

@@ -15,7 +15,7 @@ export function ToolNotice({
   return (
     <section
       aria-label={tool}
-      className="flex flex-col gap-3 rounded-card bg-muted p-4"
+      className="flex flex-col gap-3 rounded-card bg-card p-4 ring-(length:--hairline) ring-border"
     >
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-control font-medium">
@@ -32,7 +32,7 @@ export function ToolNotice({
         </p>
       </div>
       {fix !== null && fix.command !== null && (
-        <div className="flex items-center gap-2 rounded-inset bg-background py-1 pr-1 pl-3">
+        <div className="flex items-center gap-2 rounded-inset bg-muted py-1 pr-1 pl-3">
           <code className="min-w-0 flex-1 overflow-x-auto font-mono text-label whitespace-nowrap">
             {fix.command}
           </code>

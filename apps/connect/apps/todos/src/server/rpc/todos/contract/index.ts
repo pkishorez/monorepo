@@ -28,6 +28,9 @@ export const TodosContract = defineAppContract({
         Schema.withDecodingDefaultKey(Effect.sync(() => crypto.randomUUID())),
       ),
       title: Schema.String,
+      done: Schema.Boolean.pipe(
+        Schema.withDecodingDefaultKey(Effect.succeed(false)),
+      ),
       createdAt: Schema.String.pipe(
         Schema.withDecodingDefaultKey(
           Effect.sync(() => new Date().toISOString()),

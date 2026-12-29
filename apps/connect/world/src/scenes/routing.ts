@@ -120,7 +120,7 @@ const inAnApp = [
     expect: isAt(MILK),
     next: [
       scene('deletes it, and stays in the list', {
-        steps: [press('Delete Milk'), press('Delete')],
+        steps: [press('Delete Milk')],
         see: [text('Nothing to do')],
         expect: isAt('/apps/todos'),
       }),

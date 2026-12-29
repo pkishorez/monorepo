@@ -1,14 +1,8 @@
-import type { ReactNode } from 'react';
-import { CheckIcon, MonitorIcon, MonitorSmartphoneIcon } from 'lucide-react';
+import { MonitorIcon, MonitorSmartphoneIcon } from 'lucide-react';
 import {
   List,
-  ListCaption,
   ListGlyph,
-  ListItem,
-  ListText,
-  ListTitle,
-  ROW_DATA,
-  rowClass,
+  ListOption,
 } from '@kestack/web-platform/ui/blocks/list';
 import { BuildReport } from '@kestack/web-platform/ui/blocks/build-report';
 import {
@@ -233,60 +227,35 @@ function Choices({
     );
   return (
     <List aria-label="Computers" navigable>
-      <Choice
-        icon={<MonitorSmartphoneIcon aria-hidden />}
-        name="All Computers"
-        line="Everything in one list"
-        isChosen={chosen === null}
-        onPick={() => onPick(null)}
+      <ListOption
+        lead={
+          <ListGlyph>
+            <MonitorSmartphoneIcon aria-hidden />
+          </ListGlyph>
+        }
+        title="All Computers"
+        caption="Everything in one list"
+        chosen={chosen === null}
+        onChoose={() => onPick(null)}
       />
       {all.map((computer) => (
-        <Choice
+        <ListOption
           key={computer.computerId}
-          icon={<MonitorIcon aria-hidden />}
-          name={computer.name}
-          line={
+          lead={
+            <ListGlyph>
+              <MonitorIcon aria-hidden />
+            </ListGlyph>
+          }
+          title={computer.name}
+          caption={
             isHere(computer)
               ? 'Online'
               : 'Can’t be reached. Shows what this device remembers.'
           }
-          isChosen={chosen === computer.computerId}
-          onPick={() => onPick(computer.computerId)}
+          chosen={chosen === computer.computerId}
+          onChoose={() => onPick(computer.computerId)}
         />
       ))}
     </List>
-  );
-}
-
-function Choice({
-  icon,
-  name,
-  line,
-  isChosen,
-  onPick,
-}: {
-  readonly icon: ReactNode;
-  readonly name: string;
-  readonly line: string;
-  readonly isChosen: boolean;
-  readonly onPick: () => void;
-}) {
-  return (
-    <ListItem divider="glyph">
-      <button
-        {...ROW_DATA}
-        type="button"
-        className={rowClass({ lines: 2 })}
-        aria-pressed={isChosen}
-        onClick={onPick}
-      >
-        <ListGlyph>{icon}</ListGlyph>
-        <ListText>
-          <ListTitle>{name}</ListTitle>
-          <ListCaption>{line}</ListCaption>
-        </ListText>
-        {isChosen && <CheckIcon aria-hidden className="size-5" />}
-      </button>
-    </ListItem>
   );
 }

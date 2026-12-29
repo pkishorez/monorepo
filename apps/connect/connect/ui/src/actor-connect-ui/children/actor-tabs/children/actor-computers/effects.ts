@@ -5,6 +5,7 @@ import {
   KnownApps,
   KnownComputers,
   KnownNews,
+  switchHaptics,
 } from '../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
@@ -43,6 +44,11 @@ export const reload = (self: SelfOf<typeof ComputersShape>) =>
     Effect.ignoreCause({ log: true }),
     Effect.andThen(self.send({ _tag: 'Reloaded' })),
   );
+
+export const keepHaptics = Command.make('keepHaptics', {
+  args: Schema.Struct({ isOn: Schema.Boolean }),
+  run: ({ isOn }) => switchHaptics(isOn).pipe(Effect.ignore({ log: true })),
+});
 
 export const changeAccounts = Command.make('changeAccounts', {
   args: AccountAsked,

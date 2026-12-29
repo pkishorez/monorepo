@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { Pressable } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 
 export function Tile({
@@ -7,7 +8,7 @@ export function Tile({
   line = null,
   tone = 'app',
   ...props
-}: Omit<ComponentProps<'button'>, 'children' | 'className'> & {
+}: Omit<ComponentProps<typeof Pressable>, 'children' | 'className'> & {
   readonly icon: ReactNode;
   readonly name: string;
   readonly line?: ReactNode;
@@ -15,14 +16,13 @@ export function Tile({
 }) {
   const isAdd = tone === 'add';
   return (
-    <button
-      type="button"
+    <Pressable
       {...props}
-      className="group flex w-18 touch-manipulation flex-col items-center gap-1.5 rounded-card text-center outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="group flex w-18 flex-col items-center gap-1.5 rounded-card text-center focus-visible:outline-offset-4"
     >
       <span
         className={cn(
-          'relative grid size-18 place-items-center rounded-card transition-[background-color,color,scale] duration-150 ease-out motion-safe:group-active:scale-97 [&_svg]:size-7',
+          'relative grid size-18 place-items-center rounded-card transition-colors duration-150 ease-out [&_svg]:size-7',
           isAdd
             ? 'border border-dashed border-foreground/25 text-muted-foreground group-hover:bg-foreground/5'
             : 'bg-foreground/7 group-hover:bg-foreground/10',
@@ -42,6 +42,6 @@ export function Tile({
         </span>
         {line}
       </span>
-    </button>
+    </Pressable>
   );
 }

@@ -162,6 +162,7 @@ export const VideoShape = Actor.define('Video', {
     Played: { time: Time },
     PlayingChanged: { playing: Schema.Boolean },
     ChangeFailed: { why: Why },
+    NoticeGone: {},
   },
   emits: {
     Closed: {},

@@ -101,6 +101,7 @@ export const Library = LibraryShape.build({
     }),
     AddFailed: ({ why }) => ({ model: { problem: why } }),
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
+    NoticeGone: () => ({ model: { problem: null } }),
   },
   workers: {
     thing: { each: thingToFollow, run: followThing },

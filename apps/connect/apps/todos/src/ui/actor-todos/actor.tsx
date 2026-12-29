@@ -6,18 +6,15 @@ import {
   Updates,
 } from '@kestack/connect-sdk/ui';
 import { DeleteTodo, TodoList, UpdateTodo } from '../replica/index.ts';
-import {
-  add,
-  showAddDialog,
-  showDeleteQuestion,
-  showTitleDrawer,
-} from './effects.ts';
+import { add, putBack, showAddDialog, showTitleDrawer } from './effects.ts';
 import { TodosShape } from './shape.ts';
 import { isBlank, isThing } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
+const NOTHING_SAID = { problem: null, deleted: null };
+
 export const Todos = TodosShape.build({
-  init: () => ({ model: { problem: null }, state: { _tag: 'Listing' } }),
+  init: () => ({ model: NOTHING_SAID, state: { _tag: 'Listing' } }),
   on: {
     CheckAsked: () => ({ command: Updates.check({}) }),
     UpdateAsked: () => ({ command: Updates.start({}) }),
@@ -32,6 +29,29 @@ export const Todos = TodosShape.build({
         { failed: changeFailed },
       ),
     }),
+    DeleteAsked: ({ computerId, todoId, todo }, { data }) => ({
+      model: { problem: null },
+      command: [
+        DeleteTodo.run(
+          { computerId, todoId },
+          {
+            done: () => ({
+              _tag: 'DeleteDone',
+              deleted: { computerId, todo },
+            }),
+            failed: changeFailed,
+          },
+        ),
+        ...(isThing({ data }, computerId, todoId) ? [Things.leave({})] : []),
+      ],
+    }),
+    UndoAsked: (_, { model: { deleted } }) =>
+      deleted === null
+        ? {}
+        : { model: NOTHING_SAID, command: putBack({ deleted }) },
+    DeleteDone: ({ deleted }) => ({ model: { deleted } }),
+    NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
+    UndoFailed: ({ deleted, why }) => ({ model: { problem: why, deleted } }),
     AddFailed: ({ why }) => ({ model: { problem: why } }),
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
   },
@@ -44,9 +64,6 @@ export const Todos = TodosShape.build({
         }),
         AddFailed: ({ computerId, title, why }) => ({
           state: { _tag: 'Adding', title, computerId, problem: why },
-        }),
-        DeleteOpened: ({ computerId, todoId }) => ({
-          state: { _tag: 'Deleting', computerId, todoId },
         }),
       },
     },
@@ -73,22 +90,6 @@ export const Todos = TodosShape.build({
         AddClosed: () => ({ state: { _tag: 'Listing' } }),
       },
       workers: { dialog: { run: showAddDialog } },
-    },
-    Deleting: {
-      on: {
-        DeleteConfirmed: (_, { state: { computerId, todoId }, data }) => ({
-          model: { problem: null },
-          state: { _tag: 'Listing' },
-          command: [
-            DeleteTodo.run({ computerId, todoId }, { failed: changeFailed }),
-            ...(isThing({ data }, computerId, todoId)
-              ? [Things.leave({})]
-              : []),
-          ],
-        }),
-        DeleteClosed: () => ({ state: { _tag: 'Listing' } }),
-      },
-      workers: { question: { run: showDeleteQuestion } },
     },
   },
   data: {

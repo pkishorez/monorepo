@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ChevronRightIcon, FolderIcon, PlusIcon } from 'lucide-react';
-import { ListGlyph } from '@kestack/web-platform/ui/blocks/list';
+import { FolderIcon, PlusIcon } from 'lucide-react';
+import {
+  List,
+  ListChevron,
+  ListGlyph,
+  ListItem,
+  ListText,
+  ListTitle,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
@@ -11,6 +19,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@kestack/web-platform/ui/components/drawer';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { AppGlyph } from '../../../../../view/shared/index.ts';
 import { Tile } from './tile.tsx';
 
@@ -26,6 +35,8 @@ export function AddApp({
   apps,
   coming,
   isHere,
+  asButton,
+  isNext,
   onAdd,
   onFolder,
 }: {
@@ -33,6 +44,8 @@ export function AddApp({
   readonly apps: ReadonlyArray<Offered>;
   readonly coming: ReadonlyArray<Offered>;
   readonly isHere: boolean;
+  readonly asButton: boolean;
+  readonly isNext: boolean;
   readonly onAdd: (app: string) => void;
   readonly onFolder: () => void;
 }) {
@@ -42,24 +55,32 @@ export function AddApp({
     : `${computer} has to be online to look through its folders`;
   return (
     <Drawer open={isOpen} onOpenChange={setOpen}>
-      <li>
-        <DrawerTrigger
-          render={
+      <DrawerTrigger
+        render={
+          asButton ? (
+            <Button
+              variant={isNext ? 'primary' : 'secondary'}
+              aria-label={`Add an App to ${computer}`}
+            >
+              <PlusIcon aria-hidden />
+              Add an App
+            </Button>
+          ) : (
             <Tile
               aria-label={`Add an App to ${computer}`}
               icon={<PlusIcon aria-hidden strokeWidth={1.75} />}
               name="Add"
               tone="add"
             />
-          }
-        />
-      </li>
+          )
+        }
+      />
       <DrawerContent>
         <DrawerTitle>Add an App</DrawerTitle>
         <DrawerDescription>
           It runs on {computer}, and gets a tab.
         </DrawerDescription>
-        <ul className="flex flex-col divide-y divide-border pt-2">
+        <List aria-label="Apps to add">
           {apps.map((app) => (
             <OneApp key={app.id} app={app}>
               <DrawerClose
@@ -83,12 +104,12 @@ export function AddApp({
               </span>
             </OneApp>
           ))}
-          <li>
+          <ListItem divider="glyph">
             <DrawerClose
               render={
                 <button
                   type="button"
-                  className="-mx-2 flex min-h-15 w-[calc(100%+1rem)] touch-manipulation items-center gap-3 rounded-control px-2 py-2 text-left outline-none transition-colors duration-150 ease-out hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none"
+                  className={cn(rowClass({ lines: 2 }), 'disabled:opacity-50')}
                 />
               }
               disabled={!isHere}
@@ -99,19 +120,11 @@ export function AddApp({
               <ListGlyph>
                 <FolderIcon aria-hidden />
               </ListGlyph>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-control font-medium">From a folder</span>
-                <span className="text-caption text-pretty text-muted-foreground">
-                  {folderLine}
-                </span>
-              </span>
-              <ChevronRightIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-              />
+              <Words name="From a folder" line={folderLine} />
+              <ListChevron />
             </DrawerClose>
-          </li>
-        </ul>
+          </ListItem>
+        </List>
       </DrawerContent>
     </Drawer>
   );
@@ -125,15 +138,29 @@ function OneApp({
   readonly children: ReactNode;
 }) {
   return (
-    <li className="flex min-h-15 items-center gap-3 py-2">
-      <AppGlyph icon={icon} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-control font-medium">{name}</span>
-        <span className="text-caption text-pretty text-muted-foreground">
-          {description}
-        </span>
+    <ListItem divider="glyph">
+      <div className={rowClass({ lines: 2, press: false })}>
+        <AppGlyph icon={icon} />
+        <Words name={name} line={description} />
+        {children}
+      </div>
+    </ListItem>
+  );
+}
+
+function Words({
+  name,
+  line,
+}: {
+  readonly name: string;
+  readonly line: string;
+}) {
+  return (
+    <ListText>
+      <ListTitle>{name}</ListTitle>
+      <span className="text-caption text-pretty text-muted-foreground">
+        {line}
       </span>
-      {children}
-    </li>
+    </ListText>
   );
 }

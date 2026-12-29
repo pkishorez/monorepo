@@ -1,2 +1,2 @@
 export { Command } from './command.tsx';
-export { accountNotice, outcomeNotice } from './notices.tsx';
+export { accountNotice, OutcomeToasts } from './notices.tsx';

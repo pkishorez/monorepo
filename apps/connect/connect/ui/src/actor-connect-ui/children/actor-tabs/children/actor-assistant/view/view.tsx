@@ -20,13 +20,10 @@ import {
   TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
+import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
 import { awayLine, linkTo, reachOf } from '../../../../../shared/index.ts';
-import {
-  problemNotice,
-  removedNotice,
-  Rename,
-} from '../../../view/shared/index.ts';
+import { Rename } from '../../../view/shared/index.ts';
 import type { AssistantPlace } from '../../../shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 import {
@@ -71,7 +68,6 @@ export function Body({
     schedulesSeen(self)?.filter(({ state }) => state !== 'Done') ?? null;
   const memories = memoriesSeen(self);
   const { removed } = model;
-  const undo = () => send({ _tag: 'UndoAsked' });
   const isPending = chatsRead(self)._tag === 'Pending';
   const hasTabs =
     !isPending &&
@@ -92,17 +88,6 @@ export function Body({
       <Trail align="center">
         <TrailScreen name="Assistant">
           <Page
-            notices={[
-              model.refused === null
-                ? null
-                : problemNotice(
-                    'refused',
-                    `That didn’t work: ${model.refused}`,
-                  ),
-              removed === null
-                ? null
-                : removedNotice(removedLine(removed), undo, !isHere),
-            ]}
             header={
               <Header>
                 <ComputerSwitcher
@@ -291,6 +276,27 @@ export function Body({
           {chat}
         </TrailNext>
       </Trail>
+      <ToastNotice
+        type="error"
+        title={
+          model.refused === null || chatId !== null
+            ? null
+            : `That didn’t work: ${model.refused}`
+        }
+        onGone={() => send({ _tag: 'NoticeGone', notice: 'refused' })}
+      />
+      <ToastNotice
+        about={removed}
+        title={
+          removed === null || chatId !== null ? null : removedLine(removed)
+        }
+        action={
+          isHere
+            ? { label: 'Undo', onAction: () => send({ _tag: 'UndoAsked' }) }
+            : null
+        }
+        onGone={() => send({ _tag: 'NoticeGone', notice: 'removed' })}
+      />
       <Rename
         isOpen={isNaming}
         title="Rename this chat"

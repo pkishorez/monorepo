@@ -3,6 +3,7 @@ import type { Page } from 'playwright-core';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   addressNow,
+  addTodo,
   answerWith,
   button,
   onPhone,
@@ -121,11 +122,9 @@ export default scenario('Moving around on a phone', async (run) => {
       await keyboard(phone, false);
     },
   );
-  await run.step('Back closes a question first', async () => {
+  await run.step('Back closes a dialog first', async () => {
     await openTab(phone, 'Todos');
-    await todos(phone)
-      .getByRole('button', { name: `Delete ${MILK}` })
-      .click();
+    await addTodo(phone).click();
     const asks = todos(phone).getByRole('dialog');
     await see(asks);
     await phone.goBack();

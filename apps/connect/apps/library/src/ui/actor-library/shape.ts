@@ -182,5 +182,6 @@ export const LibraryShape = Actor.define('Library', {
       why: WHY,
     },
     ChangeFailed: { why: WHY },
+    NoticeGone: {},
   },
 });

@@ -3,8 +3,8 @@
   "covers": ["src"],
   "folders": {
     "src/replica": {
-      "for": ["src/actor-connect-ui"],
-      "why": "What the other parts answered, read by any Actor."
+      "for": ["src/actor-connect-ui", "src/rpc"],
+      "why": "What the other parts answered and this device keeps, read by any Actor and by the answers to an App."
     },
     "src/services/*/contract": {
       "for": ["../../.."],

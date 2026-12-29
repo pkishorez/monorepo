@@ -108,6 +108,7 @@ export const ComputerPage = ComputerPageShape.build({
     },
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
+    NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
     NotRemoved: ({ why }) => ({ model: { refused: why, removed: null } }),
   },
   states: {

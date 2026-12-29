@@ -1,7 +1,10 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { MOMENT_PATTERNS, moments } from '@kestack/plugin-haptics';
+import { hapticsOn } from '../replica/index.ts';
 import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
+import { Haptics } from '../services/haptics/contract/index.ts';
 import type { ConnectUiShape } from './shape.ts';
 
 type Self = SelfOf<typeof ConnectUiShape>;
@@ -39,4 +42,14 @@ export const watchAccounts = (self: Self) =>
     Effect.ignoreCause({ log: true }),
     Effect.andThen(Effect.sleep(BEFORE_ANOTHER_TRY)),
     Effect.forever,
+  );
+
+export const feel = () =>
+  Effect.flatMap(Haptics, ({ play }) =>
+    Stream.runForEach(moments, (moment) =>
+      Effect.when(play(MOMENT_PATTERNS[moment]), hapticsOn).pipe(
+        Effect.ignore,
+        Effect.forkChild,
+      ),
+    ),
   );

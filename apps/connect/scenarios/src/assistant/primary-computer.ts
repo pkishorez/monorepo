@@ -25,7 +25,10 @@ const title = (page: Page) =>
 
 const switchToTheOther = async (page: Page) => {
   await title(page).click();
-  await page.getByRole('radio', { checked: false }).click();
+  await page
+    .getByRole('dialog')
+    .locator('button[aria-pressed="false"]')
+    .click();
   await seeNone(page.getByRole('dialog'));
 };
 

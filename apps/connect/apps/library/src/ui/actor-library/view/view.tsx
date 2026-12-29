@@ -12,9 +12,14 @@ import {
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
+  Toaster,
+  ToastNotice,
+} from '@kestack/web-platform/ui/components/toast';
+import {
   problemWithThing,
   toolsWanted,
   videoTitle,
+  videoRows,
   videoToDelete,
 } from '../shared/index.ts';
 import pkg from '../../../../package.json' with { type: 'json' };
@@ -54,19 +59,6 @@ export function Body({
                         </p>
                       ),
                     },
-                model.problem === null
-                  ? null
-                  : {
-                      id: 'problem',
-                      content: (
-                        <p
-                          role="alert"
-                          className="pt-3 text-label text-pretty text-destructive"
-                        >
-                          That didn’t work: {model.problem}.
-                        </p>
-                      ),
-                    },
               ]}
               header={
                 <Header>
@@ -85,17 +77,19 @@ export function Body({
                       send({ _tag: 'ComputerChosen', computerId })
                     }
                   />
-                  <HeaderActions className="pr-3">
-                    <Button
-                      disabled={
-                        reachableComputers(data.computers.value).length === 0
-                      }
-                      onClick={() => send({ _tag: 'AddOpened' })}
-                    >
-                      <PlusIcon aria-hidden />
-                      Add
-                    </Button>
-                  </HeaderActions>
+                  {videoRows(self).rows.length > 0 && (
+                    <HeaderActions className="pr-3">
+                      <Button
+                        disabled={
+                          reachableComputers(data.computers.value).length === 0
+                        }
+                        onClick={() => send({ _tag: 'AddOpened' })}
+                      >
+                        <PlusIcon aria-hidden />
+                        Add
+                      </Button>
+                    </HeaderActions>
+                  )}
                 </Header>
               }
             >
@@ -128,6 +122,16 @@ export function Body({
             {video[0]}
           </TrailNext>
         </Trail>
+        <ToastNotice
+          type="error"
+          title={
+            model.problem === null
+              ? null
+              : `That didn’t work: ${model.problem}.`
+          }
+          onGone={() => send({ _tag: 'NoticeGone' })}
+        />
+        <Toaster />
         <AddDialog {...self} />
         <DeleteDrawer
           open={state._tag === 'Deleting'}

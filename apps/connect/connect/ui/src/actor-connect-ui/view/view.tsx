@@ -4,7 +4,11 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { GestureProvider } from '@kestack/use-gesture';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import type { ConnectUiShape } from '../shape.ts';
+
+const ABOVE_TAB_BAR =
+  'max-md:mb-[calc(5.25rem+max(0.75rem,var(--safe-bottom)))]';
 
 export function Body({
   root,
@@ -24,6 +28,7 @@ export function Body({
         className="flex h-full flex-col bg-background text-foreground antialiased"
       >
         {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
+        <Toaster className={ABOVE_TAB_BAR} />
         {state._tag === 'Failed' && (
           <main className="m-auto">
             <PageMessage

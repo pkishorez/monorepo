@@ -18,12 +18,12 @@ import {
   releaseOf,
 } from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
-import { pageOutcome } from '../shared/index.ts';
+import { isHapticsOn, pageOutcome } from '../shared/index.ts';
 import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
 import { HomeTitle } from './home-title.tsx';
 import { LoadingRows } from './loading-rows.tsx';
 import { SettingsPage } from './settings-page.tsx';
-import { accountNotice, outcomeNotice } from './shared/index.ts';
+import { accountNotice, OutcomeToasts } from './shared/index.ts';
 
 const MAX_ACCOUNTS = 5;
 
@@ -63,16 +63,7 @@ export function Body(
               },
               onRefresh: reload,
             }}
-            notices={[
-              accountNotice(accountProblem),
-              outcomeNotice(pageOutcome(self), ({ computerId, id, local }) =>
-                send(
-                  local === null
-                    ? { _tag: 'AppAdded', computerId, app: id }
-                    : { _tag: 'LocalAppAdded', computerId, ...local },
-                ),
-              ),
-            ]}
+            notices={[accountNotice(accountProblem)]}
             header={
               <Header>
                 <HomeTitle
@@ -139,7 +130,7 @@ export function Body(
                   onReload={reload}
                 />
               ) : (
-                <div className="flex flex-col gap-8 pt-4">{computers}</div>
+                <div className="flex flex-col gap-4 pt-4">{computers}</div>
               ))}
           </Page>
         </TrailScreen>
@@ -152,6 +143,8 @@ export function Body(
                 <SettingsPage
                   account={account}
                   problem={accountProblem}
+                  hasHaptics={isHapticsOn(data.haptics.value)}
+                  onHaptics={(isOn) => send({ _tag: 'HapticsSwitched', isOn })}
                   onSignOut={() => ask({ _tag: 'SignOut' })}
                 />
               </TrailScreen>
@@ -160,6 +153,17 @@ export function Body(
           {page}
         </TrailNext>
       </Trail>
+      <OutcomeToasts
+        outcome={pageOutcome(self)}
+        onUndo={({ computerId, id, local }) =>
+          send(
+            local === null
+              ? { _tag: 'AppAdded', computerId, app: id }
+              : { _tag: 'LocalAppAdded', computerId, ...local },
+          )
+        }
+        onGone={(notice) => send({ _tag: 'NoticeGone', notice })}
+      />
     </div>
   );
 }

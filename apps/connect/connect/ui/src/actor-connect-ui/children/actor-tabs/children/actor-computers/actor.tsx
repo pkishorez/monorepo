@@ -5,6 +5,7 @@ import {
   AddLocalApp,
   ChangeComputer,
   DeleteData,
+  HapticsSwitch,
   KnownComputers,
   KnownApps,
   KnownNews,
@@ -16,7 +17,7 @@ import {
   ComputerPage,
   ComputerPageView,
 } from './children/actor-computer-page/index.ts';
-import { changeAccounts, reload, tellToCheck } from './effects.ts';
+import { changeAccounts, keepHaptics, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
 import { computerOpened, removedApp, unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -61,6 +62,7 @@ export const Computers = ComputersShape.build({
       account: props.account.id,
     })),
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
+    haptics: HapticsSwitch.read(() => ({})),
   },
   on: {
     Went: ({ to }) => ({
@@ -121,6 +123,7 @@ export const Computers = ComputersShape.build({
             }),
       };
     },
+    HapticsSwitched: ({ isOn }) => ({ command: keepHaptics({ isOn }) }),
     DataDeleted: () => ({}),
     ChangeKept: ({ computers }, self) => ({
       model: {
@@ -152,6 +155,12 @@ export const Computers = ComputersShape.build({
         KnownComputers.refresh({ account: account.id }),
         KnownApps.refresh({ account: account.id }),
       ],
+    }),
+    NoticeGone: ({ notice }) => ({
+      model:
+        notice === 'refused'
+          ? { refused: null }
+          : { removed: null, changed: [] },
     }),
     AccountAsked: ({ ask }) => ({ command: changeAccounts({ ask }) }),
   },

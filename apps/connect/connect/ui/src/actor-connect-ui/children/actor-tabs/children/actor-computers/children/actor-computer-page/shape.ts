@@ -88,6 +88,7 @@ export const ComputerPageShape = Actor.define('ComputerPage', {
     }),
     Done: {},
     Refused: { why: Why },
+    NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
     NotRemoved: { why: Why },
   },
   emits: { Went },

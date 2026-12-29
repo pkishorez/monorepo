@@ -222,6 +222,7 @@ export const AssistantShape = Actor.define('Assistant', {
     Arrived: { promptId: PromptId },
     Done: {},
     Refused: { why: Why },
+    NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
     NotRemoved: { id: Schema.String, why: Why },
     NotRestored: { removed: Removed, why: Why },
   },

@@ -1,11 +1,7 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { GestureProvider } from '@kestack/use-gesture';
 import { AccountMenu } from '@kestack/web-platform/ui/blocks/account-switcher';
-import {
-  Header,
-  HeaderActions,
-  HeaderTitle,
-} from '@kestack/web-platform/ui/blocks/header';
+import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
@@ -35,7 +31,9 @@ export function FirstComputer({
           <Page
             header={
               <Header>
-                <HeaderTitle>Connect</HeaderTitle>
+                <h1 className="min-w-0 flex-1 truncate py-3 pl-3 text-screen md:py-1">
+                  Connect
+                </h1>
                 <HeaderActions className="pr-2">
                   <AccountMenu
                     active={account}

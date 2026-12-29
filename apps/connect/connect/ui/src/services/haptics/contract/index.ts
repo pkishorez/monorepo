@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
-import type { Pattern } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import type { Pattern } from '@kestack/plugin-haptics';
 
 export class HapticsUnavailable extends Data.TaggedError('HapticsUnavailable')<{
   readonly message: string;
@@ -15,4 +15,4 @@ export class Haptics extends Context.Service<
   }
 >()('ConnectUi/service/Haptics') {}
 
-export type { Pattern } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+export type { Pattern } from '@kestack/plugin-haptics';

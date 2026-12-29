@@ -201,6 +201,7 @@ export const Video = VideoShape.build({
       emit: { _tag: 'ToolsChecked', computerId: computer.computerId },
     }),
     ChangeFailed: ({ why }) => ({ model: { problem: why } }),
+    NoticeGone: () => ({ model: { problem: null } }),
   },
   children: {
     picture: Actor.child(Picture, {
